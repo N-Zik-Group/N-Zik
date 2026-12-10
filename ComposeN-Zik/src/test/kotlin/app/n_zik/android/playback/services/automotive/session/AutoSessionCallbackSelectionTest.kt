@@ -3,40 +3,28 @@ package app.n_zik.android.playback.services.automotive.session
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import android.app.Application
 import android.content.Context
-import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.offline.Download
 import androidx.media3.session.MediaSession
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
-import app.n_zik.android.models.Format
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.SongArtistMap
 import app.n_zik.android.repository.QuickPicksRepository
 import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.utils.excludeDislikedAlbumsKey
-import app.n_zik.android.utils.excludeDislikedSongsKey
-import app.n_zik.android.utils.preferences
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
-import app.n_zik.android.core.utils.getLocalSongs
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.models.AutoSearchState
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants.ID_LUCKY_SHUFFLE
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
-import io.mockk.mockkStatic
 import io.mockk.unmockkObject
-import io.mockk.unmockkStatic
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -46,12 +34,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import app.n_zik.android.playback.services.automotive.session.AutoSelectionTestFixtures.fakeDownload
 import app.n_zik.android.playback.services.automotive.session.AutoSelectionTestFixtures.onDatabase
-import app.n_zik.android.playback.services.automotive.session.AutoSelectionTestFixtures.seedDislikedAlbumFixture
 import app.n_zik.android.playback.services.automotive.session.AutoSelectionTestFixtures.seedRewindPlaylists
 import app.n_zik.android.playback.services.automotive.session.AutoSelectionTestFixtures.upsertSong
-import app.n_zik.android.playback.services.automotive.session.AutoSelectionTestFixtures.upsertSongWithLikedAt
 
 /**
  * Test-only application: MainApplication.onCreate() migrates credentials via
@@ -76,6 +61,9 @@ class TestApplication : Application()
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = TestApplication::class)
 class AutoSessionCallbackSelectionTest {
+
+    private val scenarios
+        get() = AutoSelectionExclusionScenarios(context, callback)
 
     private lateinit var context: Context
     private lateinit var callback: AutoSessionCallback
@@ -105,21 +93,8 @@ class AutoSessionCallbackSelectionTest {
         AutoSearchState.clear()
     }
 
-    /** Drives the public selection entry point and returns the resolved queue. */
-    private fun setMediaItems(mediaId: String, startIndex: Int = 0): MediaSession.MediaItemsWithStartPosition {
-        // The session is never touched by the resolution path — a mock is enough.
-        val session = mockk<MediaSession>()
-        val future = callback.onSetMediaItems(
-            session,
-            mockk<MediaSession.ControllerInfo>(),
-            mutableListOf(MediaItem.Builder().setMediaId(mediaId).build()),
-            startIndex,
-            0L
-        )
-        // ListenableFuture.get() is a blocking API — runBlocking is forced here
-        // (AGENTS.md runBlocking exception).
-        return runBlocking { future.get() }
-    }
+    private fun setMediaItems(mediaId: String, startIndex: Int = 0): MediaSession.MediaItemsWithStartPosition =
+        scenarios.setMediaItems(mediaId, startIndex)
 
     @Test
     fun `local numeric playlist shuffle resolves its own songs`() = runBlocking<Unit> {
@@ -288,249 +263,46 @@ class AutoSessionCallbackSelectionTest {
 
     // ---------- Disliked category ----------
 
-    @Test
-    fun `disliked shuffle resolves only the disliked songs`() {
-        runBlocking {
-            upsertSongWithLikedAt("dis-1", -1L)
-            upsertSongWithLikedAt("dis-2", -1L)
-            upsertSong("plain-1")
-        }
-        val result = setMediaItems(AutoSessionConstants.ID_SONGS_DISLIKED_SHUFFLE)
-        assertEquals(setOf("dis-1", "dis-2"), result.mediaItems.map { it.mediaId }.toSet())
-        // The _PLAY_ALL variant resolves the same list (the Disliked category is
-        // never filtered, in either mode).
-        val playAll = setMediaItems(AutoSessionConstants.ID_SONGS_DISLIKED_SHUFFLE.replace("_SHUFFLE", "_PLAY_ALL"))
-        assertEquals(setOf("dis-1", "dis-2"), playAll.mediaItems.map { it.mediaId }.toSet())
-    }
+    @Test
+    fun `disliked shuffle resolves only the disliked songs`() = scenarios.dislikedShuffle()
 
-    @Test
-    fun `disliked selection resolves the disliked queue with the right start index`() {
-        runBlocking {
-            upsertSongWithLikedAt("dis-1", -1L)
-            upsertSongWithLikedAt("dis-2", -1L)
-            upsertSong("plain-1")
-        }
-        val result = setMediaItems("SONGS_DISLIKED/dis-2")
-        assertEquals(setOf("dis-1", "dis-2"), result.mediaItems.map { it.mediaId }.toSet())
-        assertEquals("dis-2", result.mediaItems[result.startIndex].mediaId)
-    }
+    @Test
+    fun `disliked selection resolves the disliked queue with the right start index`() = scenarios.dislikedSelectedOccurrence()
 
-    @Test
-    fun `songs all shuffle never queues a disliked song`() {
-        runBlocking {
-            upsertSong("ok-1")
-            upsertSong("ok-2")
-            upsertSongWithLikedAt("dis-1", -1L)
-        }
-        val result = setMediaItems(AutoSessionConstants.ID_SONGS_ALL_SHUFFLE)
-        assertEquals(setOf("ok-1", "ok-2"), result.mediaItems.map { it.mediaId }.toSet())
-    }
+    @Test
+    fun `songs all shuffle never queues a disliked song`() = scenarios.allShuffleExcludesDisliked()
 
-    @Test
-    fun `songs all shuffle queues the disliked songs when phone DislikeMode is disabled`() {
-        runBlocking {
-            upsertSong("ok-1")
-            upsertSongWithLikedAt("dis-1", -1L)
-        }
-        // Phone settings: "exclude disliked" off -> the queue mirrors the unfiltered list.
-        context.preferences.edit().putString(excludeDislikedSongsKey, DislikeMode.Disabled.name).apply()
-        try {
-            val result = setMediaItems(AutoSessionConstants.ID_SONGS_ALL_SHUFFLE)
-            assertEquals(setOf("ok-1", "dis-1"), result.mediaItems.map { it.mediaId }.toSet())
-        } finally {
-            context.preferences.edit().remove(excludeDislikedSongsKey).apply()
-        }
-    }
+    @Test
+    fun `songs all shuffle queues the disliked songs when phone DislikeMode is disabled`() = scenarios.allShuffleWithDislikesDisabled()
 
-    @Test
-    fun `songs all selection builds its queue from the filtered list`() {
-        runBlocking {
-            upsertSong("ok-1")
-            upsertSong("ok-2")
-            upsertSongWithLikedAt("dis-1", -1L)
-            upsertSongWithLikedAt("dis-2", -1L)
-        }
-        // The queue mirrors the filtered browse list: disliked songs stay out
-        // (same excludedIds the browse SONGS_ALL branch applies).
-        val result = setMediaItems("SONGS_ALL/ok-1")
-        assertEquals(setOf("ok-1", "ok-2"), result.mediaItems.map { it.mediaId }.toSet())
-        assertEquals("ok-1", result.mediaItems[result.startIndex].mediaId)
-    }
+    @Test
+    fun `songs all selection builds its queue from the filtered list`() = scenarios.allSelection()
 
-    // ---------- Downloaded / OnDevice / Cached: disliked exclusion in the queues ----------
 
-    @Test
-    fun `downloaded shuffle never queues a disliked song`() {
-        runBlocking {
-            upsertSongWithLikedAt("dl-ok", null)
-            upsertSongWithLikedAt("dl-dis", -1L)
-        }
-        // The real `var downloads` is set directly (and restored below) instead
-        // of stubbing through `mockkObject`: the object's inline
-
-        // instrumentation can be left stale by other test classes in the same
-        // JVM, and a direct set/restore is immune to it.
-        val originalDownloads = MyDownloadHelper.downloads
-        try {
-            // Both downloads are COMPLETED: only the dislike flag separates them.
-            MyDownloadHelper.downloads = MutableStateFlow(mapOf("dl-ok" to fakeDownload("dl-ok", Download.STATE_COMPLETED), "dl-dis" to fakeDownload("dl-dis", Download.STATE_COMPLETED)))
-            val result = setMediaItems(AutoSessionConstants.ID_SONGS_DOWNLOADED_SHUFFLE)
-            assertEquals(setOf("dl-ok"), result.mediaItems.map { it.mediaId }.toSet())
+    @Test
+    fun `downloaded shuffle never queues a disliked song`() = scenarios.currentDownloadEligibility()
 
-            // Phone settings: "exclude disliked" off -> the queue mirrors the unfiltered list.
-            context.preferences.edit().putString(excludeDislikedSongsKey, DislikeMode.Disabled.name).apply()
-            try {
-                val disabled = setMediaItems(AutoSessionConstants.ID_SONGS_DOWNLOADED_SHUFFLE)
-                assertEquals(setOf("dl-ok", "dl-dis"), disabled.mediaItems.map { it.mediaId }.toSet())
-            } finally {
-                context.preferences.edit().remove(excludeDislikedSongsKey).apply()
-            }
-        } finally {
-            MyDownloadHelper.downloads = originalDownloads
-        }
-    }
+    @Test
+    fun `on-device shuffle never queues a disliked song`() = scenarios.currentDeviceEligibility()
 
-    @Test
-    fun `on-device shuffle never queues a disliked song`() = runBlocking<Unit> {
-        // The on-device queue comes from context.getLocalSongs (a real MediaStore
-        // query) — stub the file facade so no query actually runs. Local song ids
-
-        // must carry a numeric MediaStore row id (asMediaItem parses it).
-        val songOk = Song(id = "local:5", title = "Local OK", durationText = null, thumbnailUrl = null, likedAt = null, totalPlayTimeMs = 1000)
-        val songDis = Song(id = "local:6", title = "Local DIS", durationText = null, thumbnailUrl = null, likedAt = -1L, totalPlayTimeMs = 1000)
-        // The exclusion set is built from the DB, so the disliked row must exist
-        // there even though the queue itself comes from the stubbed facade.
-        runBlocking {
-            onDatabase {
-                Database.songTable.upsert(songOk)
-                Database.songTable.upsert(songDis)
-            }
-        }
-        mockkStatic("app.n_zik.android.core.utils.OnDeviceMediaKt")
-        try {
-            every { any<Context>().getLocalSongs(any(), any()) } returns flowOf(mapOf(songOk to "/storage/emulated/0/Music/ok.mp3", songDis to "/storage/emulated/0/Music/dis.mp3"))
-            val result = setMediaItems(AutoSessionConstants.ID_SONGS_ONDEVICE_SHUFFLE)
-            assertEquals(setOf("local:5"), result.mediaItems.map { it.mediaId }.toSet())
-
-            // Phone settings: "exclude disliked" off -> the queue mirrors the unfiltered list.
-            context.preferences.edit().putString(excludeDislikedSongsKey, DislikeMode.Disabled.name).apply()
-            try {
-                val disabled = setMediaItems(AutoSessionConstants.ID_SONGS_ONDEVICE_SHUFFLE)
-                assertEquals(setOf("local:5", "local:6"), disabled.mediaItems.map { it.mediaId }.toSet())
-            } finally {
-                context.preferences.edit().remove(excludeDislikedSongsKey).apply()
-            }
-        } finally {
-            unmockkStatic("app.n_zik.android.core.utils.OnDeviceMediaKt")
-        }
-    }
-
-    // This synchronous fixture waits for the car session's selection against real cache files.
     @UnstableApi
     @Test
-    fun `cached shuffle queues complete ranges without a format and respects disliked exclusion`() = runBlocking<Unit> {
-        onDatabase {
-            upsertSong("cache-ok")
-            upsertSongWithLikedAt("cache-dis", -1L)
-            upsertSong("partial")
-            Database.formatTable.upsert(Format(songId = "cache-dis", contentLength = 456L))
-        }
-        val entries = mapOf("cache-ok" to AutoCachedBytes(), "cache-dis" to AutoCachedBytes(), "partial" to AutoCachedBytes(bytes = 2))
-        withPhysicalAutoCache(context, entries) { cache ->
-            callback.binder = mockk<PlayerServiceModern.Binder>(relaxed = true)
-            every { callback.binder.cache } returns cache
-            val result = setMediaItems(AutoSessionConstants.ID_SONGS_CACHED_SHUFFLE)
-            assertEquals(setOf("cache-ok"), result.mediaItems.map { it.mediaId }.toSet())
-            val legacyAction = AutoMediaIdContract.playlistShuffle(AutoSessionConstants.ID_CACHED)
-            val legacy = setMediaItems(legacyAction)
-            assertEquals(listOf("cache-ok"), legacy.mediaItems.map { it.mediaId })
+    fun `cached shuffle queues complete ranges without a format and respects disliked exclusion`() = scenarios.cachedRanges()
 
-            context.preferences.edit().putString(excludeDislikedSongsKey, DislikeMode.Disabled.name).apply()
-            try {
-                val home = setMediaItems(AutoSessionConstants.ID_SONGS_CACHED_SHUFFLE)
-                assertEquals(listOf("cache-ok"), home.mediaItems.map { it.mediaId })
-                val legacyWithDisliked = setMediaItems(legacyAction)
-                assertEquals(setOf("cache-ok", "cache-dis"), legacyWithDisliked.mediaItems.map { it.mediaId }.toSet())
-            } finally {
-                context.preferences.edit().remove(excludeDislikedSongsKey).apply()
-            }
-        }
-    }
-
-    @Test
-    fun `lucky shuffle fallback never queues a disliked song`() {
-        runBlocking {
-            upsertSong("lib-1")
-            upsertSongWithLikedAt("dis-1", -1L)
-        }
-        mockkObject(QuickPicksRepository)
-        try {
-            every { QuickPicksRepository.trendingList } returns MutableStateFlow<List<Song>>(emptyList())
-            every { QuickPicksRepository.relatedPage } returns MutableStateFlow(null)
-            val result = setMediaItems(ID_LUCKY_SHUFFLE)
-            assertEquals(setOf("lib-1"), result.mediaItems.map { it.mediaId }.toSet())
-        } finally {
-            unmockkObject(QuickPicksRepository)
-        }
-    }
+    @Test
+    fun `lucky shuffle fallback never queues a disliked song`() = scenarios.luckyFallback()
 
-    // ---------- Albums / Artists: triple dislike exclusion in the queues ----------
 
-    @Test
-    fun `albums library shuffle excludes songs of disliked albums`() {
-        runBlocking { seedDislikedAlbumFixture() }
-        val result = setMediaItems(AutoSessionConstants.ID_ALBUMS_LIBRARY_SHUFFLE)
-        assertEquals(setOf("alb-ok-1"), result.mediaItems.map { it.mediaId }.toSet())
-    }
+    @Test
+    fun `albums library shuffle excludes songs of disliked albums`() = scenarios.albumCollectionExcludesDislikes()
 
-    @Test
-    fun `albums library shuffle keeps the songs of disliked albums when the albums DislikeMode is off`() {
-        runBlocking { seedDislikedAlbumFixture() }
-        context.preferences.edit().putString(excludeDislikedAlbumsKey, DislikeMode.Disabled.name).apply()
-        try {
-            val result = setMediaItems(AutoSessionConstants.ID_ALBUMS_LIBRARY_SHUFFLE)
-            assertEquals(setOf("alb-ok-1", "alb-dis-1"), result.mediaItems.map { it.mediaId }.toSet())
-        } finally {
-            context.preferences.edit().remove(excludeDislikedAlbumsKey).apply()
-        }
-    }
+    @Test
+    fun `albums library shuffle keeps the songs of disliked albums when the albums DislikeMode is off`() =
+        scenarios.albumCollectionWithDislikesDisabled()
 
-    @Test
-    fun `artist selection queue keeps every track (no triple filter, phone parity)`() = runBlocking<Unit> {
-        runBlocking {
-            onDatabase {
-                upsertSong("art-ok-1")
-                upsertSong("art-dis-1")
-                Database.artistTable.insertIgnore(Artist(id = "UCok"))
-                Database.artistTable.insertIgnore(Artist(id = "UCdis", dislikedAt = 1L))
-                Database.songArtistMapTable.insertIgnore(SongArtistMap(songId = "art-ok-1", artistId = "UCok"))
-                // art-dis-1 belongs to the normal artist AND the disliked one —
-                // the phone's artist queue is NOT triple-filtered (user decision:
-
-                // details follow the app), so it stays in the queue.
-                Database.songArtistMapTable.insertIgnore(SongArtistMap(songId = "art-dis-1", artistId = "UCok"))
-                Database.songArtistMapTable.insertIgnore(SongArtistMap(songId = "art-dis-1", artistId = "UCdis"))
-            }
-        }
-        val result = setMediaItems("artist/UCok/art-ok-1")
-        assertEquals(setOf("art-ok-1", "art-dis-1"), result.mediaItems.map { it.mediaId }.toSet())
-        assertEquals("art-ok-1", result.mediaItems[result.startIndex].mediaId)
-    }
+    @Test
+    fun `artist selection queue keeps every track (no triple filter, phone parity)`() = scenarios.artistDetailExemption()
 
-    @Test
-    fun `songs all selection queue excludes songs of disliked artists and albums`() = runBlocking<Unit> {
-        runBlocking {
-            onDatabase {
-                upsertSong("ok-1")
-                upsertSong("via-art")
-                upsertSong("via-alb")
-                Database.artistTable.insertIgnore(Artist(id = "UCdis", dislikedAt = 1L))
-                Database.albumTable.insertIgnore(Album(id = "ALB-DIS", dislikedAt = 1L))
-                Database.songArtistMapTable.insertIgnore(SongArtistMap(songId = "via-art", artistId = "UCdis"))
-                Database.songAlbumMapTable.map("via-alb", "ALB-DIS", 0)
-            }
-        }
-        val result = setMediaItems("SONGS_ALL/ok-1")
-        assertEquals(setOf("ok-1"), result.mediaItems.map { it.mediaId }.toSet())
-    }
+    @Test
+    fun `songs all selection queue excludes songs of disliked artists and albums`() = scenarios.tripleFilteredAllSelection()
 }

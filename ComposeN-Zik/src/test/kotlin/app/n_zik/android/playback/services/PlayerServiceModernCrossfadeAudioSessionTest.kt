@@ -82,11 +82,12 @@ import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.und
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class PlayerServiceModernCrossfadeAudioSessionTest {
-    private val scheduler = TestCoroutineScheduler()
+    internal val scheduler = TestCoroutineScheduler()
     private val dispatcher = StandardTestDispatcher(scheduler)
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private lateinit var application: Application
-    private lateinit var service: PlayerServiceModern
+    internal lateinit var service: PlayerServiceModern
+        private set
     private val rawCallbackPlayer = mockk<Player>(relaxed = true)
 
     @Before
@@ -266,181 +267,26 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
     }
 
     @Test
-    fun `eight second fade includes delayed transition publication and ends at its deadline`() {
-        val outgoing = Target("A", 41)
-        val incoming = Target("B", 41)
-        prepareHandoff(outgoing, incoming)
-        service.preferences.edit().putInt(crossfadeDurationKey, 8000).commit()
-        var publicationDelayMs = 0L
-        field("crossfadeClockMs").set(service, { scheduler.currentTime + publicationDelayMs })
-        every { service.onMediaItemTransition(any(), any()) } answers {
-            publicationDelayMs += 1000L
-            Unit
-        }
-
-        startPreparedCrossfade()
-        scheduler.runCurrent()
-        // Metrolist quadratic ramp: at progress 0.125, fadeIn = 1 - 0.875^2.
-        val fadeInAtOneEighth = 1f - 0.875f * 0.875f
-        assertEquals(0.8f * fadeInAtOneEighth, incoming.currentVolume, 0.0001f)
-        assertEquals(0.8f * (1f - fadeInAtOneEighth), outgoing.currentVolume, 0.0001f)
-        scheduler.advanceTimeBy(6999L)
-        scheduler.runCurrent()
-        assertTrue(field("isCrossfading").getBoolean(service))
-        scheduler.advanceTimeBy(1L)
-        scheduler.runCurrent()
-
-        assertFalse(field("isCrossfading").getBoolean(service))
-        assertEquals(0.8f, incoming.currentVolume, 0f)
-        assertEquals(0f, outgoing.currentVolume, 0f)
-        verify(exactly = 1) { outgoing.player.release() }
-    }
+    fun `eight second fade includes delayed transition publication and ends at its deadline`() = delayedPublicationDeadline()
 
     @Test
-    fun `gain update overhead does not accumulate into a longer fade`() {
-        val outgoing = Target("A", 41)
-        val incoming = Target("B", 41)
-        prepareHandoff(outgoing, incoming)
-        service.preferences.edit().putInt(crossfadeDurationKey, 8000).commit()
-        var overheadMs = 0L
-        var releasedAtMs = -1L
-        field("crossfadeClockMs").set(service, { scheduler.currentTime + overheadMs })
-        for (target in listOf(outgoing, incoming)) {
-            every { target.player.volume = any() } answers {
-                target.currentVolume = firstArg()
-                overheadMs += 20L
-                Unit
-            }
-        }
-        every { outgoing.player.release() } answers {
-            releasedAtMs = scheduler.currentTime + overheadMs
-            Unit
-        }
-
-        startPreparedCrossfade()
-        val startedAtMs = overheadMs
-        scheduler.advanceTimeBy(8001L)
-        scheduler.runCurrent()
-
-        assertFalse(field("isCrossfading").getBoolean(service))
-        // Completion is measured on the inflated clock the fade itself sees: with 20 fixed
-        // steps the deadline can be crossed by at most one 400 ms step plus update overhead.
-        assertTrue("Repeated update work must not extend an eight-second fade by seconds",
-            releasedAtMs - startedAtMs in 8000L..8600L)
-        assertEquals(0.8f, incoming.currentVolume, 0f)
-        assertEquals(0f, outgoing.currentVolume, 0f)
-    }
+    fun `gain update overhead does not accumulate into a longer fade`() = gainUpdateOverhead()
 
     @Test
-    fun `pause freezes gains and is excluded from the eight second fade`() {
-        val outgoing = Target("A", 41)
-        val incoming = Target("B", 41)
-        prepareHandoff(outgoing, incoming)
-        service.preferences.edit().putInt(crossfadeDurationKey, 8000).commit()
-        startPreparedCrossfade()
-        scheduler.advanceTimeBy(1000L)
-        scheduler.runCurrent()
-        incoming.readyToPlay = false
-        // The service's own listener needs the encrypted prefs the test sandbox lacks;
-        // the fade clock only needs the handoff's sync listener.
-        incoming.listeners.toList().filter { it !== service }.forEach {
-            it.onIsPlayingChanged(false)
-        }
-        val pausedVolume = incoming.currentVolume
-        scheduler.advanceTimeBy(4000L)
-        scheduler.runCurrent()
-        assertEquals(pausedVolume, incoming.currentVolume, 0f)
-        incoming.readyToPlay = true
-        incoming.listeners.toList().filter { it !== service }.forEach {
-            it.onIsPlayingChanged(true)
-        }
-        scheduler.advanceTimeBy(6999L)
-        scheduler.runCurrent()
-        assertTrue(field("isCrossfading").getBoolean(service))
-        scheduler.advanceTimeBy(101L)
-        scheduler.runCurrent()
-
-        assertFalse(field("isCrossfading").getBoolean(service))
-        assertEquals(0.8f, incoming.currentVolume, 0f)
-        verify(exactly = 1) { outgoing.player.release() }
-    }
+    fun `pause freezes gains and is excluded from the eight second fade`() = pauseFreezesGains()
 
     @Test
-    fun `pause between service gain updates moves completion by precisely its duration`() {
-        val outgoing = Target("A", 41)
-        val incoming = Target("B", 41)
-        prepareHandoff(outgoing, incoming)
-        service.preferences.edit().putInt(crossfadeDurationKey, 8000).commit()
-        startPreparedCrossfade()
-        scheduler.advanceTimeBy(1000L)
-        scheduler.runCurrent()
-        incoming.readyToPlay = false
-        incoming.listeners.toList().filter { it !== service }.forEach {
-            it.onIsPlayingChanged(false)
-        }
-        // Both callbacks occur before the next 400ms gain-update tick at 1200ms.
-        scheduler.advanceTimeBy(40L)
-        scheduler.runCurrent()
-        incoming.readyToPlay = true
-        incoming.listeners.toList().filter { it !== service }.forEach {
-            it.onIsPlayingChanged(true)
-        }
-        scheduler.advanceTimeBy(6999L)
-        scheduler.runCurrent()
-        assertTrue(field("isCrossfading").getBoolean(service))
-        verify(exactly = 0) { outgoing.player.release() }
-        scheduler.advanceTimeBy(1L)
-        scheduler.runCurrent()
-
-        assertFalse(field("isCrossfading").getBoolean(service))
-        assertEquals(0.8f, incoming.currentVolume, 0f)
-        assertEquals(0f, outgoing.currentVolume, 0f)
-        verify(exactly = 1) { outgoing.player.release() }
-    }
+    fun `pause between service gain updates moves completion by precisely its duration`() = pauseBetweenGainUpdates()
 
     @Test
-    fun `zero duration completes and cleans up on the first update`() {
-        assertImmediateFadeCompletes(durationMs = 0)
-    }
+    fun `zero duration completes and cleans up on the first update`() = zeroDuration()
 
     @Test
-    fun `negative duration completes and cleans up on the first update`() {
-        assertImmediateFadeCompletes(durationMs = -1000)
-    }
+    fun `negative duration completes and cleans up on the first update`() = negativeDuration()
 
     @Test
-    fun `publication longer than the duration completes without another delay`() {
-        assertImmediateFadeCompletes(durationMs = 8000, publicationDelayMs = 9000L)
-    }
+    fun `publication longer than the duration completes without another delay`() = publicationExceedsDuration()
 
-    private fun assertImmediateFadeCompletes(durationMs: Int, publicationDelayMs: Long = 0L) {
-        val outgoing = Target("A", 41)
-        val incoming = Target("B", 41)
-        prepareHandoff(outgoing, incoming)
-        service.preferences.edit().putInt(crossfadeDurationKey, durationMs).commit()
-        var publicationElapsedMs = 0L
-        field("crossfadeClockMs").set(service, { scheduler.currentTime + publicationElapsedMs })
-        every { service.onMediaItemTransition(any(), any()) } answers {
-            publicationElapsedMs += publicationDelayMs
-            Unit
-        }
-        startPreparedCrossfade()
-        val syncListener = incoming.listeners.first()
-        scheduler.runCurrent()
-
-        assertEquals(0L, scheduler.currentTime)
-        assertFalse(field("isCrossfading").getBoolean(service))
-        assertNull(field("activeCrossfade").get(service))
-        assertNull(field("crossfadeJob").get(service))
-        assertNull(field("fadingPlayer").get(service))
-        assertEquals(0.8f, incoming.currentVolume, 0f)
-        assertEquals(0f, outgoing.currentVolume, 0f)
-        assertTrue(outgoing.listeners.isEmpty())
-        assertFalse(incoming.listeners.contains(syncListener))
-        assertObserved(incoming)
-        verify(exactly = 1) { outgoing.player.release() }
-        verify(exactly = 0) { incoming.player.release() }
-    }
 
     @Test
     fun `cancelling actual handoff removes outgoing diagnostics and preserves incoming observation`() {
@@ -762,27 +608,8 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
     }
 
     @Test
-    fun `two times speed halves the fade deadline and keeps quadratic gains at the wall clock midpoint`() {
-        val outgoing = Target("A", 41)
-        val incoming = Target("B", 42)
-        outgoing.speed = PlaybackParameters(2f)
-        prepareHandoff(outgoing, incoming)
-        service.preferences.edit().putInt(crossfadeDurationKey, 8000).commit()
-        startPreparedCrossfade()
-        scheduler.advanceTimeBy(2000L)
-        scheduler.runCurrent()
-        assertEquals(0.6f, incoming.currentVolume, 0.0001f)
-        assertEquals(0.2f, outgoing.currentVolume, 0.0001f)
-        scheduler.advanceTimeBy(1999L)
-        scheduler.runCurrent()
-        assertTrue(field("isCrossfading").getBoolean(service))
-        verify(exactly = 0) { outgoing.player.release() }
-        scheduler.advanceTimeBy(1L)
-        scheduler.runCurrent()
-        assertFalse(field("isCrossfading").getBoolean(service))
-        assertEquals(0.8f, incoming.currentVolume, 0f)
-        verify(exactly = 1) { outgoing.player.release() }
-    }
+    fun `two times speed halves the fade deadline and keeps quadratic gains at the wall clock midpoint`() =
+        doubleSpeedDeadline()
 
     @Test
     fun `real preload and handoff preserve the deterministic shuffle permutation for subsequent skips`() {
@@ -824,32 +651,7 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
     }
 
     @Test
-    fun `buffering incoming track freezes the fade clock`() {
-        val outgoing = Target("A", 41)
-        val incoming = Target("B", 41)
-        prepareHandoff(outgoing, incoming)
-        service.preferences.edit().putInt(crossfadeDurationKey, 8000).commit()
-        startPreparedCrossfade()
-        scheduler.advanceTimeBy(1000L)
-        scheduler.runCurrent()
-        val volumeBeforeBuffering = incoming.currentVolume
-        assertTrue(volumeBeforeBuffering > 0f)
-        // Incoming buffers: playWhenReady stays true but isPlaying is false, so the fade
-        // must hold instead of burning its time (Metrolist gates the fade on isPlaying).
-        incoming.playing = false
-        incoming.listeners.toList().filter { it !== service }.forEach { it.onIsPlayingChanged(false) }
-        scheduler.advanceTimeBy(4000L)
-        scheduler.runCurrent()
-        assertEquals(volumeBeforeBuffering, incoming.currentVolume, 0f)
-        incoming.playing = true
-        incoming.listeners.toList().filter { it !== service }.forEach { it.onIsPlayingChanged(true) }
-        scheduler.advanceTimeBy(9000L)
-        scheduler.runCurrent()
-
-        assertFalse(field("isCrossfading").getBoolean(service))
-        assertEquals(0.8f, incoming.currentVolume, 0f)
-        verify(exactly = 1) { outgoing.player.release() }
-    }
+    fun `buffering incoming track freezes the fade clock`() = bufferingFreezesClock()
 
     @Test
     fun `crossfade player factory keeps the ExoPlayer allocated session and wires diagnostics and facade`() {
@@ -1301,7 +1103,7 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
         every { outgoing.player.getMediaItemAt(any()) } answers { queue[firstArg()] }
     }
 
-    private fun prepareHandoff(outgoing: Target, incoming: Target) {
+    internal fun prepareHandoff(outgoing: Target, incoming: Target) {
         // Mock players enter through the same registration hook as factory-created players.
         diagnosticRegistry().attach(outgoing.player)
         diagnosticRegistry().attach(incoming.player)
@@ -1310,7 +1112,7 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
         field("secondaryPlayer").set(service, incoming.player)
     }
 
-    private inner class Target(val id: String, var sessionId: Int) {
+    internal inner class Target(val id: String, var sessionId: Int) {
         var currentVolume = 0.8f
         var readyToPlay = true
         // Audio flow independent of playWhenReady: a buffering track is ready but not playing.
@@ -1351,7 +1153,7 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
             isAccessible = true
         }.get(diagnosticRegistry()) as Map<*, *>
 
-    private fun assertObserved(vararg targets: Target) {
+    internal fun assertObserved(vararg targets: Target) {
         val diagnostics = diagnosticListeners()
         assertEquals(targets.size, diagnostics.size)
         targets.forEach { target ->
@@ -1376,7 +1178,7 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
             isAccessible = true
         }.invoke(service) as PlaybackAudioEffects
 
-    private fun startPreparedCrossfade() {
+    internal fun startPreparedCrossfade() {
         val duration = service.preferences.getInt(crossfadeDurationKey, 3_000)
         PlayerServiceModern::class.java.getDeclaredMethod("commitPreparedCrossfade", Int::class.javaPrimitiveType)
             .apply { isAccessible = true }.invoke(service, duration)

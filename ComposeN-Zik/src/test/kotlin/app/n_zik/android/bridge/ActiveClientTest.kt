@@ -16,7 +16,6 @@ import app.n_zik.android.bridge.pairing.IssuedDevice
 import app.n_zik.android.bridge.pairing.JsonPairedDeviceStore
 import app.n_zik.android.bridge.state.BridgeStateHub
 import app.n_zik.android.bridge.state.TrackLike
-import app.n_zik.android.bridge.state.playingSample
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.client.plugins.websocket.WebSockets
@@ -32,34 +31,23 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
-import io.ktor.http.content.TextContent
 import io.ktor.http.contentType
-import io.ktor.server.application.createApplicationPlugin
 import io.ktor.server.application.install
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
-import io.ktor.server.websocket.WebSocketUpgrade
 import io.ktor.websocket.Frame
 import io.ktor.websocket.close
 import io.ktor.websocket.readText
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.long
 import java.io.ByteArrayInputStream
 import java.net.Socket
-import java.util.concurrent.atomic.AtomicInteger
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import app.n_zik.android.bridge.BridgeWebSocketHandshakeFixture.rawUpgrade
@@ -70,10 +58,10 @@ private val AUDIO_BYTES = ByteArray(1_000) { it.toByte() }
 /** Contract §6.1, §6.2, §6.4 and §8.4: one remote client at a time, session replacement and kick. */
 class ActiveClientTest {
 
-    private val store = JsonPairedDeviceStore(InMemoryPairedDeviceStorage())
-    private val deviceA: IssuedDevice = store.issue("PC-A")
-    private val deviceB: IssuedDevice = store.issue("PC-B")
-    private val hub = BridgeStateHub()
+    internal val store = JsonPairedDeviceStore(InMemoryPairedDeviceStorage())
+    internal val deviceA: IssuedDevice = store.issue("PC-A")
+    internal val deviceB: IssuedDevice = store.issue("PC-B")
+    internal val hub = BridgeStateHub()
 
     private class RecordingExecutor : BridgeCommandExecutor {
         val received = mutableListOf<BridgeCommand>()
@@ -96,7 +84,7 @@ class ActiveClientTest {
             })
     }
 
-    private fun newCore(
+    internal fun newCore(
         pingTimeoutMs: Long = BridgeContract.PING_TIMEOUT_MS,
         libraryProvider: LibraryProvider = LibraryProvider.EMPTY,
     ) = BridgeServerCore(
@@ -111,20 +99,20 @@ class ActiveClientTest {
         featuresProvider = { BridgeContract.features(ffmpegAvailable = false) },
     )
 
-    private fun ApplicationTestBuilder.mount(core: BridgeServerCore = newCore()): BridgeServerCore =
+    internal fun ApplicationTestBuilder.mount(core: BridgeServerCore = newCore()): BridgeServerCore =
         core.also { c -> application { c.install(this) } }
 
-    private fun ApplicationTestBuilder.wsClient(): HttpClient = createClient { install(WebSockets) }
+    internal fun ApplicationTestBuilder.wsClient(): HttpClient = createClient { install(WebSockets) }
 
-    private suspend fun HttpClient.openSession(token: String): DefaultClientWebSocketSession =
+    internal suspend fun HttpClient.openSession(token: String): DefaultClientWebSocketSession =
         webSocketSession("/api/v1/ws") { bearerAuth(token) }
 
-    private suspend fun DefaultClientWebSocketSession.nextJson(): JsonObject =
+    internal suspend fun DefaultClientWebSocketSession.nextJson(): JsonObject =
         withTimeout(5_000) { BridgeJson.parseToJsonElement((incoming.receive() as Frame.Text).readText()).jsonObject }
 
-    private fun JsonObject.type(): String? = this["type"]?.jsonPrimitive?.content
+    internal fun JsonObject.type(): String? = this["type"]?.jsonPrimitive?.content
 
-    private suspend fun ApplicationTestBuilder.librarySongs(token: String?): HttpResponse =
+    internal suspend fun ApplicationTestBuilder.librarySongs(token: String?): HttpResponse =
         client.get("/api/v1/library/songs") { token?.let { bearerAuth(it) } }
 
     private suspend fun ApplicationTestBuilder.forge(token: String): HttpResponse =
@@ -134,21 +122,21 @@ class ActiveClientTest {
             setBody("""{"quality":"high"}""")
         }
 
-    private suspend fun ApplicationTestBuilder.forgedPath(token: String): String {
+    internal suspend fun ApplicationTestBuilder.forgedPath(token: String): String {
         val response = forge(token)
         assertEquals(HttpStatusCode.OK, response.status)
         val url = BridgeJson.parseToJsonElement(response.bodyAsText()).jsonObject["url"]?.jsonPrimitive?.content
         return Url(requireNotNull(url)).encodedPathAndQuery
     }
 
-    private fun json(response: String): JsonObject = BridgeJson.parseToJsonElement(response).jsonObject
+    internal fun json(response: String): JsonObject = BridgeJson.parseToJsonElement(response).jsonObject
 
     /** Asserts the `409 CONFLICT_ACTIVE_CLIENT` of contract §3 naming [active] as the holder. */
-    private suspend fun assertConflict(response: HttpResponse, active: IssuedDevice, activeName: String) {
+    internal suspend fun assertConflict(response: HttpResponse, active: IssuedDevice, activeName: String) {
         assertConflict(response.status.value, response.bodyAsText(), active, activeName)
     }
 
-    private fun assertConflict(status: Int, text: String, active: IssuedDevice, activeName: String) {
+    internal fun assertConflict(status: Int, text: String, active: IssuedDevice, activeName: String) {
         assertEquals(409, status)
         val body = json(text)
         assertEquals("CONFLICT_ACTIVE_CLIENT", body["code"]?.jsonPrimitive?.content)
@@ -158,7 +146,7 @@ class ActiveClientTest {
         assertEquals(activeName, device?.get("deviceName")?.jsonPrimitive?.content)
     }
 
-    private suspend fun awaitNoActive(core: BridgeServerCore) {
+    internal suspend fun awaitNoActive(core: BridgeServerCore) {
         withTimeout(5_000) { while (core.activeDevice.value != null || core.sessionCount != 0) delay(10) }
     }
 
@@ -371,233 +359,37 @@ class ActiveClientTest {
 
     // runBlocking: JUnit test entry point driving the real suspend start/stop of the CIO engine
     @Test
-    fun `simultaneous upgrades of different devices let exactly one win, the others get 409 naming it`() = runBlocking {
-        val core = newCore()
-        val server = BridgeServer(core, portCandidates = listOf(0))
-        val port = server.start("127.0.0.1")
-        val devices = listOf(deviceA, deviceB) + (1..4).map { store.issue("PC-$it") }
-        val sockets = mutableListOf<Socket>()
-        try {
-            val startBarrier = CompletableDeferred<Unit>()
-            val attempts = devices.map { device ->
-                async(Dispatchers.IO) {
-                    startBarrier.await()
-                    device to rawUpgrade(port, device.deviceToken)
-                }
-            }
-            startBarrier.complete(Unit)
-            val outcomes = attempts.awaitAll()
-            outcomes.forEach { (_, outcome) -> sockets += outcome.first }
-
-            val winners = outcomes.filter { (_, outcome) -> outcome.second.status == 101 }
-            assertEquals(1, winners.size)
-            val winner = winners.single().first
-            val winnerName = store.devices.value.first { it.deviceId == winner.deviceId }.deviceName
-            outcomes.filter { (device, _) -> device !== winner }.forEach { (_, outcome) ->
-                assertConflict(outcome.second.status, outcome.second.body, winner, winnerName)
-            }
-            assertEquals(ActiveDevice(winner.deviceId, winnerName), core.activeDevice.value)
-        } finally {
-            sockets.forEach { runCatching { it.close() } }
-            server.stop(BridgeStopCode.STOP_USER)
-        }
-    }
+    fun `simultaneous upgrades of different devices let exactly one win, the others get 409 naming it`() =
+        simultaneousUpgrades()
 
     @Test
-    fun `an upgrade that never happens frees the session it claimed`() = testApplication {
-        val core = newCore()
-        val failedUpgrades = AtomicInteger()
-        application {
-            core.install(this)
-            // Ktor answers 101 to any request reaching the WebSocket route: the failure of an
-            // upgrade after the claim is simulated by turning the first upgrade into a 500
-            install(createApplicationPlugin("FailFirstUpgrade") {
-                onCallRespond { _, body ->
-                    if (body is WebSocketUpgrade && failedUpgrades.getAndIncrement() == 0) {
-                        transformBody { TextContent("{}", ContentType.Application.Json, HttpStatusCode.InternalServerError) }
-                    }
-                }
-            })
-        }
-        val ws = wsClient()
-
-        assertNotNull(runCatching { ws.openSession(deviceA.deviceToken) }.exceptionOrNull())
-        assertEquals(1, failedUpgrades.get())
-        withTimeout(5_000) { while (core.activeDevice.value != null) delay(10) }
-
-        val sessionB = ws.openSession(deviceB.deviceToken)
-        assertEquals("snapshot", sessionB.nextJson().type())
-        assertEquals(deviceB.deviceId, core.activeDevice.value?.deviceId)
-        sessionB.close()
-    }
+    fun `an upgrade that never happens frees the session it claimed`() = abandonedUpgrade()
 
     @Test
-    fun `same device reconnecting replaces its session with 4000 and the new one gets the snapshot`() = testApplication {
-        val core = mount()
-        hub.submit(playingSample)
-        val ws = wsClient()
-        val first = ws.openSession(deviceA.deviceToken)
-        assertEquals("snapshot", first.nextJson().type())
-
-        val second = ws.openSession(deviceA.deviceToken)
-
-        val reason = withTimeout(5_000) { first.closeReason.await() }
-        assertEquals(BridgeContract.CLOSE_SESSION_REPLACED, reason?.code)
-        assertEquals("SESSION_REPLACED", reason?.message)
-        val snapshot = second.nextJson()
-        assertEquals("snapshot", snapshot.type())
-        assertEquals(hub.currentRevision, snapshot["revision"]?.jsonPrimitive?.long)
-        assertEquals(ActiveDevice(deviceA.deviceId, "PC-A"), core.activeDevice.value)
-        withTimeout(5_000) { while (core.sessionCount != 1) delay(10) }
-        // The state goes on, without interruption, on the new session
-        hub.submit(playingSample.copy(isPlaying = false))
-        val delta = second.nextJson()
-        assertEquals("playbackChanged", delta.type())
-        assertEquals(hub.currentRevision, delta["revision"]?.jsonPrimitive?.long)
-        // The replaced session ended for good: other devices are still refused
-        assertConflict(librarySongs(deviceB.deviceToken), deviceA, "PC-A")
-        second.close()
-    }
+    fun `same device reconnecting replaces its session with 4000 and the new one gets the snapshot`() =
+        reconnectReplacesSession()
 
     @Test
-    fun `closing the active session frees it for another device`() = testApplication {
-        val core = mount()
-        val ws = wsClient()
-        val sessionA = ws.openSession(deviceA.deviceToken)
-        assertEquals("snapshot", sessionA.nextJson().type())
-
-        sessionA.close()
-        awaitNoActive(core)
-
-        val sessionB = ws.openSession(deviceB.deviceToken)
-        assertEquals("snapshot", sessionB.nextJson().type())
-        assertEquals(deviceB.deviceId, core.activeDevice.value?.deviceId)
-        sessionB.close()
-    }
+    fun `closing the active session frees it for another device`() = closeFreesSession()
 
     @Test
-    fun `a 4008 ping timeout frees the session`() = testApplication {
-        val core = mount(newCore(pingTimeoutMs = 300))
-        val ws = wsClient()
-        val sessionA = ws.openSession(deviceA.deviceToken)
-        assertEquals("snapshot", sessionA.nextJson().type())
-
-        assertEquals(BridgeContract.CLOSE_PING_TIMEOUT, withTimeout(5_000) { sessionA.closeReason.await() }?.code)
-        awaitNoActive(core)
-
-        assertEquals(HttpStatusCode.OK, librarySongs(deviceB.deviceToken).status)
-        val sessionB = ws.openSession(deviceB.deviceToken)
-        assertEquals("snapshot", sessionB.nextJson().type())
-        sessionB.close()
-    }
+    fun `a 4008 ping timeout frees the session`() = timeoutFreesSession()
 
     @Test
-    fun `a 4003 revocation frees the session`() = testApplication {
-        val core = mount()
-        val ws = wsClient()
-        val sessionA = ws.openSession(deviceA.deviceToken)
-        assertEquals("snapshot", sessionA.nextJson().type())
-
-        assertTrue(core.revokeDevice(deviceA.deviceId))
-
-        assertEquals(BridgeContract.CLOSE_DEVICE_REVOKED, withTimeout(5_000) { sessionA.closeReason.await() }?.code)
-        assertNull(core.activeDevice.value)
-        val sessionB = ws.openSession(deviceB.deviceToken)
-        assertEquals("snapshot", sessionB.nextJson().type())
-        sessionB.close()
-    }
+    fun `a 4003 revocation frees the session`() = revocationFreesSession()
 
     @Test
-    fun `kick closes with 4001, frees the session and keeps the pairing`() = testApplication {
-        val core = mount()
-        val ws = wsClient()
-        val sessionA = ws.openSession(deviceA.deviceToken)
-        assertEquals("snapshot", sessionA.nextJson().type())
-
-        assertTrue(core.kick(deviceA.deviceId))
-
-        val reason = withTimeout(5_000) { sessionA.closeReason.await() }
-        assertEquals(BridgeContract.CLOSE_KICKED, reason?.code)
-        assertEquals("KICKED", reason?.message)
-        assertNull(core.activeDevice.value)
-        assertTrue(store.isPaired(deviceA.deviceId))
-        assertNull(core.authorizationFailure("Bearer ${deviceA.deviceToken}"))
-        awaitNoActive(core)
-        val sessionB = ws.openSession(deviceB.deviceToken)
-        assertEquals("snapshot", sessionB.nextJson().type())
-        sessionB.close()
-    }
+    fun `kick closes with 4001, frees the session and keeps the pairing`() = kickFreesSession()
 
     @Test
-    fun `kick invalidates the URLs forged before it, not those forged after a reconnection`() = testApplication {
-        val core = mount()
-        val ws = wsClient()
-        val sessionA = ws.openSession(deviceA.deviceToken)
-        assertEquals("snapshot", sessionA.nextJson().type())
-        val before = forgedPath(deviceA.deviceToken)
-        assertEquals(HttpStatusCode.OK, client.get(before).status)
-
-        assertTrue(core.kick(deviceA.deviceId))
-
-        val refused = client.get(before)
-        assertEquals(HttpStatusCode.Unauthorized, refused.status)
-        assertEquals("DEVICE_REVOKED", json(refused.bodyAsText())["code"]?.jsonPrimitive?.content)
-        // The kicked device coming back by itself is accepted (contract §6.4)
-        awaitNoActive(core)
-        val again = ws.openSession(deviceA.deviceToken)
-        assertEquals("snapshot", again.nextJson().type())
-        val after = forgedPath(deviceA.deviceToken)
-        assertEquals(HttpStatusCode.OK, client.get(after).status)
-        assertEquals(HttpStatusCode.Unauthorized, client.get(before).status)
-        again.close()
-    }
+    fun `kick invalidates the URLs forged before it, not those forged after a reconnection`() = kickInvalidatesOldUrls()
 
     @Test
-    fun `kick of a device without the session does nothing`() = testApplication {
-        val core = mount()
-        assertFalse(core.kick(deviceA.deviceId))
-
-        val sessionA = wsClient().openSession(deviceA.deviceToken)
-        assertEquals("snapshot", sessionA.nextJson().type())
-
-        assertFalse(core.kick(deviceB.deviceId))
-        assertEquals(deviceA.deviceId, core.activeDevice.value?.deviceId)
-        sessionA.close()
-    }
+    fun `kick of a device without the session does nothing`() = kickOfInactiveDevice()
 
     @Test
-    fun `stopping the server frees the session`() = testApplication {
-        val core = mount()
-        val sessionA = wsClient().openSession(deviceA.deviceToken)
-        assertEquals("snapshot", sessionA.nextJson().type())
-
-        core.shutdownSessions(BridgeStopCode.STOP_USER)
-
-        assertNull(core.activeDevice.value)
-        assertEquals(BridgeContract.CLOSE_SERVER_STOPPED, withTimeout(5_000) { sessionA.closeReason.await() }?.code)
-    }
+    fun `stopping the server frees the session`() = stopFreesSession()
 
     @Test
-    fun `controller exposes the active device and kicks it`() = testApplication {
-        val core = BridgeServerController.createCore("Pixel test", store, hub)
-        mount(core)
-        try {
-            assertFalse(BridgeServerController.kick())
-            BridgeServerController.attachCore(core)
-            assertNull(BridgeServerController.activeDevice.value)
-            val sessionA = wsClient().openSession(deviceA.deviceToken)
-            assertEquals("snapshot", sessionA.nextJson().type())
-
-            assertEquals(ActiveDevice(deviceA.deviceId, "PC-A"), BridgeServerController.activeDevice.value)
-            assertTrue(BridgeServerController.kick())
-
-            assertEquals(BridgeContract.CLOSE_KICKED, withTimeout(5_000) { sessionA.closeReason.await() }?.code)
-            assertNull(BridgeServerController.activeDevice.value)
-            assertFalse(BridgeServerController.kick())
-            assertTrue(store.isPaired(deviceA.deviceId))
-        } finally {
-            BridgeServerController.attachCore(null)
-        }
-        assertNull(BridgeServerController.activeDevice.value)
-    }
+    fun `controller exposes the active device and kicks it`() = controllerKick()
 }

@@ -1,7 +1,6 @@
 package app.n_zik.android.core.database
 
 import android.content.Context
-import android.net.Uri
 import androidx.room.Room
 import androidx.media3.common.util.UnstableApi
 import androidx.test.core.app.ApplicationProvider
@@ -18,7 +17,6 @@ import app.n_zik.android.appContext
 import app.n_zik.android.components.tab.ImportSongsFromCSV
 import app.n_zik.android.core.utils.csv.SongCSV
 import app.n_zik.android.renamedSongTitle
-import app.n_zik.android.components.tab.ImportSongsFromServices
 import app.n_zik.android.components.menu.playlist.importOnlinePlaylist
 import app.n_zik.android.core.sync.FavoriteAction
 import app.n_zik.android.core.sync.YouTubeSync
@@ -29,7 +27,6 @@ import app.n_zik.android.utils.playlist.PlaylistInsertionPosition
 import app.n_zik.android.utils.playlist.PlaylistInsertionPreferences
 import app.n_zik.android.utils.playlist.supportsInsertionPosition
 import app.n_zik.android.utils.playlist.importSongsToPlaylist
-import app.n_zik.android.utils.playlist.importServiceSongsToPlaylist
 import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
@@ -47,12 +44,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.File
-import java.nio.file.Files
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class PlaylistInsertionTest {
+
+    private val scenarios
+        get() = PlaylistServiceImportScenarios(db, context, playlist, preferences)
     private lateinit var db: DatabaseInitializer
     private lateinit var context: Context
     private lateinit var preferences: PlaylistInsertionPreferences
@@ -81,11 +79,10 @@ class PlaylistInsertionTest {
         setActiveProfile("default", context)
     }
 
-    private fun add(vararg ids: String) = PlaylistInsertionTestData.add(playlist, *ids)
-
-    private fun begin() = preferences.set(playlist.id, PlaylistInsertionPosition.Beginning)
-    private fun ids() = PlaylistInsertionTestData.ids(db, playlist)
-    private fun positions() = PlaylistInsertionTestData.positions(db, playlist)
+    private fun add(vararg ids: String) = scenarios.add(*ids)
+    private fun begin() = scenarios.begin()
+    private fun ids() = scenarios.ids()
+    private fun positions() = scenarios.positions()
 
     @Test fun `online import commits songs and playlist in source order`() = runBlocking<Unit> {
         val source = Playlist(name = "Online import", browseId = "VLPLfixture")
@@ -433,202 +430,22 @@ class PlaylistInsertionTest {
         assertEquals(1L, db.songTable.findByIdDirect("A")?.totalPlayTimeMs)
     }
 
-    @Test fun `service import records actual positions and later prepends move pending matches together`() = runBlocking<Unit> {
-        add("A", "B")
-        begin()
-        val observedPositions = mutableListOf<Int>()
-        importServiceSongsToPlaylist(playlist.id, listOf(Song.makePlaceholder("C"), Song.makePlaceholder("D"), Song.makePlaceholder("A"))) { _, position ->
-            observedPositions += position
-        }
-        assertEquals(listOf("C", "D", "A", "B"), ids())
-        assertEquals(listOf(0, 1, 2), observedPositions)
-        assertEquals(0, db.importSongTable.getPosition("C", playlist.id))
-        add("E", "E", "A")
-        assertEquals(listOf("E", "C", "D", "A", "B"), ids())
-        assertEquals(1, db.importSongTable.getPosition("C", playlist.id))
-        assertEquals(2, db.importSongTable.getPosition("D", playlist.id))
-        assertEquals(3, db.importSongTable.getPosition("A", playlist.id))
-        add("C", "A")
-        assertEquals(1, db.importSongTable.getPosition("C", playlist.id))
-        assertEquals(listOf("E", "C", "D", "A", "B"), ids())
-    }
+    @Test fun `service import records actual positions and later prepends move pending matches together`() =
+        scenarios.pendingImportPositions()
 
-    @Test fun `import failure rolls back metadata and shifted pending matches`() = runBlocking<Unit> {
-        add("A", "B")
-        db.importSongTable.insert(ImportSong(originalId = "A", position = 0, playlistId = playlist.id))
-        begin()
-        db.openHelper.writableDatabase.execSQL(
-            "CREATE TRIGGER reject_import BEFORE INSERT ON SongPlaylistMap " +
-                "WHEN NEW.songId = 'D' BEGIN SELECT RAISE(ABORT, 'fixture failure'); END"
-        )
-        val originalTitle = db.songTable.findByIdDirect("A")?.title
-        assertTrue(runCatching {
-            importSongsToPlaylist(playlist, listOf(Song.makePlaceholder("A").copy(title = "Changed"), Song.makePlaceholder("C"), Song.makePlaceholder("D")))
-        }.isFailure)
-        assertEquals(listOf("A", "B"), ids())
-        assertEquals(originalTitle, db.songTable.findByIdDirect("A")?.title)
-        assertEquals(0, db.importSongTable.getPosition("A", playlist.id))
-    }
+    @Test fun `import failure rolls back metadata and shifted pending matches`() = scenarios.failedImportRollsBack()
 
-    @Test fun `service CSV parser completes one ordered batch before reporting success`() = runBlocking<Unit> {
-        add("A", "B")
-        begin()
-        val csv = File.createTempFile("service-import", ".csv", context.cacheDir)
-        csv.writeText("Track URI,Track Name,Artist Name(s),Duration (ms)\nC,First,Artist,1000\nD,Second,Artist,2000\nC,Duplicate,Artist,1000\n")
-        val callbacks = mutableListOf<Int>()
-        var completedOrder = emptyList<String>()
-        try {
-            assertTrue(ImportSongsFromServices.openFile(
-                Uri.fromFile(csv), targetPlaylistId = playlist.id,
-                afterTransaction = { position, _, _, _ -> callbacks += position },
-                onImportComplete = { completedOrder = ids() },
-            ))
-            assertEquals(listOf("C", "D", "A", "B"), completedOrder)
-            assertEquals(listOf(0, 1, 0), callbacks)
-            assertEquals(0, db.importSongTable.getPosition("C", playlist.id))
-            assertEquals(1, db.importSongTable.getPosition("D", playlist.id))
-            assertEquals("First", db.songTable.findByIdDirect("C")?.title)
-        } finally {
-            csv.delete()
-        }
-    }
+    @Test fun `service CSV parser completes one ordered batch before reporting success`() = scenarios.orderedCsvBatch()
 
-    @Test fun `service CSV filenames cannot turn imported playlists into Rewind playlists`() = runBlocking<Unit> {
-        val folder = Files.createTempDirectory(context.cacheDir.toPath(), "service-rewind").toFile()
-        val csv = File(folder, "${RewindPlaylists.ALLTIME_NAME}.csv")
-        try {
-            val inputs = mapOf(
-                "SPOTIFY_IMPORT" to "Track URI,Track Name,Artist Name(s),Duration (ms)\nspotify:track:C,First,Artist,1000\n",
-                "RIPLAY_IMPORT" to "MediaId,Title,AlbumId\nD,Second,album\n",
-            )
-            for ((source, body) in inputs) {
-                csv.writeText(body)
-                assertTrue(ImportSongsFromServices.openFile(Uri.fromFile(csv), source = source))
-            }
-            val playlists = db.playlistTable.getAll()
-            assertEquals(inputs.keys, playlists.map { it.browseId }.toSet())
-            assertTrue(playlists.all { !RewindPlaylists.isReservedName(it.name) })
-            assertTrue(playlists.all { db.songPlaylistMapTable.songsByPositionDirect(it.id).size == 1 })
-        } finally {
-            csv.delete()
-            folder.delete()
-        }
-    }
+    @Test fun `service CSV filenames cannot turn imported playlists into Rewind playlists`() = scenarios.filenamesDoNotCreateRewind()
 
-    @Test fun `service CSV Favorites imports promote existing songs and preserve library metadata`() = runBlocking<Unit> {
-        val csv = File.createTempFile("service-favorites", ".csv", context.cacheDir)
-        try {
-            val imports = mapOf(
-                "SPOTIFY_IMPORT_HOMESONGS" to "Track URI,Track Name\n",
-                "RIPLAY_IMPORT_HOMESONGS" to "MediaId,Title,AlbumId\n",
-            )
-            for ((source, header) in imports) {
-                val songs = listOf(null, -1L, 357L).mapIndexed { index, likedAt ->
-                    Song.makePlaceholder("$source-$index").copy(
-                        title = "Stored $index", likedAt = likedAt, totalPlayTimeMs = 789L,
-                    ).apply { playCount = 4 }
-                }
-                db.songTable.upsert(songs)
-                csv.writeText(header + songs.joinToString("\n") {
-                    if (source.startsWith("RIPLAY")) "${it.id},Imported,album" else "${it.id},Imported"
-                })
+    @Test fun `service CSV Favorites imports promote existing songs and preserve library metadata`() = scenarios.favoritesRetainMetadata()
 
-                assertTrue(ImportSongsFromServices.openFile(Uri.fromFile(csv), source = source, likeImported = true))
+    @Test fun `Exportify retains rows with unknown duration in their original order`() = scenarios.exportifyUnknownDurations()
 
-                for (original in songs) {
-                    val stored = requireNotNull(db.songTable.findByIdDirect(original.id))
-                    assertTrue((stored.likedAt ?: 0L) > 0L)
-                    if (original.likedAt == 357L) assertEquals(original.likedAt, stored.likedAt)
-                    assertEquals(original.title, stored.title)
-                    assertEquals(original.totalPlayTimeMs, stored.totalPlayTimeMs)
-                    assertEquals(original.playCount, stored.playCount)
-                }
-                val importedPlaylist = db.playlistTable.getAll().single { it.browseId == source }
-                assertEquals(songs.map(Song::id), db.songPlaylistMapTable.songsByPositionDirect(importedPlaylist.id).map(Song::id))
-            }
-        } finally {
-            csv.delete()
-        }
-    }
+    @Test fun `empty service CSV input neither creates a playlist nor reports completion`() = scenarios.emptyCsvDoesNotComplete()
 
-    @Test fun `Exportify retains rows with unknown duration in their original order`() = runBlocking<Unit> {
-        val csv = File.createTempFile("exportify-duration", ".csv", context.cacheDir)
-        try {
-            csv.writeText(
-                "Track URI,Track Name,Duration (ms)\n" +
-                    "A,Known,68000\nB,Unavailable,N/A\nC,Blank,\nD,,1000\n",
-            )
-            assertTrue(ImportSongsFromServices.openFile(Uri.fromFile(csv), source = "SPOTIFY_IMPORT"))
-            val importedPlaylist = db.playlistTable.getAll().single()
-            val songs = db.songPlaylistMapTable.songsByPositionDirect(importedPlaylist.id)
-            assertEquals(listOf("A", "B", "C"), songs.map(Song::id))
-            assertEquals(listOf("1:08", null, null), songs.map(Song::durationText))
-        } finally {
-            csv.delete()
-        }
-    }
+    @Test fun `explicit service import rejects a native CSV before mutating the library`() = scenarios.explicitParserRejectsNative()
 
-    @Test fun `empty service CSV input neither creates a playlist nor reports completion`() = runBlocking<Unit> {
-        val csv = File.createTempFile("empty-service-import", ".csv", context.cacheDir)
-        try {
-            val inputs = listOf(
-                "Bad,Header\nFoo,Bar\n",
-                "Track URI,Track Name\n,Missing URI\n",
-                "MediaId,Title,AlbumId,ArtistIds\n,Missing ID,album,artist\n",
-            )
-            inputs.forEach { input ->
-                csv.writeText(input)
-                val imported = ImportSongsFromServices.openFile(
-                    Uri.fromFile(csv),
-                    onImportComplete = { error("Empty CSV must not complete") },
-                )
-                assertFalse(imported)
-                assertTrue(db.playlistTable.getAll().isEmpty())
-                assertEquals(null, db.songTable.findByIdDirect(""))
-            }
-        } finally {
-            csv.delete()
-        }
-    }
-
-    @Test fun `explicit service import rejects a native CSV before mutating the library`() = runBlocking<Unit> {
-        val csv = File.createTempFile("nzik-native-import", ".csv", context.cacheDir)
-        try {
-            csv.writeText("PlaylistName,MediaId,Title,Artists\nExported,track,Title,Artist\n")
-            for (source in listOf("SPOTIFY_IMPORT", "RIPLAY_IMPORT_HOMESONGS")) {
-                val result = runCatching { ImportSongsFromServices.openFile(Uri.fromFile(csv), source = source) }
-                assertTrue(result.isFailure)
-            }
-            assertTrue(db.playlistTable.getAll().isEmpty())
-            assertEquals(null, db.songTable.findByIdDirect("track"))
-        } finally {
-            csv.delete()
-        }
-    }
-
-    @Test fun `RiPlay CSV rejects mixed tracks atomically for a stored YouTube destination`() = runBlocking<Unit> {
-        db.playlistTable.insert(playlist.copy(browseId = "VLPLremote"))
-        val onlineId = "dQw4w9WgXcQ"
-        val deviceId = "${LOCAL_KEY_PREFIX}123"
-        val csv = File.createTempFile("riplay-import", ".csv", context.cacheDir)
-        try {
-            csv.writeText("MediaId,Title,AlbumId\n$onlineId,Remote,album\n$deviceId,Device,album\n")
-            val result = runCatching {
-                ImportSongsFromServices.openFile(
-                    Uri.fromFile(csv), targetPlaylistId = playlist.id,
-                    onImportComplete = { error("Rejected CSV must not complete") },
-                )
-            }
-            assertTrue(result.isFailure)
-            assertTrue(ids().isEmpty())
-            assertTrue(db.songTable.findByIdsDirect(listOf(onlineId, deviceId)).isEmpty())
-            assertEquals(null, db.importSongTable.getPosition(deviceId, playlist.id))
-
-            db.playlistTable.update(playlist)
-            assertTrue(ImportSongsFromServices.openFile(Uri.fromFile(csv), targetPlaylistId = playlist.id))
-            assertEquals(listOf(onlineId, deviceId), ids())
-        } finally {
-            csv.delete()
-        }
-    }
+    @Test fun `RiPlay CSV rejects mixed tracks atomically for a stored YouTube destination`() = scenarios.riPlayMixedTracksRollBack()
 }

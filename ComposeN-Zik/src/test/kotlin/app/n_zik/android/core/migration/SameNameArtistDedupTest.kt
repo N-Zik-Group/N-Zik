@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 
-import app.n_zik.android.models.Song
 
 import app.n_zik.android.models.SongArtistMap
 import app.n_zik.android.core.database.DatabaseInitializer
@@ -13,7 +12,6 @@ import app.n_zik.android.core.database.DatabaseInitializer
 import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
-import app.n_zik.innertube.Innertube
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -66,6 +64,9 @@ import app.n_zik.android.core.migration.ArtistDedupReportCases.oneRecordPerJudge
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class SameNameArtistDedupTest {
+
+    private val scenarios
+        get() = ArtistDedupSongFallbackScenarios(db, rows)
 
     private lateinit var db: DatabaseInitializer
     private lateinit var rows: ArtistDedupTestRows
@@ -612,447 +613,50 @@ class SameNameArtistDedupTest {
 
     // ---- song-based fallback (the artist search found nothing) ----
 
-    @Test
-    fun songFallbackUnanimousWithForeignBrowseIdCreatesAndMergesIntoIt() = runTest {
-        // Titled songs (not placeholders, whose blank title would be filtered
-        // out): the per-row hand-off to the resolver is observable below
-        db.songTable.upsert(Song(id = "s1", title = "Song One", durationText = null, thumbnailUrl = null))
-        db.songTable.upsert(Song(id = "s2", title = "Song Two", durationText = null, thumbnailUrl = null))
-        insertArtist("ROW_A", "Darby", thumbnail = "T")
-        insertArtist("ROW_B", "Darby", thumbnail = "T")
-        insertLink("s1", "ROW_A")
-        insertLink("s2", "ROW_B")
+    @Test
+    fun songFallbackUnanimousWithForeignBrowseIdCreatesAndMergesIntoIt() = scenarios.songFallbackUnanimousWithForeignBrowseIdCreatesAndMergesIntoIt()
 
-        // The unanimous truth is a THIRD browse id, outside the group's rows:
-        // the canonical row is created and both rows merge into it.
-        val songResolver = FakeSongTruthResolver(
-            mapOf(
-                "ROW_A" to resolved("Z", "Darby", "PAGE_T"),
-                "ROW_B" to resolved("Z", "Darby", "PAGE_T"),
-            )
-        )
-        val result = run(FakeResolver(emptyMap()), songResolver)
+    @Test
+    fun songFallbackUnanimousWithTruthRowKeepsIt() = scenarios.songFallbackUnanimousWithTruthRowKeepsIt()
 
-        assertEquals(1, result.songResolved)
-        assertEquals(0, result.resolved)
-        assertEquals(2, result.merged)
-        assertNull(db.artistTable.findByIdDirect("ROW_A"))
-        assertNull(db.artistTable.findByIdDirect("ROW_B"))
-        val canonical = db.artistTable.findByIdDirect("Z")
-        assertNotNull(canonical)
-        assertEquals("modified:Darby", canonical?.name)
-        assertEquals("PAGE_T", canonical?.thumbnailUrl)
-        assertEquals(setOf("s1", "s2"), linksOf("Z").map { it.songId }.toSet())
-        // Every row was proven with ITS OWN songs only — a regression that
-        // proved every row with the first row's songs cannot pass
-        assertEquals(listOf("s1"), songResolver.requestedSongs["ROW_A"])
-        assertEquals(listOf("s2"), songResolver.requestedSongs["ROW_B"])
-        assertEquals(listOf("ROW_A", "ROW_B"), songResolver.calls)
-    }
+    @Test
+    fun songFallbackDisagreementSkipsAndRemembers() = scenarios.songFallbackDisagreementSkipsAndRemembers()
 
-    @Test
-    fun songFallbackUnanimousWithTruthRowKeepsIt() = runTest {
-        insertSong("s1")
-        insertSong("s2")
-        insertArtist("ROW_A", "Eagle", thumbnail = "T")
-        insertArtist("ROW_B", "Eagle", thumbnail = "T")
-        insertLink("s1", "ROW_A")
-        insertLink("s2", "ROW_B")
+    @Test
+    fun songFallbackRowWithoutCandidateSkipsAndRemembers() = scenarios.songFallbackRowWithoutCandidateSkipsAndRemembers()
 
-        // The unanimous browse id IS one of the rows: that row is kept as
-        // truth (pinned), the other merges into it.
-        val songResolver = FakeSongTruthResolver(
-            mapOf(
-                "ROW_A" to resolved("ROW_B", "Eagle"),
-                "ROW_B" to resolved("ROW_B", "Eagle"),
-            )
-        )
-        val result = run(FakeResolver(emptyMap()), songResolver)
+    @Test
+    fun songFallbackRowNullAfterAgreementSkipsAndRemembers() = scenarios.songFallbackRowNullAfterAgreementSkipsAndRemembers()
 
-        assertEquals(0, result.resolved)
-        assertEquals(1, result.songResolved)
-        assertEquals(1, result.merged)
-        assertNull(db.artistTable.findByIdDirect("ROW_A"))
-        assertNotNull(db.artistTable.findByIdDirect("ROW_B"))
-        assertEquals("modified:Eagle", db.artistTable.findByIdDirect("ROW_B")?.name)
-        assertEquals(setOf("s1", "s2"), linksOf("ROW_B").map { it.songId }.toSet())
-    }
+    @Test
+    fun rowWithoutAnyUsableSongSkipsTheGroupAndRemembers() = scenarios.rowWithoutAnyUsableSongSkipsTheGroupAndRemembers()
 
-    @Test
-    fun songFallbackDisagreementSkipsAndRemembers() = runTest {
-        insertSong("s1")
-        insertSong("s2")
-        insertSong("s3")
-        insertArtist("ROW_A", "Darby", thumbnail = "T")
-        insertArtist("ROW_B", "Darby", thumbnail = "T")
-        insertArtist("ROW_C", "Darby", thumbnail = "T")
-        insertLink("s1", "ROW_A")
-        insertLink("s2", "ROW_B")
-        insertLink("s3", "ROW_C")
+    @Test
+    fun songFallbackIsNotTriedWhenTheArtistSearchMatches() = scenarios.songFallbackIsNotTriedWhenTheArtistSearchMatches()
 
-        // Homonyms: the second row's songs point to a DIFFERENT artist page
-        val songResolver = FakeSongTruthResolver(
-            mapOf(
-                "ROW_A" to resolved("Z", "Darby"),
-                "ROW_B" to resolved("W", "Darby"),
-                "ROW_C" to resolved("Z", "Darby"),
-            )
-        )
-        val store = FakeSkipStore()
-        val result = run(FakeResolver(emptyMap()), songResolver, skipStore = store)
+    @Test
+    fun songFallbackOfflineMakesNoCalls() = scenarios.songFallbackOfflineMakesNoCalls()
 
-        // Disagreement: nothing moves, nothing merges, the composition is
-        // remembered so the next launch skips the group without network
-        assertEquals(0, result.merged)
-        assertEquals(0, result.songResolved)
-        assertEquals(1, result.skipped)
-        assertNotNull(db.artistTable.findByIdDirect("ROW_A"))
-        assertNotNull(db.artistTable.findByIdDirect("ROW_B"))
-        assertNotNull(db.artistTable.findByIdDirect("ROW_C"))
-        assertEquals(setOf("s1"), linksOf("ROW_A").map { it.songId }.toSet())
-        assertEquals(setOf("s2"), linksOf("ROW_B").map { it.songId }.toSet())
-        assertEquals(setOf("s3"), linksOf("ROW_C").map { it.songId }.toSet())
-        // Fallback verdict: rows + selected songs (the placeholder songs are
-        // filtered out, so the selection is empty)
-        assertEquals(RememberedComposition(setOf("ROW_A", "ROW_B", "ROW_C"), emptySet()), store.memory["Darby"])
-        // The rows are proven one by one: once ROW_B disagrees with ROW_A, the
-        // proof stops and ROW_C's songs never reach the resolver
-        assertEquals(listOf("ROW_A", "ROW_B"), songResolver.calls)
-    }
+    @Test
+    fun songFallbackNetworkFailureIsSkippedWithoutMemory() = scenarios.songFallbackNetworkFailureIsSkippedWithoutMemory()
 
-    @Test
-    fun songFallbackRowWithoutCandidateSkipsAndRemembers() = runTest {
-        insertSong("s1")
-        insertSong("s2")
-        insertArtist("ROW_A", "Darby", thumbnail = "T")
-        insertArtist("ROW_B", "Darby", thumbnail = "T")
-        insertLink("s1", "ROW_A")
-        insertLink("s2", "ROW_B")
+    @Test
+    fun rememberedSongFallbackCompositionIsDeferredWithoutNetworkCalls() = scenarios.rememberedSongFallbackCompositionIsDeferredWithoutNetworkCalls()
 
-        // ROW_B's songs are unattributed UGC (no byline entry names the group)
-        // -> no candidate for that row -> the whole group is skipped
-        val songResolver = FakeSongTruthResolver(mapOf("ROW_A" to resolved("Z", "Darby")))
-        val store = FakeSkipStore()
-        val result = run(FakeResolver(emptyMap()), songResolver, skipStore = store)
+    @Test
+    fun rememberedSongFallbackFailureWithNewRowRerunsAndMerges() = scenarios.rememberedSongFallbackFailureWithNewRowRerunsAndMerges()
 
-        assertEquals(0, result.merged)
-        assertEquals(0, result.songResolved)
-        assertEquals(1, result.skipped)
-        assertNotNull(db.artistTable.findByIdDirect("ROW_A"))
-        assertNotNull(db.artistTable.findByIdDirect("ROW_B"))
-        // Fallback verdict: rows + selected songs (the placeholder songs are
-        // filtered out, so the selection is empty)
-        assertEquals(RememberedComposition(setOf("ROW_A", "ROW_B"), emptySet()), store.memory["Darby"])
-    }
+    @Test
+    fun rememberedSongFallbackCompositionWithChangedSongsIsRejudged() = scenarios.rememberedSongFallbackCompositionWithChangedSongsIsRejudged()
 
-    @Test
-    fun songFallbackRowNullAfterAgreementSkipsAndRemembers() = runTest {
-        insertSong("s1")
-        insertSong("s2")
-        insertSong("s3")
-        insertArtist("ROW_A", "Darby", thumbnail = "T")
-        insertArtist("ROW_B", "Darby", thumbnail = "T")
-        insertArtist("ROW_C", "Darby", thumbnail = "T")
-        insertLink("s1", "ROW_A")
-        insertLink("s2", "ROW_B")
-        insertLink("s3", "ROW_C")
+    @Test
+    fun primaryRememberedGroupKeepsRowsOnlySemanticsWhenSongsChange() = scenarios.primaryRememberedGroupKeepsRowsOnlySemanticsWhenSongsChange()
 
-        // A and B agree on the same browse id; C's songs are unattributed UGC
-        // -> no candidate for C -> the whole group is skipped
-        val songResolver = FakeSongTruthResolver(
-            mapOf(
-                "ROW_A" to resolved("Z", "Darby"),
-                "ROW_B" to resolved("Z", "Darby"),
-            )
-        )
-        val store = FakeSkipStore()
-        val result = run(FakeResolver(emptyMap()), songResolver, skipStore = store)
+    @Test
+    fun fallbackCompositionWithALocalRowCarriesOnlyTheYouTubeRowsSongs() = scenarios.fallbackCompositionWithALocalRowCarriesOnlyTheYouTubeRowsSongs()
 
-        assertEquals(0, result.merged)
-        assertEquals(0, result.songResolved)
-        assertEquals(1, result.skipped)
-        // All three rows reached the resolver: unlike the disagreement shape
-        // (which breaks at the disagreeing row), C is resolved (to null)
-
-        // before the loop stops
-        assertEquals(listOf("ROW_A", "ROW_B", "ROW_C"), songResolver.calls)
-        assertEquals(
-            RememberedComposition(setOf("ROW_A", "ROW_B", "ROW_C"), emptySet()),
-            store.memory["Darby"],
-        )
-    }
-
-    @Test
-    fun rowWithoutAnyUsableSongSkipsTheGroupAndRemembers() = runTest {
-        // Neither row is linked to any song: ROW_A's fallback list is empty,
-        // it can never be proven, and the whole group is skipped with its
-
-        // composition remembered
-        insertArtist("ROW_A", "Darby", thumbnail = "T")
-        insertArtist("ROW_B", "Darby", thumbnail = "T")
-
-        val songResolver = FakeSongTruthResolver(mapOf("ROW_B" to resolved("Z", "Darby")))
-        val store = FakeSkipStore()
-        val result = run(FakeResolver(emptyMap()), songResolver, skipStore = store)
-
-        assertEquals(0, result.merged)
-        assertEquals(0, result.songResolved)
-        assertEquals(1, result.skipped)
-        assertNotNull(db.artistTable.findByIdDirect("ROW_A"))
-        assertNotNull(db.artistTable.findByIdDirect("ROW_B"))
-        // Fallback verdict: rows + selected songs (the placeholder songs are
-        // filtered out, so the selection is empty)
-        assertEquals(RememberedComposition(setOf("ROW_A", "ROW_B"), emptySet()), store.memory["Darby"])
-    }
-
-    @Test
-    fun songFallbackIsNotTriedWhenTheArtistSearchMatches() = runTest {
-        insertSong("s1")
-        insertSong("s2")
-        insertArtist("ROW_A", "Aoi", thumbnail = "T")
-        insertArtist("ROW_B", "Aoi", thumbnail = "T")
-        insertLink("s1", "ROW_A")
-        insertLink("s2", "ROW_B")
-
-        val songResolver = FakeSongTruthResolver(mapOf("ROW_A" to resolved("Z", "Aoi")))
-        val result = run(FakeResolver(mapOf("Aoi" to resolved("ROW_A", "Aoi", "T"))), songResolver)
-
-        // The primary resolver is the arbiter: the fallback never runs
-        assertEquals(1, result.resolved)
-        assertEquals(0, result.songResolved)
-        assertEquals(0, songResolver.calls.size)
-    }
-
-    @Test
-    fun songFallbackOfflineMakesNoCalls() = runTest {
-        insertArtist("ROW_A", "Darby")
-        insertArtist("ROW_B", "Darby")
-
-        val songResolver = FakeSongTruthResolver(mapOf("ROW_A" to resolved("Z", "Darby")))
-        val result = run(FakeResolver(emptyMap()), songResolver, online = false)
-
-        assertEquals(1, result.skipped)
-        assertEquals(0, result.songResolved)
-        assertEquals(0, songResolver.calls.size)
-    }
-
-    @Test
-    fun songFallbackNetworkFailureIsSkippedWithoutMemory() = runTest {
-        insertSong("s1")
-        insertSong("s2")
-        insertArtist("ROW_A", "Darby", thumbnail = "T")
-        insertArtist("ROW_B", "Darby", thumbnail = "T")
-        insertLink("s1", "ROW_A")
-        insertLink("s2", "ROW_B")
-
-        // A pure network failure is skipped WITHOUT being remembered: the
-        // group retries on the next launch (no entry in the skip store)
-        val songResolver = FakeSongTruthResolver(
-            candidates = mapOf("ROW_A" to resolved("Z", "Darby")),
-            failures = setOf("ROW_B"),
-        )
-        val store = FakeSkipStore()
-        val result = run(FakeResolver(emptyMap()), songResolver, skipStore = store)
-
-        assertEquals(1, result.skipped)
-        assertEquals(0, result.songResolved)
-        assertNull(store.memory["Darby"])
-        assertNotNull(db.artistTable.findByIdDirect("ROW_A"))
-        assertNotNull(db.artistTable.findByIdDirect("ROW_B"))
-    }
-
-    @Test
-    fun rememberedSongFallbackCompositionIsDeferredWithoutNetworkCalls() = runTest {
-        // Titled songs: the fallback selection picks them up, so the
-        // remembered songs (non-empty) actually participate in the comparison
-        db.songTable.upsert(Song(id = "s1", title = "Song One", durationText = null, thumbnailUrl = null))
-        db.songTable.upsert(Song(id = "s2", title = "Song Two", durationText = null, thumbnailUrl = null))
-        insertArtist("ROW_A", "Darby", thumbnail = "T")
-        insertArtist("ROW_B", "Darby", thumbnail = "T")
-        insertLink("s1", "ROW_A")
-        insertLink("s2", "ROW_B")
-
-        // A previous launch judged this group by the fallback and remembered
-        // the rows + the selected songs — both parts are unchanged: the
-
-        // songs are not re-searched
-        val store = FakeSkipStore(
-            mapOf("Darby" to RememberedComposition(setOf("ROW_A", "ROW_B"), setOf("s1", "s2")))
-        )
-        val songResolver = FakeSongTruthResolver(mapOf("ROW_A" to resolved("Z", "Darby")))
-        val result = run(FakeResolver(emptyMap()), songResolver, skipStore = store)
-
-        assertEquals(1, result.deferred)
-        assertEquals(0, result.skipped)
-        assertEquals(0, result.songResolved)
-        assertEquals(0, songResolver.calls.size)
-    }
-
-    @Test
-    fun rememberedSongFallbackFailureWithNewRowRerunsAndMerges() = runTest {
-        // ROW_C appeared since the previous verdict (no songs in the old
-        // selection): the composition changed, so the fallback runs again —
-
-        // and this time the rows agree
-        val store = FakeSkipStore(mapOf("Darby" to RememberedComposition(setOf("ROW_A", "ROW_B"), emptySet())))
-        insertArtist("ROW_A", "Darby", thumbnail = "T")
-        insertArtist("ROW_B", "Darby", thumbnail = "T")
-        insertArtist("ROW_C", "Darby", thumbnail = "T")
-
-        val songResolver = FakeSongTruthResolver(
-            mapOf(
-                "ROW_A" to resolved("Z", "Darby"),
-                "ROW_B" to resolved("Z", "Darby"),
-                "ROW_C" to resolved("Z", "Darby"),
-            )
-        )
-        val result = run(FakeResolver(emptyMap()), songResolver, skipStore = store)
-
-        assertEquals(0, result.deferred)
-        assertEquals(1, result.songResolved)
-        assertEquals(3, result.merged)
-        assertNull(db.artistTable.findByIdDirect("ROW_A"))
-        assertNull(db.artistTable.findByIdDirect("ROW_B"))
-        assertNull(db.artistTable.findByIdDirect("ROW_C"))
-        assertNotNull(db.artistTable.findByIdDirect("Z"))
-        // Fully resolved: the remembered entry is forgotten
-        assertNull(store.memory["Darby"])
-    }
-
-    @Test
-    fun rememberedSongFallbackCompositionWithChangedSongsIsRejudged() = runTest {
-        // A previous launch judged this group by the fallback and remembered
-        // the rows + the selected songs. The rows are unchanged but the
-
-        // selection changed (ROW_A's first qualifying song is a different one
-        // now): new evidence -> the fallback runs again
-        db.songTable.upsert(Song(id = "NEW_SONG", title = "New First Song", durationText = null, thumbnailUrl = null))
-        db.songTable.upsert(Song(id = "s2", title = "Song Two", durationText = null, thumbnailUrl = null))
-        insertArtist("ROW_A", "Darby", thumbnail = "T")
-        insertArtist("ROW_B", "Darby", thumbnail = "T")
-        insertLink("NEW_SONG", "ROW_A")
-        insertLink("s2", "ROW_B")
-
-        val store = FakeSkipStore(
-            mapOf("Darby" to RememberedComposition(setOf("ROW_A", "ROW_B"), setOf("OLD_SONG", "s2")))
-        )
-        val songResolver = FakeSongTruthResolver(
-            mapOf(
-                "ROW_A" to resolved("Z", "Darby"),
-                "ROW_B" to resolved("Z", "Darby"),
-            )
-        )
-        val result = run(FakeResolver(emptyMap()), songResolver, skipStore = store)
-
-        // Not deferred: the selected songs changed, the fallback re-runs and
-        // the rows agree -> merged
-        assertEquals(0, result.deferred)
-        assertEquals(1, result.songResolved)
-        assertEquals(2, result.merged)
-        assertEquals(listOf("ROW_A", "ROW_B"), songResolver.calls)
-        assertNull(db.artistTable.findByIdDirect("ROW_A"))
-        assertNull(db.artistTable.findByIdDirect("ROW_B"))
-        // Fully resolved: the remembered entry is forgotten
-        assertNull(store.memory["Darby"])
-    }
-
-    @Test
-    fun primaryRememberedGroupKeepsRowsOnlySemanticsWhenSongsChange() = runTest {
-        // A group judged by the PRIMARY artist search remembers rows only
-        // (songs == null): a changed song selection is not new evidence for
-
-        // that verdict -> still deferred, no re-search
-        db.songTable.upsert(Song(id = "NEW_SONG", title = "New First Song", durationText = null, thumbnailUrl = null))
-        insertArtist("ROW_A", "Getty", thumbnail = "T")
-        insertArtist("ROW_B", "Getty", thumbnail = "T")
-        insertLink("NEW_SONG", "ROW_A")
-
-        val store = FakeSkipStore(mapOf("Getty" to RememberedComposition(setOf("ROW_A", "ROW_B"))))
-        val resolver = FakeResolver(mapOf("Getty" to resolved("TRUTH_ID", "Getty", "SEARCH_THUMB")))
-        val result = run(resolver, skipStore = store)
-
-        assertEquals(1, result.deferred)
-        assertEquals(0, result.resolved)
-        assertEquals(0, resolver.calls)
-        assertNotNull(db.artistTable.findByIdDirect("ROW_A"))
-        assertNotNull(db.artistTable.findByIdDirect("ROW_B"))
-    }
-
-    @Test
-    fun fallbackCompositionWithALocalRowCarriesOnlyTheYouTubeRowsSongs() = runTest {
-        // Titled songs: the local row's song must NOT leak into the remembered
-        // songs (the songs part tracks the YouTube rows only), while the local
-
-        // row IS part of the rows part
-        db.songTable.upsert(Song(id = "LOCAL_SONG", title = "Local Song", durationText = null, thumbnailUrl = null))
-        db.songTable.upsert(Song(id = "s1", title = "Song One", durationText = null, thumbnailUrl = null))
-        db.songTable.upsert(Song(id = "s2", title = "Song Two", durationText = null, thumbnailUrl = null))
-        insertArtist("LOCAL_ARTIST_x1", "uma")
-        insertArtist("ROW_A", "uma", thumbnail = "T")
-        insertArtist("ROW_B", "uma", thumbnail = "T")
-        insertLink("LOCAL_SONG", "LOCAL_ARTIST_x1")
-        insertLink("s1", "ROW_A")
-        insertLink("s2", "ROW_B")
-
-        val store = FakeSkipStore()
-        val songResolver = FakeSongTruthResolver(emptyMap())
-        val first = run(FakeResolver(emptyMap()), songResolver, skipStore = store)
-
-        // Fallback verdict: rows = ALL rows (the local one included), songs =
-        // the YouTube rows' selected songs only — LOCAL_SONG is not in it
-        assertEquals(1, first.skipped)
-        assertEquals(1, first.localKept)
-        assertEquals(
-            RememberedComposition(setOf("LOCAL_ARTIST_x1", "ROW_A", "ROW_B"), setOf("s1", "s2")),
-            store.memory["uma"],
-        )
-
-        // Second run, unchanged composition: deferred, with zero new
-        // song-truth-resolver calls (pins the split at BOTH the remember site
-
-        // and the defer check)
-        val callsAfterFirstRun = songResolver.calls.size
-        val second = run(FakeResolver(emptyMap()), songResolver, skipStore = store)
-        assertEquals(1, second.deferred)
-        assertEquals(0, second.skipped)
-        assertEquals(0, second.songResolved)
-        assertEquals(callsAfterFirstRun, songResolver.calls.size)
-    }
-
-    @Test
-    fun songFallbackTriesAtMostThreeSongsWithNonBlankCleanedTitles() = runTest {
-        insertArtist("ROW_A", "Darby", thumbnail = "T")
-        insertArtist("ROW_B", "Darby", thumbnail = "T")
-        // The filter is the non-blank CLEANED title only — the isYoutubeSong
-        // flag (never true in production) must not exclude songs: LOCAL_1 is
-
-        // a non-YouTube-source song and still reaches the resolver. The
-        // blank-title and prefix-only titles are filtered (both clean to ""),
-
-        // and the cap of 3 in Song.ROWID order drops YT3.
-        db.songTable.upsert(Song(id = "LOCAL_1", title = "Local", durationText = null, thumbnailUrl = null))
-        db.songTable.upsert(Song(id = "YT_BLANK", title = "   ", durationText = null, thumbnailUrl = null))
-        db.songTable.upsert(Song(id = "E_PREFIX_ONLY", title = "e:", durationText = null, thumbnailUrl = null))
-        db.songTable.upsert(Song(id = "YT1", title = "Song One", durationText = null, thumbnailUrl = null))
-        db.songTable.upsert(Song(id = "YT2", title = "Song Two", durationText = null, thumbnailUrl = null))
-        db.songTable.upsert(Song(id = "YT3", title = "Song Three", durationText = null, thumbnailUrl = null))
-        insertLink("LOCAL_1", "ROW_A")
-        insertLink("YT_BLANK", "ROW_A")
-        insertLink("E_PREFIX_ONLY", "ROW_A")
-        insertLink("YT1", "ROW_A")
-        insertLink("YT2", "ROW_A")
-        insertLink("YT3", "ROW_A")
-
-        val songResolver = FakeSongTruthResolver(emptyMap())
-        run(FakeResolver(emptyMap()), songResolver)
-
-        // Song.ROWID order kept, blank/prefix-only cleaned titles filtered out,
-        // non-YouTube-source songs included, capped at 3
-        assertEquals(listOf("LOCAL_1", "YT1", "YT2"), songResolver.requestedSongs["ROW_A"])
-        // ROW_A yields no candidate, so the proof stops: ROW_B's songs are
-        // never even fetched for the resolver
-        assertNull(songResolver.requestedSongs["ROW_B"])
-    }
+    @Test
+    fun songFallbackTriesAtMostThreeSongsWithNonBlankCleanedTitles() = scenarios.songFallbackTriesAtMostThreeSongsWithNonBlankCleanedTitles()
 
 
     @Test
