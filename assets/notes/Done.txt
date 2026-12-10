@@ -2208,6 +2208,11 @@ Refactor:
   - Remove unused Kotlin declarations. Keep the reviewed Room and preference candidates where their removal was not established. Commit DiscordRPC and Next Visualizer locally before updating the Mobile gitlinks.
   - Assemble Debug and Minified64 and check playback, queue, playlists, Glass and the visualizer on Pixel. The final Debug and 42 focused tests pass after the five BMad review corrections. Earlier test limitations are recorded with baseline evidence.
 
+- refactor(android): complete the remaining Mobile file review
+  - Record decisions for 67 files and extract 57 blocks, including player gestures and session setup, lyrics menus, library rows, Room playlist insertion, and Rescue settings. Keep 10 owners with their documented constraints.
+  - Preserve the existing playback and storage contracts and JUnit entry points. Remove confirmed unused Kotlin declarations, the unused Innertube wrapper, and unused imports.
+  - Assemble Debug and pass 94 focused tests after the quick review. On Pixel, verify playback, queue, lyrics, and landscape. Record the remaining swipe and local playlist write checks and the interrupted Minified64 run in the review plan.
+
 Other:
 
 Player, queue and audio:
