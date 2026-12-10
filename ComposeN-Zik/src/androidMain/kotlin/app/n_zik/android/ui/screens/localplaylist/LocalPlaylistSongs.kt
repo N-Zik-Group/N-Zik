@@ -128,7 +128,6 @@ import app.n_zik.android.components.tab.SongShuffler
 import app.n_zik.android.components.ui.CollectionFavoritesKind
 import app.n_zik.android.components.ui.rememberCollectionFavoritesButton
 import app.n_zik.android.components.ui.screens.home.GlassHomeChips
-import app.n_zik.android.components.ui.screens.home.onDevice.OnDeviceCoverBadge
 import app.n_zik.android.compose.persist.persistList
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.podcastSourceBrowseId
@@ -190,8 +189,6 @@ import app.n_zik.android.ui.components.themed.ResetThumbnail
 import app.n_zik.android.ui.components.themed.Synchronize
 import app.n_zik.android.ui.components.themed.ThumbnailPicker
 import app.n_zik.android.ui.items.FullSongListPlaceholderCount
-import app.n_zik.android.ui.items.ItemArtworkPlaceholder
-import app.n_zik.android.ui.items.ItemContainer
 import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.ui.styling.Dimensions
@@ -757,30 +754,16 @@ fun LocalPlaylistSongs(
                     shuffle = shuffle,
                     recommendation = recommendationButton.takeIf { showRecommendationButton },
                     artwork = {
-                        if (forceShimmer || playlistResult == null) {
-                            ItemContainer(
-                                alternative = true,
-                                thumbnailSizeDp = playlistThumbnailSizeDp,
-                            ) {
-                                ItemArtworkPlaceholder(playlistThumbnailSizeDp, card = true, shape = thumbnailShape())
-                            }
-                        } else playlist?.let {
-                            Playlist(
-                                playlist = it,
-                                songCount = items.size,
-                                thumbnailSizeDp = playlistThumbnailSizeDp,
-                                thumbnailSizePx = playlistThumbnailSizePx,
-                                alternative = true,
-                                showName = false,
-                                disableScrollingText = disableScrollingText,
-                                thumbnailUrl = thumbnailUrl.value.takeIf(String::isNotEmpty),
-                                coverOverlay = {
-                                    if (preview == null && (forceOnDevice || deviceOnlyPlaylist)) {
-                                        OnDeviceCoverBadge(Modifier.align(Alignment.TopEnd))
-                                    }
-                                },
-                            )
-                        }
+                        LocalPlaylistHeaderArtwork(
+                            loading = forceShimmer || playlistResult == null,
+                            playlist = playlist,
+                            songCount = items.size,
+                            playlistThumbnailSizeDp = playlistThumbnailSizeDp,
+                            playlistThumbnailSizePx = playlistThumbnailSizePx,
+                            disableScrollingText = { disableScrollingText },
+                            thumbnailUrl = { thumbnailUrl.value.takeIf(String::isNotEmpty) },
+                            showDeviceBadge = { preview == null && (forceOnDevice || deviceOnlyPlaylist) },
+                        )
                     },
                     summary = {
                         LocalPlaylistHeaderSummary(

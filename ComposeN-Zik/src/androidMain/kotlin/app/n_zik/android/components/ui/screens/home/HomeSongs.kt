@@ -100,8 +100,6 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.components.rememberSongRowArtistCredits
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.ui.items.SongItemPlaceholder
-import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.components.Sort
 import app.n_zik.android.components.song.PeriodSelector
 import app.n_zik.android.components.tab.HiddenSongs
@@ -595,14 +593,14 @@ fun HomeSongs(
             ) {
 
                 if (showInitialSongPlaceholders) {
-                    item(key = "song_loading") { SongItemPlaceholders(count = HomePlaceholderCount) }
+                    initialHomeSongPlaceholders()
                 }
                 itemsIndexed(
                     items = itemsOnDisplay.toList(),
                     key = { _, song -> song.id }
                 ) { index, song ->
                     if (forceShimmer) {
-                        SongItemPlaceholder(title = song.cleanTitle(), artist = song.cleanArtistsText())
+                        HomeSongRowPlaceholder(song)
                         return@itemsIndexed
                     }
                     ReorderableItem(

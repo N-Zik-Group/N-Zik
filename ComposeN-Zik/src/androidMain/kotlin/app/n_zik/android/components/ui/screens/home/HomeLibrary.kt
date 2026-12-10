@@ -8,7 +8,6 @@ import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +21,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -47,7 +45,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -96,7 +93,6 @@ import app.n_zik.android.components.tab.SongShuffler
 import app.n_zik.android.components.ui.CollectionSmartShuffleCount
 import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
 import app.n_zik.android.components.ui.screens.home.onDevice.DeviceLibraryPullRefresh
-import app.n_zik.android.components.ui.screens.home.onDevice.OnDeviceCoverBadge
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.isYouTubePlaylistSource
 import app.n_zik.android.core.database.podcastSourceBrowseId
@@ -114,8 +110,6 @@ import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.playback.services.isUnmatchedImport
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
-import app.n_zik.android.thumbnailShape
-import app.n_zik.android.typography
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.tab.ItemSize
@@ -131,8 +125,6 @@ import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.ui.items.PlaylistItem
 import app.n_zik.android.ui.items.PlaylistItemPlaceholder
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.ui.styling.onOverlay
-import app.n_zik.android.ui.styling.overlay
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.Preference.HOME_LIBRARY_ITEM_SIZE
@@ -148,11 +140,8 @@ import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_PLAYLISTS_SORT_BY
 import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_PLAYLISTS_SORT_ORDER
 import app.n_zik.android.utils.autoSyncToolbutton
 import app.n_zik.android.utils.autosyncPlaylistsKey
-import app.n_zik.android.utils.center
-import app.n_zik.android.utils.color
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.formatAsTime
 import app.n_zik.android.utils.homeLibraryMonthlyPlaylistSortMenuOrderKey
 import app.n_zik.android.utils.homeLibraryOnDeviceSortMenuOrderKey
 import app.n_zik.android.utils.homeLibraryPinnedPlaylistSortMenuOrderKey
@@ -168,7 +157,6 @@ import app.n_zik.android.utils.player.enqueueOffMain
 import app.n_zik.android.utils.playlistTypeKey
 import app.n_zik.android.utils.rememberDataStoreBooleanPreference
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.showFloatingIconKey
 import app.n_zik.android.utils.showMonthlyPlaylistsKey
 import app.n_zik.android.utils.showOnDevicePlaylistsKey
@@ -707,70 +695,14 @@ fun HomeLibrary(
                                     isYoutubePlaylist = preview.playlist.isYoutubePlaylist,
                                     isEditable = preview.playlist.isEditable,
                                     thumbnailOverlay = {
-                                        if (preview.playlist.id in devicePlaylistIds.orEmpty() &&
-                                            !isYouTubePlaylistSource(preview.playlist.browseId, preview.playlist.isYoutubePlaylist)
-                                        ) {
-                                            OnDeviceCoverBadge(Modifier.align(Alignment.TopEnd).zIndex(3f))
-                                        }
-                                        if (selected != null) {
-                                            Icon(
-                                                painter = painterResource(if (selected) R.drawable.checked_filled else R.drawable.unchecked_outline),
-                                                contentDescription = null,
-                                                tint = if (selected) colorPalette().accent else colorPalette().text,
-                                                modifier = Modifier
-                                                    .padding(4.dp)
-                                                    .size(24.dp)
-                                                    .align(Alignment.TopStart)
-                                                    .zIndex(2f)
-                                            )
-                                        } else if (sort.sortBy == PlaylistSortBy.SongCount) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxSize()
-                                                    .clip(thumbnailShape())
-                                                    .background(colorPalette().overlay)
-                                            ) {
-                                                BasicText(
-                                                    text = preview.songCount.toString(),
-                                                    style = typography().s.semiBold.center.color(colorPalette().onOverlay),
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    modifier = Modifier.align(Alignment.Center).basicMarquee(iterations = Int.MAX_VALUE)
-                                                )
-                                            }
-                                        } else if (sort.sortBy == PlaylistSortBy.PlayCount) {
-                                            val playCount = listeningTotals[preview.playlist.id]?.playCount ?: 0
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxSize()
-                                                    .clip(thumbnailShape())
-                                                    .background(colorPalette().overlay)
-                                            ) {
-                                                BasicText(
-                                                    text = playCount.toString(),
-                                                    style = typography().s.semiBold.center.color(colorPalette().onOverlay),
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    modifier = Modifier.align(Alignment.Center).basicMarquee(iterations = Int.MAX_VALUE)
-                                                )
-                                            }
-                                        } else if (sort.sortBy == PlaylistSortBy.ListeningTime) {
-                                            val playTime = listeningTotals[preview.playlist.id]?.totalPlayTimeMs ?: 0L
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxSize()
-                                                    .clip(thumbnailShape())
-                                                    .background(colorPalette().overlay)
-                                            ) {
-                                                BasicText(
-                                                    text = formatAsTime(playTime),
-                                                    style = typography().s.semiBold.center.color(colorPalette().onOverlay),
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    modifier = Modifier.align(Alignment.Center).basicMarquee(iterations = Int.MAX_VALUE)
-                                                )
-                                            }
-                                        }
+                                        HomeLibraryPlaylistOverlay(
+                                            showDeviceBadge = preview.playlist.id in devicePlaylistIds.orEmpty() &&
+                                                !isYouTubePlaylistSource(preview.playlist.browseId, preview.playlist.isYoutubePlaylist),
+                                            selected = selected,
+                                            sortBy = sort.sortBy,
+                                            songCount = preview.songCount,
+                                            listeningTotal = { listeningTotals[preview.playlist.id] },
+                                        )
                                     }
                                 )
                             }

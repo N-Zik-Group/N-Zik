@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -37,7 +36,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
@@ -114,14 +112,11 @@ import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
-import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.px
 import app.n_zik.android.utils.align
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.center
-import app.n_zik.android.utils.color
 import app.n_zik.android.utils.contentTranslationChoices
 import app.n_zik.android.utils.contentTranslationLanguage
 import app.n_zik.android.utils.contentTranslationTarget
@@ -511,11 +506,7 @@ fun AlbumDetails(
                             val (visibleIndex, track) = requireNotNull(row.original)
                             val (index, song) = track
                             if (forceSongPlaceholders) {
-                                SongItemPlaceholder(
-                                    trackNumber = index + 1,
-                                    title = song.cleanTitle(),
-                                    artist = song.cleanArtistsText(),
-                                )
+                                AlbumTrackPlaceholder(index + 1, song)
                                 return@itemsIndexed
                             }
 
@@ -541,20 +532,7 @@ fun AlbumDetails(
                                     showThumbnail = false,
 
                                     thumbnailOverlay = {
-                                        BasicText(
-                                            text = "${index + 1}",
-                                            style = typography().s
-                                                .semiBold
-                                                .center
-                                                .color(
-                                                    colorPalette().textDisabled
-                                                ),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier
-                                                .width(thumbnailSizeDp)
-                                                .align(Alignment.Center)
-                                        )
+                                        AlbumTrackNumber(index + 1, thumbnailSizeDp)
                                     },
                                     onClick = {
                                         binder?.stopRadio()

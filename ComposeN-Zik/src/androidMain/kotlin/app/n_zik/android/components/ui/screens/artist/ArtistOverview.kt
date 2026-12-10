@@ -2,7 +2,6 @@
 package app.n_zik.android.components.ui.screens.artist
 
 import app.n_zik.android.utils.player.playNextFromSwipe
-import androidx.compose.animation.animateContentSize
 import java.util.Locale
 
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -73,7 +72,6 @@ import app.n_zik.android.components.navigation.header.HeaderActionCanvasSize
 import app.n_zik.android.components.navigation.header.headerActionEndPadding
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.usesGlassMaterial
-import app.n_zik.android.components.musicbrainz.InfoAndCommunity
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.shuffleButtonIconRes
@@ -487,23 +485,15 @@ internal fun ArtistOverview(
                         }
                     }
                 }
-                if (query.isBlank()) item("info_and_community") {
-                    InfoAndCommunity(
-                        modifier = Modifier.animateItem(placementSpec = null).animateContentSize(),
-                        rating = localArtist?.rating,
-                        ratingVotes = localArtist?.ratingVotes,
-                        year = localArtist?.beginYear?.toString(),
-                        countryCode = localArtist?.countryCode,
-                        keywords = localArtist?.keywords,
-                        links = localArtist?.links,
-                        bio = localArtist?.wikipediaBio ?: artistPage.description,
+                if (query.isBlank()) {
+                    artistInfoAndCommunity(
+                        localArtist = localArtist,
+                        description = artistPage.description,
                         translate = translate,
                         translator = translator,
                         languageDestination = languageDestination,
-                        lastSyncAt = localArtist?.mbLastFetch,
-                        lastSyncFailed = localArtist?.mbLastFetch != null && localArtist?.genres == null,
-                        pausedForSeconds = mbPausedSeconds,
-                        isSyncing = mbSyncing,
+                        mbPausedSeconds = mbPausedSeconds,
+                        mbSyncing = mbSyncing,
                         onResyncClick = {
                             val id = localArtist?.id ?: artistPage.artist.key
                             scope.launch(NzikDispatchers.DATA) {
@@ -527,7 +517,7 @@ internal fun ArtistOverview(
                         onInsightsClick = {
                             val id = localArtist?.id ?: artistPage.artist.key
                             navController.navigate("$ARTIST_INSIGHTS_ROUTE/$id")
-                        }
+                        },
                     )
                 }
 

@@ -1,0 +1,108 @@
+package app.n_zik.android.ui.screens.history
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.offline.Download
+import androidx.navigation.NavController
+
+import app.n_zik.android.components.SongItem
+import app.n_zik.android.components.song.resolveSongDisplayMetadata
+import app.n_zik.android.enums.DownloadedStateMedia
+import app.n_zik.android.enums.PlaylistSwipeAction
+import app.n_zik.android.models.Info
+import app.n_zik.android.models.Song
+import app.n_zik.android.ui.components.SwipeablePlaylistItem
+import app.n_zik.android.ui.items.SongItemPlaceholder
+import app.n_zik.android.utils.asSong
+
+@kotlin.OptIn(ExperimentalFoundationApi::class)
+@androidx.annotation.OptIn(UnstableApi::class)
+internal fun LazyListScope.onlineHistoryRows(
+    sections: List<Pair<String, List<MediaItem>>>,
+    forceShimmer: Boolean,
+    contentAlpha: () -> Float,
+    navController: NavController,
+    downloadsMapState: () -> Map<String, Download>,
+    downloadStatesMap: () -> Map<String, DownloadedStateMedia>,
+    storedOnlineHistorySongs: () -> Map<String, Song>,
+    onlineHistoryCredits: () -> Map<String, List<Info>>,
+    likeStatesMap: () -> Map<String, Boolean?>,
+    playlistStatesMap: () -> Map<String, Boolean>,
+    swipeLeftAction: () -> PlaylistSwipeAction,
+    swipeRightAction: () -> PlaylistSwipeAction,
+    onPlayNext: (MediaItem) -> Unit,
+    onEnqueue: (MediaItem) -> Unit,
+    onPlay: (MediaItem) -> Unit,
+    recordQuery: () -> Unit,
+    showSongMenu: (Song, MediaItem) -> Unit,
+) {
+    sections.forEach { (sectionTitle, sectionSongs) ->
+        stickyHeader {
+            HistorySectionTitle(
+                title = sectionTitle,
+                modifier = Modifier.graphicsLayer { if (!forceShimmer) alpha = contentAlpha() },
+                shimmer = forceShimmer,
+            )
+        }
+
+        items(
+            items = sectionSongs,
+            key = { it.mediaId }
+        ) { mediaItem ->
+            if (forceShimmer) {
+                val song = mediaItem.asSong
+                SongItemPlaceholder(title = song.title, artist = song.cleanArtistsText())
+                return@items
+            }
+            Box(
+                modifier = Modifier
+                    .animateItem()
+                    .fillMaxWidth()
+                    .graphicsLayer { alpha = contentAlpha() }
+            ) {
+                SwipeablePlaylistItem(
+                    mediaItem = mediaItem,
+                    onPlayNext = {
+                        onPlayNext(mediaItem)
+                    },
+                    onEnqueue = {
+                        onEnqueue(mediaItem)
+                    },
+                    downloadStateParam = downloadsMapState()[mediaItem.mediaId]?.state ?: Download.STATE_STOPPED,
+                    downloadedStateMediaParam = downloadStatesMap()[mediaItem.mediaId] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,
+                    swipeLeftActionParam = swipeLeftAction(),
+                    swipeRightActionParam = swipeRightAction()
+                ) {
+                    val historySong = resolveSongDisplayMetadata(
+                        mediaItem.asSong, storedOnlineHistorySongs()[mediaItem.mediaId],
+                    )
+                    SongItem(
+                        song = historySong,
+                        observeStoredMetadata = false,
+                        artistCredits = onlineHistoryCredits()[historySong.id].orEmpty(),
+                        sourceMediaItem = { mediaItem },
+                        isLiked = likeStatesMap()[mediaItem.asSong.id],
+                        inPlaylist = playlistStatesMap()[mediaItem.asSong.id],
+                        navController = navController,
+                        modifier = Modifier,
+
+                        onClick = {
+                            recordQuery()
+                            onPlay(mediaItem)
+                        },
+                        onLongClick = {
+                            showSongMenu(historySong, mediaItem)
+                        }
+                    )
+                }
+            }
+        }
+    }
+}

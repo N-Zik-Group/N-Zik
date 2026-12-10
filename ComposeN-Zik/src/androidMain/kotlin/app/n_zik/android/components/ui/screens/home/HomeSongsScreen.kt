@@ -69,7 +69,6 @@ import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.menu.playlist.playlistActionsAnchor
 import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
-import app.n_zik.android.components.navigation.FloatingActionSiblingSpace
 import app.n_zik.android.components.playlist.importPlaylistLink
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
@@ -110,9 +109,7 @@ import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.Enqueue
-import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.components.themed.HeaderInfo
-import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.utils.Preference
@@ -138,7 +135,6 @@ import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.utils.player.enqueueOffMain
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showFloatingIconKey
 import app.n_zik.android.utils.showOnDevicePlaylistKey
 
 @RequiresApi(Build.VERSION_CODES.O)
@@ -599,22 +595,11 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
             }
         }
         GlassFloatingActions(floatingBackdrop) {
-            val showFloatingIcon by rememberPreference( showFloatingIconKey, false )
-            val barsToggle = app.n_zik.android.components.navigation.sideAwareLandscapeBarsToggleButton()
-            FloatingActionsContainerWithScrollToTop(
-                reservedEndSpace = if (showFloatingIcon) FloatingActionSiblingSpace else 0.dp,
+            HomeSongsFloatingActions(
                 lazyListState = lazyListState,
-                iconId = barsToggle?.iconId,
-                onClick = barsToggle?.onClick
+                onSearch = { navController.navigate(NavRoutes.search.name) },
+                onSettings = { navController.navigate(NavRoutes.settings.name) },
             )
-
-            if( showFloatingIcon )
-                MultiFloatingActionsContainer(
-                    iconId = R.drawable.search,
-                    onClick = { navController.navigate(NavRoutes.search.name) },
-                    onClickSettings = { navController.navigate(NavRoutes.settings.name) },
-                    onClickSearch = { navController.navigate(NavRoutes.search.name) }
-                )
         }
     }
 }

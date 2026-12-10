@@ -533,74 +533,33 @@ fun HistoryList(
                     }
 
                     if (historyType == HistoryType.YTMHistory) {
-                        filteredHistorySections.forEach { (sectionTitle, sectionSongs) ->
-                            stickyHeader {
-                                HistorySectionTitle(
-                                    title = sectionTitle,
-                                    modifier = Modifier.graphicsLayer { if (!forceShimmer) alpha = searchFocus.contentAlpha },
-                                    shimmer = forceShimmer,
-                                )
-                            }
-
-                            items(
-                                items = sectionSongs,
-                                key = { it.mediaId }
-                            ) { mediaItem ->
-                                if (forceShimmer) {
-                                    val song = mediaItem.asSong
-                                    SongItemPlaceholder(title = song.title, artist = song.cleanArtistsText())
-                                    return@items
+                        onlineHistoryRows(
+                            sections = filteredHistorySections,
+                            forceShimmer = forceShimmer,
+                            contentAlpha = { searchFocus.contentAlpha },
+                            navController = navController,
+                            downloadsMapState = { downloadsMapState },
+                            downloadStatesMap = { downloadStatesMap },
+                            storedOnlineHistorySongs = { storedOnlineHistorySongs },
+                            onlineHistoryCredits = { onlineHistoryCredits },
+                            likeStatesMap = { likeStatesMap },
+                            playlistStatesMap = { playlistStatesMap },
+                            swipeLeftAction = { playlistSwipeLeftAction },
+                            swipeRightAction = { playlistSwipeRightAction },
+                            onPlayNext = { binder?.player.playNextFromSwipe(it) },
+                            onEnqueue = { binder?.player?.enqueue(it) },
+                            onPlay = { binder?.player?.forcePlay(it) },
+                            recordQuery = { recordHistoryQuery() },
+                            showSongMenu = { song, mediaItem ->
+                                menuState.display {
+                                    SongItemMenu(
+                                        navController = navController,
+                                        song = song,
+                                        sourceMediaItem = { mediaItem },
+                                    ).MenuComponent()
                                 }
-                                Box(
-                                    modifier = Modifier
-                                        .animateItem()
-                                        .fillMaxWidth()
-                                        .graphicsLayer { alpha = searchFocus.contentAlpha }
-                                ) {
-                                    SwipeablePlaylistItem(
-                                        mediaItem = mediaItem,
-                                        onPlayNext = {
-                                            binder?.player.playNextFromSwipe(mediaItem)
-                                        },
-                                        onEnqueue = {
-                                            binder?.player?.enqueue(mediaItem)
-                                        },
-                                        downloadStateParam = downloadsMapState[mediaItem.mediaId]?.state ?: Download.STATE_STOPPED,
-                                        downloadedStateMediaParam = downloadStatesMap[mediaItem.mediaId] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,
-                                        swipeLeftActionParam = playlistSwipeLeftAction,
-                                        swipeRightActionParam = playlistSwipeRightAction
-                                    ) {
-                                        val historySong = resolveSongDisplayMetadata(
-                                            mediaItem.asSong, storedOnlineHistorySongs[mediaItem.mediaId],
-                                        )
-                                        SongItem(
-                                            song = historySong,
-                                            observeStoredMetadata = false,
-                                            artistCredits = onlineHistoryCredits[historySong.id].orEmpty(),
-                                            sourceMediaItem = { mediaItem },
-                                            isLiked = likeStatesMap[mediaItem.asSong.id],
-                                            inPlaylist = playlistStatesMap[mediaItem.asSong.id],
-                                            navController = navController,
-                                            modifier = Modifier,
-
-                                            onClick = {
-                                                recordHistoryQuery()
-                                                binder?.player?.forcePlay(mediaItem)
-                                            },
-                                            onLongClick = {
-                                                menuState.display {
-                                                    SongItemMenu(
-                                                        navController = navController,
-                                                        song = historySong,
-                                                        sourceMediaItem = { mediaItem },
-                                                    ).MenuComponent()
-                                                }
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                            },
+                        )
                     }
                 }
                 }

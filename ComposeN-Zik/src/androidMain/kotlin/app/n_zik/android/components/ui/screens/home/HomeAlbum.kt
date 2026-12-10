@@ -24,7 +24,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.layout.size
@@ -33,7 +32,6 @@ import sh.calvin.reorderable.ReorderableItem
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
 import app.n_zik.android.enums.AlbumSortBy
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.Composable
@@ -59,7 +57,6 @@ import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.core.ondevice.DeviceLibraryResults
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.utils.getActiveProfile
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.dp
@@ -614,12 +611,9 @@ fun HomeAlbums(
                                 ) { isDraggingItem ->
                                     Box {
                                         if (gridReady && !positionLock.isLocked() && sort.sortBy == AlbumSortBy.Custom && sort.sortOrder == SortOrder.Ascending) {
-                                            Box(
+                                            HomeAlbumReorderHandle(
+                                                isDraggingItem = isDraggingItem,
                                                 modifier = Modifier
-                                                    .padding(4.dp)
-                                                    .size(32.dp)
-                                                    .align(Alignment.TopEnd)
-                                                    .zIndex(2f)
                                                     .draggableHandle(
                                                         onDragStarted = {
                                                             hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -634,14 +628,7 @@ fun HomeAlbums(
                                                             }
                                                         }
                                                     ),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Icon(
-                                                    painter = painterResource(R.drawable.reorder),
-                                                    contentDescription = null,
-                                                    tint = if (isDraggingItem) colorPalette().accent else colorPalette().textDisabled
-                                                )
-                                            }
+                                            )
                                         }
 
                                         HomeAlbumGridCard(

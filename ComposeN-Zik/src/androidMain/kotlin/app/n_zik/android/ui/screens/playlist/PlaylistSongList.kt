@@ -134,8 +134,6 @@ import app.n_zik.android.ui.components.themed.HeaderIconButton
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.ui.components.themed.adaptiveThumbnailContent
-import app.n_zik.android.ui.items.FullSongListPlaceholderCount
-import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.uiRoundnessShape
@@ -760,21 +758,10 @@ internal fun PlaylistSongList(
                     }
                 }
                 if (showSongPlaceholders) {
-                    val knownSongs = if (isInitialLoading) {
-                        initialPlaylistDetails?.songs
-                            ?.fastFilter { !parentalControlEnabled || !it.explicit }
-                            ?.fastDistinctBy(Innertube.SongItem::key)
-                            .applyFilter(filter)
-                    } else filteredPageSongs
-                    items(
-                        count = if (isInitialLoading && knownSongs.isNullOrEmpty()) FullSongListPlaceholderCount
-                            else knownSongs?.size ?: FullSongListPlaceholderCount,
-                        key = { index -> knownSongs?.getOrNull(index)?.key ?: "playlist-song-loading-$index" },
-                        contentType = { "song-placeholder" },
-                    ) { index ->
-                        val song = knownSongs?.getOrNull(index)?.asSong
-                        SongItemPlaceholder(title = song?.cleanTitle(), artist = song?.cleanArtistsText())
-                    }
+                    playlistSongPlaceholders(
+                        isInitialLoading, initialPlaylistDetails?.songs, parentalControlEnabled,
+                        filter, filteredPageSongs,
+                    )
                 } else items(
                     items = trackRows,
                     key = { it.source.key(Innertube.SongItem::key) },

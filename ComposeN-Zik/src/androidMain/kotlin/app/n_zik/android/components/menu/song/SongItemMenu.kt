@@ -42,8 +42,6 @@ import app.n_zik.android.ui.components.tab.toolbar.Menu
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
-import app.n_zik.android.ui.screens.info.informationPlaybackAction
-import app.n_zik.android.ui.screens.info.VideoOrSongInfoScreen
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.excludeDislikedSongsKey
@@ -281,33 +279,15 @@ class SongItemMenu private constructor(
         // Information
         val albumLink by rememberTrackAlbumLink(song, albumId, albumTitle)
 
-        val infoButton = remember {
-            object : MenuIcon, Descriptive, Clickable {
-                override val iconId: Int = R.drawable.information
-                override val messageId: Int = R.string.common_information_title
-                @get:Composable
-                override val menuIconTitle: String get() = stringResource(messageId)
-
-                override fun onShortClick() {
-                    menuState.display {
-                        VideoOrSongInfoScreen(
-                            videoId = song.id,
-                            songTitle = song.title,
-                            songArtist = song.artistsText ?: "",
-                            songThumbnailUrl = song.thumbnailUrl ?: "",
-                            albumId = albumLink?.album?.id.orEmpty(),
-                            albumTitle = albumLink?.album?.title.orEmpty(),
-                            navController = navController,
-                            source = source,
-                            onNavigateUp = { menuState.pop() },
-                            onClose = { menuState.hide() },
-                            onPlay = if (requiresMatching) null else informationPlaybackAction { mediaItemForPlayback() }
-                        )
-                    }
-                }
-                override fun onLongClick() {}
-            }
-        }
+        val infoButton = rememberSongInformationMenuAction(
+            song = { song },
+            albumLink = { albumLink },
+            navController = navController,
+            source = source,
+            menuState = menuState,
+            requiresMatching = requiresMatching,
+            mediaItemForPlayback = ::mediaItemForPlayback,
+        )
         val addToFavorite = LikeComponent.forMediaItem(
             isVisible = { showAddToFavoritesShortcut(song.likedAt, showDisliked.isEnabled) },
         ) {

@@ -71,7 +71,6 @@ import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
 import app.n_zik.android.components.menu.playlist.playlistActionsAnchor
 import app.n_zik.android.compose.persist.persistList
 import app.n_zik.innertube.utils.from
-import app.n_zik.innertube.YtMusic
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.sortDisliked
 import app.n_zik.android.core.network.OfflineMode
@@ -130,9 +129,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.tab.SongShuffler
@@ -140,7 +137,6 @@ import app.n_zik.android.components.menu.artist.LocalArtistItemMenu
 import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
 import app.n_zik.android.components.dialog.settings.HomeArtistsToolbarSettingsDialog
 import app.n_zik.android.components.dialog.settings.visibleHomeToolbarIds
-import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import androidx.navigation.NavController
 import timber.log.Timber
@@ -580,23 +576,9 @@ fun HomeArtists(
                             ArtistItemPlaceholder(itemSize.size.dp, alternative = true, title = artist.name)
                             return@items
                         }
-                        if (preview == null && artist.thumbnailUrl == null && !isDeviceArtistId(artist.id) && !offlineMode) LaunchedEffect(artist.id) {
-                            val id = artist.id
-                            if (attemptedCovers.add(id)) coroutineScope.launch(NzikDispatchers.DATA) {
-                                coverConcurrency.withPermit {
-                                    YtMusic.getArtistPage(id.removePrefix(MODIFIED_PREFIX))
-                                        .onSuccess { page ->
-                                            page?.artist?.thumbnail?.url?.let { url ->
-                                                Database.asyncTransaction { artistTable.fillMissingCover(id, url) }
-                                            }
-                                        }
-                                        .onFailure { error ->
-                                            if (error is CancellationException) throw error
-                                            Timber.tag("HomeArtist").w(error, "Could not repair artist cover")
-                                        }
-                                }
-                            }
-                        }
+                        HomeArtistCoverRepair(
+                            artist, preview == null, offlineMode, attemptedCovers, coverConcurrency, coroutineScope,
+                        )
                         ReorderableItem(
                             reorderableLazyGridState,
                             key = artist.id

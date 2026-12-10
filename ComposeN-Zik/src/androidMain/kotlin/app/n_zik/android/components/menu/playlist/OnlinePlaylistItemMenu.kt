@@ -3,7 +3,6 @@
 
 package app.n_zik.android.components.menu.playlist
 
-import app.n_zik.android.components.menu.MenuSectionTitle
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import app.n_zik.android.components.menu.distinctMenuMetadataSubtitle
 import app.n_zik.android.components.menu.menuMetadataValue
 import androidx.compose.runtime.Composable
@@ -148,34 +146,14 @@ class OnlinePlaylistItemMenu private constructor(
         }
     }
 
-    private data class MenuSection(val title: Int, val actions: List<MenuIcon>)
-
-    private var sections by mutableStateOf(emptyList<MenuSection>())
+    private var sections by mutableStateOf(emptyList<OnlinePlaylistMenuSection>())
     override var menuStyle: MenuStyle by styleState
 
     @Composable
     override fun ListMenu() = PlaylistListMenu(sections)
 
     @Composable
-    private fun PlaylistListMenu(sections: List<MenuSection>) = ListMenu.Menu(title = null, showDragHandle = false) {
-        sections.forEach { section ->
-            MenuSectionTitle(stringResource(section.title))
-            section.actions.forEach { it.ListMenuItem() }
-        }
-    }
-
-    @Composable
     override fun GridMenu() = PlaylistGridMenu(sections)
-
-    @Composable
-    private fun PlaylistGridMenu(sections: List<MenuSection>) = GridMenu.Menu(title = null, showDragHandle = false) {
-        sections.forEach { section ->
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                MenuSectionTitle(stringResource(section.title))
-            }
-            section.actions.forEach { action -> item { action.GridMenuItem() } }
-        }
-    }
 
     @Composable
     private fun PlaylistItemDisplay(
@@ -572,8 +550,8 @@ class OnlinePlaylistItemMenu private constructor(
             })
         }
         val menuSections = listOfNotNull(
-            MenuSection(R.string.common_playback_section_title, listOf(shuffle, playNext, enqueue)),
-            MenuSection(
+            OnlinePlaylistMenuSection(R.string.common_playback_section_title, listOf(shuffle, playNext, enqueue)),
+            OnlinePlaylistMenuSection(
                 R.string.library_management_section_title,
                 buildList {
                     add(addToPlaylist)
@@ -588,7 +566,7 @@ class OnlinePlaylistItemMenu private constructor(
                     }
                 },
             ),
-            MenuSection(R.string.common_navigation_section_title, navigationActions).takeIf { it.actions.isNotEmpty() },
+            OnlinePlaylistMenuSection(R.string.common_navigation_section_title, navigationActions).takeIf { it.actions.isNotEmpty() },
         )
         SideEffect { sections = menuSections }
         val metadataLoading = fetchedSongs == null && !contentUnavailable

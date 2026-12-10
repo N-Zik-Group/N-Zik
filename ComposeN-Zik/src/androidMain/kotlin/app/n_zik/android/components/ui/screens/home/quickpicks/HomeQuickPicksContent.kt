@@ -416,24 +416,28 @@ fun HomeQuickPicksContent(
                                 }
                             }
                         }
-                        "my_top" -> {
-                            val hasMyTop = myTopSongs.isNotEmpty()
-                            val myTopPending = isOnline && myTopSongsResult == null
-                            item(key = "my_top") {
-                                AnimatedVisibility(visible = showMyTop && (hasMyTop || forceShimmer || myTopPending), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    MyTopSection(showMyTop, myTopSongs, navController, endPaddingValues, sectionTextModifier, itemInHorizontalGridWidth, forcePlaceholder = forceShimmer || myTopPending)
-                                }
-                            }
-                        }
-                        "rewind" -> {
-                            val hasRewind = rewindPlaylists.isNotEmpty()
-                            val rewindPending = isOnline && rewindResult == null
-                            item(key = "rewind") {
-                                AnimatedVisibility(visible = showRewind && (hasRewind || forceShimmer || rewindPending), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    RewindSection(showRewind, rewindPlaylists, navController, endPaddingValues, sectionTextModifier, playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, forcePlaceholder = forceShimmer || rewindPending)
-                                }
-                            }
-                        }
+                        "my_top" -> myTopQuickPicksItem(
+                            showMyTop = { showMyTop },
+                            myTopSongs = myTopSongs,
+                            myTopPending = isOnline && myTopSongsResult == null,
+                            forceShimmer = forceShimmer,
+                            navController = navController,
+                            endPaddingValues = endPaddingValues,
+                            sectionTextModifier = sectionTextModifier,
+                            itemInHorizontalGridWidth = itemInHorizontalGridWidth,
+                        )
+                        "rewind" -> rewindQuickPicksItem(
+                            showRewind = showRewind,
+                            rewindPlaylists = rewindPlaylists,
+                            rewindPending = isOnline && rewindResult == null,
+                            forceShimmer = forceShimmer,
+                            navController = navController,
+                            endPaddingValues = endPaddingValues,
+                            sectionTextModifier = sectionTextModifier,
+                            playlistThumbnailSizePx = playlistThumbnailSizePx,
+                            playlistThumbnailSizeDp = playlistThumbnailSizeDp,
+                            disableScrollingText = { disableScrollingText },
+                        )
                         "fresh_finds_old_favorites" -> {
                             item(key = "fresh_finds_old_favorites") {
                                 AnimatedVisibility(visible = showFreshFindsOldFavorites && (forceShimmer || showLoader || hasYtmSection("Fresh finds") || hasYtmSection("Old favorites")), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {

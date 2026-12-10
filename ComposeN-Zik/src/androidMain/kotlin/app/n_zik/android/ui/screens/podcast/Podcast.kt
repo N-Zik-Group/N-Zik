@@ -107,7 +107,6 @@ import app.n_zik.android.core.database.findMusicBookmarkByBrowseId
 import app.n_zik.android.components.rememberSongRowMetadata
 
 import app.n_zik.android.components.search.SearchEmptyFeedback
-import app.n_zik.android.components.search.matchesCollectionSearch
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.asPodcastMediaItem
@@ -205,15 +204,7 @@ fun Podcast(
     val storedEpisodes by rememberSongRowMetadata(episodeIds)
     val episodeCredits by rememberSongRowArtistCredits(episodeIds)
     val visibleEpisodes = remember(collectionEpisodes, filter, storedEpisodes) {
-        val seenEpisodeIds = HashSet<String>()
-        collectionEpisodes.mapIndexedNotNull { index, episode ->
-            val key = if (seenEpisodeIds.add(episode.videoId)) "episode-id-${episode.videoId}"
-                else "episode-repeat-$index"
-            val matches = filter.isBlank() || resolveSongDisplayMetadata(
-                episode.asPodcastMediaItem(browseId).asSong, storedEpisodes[collectionFavoriteSongId(episode.videoId)]
-            ).matchesCollectionSearch(filter)
-            if (matches) Triple(key, index, episode) else null
-        }
+        projectPodcastEpisodes(collectionEpisodes, browseId, filter, storedEpisodes)
     }
     SearchEmptyFeedback(
         query = filter.orEmpty(),

@@ -1,0 +1,49 @@
+package app.n_zik.android.ui.screens.localplaylist
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import app.n_zik.android.components.ui.screens.home.onDevice.OnDeviceCoverBadge
+import app.n_zik.android.models.Playlist as PlaylistModel
+import app.n_zik.android.thumbnailShape
+import app.n_zik.android.ui.components.themed.Playlist
+import app.n_zik.android.ui.items.ItemArtworkPlaceholder
+import app.n_zik.android.ui.items.ItemContainer
+
+@Composable
+internal fun LocalPlaylistHeaderArtwork(
+    loading: Boolean,
+    playlist: PlaylistModel?,
+    songCount: Int,
+    playlistThumbnailSizeDp: Dp,
+    playlistThumbnailSizePx: Int,
+    disableScrollingText: () -> Boolean,
+    thumbnailUrl: () -> String?,
+    showDeviceBadge: () -> Boolean,
+) {
+    if (loading) {
+        ItemContainer(
+            alternative = true,
+            thumbnailSizeDp = playlistThumbnailSizeDp,
+        ) {
+            ItemArtworkPlaceholder(playlistThumbnailSizeDp, card = true, shape = thumbnailShape())
+        }
+    } else playlist?.let {
+        Playlist(
+            playlist = it,
+            songCount = songCount,
+            thumbnailSizeDp = playlistThumbnailSizeDp,
+            thumbnailSizePx = playlistThumbnailSizePx,
+            alternative = true,
+            showName = false,
+            disableScrollingText = disableScrollingText(),
+            thumbnailUrl = thumbnailUrl(),
+            coverOverlay = {
+                if (showDeviceBadge()) {
+                    OnDeviceCoverBadge(Modifier.align(Alignment.TopEnd))
+                }
+            },
+        )
+    }
+}
