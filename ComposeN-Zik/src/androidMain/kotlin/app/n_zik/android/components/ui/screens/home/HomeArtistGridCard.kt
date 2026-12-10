@@ -81,10 +81,10 @@ internal fun BoxScope.HomeArtistGridCard(
                         contentDescription = null,
                         tint = if (checked) colorPalette().accent else colorPalette().text,
                         modifier = Modifier
-                            .padding(4.dp)
+                        .padding(4.dp)
                             .size(24.dp)
                             .align(Alignment.TopStart)
-                            .zIndex(2f)
+                        .zIndex(2f)
                     )
                 }
             } else if (sortBy() == ArtistSortBy.PlayCount) {
@@ -122,4 +122,27 @@ internal fun BoxScope.HomeArtistGridCard(
             }
         }
     )
+}
+
+@Composable
+internal fun BoxScope.HomeArtistReorderHandle(
+    isDraggingItem: Boolean,
+    dragHandle: @Composable (Modifier) -> Modifier,
+) {
+    Box(
+        modifier = dragHandle(
+            Modifier
+                .padding(4.dp)
+                .size(32.dp)
+                .align(Alignment.TopEnd)
+                .zIndex(2f)
+        ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.reorder),
+            contentDescription = null,
+            tint = if (isDraggingItem) colorPalette().accent else colorPalette().textDisabled
+        )
+    }
 }

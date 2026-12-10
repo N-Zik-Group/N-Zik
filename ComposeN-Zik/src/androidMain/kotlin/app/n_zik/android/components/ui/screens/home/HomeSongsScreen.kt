@@ -7,7 +7,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -62,7 +60,6 @@ import app.n_zik.android.components.dialog.song.UpdateSongDialog
 import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
 import app.n_zik.android.components.glass.GlassFloatingActions
-import app.n_zik.android.components.glass.GlassToolbarButtons
 import app.n_zik.android.components.glass.glassFloatingActionContent
 import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.components.menu.isCurrentMenu
@@ -102,12 +99,10 @@ import app.n_zik.android.playback.services.isUnmatched
 import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.tab.TabHeader
 import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.Enqueue
-import app.n_zik.android.ui.components.themed.HeaderInfo
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.utils.Preference
@@ -452,44 +447,32 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
     }
 
     val header: @Composable (MutableFloatState, MutableIntState) -> Unit = { titleOffsetState, titleHeightState ->
-        Column {
-            search.HeaderContent {
-                CollapsibleTitleRow( titleOffsetState, titleHeightState ) {
-                    TabHeader( R.string.library_songs_title ) {
-                            Column {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    HeaderInfo( itemsOnDisplayState.size.toString(), R.drawable.musical_notes )
-                                }
-                                app.n_zik.android.components.ui.CollectionSmartShuffleCount(
-                                    showRecommendations, isRecommendationsLoading, recommendationCount,
-                                )
-                            }
-                        }
-                    }
-            }
+        HomeSongsHeader(
+            titleOffsetState = titleOffsetState,
+            titleHeightState = titleHeightState,
+            search = search,
+            songCount = { itemsOnDisplayState.size },
+            showRecommendations = showRecommendations,
+            isRecommendationsLoading = isRecommendationsLoading,
+            recommendationCount = recommendationCount,
+            buttons = buttons,
+            builtInPlaylist = builtInPlaylist,
+            showOnDeviceChip = showOnDeviceChip,
+            showOriginFilter = showOriginFilter,
+            filterBy = { filterBy },
+            onPlaylistChanged = { builtInPlaylist = it },
+            onFilterChanged = { filterBy = it },
+        ) {
+            importMenu.Render()
+            exportDialog.Render()
 
-                    importMenu.Render()
-                    exportDialog.Render()
+            cacheExport.renderDialogs(queueMenuState)
 
-                    cacheExport.renderDialogs(queueMenuState)
-
-                    downloadAllDialog.RenderAboveMenu(queueMenuState)
-                    deleteDownloadsDialog.RenderAboveMenu(queueMenuState)
-                    updateSongsDialog.RenderAboveMenu(queueMenuState)
-                    smartTrash.RenderAboveMenu(queueMenuState)
-
-                    GlassToolbarButtons( buttons )
-
-                    HomeSongsFilters(
-                        builtInPlaylist = builtInPlaylist,
-                        showOnDeviceChip = showOnDeviceChip,
-                        showOriginFilter = showOriginFilter,
-                        filterBy = { filterBy },
-                        onPlaylistChanged = { builtInPlaylist = it },
-                        onFilterChanged = { filterBy = it },
-                    )
-                    search.SearchBar( columnScope = this@Column )
-                }
+            downloadAllDialog.RenderAboveMenu(queueMenuState)
+            deleteDownloadsDialog.RenderAboveMenu(queueMenuState)
+            updateSongsDialog.RenderAboveMenu(queueMenuState)
+            smartTrash.RenderAboveMenu(queueMenuState)
+        }
     }
 
     val headerHeightState = remember { mutableIntStateOf(0) }

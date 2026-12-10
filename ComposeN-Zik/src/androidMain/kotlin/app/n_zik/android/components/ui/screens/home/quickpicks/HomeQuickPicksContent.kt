@@ -43,8 +43,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import timber.log.Timber
 
 import app.n_zik.android.EXPLICIT_PREFIX
@@ -62,7 +60,6 @@ import app.n_zik.android.enums.Countries
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.playback.utils.Shuffler
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
 import app.n_zik.android.ui.styling.Dimensions
@@ -322,71 +319,36 @@ fun HomeQuickPicksContent(
 
 
                 if (showTips) {
-                    item(key = "quick_picks_header") {
-                        QuickPicksHeader(
-                            modifier = Modifier.padding(railPadding),
-                            playEventType = playEventType,
-                            onPlayEventTypeChange = onPlayEventTypeChange,
-                            onDiceClick = {
-                                scope.launch {
-                                    isQuickPicksLoading = true
-
-                                    // Fire-and-forget playback clears loading on completion after launch.
-                                    // The finally block covers failures before launch.
-                                    var shufflerWillClear = false
-                                    try {
-                                        delay(50)
-                                        val relatedInit = state.relatedPageResult.value?.getOrNull()
-                                        val allItems = listOfNotNull(state.trending.value?.asMediaItem) + (relatedInit?.songs?.map { it.asMediaItem } ?: emptyList())
-                                        val b = binder
-                                        if (b != null) {
-                                            shufflerWillClear = true
-                                            Shuffler.play(b, allItems, onComplete = { isQuickPicksLoading = false })
-                                        }
-                                    } finally {
-                                        if (!shufflerWillClear) isQuickPicksLoading = false
-                                    }
-                                }
-                            },
-                            onPlayAllClick = {
-                                scope.launch {
-                                    isQuickPicksLoading = true
-                                    delay(50)
-                                    try {
-                                        binder?.stopRadio()
-                                        state.trending.value?.let { binder?.player?.forcePlay(it.asMediaItem) }
-                                        val relatedInit = state.relatedPageResult.value?.getOrNull()
-                                        binder?.player?.addMediaItems(relatedInit?.songs?.map { it.asMediaItem } ?: emptyList())
-                                    } finally {
-                                        isQuickPicksLoading = false
-                                    }
-                                }
-                            },
-                            isLoading = isQuickPicksLoading
-                        )
-                    }
-
-                    item(key = "quick_picks_grid") {
-                        QuickPicksGrid(
-                            recommendations = state.recommendations.value,
-                            trendingList = state.trendingList.value,
-                            playEventType = playEventType,
-                            itemInHorizontalGridWidth = itemInHorizontalGridWidth,
-                            navController = navController,
-                            endPaddingValues = endPaddingValues,
-                            isLoading = preview == null && (historyPending || onlinePending),
-                            initialSlots = initialSlots,
-                            forcePlaceholder = forceShimmer,
-                            onSongClick = { song ->
-                                if (song.isLocal) {
-                                    binder?.stopRadio()
-                                    binder?.player?.forcePlay(song.asMediaItem)
-                                } else {
-                                    binder?.startRadio(song, true)
-                                }
-                            },
-                            scrollToStartTrigger = state.refreshKey.value
-                        )
+                    quickPicksTipsItems(
+                        state = state,
+                        binder = binder,
+                        scope = scope,
+                        railPadding = railPadding,
+                        playEventType = playEventType,
+                        onPlayEventTypeChange = onPlayEventTypeChange,
+                        isLoading = { isQuickPicksLoading },
+                        setLoading = { isQuickPicksLoading = it },
+                    ) {
+                    QuickPicksGrid(
+                        recommendations = state.recommendations.value,
+                        trendingList = state.trendingList.value,
+                        playEventType = playEventType,
+                        itemInHorizontalGridWidth = itemInHorizontalGridWidth,
+                        navController = navController,
+                        endPaddingValues = endPaddingValues,
+                        isLoading = preview == null && (historyPending || onlinePending),
+                        initialSlots = initialSlots,
+                        forcePlaceholder = forceShimmer,
+                        onSongClick = { song ->
+                            if (song.isLocal) {
+                                binder?.stopRadio()
+                                binder?.player?.forcePlay(song.asMediaItem)
+                            } else {
+                                binder?.startRadio(song, true)
+                            }
+                        },
+                        scrollToStartTrigger = state.refreshKey.value
+                    )
                     }
                 }
 

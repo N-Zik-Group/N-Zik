@@ -11,11 +11,9 @@ import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -81,15 +79,12 @@ import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.components.glass.GlassToolbarButtons
 import app.n_zik.android.ui.components.tab.ItemSize
-import app.n_zik.android.ui.components.tab.TabHeader
 import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.tab.toolbar.Randomizer
 import app.n_zik.android.components.menu.album.AlbumItemMenu
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
-import app.n_zik.android.ui.components.themed.HeaderInfo
 import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
@@ -116,7 +111,6 @@ import kotlinx.coroutines.launch
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.tab.SongShuffler
 import app.n_zik.innertube.utils.from
-import app.n_zik.android.components.ui.CollectionSmartShuffleCount
 import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.withPlaybackAlbum
@@ -504,49 +498,23 @@ fun HomeAlbums(
                 }
 
                 val header: @Composable (MutableFloatState, MutableIntState) -> Unit = { titleOffsetState, titleHeightState ->
-                    Column {
-                        Column {
-                    search.HeaderContent {
-                        CollapsibleTitleRow( titleOffsetState, titleHeightState ) {
-                            TabHeader(R.string.library_albums_title) {
-                                HeaderInfo(items.size.toString(), R.drawable.album)
-                            }
-                        }
-                    }
-                    exportDialog.Render()
-                    GlassToolbarButtons( toolbarButtons )
-                    search.SearchBar( this@Column )
-                    CollectionSmartShuffleCount(
-                        smartShuffle.active, smartShuffle.loading, smartShuffle.extraCount,
-                        Modifier.align(Alignment.CenterHorizontally),
-                    )
-                }
-
-                Column {
-                    Row(
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .padding(bottom = 8.dp)
-                            .fillMaxWidth()
-                    ) {
-                        GlassHomeChips(
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp),
-                            chips = buttonsList,
-                            currentValue = albumType,
-                            onValueUpdate = { albumType = it },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    HomeCollectionOriginFilter(
-                        visible = showOriginFilter,
-                        selected = { filterBy },
-                        onSelected = { filterBy = it },
+                    HomeAlbumsHeader(
+                        titleOffsetState = titleOffsetState,
+                        titleHeightState = titleHeightState,
+                        search = search,
+                        albumCount = { items.size },
+                        toolbarButtons = toolbarButtons,
+                        smartShuffle = smartShuffle,
+                        chips = buttonsList,
+                        albumType = albumType,
+                        onAlbumTypeChanged = { albumType = it },
+                        showOriginFilter = showOriginFilter,
+                        filterBy = { filterBy },
+                        onFilterChanged = { filterBy = it },
                         menuState = menuState,
+                        exportDialog = { exportDialog.Render() },
                     )
                 }
-            }
-        }
 
         Box(modifier = Modifier.fillMaxSize().glassFloatingActionContent(floatingBackdrop)) {
 

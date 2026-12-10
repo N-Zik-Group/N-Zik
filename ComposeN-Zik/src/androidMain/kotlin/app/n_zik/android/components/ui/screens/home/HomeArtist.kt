@@ -23,7 +23,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
@@ -41,7 +40,6 @@ import sh.calvin.reorderable.ReorderableItem
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
 import app.n_zik.android.enums.ArtistSortBy
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.Composable
@@ -59,7 +57,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
@@ -579,32 +576,20 @@ fun HomeArtists(
                         ) { isDraggingItem ->
                             Box {
                                 if (gridReady && !positionLock.isLocked() && sort.sortBy == ArtistSortBy.Custom && sort.sortOrder == SortOrder.Ascending) {
-                                    Box(
-                                        modifier = Modifier
-                                            .padding(4.dp)
-                                            .size(32.dp)
-                                            .align(Alignment.TopEnd)
-                                            .zIndex(2f)
-                                            .draggableHandle(
-                                                onDragStarted = {
-                                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                },
-                                                onDragStopped = {
-                                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                    val currentItems = itemsOnDisplay.toList()
-                                                    Database.asyncTransaction {
-                                                        currentItems.forEachIndexed { index, artist ->
-                                                            artistTable.updatePosition(artist.id, index)
-                                                        }
+                                    HomeArtistReorderHandle(isDraggingItem) { modifier ->
+                                        modifier.draggableHandle(
+                                            onDragStarted = {
+                                                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            },
+                                            onDragStopped = {
+                                                hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                val currentItems = itemsOnDisplay.toList()
+                                                Database.asyncTransaction {
+                                                    currentItems.forEachIndexed { index, artist ->
+                                                        artistTable.updatePosition(artist.id, index)
                                                     }
                                                 }
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.reorder),
-                                            contentDescription = null,
-                                            tint = if (isDraggingItem) colorPalette().accent else colorPalette().textDisabled
+                                            }
                                         )
                                     }
                                 }

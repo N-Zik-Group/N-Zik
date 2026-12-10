@@ -70,7 +70,6 @@ import app.n_zik.android.components.dialog.playlist.NewPlaylistDialog
 import app.n_zik.android.components.dialog.settings.HomeLibrarySortSettingsDialog
 import app.n_zik.android.components.dialog.settings.HomeLibraryToolbarSettingsDialog
 import app.n_zik.android.components.dialog.settings.visibleHomeToolbarIds
-import app.n_zik.android.components.glass.GlassToolbarButtons
 import app.n_zik.android.components.glass.glassFloatingActionContent
 import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.components.menu.isCurrentMenu
@@ -88,7 +87,6 @@ import app.n_zik.android.components.settings.appearance.preview.LocalThemePrevie
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.tab.SongShuffler
-import app.n_zik.android.components.ui.CollectionSmartShuffleCount
 import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
 import app.n_zik.android.components.ui.screens.home.onDevice.DeviceLibraryPullRefresh
 import app.n_zik.android.core.database.Database
@@ -111,7 +109,6 @@ import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.tab.ItemSize
-import app.n_zik.android.ui.components.tab.TabHeader
 import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
@@ -507,66 +504,55 @@ fun HomeLibrary(
                 }
 
                 val header: @Composable (MutableFloatState, MutableIntState) -> Unit = { titleOffsetState, titleHeightState ->
-                    Column {
-                        Column {
-                            search.HeaderContent {
-                                CollapsibleTitleRow( titleOffsetState, titleHeightState ) {
-                                    TabHeader( R.string.library_playlists_title ) {
-                                        HomeLibraryPlaylistCount(displayedGrid)
-                                    }
+                    HomeLibraryHeader(
+                        titleOffsetState = titleOffsetState,
+                        titleHeightState = titleHeightState,
+                        search = search,
+                        displayedGrid = displayedGrid,
+                        toolbarButtons = toolbarButtons,
+                        smartShuffle = smartShuffle,
+                        chips = buttonsList,
+                        playlistType = playlistType,
+                        onPlaylistTypeChanged = { playlistType = it },
+                        subfilterKind = {
+                            when {
+                                playlistType == PlaylistsType.YTPlaylist -> HomeLibrarySubfilter.YouTube
+                                showRewind && playlistType == PlaylistsType.MonthlyPlaylist &&
+                                    RewindPlaylists.rowVisible(rewindMonthlyPlaylistEnabled, rewindYearlyPlaylistEnabled) ->
+                                    HomeLibrarySubfilter.Rewind
+                                else -> null
+                            }
+                        },
+                        subfilterContent = { kind ->
+                            when (kind) {
+                                HomeLibrarySubfilter.YouTube -> YouTubeLibraryFilterChip(youtubeLibraryFilter) {
+                                    youtubeLibraryFilter = it
+                                }
+                                HomeLibrarySubfilter.Rewind -> RewindLibraryFilterChip(rewindPlaylistsFilter) {
+                                    rewindPlaylistsFilter = it
                                 }
                             }
-                    exportDialog.Render()
-                    createPlaylist.Render()
-
-                    HomeLibraryPlaylistDeletionConfirmation(
-                        menuState = menuState,
-                        target = pendingDeletion,
-                        onDismiss = { pendingDeletion = null },
-                        onConfirm = { deletion ->
-                            val (itemsToDelete, hasSelection, owner) = deletion
-                            if (pendingDeletion != deletion || itemSelector.isActive != hasSelection ||
-                                !ProfileWorkOwner.isBound(context, owner)
-                            ) return@HomeLibraryPlaylistDeletionConfirmation
-                            val finishSelection = itemSelector.captureSelectionCompletion()
-                            pendingDeletion = null
-                            launchLocalPlaylistDeletion(context, itemsToDelete, onDeleted = finishSelection)
+                        },
+                        exportDialog = { exportDialog.Render() },
+                        createPlaylist = { createPlaylist.Render() },
+                        deletionConfirmation = {
+                            HomeLibraryPlaylistDeletionConfirmation(
+                                menuState = menuState,
+                                target = pendingDeletion,
+                                onDismiss = { pendingDeletion = null },
+                                onConfirm = { deletion ->
+                                    val (itemsToDelete, hasSelection, owner) = deletion
+                                    if (pendingDeletion != deletion || itemSelector.isActive != hasSelection ||
+                                        !ProfileWorkOwner.isBound(context, owner)
+                                    ) return@HomeLibraryPlaylistDeletionConfirmation
+                                    val finishSelection = itemSelector.captureSelectionCompletion()
+                                    pendingDeletion = null
+                                    launchLocalPlaylistDeletion(context, itemsToDelete, onDeleted = finishSelection)
+                                },
+                            )
                         },
                     )
-
-                    GlassToolbarButtons( toolbarButtons )
-                    search.SearchBar( this@Column )
-                    CollectionSmartShuffleCount(
-                        smartShuffle.active, smartShuffle.loading, smartShuffle.extraCount,
-                        Modifier.align(Alignment.CenterHorizontally),
-                    )
                 }
-
-                HomeLibraryPlaylistFilters(
-                    chips = buttonsList,
-                    selected = playlistType,
-                    onSelectionChange = { playlistType = it },
-                    subfilterKind = {
-                        when {
-                            playlistType == PlaylistsType.YTPlaylist -> HomeLibrarySubfilter.YouTube
-                            showRewind && playlistType == PlaylistsType.MonthlyPlaylist &&
-                                RewindPlaylists.rowVisible(rewindMonthlyPlaylistEnabled, rewindYearlyPlaylistEnabled) ->
-                                HomeLibrarySubfilter.Rewind
-                            else -> null
-                        }
-                    },
-                ) { kind ->
-                    when (kind) {
-                        HomeLibrarySubfilter.YouTube -> YouTubeLibraryFilterChip(youtubeLibraryFilter) {
-                            youtubeLibraryFilter = it
-                        }
-                        HomeLibrarySubfilter.Rewind -> RewindLibraryFilterChip(rewindPlaylistsFilter) {
-                            rewindPlaylistsFilter = it
-                        }
-                    }
-                }
-                }
-            }
 
             Box(modifier = Modifier.fillMaxSize().glassFloatingActionContent(floatingBackdrop)) {
                     val headerHeightState = remember { androidx.compose.runtime.mutableIntStateOf(0) }
