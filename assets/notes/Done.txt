@@ -206,6 +206,10 @@ Updater, build and diagnostics:
   - Retain the existing network client for unchanged configuration. Sample unchanged storage totals at longer intervals and resume promptly on changes.
 
 Fixed:
+- fix(roadmap): use the shared workflows in N-Zik Workspace (https://github.com/orgs/N-Zik-Group/projects/1)
+  - Route repository events and scheduled reconciliation through the reusable workflows on Workspace main.
+  - Reconciliation can recover missed pull requests and verify assignment and Done status for merged manual backfills.
+  - Advance the three library pins to their published main commits for the same roadmap migration.
 
 Player, queue and audio:
 - fix(player): keep the mini queue and action bar readable during motion

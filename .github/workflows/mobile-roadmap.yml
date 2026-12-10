@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   roadmap:
-    uses: N-Zik-Group/N-Zik-Theme-Store/.github/workflows/roadmap-shared.yml@main
+    uses: N-Zik-Group/N-Zik-Workspace/.github/workflows/roadmap-shared.yml@main
     with:
       number: ${{ inputs.number || '' }}
       dry_run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
