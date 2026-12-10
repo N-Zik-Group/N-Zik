@@ -200,45 +200,10 @@ data class OnTapWatchEndpoint (
     @SerialName("videoId")
     val videoID: String? = null,
 
-    //@SerialName("playlistId")
-    //val playlistID: PlaylistID? = null,
 
     val index: Long? = null,
-    //val params: Params? = null,
-    //val loggingContext: LoggingContext? = null,
     val watchEndpointMusicSupportedConfigs: WatchEndpointMusicSupportedConfigs? = null
 )
-/*
-@Serializable
-data class LoggingContext (
-    val vssLoggingContext: VssLoggingContext? = null
-)
-
-@Serializable
-data class VssLoggingContext (
-    val serializedContextData: SerializedContextData? = null
-)
-
-@Serializable
-enum class SerializedContextData(val value: String) {
-    @SerialName("GiJQTDlLMGZ5dE5GMjhNTHNOWTY4M09tMmJDLU9aRmc3QWYy") GiJQTDLLMGZ5DE5GMjhNTHNOWTY4M09TMmJDLU9ARmc3QWYy("GiJQTDlLMGZ5dE5GMjhNTHNOWTY4M09tMmJDLU9aRmc3QWYy");
-}
- */
-/*
-@Serializable
-enum class Params(val value: String) {
-    @SerialName("8gEDmAEI8gQECAEQAYoFAgg2") The8GEDmAEI8GQECAEQAYoFAgg2("8gEDmAEI8gQECAEQAYoFAgg2");
-}
-
- */
-
-/*
-@Serializable
-enum class PlaylistID(val value: String) {
-    @SerialName("PL9K0fytNF28MLsNY683Om2bC-OZFg7Af2") PL9K0FytNF28MLsNY683Om2BCOZFg7Af2("PL9K0fytNF28MLsNY683Om2bC-OZFg7Af2");
-}
-
- */
 
 @Serializable
 data class WatchEndpointMusicSupportedConfigs (

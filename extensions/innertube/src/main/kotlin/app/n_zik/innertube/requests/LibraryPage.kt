@@ -23,12 +23,6 @@ data class LibraryPage(
                         renderer.title?.runs?.firstOrNull()?.text,
                         renderer.navigationEndpoint?.browseEndpoint
                     ),
-//                    browseId = renderer.navigationEndpoint.browseEndpoint?.browseId ?: return null,
-//                    playlistId = renderer.thumbnailOverlay?.musicItemThumbnailOverlayRenderer?.content
-//                        ?.musicPlayButtonRenderer?.playNavigationEndpoint
-//                        ?.watchPlaylistEndpoint?.playlistId ?: return null,
-//                    title = renderer.title.runs?.firstOrNull()?.text ?: return null,
-                    //artists = parseArtists(renderer.subtitle?.runs),
                     authors = renderer.subtitle?.runs?.oddElements()?.map {
                         Innertube.Info(
                             name = it.text,
@@ -37,9 +31,6 @@ data class LibraryPage(
                     },
                     year = renderer.subtitle?.runs?.lastOrNull()?.text,
                     thumbnail = renderer.thumbnailRenderer?.musicThumbnailRenderer?.thumbnail?.thumbnails?.getBestQuality()
-//                    explicit = renderer.subtitleBadges?.find {
-//                        it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
-//                    } != null
                 )
 
                 renderer.isPlaylist -> Innertube.PlaylistItem(
@@ -53,32 +44,6 @@ data class LibraryPage(
                     isEditable = renderer.menu?.menuRenderer?.items?.find {
                         it.menuNavigationItemRenderer?.icon?.iconType == "EDIT"
                     } != null,
-//                    id = renderer.navigationEndpoint.browseEndpoint?.browseId?.removePrefix("VL")
-//                        ?: return null,
-//                    title = renderer.title.runs?.firstOrNull()?.text ?: return null,
-//                    author = renderer.subtitle?.runs?.getOrNull(2)?.let {
-//                        Artist(
-//                            name = it.text,
-//                            id = it.navigationEndpoint?.browseEndpoint?.browseId
-//                        )
-//                    },
-//                    songCountText = renderer.subtitle?.runs?.lastOrNull()?.text,
-//                    thumbnail = if ((renderer.subtitle?.runs?.lastOrNull()?.text?.replace(
-//                            "[^0-9]".toRegex(),
-//                            ""
-//                        )?.toIntOrNull() ?: 0) == 0
-//                    ) null
-//                    else renderer.thumbnailRenderer.musicThumbnailRenderer?.getThumbnailUrl(),
-//                    playEndpoint = renderer.thumbnailOverlay
-//                        ?.musicItemThumbnailOverlayRenderer?.content
-//                        ?.musicPlayButtonRenderer?.playNavigationEndpoint
-//                        ?.watchPlaylistEndpoint,
-//                    shuffleEndpoint = renderer.menu?.menuRenderer?.items?.find {
-//                        it.menuNavigationItemRenderer?.icon?.iconType == "MUSIC_SHUFFLE"
-//                    }?.menuNavigationItemRenderer?.navigationEndpoint?.watchPlaylistEndpoint,
-//                    radioEndpoint = renderer.menu?.menuRenderer?.items?.find {
-//                        it.menuNavigationItemRenderer?.icon?.iconType == "MIX"
-//                    }?.menuNavigationItemRenderer?.navigationEndpoint?.watchPlaylistEndpoint,
 
                 )
 
@@ -89,18 +54,6 @@ data class LibraryPage(
                     ),
                     thumbnail = renderer.thumbnailRenderer?.musicThumbnailRenderer?.thumbnail?.thumbnails?.getBestQuality(),
                     subscribersCountText = null
-//                    id = renderer.navigationEndpoint.browseEndpoint?.browseId ?: return null,
-//                    title = renderer.title.runs?.lastOrNull()?.text ?: return null,
-//                    thumbnail = renderer.thumbnailRenderer.musicThumbnailRenderer?.getThumbnailUrl()
-//                        ?: return null,
-//                    shuffleEndpoint = renderer.menu?.menuRenderer?.items?.find {
-//                        it.menuNavigationItemRenderer?.icon?.iconType == "MUSIC_SHUFFLE"
-//                    }?.menuNavigationItemRenderer?.navigationEndpoint?.watchPlaylistEndpoint
-//                        ?: return null,
-//                    radioEndpoint = renderer.menu.menuRenderer.items.find {
-//                        it.menuNavigationItemRenderer?.icon?.iconType == "MIX"
-//                    }?.menuNavigationItemRenderer?.navigationEndpoint?.watchPlaylistEndpoint
-//                        ?: return null,
                 )
 
                 else -> null
@@ -118,10 +71,6 @@ data class LibraryPage(
                             videoId = renderer.playlistItemData?.videoId
                         )
                     ),
-//                    id = renderer.playlistItemData?.videoId ?: return null,
-//                    title = renderer.flexColumns.firstOrNull()
-//                        ?.musicResponsiveListItemFlexColumnRenderer?.text
-//                        ?.runs?.firstOrNull()?.text ?: return null,
                     // Keep only byline runs linked to a browse endpoint: artist names are
                     // the only runs pointing to an artist page, while plain-text runs are
                     // byline fragments (separators, play counts such as "162K plays",
@@ -135,13 +84,6 @@ data class LibraryPage(
                                 endpoint = it.navigationEndpoint?.browseEndpoint
                             )
                         },
-//                    artists = renderer.flexColumns.getOrNull(1)?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.oddElements()
-//                        ?.map {
-//                            Artist(
-//                                name = it.text,
-//                                id = it.navigationEndpoint?.browseEndpoint?.browseId
-//                            )
-//                        } ?: emptyList(),
                     album = renderer.flexColumns.getOrNull(2)?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.firstOrNull()
                         ?.let {
                             Innertube.Info(
@@ -155,7 +97,6 @@ data class LibraryPage(
                     explicit = renderer.badges?.find {
                         it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
                     } != null,
-//                    endpoint = renderer.overlay?.musicItemThumbnailOverlayRenderer?.content?.musicPlayButtonRenderer?.playNavigationEndpoint?.watchEndpoint
                 )
 
                 renderer.isArtist -> Innertube.ArtistItem(
@@ -165,39 +106,11 @@ data class LibraryPage(
                     ),
                     thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails?.getBestQuality(),
                     subscribersCountText = null
-//                    id = renderer.navigationEndpoint?.browseEndpoint?.browseId ?: return null,
-//                    title = renderer.flexColumns.firstOrNull()?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.firstOrNull()?.text
-//                        ?: return null,
-//                    thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl()
-//                        ?: return null,
-//                    shuffleEndpoint = renderer.menu?.menuRenderer?.items
-//                        ?.find { it.menuNavigationItemRenderer?.icon?.iconType == "MUSIC_SHUFFLE" }
-//                        ?.menuNavigationItemRenderer?.navigationEndpoint?.watchPlaylistEndpoint,
-//                    radioEndpoint = renderer.menu?.menuRenderer?.items
-//                        ?.find { it.menuNavigationItemRenderer?.icon?.iconType == "MIX" }
-//                        ?.menuNavigationItemRenderer?.navigationEndpoint?.watchPlaylistEndpoint
                 )
 
                 else -> null
             }
         }
 
-//        private fun parseArtists(runs: List<Run>?): List<Artist> {
-//            val artists = mutableListOf<Artist>()
-//
-//            if (runs != null) {
-//                for (run in runs) {
-//                    if (run.navigationEndpoint != null) {
-//                        artists.add(
-//                            Artist(
-//                                id = run.navigationEndpoint.browseEndpoint?.browseId!!,
-//                                name = run.text
-//                            )
-//                        )
-//                    }
-//                }
-//            }
-//            return artists
-//        }
     }
 }

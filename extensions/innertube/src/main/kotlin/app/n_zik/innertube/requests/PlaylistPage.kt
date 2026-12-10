@@ -56,7 +56,6 @@ data class PlaylistPage(
                     it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
                 } != null,
                 setVideoId = renderer.playlistItemData?.playlistSetVideoId,
-//                endpoint = renderer.overlay?.musicItemThumbnailOverlayRenderer?.content?.musicPlayButtonRenderer?.playNavigationEndpoint?.watchEndpoint,
 
             )
         }
@@ -83,9 +82,6 @@ suspend fun Innertube.playlistPage(browseId: String, params: String? = null) = r
             ?.sectionListRenderer
             ?.contents
 
-//        val musicShelfRenderer = contents
-//            ?.firstOrNull()
-//            ?.musicShelfRenderer
 
         val musicCarouselShelfRenderer = contents
             ?.getOrNull(1)
@@ -104,7 +100,6 @@ suspend fun Innertube.playlistPage(browseId: String, params: String? = null) = r
                 ?.thumbnail
                 ?.thumbnails
                 ?.getBestQuality(),
-                //?.maxByOrNull { (it.width ?: 0) * (it.height ?: 0) },
             authors = header
                 ?.subtitle
                 ?.splitBySeparator()
@@ -158,9 +153,6 @@ suspend fun Innertube.playlistPage(browseId: String, params: String? = null) = r
             ?.sectionListRenderer
             ?.contents
 
-//        val musicShelfRenderer = contents
-//            ?.firstOrNull()
-//            ?.musicShelfRenderer
 
         val musicCarouselShelfRenderer = contents
             ?.getOrNull(1)
@@ -171,8 +163,6 @@ suspend fun Innertube.playlistPage(browseId: String, params: String? = null) = r
                 ?.title
                 ?.text,
             description = null,
-//            description = response.contents.twoColumnBrowseResultsRenderer.tabs?.firstOrNull()?.tabRenderer?.content?.sectionListRenderer
-//                ?.contents?.firstOrNull()?.musicResponsiveHeaderRenderer?.description?.musicDescriptionShelfRenderer?.description?.runs?.joinToString("") { it.text.toString() },
             thumbnail = header
                 ?.thumbnail
                 ?.musicThumbnailRenderer
@@ -201,8 +191,6 @@ suspend fun Innertube.playlistPage(browseId: String, params: String? = null) = r
                 continuation = response.contents.twoColumnBrowseResultsRenderer.secondaryContents?.sectionListRenderer
                     ?.continuations?.firstOrNull()?.nextContinuationData?.continuation
 
-//                continuation = response.continuationContents?.musicPlaylistShelfContinuation?.continuations
-//                    ?.firstOrNull()?.nextContinuationData?.continuation
             ),
             otherVersions = musicCarouselShelfRenderer
                 ?.contents
@@ -247,5 +235,3 @@ private fun BrowseResponse.ContinuationContents.MusicPlaylistShelfContinuation?.
         ?.nextContinuationData
         ?.continuation
 )
-
-
