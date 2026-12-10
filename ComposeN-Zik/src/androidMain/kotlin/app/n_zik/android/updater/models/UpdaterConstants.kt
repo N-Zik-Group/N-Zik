@@ -57,9 +57,5 @@ object UpdaterConstants {
     const val CHANGELOG_CHANGED = "changed"
     const val CHANGELOG_IMPROVED = "improved"
     const val CHANGELOG_FIXED = "fixed"
-    const val CHANGELOG_REFACTOR = "refactor"
-    const val CHANGELOG_OTHER = "other"
-    const val CHANGELOG_REMOVED = "removed"
-    const val CHANGELOG_DEPRECATED = "deprecated"
     const val CHANGELOG_DEV = "dev"
 }

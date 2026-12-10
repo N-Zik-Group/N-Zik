@@ -4,7 +4,6 @@ import android.text.format.Formatter
 import app.n_zik.android.appContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.time.ZonedDateTime
 
 @Serializable
 data class GithubRelease(
@@ -25,10 +24,6 @@ data class GithubRelease(
         @SerialName("created_at") val createdAt: String,
         @SerialName("browser_download_url") val downloadUrl: String
     ) {
-        val buildTime: ZonedDateTime by lazy {
-            ZonedDateTime.parse( createdAt )
-        }
-
         val readableSize: String
             // Don't remember with lazy because format mat be changed
             // when [appContext] is changed.

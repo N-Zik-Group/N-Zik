@@ -90,7 +90,6 @@ import app.n_zik.android.utils.color
 import app.n_zik.android.utils.colorPaletteModeKey
 import app.n_zik.android.utils.colorPaletteNameKey
 import app.n_zik.android.utils.effectRotationKey
-import app.n_zik.android.utils.expandedplayerKey
 import app.n_zik.android.utils.jumpPreviousKey
 import app.n_zik.android.utils.karaokeRespectAgentPositionKey
 import app.n_zik.android.utils.landscapeControlsKey
@@ -215,7 +214,8 @@ fun LyricsScreen(
         var invalidLrc by remember(mediaId, lyricsType) { mutableStateOf(false) }
         var lyricsColor by rememberPreference(lyricsColorKey, LyricsColor.White)
         var lyricsOutline by rememberPreference(lyricsOutlineKey, LyricsOutline.None)
-        val playerBackgroundColors by rememberPreference(playerBackgroundColorsKey, PlayerBackgroundColors.AnimatedGradient)
+        // Keep the enum listener so preference changes still synchronize its default.
+        rememberPreference(playerBackgroundColorsKey, PlayerBackgroundColors.AnimatedGradient)
         var lyricsFontSize by rememberPreference(lyricsFontSizeKey, LyricsFontSize.DEFAULT)
         var showClipRectsDebug by rememberPreference(karaokeClipRectsDebugKey, false)
 
@@ -281,7 +281,6 @@ fun LyricsScreen(
         var fontSize by rememberPreference(lyricsFontSizeKey, LyricsFontSize.DEFAULT)
         val showBackgroundLyrics by rememberPreference(showBackgroundLyricsKey, false)
         val playerEnableLyricsPopupMessage by rememberPreference(playerEnableLyricsPopupMessageKey, true)
-        var expandedplayer by rememberPreference(expandedplayerKey, false)
 
         var checkedLyricsLrc by remember { mutableStateOf(false) }
         var checkedLyricsKugou by remember { mutableStateOf(false) }

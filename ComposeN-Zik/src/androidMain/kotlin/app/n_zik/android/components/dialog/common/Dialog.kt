@@ -47,14 +47,6 @@ interface Dialog {
          * Larger number may cause accessibility issue
          */
         const val MAX_HEIGHT_LANDSCAPE = .8f
-
-        /**
-         * Space between sections in dialog.
-         *
-         * A section is an individual part of dialog,
-         * i.e. title, body, buttons
-         */
-        const val SPACE_BETWEEN_SECTIONS = 20
     }
 
     val bodyPadding: PaddingValues get() = PaddingValues(24.dp)

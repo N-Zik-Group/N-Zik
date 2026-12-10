@@ -34,7 +34,6 @@ object AutoSessionConstants {
     const val ID_ALBUMS_LIBRARY = "ALBUMS_LIBRARY"
     const val ID_ALBUMS_FAVORITES = "ALBUMS_FAVORITES"
     const val ID_ALBUMS_LIBRARY_SHUFFLE = "ALBUMS_LIBRARY_SHUFFLE"
-    const val ID_ALBUMS_FAVORITES_SHUFFLE = "ALBUMS_FAVORITES_SHUFFLE"
     const val ID_SONGS_ALL = "SONGS_ALL"
     const val ID_SONGS_FAVORITES = "SONGS_FAVORITES"
     const val ID_SONGS_DOWNLOADED = "SONGS_DOWNLOADED"
@@ -44,11 +43,9 @@ object AutoSessionConstants {
     const val ID_SONGS_HISTORY = "SONGS_HISTORY"
     const val ID_SONGS_DEVICE_FOLDERS = "SONGS_DEVICE_FOLDERS"
     const val ID_SONGS_ALL_SHUFFLE = "SONGS_ALL_SHUFFLE"
-    const val ID_SONGS_FAVORITES_SHUFFLE = "SONGS_FAVORITES_SHUFFLE"
     const val ID_SONGS_DOWNLOADED_SHUFFLE = "SONGS_DOWNLOADED_SHUFFLE"
     const val ID_SONGS_ONDEVICE_SHUFFLE = "SONGS_ONDEVICE_SHUFFLE"
     const val ID_SONGS_CACHED_SHUFFLE = "SONGS_CACHED_SHUFFLE"
-    const val ID_SONGS_TOP_SHUFFLE = "SONGS_TOP_SHUFFLE"
     const val ID_PLAYLISTS_LOCAL = "PLAYLISTS_LOCAL"
     const val ID_PLAYLISTS_ON_DEVICE = "PLAYLISTS_ON_DEVICE"
     const val ID_PLAYLISTS_YT = "PLAYLISTS_YT"
@@ -57,11 +54,6 @@ object AutoSessionConstants {
     const val ID_PLAYLISTS_YT_PODCASTS = "PLAYLISTS_YT_PODCASTS"
     const val ID_PLAYLISTS_PINNED = "PLAYLISTS_PINNED"
     const val ID_PLAYLISTS_LOCAL_SHUFFLE = "PLAYLISTS_LOCAL_SHUFFLE"
-    const val ID_PLAYLISTS_YT_SHUFFLE = "PLAYLISTS_YT_SHUFFLE"
-    const val ID_PLAYLISTS_YT_ALL_SHUFFLE = "PLAYLISTS_YT_ALL_SHUFFLE"
-    const val ID_PLAYLISTS_YT_PLAYLISTS_SHUFFLE = "PLAYLISTS_YT_PLAYLISTS_SHUFFLE"
-    const val ID_PLAYLISTS_YT_PODCASTS_SHUFFLE = "PLAYLISTS_YT_PODCASTS_SHUFFLE"
-    const val ID_PLAYLISTS_PINNED_SHUFFLE = "PLAYLISTS_PINNED_SHUFFLE"
     // Rewind section: root folder + 3 sub-groups (All/Month/Year) + one shuffle per sub-group.
     const val ID_PLAYLISTS_REWIND = "PLAYLISTS_REWIND"
     const val ID_PLAYLISTS_REWIND_ALL = "PLAYLISTS_REWIND_ALL"
@@ -76,16 +68,11 @@ object AutoSessionConstants {
     // Unlike (disliked) categories: albums + artists folders, each with its shuffle
     // (songs of the disliked albums/artists) — always shown, never filtered.
     const val ID_ALBUMS_DISLIKED = "ALBUMS_DISLIKED"
-    const val ID_ALBUMS_DISLIKED_SHUFFLE = "ALBUMS_DISLIKED_SHUFFLE"
     const val ID_ARTISTS_DISLIKED = "ARTISTS_DISLIKED"
-    const val ID_ARTISTS_DISLIKED_SHUFFLE = "ARTISTS_DISLIKED_SHUFFLE"
     const val ID_PLAYLIST_SHUFFLE = "PLAYLIST_SHUFFLE"
-    const val ID_SONGS_OTHERS = "SONGS_OTHERS"
     const val ID_ARTISTS_ONDEVICE = "ARTISTS_ONDEVICE"
     const val ID_ARTISTS_LIBRARY = "ARTISTS_LIBRARY"
     const val ID_ARTISTS_FAVORITES = "ID_ARTISTS_FAVORITES"
-    const val ID_ARTISTS_LIBRARY_SHUFFLE = "ARTISTS_LIBRARY_SHUFFLE"
-    const val ID_ARTISTS_FAVORITES_SHUFFLE = "ARTISTS_FAVORITES_SHUFFLE"
 
     @OptIn(UnstableApi::class)
     fun shuffleItem(context: Context, id: String) = MediaItem.Builder()

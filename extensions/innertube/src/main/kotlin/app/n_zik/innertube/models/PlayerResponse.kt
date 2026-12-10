@@ -27,11 +27,7 @@ data class PlayerResponse(
         data class AudioConfig(
             val loudnessDb: Float?,
             val perceptualLoudnessDb: Float?
-        ) {
-            // For music clients only
-            val normalizedLoudnessDb: Float?
-                get() = loudnessDb?.plus(7)
-        }
+        )
     }
 
     @Serializable
@@ -40,38 +36,6 @@ data class PlayerResponse(
         val adaptiveFormats: List<Format>?,
         val expiresInSeconds: Int,
     ) {
-
-        val autoMaxQualityFormat: Format?
-            get() = adaptiveFormats?.filter { it.url != null || it.signatureCipher != null }
-                ?.let { formats ->
-                    formats.findLast { it.itag == 774 || it.itag == 251 || it.itag == 141 ||
-                            it.itag == 250 || it.itag == 140 ||
-                            it.itag == 249 || it.itag == 139 || it.itag == 171
-                    } ?: formats.maxByOrNull { it.bitrate ?: 0 }
-                }
-
-
-        val highestQualityFormat: Format?
-            get() = adaptiveFormats?.filter { it.url != null || it.signatureCipher != null }
-                ?.let { formats ->
-                    formats.findLast { it.itag == 774 || it.itag == 251 || it.itag == 140 || it.itag == 141 }
-                        ?: formats.maxByOrNull { it.bitrate ?: 0 }
-                }
-
-        val mediumQualityFormat: Format?
-            get() = adaptiveFormats?.filter { it.url != null || it.signatureCipher != null }
-                ?.let { formats ->
-                    formats.findLast { it.itag == 250 || it.itag == 140 }
-                        ?: formats.maxByOrNull { it.bitrate ?: 0 }
-                }
-
-        val lowestQualityFormat: Format?
-            get() = adaptiveFormats?.filter { it.url != null || it.signatureCipher != null }
-                ?.let { formats ->
-                    formats.findLast { it.itag == 249 || it.itag == 139 || it.itag == 171 }
-                        ?: formats.maxByOrNull { it.bitrate ?: 0 }
-                }
-
         @Serializable
         data class Format(
             val itag: Int,
@@ -96,8 +60,6 @@ data class PlayerResponse(
         ) {
             val isAudio: Boolean
                 get() = width == null
-            val isOriginal: Boolean
-                get() = contentLength != null && contentLength > 0
         }
     }
 

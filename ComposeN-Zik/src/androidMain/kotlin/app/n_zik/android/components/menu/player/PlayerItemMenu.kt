@@ -193,7 +193,8 @@ class PlayerItemMenu private constructor(
         ObserveSongMenuSnapshot(snapshot, onProfileChanged = menuState::hide)
         val mContext = LocalContext.current
         offlineMode = OfflineMode.rememberEnabled().value
-        val playerTimelineType by rememberPreference(playerTimelineTypeKey, PlayerTimelineType.Wavy)
+        // Keep the enum listener so preference changes still synchronize its default.
+        rememberPreference(playerTimelineTypeKey, PlayerTimelineType.Wavy)
         val showDisliked by rememberPreference(excludeDislikedSongsKey, DislikeMode.Enabled)
 
         // Reactively collect Album and Artists (like the old menu)

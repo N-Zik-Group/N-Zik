@@ -62,12 +62,4 @@ class PlaylistWidgetReceiver : AppWidgetProvider() {
             }
         }
     }
-
-    companion object {
-        const val TARGET_TYPE_LOCAL = "local"
-        const val TARGET_TYPE_ONLINE = "online"
-        const val TARGET_TYPE_LIKED = "liked"
-        const val TARGET_TYPE_DOWNLOADED = "downloaded"
-        const val TARGET_TYPE_TOP = "top"
-    }
 }
