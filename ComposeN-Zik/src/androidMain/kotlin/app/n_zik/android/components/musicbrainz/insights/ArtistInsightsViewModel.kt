@@ -11,7 +11,6 @@ import app.n_zik.android.models.Artist
 import app.n_zik.android.Dependencies
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.musicbrainz.MusicBrainz
-import app.n_zik.android.musicbrainz.models.MBArtistRelationEntry
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

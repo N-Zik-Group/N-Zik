@@ -3,7 +3,6 @@ package app.n_zik.android.models
 import androidx.compose.runtime.Immutable
 import androidx.room.ColumnInfo
 import androidx.room.Entity
-import androidx.room.Ignore
 import androidx.room.PrimaryKey
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.utils.durationTextToMillis

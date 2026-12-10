@@ -12,8 +12,6 @@ import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -45,7 +43,6 @@ import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.enqueue
 import app.n_zik.android.utils.forcePlay
-import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.compose.persist.persist
 import app.n_zik.android.MODIFIED_PREFIX

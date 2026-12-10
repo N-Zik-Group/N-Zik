@@ -18,7 +18,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.asPaddingValues
@@ -41,7 +40,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -61,7 +59,6 @@ import app.n_zik.android.ui.components.ButtonsRow
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.HeaderWithIcon
-import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.disableScrollingTextKey
@@ -107,7 +104,6 @@ import app.n_zik.android.download.utils.MyDownloadHelper
 import androidx.media3.exoplayer.offline.Download
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager
-import app.n_zik.android.components.OfflineContent
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.utils.historySortMenuOrderKey
 import androidx.compose.foundation.text.BasicText
@@ -357,62 +353,19 @@ fun HistoryList(
                 .weight(1f)
         ) {
             if (isLoading && !showKnownHistoryShimmer) {
-                if (historyType == HistoryType.YTMHistory && !isOnline && !forceShimmer) {
-                    OfflineContent(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                        .padding(rememberPageChromeContentPadding(topInsetProvider = { 0.dp }))
-                            .graphicsLayer { alpha = searchFocus.contentAlpha }
-                    )
-                } else {
-                    LazyColumn(
-                        state = lazyListState,
-                        contentPadding = rememberPageChromeContentPadding(topInsetProvider = { 0.dp }),
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .graphicsLayer { if (!forceShimmer) alpha = searchFocus.contentAlpha },
-                    ) {
-                        stickyHeader {
-                            HistorySectionTitle(
-                                title = stringResource(R.string.calendar_today),
-                                shimmer = true,
-                            )
-                        }
-                        item { SongItemPlaceholders(count = 4) }
-                    }
-                }
+                HistoryListLoading(
+                    showOffline = historyType == HistoryType.YTMHistory && !isOnline && !forceShimmer,
+                    forceShimmer = forceShimmer,
+                    lazyListState = lazyListState,
+                    contentAlpha = { searchFocus.contentAlpha },
+                )
             } else if (historyFailureWithoutCache) {
-                LazyColumn(
-                    state = lazyListState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = rememberPageChromeContentPadding(topInsetProvider = { 0.dp }),
-                ) {
-                    item(key = "search_history") { savedSearchSection() }
-                    if (showRetry) item(key = "history_error") {
-                        failureContent(Modifier.fillParentMaxSize())
-                    }
-                }
+                HistoryListFailure(lazyListState, savedSearchSection, showRetry, failureContent)
             } else if (!loadFailed && (
                 (search.inputValue.isBlank() && historyMatches.isEmpty() && historyType == HistoryType.History && events.isEmpty()) ||
                 (search.inputValue.isBlank() && historyMatches.isEmpty() && historyType == HistoryType.YTMHistory && historyPage?.sections.isNullOrEmpty())
             )) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(rememberPageChromeContentPadding(topInsetProvider = { 0.dp }))
-                        .graphicsLayer { alpha = searchFocus.contentAlpha },
-                    contentAlignment = Alignment.Center
-                ) {
-                    BasicText(
-                        text = stringResource(R.string.common_empty_items),
-                        style = typography().m.semiBold.copy(
-                            color = colorPalette().textSecondary
-                        )
-                    )
-                }
+                HistoryListEmpty { searchFocus.contentAlpha }
             } else {
                 val allHistorySongIds = remember(events) {
                     events.values.flatten().map { it.song.id }.distinct()

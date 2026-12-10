@@ -69,7 +69,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
-import app.n_zik.android.utils.preferences
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.ui.items.ArtistItem
 import app.n_zik.android.ui.items.AlbumItem

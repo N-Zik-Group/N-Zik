@@ -8,7 +8,6 @@ import app.n_zik.android.components.podcast.PodcastLoadingStatus
 import app.n_zik.android.components.podcast.PodcastPageLoader
 import app.n_zik.android.components.podcast.PodcastPageStatus
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Column
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.hasExplicitPrefix
@@ -24,14 +23,11 @@ import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -52,7 +48,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.ExperimentalTextApi
-import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
@@ -71,7 +66,6 @@ import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.toggleCollectionRadio
-import app.n_zik.android.components.ui.CollectionButtonToolbar
 import app.n_zik.android.components.ui.collectionToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 import app.n_zik.android.components.settings.ui.ToolbarSurface
@@ -449,48 +443,21 @@ fun Podcast(
                     )
                 }
 
-                item(
-                    key = "actions",
-                    contentType = 0
+                podcastActionItem(
+                    hasPage = { podcastPage != null },
+                    toolbarButtons = toolbarButtons,
+                    toolbarLoading = toolbarLoading,
+                    enabledWhileLoading = addAction.takeIf { importStatus.canOpenImport },
+                    search = search,
                 ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .padding(top = 10.dp)
-                            .fillMaxWidth()
-                    ) {
-
-                        if (podcastPage != null) {
-
-                            val bookmarkAction: @Composable () -> Unit = {
-                                PodcastBookmarkAction(
-                                    browseId = browseId,
-                                    title = podcastPage?.title.orEmpty(),
-                                    episodes = podcastPage?.listEpisode.orEmpty()
-                                        .map { it.asPodcastMediaItem(browseId) },
-                                    owner = owner,
-                                    enabled = !forceShimmer,
-                                    onExistingImport = importDialog::onShortClick,
-                                )
-                            }
-
-                            CollectionButtonToolbar(
-                                bookmark = bookmarkAction,
-                                buttons = toolbarButtons,
-                                enabled = !toolbarLoading,
-                                availableWhileDisabled = addAction.takeIf { importStatus.canOpenImport },
-                            )
-                        } else {
-                            CollectionButtonToolbar(
-                                bookmark = { DisabledPodcastAction(R.drawable.bookmark_outline) },
-                                buttons = toolbarButtons,
-                                enabled = false,
-                                availableWhileDisabled = addAction.takeIf { importStatus.canOpenImport },
-                            )
-                        }
-                    }
-                    Column { search.SearchBar(this, barPadding = PaddingValues(10.dp)) }
+                    PodcastBookmarkAction(
+                        browseId = browseId,
+                        title = podcastPage?.title.orEmpty(),
+                        episodes = podcastPage?.listEpisode.orEmpty().map { it.asPodcastMediaItem(browseId) },
+                        owner = owner,
+                        enabled = !forceShimmer,
+                        onExistingImport = importDialog::onShortClick,
+                    )
                 }
 
                 podcastEpisodeRows(

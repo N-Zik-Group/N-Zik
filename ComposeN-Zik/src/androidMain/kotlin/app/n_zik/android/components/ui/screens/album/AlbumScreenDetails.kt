@@ -5,7 +5,6 @@ import java.util.Locale
 
 import android.net.Uri
 import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -46,10 +45,8 @@ import timber.log.Timber
 
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.R
 import app.n_zik.android.appContext
-import app.n_zik.android.appTextResources
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.album.ChangeAlbumAuthorsDialog
 import app.n_zik.android.components.dialog.album.ChangeAlbumCoverDialog
@@ -64,7 +61,6 @@ import app.n_zik.android.components.glass.glassFloatingActionContent
 import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.components.menu.album.albumMenuPlaybackSongs
 import app.n_zik.android.components.menu.playlist.rememberAlbumPlaylistActions
-import app.n_zik.android.components.musicbrainz.InfoAndCommunity
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.matchesCollectionSearch
@@ -89,12 +85,10 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.core.network.client.NetworkClientFactory
-import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.Languages
 import app.n_zik.android.enums.PlaylistSwipeAction
-import app.n_zik.android.extensions.musicbrainz.MBMetadataHelper
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.LocalMenuState
@@ -124,7 +118,6 @@ import app.n_zik.android.utils.showFloatingIconKey
 import app.n_zik.android.utils.withPlaybackAlbum
 import app.n_zik.innertube.Innertube
 
-private const val ALBUM_INSIGHTS_ROUTE = "albumInsights"
 private const val ALBUM_SONGS_FIXED_HEADER_ITEMS = 5
 
 /** Renders album contents as track pages arrive for the active profile. */
@@ -421,54 +414,22 @@ fun AlbumDetails(
                             Column { search.SearchBar(this, barPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) }
                         }
 
-                        if (showAlbumInformation) item("info_and_community") {
-                            InfoAndCommunity(
-                                modifier = Modifier.animateItem(placementSpec = null).animateContentSize(),
-                                rating = album?.rating,
-                                ratingVotes = album?.ratingVotes,
-                                year = album?.year,
-                                countryCode = null,
-                                keywords = album?.keywords,
-                                links = album?.links,
-                                bio = album?.wikipediaInfo ?: album?.description ?: description,
+                        if (showAlbumInformation) {
+                            albumInfoAndCommunityItem(
+                                album = album,
+                                browseId = browseId,
+                                albumArtistId = albumArtistId,
+                                description = description,
                                 translate = translate,
                                 translator = translator,
                                 languageDestination = languageDestination,
-                                lastSyncAt = album?.mbLastFetch,
-                                lastSyncFailed = album?.mbLastFetch != null && album?.genres == null,
-                                pausedForSeconds = mbPausedSeconds,
-                                isSyncing = mbSyncing,
-                                isLoading = initialSongsLoading,
-                                onResyncClick = {
-                                    album?.id?.let { id ->
-                                        coroutineScope.launch(NzikDispatchers.DATA) {
-                                            onMbSyncingChange(true)
-                                            try {
-                                                val success = MBMetadataHelper.Default.onAlbumViewed(id, force = true)
-                                                val paused = MBMetadataHelper.Default.circuitOpenRemainingSeconds()
-                                                onMbPausedSecondsChange(paused)
-                                                when {
-                                                    success -> Toaster.s(R.string.metadata_musicbrainz_resync_success)
-                                                    paused > 0 -> Toaster.e(
-                                                        appTextResources().getString(R.string.metadata_musicbrainz_resync_paused, (paused / 60).coerceAtLeast(1))
-                                                    )
-                                                    else -> Toaster.e(R.string.metadata_musicbrainz_resync_error)
-                                                }
-                                            } finally {
-                                                onMbSyncingChange(false)
-                                            }
-                                        }
-                                    }
-                                },
-                                onInsightsClick = {
-                                    val path = "$ALBUM_INSIGHTS_ROUTE/${Uri.encode(browseId)}"
-                                    val artistId = albumArtistId?.takeUnless {
-                                        album?.authorsText?.startsWith(MODIFIED_PREFIX, true) == true
-                                    }
-                                    navController.navigate(
-                                        if (artistId != null) "$path?artistId=${Uri.encode(artistId)}" else path
-                                    )
-                                }
+                                mbPausedSeconds = mbPausedSeconds,
+                                mbSyncing = mbSyncing,
+                                initialSongsLoading = initialSongsLoading,
+                                coroutineScope = coroutineScope,
+                                onMbSyncingChange = onMbSyncingChange,
+                                onMbPausedSecondsChange = onMbPausedSecondsChange,
+                                navController = navController,
                             )
                         }
 

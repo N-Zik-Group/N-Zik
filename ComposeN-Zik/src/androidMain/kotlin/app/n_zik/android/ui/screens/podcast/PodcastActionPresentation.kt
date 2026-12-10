@@ -1,12 +1,23 @@
 package app.n_zik.android.ui.screens.podcast
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.R
+import androidx.media3.common.util.UnstableApi
 
+import app.n_zik.android.R
 import app.n_zik.android.colorPalette
+import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.ui.CollectionButtonToolbar
+import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.themed.HeaderIconButton
 
 @Composable
@@ -19,4 +30,39 @@ internal fun DisabledPodcastAction(icon: Int) {
         modifier = Modifier.padding(horizontal = 5.dp),
         onClick = {},
     )
+}
+
+@UnstableApi
+internal fun LazyListScope.podcastActionItem(
+    hasPage: () -> Boolean,
+    toolbarButtons: List<Button>,
+    toolbarLoading: Boolean,
+    enabledWhileLoading: Button?,
+    search: Search,
+    bookmark: @Composable () -> Unit,
+) {
+    item(key = "actions", contentType = 0) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(top = 10.dp).fillMaxWidth(),
+        ) {
+            if (hasPage()) {
+                CollectionButtonToolbar(
+                    bookmark = bookmark,
+                    buttons = toolbarButtons,
+                    enabled = !toolbarLoading,
+                    availableWhileDisabled = enabledWhileLoading,
+                )
+            } else {
+                CollectionButtonToolbar(
+                    bookmark = { DisabledPodcastAction(R.drawable.bookmark_outline) },
+                    buttons = toolbarButtons,
+                    enabled = false,
+                    availableWhileDisabled = enabledWhileLoading,
+                )
+            }
+        }
+        Column { search.SearchBar(this, barPadding = PaddingValues(10.dp)) }
+    }
 }

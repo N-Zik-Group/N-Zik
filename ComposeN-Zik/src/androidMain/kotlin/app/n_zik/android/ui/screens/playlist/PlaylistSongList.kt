@@ -126,7 +126,6 @@ import app.n_zik.android.playback.utils.Shuffler
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.SwipeablePlaylistItem
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.components.themed.HeaderIconButton
@@ -761,46 +760,39 @@ internal fun PlaylistSongList(
                     val song = row.song
                     val canQueueRow = binder != null && !ltGuestLocked && ytSong.key !in dislikedSongs
 
-                    SwipeablePlaylistItem(
-                        mediaItem = ytSong.asMediaItem,
+                    OnlinePlaylistTrackRow(
+                        song = song,
+                        sourceSong = ytSong,
                         modifier = Modifier.animateItem(),
                         onPlayNext = { queueRow(ytSong, playNext = true) },
                         onDownload = {
                             if (ownsBrowse()) startPlaylistRowDownload(context, ytSong.asMediaItem)
                         },
                         onEnqueue = { queueRow(ytSong, playNext = false) },
-                        downloadStateParam = downloadsMapState[ytSong.key]?.state ?: Download.STATE_STOPPED,
-                        downloadedStateMediaParam = downloadStatesMap[ytSong.key] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,
-                        swipeLeftActionParam = playlistSwipeLeftAction.withQueueAvailability(canQueueRow),
-                        swipeRightActionParam = playlistSwipeRightAction.withQueueAvailability(canQueueRow)
+                        downloadState = downloadsMapState[ytSong.key]?.state ?: Download.STATE_STOPPED,
+                        downloadedState = downloadStatesMap[ytSong.key] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,
+                        swipeLeftAction = playlistSwipeLeftAction.withQueueAvailability(canQueueRow),
+                        swipeRightAction = playlistSwipeRightAction.withQueueAvailability(canQueueRow),
+                        isLiked = likeStatesMap[ytSong.key],
+                        inPlaylist = playlistStatesMap[ytSong.key],
+                        itemSelector = itemSelector,
+                        navController = navController,
                     ) {
-                        SongItem(
-                            song = song,
-                            observeStoredMetadata = false,
-                            isLiked = likeStatesMap[ytSong.key],
-                            inPlaylist = playlistStatesMap[ytSong.key],
-                            sourceMediaItem = { ytSong.asMediaItem },
-                            itemSelector = itemSelector,
-                            navController = navController,
-
-                            onClick = {
-                                if (!ownsBrowse()) return@SongItem
-                                if (itemSelector.isActive) {
-                                    itemSelector.toggle(song, Song::id)
-                                } else if (ytSong.key in dislikedSongs) {
-                                    Toaster.e( R.string.playlist_error_action_on_disliked_song )
-                                } else {
-                                    filteredPageSongs.orEmpty()
-                                        .playlistSongPlayback(ytSong.key, dislikedSongs)
-                                        ?.let { (tracks, index) ->
-                                            search.clearAndClose()
-                                            binder?.stopRadio()
-                                            val (playback, start) = smartShuffle.mixPlayback(tracks.map(Innertube.SongItem::asMediaItem), index)
-                                            if (start >= 0) binder?.player?.forcePlayAtIndex(playback, start)
-                                        }
+                        if (!ownsBrowse()) return@OnlinePlaylistTrackRow
+                        if (itemSelector.isActive) {
+                            itemSelector.toggle(song, Song::id)
+                        } else if (ytSong.key in dislikedSongs) {
+                            Toaster.e( R.string.playlist_error_action_on_disliked_song )
+                        } else {
+                            filteredPageSongs.orEmpty()
+                                .playlistSongPlayback(ytSong.key, dislikedSongs)
+                                ?.let { (tracks, index) ->
+                                    search.clearAndClose()
+                                    binder?.stopRadio()
+                                    val (playback, start) = smartShuffle.mixPlayback(tracks.map(Innertube.SongItem::asMediaItem), index)
+                                    if (start >= 0) binder?.player?.forcePlayAtIndex(playback, start)
                                 }
-                            }
-                        )
+                        }
                     }
                 }
 

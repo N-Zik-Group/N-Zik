@@ -8,7 +8,6 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
-import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
 import io.mockk.every
 import io.mockk.mockkObject

@@ -17,13 +17,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -39,17 +36,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -169,8 +162,6 @@ import app.n_zik.android.playback.utils.Shuffler
 import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.smartShuffleRecommendationIds
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
-import app.n_zik.android.thumbnailShape
-import app.n_zik.android.typography
 import app.n_zik.android.ui.components.SwipeableQueueItem
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.Bookmark
@@ -188,16 +179,12 @@ import app.n_zik.android.ui.items.FullSongListPlaceholderCount
 import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.ui.styling.onOverlay
-import app.n_zik.android.ui.styling.overlay
 import app.n_zik.android.ui.styling.px
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.withPodcastSourceFallback
-import app.n_zik.android.utils.center
 import app.n_zik.android.core.profiles.findPlaylistThumbnail
 import app.n_zik.android.core.profiles.playlistThumbnailProfile
 import app.n_zik.android.utils.color
-import app.n_zik.android.utils.compactPlayTimeLabel
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.playlist.resetPlaylistThumbnail
 import app.n_zik.android.utils.disableScrollingTextKey
@@ -212,7 +199,6 @@ import app.n_zik.android.utils.queueSwipeLeftActionKey
 import app.n_zik.android.utils.queueSwipeRightActionKey
 import app.n_zik.android.utils.recommendationsNumberKey
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.showFloatingIconKey
 
 @KotlinCsvExperimental
@@ -977,46 +963,13 @@ fun LocalPlaylistSongs(
                             modifier = Modifier,
 
                             trailingContent = {
-                                if (preview == null && song.isUnmatched) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.alert),
-                                        contentDescription = stringResource(R.string.song_matching_unmatched_label),
-                                        tint = Color(0xFFFF9800),
-                                        modifier = Modifier.padding(start = 8.dp).size(18.dp)
-                                    )
-                                }
-                                if( !onDeviceOnly && query.isBlank() && !positionLock.isLocked() && sort.sortBy == PlaylistSongSortBy.Custom && sort.sortOrder == SortOrder.Ascending )
-                                    // Create a fake box to store drag anchor and checkbox
-                                    Box( Modifier.width( 24.dp ) )
+                                LocalPlaylistRowTrailing(
+                                    showUnmatched = preview == null && song.isUnmatched,
+                                    reserveDragAnchor = !onDeviceOnly && query.isBlank() && !positionLock.isLocked() &&
+                                        sort.sortBy == PlaylistSongSortBy.Custom && sort.sortOrder == SortOrder.Ascending,
+                                )
                             },
-                            thumbnailOverlay = {
-                                if (sort.sortBy == PlaylistSongSortBy.PlayTime || sort.sortBy == PlaylistSongSortBy.RelativePlayTime || sort.sortBy == PlaylistSongSortBy.PlayCount) {
-                                    val text = if (sort.sortBy == PlaylistSongSortBy.PlayCount) {
-                                        song.playCount.toString()
-                                    } else {
-                                        compactPlayTimeLabel(song.totalPlayTimeMs)
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .clip(thumbnailShape())
-                                            .background(colorPalette().overlay)
-                                    ) {
-                                        BasicText(
-                                            text = text,
-                                            style = typography().xxs.semiBold.center.color(
-                                                colorPalette().onOverlay
-                                            ),
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 8.dp, vertical = 4.dp)
-                                                .align(Alignment.BottomCenter)
-                                        )
-                                    }
-                                }
-                            },
+                            thumbnailOverlay = { LocalPlaylistRowThumbnailOverlay(song, sort.sortBy) },
                             onClick = {
                                 if (itemSelector.isActive) {
                                     search.hideIfEmpty()

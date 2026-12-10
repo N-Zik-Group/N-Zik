@@ -6,7 +6,6 @@ import java.util.Locale
 
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -103,7 +101,6 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.playback.utils.Shuffler
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.SwipeablePlaylistItem
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
@@ -112,7 +109,6 @@ import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.ui.screens.artist.artistLibraryToolbarAction
-import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.px
 import app.n_zik.android.utils.ExternalUris
@@ -126,7 +122,6 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.forcePlay
 import app.n_zik.android.components.ui.CollectionSmartShuffleCount
-import app.n_zik.android.components.ui.CollectionRecommendationSong
 import app.n_zik.android.components.ui.trackRows
 import app.n_zik.android.components.ui.collectionTrackRows
 import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
@@ -639,48 +634,25 @@ internal fun ArtistOverview(
                         )
                     }
 
-                    itemsIndexed(
-                        items = trackRows,
-                        key = { _, row -> row.key { "artist-song:" + section.title + ":" + it.index } },
-                    ) { _, row ->
-                            row.recommendation?.let { recommendation ->
-                                CollectionRecommendationSong(
-                                    recommendation, smartShuffle, navController, itemSelector.isActive, Modifier.animateItem(),
-                                ) { sectionSongs.map(Song::asMediaItem) }
-                                return@itemsIndexed
+                    artistOverviewTrackRows(
+                        sectionTitle = section.title,
+                        trackRows = trackRows,
+                        smartShuffle = smartShuffle,
+                        navController = navController,
+                        itemSelector = itemSelector,
+                        forceShimmer = forceShimmer,
+                        likeState = { likeStatesMap[it] },
+                        playlistState = { playlistStatesMap[it] },
+                        playbackTracks = { sectionSongs.map(Song::asMediaItem) },
+                        onPlayNext = { song -> binder?.player.playNextFromSwipe(song.asMediaItem) },
+                        onTrackClick = { index ->
+                            if (!itemSelector.isActive) {
+                                binder?.stopRadio()
+                                val (tracks, start) = smartShuffle.mixPlayback(sectionSongs.map(Song::asMediaItem), index)
+                                binder?.player?.forcePlayAtIndex(tracks, start)
                             }
-                            val (index, track) = requireNotNull(row.original)
-                            val song = track.value
-                            if (forceShimmer) {
-                                SongItemPlaceholder(title = song.cleanTitle(), artist = song.cleanArtistsText())
-                                return@itemsIndexed
-                            }
-                            SwipeablePlaylistItem(
-                                mediaItem = song.asMediaItem,
-                                modifier = Modifier.animateItem(),
-                                onPlayNext = {
-                                    binder?.player.playNextFromSwipe(song.asMediaItem)
-                                }
-                            ) {
-                                SongItem(
-                                    song = song,
-                                    observeStoredMetadata = false,
-                                    isLiked = likeStatesMap[song.id],
-                                    inPlaylist = playlistStatesMap[song.id],
-                                    itemSelector = itemSelector,
-                                    navController = navController,
-                                    showThumbnail = true,
-                                    modifier = Modifier.background(colorPalette().background0),
-                                    onClick = {
-                                        if (!itemSelector.isActive) {
-                                            binder?.stopRadio()
-                                            val (tracks, start) = smartShuffle.mixPlayback(sectionSongs.map(Song::asMediaItem), index)
-                                            binder?.player?.forcePlayAtIndex(tracks, start)
-                                        }
-                                    }
-                                )
-                            }
-                        }
+                        },
+                    )
 
                     artistOverviewMediaShelves(
                         sectionTitle = section.title,

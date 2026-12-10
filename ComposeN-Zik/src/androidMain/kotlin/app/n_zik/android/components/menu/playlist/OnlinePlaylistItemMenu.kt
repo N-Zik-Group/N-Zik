@@ -4,14 +4,6 @@
 package app.n_zik.android.components.menu.playlist
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import app.n_zik.android.components.menu.distinctMenuMetadataSubtitle
 import app.n_zik.android.components.menu.menuMetadataValue
 import androidx.compose.runtime.Composable
@@ -22,13 +14,9 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
@@ -39,9 +27,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
-import app.n_zik.android.components.podcast.podcastBookmarkOperation
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -51,20 +36,14 @@ import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.models.Playlist
-import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.LocalMenuEntry
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.tab.toolbar.Menu
-import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
-import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.ui.styling.favoritesIcon
-import app.n_zik.android.utils.asMediaItem
 import androidx.media3.common.MediaItem
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.rememberPreference
@@ -74,31 +53,21 @@ import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.collectionMenuPickerSongs
 import app.n_zik.android.appContext
-import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.playlist.ChangePlaylistBrowseIdDialog
-import app.n_zik.android.components.playlist.PlaylistBookmarkRequest
 import app.n_zik.android.components.playlist.rememberOnlinePlaylistBookmark
-import app.n_zik.android.components.playlist.toggleOnlinePlaylistBookmark
 import app.n_zik.android.components.dialog.playlist.RenamePlaylistAuthorDialog
 import app.n_zik.android.components.dialog.playlist.RenamePlaylistDialog
 import app.n_zik.android.components.dialog.playlist.ImportPlaylistDialog
 import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
-import app.n_zik.android.components.glass.GlassHorizontalSeparator
 import app.n_zik.android.components.menu.rememberMenuSongs
 import app.n_zik.android.components.menu.menuAllowsTrack
 import app.n_zik.android.components.menu.ObserveMenuProfile
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.MenuMediaHeader
-import app.n_zik.android.components.menu.MenuMediaHeaderDragHandle
 import app.n_zik.android.components.menu.MenuSheetSurface
 import app.n_zik.android.components.menu.PendingLibraryItemMenu
-import app.n_zik.android.components.menu.menuLikeActionDescription
-import app.n_zik.android.components.podcast.PodcastBookmarkOperation
-import app.n_zik.android.components.podcast.togglePodcastBookmark
 import app.n_zik.android.components.tab.SongShuffler
-import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.menu.collectionQueueActions
 import app.n_zik.android.components.menu.withMenuClick
@@ -108,11 +77,8 @@ import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.utils.playlist.saveImportedPlaylistSort
 import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.core.database.canBookmarkPlaylist
-import app.n_zik.android.core.database.isPlaylistBookmarked
 import app.n_zik.android.core.database.isPodcastBrowseId
 import app.n_zik.android.core.database.podcastEpisodeFallback
-import app.n_zik.android.utils.ToastRelay
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 @UnstableApi
@@ -146,158 +112,6 @@ class OnlinePlaylistItemMenu private constructor(
 
     @Composable
     override fun GridMenu() = PlaylistGridMenu(sections)
-
-    @Composable
-    private fun PlaylistItemDisplay(
-        sourceId: String,
-        shareUrl: String?,
-        title: String,
-        authorText: String?,
-        metadataLoading: Boolean,
-        thumbnailUrl: String?,
-        songs: List<Song>?,
-        completeSourceTracks: List<Song>?,
-        contentLoadFailed: Boolean,
-        owner: PlaylistOwner?,
-        onExistingPodcastImport: () -> Unit,
-        modifier: Modifier = Modifier
-    ) {
-        val context = LocalContext.current
-        val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
-
-        val localPlaylist by rememberOnlinePlaylistBookmark(context, sourceId)
-        val isBookmarked = isPlaylistBookmarked(localPlaylist)
-
-        MenuMediaHeader(modifier.fillMaxWidth()) {
-            MenuMediaHeaderDragHandle()
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        vertical = Dimensions.itemsVerticalPadding,
-                        horizontal = 16.dp
-                    )
-            ) {
-                OnlinePlaylistMenuArtworkAndMetadata(
-                    thumbnailUrl = thumbnailUrl,
-                    isBookmarked = isBookmarked,
-                    title = title,
-                    authorText = authorText,
-                    metadataLoading = metadataLoading,
-                    disableScrollingText = { disableScrollingText },
-                )
-
-                // Trailing content (Bookmark & Share)
-                val bookmarkSource = Playlist(name = "", browseId = sourceId)
-                val canBookmark = canBookmarkPlaylist(bookmarkSource)
-                val coroutineScope = rememberCoroutineScope()
-                var bookmarkBusy by remember(sourceId) { mutableStateOf(false) }
-                val bookmarkContent by rememberUpdatedState(Triple(completeSourceTracks, contentLoadFailed, owner))
-                val openExistingPodcastImport by rememberUpdatedState(onExistingPodcastImport)
-                val isPodcast = isPodcastBrowseId(sourceId)
-
-                Column(
-                    Modifier.width(48.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    if (canBookmark) IconButton(
-                        contentDescription = menuLikeActionDescription(
-                            isBookmarked, false, R.string.library_action_bookmark, R.string.library_action_remove_bookmark,
-                        ),
-                        icon = if (isBookmarked) R.drawable.bookmark else R.drawable.bookmark_outline,
-                        color = colorPalette().favoritesIcon,
-                        enabled = !bookmarkBusy,
-                        onClick = {
-                            if (bookmarkBusy || !canBookmark || Innertube.browseSessionGeneration.value != browseGeneration) {
-                                return@IconButton
-                            }
-                            if (isPodcast) {
-                                bookmarkBusy = true
-                                coroutineScope.launch {
-                                    try {
-                                        val pendingOperation = podcastBookmarkOperation(localPlaylist)
-                                        val ready = if (pendingOperation == PodcastBookmarkOperation.Remove) bookmarkContent
-                                            else snapshotFlow { bookmarkContent }.first { it.first != null || it.second }
-                                        if (pendingOperation != PodcastBookmarkOperation.Remove && ready.first == null) {
-                                            warnPlaylistSongsUnavailable(true)
-                                            return@launch
-                                        }
-                                        val operation = togglePodcastBookmark(
-                                            sourceId,
-                                            title.orEmpty(),
-                                            ready.first.orEmpty().map { it.asMediaItem },
-                                            owner = ready.third ?: authorText?.let { Innertube.Info(it, null) },
-                                        )
-                                        if (operation == PodcastBookmarkOperation.ExistingImport) openExistingPodcastImport()
-                                        else Toaster.done()
-                                    } catch (cancelled: CancellationException) {
-                                        throw cancelled
-                                    } catch (error: Exception) {
-                                        Timber.tag("PodcastBookmark").e(error, "Unable to update podcast bookmark from search")
-                                        Toaster.e(R.string.playlist_import_failed)
-                                    } finally {
-                                        bookmarkBusy = false
-                                    }
-                                }
-                                return@IconButton
-                            }
-                            if (!isBookmarked && owner == null && songs == null) {
-                                warnPlaylistSongsUnavailable(contentLoadFailed)
-                                return@IconButton
-                            }
-                            val request = PlaylistBookmarkRequest.capture(context)
-                                ?: return@IconButton Toaster.e(R.string.library_collection_favorites_update_failed)
-                            if (request.owner.id != ownerProfile || !request.isCurrent()) return@IconButton
-                            val draft = Playlist(
-                                name = request.app.portablePlaylistName(title.orEmpty()),
-                                browseId = sourceId,
-                            ).withSourcePlaylistOwner(owner)
-                            bookmarkBusy = true
-                            NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                                try {
-                                    val tracks = completeSourceTracks?.map { it.asMediaItem }
-                                    val result = toggleOnlinePlaylistBookmark(request, draft, isBookmarked, tracks)
-                                    if (result == null) {
-                                        if (request.isCurrent()) Toaster.e(R.string.library_collection_favorites_update_failed)
-                                        return@launch
-                                    }
-                                    val updated = result.playlist
-                                    if (!request.isCurrent()) return@launch
-                                    if (updated.isYoutubePlaylist) {
-                                        MyDownloadHelper.downloadBookmarkedPlaylist(request.app, sourceId, updated)
-                                    }
-                                    if (!request.isCurrent()) return@launch
-                                    if (result.remoteSyncFailed) {
-                                        Toaster.w(R.string.library_collection_favorites_sync_failed)
-                                    } else {
-                                        Toaster.s(if (updated.isYoutubePlaylist) R.string.library_favorites_added
-                                            else R.string.library_favorites_removed)
-                                    }
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } catch (error: Exception) {
-                                    Timber.tag("PlaylistBookmark").e(error, "Unable to update the online playlist bookmark")
-                                    if (request.isCurrent()) Toaster.e(R.string.common_error_title)
-                                } finally {
-                                    withContext(NzikDispatchers.UI) { bookmarkBusy = false }
-                                }
-                            }
-                        },
-                        modifier = Modifier
-                            .padding(all = 4.dp)
-                            .size(20.dp)
-                    )
-
-                    OnlinePlaylistMenuShare(context, shareUrl)
-                }
-            }
-
-            GlassHorizontalSeparator(Modifier.height(1.dp))
-        }
-    }
 
     @Composable
     override fun MenuComponent() {
@@ -539,7 +353,9 @@ class OnlinePlaylistItemMenu private constructor(
             rename.Render()
             renameAuthor.Render()
             changePlaylistId.Render()
-            PlaylistItemDisplay(
+            OnlinePlaylistMenuHeader(
+                ownerProfile = ownerProfile,
+                browseGeneration = browseGeneration,
                 sourceId = sourceId,
                 shareUrl = shareUrl,
                 title = onlinePlaylistMenuTitle(
@@ -584,9 +400,4 @@ internal fun onlinePlaylistMenuTitle(
 internal fun playlistMenuAuthorSubtitle(title: String?, author: String?, missingAuthor: String?): String? {
     val knownAuthor = menuMetadataValue(author) ?: return missingAuthor
     return distinctMenuMetadataSubtitle(title, knownAuthor)
-}
-
-private fun warnPlaylistSongsUnavailable(loadFailed: Boolean) {
-    if (loadFailed) Toaster.e(R.string.common_load_failed)
-    else ToastRelay.loadingWarning()
 }

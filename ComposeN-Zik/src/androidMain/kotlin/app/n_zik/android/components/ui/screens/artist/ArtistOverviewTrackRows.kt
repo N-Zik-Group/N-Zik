@@ -1,0 +1,72 @@
+package app.n_zik.android.components.ui.screens.artist
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.Modifier
+import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
+import androidx.navigation.NavController
+import app.n_zik.android.colorPalette
+import app.n_zik.android.components.SongItem
+import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.ui.CollectionRecommendationSong
+import app.n_zik.android.components.ui.CollectionSmartShuffle
+import app.n_zik.android.components.ui.CollectionTrackRow
+import app.n_zik.android.models.Song
+import app.n_zik.android.ui.components.SwipeablePlaylistItem
+import app.n_zik.android.ui.items.SongItemPlaceholder
+import app.n_zik.android.utils.asMediaItem
+
+@OptIn(ExperimentalFoundationApi::class)
+@UnstableApi
+internal fun LazyListScope.artistOverviewTrackRows(
+    sectionTitle: String,
+    trackRows: List<CollectionTrackRow<IndexedValue<Song>>>,
+    smartShuffle: CollectionSmartShuffle,
+    navController: NavController,
+    itemSelector: ItemSelector<Song>,
+    forceShimmer: Boolean,
+    likeState: (String) -> Boolean?,
+    playlistState: (String) -> Boolean?,
+    playbackTracks: () -> List<MediaItem>,
+    onPlayNext: (Song) -> Unit,
+    onTrackClick: (Int) -> Unit,
+) {
+    itemsIndexed(
+        items = trackRows,
+        key = { _, row -> row.key { "artist-song:" + sectionTitle + ":" + it.index } },
+    ) { _, row ->
+        row.recommendation?.let { recommendation ->
+            CollectionRecommendationSong(
+                recommendation, smartShuffle, navController, itemSelector.isActive, Modifier.animateItem(),
+                playbackTracks = playbackTracks,
+            )
+            return@itemsIndexed
+        }
+        val (index, track) = requireNotNull(row.original)
+        val song = track.value
+        if (forceShimmer) {
+            SongItemPlaceholder(title = song.cleanTitle(), artist = song.cleanArtistsText())
+            return@itemsIndexed
+        }
+        SwipeablePlaylistItem(
+            mediaItem = song.asMediaItem,
+            modifier = Modifier.animateItem(),
+            onPlayNext = { onPlayNext(song) }
+        ) {
+            SongItem(
+                song = song,
+                observeStoredMetadata = false,
+                isLiked = likeState(song.id),
+                inPlaylist = playlistState(song.id),
+                itemSelector = itemSelector,
+                navController = navController,
+                showThumbnail = true,
+                modifier = Modifier.background(colorPalette().background0),
+                onClick = { onTrackClick(index) }
+            )
+        }
+    }
+}

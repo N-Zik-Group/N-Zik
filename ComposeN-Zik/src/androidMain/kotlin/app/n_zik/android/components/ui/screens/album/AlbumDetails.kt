@@ -26,10 +26,8 @@ import app.n_zik.android.ui.components.navigation.header.TabToolBar
 import app.n_zik.android.ui.components.themed.IDialog
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.utils.syncPushAlbumBookmarkKey
-import app.n_zik.android.utils.syncDirectionKey
 import app.n_zik.android.utils.getSyncDirection
 import app.n_zik.android.utils.isNetworkConnected
-import app.n_zik.android.utils.showDislikedAlbumKey
 import app.n_zik.android.utils.excludeDislikedAlbumsKey
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.utils.rememberPreference
