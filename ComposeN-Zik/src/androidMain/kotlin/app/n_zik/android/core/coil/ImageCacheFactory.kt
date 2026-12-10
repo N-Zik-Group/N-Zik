@@ -25,15 +25,11 @@ import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.ErrorResult
 import coil3.request.ImageRequest
-import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.request.crossfade
-import coil3.size.Precision
-import coil3.size.Scale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import timber.log.Timber
@@ -49,7 +45,6 @@ import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.coilImageCacheDir
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
 import app.n_zik.android.thumbnailShape
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
 
 @OptIn(ExperimentalCoilApi::class)
@@ -440,55 +435,13 @@ object ImageCacheFactory {
         )
     }
 
-    suspend fun preloadImage(thumbnailUrl: String?, playerDisplayEdge: Int? = null) {
-        val source = artworkColorSource(thumbnailUrl, getActiveProfile(appContext())) ?: return
-        val fileRevision = if (isFileArtwork(source.uri)) withContext(NzikDispatchers.DATA) {
-            artworkFileRevision(source.uri)
-        } else ""
-        val decision = getDownloadDecision(source.uri)
-        val finalUrl = source.uri.thumbnail(decision.sourceSize)
-        val decodeScope = playerDisplayEdge?.let { PlayerArtworkDecodeScope(source.profile, playerArtworkCacheEpoch.value) }
-
-        suspend fun executeWithFallback(url: String) {
-            if (getActiveProfile(appContext()) != source.profile || !isCurrentArtworkSource(source)) return
-            val data = artworkRequestData(url, source.profile) ?: return
-            val cacheKey = requestCacheKey(url, decision.quality, source.profile, data).withFileRevision(fileRevision)
-            val request = ImageRequest.Builder(appContext())
-                .data(data)
-                .apply {
-                    if (isFileArtwork(url) || decision.original) {
-                        val edge = playerDisplayEdge ?: 1000
-                        size(edge, edge)
-                    }
-                    if (playerDisplayEdge != null) {
-                        scale(Scale.FILL)
-                        precision(Precision.INEXACT)
-                    }
-                    if (decodeScope != null) extras[PlayerArtworkDecodeScope.extra] = decodeScope
-                }
-                .diskCacheKey(cacheKey)
-                .memoryCacheKey(cacheKey)
-                .build()
-
-            val result = LOADER.execute(request)
-            if (!isCurrentArtworkSource(source) || getActiveProfile(appContext()) != source.profile) return
-            if (result is SuccessResult) {
-                if (decision.useNetwork) {
-                    cacheMetadataStore.save(source.uri, decision.quality)
-                }
-            } else if (result is ErrorResult) {
-                val errorMsg = result.throwable.message ?: ""
-                if (errorMsg.contains("404") && url.contains("i.ytimg.com/vi/")) {
-                    val fallback = url.getNextYouTubeFallback()
-                    if (fallback != null) {
-                        executeWithFallback(fallback)
-                    }
-                }
-            }
-        }
-
-        if (finalUrl != null) executeWithFallback(finalUrl)
-    }
+    suspend fun preloadImage(thumbnailUrl: String?, playerDisplayEdge: Int? = null) =
+        preloadArtwork(
+            thumbnailUrl,
+            playerDisplayEdge,
+            load = { request -> LOADER.execute(request) },
+            saveMetadata = { url, quality -> cacheMetadataStore.save(url, quality) },
+        )
 
     fun getDiskCache(): DiskCache = DISK_CACHE
 

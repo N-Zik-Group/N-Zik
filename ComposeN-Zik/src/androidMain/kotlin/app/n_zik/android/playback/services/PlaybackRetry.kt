@@ -3,6 +3,7 @@ package app.n_zik.android.playback.services
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicReference
 
+import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -15,8 +16,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
+import app.n_zik.android.R
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.playback.exceptions.LoginRequiredException
+import app.n_zik.android.playback.exceptions.UnmatchedSongException
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.playNext
 
 /** Owns delayed retries on the playback UI scope and the load policy's exhaustion signal. */
 @UnstableApi
@@ -30,6 +36,76 @@ internal class PlaybackRetry(
     private val exhaustedPlaybackLoad = AtomicReference<IOException?>()
     private val recentlyFailedSongs = mutableSetOf<String>()
     private var delayedPlaybackRetryJob: Job? = null
+
+    fun handlePlaybackError(
+        player: Player,
+        context: Context,
+        error: PlaybackException,
+        currentMediaId: String?,
+        playbackKey: String?,
+        transportFailure: PlaybackTransportLoadFailure?,
+        skipMediaOnError: () -> Boolean,
+    ) {
+        if (currentMediaId != null && hasExceededRetryLimit(currentMediaId)) {
+            Timber.tag("PlayerServiceModern").w("Song $currentMediaId exceeded retry limit")
+            markSongAsFailed(currentMediaId)
+            if (player.playWhenReady && skipMediaOnError() && player.hasNextMediaItem()) {
+                player.playNext()
+            } else {
+                player.pause()
+            }
+            return
+        }
+
+        if (error.cause.isFatalCustomException()) {
+            val unmatchedCause = generateSequence<Throwable>(error) { it.cause }.firstOrNull { it is UnmatchedSongException }
+            if (unmatchedCause != null) {
+                Toaster.w(R.string.player_matching_required_message)
+            }
+            val loginCause = generateSequence<Throwable>(error) { it.cause }.firstOrNull { it is LoginRequiredException }
+            if (loginCause != null) {
+                val loginReason = loginCause.message?.removePrefix("Login required: ") ?: ""
+                val isAgeRestricted = loginReason.contains("age", ignoreCase = true) ||
+                    loginReason.contains("confirm your age", ignoreCase = true)
+                val displayMessage = when {
+                    isAgeRestricted -> context.getString(R.string.player_error_age_restricted_format, loginReason)
+                    loginReason.isNotEmpty() -> context.getString(R.string.player_error_login_required_format, loginReason)
+                    else -> context.getString(R.string.player_error_youtube_authentication)
+                }
+                Toaster.w(displayMessage)
+                Timber.tag("PlayerServiceModern").w("LoginRequired: reason=$loginReason isAgeRestricted=$isAgeRestricted")
+            }
+            player.pause()
+            return
+        }
+
+        val exhaustedLoad = consumeExhaustedLoad(error)
+        if (retryTransport(error, transportFailure)) return
+        if (retryRecoverable(error, currentMediaId, playbackKey, transportFailure, exhaustedLoad)) {
+            Toaster.w(R.string.network_stream_retrying_playback)
+            return
+        }
+
+        // Non-recoverable, non-network error: only skip if the option is ON
+        if (!player.playWhenReady || !skipMediaOnError() || !player.hasNextMediaItem()) {
+            if (exhaustedLoad) player.pause()
+            Toaster.e(R.string.player_error_unknown)
+            return
+        }
+
+        // Clean up recovery counter for the track we're about to skip
+        currentMediaId?.let(::clearAttempts)
+
+        val prev = player.currentMediaItem ?: return
+        player.playNext()
+
+        Toaster.i(
+            context.getString(
+                R.string.player_song_playback_error_format,
+                prev.mediaMetadata.title
+            )
+        )
+    }
 
     fun onItemTransition(recoveryWindow: Any?, mediaItem: MediaItem?, reason: Int) {
         if (recoveryWindow != lastRecoveryWindow || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) {

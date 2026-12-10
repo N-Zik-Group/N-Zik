@@ -115,7 +115,6 @@ import app.n_zik.android.components.player.playerLandscapeArtworkColumnVisible
 import app.n_zik.android.components.player.PlayerLandscapeColumns
 import app.n_zik.android.components.player.PlayerLandscapeThumbnailFrame
 import app.n_zik.android.components.player.playerLandscapeControlsMargin
-import app.n_zik.android.components.player.PlayerCarouselCover
 import app.n_zik.android.components.player.PlayerCarouselGeometry
 import app.n_zik.android.components.player.CarouselButtonNavigation
 import app.n_zik.android.components.player.LocalCarouselButtonNavigation
@@ -1399,8 +1398,12 @@ fun Player(
         carouselGeometry: PlayerCarouselGeometry,
         showDragIndicator: () -> Boolean,
     ) {
-        val coverPainter = rememberPlayerCarouselPageCover(
+        PlayerCarouselPage(
+            pageIndex = pageIndex,
             pageItem = mediaItems.getOrNull(pageIndex),
+            player = player,
+            pagerState = pagerState,
+            playingMediaId = mediaItem.mediaId,
             coverUrl = ::coverUrl,
             publishArtworkColors = {
                 visiblePlayerArtwork && carouselOwnsArtwork &&
@@ -1411,61 +1414,46 @@ fun Player(
                 expectsForegroundCover && pageCover == targetCover &&
                     pageIndex == player.currentMediaItemIndex && pageIndex == pagerState.currentPage
             },
-            isMotionSettled = { pageIndex == pagerState.settledPage && !pagerState.isScrollInProgress },
             coverOccurrence = coverOccurrence,
             canReportFirstCover = canReportFirstCover,
             onCoverSettled = ::onCoverSettled,
             onFirstCoverPresented = ::onFirstCoverPresented,
-        )
-
-        PlayerCarouselCover(
-            page = pageIndex,
-            playingIndex = player.currentMediaItemIndex,
-            mediaItem = mediaItems.getOrNull(pageIndex),
-            playingMediaId = mediaItem.mediaId,
-            showingLyrics = isShowingLyrics,
+            isShowingLyrics = isShowingLyrics,
             lyricsOnCover = coverOverlayPolicy.lyricsOnCover,
-            showingVisualizer = isShowingVisualizer,
+            isShowingVisualizer = isShowingVisualizer,
             visualizerOnCover = coverOverlayPolicy.visualizerOnCover,
-            hasPlaybackError = player.playerError != null,
             onDismissLyrics = { isShowingLyrics = false },
             durationProvider = player::getDuration,
             clickLyricsText = clickLyricsText,
             isLandscape = isLandscape,
-            coverModifier = playerCarouselCoverModifier(
-                pagerState = pagerState,
-                page = pageIndex,
-                geometry = carouselGeometry,
-                carousel = carousel,
-                thumbnailType = thumbnailType,
-                showCoverThumbnailAnimation = showCoverThumbnailAnimation,
-                shadowOverflow = artworkShadowOverflow,
-                onTap = { page ->
-                    if (page == pagerState.settledPage && thumbnailTapEnabled) {
-                        if (isShowingVisualizer) isShowingVisualizer = false
-                        isShowingLyrics = !isShowingLyrics
-                    }
-                    if (page != pagerState.settledPage) {
-                        player.playAtIndex(page)
-                    }
-                },
-                onLongClick = if (pageIndex == pagerState.settledPage && thumbnailControls.available)
-                    ({ showThumbnailOffsetDialog = true }) else null,
-            ),
-        ) {
-            PlayerCarouselArtwork(
-                coverPainter = coverPainter,
-                player = player,
-                mediaItems = mediaItems,
-                pagerState = pagerState,
-                pageIndex = pageIndex,
-                showCoverThumbnailAnimation = showCoverThumbnailAnimation,
-                imageCoverSize = imageCoverSize,
-                decorationsActive = decorationsActive,
-                coverThumbnailAnimation = coverThumbnailAnimation,
-                showDragIndicator = showDragIndicator,
-            )
-        }
+            coverModifier = {
+                playerCarouselCoverModifier(
+                    pagerState = pagerState,
+                    page = pageIndex,
+                    geometry = carouselGeometry,
+                    carousel = carousel,
+                    thumbnailType = thumbnailType,
+                    showCoverThumbnailAnimation = showCoverThumbnailAnimation,
+                    shadowOverflow = artworkShadowOverflow,
+                    onTap = { page ->
+                        if (page == pagerState.settledPage && thumbnailTapEnabled) {
+                            if (isShowingVisualizer) isShowingVisualizer = false
+                            isShowingLyrics = !isShowingLyrics
+                        }
+                        if (page != pagerState.settledPage) {
+                            player.playAtIndex(page)
+                        }
+                    },
+                    onLongClick = if (pageIndex == pagerState.settledPage && thumbnailControls.available)
+                        ({ showThumbnailOffsetDialog = true }) else null,
+                )
+            },
+            showCoverThumbnailAnimation = showCoverThumbnailAnimation,
+            imageCoverSize = imageCoverSize,
+            decorationsActive = decorationsActive,
+            coverThumbnailAnimation = coverThumbnailAnimation,
+            showDragIndicator = showDragIndicator,
+        )
     }
 
     blurAdjuster.Render()

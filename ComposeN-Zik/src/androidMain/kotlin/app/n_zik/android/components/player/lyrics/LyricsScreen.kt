@@ -78,11 +78,9 @@ import app.n_zik.android.components.glass.canHostGlassMenuSheet
 import app.n_zik.android.components.glass.glassOverlayCanvasViewport
 import app.n_zik.android.components.glass.glassRenderer
 import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.GlassOverlayControls
 import app.n_zik.android.components.glass.OverlayFade
 import app.n_zik.android.utils.lyricsTypeKey
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.PureBlackColorPalette
 import app.n_zik.android.utils.center
@@ -145,13 +143,7 @@ import app.n_zik.android.components.theme.LocalAmbientArtworkPaint
 import app.n_zik.android.components.glass.TextContrast
 import app.n_zik.android.components.glass.glassPaneForeground
 import dev.rebelonion.translator.Translator
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.scaleIn
 import dev.rebelonion.translator.Language
 import app.n_zik.android.utils.contentTranslationLanguage
 import app.n_zik.android.utils.contentTranslationTarget
@@ -625,99 +617,72 @@ fun LyricsScreen(
                 onPause = { binder?.gracefulPause() },
                 onTransportHeightChanged = { transportHeightPx = it },
             )
-            Box(Modifier.fillMaxWidth().align(Alignment.BottomEnd)) {
-                GlassOverlayControls(
-                    showThumbnail = showlyricsthumbnail,
-                    circularThumbnail = thumbnailShape() == CircleShape,
-                ) {
-                    AnimatedVisibility(
-                        visible = !isAutoScrollEnabled,
-                        enter = fadeIn() + scaleIn(),
-                        exit = fadeOut() + scaleOut()
-                    ) {
-                        IconButton(
-                            icon = R.drawable.locate,
-                            color = DefaultDarkColorPalette.text,
-                            contentDescription = stringResource(R.string.accessibility_recenter),
-                            modifier = Modifier.padding(all = 4.dp),
-                            iconSize = 24.dp,
-                            contentPadding = 6.dp,
-                            onClick = { isAutoScrollEnabled = true },
-                        )
-                    }
+            LyricsOverlayControls(
+                showLyricsThumbnail = showlyricsthumbnail,
+                autoScrollEnabled = isAutoScrollEnabled,
+                onRecenter = { isAutoScrollEnabled = true },
+            ) {
+                menuState.display {
+                    LyricsSettingsMenu(
+                        isLandscape = isLandscape,
+                         isOnCover = { currentLyricsOnCover.value },
+                        translateEnabled = translateEnabledState,
+                        canRefetchLyrics = { lyrics?.isEdited == false },
+                        actualLyricsType = {
+                            lyrics?.type?.let { typeString ->
+                                LyricsType.entries.find { it.name == typeString }
+                            }
+                        },
+                        onShowLyricsSizeDialog = { showLyricsSizeDialog = !showLyricsSizeDialog },
+                        onEditLyrics = { editLyricsDialog.onShortClick() },
+                        canCopyLyrics = { !lyrics?.data.isNullOrBlank() },
+                        onCopyLyrics = { copyToClipboard = true },
+                        onSearchLyricsOnline = searchOnline@{
+                            if (OfflineMode.enabled(context)) return@searchOnline
+                            val mediaMetadata = mediaMetadataProvider()
+                            try {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_WEB_SEARCH).apply {
+                                        putExtra(
+                                            SearchManager.QUERY,
+                                            "${cleanPrefix(mediaMetadata.title?.toString() ?: "").let { if (it == "null") "" else it }} ${mediaMetadata.artist?.toString()?.let { if (it == "null") "" else it } ?: ""} lyrics"
+                                        )
+                                    }
+                                )
+                                menuState.hide()
+                            } catch (e: ActivityNotFoundException) {
+                                Toaster.e( R.string.lyrics_browser_application_unavailable_message )
+                            }
+                        },
+                        onFetchLyricsAgain = refetch@{
+                            if (OfflineMode.enabled(context) || lyrics?.isEdited != false) return@refetch
+                            resetGlobalAttemptForType(lyricsType)
+                            checkedLyricsLrc = false
+                            checkedLyricsKugou = false
+                            checkedLyricsInnertube = false
+                            checkLyrics = !checkLyrics
 
-                    IconButton(
-                        icon = R.drawable.settings,
-                        color = DefaultDarkColorPalette.text,
-                        contentDescription = stringResource(R.string.settings_title),
-                        modifier = Modifier.padding(all = 4.dp),
-                        iconSize = 24.dp,
-                        contentPadding = 6.dp,
-                        onClick = {
-                                menuState.display {
-                                    LyricsSettingsMenu(
-                                        isLandscape = isLandscape,
-                                         isOnCover = { currentLyricsOnCover.value },
-                                        translateEnabled = translateEnabledState,
-                                        canRefetchLyrics = { lyrics?.isEdited == false },
-                                        actualLyricsType = {
-                                            lyrics?.type?.let { typeString ->
-                                                LyricsType.entries.find { it.name == typeString }
-                                            }
-                                        },
-                                        onShowLyricsSizeDialog = { showLyricsSizeDialog = !showLyricsSizeDialog },
-                                        onEditLyrics = { editLyricsDialog.onShortClick() },
-                                        canCopyLyrics = { !lyrics?.data.isNullOrBlank() },
-                                        onCopyLyrics = { copyToClipboard = true },
-                                        onSearchLyricsOnline = searchOnline@{
-                                            if (OfflineMode.enabled(context)) return@searchOnline
-                                            val mediaMetadata = mediaMetadataProvider()
-                                            try {
-                                                context.startActivity(
-                                                    Intent(Intent.ACTION_WEB_SEARCH).apply {
-                                                        putExtra(
-                                                            SearchManager.QUERY,
-                                                            "${cleanPrefix(mediaMetadata.title?.toString() ?: "").let { if (it == "null") "" else it }} ${mediaMetadata.artist?.toString()?.let { if (it == "null") "" else it } ?: ""} lyrics"
-                                                        )
-                                                    }
-                                                )
-                                                menuState.hide()
-                                            } catch (e: ActivityNotFoundException) {
-                                                Toaster.e( R.string.lyrics_browser_application_unavailable_message )
-                                            }
-                                        },
-                                        onFetchLyricsAgain = refetch@{
-                                            if (OfflineMode.enabled(context) || lyrics?.isEdited != false) return@refetch
-                                            resetGlobalAttemptForType(lyricsType)
-                                            checkedLyricsLrc = false
-                                            checkedLyricsKugou = false
-                                            checkedLyricsInnertube = false
-                                            checkLyrics = !checkLyrics
-
-                                        },
-                                        onPickFromLrcLib = {
-                                            menuState.display {
-                                                LyricsTrackSelector(
-                                                    mediaId = mediaId,
-                                                    lyricsType = lyricsType,
-                                                    initialTitle = title,
-                                                    initialArtistName = artistName,
-                                                    onSearch = { searchTitle, searchArtist ->
-                                                        editedTitle = searchTitle
-                                                        editedArtistName = searchArtist
-                                                    },
-                                                    showProviderMessages = playerEnableLyricsPopupMessage,
-                                                )
-                                            }
-                                        },
-                                        onShowProviders = { showProviderDialog = true },
-                                        onShowOffsetDialog = { showOffsetDialog.onShortClick() }
-                                    ).MenuComponent()
-                                }
-                                ownedLyricsMenu.value = menuState.presentationState.second
-                        }
-                    )
+                        },
+                        onPickFromLrcLib = {
+                            menuState.display {
+                                LyricsTrackSelector(
+                                    mediaId = mediaId,
+                                    lyricsType = lyricsType,
+                                    initialTitle = title,
+                                    initialArtistName = artistName,
+                                    onSearch = { searchTitle, searchArtist ->
+                                        editedTitle = searchTitle
+                                        editedArtistName = searchArtist
+                                    },
+                                    showProviderMessages = playerEnableLyricsPopupMessage,
+                                )
+                            }
+                        },
+                        onShowProviders = { showProviderDialog = true },
+                        onShowOffsetDialog = { showOffsetDialog.onShortClick() }
+                    ).MenuComponent()
                 }
+                ownedLyricsMenu.value = menuState.presentationState.second
             }
         })
     }

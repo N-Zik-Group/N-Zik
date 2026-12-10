@@ -169,7 +169,6 @@ import app.n_zik.android.utils.manageDownload
 import app.n_zik.android.utils.notificationPlayerFirstIconKey
 import app.n_zik.android.utils.notificationPlayerSecondIconKey
 import app.n_zik.android.utils.persistentQueueKey
-import app.n_zik.android.utils.playNext
 import app.n_zik.android.utils.playbackFadeAudioDurationKey
 import app.n_zik.android.utils.playbackPitchKey
 import app.n_zik.android.utils.playbackSpeedKey
@@ -196,8 +195,6 @@ import app.n_zik.android.extensions.lastfm.lastfmSessionKey
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
-import app.n_zik.android.playback.exceptions.LoginRequiredException
-import app.n_zik.android.playback.exceptions.UnmatchedSongException
 import app.n_zik.android.utils.crossfadeGaplessKey
 import app.n_zik.android.utils.crossfadeDurationKey
 import app.n_zik.android.components.theme.dynamicThemeRespectBrightnessKey
@@ -1463,66 +1460,9 @@ class PlayerServiceModern : MediaLibraryService(),
             return
         }
 
-        if (currentMediaId != null && playbackRetry.hasExceededRetryLimit(currentMediaId)) {
-            Timber.tag("PlayerServiceModern").w("Song $currentMediaId exceeded retry limit")
-            playbackRetry.markSongAsFailed(currentMediaId)
-            if (player.playWhenReady && preferences.getBoolean(skipMediaOnErrorKey, false) && player.hasNextMediaItem()) {
-                player.playNext()
-            } else {
-                player.pause()
-            }
-            return
-        }
-
-        if (error.cause.isFatalCustomException()) {
-            val unmatchedCause = generateSequence<Throwable>(error) { it.cause }.firstOrNull { it is UnmatchedSongException }
-            if (unmatchedCause != null) {
-                Toaster.w(R.string.player_matching_required_message)
-            }
-            val loginCause = generateSequence<Throwable>(error) { it.cause }.firstOrNull { it is LoginRequiredException }
-            if (loginCause != null) {
-                val loginReason = loginCause.message?.removePrefix("Login required: ") ?: ""
-                val isAgeRestricted = loginReason.contains("age", ignoreCase = true) ||
-                    loginReason.contains("confirm your age", ignoreCase = true)
-                val displayMessage = when {
-                    isAgeRestricted -> getString(R.string.player_error_age_restricted_format, loginReason)
-                    loginReason.isNotEmpty() -> getString(R.string.player_error_login_required_format, loginReason)
-                    else -> getString(R.string.player_error_youtube_authentication)
-                }
-                Toaster.w(displayMessage)
-                Timber.tag("PlayerServiceModern").w("LoginRequired: reason=$loginReason isAgeRestricted=$isAgeRestricted")
-            }
-            player.pause()
-            return
-        }
-
-        val exhaustedLoad = playbackRetry.consumeExhaustedLoad(error)
-        if (playbackRetry.retryTransport(error, transportFailure)) return
-        if (playbackRetry.retryRecoverable(error, currentMediaId, playbackKey, transportFailure, exhaustedLoad)) {
-            Toaster.w(R.string.network_stream_retrying_playback)
-            return
-        }
-
-        // Non-recoverable, non-network error: only skip if the option is ON
-        if (!player.playWhenReady || !preferences.getBoolean(skipMediaOnErrorKey, false) || !player.hasNextMediaItem()) {
-            if (exhaustedLoad) player.pause()
-            Toaster.e(R.string.player_error_unknown)
-            return
-        }
-
-        // Clean up recovery counter for the track we're about to skip
-        currentMediaId?.let(playbackRetry::clearAttempts)
-
-        val prev = player.currentMediaItem ?: return
-        player.playNext()
-
-        showSmartMessage(
-            message = getString(
-                R.string.player_song_playback_error_format,
-                prev.mediaMetadata.title
-            )
-        )
-
+        playbackRetry.handlePlaybackError(
+            player, this, error, currentMediaId, playbackKey, transportFailure,
+        ) { preferences.getBoolean(skipMediaOnErrorKey, false) }
     }
 
     override fun onEvents(player: Player, events: Player.Events) {
@@ -1669,8 +1609,6 @@ class PlayerServiceModern : MediaLibraryService(),
         }
         if (::nzikRadio.isInitialized) nzikRadio.toggleDiscover()
     }
-
-    private fun showSmartMessage( message: String ) = Toaster.i(message)
 
     private val widgetUpdates = PlaybackWidgetUpdates(
         context = this,

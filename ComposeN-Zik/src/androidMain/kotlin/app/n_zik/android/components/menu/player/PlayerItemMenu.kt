@@ -1,6 +1,5 @@
 package app.n_zik.android.components.menu.player
 
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -10,10 +9,6 @@ import android.media.audiofx.AudioEffect
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
@@ -21,11 +16,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
@@ -36,8 +28,6 @@ import timber.log.Timber
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.appContext
-import app.n_zik.android.colorPalette
-import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.dialog.album.ChangeAlbumBrowseIdDialog
 import app.n_zik.android.components.dialog.artist.ChangeArtistBrowseIdDialog
 import app.n_zik.android.components.dialog.export.ExportCacheDialog
@@ -47,14 +37,9 @@ import app.n_zik.android.components.dialog.song.EditMetadataDialog
 import app.n_zik.android.components.dialog.song.RenameSongDialog
 import app.n_zik.android.components.dialog.song.UpdateSongDialog
 import app.n_zik.android.components.dialog.tab.DeleteSongDialog
-import app.n_zik.android.components.glass.GlassHorizontalSeparator
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.MenuMediaHeader
-import app.n_zik.android.components.menu.MenuMediaHeaderDragHandle
 import app.n_zik.android.components.menu.MenuSheetSurface
-import app.n_zik.android.components.menu.menuLikeActionDescription
-import app.n_zik.android.components.menu.openExternalMenuLink
 import app.n_zik.android.components.menu.rememberListenOnMenuAction
 import app.n_zik.android.components.menu.rememberListenTogetherTrackMenuActions
 import app.n_zik.android.components.menu.song.ObserveSongMenuSnapshot
@@ -92,11 +77,9 @@ import app.n_zik.android.ui.components.tab.toolbar.Clickable
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.Menu
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
-import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.ui.screens.info.VideoOrSongInfoScreen
 import app.n_zik.android.ui.screens.info.informationPlaybackAction
-import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.excludeDislikedSongsKey
@@ -105,7 +88,6 @@ import app.n_zik.android.utils.getDownloadStateMedia
 import app.n_zik.android.utils.playerTimelineTypeKey
 import app.n_zik.android.utils.rememberEncryptedPreference
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.resolveTrackArtistName
 
 @UnstableApi
 @ExperimentalFoundationApi
@@ -464,77 +446,17 @@ class PlayerItemMenu private constructor(
         buttons = updatedButtons
 
         MenuSheetSurface {
-            MenuMediaHeader {
-                MenuMediaHeaderDragHandle()
-
-                SongItem(
-                    song = song,
-                    observeStoredMetadata = false,
-                    animateMetadataChanges = true,
-                    artistTextOverride = resolveTrackArtistName(
-                        mediaItem.mediaMetadata.artist?.toString(),
-                        song.artistsText,
-                        menuArtists,
-                        stringResource(R.string.metadata_unknown_artist),
-                        isLocal = song.isLocal,
-                    ),
-                    backgroundColor = androidx.compose.ui.graphics.Color.Transparent,
-                    modifier = Modifier.padding(
-                        top = 5.dp,
-                        bottom = 10.dp
-                    ),
-                    trailingContent = {
-                        val likeState by remember(song.id) {
-                            Database.songTable
-                                    .likeState(song.id)
-                                    .distinctUntilChanged()
-                        }.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
-
-                        Column {
-                            IconButton(
-                                contentDescription = menuLikeActionDescription(
-                                    likeState, showDisliked.isEnabled,
-                                    R.string.library_favorites_action_add, R.string.library_favorites_action_remove,
-                                ),
-                                icon = when(likeState) {
-                                    false -> R.drawable.heart_dislike
-                                    null -> R.drawable.heart_outline
-                                    else -> R.drawable.heart
-                                },
-                                color = when(likeState) {
-                                    false -> colorPalette().red
-                                    null -> colorPalette().text
-                                    else -> colorPalette().favoritesIcon
-                                },
-                            onClick = {
-                                val action = if (showDisliked.isEnabled) FavoriteAction.Rotate else FavoriteAction.Toggle
-                                YouTubeSync.launchFavoriteUpdate(mContext, listOf(currentMediaItem), action)
-                            },
-                                modifier = Modifier.padding(all = 4.dp).size(20.dp)
-                            )
-
-                            if (!song.isLocal) {
-                                IconButton(
-                                    icon = R.drawable.share_social,
-                                    contentDescription = stringResource(R.string.player_mini_button_share),
-                                    color = colorPalette().text,
-                                    onClick = {
-                                        val intent = Intent(Intent.ACTION_SEND).apply {
-                                            type = "text/plain"
-                                            putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=${song.id}")
-                                        }
-
-                                        openExternalMenuLink { mContext.startActivity(Intent.createChooser(intent, null)) }
-                                    },
-                                    modifier = Modifier.padding(all = 4.dp).size(20.dp)
-                                )
-                            }
-                        }
-                    }
-                )
-
-                GlassHorizontalSeparator(Modifier.height(1.dp))
-            }
+            PlayerItemMenuHeader(
+                context = mContext,
+                song = song,
+                mediaItem = mediaItem,
+                menuArtists = menuArtists,
+                isDislikeEnabled = { showDisliked.isEnabled },
+                onFavoriteClick = {
+                    val action = if (showDisliked.isEnabled) FavoriteAction.Rotate else FavoriteAction.Toggle
+                    YouTubeSync.launchFavoriteUpdate(mContext, listOf(currentMediaItem), action)
+                },
+            )
 
             val listenTogetherActions = rememberListenTogetherTrackMenuActions(song, menuState)
             if (menuStyle == MenuStyle.List)

@@ -54,7 +54,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
@@ -65,7 +64,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -117,17 +115,13 @@ import app.n_zik.android.utils.intent
 import app.n_zik.android.utils.miniPlayerTypeKey
 import app.n_zik.android.utils.shouldBePlaying
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import app.n_zik.android.core.sync.YouTubeSync
 import app.n_zik.android.core.utils.Toaster
 import androidx.compose.runtime.LaunchedEffect
-import app.n_zik.android.components.player.MiniPlayerSwipeAction
 import app.n_zik.android.components.player.MiniPlayerRestingButtonSpacing
-import app.n_zik.android.components.player.SwipeActionLatch
 import app.n_zik.android.components.player.WithDoubledTouchSlop
 import app.n_zik.android.components.player.rememberMiniPlayerSheetGestureState
-import app.n_zik.android.components.player.miniPlayerSwipeAction
 import app.n_zik.android.components.player.monochromeControlsColor
 import androidx.compose.foundation.isSystemInDarkTheme
 import app.n_zik.android.enums.ColorPaletteMode
@@ -282,74 +276,14 @@ fun MiniPlayer(
     // Get player sheet state for gesture handling
     val playerSheetState = LocalPlayerSheetState.current
 
-    // rememberSwipeToDismissBoxState keeps the confirmValueChange it got at the first composition:
-    // read what the swipe needs through these, or it uses the sheet and mini-player type of that
-
-    // first composition. The song is not taken from composition at all: it is read from the player
-    // when the swipe happens (issue #816: swipe-to-like liked the first song of the queue).
-    val swipeSheetState by rememberUpdatedState(playerSheetState)
-    val swipeMiniPlayerType by rememberUpdatedState(miniPlayerType)
-    val swipePlayer by rememberUpdatedState(player)
-    val swipeContext by rememberUpdatedState(context)
-    // The callback is called again on every drag delta once the finger reaches the end anchor (it
-    // never settles, as it answers false): run the action once per gesture (issue #818)
-    val swipeActionLatch = remember { SwipeActionLatch() }
-    // Listen Together guest lock (spec-listen-together-guest-lock-hardening): the like swipe
-    // stays available for a guest in a room; seek swipes reach the central guard, which
-
-    // no-ops them and shows the throttled toast.
-
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (swipeSheetState.progress > 0f) return@rememberSwipeToDismissBoxState false
-
-            val action = miniPlayerSwipeAction(value, swipeMiniPlayerType == MiniPlayerType.Essential)
-            if (action != null && swipeActionLatch.tryFire()) {
-                val player = swipePlayer
-                when (action) {
-                    MiniPlayerSwipeAction.LikeCurrentSong -> player.currentMediaItem?.let { current ->
-                        NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                            YouTubeSync.rotateSongLikeState( swipeContext, current )
-                        }
-                    }
-
-                    MiniPlayerSwipeAction.SeekToPrevious -> player.seekToPrevious()
-                    MiniPlayerSwipeAction.SeekToNext -> player.seekToNext()
-                }
-
-                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-            }
-
-            return@rememberSwipeToDismissBoxState false
-        }
+    val swipeState = rememberMiniPlayerSwipeState(
+        sheetProgress = { playerSheetState.progress },
+        miniPlayerType = miniPlayerType,
+        player = player,
+        context = context,
+        hapticFeedback = hapticFeedback,
     )
-
-    // Back at rest means the gesture is over: rearm the latch. The offset is not readable before
-    // the first layout, which is also a state at rest.
-    LaunchedEffect(dismissState) {
-        snapshotFlow {
-            try { dismissState.requireOffset() == 0f } catch (e: IllegalStateException) { true }
-        }
-            .distinctUntilChanged()
-            .filter { atRest -> atRest }
-            .collect { swipeActionLatch.release() }
-    }
-
-    // Once the action ran the swipe is off (see gesturesEnabled): send the box back to its position.
-    // It comes back on when the box is at rest, which releases the latch above.
-    LaunchedEffect(swipeActionLatch.isFired) {
-        if (swipeActionLatch.isFired) dismissState.reset()
-    }
-
-    // The action changes the content (new title, like icon), which recomputes the swipe anchors,
-    // so the state can settle in a dismissed direction and stay displaced (gestures off
-
-    // until back at rest). Bring the mini-player back to its position.
-    LaunchedEffect(dismissState) {
-        snapshotFlow { dismissState.settledValue }
-            .filter { settled -> settled != SwipeToDismissBoxValue.Settled }
-            .collect { dismissState.reset() }
-    }
+    val dismissState = swipeState.dismissState
     val backgroundProgress by rememberPreference(backgroundProgressKey, BackgroundProgress.MiniPlayer)
     val showProgress = backgroundProgress == BackgroundProgress.Both || backgroundProgress == BackgroundProgress.MiniPlayer
     val progressFraction = if (showProgress) rememberMiniPlayerProgress(player, playerUpdateTrigger) else ({ 0f })
@@ -451,7 +385,7 @@ fun MiniPlayer(
         // goes back to its position without waiting for the release.
 
         // Also off as soon as the sheet leaves its original position (being opened).
-        gesturesEnabled = !swipeActionLatch.isFired && sheetGestureState.isAtRest,
+        gesturesEnabled = !swipeState.latch.isFired && sheetGestureState.isAtRest,
         state = dismissState,
         backgroundContent = {
             val offset = try { dismissState.requireOffset() } catch (e: Exception) { 0f }

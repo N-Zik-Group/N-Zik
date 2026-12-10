@@ -1,9 +1,6 @@
 package app.n_zik.android.components.menu.visualizer
 
 import app.n_zik.android.components.ui.LeadingIconBadge
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.draw.clip
@@ -45,12 +41,6 @@ import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.menuToggleSemantics
 import app.n_zik.android.components.menu.menuToggleClick
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import app.n_zik.android.ui.components.themed.IconButton
-import app.n_zik.android.components.ui.sliders.SliderControl
-import app.n_zik.android.ui.components.themed.TitleMiniSection
 import app.n_zik.android.utils.blackBackgroundForVisThumbnailKey
 import app.n_zik.android.utils.defaultVisualizerCoverDimmingOpacity
 import app.n_zik.android.utils.visualizerCoverDimmingOpacityKey
@@ -67,7 +57,6 @@ import app.n_zik.android.utils.visualizerLineThicknessKey
 import app.n_zik.android.utils.visualizerLineThicknessRange
 import app.n_zik.android.utils.visualizerSupportsLineThickness
 import app.n_zik.android.R
-import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.settings.common.SliderSettingsEntry
 import app.n_zik.android.components.settings.common.CoverDimmingSlider

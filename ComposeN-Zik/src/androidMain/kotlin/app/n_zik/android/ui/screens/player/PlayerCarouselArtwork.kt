@@ -3,6 +3,7 @@ package app.n_zik.android.ui.screens.player
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import app.n_zik.android.components.player.PlayerCarouselCover
 import app.n_zik.android.components.player.PlayerCoverIdentity
 import app.n_zik.android.components.player.ReportFirstPresentedPlayerCover
 import app.n_zik.android.components.player.ReportPresentedPlayerCover
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.NonSkippableComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
@@ -32,7 +34,7 @@ import app.n_zik.android.ui.styling.Dimensions
 internal fun PlayerCarouselArtwork(
     coverPainter: Painter,
     player: Player,
-    mediaItems: List<MediaItem>,
+    pageItem: MediaItem?,
     pagerState: PagerState,
     pageIndex: Int,
     showCoverThumbnailAnimation: Boolean,
@@ -63,9 +65,7 @@ internal fun PlayerCarouselArtwork(
         if (showDragIndicator() && pageIndex == player.currentMediaItemIndex) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 NowPlayingSongIndicator(
-                    mediaItems.getOrNull(
-                        player.currentMediaItemIndex
-                    )?.mediaId ?: "", player,
+                    pageItem?.mediaId.orEmpty(), player,
                     Dimensions.thumbnails.album
                 )
             }
@@ -112,4 +112,80 @@ internal fun rememberPlayerCarouselPageCover(
         )
     }
     return coverPainter
+}
+
+@UnstableApi
+@Composable
+@NonSkippableComposable
+internal fun PlayerCarouselPage(
+    pageIndex: Int,
+    pageItem: MediaItem?,
+    player: Player,
+    pagerState: PagerState,
+    playingMediaId: String,
+    coverUrl: (MediaItem?) -> String?,
+    publishArtworkColors: () -> Boolean,
+    onArtworkDrawn: (MutableState<Boolean>) -> Unit,
+    isActiveCoverPage: (PlayerCoverIdentity) -> Boolean,
+    coverOccurrence: Long,
+    canReportFirstCover: Boolean,
+    onCoverSettled: (Long, PlayerCoverIdentity) -> Unit,
+    onFirstCoverPresented: (Long, PlayerCoverIdentity) -> Unit,
+    isShowingLyrics: Boolean,
+    lyricsOnCover: Boolean,
+    isShowingVisualizer: Boolean,
+    visualizerOnCover: Boolean,
+    onDismissLyrics: () -> Unit,
+    durationProvider: () -> Long,
+    clickLyricsText: Boolean,
+    isLandscape: Boolean,
+    coverModifier: () -> (@Composable (Boolean) -> Modifier),
+    showCoverThumbnailAnimation: Boolean,
+    imageCoverSize: Float,
+    decorationsActive: Boolean,
+    coverThumbnailAnimation: ThumbnailCoverType,
+    showDragIndicator: () -> Boolean,
+) {
+    val coverPainter = rememberPlayerCarouselPageCover(
+        pageItem = pageItem,
+        coverUrl = coverUrl,
+        publishArtworkColors = publishArtworkColors,
+        onArtworkDrawn = onArtworkDrawn,
+        isActiveCoverPage = isActiveCoverPage,
+        isMotionSettled = { pageIndex == pagerState.settledPage && !pagerState.isScrollInProgress },
+        coverOccurrence = coverOccurrence,
+        canReportFirstCover = canReportFirstCover,
+        onCoverSettled = onCoverSettled,
+        onFirstCoverPresented = onFirstCoverPresented,
+    )
+
+    PlayerCarouselCover(
+        page = pageIndex,
+        playingIndex = player.currentMediaItemIndex,
+        mediaItem = pageItem,
+        playingMediaId = playingMediaId,
+        showingLyrics = isShowingLyrics,
+        lyricsOnCover = lyricsOnCover,
+        showingVisualizer = isShowingVisualizer,
+        visualizerOnCover = visualizerOnCover,
+        hasPlaybackError = player.playerError != null,
+        onDismissLyrics = onDismissLyrics,
+        durationProvider = durationProvider,
+        clickLyricsText = clickLyricsText,
+        isLandscape = isLandscape,
+        coverModifier = coverModifier(),
+    ) {
+        PlayerCarouselArtwork(
+            coverPainter = coverPainter,
+            player = player,
+            pageItem = pageItem,
+            pagerState = pagerState,
+            pageIndex = pageIndex,
+            showCoverThumbnailAnimation = showCoverThumbnailAnimation,
+            imageCoverSize = imageCoverSize,
+            decorationsActive = decorationsActive,
+            coverThumbnailAnimation = coverThumbnailAnimation,
+            showDragIndicator = showDragIndicator,
+        )
+    }
 }

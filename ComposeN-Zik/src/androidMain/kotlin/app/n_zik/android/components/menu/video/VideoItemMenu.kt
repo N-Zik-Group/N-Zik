@@ -3,15 +3,11 @@ package app.n_zik.android.components.menu.video
 import android.content.Intent
 import app.n_zik.android.components.menu.openExternalMenuLink
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -22,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
@@ -58,7 +53,6 @@ import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.utils.playerTimelineTypeKey
 import app.n_zik.android.utils.rememberEncryptedPreference
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.splitArtistNames
 import app.n_zik.android.core.sync.FavoriteAction
 import app.n_zik.android.core.sync.YouTubeSync
@@ -106,7 +100,6 @@ import app.n_zik.android.extensions.lastfm.LastFmActions
 import app.n_zik.android.extensions.lastfm.isLastfmScrobblingEnabledKey
 import app.n_zik.android.extensions.lastfm.lastfmSessionKey
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 @UnstableApi

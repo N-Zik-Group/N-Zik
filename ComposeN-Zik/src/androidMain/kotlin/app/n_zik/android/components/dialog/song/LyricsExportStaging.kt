@@ -1,0 +1,37 @@
+package app.n_zik.android.components.dialog.song
+
+import android.content.Context
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import java.io.File
+import kotlinx.coroutines.launch
+
+private const val EXPORT_STAGING_FOLDER = "lyricsfile-export"
+private const val MAX_STAGED_EXPORTS = 16
+private const val MAX_STAGING_AGE_MS = 24 * 60 * 60 * 1000L
+private val stagingNamePattern = Regex("lyrics-[a-f0-9-]{36}\\.yaml")
+private val exportStagingLock = Any()
+
+internal fun stagedExportFile(context: Context, fileName: String): File {
+    require(stagingNamePattern.matches(fileName))
+    return File(File(context.cacheDir, EXPORT_STAGING_FOLDER), fileName)
+}
+
+internal fun stageExport(file: File, contents: ByteArray) {
+    val directory = checkNotNull(file.parentFile)
+    synchronized(exportStagingLock) {
+        check(directory.isDirectory || directory.mkdirs())
+        val cutoff = System.currentTimeMillis() - MAX_STAGING_AGE_MS
+        val oldFiles = directory.listFiles().orEmpty().filter { stagingNamePattern.matches(it.name) }
+        val remaining = oldFiles.count { it.lastModified() >= cutoff || !it.delete() }
+        check(remaining < MAX_STAGED_EXPORTS)
+        file.writeBytes(contents)
+    }
+}
+
+internal fun deleteStagedExport(context: Context, fileName: String?) {
+    if (fileName == null || !stagingNamePattern.matches(fileName)) return
+    val appContext = context.applicationContext
+    NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
+        stagedExportFile(appContext, fileName).delete()
+    }
+}

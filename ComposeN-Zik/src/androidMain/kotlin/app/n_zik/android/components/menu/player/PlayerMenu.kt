@@ -4,26 +4,16 @@ import app.n_zik.android.components.ui.LeadingIconBadge
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.ExperimentalTextApi
-import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import app.n_zik.android.colorPalette
-import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.utils.rememberPreference
 

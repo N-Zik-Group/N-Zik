@@ -59,6 +59,10 @@ class RunSongUpdateTest {
         SongUpdateArtistReconciliationScenarios(songTable, artistTable, mapTable, binder, entry, storedRow)
     }
 
+    private val cacheScenarios by lazy {
+        SongUpdateCacheScenarios(songTable, formatTable, cache, downloadCache, binder, entry, storedRow)
+    }
+
     private val songTable = mockk<SongTable>(relaxed = true)
     private val artistTable = mockk<ArtistTable>(relaxed = true)
     private val mapTable = mockk<SongArtistMapTable>(relaxed = true)
@@ -286,38 +290,12 @@ class RunSongUpdateTest {
     }
 
     @Test
-    fun `playback cache reset preserves offline bytes and shared format metadata`() {
-        coEvery { songTable.findByIdDirect("video_00001") } returns storedRow
-
-        runBlocking {
-            runSongUpdate(binder, entry, SongUpdateSelection(cache = true))
-        }
-
-        verify(exactly = 1) { cache.removeResource("video_00001") }
-        verify(exactly = 0) { downloadCache.removeResource(any()) }
-        verify(exactly = 1) { WaveformExtractor.deleteWaveformOrThrow(any(), "video_00001") }
-        coVerify(exactly = 0) { formatTable.deleteBySongId(any()) }
-        coVerify(exactly = 0) { formatTable.updateContentLengthOf(any()) }
-        coVerify(exactly = 0) { formatTable.upsert(any()) }
-    }
+    fun `playback cache reset preserves offline bytes and shared format metadata`() =
+        cacheScenarios.playbackCacheResetPreservesOfflineBytesAndSharedFormatMetadata()
 
     @Test
-    fun cacheOpsAreSkippedWhenTheCacheBoxIsUnticked() {
-        coEvery { songTable.findByIdDirect("video_00001") } returns storedRow
-        val item = SongUpdateProviderFixtures.songItem("Fetched title", listOf(SongUpdateProviderFixtures.author("Tanchiky", "UC_A")))
-
-        runBlocking {
-            coEvery { Innertube.song("video_00001") } returns SongUpdateProviderFixtures.fetchResult(Result.success(item))
-            runSongUpdate(binder, entry, SongUpdateSelection(title = true))
-        }
-
-        verify(exactly = 0) { SongUpdateCoverReset.reset(any(), any(), any(), any(), any()) }
-        verify(exactly = 0) { cache.removeResource(any()) }
-        verify(exactly = 0) { downloadCache.removeResource(any()) }
-        verify(exactly = 0) { WaveformExtractor.deleteWaveformOrThrow(any(), any()) }
-        coVerify(exactly = 0) { formatTable.deleteBySongId(any()) }
-        coVerify(exactly = 0) { formatTable.updateContentLengthOf(any()) }
-    }
+    fun cacheOpsAreSkippedWhenTheCacheBoxIsUnticked() =
+        cacheScenarios.cacheOperationsSkippedWhenUnticked()
 
     @Test
     fun incompleteAuthorListUpdatesArtistsTextButLeavesLinksUntouched() =

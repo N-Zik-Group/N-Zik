@@ -26,7 +26,6 @@ import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.offline.DefaultDownloadIndex
 import androidx.media3.exoplayer.offline.DefaultDownloaderFactory
 import androidx.media3.exoplayer.offline.Download
-import androidx.media3.exoplayer.offline.DownloadIndex
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
@@ -36,7 +35,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.asExecutor
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -470,7 +468,9 @@ object MyDownloadHelper {
                     downloads.update { rows -> rows.filterValues { it.isTerminalState } + pending }
                     startupManager.value = manager
                     if (!protected && commandOwner != null) coroutineScope.launch {
-                        recoverAbandonedDownloads(context, commandOwner, manager.downloadIndex, cache)
+                        recoverAbandonedDownloads(
+                            context, commandOwner, manager.downloadIndex, cache, coroutineScope, ::isCurrentPlaybackCacheKey,
+                        )
                     }
                 }
             }
@@ -882,7 +882,11 @@ object MyDownloadHelper {
                         streamUrlCache.invalidate(id)
                         if (owner == ProfileDownloadCommands.capture(context)) syncDownloads(download, owner)
                         indexed?.ownedFailedDownloadKey()?.let { retiredKey ->
-                            coroutineScope.launch { removeRetiredDownloadKey(context, owner, index, downloadCache, retiredKey) }
+                            coroutineScope.launch {
+                                removeRetiredDownloadKey(
+                                    context, owner, index, downloadCache, retiredKey, ::isCurrentPlaybackCacheKey,
+                                )
+                            }
                         }
                         val remove = synchronized(offlineLock) {
                             offlineCopies.remove(key, admission)
@@ -1176,50 +1180,9 @@ object MyDownloadHelper {
         syncDownloads(promotion.download, owner)
         publishDownloadFormat(context, promotion.download, owner, download.request)
         if (owner != null) coroutineScope.launch {
-            removeRetiredDownloadKey(context, owner, manager.downloadIndex, cache, promotion.previousCacheKey)
-        }
-    }
-
-    private fun recoverAbandonedDownloads(
-        context: Context,
-        owner: ProfileDownloadCommands,
-        index: DownloadIndex,
-        cache: Cache,
-    ) {
-        for (key in cache.keys) {
-            val metadata = cache.getContentMetadata(key)
-            if (metadata.get(RETIRED_DOWNLOAD_KEY, 0L) == 1L ||
-                metadata.get(OFFLINE_DOWNLOAD_RETIRED_KEY, 0L) == 1L ||
-                metadata.get(OFFLINE_DOWNLOAD_STAGE_KEY, 0L) == 1L
-            ) {
-                coroutineScope.launch { removeRetiredDownloadKey(context, owner, index, cache, key) }
-            }
-        }
-    }
-
-    private suspend fun removeRetiredDownloadKey(
-        context: Context,
-        owner: ProfileDownloadCommands,
-        index: DownloadIndex,
-        cache: Cache,
-        key: String,
-    ) {
-        while (owner == ProfileDownloadCommands.capture(context)) {
-            if (isCurrentPlaybackCacheKey(key)) {
-                delay(1_000L)
-                continue
-            }
-            val reservation = StreamingCacheReaders.reserveRetiredIdle(cache, key)
-            if (reservation == null) {
-                delay(1_000L)
-                continue
-            }
-            reservation.use {
-                cache.removeUnreferencedDownloadKey(index, key) {
-                    !isCurrentPlaybackCacheKey(key) && owner == ProfileDownloadCommands.capture(context)
-                }
-            }
-            return
+            removeRetiredDownloadKey(
+                context, owner, manager.downloadIndex, cache, promotion.previousCacheKey, ::isCurrentPlaybackCacheKey,
+            )
         }
     }
 

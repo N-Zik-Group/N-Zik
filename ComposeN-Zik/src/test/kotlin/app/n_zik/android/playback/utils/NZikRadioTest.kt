@@ -51,7 +51,7 @@ class NZikRadioTest {
     internal fun setupState(autoFillEnabled: Boolean, discoverEnabled: Boolean) =
         fixture.setupState(autoFillEnabled, discoverEnabled)
 
-    private fun createMediaItem() = fixture.createMediaItem()
+    internal fun createMediaItem() = fixture.createMediaItem()
 
     internal fun mediaItem(id: String) = MediaItem.Builder().setMediaId(id).build()
 
@@ -174,56 +174,19 @@ class NZikRadioTest {
 
     // 1: ON, ON, ON -> Radio started (Discoveries only)
     @Test
-    fun `case 1 - startRadio with Radio ON, AutoFill ON, Discover ON`() {
-        setupState(autoFillEnabled = true, discoverEnabled = true)
-        // Run the fetch through the deterministic harness (no real Innertube network job on the
-        // IO pool) with a SUCCESSFUL fetch, so no stray empty-fetch error toast fires and the
-
-        // case stays focused on the start toast it asserts.
-        setupFetchHarness()
-        stubRadioFetch("test_id", "PL_880_matrix", listOf("r1", "r2"))
-
-        nZikRadio.startRadio(createMediaItem(), isExplicit = true)
-
-        verify { Toaster.i(R.string.radio_discover_started_message) }
-        assertTrue(nZikRadio.isRadioActive)
-    }
+    fun `case 1 - startRadio with Radio ON, AutoFill ON, Discover ON`() = startWithAutoFillAndDiscovery()
 
     // 2: ON, ON, OFF -> Radio started (Includes known songs)
     @Test
-    fun `case 2 - startRadio with Radio ON, AutoFill ON, Discover OFF`() {
-        setupState(autoFillEnabled = true, discoverEnabled = false)
-        setupFetchHarness()
-        stubRadioFetch("test_id", "PL_880_matrix", listOf("r1", "r2"))
-
-        nZikRadio.startRadio(createMediaItem(), isExplicit = true)
-
-        verify { Toaster.i(R.string.radio_classic_started_message) }
-    }
+    fun `case 2 - startRadio with Radio ON, AutoFill ON, Discover OFF`() = startWithAutoFillAndClassic()
 
     // 3: ON, OFF, ON -> Radio started (Discoveries only)
     @Test
-    fun `case 3 - startRadio with Radio ON, AutoFill OFF, Discover ON`() {
-        setupState(autoFillEnabled = false, discoverEnabled = true)
-        setupFetchHarness()
-        stubRadioFetch("test_id", "PL_880_matrix", listOf("r1", "r2"))
-
-        nZikRadio.startRadio(createMediaItem(), isExplicit = true)
-
-        verify { Toaster.i(R.string.radio_discover_started_message) }
-    }
+    fun `case 3 - startRadio with Radio ON, AutoFill OFF, Discover ON`() = startWithDiscoveryWithoutAutoFill()
 
     // 4: ON, OFF, OFF -> Radio started (Includes known songs)
     @Test
-    fun `case 4 - startRadio with Radio ON, AutoFill OFF, Discover OFF`() {
-        setupState(autoFillEnabled = false, discoverEnabled = false)
-        setupFetchHarness()
-        stubRadioFetch("test_id", "PL_880_matrix", listOf("r1", "r2"))
-
-        nZikRadio.startRadio(createMediaItem(), isExplicit = true)
-
-        verify { Toaster.i(R.string.radio_classic_started_message) }
-    }
+    fun `case 4 - startRadio with Radio ON, AutoFill OFF, Discover OFF`() = startClassicWithoutAutoFill()
 
     // --- AUTO-CORRECTION AND ERROR CASES ---
 

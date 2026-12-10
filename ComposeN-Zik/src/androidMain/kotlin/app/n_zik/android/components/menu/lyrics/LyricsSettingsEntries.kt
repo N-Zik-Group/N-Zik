@@ -3,10 +3,7 @@ package app.n_zik.android.components.menu.lyrics
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,7 +17,6 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
@@ -28,9 +24,7 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.ValueSelectorDialog
 import app.n_zik.android.components.glass.NativeIconActionSize
-import app.n_zik.android.components.glass.TextContrast
 import app.n_zik.android.components.glass.isGlassMotionAllowed
-import app.n_zik.android.components.glass.surfaceGlyphColor
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.menuToggleSemantics
@@ -40,11 +34,12 @@ import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.components.ui.iconBadgeGlyphColor
 import app.n_zik.android.components.ui.toggles.Switch
 import app.n_zik.android.enums.MenuStyle
+import app.n_zik.android.enums.lyrics.LyricsColor
+import app.n_zik.android.enums.lyrics.LyricsHighlight
+import app.n_zik.android.enums.lyrics.LyricsBackground
 import app.n_zik.android.enums.lyrics.LyricsFontSize
 import app.n_zik.android.enums.lyrics.LyricsType
-import app.n_zik.android.typography
 import app.n_zik.android.uiRoundnessShape
-import app.n_zik.android.utils.semiBold
 
 @Composable
 internal fun SettingIcon(icon: Int) {
@@ -294,5 +289,60 @@ internal fun LyricsSettingsMenu.LyricsFontSizeEntry(
                 }
             }
         }
+    )
+}
+
+@Composable
+internal fun LyricsSettingsMenu.LyricsColorSourceEntry(value: LyricsColor, onValueSelected: (LyricsColor) -> Unit) {
+    EnumSettingEntry(
+        title = stringResource(R.string.lyrics_color),
+        icon = R.drawable.droplet,
+        selectedValue = value,
+        values = LyricsColor.entries.toList(),
+        valueText = { value ->
+            when (value) {
+                LyricsColor.White -> stringResource(R.string.lyrics_color_white)
+                LyricsColor.Thememode -> stringResource(R.string.common_color_source_theme)
+                LyricsColor.Cover -> stringResource(R.string.common_color_source_artwork)
+                LyricsColor.Custom -> stringResource(R.string.common_color_custom)
+            }
+        },
+        onValueSelected = onValueSelected
+    )
+}
+
+@Composable
+internal fun LyricsSettingsMenu.LyricsHighlightEntry(value: LyricsHighlight, onValueSelected: (LyricsHighlight) -> Unit) {
+    EnumSettingEntry(
+        title = stringResource(R.string.lyrics_text_highlight_label),
+        icon = R.drawable.horizontal_bold_line_rounded,
+        selectedValue = value,
+        values = LyricsHighlight.entries.toList(),
+        valueText = { value ->
+            when (value) {
+                LyricsHighlight.None -> stringResource(R.string.common_option_none)
+                LyricsHighlight.White -> stringResource(R.string.lyrics_color_white)
+                LyricsHighlight.Black -> stringResource(R.string.common_color_black)
+            }
+        },
+        onValueSelected = onValueSelected
+    )
+}
+
+@Composable
+internal fun LyricsSettingsMenu.LyricsBackgroundEntry(value: LyricsBackground, onValueSelected: (LyricsBackground) -> Unit) {
+    EnumSettingEntry(
+        title = stringResource(R.string.lyrics_background_label),
+        icon = R.drawable.droplet,
+        selectedValue = value,
+        values = LyricsBackground.entries.toList(),
+        valueText = { value ->
+            when (value) {
+                LyricsBackground.None -> stringResource(R.string.common_option_none)
+                LyricsBackground.Black -> stringResource(R.string.common_color_black)
+                LyricsBackground.White -> stringResource(R.string.lyrics_color_white)
+            }
+        },
+        onValueSelected = onValueSelected
     )
 }

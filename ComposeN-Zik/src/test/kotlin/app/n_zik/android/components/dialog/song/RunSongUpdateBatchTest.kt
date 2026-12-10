@@ -27,7 +27,6 @@ import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.Ordering
 import io.mockk.runs
-import io.mockk.slot
 import io.mockk.unmockkAll
 import io.mockk.verify
 import app.n_zik.innertube.Innertube

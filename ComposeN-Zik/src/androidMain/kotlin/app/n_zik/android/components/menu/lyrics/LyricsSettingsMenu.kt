@@ -238,21 +238,7 @@ class LyricsSettingsMenu private constructor(
             )
 
             // Color
-            EnumSettingEntry(
-                title = stringResource(R.string.lyrics_color),
-                icon = R.drawable.droplet,
-                selectedValue = lyricsColor,
-                values = LyricsColor.entries.toList(),
-                valueText = { value ->
-                    when (value) {
-                        LyricsColor.White -> stringResource(R.string.lyrics_color_white)
-                        LyricsColor.Thememode -> stringResource(R.string.common_color_source_theme)
-                        LyricsColor.Cover -> stringResource(R.string.common_color_source_artwork)
-                        LyricsColor.Custom -> stringResource(R.string.common_color_custom)
-                    }
-                },
-                onValueSelected = { lyricsColor = it }
-            )
+            LyricsColorSourceEntry(lyricsColor) { lyricsColor = it }
 
             LyricsCustomColorListEntry(lyricsColor == LyricsColor.Custom, lyricsCustomColor) { showColorPicker = true }
 
@@ -268,38 +254,12 @@ class LyricsSettingsMenu private constructor(
 
             // Highlight
             AnimatedMenuContent(visible = !lyricsOnCover) {
-                EnumSettingEntry(
-                    title = stringResource(R.string.lyrics_text_highlight_label),
-                    icon = R.drawable.horizontal_bold_line_rounded,
-                    selectedValue = lyricsHighlight,
-                    values = LyricsHighlight.entries.toList(),
-                    valueText = { value ->
-                        when (value) {
-                            LyricsHighlight.None -> stringResource(R.string.common_option_none)
-                            LyricsHighlight.White -> stringResource(R.string.lyrics_color_white)
-                            LyricsHighlight.Black -> stringResource(R.string.common_color_black)
-                        }
-                    },
-                    onValueSelected = { lyricsHighlight = it }
-                )
+                LyricsHighlightEntry(lyricsHighlight) { lyricsHighlight = it }
             }
 
             // Background
             AnimatedMenuContent(visible = !lyricsOnCover) {
-                EnumSettingEntry(
-                    title = stringResource(R.string.lyrics_background_label),
-                    icon = R.drawable.droplet,
-                    selectedValue = lyricsBackground,
-                    values = LyricsBackground.entries.toList(),
-                    valueText = { value ->
-                        when (value) {
-                            LyricsBackground.None -> stringResource(R.string.common_option_none)
-                            LyricsBackground.Black -> stringResource(R.string.common_color_black)
-                            LyricsBackground.White -> stringResource(R.string.lyrics_color_white)
-                        }
-                    },
-                    onValueSelected = { lyricsBackground = it }
-                )
+                LyricsBackgroundEntry(lyricsBackground) { lyricsBackground = it }
             }
 
             // Section: Behavior
@@ -471,21 +431,7 @@ class LyricsSettingsMenu private constructor(
 
             // Color
             animatedMenuItem(R.string.lyrics_color) {
-                EnumSettingEntry(
-                    title = stringResource(R.string.lyrics_color),
-                    icon = R.drawable.droplet,
-                    selectedValue = lyricsColor,
-                    values = LyricsColor.entries.toList(),
-                    valueText = { value ->
-                        when (value) {
-                            LyricsColor.White -> stringResource(R.string.lyrics_color_white)
-                            LyricsColor.Thememode -> stringResource(R.string.common_color_source_theme)
-                            LyricsColor.Cover -> stringResource(R.string.common_color_source_artwork)
-                            LyricsColor.Custom -> stringResource(R.string.common_color_custom)
-                        }
-                    },
-                    onValueSelected = { lyricsColor = it }
-                )
+                LyricsColorSourceEntry(lyricsColor) { lyricsColor = it }
             }
 
             if (lyricsColor == LyricsColor.Custom) {
@@ -511,40 +457,14 @@ class LyricsSettingsMenu private constructor(
             // Highlight
             if (!lyricsOnCover) {
                 animatedMenuItem(R.string.lyrics_text_highlight_label) {
-                    EnumSettingEntry(
-                        title = stringResource(R.string.lyrics_text_highlight_label),
-                        icon = R.drawable.horizontal_bold_line_rounded,
-                        selectedValue = lyricsHighlight,
-                        values = LyricsHighlight.entries.toList(),
-                        valueText = { value ->
-                            when (value) {
-                                LyricsHighlight.None -> stringResource(R.string.common_option_none)
-                                LyricsHighlight.White -> stringResource(R.string.lyrics_color_white)
-                                LyricsHighlight.Black -> stringResource(R.string.common_color_black)
-                            }
-                        },
-                        onValueSelected = { lyricsHighlight = it }
-                    )
+                    LyricsHighlightEntry(lyricsHighlight) { lyricsHighlight = it }
                 }
             }
 
             // Background
             if (!lyricsOnCover) {
                 animatedMenuItem(R.string.lyrics_background_label) {
-                    EnumSettingEntry(
-                        title = stringResource(R.string.lyrics_background_label),
-                        icon = R.drawable.droplet,
-                        selectedValue = lyricsBackground,
-                        values = LyricsBackground.entries.toList(),
-                        valueText = { value ->
-                            when (value) {
-                                LyricsBackground.None -> stringResource(R.string.common_option_none)
-                                LyricsBackground.Black -> stringResource(R.string.common_color_black)
-                                LyricsBackground.White -> stringResource(R.string.lyrics_color_white)
-                            }
-                        },
-                        onValueSelected = { lyricsBackground = it }
-                    )
+                    LyricsBackgroundEntry(lyricsBackground) { lyricsBackground = it }
                 }
             }
 
