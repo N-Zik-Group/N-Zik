@@ -6,12 +6,9 @@ package app.n_zik.android.listentogether
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
-import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
 import android.os.SystemClock
 import androidx.annotation.StringRes
-import androidx.core.app.ActivityCompat
 import com.google.protobuf.MessageLite
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -112,9 +109,6 @@ class ListenTogetherClient internal constructor(
 
         private val _pendingJoinRequests = MutableStateFlow<List<JoinRequestPayload>>(emptyList())
         val pendingJoinRequests: StateFlow<List<JoinRequestPayload>> = _pendingJoinRequests.asStateFlow()
-
-        private val _bufferingUsers = MutableStateFlow<List<String>>(emptyList())
-        val bufferingUsers: StateFlow<List<String>> = _bufferingUsers.asStateFlow()
 
         // Suggestions: pending items visible to host
         private val _pendingSuggestions = MutableStateFlow<List<SuggestionReceivedPayload>>(emptyList())
@@ -284,14 +278,15 @@ class ListenTogetherClient internal constructor(
 
         private val roomNotifications = ListenTogetherNotifications(context)
         private val hostModeration = ListenTogetherHostModeration(
+            context = context,
             isHost = { _role.value == RoomRole.HOST },
             send = { type, payload -> sendMessage(type, payload) },
             pendingJoinRequests = _pendingJoinRequests,
             pendingSuggestions = _pendingSuggestions,
             roomNotifications = roomNotifications,
-            onNotHost = { message ->
-                eventLog.log(LogLevel.ERROR, message, eventLog.logDetail(R.string.listen_together_log_detail_not_host))
-            },
+            eventLog = eventLog,
+            isBlocked = ::isUserBlocked,
+            emitEvent = ::emitEvent,
         )
 
         // Network connectivity monitoring
@@ -502,7 +497,6 @@ class ListenTogetherClient internal constructor(
             _role.value = RoomRole.NONE
             _userId.value = null
             _pendingJoinRequests.value = emptyList()
-            _bufferingUsers.value = emptyList()
 
             // Clear from persistent storage
             clearPersistedSession()
@@ -556,7 +550,6 @@ class ListenTogetherClient internal constructor(
             // Only update connection state
             _connectionState.value = ConnectionState.DISCONNECTED
             _pendingJoinRequests.value = emptyList()
-            _bufferingUsers.value = emptyList()
 
             // If we have a session, try to reconnect
             if (sessionCredential != null && _roomState.value != null) {
@@ -674,36 +667,7 @@ class ListenTogetherClient internal constructor(
 
                     MessageTypes.JOIN_REQUEST -> {
                         val payload = codec.decodePayload(msgType, payloadBytes) as? JoinRequestPayload ?: return
-
-                        // Check if user is blocked
-                        if (isUserBlocked(payload.username)) {
-                            eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_join_request_from_blocked_user_ignored, eventLog.logDetail(R.string.listen_together_log_detail_user, payload.username))
-                            // Silently reject blocked users
-                            rejectJoin(payload.userId, LISTEN_TOGETHER_JOIN_BLOCKED_REASON)
-                            return
-                        }
-
-                        _pendingJoinRequests.value += payload
-                        eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_join_request_received, eventLog.logDetail(R.string.listen_together_log_detail_user, payload.username))
-
-                        // Check if auto-approval is enabled
-                        val autoApprovalEnabled = DataStoreUtils.getBoolean(context, PREF_AUTO_APPROVAL, false)
-
-                        if (_role.value == RoomRole.HOST) {
-                            if (autoApprovalEnabled) {
-                                // Automatically approve the join request
-                                eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_auto_approving_join_request, eventLog.logDetail(R.string.listen_together_log_detail_user, payload.username))
-                                approveJoin(payload.userId)
-                            } else {
-                                // Notify host with Approve/Reject actions
-                                if (ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-                                    PackageManager.PERMISSION_GRANTED
-                                ) {
-                                    roomNotifications.showJoinRequest(payload)
-                                }
-                            }
-                        }
-                        emitEvent(ListenTogetherEvent.JoinRequestReceived(payload.userId, payload.username))
+                        hostModeration.onJoinRequest(payload)
                     }
 
                     MessageTypes.JOIN_APPROVED -> {
@@ -803,14 +767,12 @@ class ListenTogetherClient internal constructor(
 
                     MessageTypes.BUFFER_WAIT -> {
                         val payload = codec.decodePayload(msgType, payloadBytes) as? BufferWaitPayload ?: return
-                        _bufferingUsers.value = payload.waitingFor
                         eventLog.log(LogLevel.DEBUG, R.string.listen_together_log_event_waiting_for_buffering, eventLog.logDetail(R.string.listen_together_log_detail_waiting_users, payload.waitingFor.size))
                         emitEvent(ListenTogetherEvent.BufferWait(payload.trackId, payload.waitingFor))
                     }
 
                     MessageTypes.BUFFER_COMPLETE -> {
                         val payload = codec.decodePayload(msgType, payloadBytes) as? BufferCompletePayload ?: return
-                        _bufferingUsers.value = emptyList()
                         eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_all_users_buffered, eventLog.logDetail(R.string.listen_together_log_detail_track, payload.trackId))
                         emitEvent(ListenTogetherEvent.BufferComplete(payload.trackId))
                     }
@@ -828,34 +790,7 @@ class ListenTogetherClient internal constructor(
 
                     MessageTypes.SUGGESTION_RECEIVED -> {
                         val payload = codec.decodePayload(msgType, payloadBytes) as? SuggestionReceivedPayload ?: return
-                        // Only host should receive suggestions
-                        if (_role.value == RoomRole.HOST) {
-                            // Check if user is blocked
-                            if (isUserBlocked(payload.fromUsername)) {
-                                eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_suggestion_from_blocked_user_ignored, eventLog.logDetail(R.string.listen_together_log_detail_user, payload.fromUsername))
-                                return
-                            }
-
-                            eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_suggestion_received, eventLog.logDetail(R.string.listen_together_log_detail_suggestion_from, payload.fromUsername, payload.trackInfo.title))
-
-                            // Check if auto-approval of suggestions is enabled
-                            val autoApproveSuggestionsEnabled = DataStoreUtils.getBoolean(context, PREF_AUTO_APPROVE_SUGGESTIONS, false)
-
-                            if (autoApproveSuggestionsEnabled) {
-                                // Automatically approve the suggestion
-                                eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_auto_approving_suggestion, eventLog.logDetail(R.string.listen_together_log_detail_suggestion_from, payload.fromUsername, payload.trackInfo.title))
-                                approveSuggestion(payload.suggestionId)
-                            } else {
-                                // Add to pending list and show notification
-                                _pendingSuggestions.value += payload
-                                // Notify the host with actionable notification
-                                if (ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-                                    PackageManager.PERMISSION_GRANTED
-                                ) {
-                                    roomNotifications.showSuggestion(payload)
-                                }
-                            }
-                        }
+                        hostModeration.onSuggestionReceived(payload)
                     }
 
                     MessageTypes.SUGGESTION_APPROVED -> {
@@ -893,7 +828,6 @@ class ListenTogetherClient internal constructor(
                                 _roomState.value = null
                                 _role.value = RoomRole.NONE
                                 _pendingJoinRequests.value = emptyList()
-                                _bufferingUsers.value = emptyList()
 
                                 // Session expired on server, try to rejoin the room
                                 val roomCode = storedRoomCode
@@ -1096,7 +1030,6 @@ class ListenTogetherClient internal constructor(
             _role.value = RoomRole.NONE
             _userId.value = null
             _pendingJoinRequests.value = emptyList()
-            _bufferingUsers.value = emptyList()
             lastPlaybackRevision.set(0L)
 
             // Clear from persistent storage

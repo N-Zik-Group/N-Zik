@@ -1,5 +1,6 @@
 package app.n_zik.android.listentogether
 
+import android.Manifest
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
@@ -16,7 +17,10 @@ import io.mockk.slot
 import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
 import io.mockk.verify
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -36,6 +40,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -151,12 +156,7 @@ class ListenTogetherConnectionSettingsTest {
         assertFalse(client.transferHost("next-host"))
         client.connect()
         openHandshake(roomServer)
-        val codec = MessageCodec()
-        fun receive(type: String, payload: MessageLite) {
-            listener.captured.onMessage(socket, ByteString.of(*codec.encode(type, payload)))
-        }
-        receive(MessageTypes.RECONNECTED, ReconnectedPayload.newBuilder()
-            .setRoomCode("ROOM").setUserId("user").setIsHost(true).build())
+        receiveReconnect()
         val join = JoinRequestPayload.newBuilder().setUserId("guest").setUsername("Bob").build()
         val suggestion = SuggestionReceivedPayload.newBuilder().setSuggestionId("track").setFromUsername("Bob").build()
         receive(MessageTypes.JOIN_REQUEST, join)
@@ -177,6 +177,86 @@ class ListenTogetherConnectionSettingsTest {
         assertTrue(client.approveSuggestion("track"))
         assertTrue(client.pendingJoinRequests.value.isEmpty())
         assertTrue(client.pendingSuggestions.value.isEmpty())
+    }
+
+    @Test
+    fun `suggestions remain pending without notifications until the host enables automatic approval`() {
+        shadowOf(ApplicationProvider.getApplicationContext<Application>())
+            .denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        saveSession()
+        startClient()
+        client.connect()
+        openHandshake(roomServer)
+        receiveReconnect()
+
+        val pending = SuggestionReceivedPayload.newBuilder()
+            .setSuggestionId("pending").setFromUsername("Bob").build()
+        DataStoreUtils.saveBoolean(context, ListenTogetherClient.PREF_AUTO_APPROVE_SUGGESTIONS, false)
+        receive(MessageTypes.SUGGESTION_RECEIVED, pending)
+        assertEquals(listOf(pending), client.pendingSuggestions.value)
+
+        val autoApproved = pending.toBuilder().setSuggestionId("auto").build()
+        DataStoreUtils.saveBoolean(context, ListenTogetherClient.PREF_AUTO_APPROVE_SUGGESTIONS, true)
+        receive(MessageTypes.SUGGESTION_RECEIVED, autoApproved)
+
+        assertEquals(listOf(pending), client.pendingSuggestions.value)
+        val codec = MessageCodec()
+        verify(exactly = 1) {
+            socket.send(match<ByteString> { frame ->
+                val (type, payload) = codec.decode(frame.toByteArray())
+                type == MessageTypes.APPROVE_SUGGESTION &&
+                    payload.contentEquals(ApproveSuggestionPayload("auto").toByteArray())
+            })
+        }
+    }
+
+    @Test
+    fun `blocked join requests stay hidden and accepted requests still emit for guests`() {
+        saveSession()
+        startClient()
+        client.connect()
+        openHandshake(roomServer)
+        receiveReconnect()
+        client.blockUser("Blocked")
+        val blocked = JoinRequestPayload.newBuilder().setUserId("blocked").setUsername("Blocked").build()
+        val valid = JoinRequestPayload.newBuilder().setUserId("valid").setUsername("Alice").build()
+
+        // Wait for the first queued join event after subscribing before either frame.
+        runBlocking {
+            withTimeout(5_000) {
+                val event = async(start = CoroutineStart.UNDISPATCHED) {
+                    client.events.filterIsInstance<ListenTogetherEvent.JoinRequestReceived>().first()
+                }
+                receive(MessageTypes.JOIN_REQUEST, blocked)
+                assertTrue(client.pendingJoinRequests.value.isEmpty())
+                val codec = MessageCodec()
+                verify(exactly = 1) {
+                    socket.send(match<ByteString> { frame ->
+                        val (type, payload) = codec.decode(frame.toByteArray())
+                        type == MessageTypes.REJECT_JOIN && payload.contentEquals(
+                            RejectJoinPayload(blocked.userId, LISTEN_TOGETHER_JOIN_BLOCKED_REASON).toByteArray(),
+                        )
+                    })
+                }
+
+                receiveReconnect(isHost = false)
+                assertEquals(RoomRole.GUEST, client.role.value)
+                receive(MessageTypes.JOIN_REQUEST, valid)
+
+                assertEquals(ListenTogetherEvent.JoinRequestReceived(valid.userId, valid.username), event.await())
+                assertEquals(listOf(valid), client.pendingJoinRequests.value)
+            }
+        }
+    }
+
+    private fun receiveReconnect(isHost: Boolean = true) {
+        receive(MessageTypes.RECONNECTED, ReconnectedPayload.newBuilder()
+            .setRoomCode("ROOM").setUserId("user").setIsHost(isHost).build())
+    }
+
+    private fun receive(type: String, payload: MessageLite) {
+        val frame = MessageCodec().encode(type, payload)
+        listener.captured.onMessage(socket, ByteString.of(*frame))
     }
 
     private fun saveSession() {

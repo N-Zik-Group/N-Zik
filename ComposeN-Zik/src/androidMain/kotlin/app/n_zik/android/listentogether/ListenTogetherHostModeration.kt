@@ -2,19 +2,94 @@
 
 package app.n_zik.android.listentogether
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import androidx.core.app.ActivityCompat
 import com.google.protobuf.MessageLite
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 
 import app.n_zik.android.R
+import app.n_zik.android.utils.DataStoreUtils
 
 internal class ListenTogetherHostModeration(
+    private val context: Context,
     private val isHost: () -> Boolean,
     private val send: (String, MessageLite) -> Boolean,
     private val pendingJoinRequests: MutableStateFlow<List<JoinRequestPayload>>,
     private val pendingSuggestions: MutableStateFlow<List<SuggestionReceivedPayload>>,
     private val roomNotifications: ListenTogetherNotifications,
-    private val onNotHost: (Int) -> Unit,
+    private val eventLog: ListenTogetherLog,
+    private val isBlocked: (String) -> Boolean,
+    private val emitEvent: (ListenTogetherEvent) -> Unit,
 ) {
+    fun onJoinRequest(payload: JoinRequestPayload) {
+        if (isBlocked(payload.username)) {
+            eventLog.log(
+                LogLevel.INFO,
+                R.string.listen_together_log_event_join_request_from_blocked_user_ignored,
+                eventLog.logDetail(R.string.listen_together_log_detail_user, payload.username),
+            )
+            rejectJoin(payload.userId, LISTEN_TOGETHER_JOIN_BLOCKED_REASON)
+            return
+        }
+
+        pendingJoinRequests.update { it + payload }
+        eventLog.log(
+            LogLevel.INFO,
+            R.string.listen_together_log_event_join_request_received,
+            eventLog.logDetail(R.string.listen_together_log_detail_user, payload.username),
+        )
+        val autoApproval = DataStoreUtils.getBoolean(context, ListenTogetherClient.PREF_AUTO_APPROVAL, false)
+        if (isHost()) {
+            if (autoApproval) {
+                eventLog.log(
+                    LogLevel.INFO,
+                    R.string.listen_together_log_event_auto_approving_join_request,
+                    eventLog.logDetail(R.string.listen_together_log_detail_user, payload.username),
+                )
+                approveJoin(payload.userId)
+            } else if (canPostNotifications()) {
+                roomNotifications.showJoinRequest(payload)
+            }
+        }
+        emitEvent(ListenTogetherEvent.JoinRequestReceived(payload.userId, payload.username))
+    }
+
+    fun onSuggestionReceived(payload: SuggestionReceivedPayload) {
+        if (!isHost()) return
+        if (isBlocked(payload.fromUsername)) {
+            eventLog.log(
+                LogLevel.INFO,
+                R.string.listen_together_log_event_suggestion_from_blocked_user_ignored,
+                eventLog.logDetail(R.string.listen_together_log_detail_user, payload.fromUsername),
+            )
+            return
+        }
+
+        val suggestionDetail = eventLog.logDetail(
+            R.string.listen_together_log_detail_suggestion_from, payload.fromUsername, payload.trackInfo.title,
+        )
+        eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_suggestion_received, suggestionDetail)
+        val autoApproval = DataStoreUtils.getBoolean(context, ListenTogetherClient.PREF_AUTO_APPROVE_SUGGESTIONS, false)
+        if (autoApproval) {
+            eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_auto_approving_suggestion, suggestionDetail)
+            approveSuggestion(payload.suggestionId)
+        } else {
+            pendingSuggestions.update { it + payload }
+            if (canPostNotifications()) roomNotifications.showSuggestion(payload)
+        }
+    }
+
+    private fun canPostNotifications(): Boolean =
+        ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+
+    private fun onNotHost(message: Int) {
+        eventLog.log(LogLevel.ERROR, message, eventLog.logDetail(R.string.listen_together_log_detail_not_host))
+    }
+
     fun approveJoin(userId: String): Boolean {
         if (!isHost()) {
             onNotHost(R.string.listen_together_log_event_cannot_approve_join)

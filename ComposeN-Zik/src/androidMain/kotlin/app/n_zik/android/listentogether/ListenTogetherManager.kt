@@ -120,7 +120,6 @@ class ListenTogetherManager(
     val role: StateFlow<RoomRole> = client.role
     val userId: StateFlow<String?> = client.userId
     val pendingJoinRequests: StateFlow<List<JoinRequestPayload>> = client.pendingJoinRequests
-    val bufferingUsers: StateFlow<List<String>> = client.bufferingUsers
     val logs: StateFlow<List<LogEntry>> = client.logs
     val events = client.events
     val blockedUsernames: StateFlow<Set<String>> = client.blockedUsernames
