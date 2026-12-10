@@ -27,12 +27,10 @@ import app.n_zik.android.models.QueuedMediaItem
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.SongArtistMap
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
-import app.n_zik.android.playback.services.PersistentQueueArtwork
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.isUserEditedPlaybackAlbumId
 import app.n_zik.android.utils.playlist.PlaylistInsertionPosition
 import app.n_zik.android.utils.playlist.PlaylistInsertionPreferences
 import app.n_zik.android.utils.playlist.supportsInsertionPosition
@@ -269,26 +267,11 @@ object Database {
 
     /** Validates incoming and existing cover sources ahead of a batched insert. */
     @OptIn(UnstableApi::class)
-    internal suspend fun prepareArtworkForInsert(mediaItem: MediaItem): Map<String?, String?> {
-        val songId = mediaItem.mediaId.substringAfterLast('/')
-        val albumId = mediaItem.mediaMetadata.extras?.getString("albumId")
-        return listOf(
-            mediaItem.asSong.thumbnailUrl,
-            PersistentQueueArtwork.originalSource(mediaItem),
-            songTable.findByIdDirect(songId)?.thumbnailUrl,
-            albumId?.let { albumTable.findByIdDirect(it)?.thumbnailUrl },
-        ).distinct().associateWith { validateLibraryArtwork(it, songId) }
-    }
+    internal suspend fun prepareArtworkForInsert(mediaItem: MediaItem): Map<String?, String?> =
+        collectInsertArtwork(mediaItem)
 
-    internal suspend fun findEditedAlbumLink(songId: String, incomingAlbumId: String): Album? {
-        if (incomingAlbumId.isBlank() || isDeviceAlbumId(incomingAlbumId) || isUserEditedPlaybackAlbumId(incomingAlbumId)) return null
-        return songAlbumMapTable.findAlbumsOfDirect(songId).singleOrNull { album ->
-            isUserEditedPlaybackAlbumId(album.id) && (
-                album.id == "$MODIFIED_PREFIX$incomingAlbumId" ||
-                    trackBrowseIdOrigin(songId, album.id) == incomingAlbumId
-                )
-        }
-    }
+    internal suspend fun findEditedAlbumLink(songId: String, incomingAlbumId: String): Album? =
+        findUniqueEditedAlbumLink(songId, incomingAlbumId)
 
     /** Inserts a media item and reconciles its album and artist links. */
     suspend fun insertIgnore(mediaItem: MediaItem, autoFix: Boolean = true) =

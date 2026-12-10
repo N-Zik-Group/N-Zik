@@ -16,7 +16,6 @@ import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.take
 
 data class ArtistBookmarkState(
     val artistId: String,
@@ -570,13 +569,7 @@ interface ArtistTable {
         sortOrder: SortOrder,
         limit: Int = Int.MAX_VALUE,
         includeDeviceGroups: Boolean = false,
-    ): Flow<List<Artist>> = when( sortBy ) {
-        ArtistSortBy.OnDevice, ArtistSortBy.Name       -> sortFollowingByName()
-        ArtistSortBy.DateAdded  -> allFollowing()
-        ArtistSortBy.PlayCount -> sortFollowingByPlayCount(limit, includeDeviceGroups)
-        ArtistSortBy.ListeningTime -> sortFollowingByListeningTime(limit, includeDeviceGroups)
-        ArtistSortBy.Custom    -> sortFollowingByPosition( limit )
-    }.map( sortOrder::applyTo ).take( limit )
+    ): Flow<List<Artist>> = dispatchFollowedArtists(sortBy, sortOrder, limit, includeDeviceGroups)
     //</editor-fold>
 
     //<editor-fold defaultstate="collapsed" desc="Sort artists in library">
@@ -607,12 +600,6 @@ interface ArtistTable {
         sortOrder: SortOrder,
         limit: Int = Int.MAX_VALUE,
         includeDeviceGroups: Boolean = false,
-    ): Flow<List<Artist>> = when( sortBy ) {
-        ArtistSortBy.OnDevice, ArtistSortBy.Name       -> sortInLibraryByName()
-        ArtistSortBy.DateAdded  -> allInLibrary()     // Already sorted by ROWID
-        ArtistSortBy.PlayCount -> sortInLibraryByPlayCount(limit, includeDeviceGroups)
-        ArtistSortBy.ListeningTime -> sortInLibraryByListeningTime(limit, includeDeviceGroups)
-        ArtistSortBy.Custom    -> sortInLibraryByPosition(limit, includeDeviceGroups)
-    }.map( sortOrder::applyTo ).take( limit )
+    ): Flow<List<Artist>> = dispatchLibraryArtists(sortBy, sortOrder, limit, includeDeviceGroups)
     //</editor-fold>
 }

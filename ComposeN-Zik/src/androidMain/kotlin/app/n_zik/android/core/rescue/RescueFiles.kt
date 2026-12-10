@@ -29,7 +29,6 @@ import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.utils.DEFAULT_PROFILE_ID
 import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.isProfileIdSafe
 import app.n_zik.android.utils.proxyPasswordKey
 
 /** Owns Rescue file operations that run without Room and serializes mutations with app startup. */
@@ -408,19 +407,8 @@ object RescueFiles {
      * (`yyyy-MM-dd_HHmmss`) anchors the match from the end, the app name anchors
      * the prefix - everything between them is the profile ID.
      */
-    internal fun backupProfileTagOf(fileName: String, appName: String): String? {
-        val match = BACKUP_TAG_SUFFIX.find(fileName) ?: return null
-        val prefix = fileName.substring(0, match.range.first)
-        val appPrefix = "${appName}_"
-        if (!prefix.startsWith(appPrefix)) return null
-        val tag = prefix.substring(appPrefix.length)
-        return tag.takeIf { it.isNotEmpty() && isProfileIdSafe(it) }
-    }
-
-    /** The timestamped backup/export suffix: the auto-backup names (`…_<date>_AutoBackup.sqlite|zip` / `…_<date>_Settings|Profiles|Face_AutoBackup.csv|txt|jpg`) and the manual profile-state export names (`…_<date>_Profiles_Export.txt` / `…_<date>_Face_Export.jpg`). */
-    private val BACKUP_TAG_SUFFIX = Regex(
-        """_(\d{4}-\d{2}-\d{2}_\d{6})(?:_(?:Settings|Profiles|Face))?(?:_AutoBackup(?: \(\d+\))?\.(?i:sqlite|db|zip|csv|txt|jpg)|_(?:Profiles|Face)_Export\.(?:txt|jpg))$"""
-    )
+    internal fun backupProfileTagOf(fileName: String, appName: String): String? =
+        parseBackupProfileTag(fileName, appName)
 
     /** Exports both diagnostic logs to the SAF URI and returns false when no logs exist. */
     fun exportCrashLogs(context: Context, uri: Uri): Result<Boolean> = runCatching {

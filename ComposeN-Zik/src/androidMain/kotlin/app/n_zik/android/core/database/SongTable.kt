@@ -24,7 +24,6 @@ import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.utils.durationToMillis
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.take
 
 data class SongArtistCredit(val songId: String, val artistId: String, val name: String?)
 
@@ -469,20 +468,7 @@ interface SongTable {
         limit: Int = Int.MAX_VALUE,
         excludeHidden: Boolean = false,
         dislikedOnly: Boolean = false,
-    ): Flow<List<Song>> = when( sortBy ){
-        SongSortBy.PlayTime         -> sortAllByPlayTime(limit, excludeHidden, dislikedOnly)
-        SongSortBy.RelativePlayTime -> sortAllByRelativePlayTime(limit, excludeHidden, dislikedOnly)
-        SongSortBy.PlayCount        -> sortAllByPlayCount(limit, excludeHidden, dislikedOnly)
-        SongSortBy.Title            -> sortAllByTitle(limit, excludeHidden, dislikedOnly)
-        SongSortBy.DateAdded        -> all(limit, excludeHidden, dislikedOnly) // Already sorted by ROWID
-        SongSortBy.DatePlayed       -> sortAllByDatePlayed(limit, excludeHidden, dislikedOnly)
-        SongSortBy.DateLiked        -> sortAllByLikedAt(limit, excludeHidden, dislikedOnly)
-        SongSortBy.Artist           -> sortAllByArtist(limit, excludeHidden, dislikedOnly)
-        SongSortBy.Duration         -> sortAllByDuration(limit, excludeHidden, dislikedOnly)
-        SongSortBy.AlbumName        -> sortAllByAlbumName(limit, excludeHidden, dislikedOnly)
-        SongSortBy.Custom           -> sortAllByPosition(limit, excludeHidden, dislikedOnly)
-        SongSortBy.OnDevice, SongSortBy.Downloaded       -> sortAllByTitle(limit, excludeHidden, dislikedOnly) // Handled in-memory
-    }.map( sortOrder::applyTo )
+    ): Flow<List<Song>> = dispatchAllSongs(sortBy, sortOrder, limit, excludeHidden, dislikedOnly)
     //</editor-fold>
 
     @Query("""
@@ -500,11 +486,7 @@ interface SongTable {
         sortBy: SongSortBy,
         sortOrder: SortOrder,
         excludeHidden: Boolean = false,
-    ): Flow<List<Song>> = if (sortBy == SongSortBy.Custom) {
-        sortCachedCandidatesByPosition(excludeHidden).map(sortOrder::applyTo)
-    } else {
-        sortAll(sortBy, sortOrder, excludeHidden = excludeHidden)
-    }
+    ): Flow<List<Song>> = dispatchCachedSongs(sortBy, sortOrder, excludeHidden)
 
     //<editor-fold defaultstate="collapsed" desc="Sort favorites">
     @Query(SongOrderQueries.SORT_FAVORITES_BY_POSITION)
@@ -563,20 +545,7 @@ interface SongTable {
         sortBy: SongSortBy,
         sortOrder: SortOrder,
         limit: Int = Int.MAX_VALUE
-    ): Flow<List<Song>> = when( sortBy ) {
-        SongSortBy.PlayTime         -> sortFavoritesByPlayTime()
-        SongSortBy.RelativePlayTime -> sortFavoritesByRelativePlayTime()
-        SongSortBy.PlayCount        -> sortFavoritesByPlayCount()
-        SongSortBy.Title            -> sortFavoritesByTitle()
-        SongSortBy.DateAdded        -> allFavorites()      // Already sorted by ROWID
-        SongSortBy.DatePlayed       -> sortFavoritesByDatePlayed()
-        SongSortBy.DateLiked        -> sortFavoritesByLikedAt()
-        SongSortBy.Artist           -> sortFavoritesByArtist()
-        SongSortBy.Duration         -> sortFavoritesByDuration()
-        SongSortBy.AlbumName        -> sortFavoritesByAlbumName()
-        SongSortBy.Custom           -> sortFavoritesByPosition( limit )
-        SongSortBy.OnDevice, SongSortBy.Downloaded       -> sortFavoritesByTitle() // Handled in-memory
-    }.map( sortOrder::applyTo ).take( limit )
+    ): Flow<List<Song>> = dispatchFavoriteSongs(sortBy, sortOrder, limit)
     //</editor-fold>
 
     @Transaction

@@ -13,7 +13,6 @@ import app.n_zik.android.models.Album
 import app.n_zik.android.models.Song
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.take
 
 data class AlbumBookmarkState(
     val albumId: String,
@@ -591,17 +590,7 @@ interface AlbumTable {
         sortOrder: SortOrder,
         limit: Int = Int.MAX_VALUE,
         includeDeviceGroups: Boolean = false,
-    ): Flow<List<Album>> = when( sortBy ) {
-        AlbumSortBy.OnDevice, AlbumSortBy.Title       -> sortBookmarkedByTitle()
-        AlbumSortBy.Year        -> sortBookmarkedByYear()
-        AlbumSortBy.DateAdded   -> allBookmarked()       // Already sorted by ROWID
-        AlbumSortBy.Artist      -> sortBookmarkedByArtist()
-        AlbumSortBy.Songs       -> sortBookmarkedBySongsCount()
-        AlbumSortBy.Duration    -> sortBookmarkedByDuration()
-        AlbumSortBy.PlayCount   -> sortBookmarkedByPlayCount(limit, includeDeviceGroups)
-        AlbumSortBy.ListeningTime -> sortBookmarkedByListeningTime(limit, includeDeviceGroups)
-        AlbumSortBy.Custom      -> sortBookmarkedByPosition( limit )
-    }.map( sortOrder::applyTo ).take( limit )
+    ): Flow<List<Album>> = dispatchBookmarkedAlbums(sortBy, sortOrder, limit, includeDeviceGroups)
     //</editor-fold>
 
     //<editor-fold defaultstate="collapsed" desc="Sort albums in library">
@@ -649,16 +638,6 @@ interface AlbumTable {
         sortOrder: SortOrder,
         limit: Int = Int.MAX_VALUE,
         includeDeviceGroups: Boolean = false,
-    ): Flow<List<Album>> = when( sortBy ) {
-        AlbumSortBy.OnDevice, AlbumSortBy.Title       -> sortInLibraryByTitle()
-        AlbumSortBy.Year        -> sortInLibraryByYear()
-        AlbumSortBy.DateAdded   -> allInLibrary()        // Already sorted by ROWID
-        AlbumSortBy.Artist      -> sortInLibraryByArtist()
-        AlbumSortBy.Songs       -> sortInLibraryBySongsCount(includeDeviceGroups = includeDeviceGroups)
-        AlbumSortBy.Duration    -> sortInLibraryByDuration(includeDeviceGroups = includeDeviceGroups)
-        AlbumSortBy.PlayCount   -> sortInLibraryByPlayCount(limit, includeDeviceGroups)
-        AlbumSortBy.ListeningTime -> sortInLibraryByListeningTime(limit, includeDeviceGroups)
-        AlbumSortBy.Custom      -> sortInLibraryByPosition(limit, includeDeviceGroups)
-    }.map( sortOrder::applyTo ).take( limit )
+    ): Flow<List<Album>> = dispatchLibraryAlbums(sortBy, sortOrder, limit, includeDeviceGroups)
     //</editor-fold>
 }

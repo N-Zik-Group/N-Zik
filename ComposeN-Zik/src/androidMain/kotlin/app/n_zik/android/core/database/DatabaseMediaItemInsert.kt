@@ -25,6 +25,8 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.readMediaItemArtistLinks
 import app.n_zik.android.utils.usableTrackArtistName
+import app.n_zik.android.playback.services.PersistentQueueArtwork
+import app.n_zik.android.utils.isUserEditedPlaybackAlbumId
 
 @OptIn(UnstableApi::class)
 internal suspend fun Database.insertMediaItem(
@@ -222,3 +224,25 @@ internal fun isManuallyEditedArtistLink(artist: Artist): Boolean =
 // A track's artist can fill missing album credits until that album's own page is read.
 internal fun albumCreditWithTrackFallback(albumCredit: String?, trackCredit: String?): String? =
     albumCredit?.takeIf { it.isNotBlank() } ?: trackCredit?.takeIf { it.isNotBlank() }
+
+@OptIn(UnstableApi::class)
+internal suspend fun Database.collectInsertArtwork(mediaItem: MediaItem): Map<String?, String?> {
+    val songId = mediaItem.mediaId.substringAfterLast('/')
+    val albumId = mediaItem.mediaMetadata.extras?.getString("albumId")
+    return listOf(
+        mediaItem.asSong.thumbnailUrl,
+        PersistentQueueArtwork.originalSource(mediaItem),
+        songTable.findByIdDirect(songId)?.thumbnailUrl,
+        albumId?.let { albumTable.findByIdDirect(it)?.thumbnailUrl },
+    ).distinct().associateWith { validateLibraryArtwork(it, songId) }
+}
+
+internal suspend fun Database.findUniqueEditedAlbumLink(songId: String, incomingAlbumId: String): Album? {
+    if (incomingAlbumId.isBlank() || isDeviceAlbumId(incomingAlbumId) || isUserEditedPlaybackAlbumId(incomingAlbumId)) return null
+    return songAlbumMapTable.findAlbumsOfDirect(songId).singleOrNull { album ->
+        isUserEditedPlaybackAlbumId(album.id) && (
+            album.id == "$MODIFIED_PREFIX$incomingAlbumId" ||
+                trackBrowseIdOrigin(songId, album.id) == incomingAlbumId
+            )
+    }
+}

@@ -1,6 +1,5 @@
 package app.n_zik.android.core.coil
 
-import app.n_zik.android.core.coil.ImageCacheFactory.ArtworkQualityCooldown
 import app.n_zik.android.core.coil.ImageCacheFactory.DownloadDecision
 import app.n_zik.android.core.coil.ImageCacheFactory.NetworkQuality.HIGH
 import app.n_zik.android.core.coil.ImageCacheFactory.NetworkQuality.LOW
