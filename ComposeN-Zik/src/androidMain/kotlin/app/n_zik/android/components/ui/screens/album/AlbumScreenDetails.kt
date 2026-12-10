@@ -12,12 +12,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -35,7 +32,6 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
@@ -55,7 +51,6 @@ import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.appTextResources
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.dialog.album.ChangeAlbumAuthorsDialog
 import app.n_zik.android.components.dialog.album.ChangeAlbumCoverDialog
 import app.n_zik.android.components.dialog.album.ChangeAlbumTitleDialog
@@ -83,7 +78,6 @@ import app.n_zik.android.components.tab.Radio
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.tab.SongShuffler
 import app.n_zik.android.components.ui.CollectionFavoritesKind
-import app.n_zik.android.components.ui.CollectionRecommendationSong
 import app.n_zik.android.components.ui.rememberCollectionFavoritesButton
 import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
 import app.n_zik.android.components.ui.screens.CollectionArtworkHeader
@@ -103,19 +97,15 @@ import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.extensions.musicbrainz.MBMetadataHelper
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Song
-import app.n_zik.android.typography
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.SwipeablePlaylistItem
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.navigation.header.TabToolBar
 import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
-import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.px
-import app.n_zik.android.utils.align
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.contentTranslationChoices
 import app.n_zik.android.utils.contentTranslationLanguage
@@ -130,7 +120,6 @@ import app.n_zik.android.utils.player.queueMediaItemsOffMain
 import app.n_zik.android.utils.playlistSwipeLeftActionKey
 import app.n_zik.android.utils.playlistSwipeRightActionKey
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.showFloatingIconKey
 import app.n_zik.android.utils.withPlaybackAlbum
 import app.n_zik.innertube.Innertube
@@ -483,65 +472,33 @@ fun AlbumDetails(
                             )
                         }
 
-                        if (query.isBlank() || visibleTracks.isNotEmpty() || initialSongsLoading) item("songsTitle") {
-                            BasicText(
-                                text = stringResource(R.string.library_songs_title),
-                                style = typography().m.semiBold.align(TextAlign.Start),
-                                modifier = sectionTextModifier.fillMaxWidth().animateItem()
-                            )
-                        }
-
-                        if (initialSongsLoading) item("album-songs-preview") {
-                            SongItemPlaceholders(count = 4, showThumbnail = false)
-                        } else itemsIndexed(
-                            items = trackRows,
-                            key = { _, track -> track.key { it.value.id } }
-                        ) { _, row ->
-                            row.recommendation?.let { recommendation ->
-                                CollectionRecommendationSong(
-                                    recommendation, smartShuffle, navController, itemSelector.isActive, Modifier.animateItem(),
-                                ) { visibleSongs.map(::albumMediaItem) }
-                                return@itemsIndexed
-                            }
-                            val (visibleIndex, track) = requireNotNull(row.original)
-                            val (index, song) = track
-                            if (forceSongPlaceholders) {
-                                AlbumTrackPlaceholder(index + 1, song)
-                                return@itemsIndexed
-                            }
-
-                            SwipeablePlaylistItem(
-                                mediaItem = albumMediaItem(song),
-                                modifier = Modifier.animateItem(),
-                                onPlayNext = {
-                                    binder?.player.playNextFromSwipe(albumMediaItem(song))
-                                },
-                                downloadStateParam = downloadsMapState[song.id]?.state ?: Download.STATE_STOPPED,
-                                downloadedStateMediaParam = downloadStatesMap[song.id] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,
-                                swipeLeftActionParam = playlistSwipeLeftAction,
-                                swipeRightActionParam = playlistSwipeRightAction
-                            ) {
-                                SongItem(
-                                    song = song,
-                                    isLiked = likeStatesMap[song.id],
-                                    inPlaylist = playlistStatesMap[song.id],
-                                    itemSelector = itemSelector,
-                                    navController = navController,
-                                    playbackAlbumId = browseId,
-                                    playbackAlbumTitle = album?.cleanTitle(),
-                                    showThumbnail = false,
-
-                                    thumbnailOverlay = {
-                                        AlbumTrackNumber(index + 1, thumbnailSizeDp)
-                                    },
-                                    onClick = {
-                                        binder?.stopRadio()
-                                        val (tracks, start) = smartShuffle.mixPlayback(visibleSongs.map(::albumMediaItem), visibleIndex)
-                                        if (start >= 0) binder?.player?.forcePlayAtIndex(tracks, start)
-                                    }
-                                )
-                            }
-                        }
+                        albumTrackRows(
+                            showTitle = query.isBlank() || visibleTracks.isNotEmpty() || initialSongsLoading,
+                            initialSongsLoading = initialSongsLoading,
+                            forceSongPlaceholders = forceSongPlaceholders,
+                            trackRows = trackRows,
+                            sectionTextModifier = sectionTextModifier,
+                            smartShuffle = smartShuffle,
+                            itemSelector = itemSelector,
+                            navController = navController,
+                            browseId = browseId,
+                            albumTitle = { album?.cleanTitle() },
+                            thumbnailSizeDp = thumbnailSizeDp,
+                            albumMediaItem = ::albumMediaItem,
+                            playbackTracks = { visibleSongs.map(::albumMediaItem) },
+                            isLiked = { likeStatesMap[it] },
+                            inPlaylist = { playlistStatesMap[it] },
+                            downloadState = { downloadsMapState[it]?.state ?: Download.STATE_STOPPED },
+                            downloadedState = { downloadStatesMap[it] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED },
+                            swipeLeftAction = { playlistSwipeLeftAction },
+                            swipeRightAction = { playlistSwipeRightAction },
+                            onPlayNext = { binder?.player.playNextFromSwipe(it) },
+                            onPlay = { visibleIndex ->
+                                binder?.stopRadio()
+                                val (tracks, start) = smartShuffle.mixPlayback(visibleSongs.map(::albumMediaItem), visibleIndex)
+                                if (start >= 0) binder?.player?.forcePlayAtIndex(tracks, start)
+                            },
+                        )
 
                         if (visibleAlternatives.isNotEmpty())
                             item("alternatives") {

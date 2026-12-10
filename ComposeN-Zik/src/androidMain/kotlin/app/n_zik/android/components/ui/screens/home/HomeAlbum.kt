@@ -91,7 +91,6 @@ import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.components.themed.HeaderInfo
 import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
-import app.n_zik.android.ui.items.AlbumItemPlaceholder
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.ui.styling.Dimensions
@@ -581,20 +580,14 @@ fun HomeAlbums(
                         ) {
                             val albums = displayedGrid.orEmpty()
                             if (displayedGrid == null) items(HomePlaceholderCount, key = { "loading_album_$it" }) {
-                                AlbumItemPlaceholder(itemSize.size.dp, alternative = true, metadataLines = 2)
+                                HomeAlbumGridPlaceholder(itemSize.size.dp)
                             }
                             items(
                                 items = albums,
                                 key = { it.id }
                             ) { album ->
                                 if (forceShimmer) {
-                                    val year = album.year?.takeIf { it.isNotBlank() }
-                                    val metadata = listOfNotNull(album.authorsText?.takeIf { it.isNotBlank() }, year)
-                                    AlbumItemPlaceholder(
-                                        itemSize.size.dp, alternative = true,
-                                        title = album.title, metadataLines = metadata.size,
-                                        metadata = metadata, finalMetadataIsYear = year != null,
-                                    )
+                                    HomeAlbumGridPlaceholder(itemSize.size.dp, album)
                                     return@items
                                 }
                                 if (preview == null && album.thumbnailUrl == null) LaunchedEffect(album.id) {

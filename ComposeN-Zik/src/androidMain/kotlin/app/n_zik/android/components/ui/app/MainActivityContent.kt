@@ -20,11 +20,9 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
@@ -46,7 +44,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -67,8 +64,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -199,7 +194,6 @@ import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.utils.InitDownloader
 import app.n_zik.android.utils.LocalMonetCompat
 import app.n_zik.android.utils.LocalPlaybackPositionClock
-import app.n_zik.android.utils.PlayerAwareInsetsTracker
 import app.n_zik.android.utils.animatedGradientKey
 import app.n_zik.android.utils.appNavBarPresentForRoute
 import app.n_zik.android.utils.audioQualityFormatKey
@@ -602,29 +596,9 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
             expandedBound = maxHeight,
         )
 
-        // Keep the scroll-hide guard in sync with the sheet's real on-screen state.
-        LaunchedEffect(playerSheetState) {
-            snapshotFlow { playerSheetState.progress > 0.01f }
-                .distinctUntilChanged()
-                .collect { isPlayerSheetExpanded.value = it }
-        }
-
-        // NOT keyed on playerSheetState.value: that changes every drag frame,
-        // which used to recreate the derived state and re-provide
-        // LocalPlayerAwareWindowInsets per frame, recomposing every screen
-        // that consumes the insets while the mini-player is dragged.
-        // The tracker returns the same WindowInsets instance while the
-        // clamped bottom is stable, so no consumer is invalidated per frame.
-        val playerAwareWindowInsets by remember(bottomDp, playerSheetState.collapsedBound) {
-            val insetsTracker = PlayerAwareInsetsTracker(
-                baseInsets = windowsInsets.only(
-                    WindowInsetsSides.Horizontal + WindowInsetsSides.Top
-                ),
-                lowerBound = bottomDp,
-                upperBound = playerSheetState.collapsedBound,
-            )
-            derivedStateOf { insetsTracker.resolve(playerSheetState.value) }
-        }
+        val playerAwareWindowInsets by rememberActivityPlayerSheetInsets(
+            playerSheetState, windowsInsets, bottomDp, isPlayerSheetExpanded,
+        )
 
         val openTabFromShortcut = when (shortcutIntentAction) {
             action_songs -> HomeScreenTabs.Songs.index

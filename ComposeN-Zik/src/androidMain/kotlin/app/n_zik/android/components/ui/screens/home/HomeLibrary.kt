@@ -70,7 +70,6 @@ import app.n_zik.android.components.dialog.playlist.NewPlaylistDialog
 import app.n_zik.android.components.dialog.settings.HomeLibrarySortSettingsDialog
 import app.n_zik.android.components.dialog.settings.HomeLibraryToolbarSettingsDialog
 import app.n_zik.android.components.dialog.settings.visibleHomeToolbarIds
-import app.n_zik.android.components.glass.GlassFloatingActions
 import app.n_zik.android.components.glass.GlassToolbarButtons
 import app.n_zik.android.components.glass.glassFloatingActionContent
 import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
@@ -80,7 +79,6 @@ import app.n_zik.android.components.menu.playlist.LocalPlaylistItemMenu
 import app.n_zik.android.components.menu.playlist.playlistActionsAnchor
 import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
 import app.n_zik.android.components.menu.playlist.rememberLibraryPlaylistImportMenu
-import app.n_zik.android.components.navigation.FloatingActionSiblingSpace
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.playlist.launchLocalPlaylistDeletion
 import app.n_zik.android.components.search.SearchEmptyFeedback
@@ -118,8 +116,6 @@ import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.Enqueue
-import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
-import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.ui.items.PlaylistItem
@@ -157,7 +153,6 @@ import app.n_zik.android.utils.player.enqueueOffMain
 import app.n_zik.android.utils.playlistTypeKey
 import app.n_zik.android.utils.rememberDataStoreBooleanPreference
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showFloatingIconKey
 import app.n_zik.android.utils.showMonthlyPlaylistsKey
 import app.n_zik.android.utils.showOnDevicePlaylistsKey
 import app.n_zik.android.utils.showPinnedPlaylistsKey
@@ -726,24 +721,12 @@ fun HomeLibrary(
             }
             }
 
-            GlassFloatingActions(floatingBackdrop) {
-                val showFloatingIcon by rememberPreference(showFloatingIconKey, false)
-                val barsToggle = app.n_zik.android.components.navigation.sideAwareLandscapeBarsToggleButton()
-                FloatingActionsContainerWithScrollToTop(
-                    reservedEndSpace = if (showFloatingIcon) FloatingActionSiblingSpace else 0.dp,
-                    lazyGridState = lazyGridState,
-                    iconId = barsToggle?.iconId,
-                    onClick = barsToggle?.onClick
-                )
-
-                if (showFloatingIcon)
-                    MultiFloatingActionsContainer(
-                        iconId = R.drawable.search,
-                        onClick = onSearchClick,
-                        onClickSettings = onSettingsClick,
-                        onClickSearch = onSearchClick
-                    )
-            }
+            HomeGridFloatingActions(
+                floatingBackdrop = floatingBackdrop,
+                lazyGridState = lazyGridState,
+                onSearchClick = onSearchClick,
+                onSettingsClick = onSettingsClick,
+            )
         }
     }
 }

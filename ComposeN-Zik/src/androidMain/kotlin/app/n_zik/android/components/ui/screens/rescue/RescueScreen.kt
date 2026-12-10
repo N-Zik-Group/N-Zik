@@ -564,10 +564,10 @@ fun RescueScreen() {
                     guardWrite = ::guardWrite,
                 )
 
-                    RescueProfileDatabaseSection(
+                    RescueDatabaseActions(
                         hasLegacyArchives = fileState.protectedHistoryArchives.isNotEmpty(),
                         exporting = documents.databaseExporting,
-                        hasBackup = fileState.hasDatabaseBackup,
+                        hasBackup = { fileState.hasDatabaseBackup },
                         onRecoverLegacyMedia = {
                             val id = targetProfile
                             guardWrite {
@@ -579,22 +579,16 @@ fun RescueScreen() {
                             }
                         },
                         onExport = documents.exportDatabase,
-                        onImport = {
+                        onImport = { message ->
                             guardWrite {
-                                confirmAction = ConfirmAction(R.string.recovery_confirm_import_database) {
+                                confirmAction = ConfirmAction(message) {
                                     documents.importDatabase()
                                 }
                             }
                         },
-                        onReset = {
+                        onReset = { confirmationMessage ->
                             guardWrite {
-                                // A second reset overwrites the only backup: say so before it happens.
-                                val message = if (fileState.hasDatabaseBackup) {
-                                    R.string.recovery_confirm_reset_database_replace_backup
-                                } else {
-                                    R.string.recovery_confirm_reset_database
-                                }
-                                confirmAction = ConfirmAction(message) {
+                                confirmAction = ConfirmAction(confirmationMessage()) {
                                     scope.launch {
                                         val result = withContext(NzikDispatchers.DATA) {
                                             RescueFiles.resetDatabase(context)
@@ -604,9 +598,9 @@ fun RescueScreen() {
                                 }
                             }
                         },
-                        onRestore = {
+                        onRestore = { message ->
                             guardWrite {
-                                confirmAction = ConfirmAction(R.string.recovery_confirm_restore_database) {
+                                confirmAction = ConfirmAction(message) {
                                     scope.launch {
                                         val result = withContext(NzikDispatchers.DATA) {
                                             RescueFiles.restoreDatabase(context)

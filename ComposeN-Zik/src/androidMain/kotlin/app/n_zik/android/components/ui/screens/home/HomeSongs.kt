@@ -633,6 +633,17 @@ fun HomeSongs(
                                 swipeLeftActionParam = playlistSwipeLeftAction,
                                 swipeRightActionParam = playlistSwipeRightAction
                             ) {
+                                val overlays = HomeSongOverlaySlots(
+                                    song = song,
+                                    index = index,
+                                    builtInPlaylist = builtInPlaylist,
+                                    sortBy = { songSort.sortBy },
+                                    showUnmatchedWarning = { preview == null && song.isUnmatched },
+                                    reserveDragHandle = {
+                                        builtInPlaylist != BuiltInPlaylist.Top && !positionLock.isLocked() &&
+                                            songSort.sortBy == SongSortBy.Custom && songSort.sortOrder == SortOrder.Ascending
+                                    },
+                                )
                                 SongItem(
                                     song = song,
                                     isLiked = song.rowLikeState(),
@@ -645,23 +656,8 @@ fun HomeSongs(
                                     isRecommended = isRecommended,
                                     sourceMediaItem = if (isRecommended) ({ mediaItem }) else null,
                                     modifier = Modifier.animateItem(),
-                                    trailingContent = {
-                                        HomeSongTrailingOverlay(
-                                            showUnmatchedWarning = { preview == null && song.isUnmatched },
-                                            reserveDragHandle = {
-                                                builtInPlaylist != BuiltInPlaylist.Top && !positionLock.isLocked() &&
-                                                    songSort.sortBy == SongSortBy.Custom && songSort.sortOrder == SortOrder.Ascending
-                                            },
-                                        )
-                                    },
-                                    thumbnailOverlay = {
-                                        HomeSongThumbnailOverlay(
-                                            song = song,
-                                            index = index,
-                                            builtInPlaylist = builtInPlaylist,
-                                            sortBy = { songSort.sortBy },
-                                        )
-                                    },
+                                    trailingContent = overlays.trailing,
+                                    thumbnailOverlay = overlays.thumbnail,
                                     onClick = {
                                         search.hideIfEmpty()
                                         if (preview == null && song.isUnmatched) {

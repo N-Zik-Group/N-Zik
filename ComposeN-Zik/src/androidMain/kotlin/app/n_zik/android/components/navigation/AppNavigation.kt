@@ -89,10 +89,7 @@ import app.n_zik.android.core.navigation.shouldShowSearchShortcut
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.enums.TransitionEffect
-import app.n_zik.android.components.ui.screens.easter.EasterScreen
-import app.n_zik.android.easter.EasterEgg
 import app.n_zik.android.core.ondevice.isDeviceArtistId
-import app.n_zik.android.components.ui.screens.home.HomeScreen
 import app.n_zik.android.extensions.discord.DiscordUiState
 import app.n_zik.android.components.ui.screens.home.LocalHomeTopMiniPlayerAnchor
 import app.n_zik.android.components.ui.screens.home.LocalSharedHomeHeaderGlass
@@ -100,15 +97,12 @@ import app.n_zik.android.components.ui.screens.home.LocalDrawHomeGlassPane
 import app.n_zik.android.components.ui.screens.home.LocalHomeGlassInAppHeader
 import app.n_zik.android.components.ui.screens.home.SharedHomeHeaderPane
 import app.n_zik.android.components.ui.screens.home.SharedHomeHeaderToolbar
-import app.n_zik.android.components.ui.screens.home.LocalHomeToolbarRouteProgress
-import app.n_zik.android.components.ui.screens.home.homeToolbarProgress
 import app.n_zik.android.components.navigation.header.headerScrollOpacity
 import app.n_zik.android.components.ui.screens.home.sharedHomeGlassTransitionHeight
 import app.n_zik.android.components.navigation.nav.topNavigationBarShape
 import app.n_zik.android.components.navigation.header.LocalUnifiedTopGlassSurface
 import app.n_zik.android.components.ui.screens.home.rememberSharedHomeHeaderGlass
 import app.n_zik.android.components.ui.screens.home.usesSharedHomeHeaderGlass
-import app.n_zik.android.ui.screens.player.Queue
 import app.n_zik.android.utils.clearPreference
 import app.n_zik.android.utils.homeScreenTabIndexKey
 import app.n_zik.android.utils.preferences
@@ -504,46 +498,16 @@ fun AppNavigation(
         predictivePopEnterTransition = transitions.predictivePopEnterTransition,
         predictivePopExitTransition = transitions.predictivePopExitTransition,
     ) {
-        val navigateToPlaylist =
-            { browseId: String -> navController.navigateClean(onlinePlaylistRoute(browseId), context) }
-
-        chromeComposable(route = NavRoutes.home.name) {
-            val toolbarProgress = if (LocalHomeGlassInAppHeader.current && transitionEffect != TransitionEffect.None) {
-                homeToolbarProgress()
-            } else null
-            CompositionLocalProvider(LocalHomeToolbarRouteProgress provides toolbarProgress) {
-            HomeScreen(
-                navController = navController,
-                onPlaylistUrl = navigateToPlaylist,
-                miniPlayer = miniPlayer,
-                openTabFromShortcut = pendingShortcutTab,
-                shortcutDelivery = pendingShortcutDelivery,
-                onShortcutConsumed = acknowledgeShortcut,
-            )
-            }
-        }
-
-        chromeComposable(route = NavRoutes.easterOne.name) {
-            EasterScreen(navController = navController, egg = EasterEgg.PACMAN)
-        }
-
-        chromeComposable(route = NavRoutes.easterTwo.name) {
-            EasterScreen(navController = navController, egg = EasterEgg.SNAKE)
-        }
-
-        chromeComposable(route = NavRoutes.queue.name) {
-            modalBottomSheetPage {
-                Queue(
-                    navController = navController,
-                    onDismiss = {},
-                    onDiscoverClick = {}
-                )
-            }
-        }
-
-        libraryDetailDestinations(navController, miniPlayer)
-
-        appScreenDestinations(navController, miniPlayer)
+        appNavigationGraph(
+            navController = navController,
+            context = context,
+            miniPlayer = miniPlayer,
+            transitionEffect = { transitionEffect },
+            pendingShortcutTab = { pendingShortcutTab },
+            pendingShortcutDelivery = { pendingShortcutDelivery },
+            acknowledgeShortcut = { acknowledgeShortcut },
+            modalBottomSheetPage = { content -> modalBottomSheetPage(content) },
+        )
     }
     } // end destination Glass scope
     } // end SearchResultsViewport

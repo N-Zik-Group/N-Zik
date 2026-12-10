@@ -18,7 +18,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.provider.Settings
-import android.widget.Toast
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -65,7 +64,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
 import app.n_zik.android.BuildConfig
-import app.n_zik.android.R
 import app.n_zik.android.components.onboarding.persistNextOnboardingStep
 import app.n_zik.android.components.onboarding.readOnboardingStep
 import app.n_zik.android.components.glass.GlassMenuHostState
@@ -88,6 +86,7 @@ import app.n_zik.android.core.profiles.selectColdStorageProfile
 import app.n_zik.android.core.network.client.applyProfileProxy
 import app.n_zik.android.download.services.withProfileDownloadCommandOwner
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.download.utils.showStaleDownloadStartupWarning
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.enums.OnboardingStep
 import app.n_zik.android.enums.PendingMiniPlayerAction
@@ -125,7 +124,6 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.ToastRelay
 import app.n_zik.android.utils.colorPaletteNameKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
@@ -786,22 +784,11 @@ class MainActivity :
         if (hasFocus && libraryUiStarted) consumePendingStaleStartupWarning()
     }
 
-    /**
-     * S1 (Phase 1 download fix, 2026-10-22): shows the startup stale-download warning parked
-     * in [MyDownloadHelper.pendingStaleStartupCount] — the re-validation runs before the app
-     * window is visible, where the system silently drops toasts. Shown (and the counter
-     * reset) only while the window has focus.
-     */
     private fun consumePendingStaleStartupWarning() {
         val count = MyDownloadHelper.pendingStaleStartupCount.value
         if (count > 0 && hasWindowFocus) {
             MyDownloadHelper.pendingStaleStartupCount.value = 0
-            ToastRelay.warningWithResourceIdentity(
-                resources.getQuantityString(R.plurals.downloads_stale_startup_removed_count, count, count),
-                R.string.downloads_stale_startup_removed,
-                count,
-                duration = Toast.LENGTH_LONG
-            )
+            showStaleDownloadStartupWarning(resources, count)
         }
     }
 

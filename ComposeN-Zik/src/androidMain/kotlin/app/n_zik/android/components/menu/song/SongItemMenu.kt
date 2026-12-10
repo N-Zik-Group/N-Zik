@@ -51,14 +51,12 @@ import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.utils.playerTimelineTypeKey
 import app.n_zik.android.utils.rememberEncryptedPreference
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.splitArtistNames
 import app.n_zik.android.core.sync.YouTubeSync
 import app.n_zik.android.core.sync.FavoriteAction
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.components.menu.playlist.OpenCollectionMenuAction
 import app.n_zik.android.appContext
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.SongItem
@@ -93,7 +91,6 @@ import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.extensions.audiobar.utils.WaveformResult
 import app.n_zik.android.extensions.audiobar.utils.waveformDurationHint
-import app.n_zik.android.extensions.lastfm.LastFmActions
 import app.n_zik.android.extensions.lastfm.isLastfmScrobblingEnabledKey
 import app.n_zik.android.extensions.lastfm.lastfmSessionKey
 import app.n_zik.android.playback.services.isUnmatchedImport
@@ -337,93 +334,33 @@ class SongItemMenu private constructor(
             BuildConfig.LASTFM_API_KEY.isNotEmpty() &&
             BuildConfig.LASTFM_API_SECRET.isNotEmpty()
 
-        val updatedButtons = buildList<Button> {
-            add( infoButton )
-            if (song.isLocal) {
-                add(editMetadata)
-                add(renameSong)
-                add(changeCover)
-            } else {
-                add( renameSong )
-                add( changeAuthor )
-                add( changeCover )
-            }
-            add( startRadio )
-            add( playNext )
-            add( enqueue )
-            add( addToFavorite )
-            add( addToPlaylist )
-            if (song.isLocal) {
-                add(goToAlbum)
-                if (artists.isEmpty()) {
-                    goToArtistFallback.takeIf { it.isEnabled }?.let(::add)
-                } else {
-                    artists.forEach { artist ->
-                        add(GoToArtist(navController, song, menuState, artistName = artist.name, artistId = artist.id))
-                    }
-                }
-            }
-            if( !song.isLocal ) {
-                if (podcastBrowseId != null) {
-                    add(OpenCollectionMenuAction(navController, menuState, podcastBrowseId, R.drawable.podcast))
-                } else {
-                    add(goToAlbum)
-                }
-                // Per-artist "More of" buttons
-                if (artists.isEmpty()) {
-                    // No DB data: split artistsText to create per-artist buttons
-                    val artistNames = song.artistsText
-                        .splitArtistNames()
-
-                    if (artistNames.size <= 1) {
-                        // Single artist - use fallback with Innertube lookup
-                        goToArtistFallback.takeIf { it.isEnabled }?.let(::add)
-                    } else {
-                        unlinkedTrackMenuArtistNames(artistNames).forEach { artistName ->
-                            add(GoToArtist(navController, song, menuState, artistName = artistName))
-                        }
-                    }
-                } else {
-                    artists.forEach { artist ->
-                        add(GoToArtist(navController, song, menuState, artistName = artist.name, artistId = artist.id))
-                    }
-                }
-                add( changeAlbumId )
-                add( changeArtistId )
-                add( updateDialog )
-                listenOn?.let(::add)
-            }
-            if (!song.isLocal) {
-                add( deleteSongDialog )
-            }
-            add( exportCacheDialog )
-            if (showLastFmSection) {
-                add( object : MenuIcon, Descriptive, Clickable {
-                    override val iconId: Int = R.drawable.heart
-                    override val messageId: Int = R.string.lastfm_love
-                    @get:Composable
-                    override val menuIconTitle: String get() = stringResource(R.string.lastfm_love)
-
-                    override fun onShortClick() {
-                        menuState.hide()
-                        LastFmActions.setLoveStatus(song.cleanArtistsText(), song.cleanTitle(), love = true)
-                    }
-                    override fun onLongClick() {}
-                })
-                add( object : MenuIcon, Descriptive, Clickable {
-                    override val iconId: Int = R.drawable.heart_dislike
-                    override val messageId: Int = R.string.lastfm_unlove
-                    @get:Composable
-                    override val menuIconTitle: String get() = stringResource(R.string.lastfm_unlove)
-
-                    override fun onShortClick() {
-                        menuState.hide()
-                        LastFmActions.setLoveStatus(song.cleanArtistsText(), song.cleanTitle(), love = false)
-                    }
-                    override fun onLongClick() {}
-                })
-            }
-        }
+        val updatedButtons = songMenuActionOrder(
+            song = song,
+            currentSong = { song },
+            artists = artists,
+            navController = navController,
+            menuState = menuState,
+            podcastBrowseId = podcastBrowseId,
+            showLastFmSection = showLastFmSection,
+            infoButton = infoButton,
+            editMetadata = editMetadata,
+            renameSong = renameSong,
+            changeAuthor = changeAuthor,
+            changeCover = changeCover,
+            startRadio = startRadio,
+            playNext = playNext,
+            enqueue = enqueue,
+            addToFavorite = addToFavorite,
+            addToPlaylist = addToPlaylist,
+            goToAlbum = goToAlbum,
+            goToArtistFallback = goToArtistFallback,
+            changeAlbumId = changeAlbumId,
+            changeArtistId = changeArtistId,
+            updateDialog = updateDialog,
+            listenOn = listenOn,
+            deleteSongDialog = deleteSongDialog,
+            exportCacheDialog = exportCacheDialog,
+        )
         //</editor-fold>
 
         //<editor-fold desc="Dialog renders">

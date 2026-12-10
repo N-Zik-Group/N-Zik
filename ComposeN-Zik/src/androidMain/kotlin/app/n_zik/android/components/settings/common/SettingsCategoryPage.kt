@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.runtime.Composable
@@ -473,13 +472,7 @@ fun SettingsCategoryPage(
                             },
                         )
                     }
-                    if (showInterfaceShortcuts) {
-                        item(key = "interface-shortcuts", contentType = "card") {
-                            Column(Modifier.animateItem().settingsSearchContentVisibility(searchFocus.contentAlpha)) {
-                                InterfaceSettingsShortcuts(::openInterfaceDestination)
-                            }
-                        }
-                    }
+                    interfaceShortcutsItem(showInterfaceShortcuts, searchFocus, ::openInterfaceDestination)
                     settingsCategorySearchResults(
                         categoryId = categoryId,
                         exactPages = exactInterfacePageMatches,
@@ -500,16 +493,7 @@ fun SettingsCategoryPage(
                             onSearchResultNavigate("settingsCategory/${card.categoryId()}?target=$cardTarget")
                         },
                     )
-                    items(rows, key = { (tab, title) -> "$tab:$title" }, contentType = { "card" }) { (tab, title) ->
-                        CompositionLocalProvider(
-                            LocalSettingsCardGroupTitle provides groupTitles[title],
-                            LocalSettingsResetScope provides (SettingsCategories.firstOrNull { it.tab == tab }?.labelRes ?: R.string.settings_category_privacy),
-                        ) {
-                            Column(Modifier.animateItem().settingsSearchContentVisibility(searchFocus.contentAlpha)) {
-                                slots.getValue(tab).content[title]?.value?.invoke()
-                            }
-                        }
-                    }
+                    settingsCategoryCardItems(rows, groupTitles, slots, searchFocus)
                     if (resetScopes.isNotEmpty()) {
                         item(key = "reset", contentType = "reset") {
                             Column(Modifier.animateItem().settingsSearchContentVisibility(searchFocus.contentAlpha)) {

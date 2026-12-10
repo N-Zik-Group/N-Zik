@@ -38,7 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -266,11 +265,46 @@ fun HomeQuickPicksContent(
             val showMoods by rememberPreference(showMoodsKey, true)
             val showGenericYtmSections by rememberPreference(showGenericYtmSectionsKey, true)
 
-            val hasYtmSection: (String) -> Boolean = { predicate ->
-                ytmSections.any { section ->
-                    section.title.contains(predicate, ignoreCase = true) && section.items.any { it?.key != null }
-                }
-            }
+            val ytmShelves = QuickPicksYtmShelves(
+                sections = ytmSections,
+                showShelf = mapOf(
+                    "playlists_might_like" to { showPlaylistMightLike },
+                    "fresh_finds_old_favorites" to { showFreshFindsOldFavorites },
+                    "mixed_for_you" to { showMixedForYou },
+                    "forgotten_favorites" to { showForgottenFavorites },
+                    "your_daily_discover" to { showYourDailyDiscover },
+                    "fresh_new_music" to { showFreshNewMusic },
+                    "new_releases" to { showNewReleases },
+                    "albums_for_you" to { showAlbumsForYou },
+                    "todays_biggest_hits" to { showTodaysBiggestHits },
+                    "all_hits" to { showAllHits },
+                    "featured_playlists" to { showFeaturedPlaylists },
+                    "trending_community_playlists" to { showTrendingCommunityPlaylists },
+                    "from_the_community" to { showFromTheCommunity },
+                    "trending_songs_for_you" to { showTrendingSongsForYou },
+                    "top_music_videos" to { showTopMusicVideos },
+                    "cover_and_remixes" to { showCoverAndRemixes },
+                    "trending_in_shorts" to { showTrendingInShorts },
+                    "music_videos_for_you" to { showMusicVideosForYou },
+                    "live_performances" to { showLivePerformances },
+                ),
+                showLoader = showLoader,
+                forceShimmer = forceShimmer,
+                railWidth = itemInHorizontalGridWidth,
+                albumThumbnailSizePx = albumThumbnailSizePx,
+                albumThumbnailSizeDp = albumThumbnailSizeDp,
+                songThumbnailSizePx = songThumbnailSizePx,
+                songThumbnailSizeDp = songThumbnailSizeDp,
+                playlistThumbnailSizePx = playlistThumbnailSizePx,
+                playlistThumbnailSizeDp = playlistThumbnailSizeDp,
+                disableScrollingText = { disableScrollingText },
+                endPaddingValues = endPaddingValues,
+                navController = navController,
+                onAlbumClick = onAlbumClick,
+                onArtistClick = onArtistClick,
+                onPlaylistClick = onPlaylistClick,
+                displayedSectionTitles = displayedSectionTitles,
+            )
 
             val floatingBackdrop = rememberGlassFloatingActionBackdrop()
 
@@ -401,13 +435,6 @@ fun HomeQuickPicksContent(
                                 }
                             }
                         }
-                        "playlists_might_like" -> {
-                            item(key = "playlists_might_like") {
-                                AnimatedVisibility(visible = showPlaylistMightLike && (forceShimmer || showLoader || hasYtmSection("Playlist you might like")), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    YtmSectionByTitle(ytmSections, { it.contains("Playlist you might like", ignoreCase = true) }, stringResource(R.string.recommendations_playlists_title), itemInHorizontalGridWidth, albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp, playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues, navController, onAlbumClick, onArtistClick, onPlaylistClick, displayedSectionTitles, isLoading = showLoader, showTitle = true, forcePlaceholder = forceShimmer, emptyPlaceholderKind = YtmShelfPlaceholderKind.Playlist)
-                                }
-                            }
-                        }
                         "moods_genres" -> {
                             val hasMoodsGenres = state.discoverPageInit.value?.moods?.isNotEmpty() == true
                             item(key = "moods_genres") {
@@ -438,132 +465,6 @@ fun HomeQuickPicksContent(
                             playlistThumbnailSizeDp = playlistThumbnailSizeDp,
                             disableScrollingText = { disableScrollingText },
                         )
-                        "fresh_finds_old_favorites" -> {
-                            item(key = "fresh_finds_old_favorites") {
-                                AnimatedVisibility(visible = showFreshFindsOldFavorites && (forceShimmer || showLoader || hasYtmSection("Fresh finds") || hasYtmSection("Old favorites")), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    YtmSectionByTitle(ytmSections, { it.contains("Fresh finds", ignoreCase = true) || it.contains("Old favorites", ignoreCase = true) }, stringResource(R.string.recommendations_fresh_finds_old_favorites_title), itemInHorizontalGridWidth, albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp, playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues, navController, onAlbumClick, onArtistClick, onPlaylistClick, displayedSectionTitles, isLoading = showLoader, showTitle = true, forcePlaceholder = forceShimmer)
-                                }
-                            }
-                        }
-                        "mixed_for_you" -> {
-                            item(key = "mixed_for_you") {
-                                AnimatedVisibility(visible = showMixedForYou && (forceShimmer || showLoader || hasYtmSection("Mixed for you")), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    YtmSectionByTitle(ytmSections, { it.contains("Mixed for you", ignoreCase = true) }, stringResource(R.string.recommendations_mixed_for_you_title), itemInHorizontalGridWidth, albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp, playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues, navController, onAlbumClick, onArtistClick, onPlaylistClick, displayedSectionTitles, isLoading = showLoader, showTitle = true, forcePlaceholder = forceShimmer)
-                                }
-                            }
-                        }
-                        "forgotten_favorites" -> {
-                            item(key = "forgotten_favorites") {
-                                AnimatedVisibility(visible = showForgottenFavorites && (forceShimmer || showLoader || hasYtmSection("Forgotten favorites")), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    YtmSectionByTitle(ytmSections, { it.contains("Forgotten favorites", ignoreCase = true) }, stringResource(R.string.recommendations_forgotten_favorites_title), itemInHorizontalGridWidth, albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp, playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues, navController, onAlbumClick, onArtistClick, onPlaylistClick, displayedSectionTitles, isLoading = showLoader, showTitle = true, forcePlaceholder = forceShimmer)
-                                }
-                            }
-                        }
-                        "your_daily_discover" -> {
-                            item(key = "your_daily_discover") {
-                                AnimatedVisibility(visible = showYourDailyDiscover && (forceShimmer || showLoader || hasYtmSection("Your daily discover")), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    YtmSectionByTitle(ytmSections, { it.contains("Your daily discover", ignoreCase = true) }, stringResource(R.string.recommendations_daily_discover_title), itemInHorizontalGridWidth, albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp, playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues, navController, onAlbumClick, onArtistClick, onPlaylistClick, displayedSectionTitles, isLoading = showLoader, showTitle = true, forcePlaceholder = forceShimmer)
-                                }
-                            }
-                        }
-                        "fresh_new_music" -> {
-                            item(key = "fresh_new_music") {
-                                AnimatedVisibility(visible = showFreshNewMusic && (forceShimmer || showLoader || hasYtmSection("Fresh new music")), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    YtmSectionByTitle(ytmSections, { it.contains("Fresh new music", ignoreCase = true) }, stringResource(R.string.recommendations_fresh_new_music_title), itemInHorizontalGridWidth, albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp, playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues, navController, onAlbumClick, onArtistClick, onPlaylistClick, displayedSectionTitles, isLoading = showLoader, showTitle = true, forcePlaceholder = forceShimmer, emptyPlaceholderKind = YtmShelfPlaceholderKind.Playlist)
-                                }
-                            }
-                        }
-                        "new_releases" -> {
-                            item(key = "new_releases") {
-                                AnimatedVisibility(visible = showNewReleases && (forceShimmer || showLoader || hasYtmSection("New release")), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    YtmSectionByTitle(ytmSections, { it.contains("New release", ignoreCase = true) && !it.contains("Fresh new music", ignoreCase = true) }, stringResource(R.string.recommendations_new_releases_title), itemInHorizontalGridWidth, albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp, playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues, navController, onAlbumClick, onArtistClick, onPlaylistClick, displayedSectionTitles, isLoading = showLoader, showTitle = true, forcePlaceholder = forceShimmer, emptyMetadataLines = 1)
-                                }
-                            }
-                        }
-                        "albums_for_you" -> {
-                            item(key = "albums_for_you") {
-                                AnimatedVisibility(visible = showAlbumsForYou && (forceShimmer || showLoader || hasYtmSection("Albums for you")), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    YtmSectionByTitle(ytmSections, { it.contains("Albums for you", ignoreCase = true) }, stringResource(R.string.recommendations_albums_for_you_title), itemInHorizontalGridWidth, albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp, playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues, navController, onAlbumClick, onArtistClick, onPlaylistClick, displayedSectionTitles, isLoading = showLoader, showTitle = true, forcePlaceholder = forceShimmer)
-                                }
-                            }
-                        }
-                        "todays_biggest_hits" -> {
-                            item(key = "todays_biggest_hits") {
-                                AnimatedVisibility(visible = showTodaysBiggestHits && (forceShimmer || showLoader || hasYtmSection("Today's biggest hits")), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    YtmSectionByTitle(ytmSections, { it.contains("Today's biggest hits", ignoreCase = true) }, stringResource(R.string.recommendations_todays_biggest_hits_title), itemInHorizontalGridWidth, albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp, playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues, navController, onAlbumClick, onArtistClick, onPlaylistClick, displayedSectionTitles, isLoading = showLoader, showTitle = true, forcePlaceholder = forceShimmer)
-                                }
-                            }
-                        }
-                        "all_hits" -> {
-                            item(key = "all_hits") {
-                                AnimatedVisibility(visible = showAllHits && (forceShimmer || showLoader || hasYtmSection("All hits")), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    YtmSectionByTitle(ytmSections, { it.contains("All hits", ignoreCase = true) }, stringResource(R.string.recommendations_all_hits_title), itemInHorizontalGridWidth, albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp, playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues, navController, onAlbumClick, onArtistClick, onPlaylistClick, displayedSectionTitles, isLoading = showLoader, showTitle = true, forcePlaceholder = forceShimmer)
-                                }
-                            }
-                        }
-                        "featured_playlists" -> {
-                            item(key = "featured_playlists") {
-                                AnimatedVisibility(visible = showFeaturedPlaylists && (forceShimmer || showLoader || hasYtmSection("Featured playlists")), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    YtmSectionByTitle(ytmSections, { it.contains("Featured playlists", ignoreCase = true) }, stringResource(R.string.recommendations_featured_playlists_title), itemInHorizontalGridWidth, albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp, playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues, navController, onAlbumClick, onArtistClick, onPlaylistClick, displayedSectionTitles, isLoading = showLoader, showTitle = true, forcePlaceholder = forceShimmer, emptyPlaceholderKind = YtmShelfPlaceholderKind.Playlist)
-                                }
-                            }
-                        }
-                        "trending_community_playlists" -> {
-                            item(key = "trending_community_playlists") {
-                                AnimatedVisibility(visible = showTrendingCommunityPlaylists && (forceShimmer || showLoader || hasYtmSection("Trending community playlists")), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    YtmSectionByTitle(ytmSections, { it.contains("Trending community playlists", ignoreCase = true) }, stringResource(R.string.recommendations_trending_community_playlists_title), itemInHorizontalGridWidth, albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp, playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues, navController, onAlbumClick, onArtistClick, onPlaylistClick, displayedSectionTitles, isLoading = showLoader, showTitle = true, forcePlaceholder = forceShimmer, emptyPlaceholderKind = YtmShelfPlaceholderKind.Playlist)
-                                }
-                            }
-                        }
-                        "from_the_community" -> {
-                            item(key = "from_the_community") {
-                                AnimatedVisibility(visible = showFromTheCommunity && (forceShimmer || showLoader || hasYtmSection("From the community")), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    YtmSectionByTitle(ytmSections, { it.contains("From the community", ignoreCase = true) }, stringResource(R.string.recommendations_community_title), itemInHorizontalGridWidth, albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp, playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues, navController, onAlbumClick, onArtistClick, onPlaylistClick, displayedSectionTitles, isLoading = showLoader, showTitle = true, forcePlaceholder = forceShimmer, emptyPlaceholderKind = YtmShelfPlaceholderKind.Playlist)
-                                }
-                            }
-                        }
-                        "trending_songs_for_you" -> {
-                            item(key = "trending_songs_for_you") {
-                                AnimatedVisibility(visible = showTrendingSongsForYou && (forceShimmer || showLoader || hasYtmSection("Trending songs for you")), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    YtmSectionByTitle(ytmSections, { it.contains("Trending songs for you", ignoreCase = true) }, stringResource(R.string.recommendations_trending_songs_title), itemInHorizontalGridWidth, albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp, playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues, navController, onAlbumClick, onArtistClick, onPlaylistClick, displayedSectionTitles, isLoading = showLoader, showTitle = true, forcePlaceholder = forceShimmer, emptyPlaceholderKind = YtmShelfPlaceholderKind.Song)
-                                }
-                            }
-                        }
-                        "top_music_videos" -> {
-                            item(key = "top_music_videos") {
-                                AnimatedVisibility(visible = showTopMusicVideos && (forceShimmer || showLoader || hasYtmSection("Top music videos")), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    YtmSectionByTitle(ytmSections, { it.contains("Top music videos", ignoreCase = true) }, stringResource(R.string.recommendations_top_music_videos_title), itemInHorizontalGridWidth, albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp, playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues, navController, onAlbumClick, onArtistClick, onPlaylistClick, displayedSectionTitles, isLoading = showLoader, showTitle = true, forcePlaceholder = forceShimmer, emptyPlaceholderKind = YtmShelfPlaceholderKind.Video)
-                                }
-                            }
-                        }
-                        "cover_and_remixes" -> {
-                            item(key = "cover_and_remixes") {
-                                AnimatedVisibility(visible = showCoverAndRemixes && (forceShimmer || showLoader || hasYtmSection("Cover") || hasYtmSection("remix")), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    YtmSectionByTitle(ytmSections, { it.contains("Cover", ignoreCase = true) || it.contains("remix", ignoreCase = true) }, stringResource(R.string.recommendations_covers_and_remixes_title), itemInHorizontalGridWidth, albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp, playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues, navController, onAlbumClick, onArtistClick, onPlaylistClick, displayedSectionTitles, isLoading = showLoader, showTitle = true, forcePlaceholder = forceShimmer)
-                                }
-                            }
-                        }
-                        "trending_in_shorts" -> {
-                            item(key = "trending_in_shorts") {
-                                AnimatedVisibility(visible = showTrendingInShorts && (forceShimmer || showLoader || hasYtmSection("Trending in Shorts")), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    YtmSectionByTitle(ytmSections, { it.contains("Trending in Shorts", ignoreCase = true) }, stringResource(R.string.recommendations_trending_shorts_title), itemInHorizontalGridWidth, albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp, playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues, navController, onAlbumClick, onArtistClick, onPlaylistClick, displayedSectionTitles, isLoading = showLoader, showTitle = true, forcePlaceholder = forceShimmer, emptyPlaceholderKind = YtmShelfPlaceholderKind.Video)
-                                }
-                            }
-                        }
-                        "music_videos_for_you" -> {
-                            item(key = "music_videos_for_you") {
-                                AnimatedVisibility(visible = showMusicVideosForYou && (forceShimmer || showLoader || hasYtmSection("Music videos for you")), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    YtmSectionByTitle(ytmSections, { it.contains("Music videos for you", ignoreCase = true) }, stringResource(R.string.recommendations_music_videos_title), itemInHorizontalGridWidth, albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp, playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues, navController, onAlbumClick, onArtistClick, onPlaylistClick, displayedSectionTitles, isLoading = showLoader, showTitle = true, forcePlaceholder = forceShimmer, emptyPlaceholderKind = YtmShelfPlaceholderKind.Video)
-                                }
-                            }
-                        }
-                        "live_performances" -> {
-                            item(key = "live_performances") {
-                                AnimatedVisibility(visible = showLivePerformances && (forceShimmer || showLoader || hasYtmSection("Live performances")), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    YtmSectionByTitle(ytmSections, { it.contains("Live performances", ignoreCase = true) }, stringResource(R.string.recommendations_live_performances_title), itemInHorizontalGridWidth, albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp, playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues, navController, onAlbumClick, onArtistClick, onPlaylistClick, displayedSectionTitles, isLoading = showLoader, showTitle = true, forcePlaceholder = forceShimmer, emptyPlaceholderKind = YtmShelfPlaceholderKind.Video)
-                                }
-                            }
-                        }
                         "moods" -> {
                             val hasMoods = state.homePageInit.value?.chips?.isNotEmpty() == true
                             item(key = "moods") {
@@ -575,6 +476,7 @@ fun HomeQuickPicksContent(
                         "generic_ytm_sections" -> {
                             // Handled after the loop
                         }
+                        else -> ytmShelves.addItem(this, sectionId)
                     }
                 }
 

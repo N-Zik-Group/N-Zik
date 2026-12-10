@@ -3,8 +3,6 @@
 
 package app.n_zik.android.components.menu.playlist
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -58,10 +56,7 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.LocalMenuEntry
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.tab.toolbar.Clickable
-import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.Menu
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.ui.styling.Dimensions
@@ -100,7 +95,6 @@ import app.n_zik.android.components.menu.MenuMediaHeaderDragHandle
 import app.n_zik.android.components.menu.MenuSheetSurface
 import app.n_zik.android.components.menu.PendingLibraryItemMenu
 import app.n_zik.android.components.menu.menuLikeActionDescription
-import app.n_zik.android.components.menu.openExternalMenuLink
 import app.n_zik.android.components.podcast.PodcastBookmarkOperation
 import app.n_zik.android.components.podcast.togglePodcastBookmark
 import app.n_zik.android.components.tab.SongShuffler
@@ -114,8 +108,6 @@ import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.utils.playlist.saveImportedPlaylistSort
 import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.core.database.PlaylistLinkKind
-import app.n_zik.android.core.database.playlistLinkKind
 import app.n_zik.android.core.database.canBookmarkPlaylist
 import app.n_zik.android.core.database.isPlaylistBookmarked
 import app.n_zik.android.core.database.isPodcastBrowseId
@@ -518,55 +510,25 @@ class OnlinePlaylistItemMenu private constructor(
             else shuffleAction.onShortClick()
         }
 
-        val navigationActions = buildList<MenuIcon> {
-            if (!offlineMode) {
-                val openSource = OpenCollectionMenuAction(navController, menuState, sourceId, R.drawable.open, useExactSource = true)
-                add(
-                    openSource.withMenuClick(
-                        enabledWhen = { ownsSource() && !OfflineMode.enabled(context) },
-                        onClick = openSource::onShortClick,
-                    ),
-                )
-            }
-            val savedOwner = localPlaylist?.sourcePlaylistOwner()
-            val sourceOwner = ownerChannel?.takeIf { !it.endpoint?.browseId.isNullOrBlank() }
-            val displayOwner = displayAuthor?.takeIf(String::isNotBlank)?.let { PlaylistOwner(it, null) }
-            val navigationOwner = if (!savedOwner?.endpoint?.browseId.isNullOrBlank()) savedOwner
-                else sourceOwner?.copy(name = savedOwner?.name ?: sourceOwner.name ?: displayAuthor)
-                    ?: savedOwner ?: displayOwner
-            playlistOwnerAction(navigationOwner, navController, menuState)?.let(::add)
-            if (!offlineMode && shareUrl != null) add(object : MenuIcon, Descriptive, Clickable {
-                override val iconId: Int = R.drawable.play
-                override val messageId: Int = R.string.player_action_listen_on_youtube_music
-                @get:Composable override val menuIconTitle: String get() = stringResource(messageId)
-                override fun onShortClick() {
-                    if (openExternalMenuLink {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(shareUrl)))
-                    }) {
-                        menuState.hide()
-                    }
-                }
-                override fun onLongClick() {}
-            })
-        }
-        val menuSections = listOfNotNull(
-            OnlinePlaylistMenuSection(R.string.common_playback_section_title, listOf(shuffle, playNext, enqueue)),
-            OnlinePlaylistMenuSection(
-                R.string.library_management_section_title,
-                buildList {
-                    add(addToPlaylist)
-                    if (!offlineMode || !songs.isNullOrEmpty()) add(downloadAll)
-                    add(deleteAll)
-                    if (localPlaylist != null) {
-                        add(rename)
-                        add(renameAuthor)
-                        if (playlistLinkKind(localPlaylist?.browseId) == PlaylistLinkKind.YouTubePlaylist) {
-                            add(changePlaylistId)
-                        }
-                    }
-                },
-            ),
-            OnlinePlaylistMenuSection(R.string.common_navigation_section_title, navigationActions).takeIf { it.actions.isNotEmpty() },
+        val menuSections = onlinePlaylistMenuSections(
+            context = context,
+            navController = navController,
+            menuState = menuState,
+            sourceId = sourceId,
+            offlineMode = offlineMode,
+            ownsSource = ::ownsSource,
+            localPlaylist = localPlaylist,
+            ownerChannel = ownerChannel,
+            displayAuthor = displayAuthor,
+            shareUrl = shareUrl,
+            hasSongs = !songs.isNullOrEmpty(),
+            playbackActions = listOf(shuffle, playNext, enqueue),
+            addToPlaylist = addToPlaylist,
+            downloadAll = downloadAll,
+            deleteAll = deleteAll,
+            rename = rename,
+            renameAuthor = renameAuthor,
+            changePlaylistId = changePlaylistId,
         )
         SideEffect { sections = menuSections }
         val metadataLoading = fetchedSongs == null && !contentUnavailable

@@ -3,6 +3,11 @@ package app.n_zik.android.components.dialog.song
 import java.io.File
 import java.io.InputStream
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -13,6 +18,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -23,17 +29,11 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import timber.log.Timber
-import app.n_zik.android.compose.persist.findActivityNullable
-import app.n_zik.android.core.utils.Toaster
+
 import app.n_zik.android.R
 import app.n_zik.android.appTextResources
 import app.n_zik.android.components.dialog.common.ButtonRow
@@ -42,17 +42,18 @@ import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.InputDialogConstraints
 import app.n_zik.android.components.dialog.common.LocalRequireNativeDialogWindow
 import app.n_zik.android.components.dialog.common.TextInputDialog
-import app.n_zik.android.components.player.lyrics.ImportedLyrics
 import app.n_zik.android.components.glass.LocalGlassMenuHost
 import app.n_zik.android.components.glass.canHostGlassMenuSheet
 import app.n_zik.android.components.glass.glassRenderer
 import app.n_zik.android.components.glass.rememberGlassSettings
+import app.n_zik.android.components.player.lyrics.ImportedLyrics
 import app.n_zik.android.components.player.lyrics.LyricsFileCodec
-import app.n_zik.android.components.settings.appearance.preview.ThemeStoreDraftDialog
+import app.n_zik.android.compose.persist.findActivityNullable
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.models.Lyrics
 import app.n_zik.android.ui.components.LocalMenuState
@@ -253,8 +254,6 @@ class EditLyricsDialog private constructor(
         }
     }
 
-    private enum class Stage { Actions, Editor, RestoreDraft }
-
     private var showActions by mutableStateOf(false)
     private var editorLyricsType by mutableStateOf(getLyricsType())
     private var isImportPreview by mutableStateOf(false)
@@ -432,85 +431,85 @@ class EditLyricsDialog private constructor(
             releaseInactiveHost()
         }
 
+        val onImport: () -> Unit = openPicker@{
+            if (fileActionInProgress) return@openPicker
+            showActions = false
+            pendingFileAction = PendingFileAction(mediaId)
+            try {
+                importLauncher.launch(arrayOf("*/*"))
+            } catch (failure: Exception) {
+                pendingFileAction = null
+                Timber.tag(TAG).w("Lyricsfile picker failed (%s)", failure.javaClass.simpleName)
+                Toaster.e(context.getString(R.string.lyrics_editor_import_error))
+            }
+        }
+        val onExport: () -> Unit = {
+            val row = currentLyrics()
+            if (!fileActionInProgress && row != null && !row.data.isNullOrBlank()) {
+                val title = getTitle()
+                val artist = getArtist()
+                showActions = false
+                stagingExport = true
+                scope.launch(NzikDispatchers.UI) {
+                    val stagedName = "lyrics-${UUID.randomUUID()}.yaml"
+                    var pickerLaunched = false
+                    try {
+                        withContext(NzikDispatchers.DATA) {
+                            checkOwner(owner)
+                            stageExport(stagedExportFile(context, stagedName), encodeLyricsEditorExport(row, title, artist))
+                        }
+                        pendingFileAction = PendingFileAction(mediaId, stagedExportName = stagedName)
+                        exportLauncher.launch(lyricsEditorExportFileName(title))
+                        pickerLaunched = true
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        Timber.tag(TAG).w("Lyricsfile export failed (%s)", failure.javaClass.simpleName)
+                        Toaster.e(context.getString(R.string.lyrics_editor_export_error))
+                    } finally {
+                        if (!pickerLaunched) {
+                            pendingFileAction = null
+                            deleteStagedExport(context, stagedName)
+                        }
+                        stagingExport = false
+                        if (!pickerLaunched) releaseInactiveHost()
+                    }
+                }
+            }
+        }
+
         val stage = when {
-            offeredDraft != null -> Stage.RestoreDraft
-            isActive -> Stage.Editor
-            showActions -> Stage.Actions
+            offeredDraft != null -> LyricsEditorStage.RestoreDraft
+            isActive -> LyricsEditorStage.Editor
+            showActions -> LyricsEditorStage.Actions
             else -> null
         }
         DialogPresence(target = stage) { visibleStage ->
             DisposableEffect(this@EditLyricsDialog) { onDispose(::releaseInactiveHost) }
-            when (visibleStage) {
-                Stage.RestoreDraft -> ThemeStoreDraftDialog(
-                    subject = getTitle()?.takeIf(String::isNotBlank) ?: mediaId,
-                    onDismiss = { offeredDraft = null },
-                    onDiscard = {
-                        draftStore()?.clear()
+            LyricsEditorStageContent(
+                stage = visibleStage,
+                restoreSubject = { getTitle()?.takeIf(String::isNotBlank) ?: mediaId },
+                onRestoreDismiss = { offeredDraft = null },
+                onRestoreDiscard = {
+                    draftStore()?.clear()
+                    offeredDraft = null
+                },
+                onRestoreContinue = {
+                    offeredDraft?.let { draft ->
                         offeredDraft = null
-                    },
-                    onContinue = {
-                        offeredDraft?.let { draft ->
-                            offeredDraft = null
-                            if (owner?.let { ProfileWorkOwner.isBound(context, it) } == true) {
-                                openEditor(draft.type, draft.text, draft.importPreview)
-                                initialText = null
-                            }
-                        }
-                    },
-                )
-                Stage.Editor -> super.Render()
-                Stage.Actions -> LyricsEditorActionDialog(
-                    onDismiss = { showActions = false },
-                    onModifyText = ::showDialog,
-                    canExport = { !currentLyrics()?.data.isNullOrBlank() },
-                    onImport = openPicker@{
-                        if (fileActionInProgress) return@openPicker
-                        showActions = false
-                        pendingFileAction = PendingFileAction(mediaId)
-                        try {
-                            importLauncher.launch(arrayOf("*/*"))
-                        } catch (failure: Exception) {
-                            pendingFileAction = null
-                            Timber.tag(TAG).w("Lyricsfile picker failed (%s)", failure.javaClass.simpleName)
-                            Toaster.e(context.getString(R.string.lyrics_editor_import_error))
-                        }
-                    },
-                    onExport = {
-                        val row = currentLyrics()
-                        if (!fileActionInProgress && row != null && !row.data.isNullOrBlank()) {
-                            val title = getTitle()
-                            val artist = getArtist()
-                            showActions = false
-                            stagingExport = true
-                            scope.launch(NzikDispatchers.UI) {
-                                val stagedName = "lyrics-${UUID.randomUUID()}.yaml"
-                                var pickerLaunched = false
-                                try {
-                                    withContext(NzikDispatchers.DATA) {
-                                        checkOwner(owner)
-                                        stageExport(stagedExportFile(context, stagedName), encodeLyricsEditorExport(row, title, artist))
-                                    }
-                                    pendingFileAction = PendingFileAction(mediaId, stagedExportName = stagedName)
-                                    exportLauncher.launch(lyricsEditorExportFileName(title))
-                                    pickerLaunched = true
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } catch (failure: Exception) {
-                                    Timber.tag(TAG).w("Lyricsfile export failed (%s)", failure.javaClass.simpleName)
-                                    Toaster.e(context.getString(R.string.lyrics_editor_export_error))
-                                } finally {
-                                    if (!pickerLaunched) {
-                                        pendingFileAction = null
-                                        deleteStagedExport(context, stagedName)
-                                    }
-                                    stagingExport = false
-                                    if (!pickerLaunched) releaseInactiveHost()
-                                }
-                            }
+                        if (owner?.let { ProfileWorkOwner.isBound(context, it) } == true) {
+                            openEditor(draft.type, draft.text, draft.importPreview)
+                            initialText = null
                         }
                     }
-                )
-            }
+                },
+                editor = { super.Render() },
+                onActionsDismiss = { showActions = false },
+                onModifyText = ::showDialog,
+                canExport = { !currentLyrics()?.data.isNullOrBlank() },
+                onImport = onImport,
+                onExport = onExport,
+            )
         }
     }
 

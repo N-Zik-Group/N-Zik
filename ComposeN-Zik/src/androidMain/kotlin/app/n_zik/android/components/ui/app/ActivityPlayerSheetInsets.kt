@@ -1,0 +1,45 @@
+package app.n_zik.android.components.ui.app
+
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.unit.Dp
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
+
+import app.n_zik.android.ui.screens.player.PlayerSheetState
+import app.n_zik.android.utils.PlayerAwareInsetsTracker
+
+@Composable
+internal fun rememberActivityPlayerSheetInsets(
+    playerSheetState: PlayerSheetState,
+    windowsInsets: WindowInsets,
+    bottomDp: Dp,
+    isPlayerSheetExpanded: MutableState<Boolean>,
+): State<WindowInsets> {
+    LaunchedEffect(playerSheetState) {
+        snapshotFlow { playerSheetState.progress > 0.01f }
+            .distinctUntilChanged()
+            .collect { isPlayerSheetExpanded.value = it }
+    }
+
+    // Reuse the insets while only the position changes and the clamped bottom stays stable.
+    return remember(bottomDp, playerSheetState.collapsedBound) {
+        val insetsTracker = PlayerAwareInsetsTracker(
+            baseInsets = windowsInsets.only(
+                WindowInsetsSides.Horizontal + WindowInsetsSides.Top
+            ),
+            lowerBound = bottomDp,
+            upperBound = playerSheetState.collapsedBound,
+        )
+        derivedStateOf { insetsTracker.resolve(playerSheetState.value) }
+    }
+
+}

@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import app.n_zik.android.components.Sort
 import app.n_zik.android.components.glass.GlassToolbarRow
@@ -61,10 +60,8 @@ import app.n_zik.android.enums.HistorySortOrder
 import app.n_zik.android.ui.components.ButtonsRow
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.ui.components.SwipeablePlaylistItem
 import app.n_zik.android.ui.components.themed.HeaderWithIcon
 import app.n_zik.android.ui.items.SongItemPlaceholders
-import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.disableScrollingTextKey
@@ -98,7 +95,6 @@ import app.n_zik.android.components.settings.common.rememberSettingsSearchFocus
 import app.n_zik.android.components.settings.common.settingsSearchDescription
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.components.rememberSongRowArtistCredits
-import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.menu.song.SongItemMenu
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.PlaylistSwipeAction
@@ -478,58 +474,24 @@ fun HistoryList(
                         }
                     }
                     if (historyType == HistoryType.History) {
-                        filteredEvents.forEach { (headerStr, details) ->
-                            if (headerStr != "") stickyHeader {
-                                HistorySectionTitle(
-                                    title = headerStr ?: stringResource(R.string.common_unknown),
-                                    modifier = Modifier.graphicsLayer { if (!forceShimmer) alpha = searchFocus.contentAlpha },
-                                    shimmer = forceShimmer,
-                                )
-                            }
-
-                            items(
-                                items = details,
-                                key = { it.event.id }
-                            ) { event ->
-                                if (forceShimmer) {
-                                    SongItemPlaceholder(title = event.song.title, artist = event.song.cleanArtistsText())
-                                    return@items
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .animateItem()
-                                        .fillMaxWidth()
-                                        .graphicsLayer { alpha = searchFocus.contentAlpha }
-                                ) {
-                                    SwipeablePlaylistItem(
-                                        mediaItem = event.song.asMediaItem,
-                                        onPlayNext = {
-                                            binder?.player.playNextFromSwipe(event.song.asMediaItem)
-                                        },
-                                        onEnqueue = {
-                                            binder?.player?.enqueue(event.song.asMediaItem)
-                                        },
-                                        downloadStateParam = downloadsMapState[event.song.id]?.state ?: Download.STATE_STOPPED,
-                                        downloadedStateMediaParam = downloadStatesMap[event.song.id] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,
-                                        swipeLeftActionParam = playlistSwipeLeftAction,
-                                        swipeRightActionParam = playlistSwipeRightAction
-                                    ) {
-                                        SongItem(
-                                            song = event.song,
-                                            isLiked = likeStatesMap[event.song.id],
-                                            inPlaylist = playlistStatesMap[event.song.id],
-                                            navController = navController,
-                                            modifier = Modifier,
-
-                                            onClick = {
-                                                recordHistoryQuery()
-                                                binder?.player?.forcePlay(event.song.asMediaItem)
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                        localHistoryRows(
+                            events = filteredEvents,
+                            forceShimmer = forceShimmer,
+                            contentAlpha = { searchFocus.contentAlpha },
+                            navController = navController,
+                            isLiked = { likeStatesMap[it] },
+                            inPlaylist = { playlistStatesMap[it] },
+                            downloadState = { downloadsMapState[it]?.state ?: Download.STATE_STOPPED },
+                            downloadedState = { downloadStatesMap[it] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED },
+                            swipeLeftAction = { playlistSwipeLeftAction },
+                            swipeRightAction = { playlistSwipeRightAction },
+                            onPlayNext = { binder?.player.playNextFromSwipe(it) },
+                            onEnqueue = { binder?.player?.enqueue(it) },
+                            onPlay = { song ->
+                                recordHistoryQuery()
+                                binder?.player?.forcePlay(song.asMediaItem)
+                            },
+                        )
                     }
 
                     if (historyType == HistoryType.YTMHistory) {

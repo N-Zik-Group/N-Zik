@@ -7,7 +7,6 @@ import java.util.Locale
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,7 +19,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.CompositionLocalProvider
@@ -66,9 +64,6 @@ import app.n_zik.android.components.dialog.common.ValueSelectorDialog
 import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
 import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassSectionAction
-import app.n_zik.android.components.glass.GlassSectionActions
-import app.n_zik.android.components.navigation.header.HeaderActionCanvasSize
 import app.n_zik.android.components.navigation.header.headerActionEndPadding
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.usesGlassMaterial
@@ -90,7 +85,6 @@ import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.settings.ui.visibleActions
-import app.n_zik.android.components.ui.InlineCircularLoader
 import app.n_zik.android.components.ui.screens.CollectionArtworkHeader
 import app.n_zik.android.components.ui.screens.CollectionArtworkShareButton
 import app.n_zik.android.components.ui.screens.DynamicOrientationLayout
@@ -143,7 +137,6 @@ import app.n_zik.android.utils.forcePlayAtIndex
 import app.n_zik.android.utils.otherLanguageAppArtistKey
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.semiBold
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.ArtistPage
@@ -538,151 +531,112 @@ internal fun ArtistOverview(
                         else -> sectionItems
                     }
                     item(key = "artist-section:${section.title}") {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = sectionTextModifier.fillMaxWidth().animateItem()
-                        ) {
-                            Text(
-                                text = section.title,
-                                style = typography().m.semiBold,
-                                modifier = Modifier.weight(1f)
-                            )
-
-                            val sectionId = section.title
-                            val canPlaySection = !matchingSongs.isNullOrEmpty() || playableItems.any {
-                                it !is Innertube.ArtistItem
-                            }
-                            val isSectionLoading = canPlaySection && sectionLoadingId == sectionId
-                            val shuffleDescription = stringResource(R.string.glass_effect_action_shuffle)
-                            val playDescription = stringResource(R.string.glass_effect_action_play_all)
-                            if (isSectionLoading) {
-                                Box(
-                                    Modifier.size(HeaderActionCanvasSize * 2, HeaderActionCanvasSize),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    InlineCircularLoader(
-                                        modifier = Modifier.size(24.dp),
-                                        color = colorPalette().textSecondary,
-                                    )
-                                }
-                            }
-                            val sectionActions = buildList {
-                                if (canPlaySection && !isSectionLoading) {
-                                    add(GlassSectionAction(
-                                        icon = R.drawable.dice,
-                                        contentDescription = shuffleDescription,
-                                        enabled = binder != null,
-                                        nativeEndPadding = 12.dp,
-                                        onClick = {
-                                            scope.launch(NzikDispatchers.DATA) {
-                                                sectionLoadingId = sectionId
-                                                // Keep the loader visible until the asynchronous shuffle dispatch completes.
-                                                var shufflerWillClear = false
-                                                try {
-                                                    val allMediaItems = mutableListOf<MediaItem>()
-                                                    matchingSongs?.mapTo(allMediaItems, Song::asMediaItem)
-                                                    val moreBrowseId = section.moreEndpoint?.browseId
-                                                    if (matchingSongs == null && moreBrowseId != null && section.items.fastAll { it is Innertube.SongItem }) {
-                                                        YtMusic.getPlaylist(moreBrowseId).getOrNull()?.songs?.map { it.asMediaItem }?.let { allMediaItems.addAll(it) }
-                                                    }
-                                                    if (allMediaItems.isEmpty() || matchingSongs != null) {
-                                                        playableItems.forEach { item ->
-                                                            when (item) {
-                                                                is Innertube.SongItem -> item.asSong?.asMediaItem?.let { allMediaItems.add(it) }
-                                                                is Innertube.VideoItem -> allMediaItems.add(item.asMediaItem)
-                                                                is Innertube.AlbumItem -> YtMusic.getAlbum(item.key).getOrNull()?.songs?.map { it.asMediaItem }?.let { allMediaItems.addAll(it) }
-                                                                is Innertube.PlaylistItem -> YtMusic.getPlaylist(item.key).getOrNull()?.songs?.map { it.asMediaItem }?.let { allMediaItems.addAll(it) }
-                                                                else -> {}
-                                                            }
-                                                        }
-                                                    }
-                                                    if (allMediaItems.isNotEmpty()) {
-                                                        val b = binder
-                                                        if (b != null) {
-                                                            shufflerWillClear = true
-                                                            Shuffler.play(b, smartShuffle.mix(allMediaItems), onComplete = { sectionLoadingId = null })
-                                                        }
-                                                    } else {
-                                                        withContext(NzikDispatchers.UI) {
-                                                            Toaster.e(R.string.player_no_song_found)
-                                                        }
-                                                    }
-                                                } finally {
-                                                    if (!shufflerWillClear) sectionLoadingId = null
-                                                }
-                                            }
-                                        },
-                                    ))
-                                    add(GlassSectionAction(
-                                        icon = R.drawable.play,
-                                        contentDescription = playDescription,
-                                        enabled = binder != null,
-                                        nativeEndPadding = 12.dp,
-                                        onClick = {
-                                            scope.launch(NzikDispatchers.DATA) {
-                                                sectionLoadingId = sectionId
-                                                try {
-                                                    val allMediaItems = mutableListOf<MediaItem>()
-                                                    matchingSongs?.mapTo(allMediaItems, Song::asMediaItem)
-                                                    val moreBrowseId = section.moreEndpoint?.browseId
-                                                    if (matchingSongs == null && moreBrowseId != null && section.items.fastAll { it is Innertube.SongItem }) {
-                                                        YtMusic.getPlaylist(moreBrowseId).getOrNull()?.songs?.map { it.asMediaItem }?.let { allMediaItems.addAll(it) }
-                                                    }
-                                                    if (allMediaItems.isEmpty() || matchingSongs != null) {
-                                                        playableItems.forEach { item ->
-                                                            when (item) {
-                                                                is Innertube.SongItem -> item.asSong?.asMediaItem?.let { allMediaItems.add(it) }
-                                                                is Innertube.VideoItem -> allMediaItems.add(item.asMediaItem)
-                                                                is Innertube.AlbumItem -> YtMusic.getAlbum(item.key).getOrNull()?.songs?.map { it.asMediaItem }?.let { allMediaItems.addAll(it) }
-                                                                is Innertube.PlaylistItem -> YtMusic.getPlaylist(item.key).getOrNull()?.songs?.map { it.asMediaItem }?.let { allMediaItems.addAll(it) }
-                                                                else -> {}
-                                                            }
-                                                        }
-                                                    }
-                                                    if (allMediaItems.isNotEmpty()) {
-                                                        withContext(NzikDispatchers.UI) {
-                                                            binder?.stopRadio()
-                                                            binder?.player?.forcePlay(allMediaItems.first())
-                                                            binder?.player?.addMediaItems(allMediaItems.drop(1))
-                                                        }
-                                                    } else {
-                                                        withContext(NzikDispatchers.UI) {
-                                                            Toaster.e(R.string.player_no_song_found)
-                                                        }
-                                                    }
-                                                } finally {
-                                                    sectionLoadingId = null
-                                                }
-                                            }
-                                        },
-                                    ))
-                                }
-                                section.moreEndpoint?.browseId?.takeIf { query.isBlank() }?.let { browseId ->
-                                    add(GlassSectionAction(
-                                        icon = R.drawable.chevron_forward,
-                                        separateBefore = true,
-                                        contentDescription = section.title,
-                                        onClick = onMore@ {
-                                            val path = "$browseId?params=${section.moreEndpoint?.params}"
-
-                                            val route: NavRoutes = if (section.items.fastAll { it is Innertube.SongItem })
-                                                NavRoutes.playlist
-                                            else if (section.items.fastAll { it is Innertube.AlbumItem })
-                                                NavRoutes.artistAlbums
-                                            else if (section.items.fastAll { it is Innertube.VideoItem })
-                                                NavRoutes.artistVideos
-                                            else if (section.items.fastAll { it is Innertube.PlaylistItem })
-                                                NavRoutes.artistPlaylists
-                                            else
-                                                return@onMore
-
-                                            route.navigateHere(navController, path)
-                                        },
-                                    ))
-                                }
-                            }
-                            GlassSectionActions(sectionActions)
+                        val sectionId = section.title
+                        val canPlaySection = !matchingSongs.isNullOrEmpty() || playableItems.any {
+                            it !is Innertube.ArtistItem
                         }
+                        val browseId = section.moreEndpoint?.browseId?.takeIf { query.isBlank() }
+                        ArtistOverviewSectionHeader(
+                            title = section.title,
+                            modifier = sectionTextModifier.fillMaxWidth().animateItem(),
+                            canPlaySection = canPlaySection,
+                            isSectionLoading = canPlaySection && sectionLoadingId == sectionId,
+                            playbackEnabled = binder != null,
+                            onShuffle = {
+                                scope.launch(NzikDispatchers.DATA) {
+                                    sectionLoadingId = sectionId
+                                    // Keep the loader visible until the asynchronous shuffle dispatch completes.
+                                    var shufflerWillClear = false
+                                    try {
+                                        val allMediaItems = mutableListOf<MediaItem>()
+                                        matchingSongs?.mapTo(allMediaItems, Song::asMediaItem)
+                                        val moreBrowseId = section.moreEndpoint?.browseId
+                                        if (matchingSongs == null && moreBrowseId != null && section.items.fastAll { it is Innertube.SongItem }) {
+                                            YtMusic.getPlaylist(moreBrowseId).getOrNull()?.songs?.map { it.asMediaItem }?.let { allMediaItems.addAll(it) }
+                                        }
+                                        if (allMediaItems.isEmpty() || matchingSongs != null) {
+                                            playableItems.forEach { item ->
+                                                when (item) {
+                                                    is Innertube.SongItem -> item.asSong?.asMediaItem?.let { allMediaItems.add(it) }
+                                                    is Innertube.VideoItem -> allMediaItems.add(item.asMediaItem)
+                                                    is Innertube.AlbumItem -> YtMusic.getAlbum(item.key).getOrNull()?.songs?.map { it.asMediaItem }?.let { allMediaItems.addAll(it) }
+                                                    is Innertube.PlaylistItem -> YtMusic.getPlaylist(item.key).getOrNull()?.songs?.map { it.asMediaItem }?.let { allMediaItems.addAll(it) }
+                                                    else -> {}
+                                                }
+                                            }
+                                        }
+                                        if (allMediaItems.isNotEmpty()) {
+                                            val b = binder
+                                            if (b != null) {
+                                                shufflerWillClear = true
+                                                Shuffler.play(b, smartShuffle.mix(allMediaItems), onComplete = { sectionLoadingId = null })
+                                            }
+                                        } else {
+                                            withContext(NzikDispatchers.UI) {
+                                                Toaster.e(R.string.player_no_song_found)
+                                            }
+                                        }
+                                    } finally {
+                                        if (!shufflerWillClear) sectionLoadingId = null
+                                    }
+                                }
+                            },
+                            onPlay = {
+                                scope.launch(NzikDispatchers.DATA) {
+                                    sectionLoadingId = sectionId
+                                    try {
+                                        val allMediaItems = mutableListOf<MediaItem>()
+                                        matchingSongs?.mapTo(allMediaItems, Song::asMediaItem)
+                                        val moreBrowseId = section.moreEndpoint?.browseId
+                                        if (matchingSongs == null && moreBrowseId != null && section.items.fastAll { it is Innertube.SongItem }) {
+                                            YtMusic.getPlaylist(moreBrowseId).getOrNull()?.songs?.map { it.asMediaItem }?.let { allMediaItems.addAll(it) }
+                                        }
+                                        if (allMediaItems.isEmpty() || matchingSongs != null) {
+                                            playableItems.forEach { item ->
+                                                when (item) {
+                                                    is Innertube.SongItem -> item.asSong?.asMediaItem?.let { allMediaItems.add(it) }
+                                                    is Innertube.VideoItem -> allMediaItems.add(item.asMediaItem)
+                                                    is Innertube.AlbumItem -> YtMusic.getAlbum(item.key).getOrNull()?.songs?.map { it.asMediaItem }?.let { allMediaItems.addAll(it) }
+                                                    is Innertube.PlaylistItem -> YtMusic.getPlaylist(item.key).getOrNull()?.songs?.map { it.asMediaItem }?.let { allMediaItems.addAll(it) }
+                                                    else -> {}
+                                                }
+                                            }
+                                        }
+                                        if (allMediaItems.isNotEmpty()) {
+                                            withContext(NzikDispatchers.UI) {
+                                                binder?.stopRadio()
+                                                binder?.player?.forcePlay(allMediaItems.first())
+                                                binder?.player?.addMediaItems(allMediaItems.drop(1))
+                                            }
+                                        } else {
+                                            withContext(NzikDispatchers.UI) {
+                                                Toaster.e(R.string.player_no_song_found)
+                                            }
+                                        }
+                                    } finally {
+                                        sectionLoadingId = null
+                                    }
+                                }
+                            },
+                            onMore = browseId?.let {
+                                onMore@ {
+                                    val path = "$it?params=${section.moreEndpoint?.params}"
+
+                                    val route: NavRoutes = if (section.items.fastAll { it is Innertube.SongItem })
+                                        NavRoutes.playlist
+                                    else if (section.items.fastAll { it is Innertube.AlbumItem })
+                                        NavRoutes.artistAlbums
+                                    else if (section.items.fastAll { it is Innertube.VideoItem })
+                                        NavRoutes.artistVideos
+                                    else if (section.items.fastAll { it is Innertube.PlaylistItem })
+                                        NavRoutes.artistPlaylists
+                                    else
+                                        return@onMore
+
+                                    route.navigateHere(navController, path)
+                                }
+                            },
+                        )
                     }
 
                     itemsIndexed(

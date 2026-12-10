@@ -75,7 +75,6 @@ import app.n_zik.android.components.menu.withMenuClick
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.menu.openExternalMenuLink
 import app.n_zik.android.R
-import app.n_zik.android.components.tab.showSmartShuffleResult
 import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
 import app.n_zik.android.components.menu.playlist.playlistActionsAnchor
 import app.n_zik.android.appContext
@@ -110,7 +109,6 @@ import app.n_zik.android.components.playlist.canEditPlaylistMembershipInView
 import app.n_zik.android.components.playlist.launchPlaylistSourceRefresh
 import app.n_zik.android.components.playlist.launchSavedPlaylistBookmarkToggle
 import app.n_zik.android.components.playlist.playlistMembershipSwipeAction
-import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.components.playlist.playlistRefreshOnOpenAction
 import app.n_zik.android.components.podcast.launchSavedPodcastBookmarkToggle
 import app.n_zik.android.components.rememberSongRowMetadata
@@ -144,7 +142,6 @@ import app.n_zik.android.core.database.playlistLinkKind
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.utils.excludeMediaItems
 import app.n_zik.android.listentogether.listenTogetherGuestLock
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.ondevice.DeviceLibraryResults
 import app.n_zik.android.core.ondevice.observeDeviceLibrary
 import app.n_zik.android.core.ondevice.deviceLibraryEnabled
@@ -160,9 +157,9 @@ import app.n_zik.android.download.utils.completedDownloadRequestIds
 import app.n_zik.android.components.playlist.rememberPlaylistDownloadStates
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.RecommendationsNumber
 import app.n_zik.android.enums.PlaylistSongSortBy
 import app.n_zik.android.enums.QueueSwipeAction
-import app.n_zik.android.enums.RecommendationsNumber
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
@@ -176,7 +173,6 @@ import app.n_zik.android.thumbnailShape
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.SwipeableQueueItem
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.Bookmark
 import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
@@ -218,7 +214,6 @@ import app.n_zik.android.utils.recommendationsNumberKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.showFloatingIconKey
-import app.n_zik.innertube.requests.relatedSongs
 
 @KotlinCsvExperimental
 @ExperimentalTextApi
@@ -255,7 +250,8 @@ fun LocalPlaylistSongs(
     val deviceLibraryAvailable = deviceLibraryEnabled()
     var onDeviceSelected by rememberSaveable(playlistId) { mutableStateOf(false) }
     val onDeviceOnly = forceOnDevice || (deviceLibraryAvailable && onDeviceSelected)
-    var isRecommendationEnabled by remember { mutableStateOf(false) }
+    val recommendationEnabledState = remember { mutableStateOf(false) }
+    var isRecommendationEnabled by recommendationEnabledState
 
     // Non-vital
 
@@ -343,7 +339,8 @@ fun LocalPlaylistSongs(
     val itemSelector = ItemSelector<Song>()
     val search = Search.detail()
     val query = search.filterQuery
-    var relatedSongs by rememberSaveable { mutableStateOf(emptyMap<Song, Int>()) }
+    val relatedSongsState = rememberSaveable { mutableStateOf(emptyMap<Song, Int>()) }
+    val relatedSongs by relatedSongsState
     val recommendationIds = remember(relatedSongs) { relatedSongs.keys.map(Song::id) }
     val storedRecommendations by rememberSongRowMetadata(recommendationIds)
     val displayRecommendations = remember(relatedSongs, storedRecommendations) {
@@ -545,61 +542,21 @@ fun LocalPlaylistSongs(
         if (onDeviceOnly) itemsOnDisplay.filter(Song::isLocal) else itemsOnDisplay
     }
 
-    //<editor-fold defaultstate="collapsed" desc="Smart recommendation">
-    val recommendationsNumber by rememberPreference( recommendationsNumberKey, RecommendationsNumber.Adaptive )
-    var isRecommendationsLoading by rememberSaveable { mutableStateOf(false) }
-    var reportRecommendationResult by remember { mutableStateOf(false) }
-
-    val networkAvailable by NetworkQualityHelper.isNetworkAvailableComposable(context)
-    val recommendationSeedIds = remember(items) {
-        items.asSequence().filter(Song::isSmartShuffleSeed).map(Song::id).toSet()
-    }
-    val canStartRecommendations = podcastBrowseId == null && !onDeviceOnly && !offlineMode && networkAvailable &&
-        recommendationSeedIds.isNotEmpty()
-    val showRecommendationButton = podcastBrowseId == null && !onDeviceOnly
-    val recommendationButton = object : MenuIcon {
-        override val iconId = R.drawable.smart_shuffle
-        override val isEnabled get() = isRecommendationEnabled || canStartRecommendations
-        override val menuToggleState: Boolean get() = isRecommendationEnabled
-        override val menuIconTitle: String
-            @Composable get() = stringResource(R.string.recommendations_action_smart_shuffle)
-        override val color
-            @Composable get() = if (isRecommendationEnabled) colorPalette().accent else colorPalette().text
-        override fun onShortClick() {
-            if (isRecommendationEnabled || canStartRecommendations) {
-                isRecommendationEnabled = !isRecommendationEnabled
-                reportRecommendationResult = isRecommendationEnabled
-            }
-        }
-    }
-
-    LaunchedEffect(isRecommendationEnabled, canStartRecommendations, recommendationSeedIds, items.size, recommendationsNumber, parentalControlEnabled) {
-        relatedSongs = emptyMap()
-        if (!isRecommendationEnabled || !canStartRecommendations) {
-            isRecommendationsLoading = false
-            if (!canStartRecommendations) {
-                if (reportRecommendationResult) showSmartShuffleResult(0)
-                reportRecommendationResult = false
-                isRecommendationEnabled = false
-            }
-            return@LaunchedEffect
-        }
-
-        isRecommendationsLoading = true
-        try {
-            relatedSongs = loadLocalPlaylistRecommendations(items, recommendationsNumber) {
-                !parentalControlEnabled || !it.title.hasExplicitPrefix()
-            }
-            positionLock.isFirstIcon = true
-            if (reportRecommendationResult) {
-                reportRecommendationResult = false
-                showSmartShuffleResult(smartShuffleRecommendationIds(items, relatedSongs).size)
-            }
-        } finally {
-            isRecommendationsLoading = false
-        }
-    }
-    //</editor-fold>
+    val recommendationsNumber by rememberPreference(recommendationsNumberKey, RecommendationsNumber.Adaptive)
+    val recommendationsLoading = rememberSaveable { mutableStateOf(false) }
+    val recommendationButton = localPlaylistSmartShuffleAction(
+        context = context,
+        items = items,
+        podcastBrowseId = podcastBrowseId,
+        onDeviceOnly = onDeviceOnly,
+        offlineMode = offlineMode,
+        parentalControlEnabled = parentalControlEnabled,
+        recommendationsNumber = recommendationsNumber,
+        enabledState = recommendationEnabledState,
+        relatedSongsState = relatedSongsState,
+        loadingState = recommendationsLoading,
+        positionLock = positionLock,
+    )
     val playlistActionSongs = getSongs()
     val addToPlaylist = PlaylistsMenu.deferred(
         navController = navController,
@@ -752,7 +709,7 @@ fun LocalPlaylistSongs(
                     glassActions = glassActions,
                     bookmark = { bookmark.takeIf { canBookmarkPlaylist(playlist) } },
                     shuffle = shuffle,
-                    recommendation = recommendationButton.takeIf { showRecommendationButton },
+                    recommendation = recommendationButton,
                     artwork = {
                         LocalPlaylistHeaderArtwork(
                             loading = forceShimmer || playlistResult == null,
@@ -772,7 +729,7 @@ fun LocalPlaylistSongs(
                             songProjectionReady = songProjectionReady,
                             isPreview = preview != null,
                             isRecommendationEnabled = isRecommendationEnabled,
-                            isRecommendationsLoading = { isRecommendationsLoading },
+                            isRecommendationsLoading = { recommendationsLoading.value },
                         )
                     },
                 )

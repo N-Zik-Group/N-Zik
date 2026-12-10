@@ -7,20 +7,15 @@ import android.app.Activity
 import android.app.RecoverableSecurityException
 import android.content.ContentUris
 import android.content.Context
+import android.content.res.Resources
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -34,11 +29,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
@@ -204,10 +197,9 @@ class EditMetadataDialog internal constructor(
             "EXPORTED" to R.string.metadata_exported
         )
 
-        @Composable
-        private fun displayLabel(key: String): String {
-            val resId = LABEL_TO_STRING_RES[key]
-            return if (resId != null) stringResource(resId) else key
+        private fun displayLabel(key: String, resources: Resources): String {
+            val resId = LABEL_TO_STRING_RES[key] ?: return key
+            return resources.getString(resId)
         }
 
         @Composable
@@ -340,45 +332,19 @@ class EditMetadataDialog internal constructor(
         }
         writePermissionLauncher = writePermLauncher
 
-        val scrollState = rememberScrollState()
-        val loadingDescription = stringResource(R.string.metadata_loading)
-
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier
-                .heightIn(max = 500.dp)
-                .verticalScroll(scrollState).padding(24.dp)
-                .then(if (isLoading) Modifier.semantics { stateDescription = loadingDescription } else Modifier)
-        ) {
-            if (isLoading) {
-                CoverArtField(coverBytes = null, enabled = false, onChangeCover = {})
-                STANDARD_TAGS.forEach { tag ->
-                    EditField(displayLabel(tag), TextFieldValue(), loading = true, onValueChange = {})
-                }
-            } else {
-                fields.forEachIndexed { index, field ->
-                    key(field.key) {
-                        if (field.isCoverArt) {
-                            CoverArtField(
-                                coverBytes = coverArtBytes,
-                                enabled = canEdit,
-                                loading = false,
-                                onChangeCover = { if (canEdit) coverDialog.showDialog() }
-                            )
-                        } else {
-                            EditField(
-                                label = displayLabel(field.key),
-                                fieldValue = field.value,
-                                enabled = canEdit,
-                                onValueChange = { newValue ->
-                                    if (canEdit) fields[index] = fields[index].copy(value = newValue)
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        val labelResources = LocalResources.current
+        EditMetadataForm(
+            fields = fields,
+            isLoading = isLoading,
+            coverArtBytes = coverArtBytes,
+            keyboardOption = keyboardOption,
+            displayLabel = { key -> displayLabel(key, labelResources) },
+            canEdit = { canEdit },
+            onChangeCover = { if (canEdit) coverDialog.showDialog() },
+            onValueChange = { index, newValue ->
+                if (canEdit) fields[index] = fields[index].copy(value = newValue)
+            },
+        )
     }
 
     @Composable
@@ -388,15 +354,6 @@ class EditMetadataDialog internal constructor(
         loading: Boolean = !enabled,
         onChangeCover: () -> Unit,
     ) = EditMetadataCoverArt(coverBytes, enabled, loading, onChangeCover)
-
-    @Composable
-    private fun EditField(
-        label: String,
-        fieldValue: TextFieldValue,
-        loading: Boolean = false,
-        enabled: Boolean = !loading,
-        onValueChange: (TextFieldValue) -> Unit,
-    ) = MetadataTextField(label, fieldValue, loading, enabled, keyboardOption, onValueChange)
 
     @Composable
     override fun Buttons() = ButtonRow(

@@ -46,7 +46,6 @@ import timber.log.Timber
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.components.AppPullToRefreshBox
-import app.n_zik.android.components.dialog.settings.SettingsDialogTabRow
 import app.n_zik.android.components.glass.GlassFloatingActions
 import app.n_zik.android.components.glass.glassFloatingActionContent
 import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
@@ -62,7 +61,6 @@ import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.ui.components.themed.HeaderWithIcon
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.preferences
@@ -306,33 +304,15 @@ internal fun ThemeStoreLanding(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item(key = "store-header", span = { GridItemSpan(maxLineSpan) }) {
-                Column(Modifier.padding(bottom = 8.dp)) {
-                    HeaderWithIcon(
-                        title = title,
-                        iconId = R.drawable.color_palette,
-                        enabled = false,
-                        modifier = Modifier,
-                        showBetaBadge = creatorId == null && section == null,
-                        onClick = {},
-                    )
-                    lastSync?.let {
-                        StoreLastSync(
-                            it,
-                            Modifier.padding(bottom = 8.dp),
-                            shimmer = activeTab != StoreTab.Creator && forceLoadingShimmerPreview(),
-                        )
-                    }
-                    if (section == null && creatorId == null) SettingsDialogTabRow(
-                        labels = labels,
-                        selectedTabIndex = availableTabs.indexOf(activeTab),
-                        equalWidthWhenFitting = true,
-                        fittingLabelPadding = 8.dp,
-                        followNestedTarget = false,
-                        containerTestTag = "themeStoreTabs",
-                    ) { tab = availableTabs[it] }
-                }
-            }
+            themeStoreGridHeader(
+                title = title,
+                lastSync = { lastSync },
+                showTabs = section == null && creatorId == null,
+                activeTab = activeTab,
+                labels = labels,
+                selectedTabIndex = availableTabs.indexOf(activeTab),
+                onTabSelected = { tab = availableTabs[it] },
+            )
             if (offline && (creatorId != null || (section != null && !section.downloaded))) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     StoreEmptyMessage(R.string.theme_store_offline_unavailable, Modifier.heightIn(min = emptyContentHeight))

@@ -1,0 +1,51 @@
+package app.n_zik.android.ui.screens.playlist
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.runtime.MutableState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import dev.rebelonion.translator.Language
+import dev.rebelonion.translator.Translator
+import app.n_zik.android.R
+import app.n_zik.android.components.search.SearchNoResults
+import app.n_zik.android.enums.Languages
+
+internal fun LazyListScope.onlinePlaylistStatusItems(
+    description: String?,
+    showSongPlaceholders: Boolean,
+    showEmptyTracks: Boolean,
+    translator: Translator,
+    languageDestination: Language?,
+    translateEnabledState: MutableState<Boolean>,
+    showTranslateLanguageDialogState: MutableState<Boolean>,
+    otherLanguageAppState: MutableState<Languages>,
+) {
+    description?.let { description ->
+        if (description.isNotBlank()) {
+            item(
+                key = "playlistInfo"
+            ) {
+                OnlinePlaylistDescription(
+                    description = description,
+                    showSongPlaceholders = showSongPlaceholders,
+                    translator = translator,
+                    languageDestination = languageDestination,
+                    translateEnabledState = translateEnabledState,
+                    showTranslateLanguageDialogState = showTranslateLanguageDialogState,
+                    otherLanguageAppState = otherLanguageAppState,
+                )
+            }
+        }
+    }
+
+    if (showEmptyTracks) {
+        item(key = "empty_playlist") {
+            SearchNoResults(
+                modifier = Modifier.padding(vertical = 16.dp),
+                text = stringResource(R.string.playlist_empty_no_songs),
+            )
+        }
+    }
+}

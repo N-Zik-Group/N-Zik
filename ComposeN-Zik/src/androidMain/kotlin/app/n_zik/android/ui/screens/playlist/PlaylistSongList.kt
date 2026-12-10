@@ -84,7 +84,6 @@ import app.n_zik.android.components.playlist.toggleOnlinePlaylistBookmark
 import app.n_zik.android.components.radioButtonIcon
 import app.n_zik.android.components.rememberSongRowMetadata
 import app.n_zik.android.components.search.SearchEmptyFeedback
-import app.n_zik.android.components.search.SearchNoResults
 import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.settings.ui.visibleActions
@@ -731,32 +730,16 @@ internal fun PlaylistSongList(
                     Column { search.SearchBar(this, barPadding = PaddingValues(10.dp)) }
                 }
 
-                (playlistPage ?: initialPlaylistDetails)?.description?.let { description ->
-                    if( description.isNotBlank() ) {
-                        item(
-                            key = "playlistInfo"
-                        ) {
-                            OnlinePlaylistDescription(
-                                description = description,
-                                showSongPlaceholders = showSongPlaceholders,
-                                translator = translator,
-                                languageDestination = languageDestination,
-                                translateEnabledState = translateEnabledState,
-                                showTranslateLanguageDialogState = showTranslateLanguageDialogState,
-                                otherLanguageAppState = otherLanguageAppState,
-                            )
-                        }
-                    }
-                }
-
-                if (showEmptyTracks && filter.isBlank()) {
-                    item(key = "empty_playlist") {
-                        SearchNoResults(
-                            modifier = Modifier.padding(vertical = 16.dp),
-                            text = stringResource(R.string.playlist_empty_no_songs),
-                        )
-                    }
-                }
+                onlinePlaylistStatusItems(
+                    description = (playlistPage ?: initialPlaylistDetails)?.description,
+                    showSongPlaceholders = showSongPlaceholders,
+                    showEmptyTracks = showEmptyTracks && filter.isBlank(),
+                    translator = translator,
+                    languageDestination = languageDestination,
+                    translateEnabledState = translateEnabledState,
+                    showTranslateLanguageDialogState = showTranslateLanguageDialogState,
+                    otherLanguageAppState = otherLanguageAppState,
+                )
                 if (showSongPlaceholders) {
                     playlistSongPlaceholders(
                         isInitialLoading, initialPlaylistDetails?.songs, parentalControlEnabled,

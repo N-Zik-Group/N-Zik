@@ -1,0 +1,93 @@
+package app.n_zik.android.ui.screens.localplaylist
+
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+
+import app.n_zik.android.R
+import app.n_zik.android.components.tab.showSmartShuffleResult
+import app.n_zik.android.colorPalette
+import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.enums.RecommendationsNumber
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.utils.smartShuffleRecommendationIds
+import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
+import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+
+@Composable
+internal fun localPlaylistSmartShuffleAction(
+    context: Context,
+    items: List<Song>,
+    podcastBrowseId: String?,
+    onDeviceOnly: Boolean,
+    offlineMode: Boolean,
+    parentalControlEnabled: Boolean,
+    recommendationsNumber: RecommendationsNumber,
+    enabledState: MutableState<Boolean>,
+    relatedSongsState: MutableState<Map<Song, Int>>,
+    loadingState: MutableState<Boolean>,
+    positionLock: PositionLock,
+): MenuIcon? {
+    var isRecommendationEnabled by enabledState
+    var relatedSongs by relatedSongsState
+    var isRecommendationsLoading by loadingState
+    var reportRecommendationResult by remember { mutableStateOf(false) }
+
+    val networkAvailable by NetworkQualityHelper.isNetworkAvailableComposable(context)
+    val recommendationSeedIds = remember(items) {
+        items.asSequence().filter(Song::isSmartShuffleSeed).map(Song::id).toSet()
+    }
+    val canStartRecommendations = podcastBrowseId == null && !onDeviceOnly && !offlineMode && networkAvailable &&
+        recommendationSeedIds.isNotEmpty()
+    val showRecommendationButton = podcastBrowseId == null && !onDeviceOnly
+    val recommendationButton = object : MenuIcon {
+        override val iconId = R.drawable.smart_shuffle
+        override val isEnabled get() = isRecommendationEnabled || canStartRecommendations
+        override val menuToggleState: Boolean get() = isRecommendationEnabled
+        override val menuIconTitle: String
+            @Composable get() = stringResource(R.string.recommendations_action_smart_shuffle)
+        override val color
+            @Composable get() = if (isRecommendationEnabled) colorPalette().accent else colorPalette().text
+        override fun onShortClick() {
+            if (isRecommendationEnabled || canStartRecommendations) {
+                isRecommendationEnabled = !isRecommendationEnabled
+                reportRecommendationResult = isRecommendationEnabled
+            }
+        }
+    }
+
+    LaunchedEffect(isRecommendationEnabled, canStartRecommendations, recommendationSeedIds, items.size, recommendationsNumber, parentalControlEnabled) {
+        relatedSongs = emptyMap()
+        if (!isRecommendationEnabled || !canStartRecommendations) {
+            isRecommendationsLoading = false
+            if (!canStartRecommendations) {
+                if (reportRecommendationResult) showSmartShuffleResult(0)
+                reportRecommendationResult = false
+                isRecommendationEnabled = false
+            }
+            return@LaunchedEffect
+        }
+
+        isRecommendationsLoading = true
+        try {
+            relatedSongs = loadLocalPlaylistRecommendations(items, recommendationsNumber) {
+                !parentalControlEnabled || !it.title.hasExplicitPrefix()
+            }
+            positionLock.isFirstIcon = true
+            if (reportRecommendationResult) {
+                reportRecommendationResult = false
+                showSmartShuffleResult(smartShuffleRecommendationIds(items, relatedSongs).size)
+            }
+        } finally {
+            isRecommendationsLoading = false
+        }
+    }
+    return recommendationButton.takeIf { showRecommendationButton }
+}

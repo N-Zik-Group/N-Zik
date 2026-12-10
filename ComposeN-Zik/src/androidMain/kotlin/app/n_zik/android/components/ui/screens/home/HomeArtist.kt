@@ -4,9 +4,7 @@ package app.n_zik.android.components.ui.screens.home
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
 import app.n_zik.android.components.ui.screens.home.onDevice.DeviceLibraryPullRefresh
-import app.n_zik.android.components.navigation.FloatingActionSiblingSpace
 import app.n_zik.android.components.search.SearchEmptyFeedback
-import app.n_zik.android.components.search.SearchNoResults
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -75,7 +73,6 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.sortDisliked
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassFloatingActions
 import app.n_zik.android.components.glass.glassFloatingActionContent
 import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.LocalPlayerServiceBinder
@@ -99,9 +96,7 @@ import app.n_zik.android.ui.components.tab.TabHeader
 import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.tab.toolbar.Randomizer
 import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.components.themed.HeaderInfo
-import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
 import app.n_zik.android.ui.items.ArtistItemPlaceholder
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
@@ -123,7 +118,6 @@ import app.n_zik.android.core.ondevice.deviceLibraryEnabled
 import app.n_zik.android.utils.excludeDislikedArtistsKey
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.utils.homeArtistsOrderKey
-import app.n_zik.android.utils.showFloatingIconKey
 import org.json.JSONArray
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.flowOf
@@ -644,36 +638,22 @@ fun HomeArtists(
                     }
                 }
 
-                if (gridReady && displayedGrid?.isEmpty() == true) {
-                    Box(
-                        modifier = Modifier.fillMaxSize().padding(rememberPageChromeContentPadding(topInsetProvider = scrollContentInsetProvider, base = PaddingValues(top = with(androidx.compose.ui.platform.LocalDensity.current) { (headerHeight + headerOffset).coerceAtLeast(0f).toDp() }, bottom = Dimensions.bottomSpacer))),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (search.filterQuery.isBlank()) SearchNoResults(text = stringResource(R.string.common_empty_items))
-                    }
-                }
-                    }
-            }
-            }
-
-            GlassFloatingActions(floatingBackdrop) {
-                val showFloatingIcon by rememberPreference(showFloatingIconKey, false)
-                val barsToggle = app.n_zik.android.components.navigation.sideAwareLandscapeBarsToggleButton()
-                FloatingActionsContainerWithScrollToTop(
-                    reservedEndSpace = if (showFloatingIcon) FloatingActionSiblingSpace else 0.dp,
-                    lazyGridState = lazyGridState,
-                    iconId = barsToggle?.iconId,
-                    onClick = barsToggle?.onClick
+                HomeArtistEmptyGrid(
+                    showEmptyGrid = gridReady && displayedGrid?.isEmpty() == true,
+                    scrollContentInsetProvider = scrollContentInsetProvider,
+                    headerOffsetPx = { headerHeight + headerOffset },
+                    isFilterBlank = { search.filterQuery.isBlank() },
                 )
-
-                if( showFloatingIcon )
-                    MultiFloatingActionsContainer(
-                        iconId = R.drawable.search,
-                        onClick = onSearchClick,
-                        onClickSettings = onSettingsClick,
-                        onClickSearch = onSearchClick
-                    )
+                    }
             }
+            }
+
+            HomeGridFloatingActions(
+                floatingBackdrop = floatingBackdrop,
+                lazyGridState = lazyGridState,
+                onSearchClick = onSearchClick,
+                onSettingsClick = onSettingsClick,
+            )
         }
     }
 }

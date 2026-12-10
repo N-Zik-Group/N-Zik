@@ -4,7 +4,6 @@ import app.n_zik.android.utils.player.playNextFromSwipe
 import timber.log.Timber
 import app.n_zik.android.components.podcast.PodcastBannerThumbnail
 import app.n_zik.android.components.podcast.PodcastBookmarkAction
-import app.n_zik.android.components.podcast.PodcastEmptyEpisodes
 import app.n_zik.android.components.podcast.PodcastLoadingStatus
 import app.n_zik.android.components.podcast.PodcastPageLoader
 import app.n_zik.android.components.podcast.PodcastPageStatus
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.Column
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.hasExplicitPrefix
-import androidx.compose.ui.draw.clip
 
 import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
@@ -21,7 +19,6 @@ import app.n_zik.android.components.dialog.common.RenderAboveMenu
 import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
 import app.n_zik.android.components.tab.shuffleMenuQueueApplied
 import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
-import app.n_zik.android.uiRoundnessShape
 
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -36,7 +33,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -72,7 +68,6 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.SwipeablePlaylistItem
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.toggleCollectionRadio
@@ -95,10 +90,7 @@ import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.components.ui.screens.LayoutWithAdaptiveThumbnail
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
-import app.n_zik.android.components.SongItem
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.ui.items.FullSongListPlaceholderCount
-import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.rememberSongRowArtistCredits
 import app.n_zik.android.components.menu.playlist.withSourcePlaylistOwner
@@ -107,7 +99,6 @@ import app.n_zik.android.core.database.findMusicBookmarkByBrowseId
 import app.n_zik.android.components.rememberSongRowMetadata
 
 import app.n_zik.android.components.search.SearchEmptyFeedback
-import app.n_zik.android.components.song.resolveSongDisplayMetadata
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.asPodcastMediaItem
 import app.n_zik.android.utils.disableScrollingTextKey
@@ -502,77 +493,39 @@ fun Podcast(
                     Column { search.SearchBar(this, barPadding = PaddingValues(10.dp)) }
                 }
 
-                if (podcastLoadState.status == PodcastPageStatus.Empty) {
-                    item(key = "empty-episodes", contentType = "empty-episodes") {
-                        PodcastEmptyEpisodes()
-                    }
-                }
-
-                val episodes = podcastPage?.listEpisode.orEmpty()
-                if (initialLoading && episodes.isEmpty()) {
-                    items(FullSongListPlaceholderCount, key = { "episode-loading-$it" }) {
-                        SongItemPlaceholder()
-                    }
-                }
-                itemsIndexed(items = visibleEpisodes, key = { _, (key, _, _) -> key }) { _, (_, sourceIndex, song) ->
-                    if (showShimmer) {
-                        SongItemPlaceholder(title = song.title, artist = song.author)
-                        return@itemsIndexed
-                    }
-                    val episodeMedia = remember(song, browseId) { song.asPodcastMediaItem(browseId) }
-
-                    SwipeablePlaylistItem(
-                        mediaItem = episodeMedia,
-                        modifier = Modifier.animateItem(),
-                        onPlayNext = {
-                            binder?.player.playNextFromSwipe(episodeMedia)
-                        },
-                        onDownload = {
-                            startPlaylistRowDownload(context, episodeMedia)
-                        },
-                        onEnqueue = {
-                            binder?.player?.enqueue(episodeMedia)
+                podcastEpisodeRows(
+                    showEmptyEpisodes = podcastLoadState.status == PodcastPageStatus.Empty,
+                    showLoadingEpisodes = initialLoading && podcastPage?.listEpisode.orEmpty().isEmpty(),
+                    showShimmer = showShimmer,
+                    visibleEpisodes = visibleEpisodes,
+                    browseId = browseId,
+                    storedEpisode = { storedEpisodes[it] },
+                    creditsFor = { episodeCredits[it].orEmpty() },
+                    navController = navController,
+                    itemSelector = itemSelector,
+                    onPlayNext = { binder?.player.playNextFromSwipe(it) },
+                    onDownload = { startPlaylistRowDownload(context, it) },
+                    onEnqueue = { binder?.player?.enqueue(it) },
+                    onShowMenu = { episode, episodeMedia ->
+                        menuState.display {
+                            SongItemMenu(
+                                navController = navController,
+                                song = episode,
+                                podcastBrowseId = browseId,
+                                sourceMediaItem = { episodeMedia },
+                            ).MenuComponent()
                         }
-                    ) {
-                        val episode = resolveSongDisplayMetadata(
-                            episodeMedia.asSong, storedEpisodes[collectionFavoriteSongId(song.videoId)],
-                        )
-                        SongItem(
-                            song = episode,
-                            observeStoredMetadata = false,
-                            artistCredits = episodeCredits[episode.id].orEmpty(),
-                            sourceMediaItem = { episodeMedia },
-                            itemSelector = itemSelector,
-                            navController = navController,
-                            modifier = Modifier
-                                .background(colorPalette().background0)
-                                .clip(uiRoundnessShape()),
-                            onLongClick = {
-                                menuState.display {
-                                    SongItemMenu(
-                                        navController = navController,
-                                        song = episode,
-                                        podcastBrowseId = browseId,
-                                        sourceMediaItem = { episodeMedia },
-                                    ).MenuComponent()
-                                }
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                            },
-                            onClick = {
-                                if (itemSelector.isActive) {
-                                    itemSelector.toggle(episode, Song::id)
-                                } else {
-                                    search.clearAndClose()
-                                    podcastPage?.listEpisode?.map { it.asPodcastMediaItem(browseId) }
-                                        ?.let { mediaItems ->
-                                            binder?.stopRadio()
-                                            binder?.player?.forcePlayAtIndex(mediaItems, sourceIndex)
-                                        }
-                                }
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                    },
+                    onPlayEpisode = { sourceIndex ->
+                        search.clearAndClose()
+                        podcastPage?.listEpisode?.map { it.asPodcastMediaItem(browseId) }
+                            ?.let { mediaItems ->
+                                binder?.stopRadio()
+                                binder?.player?.forcePlayAtIndex(mediaItems, sourceIndex)
                             }
-                        )
-                    }
-                }
+                    },
+                )
             }
             } // CompositionLocalProvider
 
