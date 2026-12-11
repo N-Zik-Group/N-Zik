@@ -1,21 +1,15 @@
 package app.n_zik.android.components.dialog.song
 
 import java.io.InputStream
-import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 import android.content.Context
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -108,23 +102,18 @@ class EditLyricsDialog private constructor(
     private val scope: CoroutineScope,
     private val context: Context,
     ownerState: MutableState<ProfileStorageIdentity?>,
-    pendingFileActionState: MutableState<PendingFileAction?>,
+    private val pendingFileActionState: MutableState<PendingLyricsFileAction?>,
 ) : TextInputDialog(InputDialogConstraints.ALL) {
 
-    private data class PendingFileAction(
-        val songId: String,
-        val stagedExportName: String? = null,
-        val documentUri: String? = null,
-    )
 
     companion object {
         private const val TAG = "EditLyricsDialog"
-        private const val LYRICSFILE_MIME_TYPE = "application/yaml"
+
         private val ownerSaver = listSaver<ProfileStorageIdentity?, String>(
             save = { owner -> owner?.let { listOf(it.id, it.generation) }.orEmpty() },
             restore = { if (it.size == 2) ProfileStorageIdentity(it[0], it[1]) else null },
         )
-        private val pendingFileActionSaver = listSaver<MutableState<PendingFileAction?>, String>(
+        private val pendingFileActionSaver = listSaver<MutableState<PendingLyricsFileAction?>, String>(
             save = { state ->
                 state.value?.let { listOf(it.songId, it.stagedExportName.orEmpty(), it.documentUri.orEmpty()) }
                     .orEmpty()
@@ -132,7 +121,7 @@ class EditLyricsDialog private constructor(
             restore = { values ->
                 mutableStateOf(
                     if (values.size == 3) {
-                        PendingFileAction(
+                        PendingLyricsFileAction(
                             songId = values[0],
                             stagedExportName = values[1].ifEmpty { null },
                             documentUri = values[2].ifEmpty { null }
@@ -172,7 +161,7 @@ class EditLyricsDialog private constructor(
             val currentEnsureSongInserted = rememberUpdatedState(ensureSongInserted)
             val currentTitle = rememberUpdatedState(title)
             val currentArtist = rememberUpdatedState(artist)
-            val pendingAction = rememberSaveable(saver = pendingFileActionSaver) { mutableStateOf<PendingFileAction?>(null) }
+            val pendingAction = rememberSaveable(saver = pendingFileActionSaver) { mutableStateOf<PendingLyricsFileAction?>(null) }
             val owner = rememberSaveable(stateSaver = ownerSaver) { mutableStateOf<ProfileStorageIdentity?>(null) }
             val dialog = remember(host, scope) {
                 EditLyricsDialog(
@@ -327,7 +316,7 @@ class EditLyricsDialog private constructor(
     @Composable
     internal fun RenderWindow() = key(mediaId) {
         val context = LocalContext.current
-        val scope = rememberCoroutineScope()
+
         val activity = remember(context) { context.findActivityNullable() }
 
         DisposableEffect(activity) {
@@ -338,105 +327,20 @@ class EditLyricsDialog private constructor(
             }
         }
 
-        val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-            val action = pendingFileAction ?: return@rememberLauncherForActivityResult
-            if (action.songId != mediaId || action.stagedExportName != null) return@rememberLauncherForActivityResult
-            pendingFileAction = uri?.let { action.copy(documentUri = it.toString()) }
-            if (uri == null) releaseInactiveHost()
-        }
-        val exportLauncher = rememberLauncherForActivityResult(
-            ActivityResultContracts.CreateDocument(LYRICSFILE_MIME_TYPE)
-        ) { uri: Uri? ->
-            val action = pendingFileAction ?: return@rememberLauncherForActivityResult
-            val stagedName = action.stagedExportName ?: return@rememberLauncherForActivityResult
-            if (action.songId != mediaId) return@rememberLauncherForActivityResult
-            if (uri == null) deleteStagedExport(context, stagedName)
-            pendingFileAction = uri?.let { action.copy(documentUri = it.toString()) }
-            if (uri == null) releaseInactiveHost()
-        }
-
-        LaunchedEffect(pendingFileAction) {
-            val action = pendingFileAction ?: return@LaunchedEffect
-            val uri = action.documentUri?.let(Uri::parse) ?: return@LaunchedEffect
-            val stagedName = action.stagedExportName
-            try {
-                if (action.songId == mediaId) {
-                    if (stagedName == null) {
-                        val imported = withContext(NzikDispatchers.DATA) {
-                            checkOwner(owner)
-                            readLyricsDocument(context, uri)
-                        }
-                        openEditor(imported.type, imported.text, importPreview = true)
-                    } else {
-                        withContext(NzikDispatchers.DATA) {
-                            checkOwner(owner)
-                            writeStagedLyricsDocument(context, uri, stagedName)
-                        }
-                    }
-                }
-            } catch (cancelled: CancellationException) {
-                // A recreated activity can resume the same saved action.
-                throw cancelled
-            } catch (failure: Exception) {
-                Timber.tag(TAG).w("Lyricsfile transfer failed (%s)", failure.javaClass.simpleName)
-                val errorMessage = if (stagedName == null) {
-                    R.string.lyrics_editor_import_error
-                } else {
-                    R.string.lyrics_editor_export_error
-                }
-                Toaster.e(context.getString(errorMessage))
-            }
-            deleteStagedExport(context, stagedName)
-            pendingFileAction = null
-            releaseInactiveHost()
-        }
-
-        val onImport: () -> Unit = openPicker@{
-            if (fileActionInProgress) return@openPicker
-            showActions = false
-            pendingFileAction = PendingFileAction(mediaId)
-            try {
-                importLauncher.launch(arrayOf("*/*"))
-            } catch (failure: Exception) {
-                pendingFileAction = null
-                Timber.tag(TAG).w("Lyricsfile picker failed (%s)", failure.javaClass.simpleName)
-                Toaster.e(context.getString(R.string.lyrics_editor_import_error))
-            }
-        }
-        val onExport: () -> Unit = {
-            val row = currentLyrics()
-            if (!fileActionInProgress && row != null && !row.data.isNullOrBlank()) {
-                val title = getTitle()
-                val artist = getArtist()
-                showActions = false
-                stagingExport = true
-                scope.launch(NzikDispatchers.UI) {
-                    val stagedName = "lyrics-${UUID.randomUUID()}.yaml"
-                    var pickerLaunched = false
-                    try {
-                        withContext(NzikDispatchers.DATA) {
-                            checkOwner(owner)
-                            stageExport(stagedExportFile(context, stagedName), encodeLyricsEditorExport(row, title, artist))
-                        }
-                        pendingFileAction = PendingFileAction(mediaId, stagedExportName = stagedName)
-                        exportLauncher.launch(lyricsEditorExportFileName(title))
-                        pickerLaunched = true
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (failure: Exception) {
-                        Timber.tag(TAG).w("Lyricsfile export failed (%s)", failure.javaClass.simpleName)
-                        Toaster.e(context.getString(R.string.lyrics_editor_export_error))
-                    } finally {
-                        if (!pickerLaunched) {
-                            pendingFileAction = null
-                            deleteStagedExport(context, stagedName)
-                        }
-                        stagingExport = false
-                        if (!pickerLaunched) releaseInactiveHost()
-                    }
-                }
-            }
-        }
+        val (onImport, onExport) = rememberLyricsDocumentActions(
+            context = context,
+            mediaId = mediaId,
+            pendingFileActionState = pendingFileActionState,
+            fileActionInProgress = { fileActionInProgress },
+            onStagingExportChange = { stagingExport = it },
+            checkOwner = { checkOwner(owner) },
+            releaseInactiveHost = ::releaseInactiveHost,
+            openImportPreview = { type, text -> openEditor(type, text, importPreview = true) },
+            hideActions = { showActions = false },
+            currentLyrics = ::currentLyrics,
+            getTitle = getTitle,
+            getArtist = getArtist,
+        )
 
         val stage = when {
             offeredDraft != null -> LyricsEditorStage.RestoreDraft

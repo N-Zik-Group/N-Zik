@@ -1,8 +1,5 @@
 package app.n_zik.android.components.menu.lyrics
 
-import app.n_zik.android.components.menu.MenuSectionTitle
-import app.n_zik.android.components.menu.AnimatedMenuContent
-import app.n_zik.android.components.menu.animatedMenuItem
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -305,95 +302,70 @@ class LyricsSettingsMenu private constructor(
         @Composable
         fun backgroundEntry() = LyricsBackgroundEntry(lyricsBackground) { lyricsBackground = it }
 
+        val settings = listOf(
+            lyricsMenuSection(R.string.lyrics_display_section_title),
+            lyricsMenuSetting(R.string.lyrics_mode_label) { typeEntry() },
+            lyricsMenuSetting(R.string.lyrics_provider_settings_title) { providerSettingsEntry() },
+            LyricsMenuSetting(
+                key = R.string.lyrics_current_state_format,
+                gridVisible = actualType != null,
+                listContent = { LyricsCurrentTypeEntry(actualType, label = "LyricsStateAnimation") },
+                gridContent = { LyricsCurrentTypeEntry(actualType, label = "LyricsStateGridAnimation") },
+            ),
+            lyricsMenuSetting(R.string.settings_lyrics_artwork_visible_label) { artworkVisibilityEntry() },
+            lyricsMenuSetting(R.string.lyrics_cover_dimming_title, visible = preferLyricsOnCover) { dimmingToggle() },
+            lyricsMenuSetting(
+                R.string.lyrics_cover_dimming_opacity,
+                visible = preferLyricsOnCover && coverDimmingEnabled, fullWidth = true,
+            ) { dimmingSlider() },
+            lyricsMenuSetting(R.string.settings_action_bar_show_lyrics_button) { playerLyricsButtonEntry() },
+            lyricsMenuSetting(
+                R.string.lyrics_action_toggle_landscape_controls,
+                visible = isLandscape && !lyricsOnCover,
+            ) { landscapeControlsEntry() },
+            lyricsMenuSection(R.string.lyrics_text_style_section_title),
+            lyricsMenuSetting(R.string.lyrics_size) { fontSizeEntry() },
+            lyricsMenuSetting(R.string.lyrics_show_clip_rects) { clipRectsDebugEntry() },
+            lyricsMenuSetting(R.string.lyrics_color) { colorSourceEntry() },
+            LyricsMenuSetting(
+                key = R.string.common_color_custom,
+                gridVisible = lyricsColor == LyricsColor.Custom,
+                listContent = { LyricsCustomColorListEntry(lyricsColor == LyricsColor.Custom, lyricsCustomColor) { showColorPicker = true } },
+                gridContent = { LyricsCustomColorGridEntry(lyricsCustomColor) { showColorPicker = true } },
+            ),
+            lyricsMenuSetting(
+                R.string.lyrics_alignment_label,
+                visible = !(renderedType == LyricsType.Karaoke && karaokeRespectAgentPosition),
+            ) { alignmentEntry() },
+            lyricsMenuSetting(
+                R.string.lyrics_text_outline_label,
+                visible = !lyricsOnCover && (renderedType == LyricsType.Synced || renderedType == LyricsType.Unsynced),
+            ) { outlineEntry() },
+            lyricsMenuSetting(R.string.lyrics_text_highlight_label, visible = !lyricsOnCover) { highlightEntry() },
+            lyricsMenuSetting(R.string.lyrics_background_label, visible = !lyricsOnCover) { backgroundEntry() },
+            lyricsMenuSection(R.string.lyrics_behavior_section_title),
+            lyricsMenuSetting(R.string.settings_player_tap_artwork_toggle_lyrics_label) { artworkTapEntry() },
+            lyricsMenuSetting(R.string.settings_lyrics_seek_on_line_press_label) { seekOnLinePressEntry() },
+            lyricsMenuSetting(R.string.settings_lyrics_remember_state_label) { rememberLyricsStateEntry() },
+            lyricsMenuSetting(
+                R.string.settings_lyrics_match_player_background_label,
+                visible = lyricsOnCover,
+            ) { matchPlayerBackgroundEntry() },
+            lyricsMenuSetting(R.string.player_enable_lyrics_popup_message) { lyricsPopupMessageEntry() },
+            lyricsMenuSetting(
+                R.string.lyrics_interval_loader_label,
+                visible = lyricsType != LyricsType.Unsynced,
+            ) { intervalIndicatorEntry() },
+            lyricsMenuSetting(
+                R.string.lyrics_font_size_animation_label,
+                visible = !lyricsOnCover && lyricsType != LyricsType.Unsynced,
+            ) { fontSizeAnimationEntry() },
+            lyricsMenuSetting(R.string.lyrics_karaoke_respect_agent_position_label) { karaokeAgentPositionEntry() },
+        )
+
         @Composable
         fun settingsContent() {
-            // Section: Display Mode
-            MenuSectionTitle(stringResource(R.string.lyrics_display_section_title))
-
-            typeEntry()
-            providerSettingsEntry()
-            LyricsCurrentTypeEntry(actualType, label = "LyricsStateAnimation")
-
-            // Show Lyrics Thumbnail
-            artworkVisibilityEntry()
-
-            AnimatedMenuContent(visible = preferLyricsOnCover) { dimmingToggle() }
-            AnimatedMenuContent(visible = preferLyricsOnCover && coverDimmingEnabled) { dimmingSlider() }
-
-            // Show Button Player Lyrics
-            playerLyricsButtonEntry()
-
-            // Landscape Controls
-            AnimatedMenuContent(visible = isLandscape && !lyricsOnCover) {
-                landscapeControlsEntry()
-            }
-
-            // Section: Text Style
-            MenuSectionTitle(stringResource(R.string.lyrics_text_style_section_title))
-
-            fontSizeEntry()
-
-            // Debug: karaoke clip rects overlay
-            clipRectsDebugEntry()
-
-            // Color
-            colorSourceEntry()
-
-            LyricsCustomColorListEntry(lyricsColor == LyricsColor.Custom, lyricsCustomColor) { showColorPicker = true }
-
-            // Alignment
-            AnimatedMenuContent(visible = !(renderedType == LyricsType.Karaoke && karaokeRespectAgentPosition)) {
-                alignmentEntry()
-            }
-
-            // Outline
-            AnimatedMenuContent(visible = !lyricsOnCover && (renderedType == LyricsType.Synced || renderedType == LyricsType.Unsynced)) {
-                outlineEntry()
-            }
-
-            // Highlight
-            AnimatedMenuContent(visible = !lyricsOnCover) {
-                highlightEntry()
-            }
-
-            // Background
-            AnimatedMenuContent(visible = !lyricsOnCover) {
-                backgroundEntry()
-            }
-
-            // Section: Behavior
-            MenuSectionTitle(stringResource(R.string.lyrics_behavior_section_title))
-
-            // Toggle Lyrics
-            artworkTapEntry()
-
-            // Click Lyrics Text
-            seekOnLinePressEntry()
-
-            // Save Lyrics State
-            rememberLyricsStateEntry()
-
-            // Show Background Lyrics
-            AnimatedMenuContent(visible = lyricsOnCover) {
-                matchPlayerBackgroundEntry()
-            }
-
-            // Popup Message
-            lyricsPopupMessageEntry()
-
-            // Interval Indicator
-            AnimatedMenuContent(visible = lyricsType != LyricsType.Unsynced) {
-                intervalIndicatorEntry()
-            }
-
-            // Size Animate
-            AnimatedMenuContent(visible = !lyricsOnCover && lyricsType != LyricsType.Unsynced) {
-                fontSizeAnimationEntry()
-            }
-
-            // Karaoke Respect Agent Position
-            karaokeAgentPositionEntry()
-
+            LyricsMenuListSettings(settings)
             if (!offlineMode) {
                 LyricsTranslationListEntries(
                     translateEnabled = translateEnabled,
@@ -419,141 +391,8 @@ class LyricsSettingsMenu private constructor(
             )
         }
 
-        // Settings content for grid (each item in its own block)
         fun LazyGridScope.settingsGridContent() {
-            // Section: Display Mode
-            animatedMenuItem(R.string.lyrics_display_section_title, fullWidth = true) { MenuSectionTitle(stringResource(R.string.lyrics_display_section_title)) }
-
-            animatedMenuItem(R.string.lyrics_mode_label) { typeEntry() }
-            animatedMenuItem(R.string.lyrics_provider_settings_title) { providerSettingsEntry() }
-            if (actualType != null) {
-                animatedMenuItem(R.string.lyrics_current_state_format) {
-                    LyricsCurrentTypeEntry(actualType, label = "LyricsStateGridAnimation")
-                }
-            }
-
-            // Show Lyrics Thumbnail
-            animatedMenuItem(R.string.settings_lyrics_artwork_visible_label) {
-                artworkVisibilityEntry()
-            }
-
-            if (preferLyricsOnCover) {
-                animatedMenuItem(R.string.lyrics_cover_dimming_title) { dimmingToggle() }
-            }
-            if (preferLyricsOnCover && coverDimmingEnabled) {
-                animatedMenuItem(R.string.lyrics_cover_dimming_opacity, fullWidth = true) { dimmingSlider() }
-            }
-
-            // Show Button Player Lyrics
-            animatedMenuItem(R.string.settings_action_bar_show_lyrics_button) {
-                playerLyricsButtonEntry()
-            }
-
-            // Landscape Controls
-            if (isLandscape && !lyricsOnCover) {
-                animatedMenuItem(R.string.lyrics_action_toggle_landscape_controls) {
-                    landscapeControlsEntry()
-                }
-            }
-
-            // Section: Text Style
-            animatedMenuItem(R.string.lyrics_text_style_section_title, fullWidth = true) { MenuSectionTitle(stringResource(R.string.lyrics_text_style_section_title)) }
-
-            animatedMenuItem(R.string.lyrics_size) { fontSizeEntry() }
-
-            // Debug: karaoke clip rects overlay
-            animatedMenuItem(R.string.lyrics_show_clip_rects) {
-                clipRectsDebugEntry()
-            }
-
-            // Color
-            animatedMenuItem(R.string.lyrics_color) {
-                colorSourceEntry()
-            }
-
-            if (lyricsColor == LyricsColor.Custom) {
-                animatedMenuItem(R.string.common_color_custom) {
-                    LyricsCustomColorGridEntry(lyricsCustomColor) { showColorPicker = true }
-                }
-            }
-
-            // Alignment
-            if (!(renderedType == LyricsType.Karaoke && karaokeRespectAgentPosition)) {
-                animatedMenuItem(R.string.lyrics_alignment_label) {
-                    alignmentEntry()
-                }
-            }
-
-            // Outline
-            if (!lyricsOnCover && (renderedType == LyricsType.Synced || renderedType == LyricsType.Unsynced)) {
-                animatedMenuItem(R.string.lyrics_text_outline_label) {
-                    outlineEntry()
-                }
-            }
-
-            // Highlight
-            if (!lyricsOnCover) {
-                animatedMenuItem(R.string.lyrics_text_highlight_label) {
-                    highlightEntry()
-                }
-            }
-
-            // Background
-            if (!lyricsOnCover) {
-                animatedMenuItem(R.string.lyrics_background_label) {
-                    backgroundEntry()
-                }
-            }
-
-            // Section: Behavior
-            animatedMenuItem(R.string.lyrics_behavior_section_title, fullWidth = true) { MenuSectionTitle(stringResource(R.string.lyrics_behavior_section_title)) }
-
-            // Toggle Lyrics
-            animatedMenuItem(R.string.settings_player_tap_artwork_toggle_lyrics_label) {
-                artworkTapEntry()
-            }
-
-            // Click Lyrics Text
-            animatedMenuItem(R.string.settings_lyrics_seek_on_line_press_label) {
-                seekOnLinePressEntry()
-            }
-
-            // Save Lyrics State
-            animatedMenuItem(R.string.settings_lyrics_remember_state_label) {
-                rememberLyricsStateEntry()
-            }
-
-            // Show Background Lyrics
-            if (lyricsOnCover) {
-                animatedMenuItem(R.string.settings_lyrics_match_player_background_label) {
-                    matchPlayerBackgroundEntry()
-                }
-            }
-
-            // Popup Message
-            animatedMenuItem(R.string.player_enable_lyrics_popup_message) {
-                lyricsPopupMessageEntry()
-            }
-
-            // Interval Indicator
-            if (lyricsType != LyricsType.Unsynced) {
-                animatedMenuItem(R.string.lyrics_interval_loader_label) {
-                    intervalIndicatorEntry()
-                }
-            }
-
-            // Size Animate
-            if (!lyricsOnCover && lyricsType != LyricsType.Unsynced) {
-                animatedMenuItem(R.string.lyrics_font_size_animation_label) {
-                    fontSizeAnimationEntry()
-                }
-            }
-
-            // Karaoke Respect Agent Position
-            animatedMenuItem(R.string.lyrics_karaoke_respect_agent_position_label) {
-                karaokeAgentPositionEntry()
-            }
-
+            lyricsMenuGridSettings(settings)
             if (!offlineMode) {
                 lyricsTranslationGridEntries(
                     menu = this@LyricsSettingsMenu,
@@ -580,7 +419,6 @@ class LyricsSettingsMenu private constructor(
                 onPickFromLrcLib = onPickFromLrcLib,
             )
         }
-
         // Show menu based on style preference
         if (menuStyle == MenuStyle.List) {
             ListMenu.Menu(title = stringResource(R.string.lyrics_title)) {

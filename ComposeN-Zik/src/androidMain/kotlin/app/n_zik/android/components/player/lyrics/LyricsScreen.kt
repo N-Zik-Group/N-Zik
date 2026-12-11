@@ -4,23 +4,13 @@ import app.n_zik.android.components.settings.appearance.preview.LocalThemePrevie
 import app.n_zik.android.components.player.LocalPlayerCoverOverlay
 import app.n_zik.android.components.player.coverDimmingAlpha
 
-import android.app.SearchManager
-import android.content.ActivityNotFoundException
-import android.content.Intent
 import androidx.compose.animation.with
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -48,15 +38,12 @@ import app.n_zik.android.components.theme.paletteDarkness
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.cleanPrefix
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.enums.Languages
@@ -72,7 +59,6 @@ import app.n_zik.android.enums.lyrics.LyricsAlignment
 import app.n_zik.android.models.Lyrics
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.components.glass.GlassOverlayIconButton as IconButton
 import app.n_zik.android.components.glass.LocalGlassMenuHost
 import app.n_zik.android.components.glass.canHostGlassMenuSheet
 import app.n_zik.android.components.glass.glassOverlayCanvasViewport
@@ -82,9 +68,6 @@ import app.n_zik.android.components.glass.OverlayFade
 import app.n_zik.android.utils.lyricsTypeKey
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.ui.styling.PureBlackColorPalette
-import app.n_zik.android.utils.center
-import app.n_zik.android.utils.color
 import app.n_zik.android.utils.colorPaletteModeKey
 import app.n_zik.android.utils.colorPaletteNameKey
 import app.n_zik.android.utils.effectRotationKey
@@ -102,7 +85,6 @@ import app.n_zik.android.utils.lyricsOutlineKey
 import app.n_zik.android.utils.lyricsSizeAnimateKey
 import app.n_zik.android.utils.lyricsSizeKey
 import app.n_zik.android.utils.lyricsSizeLKey
-import app.n_zik.android.utils.medium
 import app.n_zik.android.utils.otherLanguageAppLyricsKey
 import app.n_zik.android.utils.playerBackgroundColorsKey
 import app.n_zik.android.utils.playerEnableLyricsPopupMessageKey
@@ -114,7 +96,6 @@ import app.n_zik.android.utils.showlyricsthumbnailKey
 import app.n_zik.android.utils.defaultLyricsCoverDimmingOpacity
 import app.n_zik.android.utils.lyricsCoverDimmingEnabledKey
 import app.n_zik.android.utils.lyricsCoverDimmingOpacityKey
-import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
@@ -122,7 +103,6 @@ import app.n_zik.android.components.dialog.song.EditLyricsDialog
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.components.glass.overlayViewportShape
 import app.n_zik.android.thumbnailShape
-import app.n_zik.android.typography
 import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
 import app.n_zik.android.ui.saveable.TolerantStringStateSaver
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -131,8 +111,6 @@ import kotlinx.coroutines.flow.emptyFlow
 import app.n_zik.android.playback.services.isCanonicalLocalPlaybackKey
 import app.n_zik.android.utils.resolvePlayerTrackName
 import app.n_zik.android.utils.resolveTrackArtistName
-import app.n_zik.android.components.menu.lyrics.LyricsSettingsMenu
-import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.components.dialog.player.ShowOffsetDialog
 import app.n_zik.android.components.player.rememberArtworkDisplayColors
 import app.n_zik.android.components.player.LocalPlayerArtworkPaint
@@ -142,7 +120,6 @@ import app.n_zik.android.components.theme.LocalAmbientArtworkPaint
 import app.n_zik.android.components.glass.TextContrast
 import app.n_zik.android.components.glass.glassPaneForeground
 import dev.rebelonion.translator.Translator
-import androidx.compose.foundation.text.BasicText
 import app.n_zik.android.utils.contentTranslationLanguage
 import app.n_zik.android.utils.contentTranslationTarget
 import java.util.Locale
@@ -167,7 +144,6 @@ fun LyricsScreen(
 ) {
     OverlayFade(active = isDisplayed, hosted = fadeHosted) {
         val coroutineScope = rememberCoroutineScope()
-        val context = LocalContext.current
         val forceShimmer = forceLoadingShimmerPreview()
         val menuState = LocalMenuState.current
         val ownedLyricsMenu = remember(menuState, mediaId) { mutableStateOf<MenuState.Entry?>(null) }
@@ -480,54 +456,22 @@ fun LyricsScreen(
                     )
                 }
 
-                if (!forceShimmer && noLyricsFound && !isFetching) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .padding(horizontal = 32.dp)
-                    ) {
-                        BasicText(
-                            text = stringResource(R.string.lyrics_not_available),
-                            style = typography().s.center.medium.color(PureBlackColorPalette.text),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Row(
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            IconButton(
-                                icon = R.drawable.refresh,
-                                color = colorPalette().accent,
-                                enabled = true,
-                                onClick = {
-                                    checkedLyricsLrc = false
-                                    checkedLyricsKugou = false
-                                    checkedLyricsInnertube = false
-                                    resetGlobalAttemptForType(lyricsType)
-                                    checkLyrics = !checkLyrics
-                                },
-                                modifier = Modifier
-                                    .padding(all = 8.dp)
-                                    .size(24.dp)
-                            )
-                            IconButton(
-                                icon = R.drawable.pencil,
-                                color = colorPalette().accent,
-                                enabled = true,
-                                onClick = { editLyricsDialog.onShortClick() },
-                                modifier = Modifier
-                                    .padding(all = 8.dp)
-                                    .size(24.dp)
-                            )
-                        }
-                    }
-                }
-
-                if (text.isNullOrEmpty() && (forceShimmer || isFetching || text == null && !isError && !noLyricsFound)) {
-                    LyricsLoadingShimmer(actualLyricsType ?: requestedLyricsType, lyricsFontSize, customSize, lyricsAlignment)
-                }
+                LyricsStatusContent(
+                    showMissing = !forceShimmer && noLyricsFound && !isFetching,
+                    showLoading = text.isNullOrEmpty() && (forceShimmer || isFetching || text == null && !isError && !noLyricsFound),
+                    type = actualLyricsType ?: requestedLyricsType,
+                    fontSize = lyricsFontSize,
+                    customSize = customSize,
+                    alignment = lyricsAlignment,
+                    onRetry = {
+                        checkedLyricsLrc = false
+                        checkedLyricsKugou = false
+                        checkedLyricsInnertube = false
+                        resetGlobalAttemptForType(lyricsType)
+                        checkLyrics = !checkLyrics
+                    },
+                    onEdit = { editLyricsDialog.onShortClick() },
+                )
 
             }
 
@@ -546,73 +490,43 @@ fun LyricsScreen(
                 onPause = { binder?.gracefulPause() },
                 onTransportHeightChanged = { transportHeightPx = it },
             )
-            LyricsOverlayControls(
+            LyricsOverlaySettings(
+                menuState = menuState,
+                ownedMenu = ownedLyricsMenu,
                 showLyricsThumbnail = showlyricsthumbnail,
+                isOnCover = { currentLyricsOnCover.value },
                 autoScrollEnabled = isAutoScrollEnabled,
                 onRecenter = { isAutoScrollEnabled = true },
-            ) {
-                menuState.display {
-                    LyricsSettingsMenu(
-                        isLandscape = isLandscape,
-                         isOnCover = { currentLyricsOnCover.value },
-                        translateEnabled = translateEnabledState,
-                        canRefetchLyrics = { lyrics?.isEdited == false },
-                        actualLyricsType = {
-                            lyrics?.type?.let { typeString ->
-                                LyricsType.entries.find { it.name == typeString }
-                            }
+                isLandscape = isLandscape,
+                translateEnabled = translateEnabledState,
+                getLyrics = { lyrics },
+                mediaMetadataProvider = mediaMetadataProvider,
+                onShowLyricsSizeDialog = { showLyricsSizeDialog = !showLyricsSizeDialog },
+                onEditLyrics = { editLyricsDialog.onShortClick() },
+                onCopyLyrics = { copyToClipboard = true },
+                onRefetchLyrics = {
+                    resetGlobalAttemptForType(lyricsType)
+                    checkedLyricsLrc = false
+                    checkedLyricsKugou = false
+                    checkedLyricsInnertube = false
+                    checkLyrics = !checkLyrics
+                },
+                onPickFromLrcLib = {
+                    LyricsTrackSelector(
+                        mediaId = mediaId,
+                        lyricsType = lyricsType,
+                        initialTitle = title,
+                        initialArtistName = artistName,
+                        onSearch = { searchTitle, searchArtist ->
+                            editedTitle = searchTitle
+                            editedArtistName = searchArtist
                         },
-                        onShowLyricsSizeDialog = { showLyricsSizeDialog = !showLyricsSizeDialog },
-                        onEditLyrics = { editLyricsDialog.onShortClick() },
-                        canCopyLyrics = { !lyrics?.data.isNullOrBlank() },
-                        onCopyLyrics = { copyToClipboard = true },
-                        onSearchLyricsOnline = searchOnline@{
-                            if (OfflineMode.enabled(context)) return@searchOnline
-                            val mediaMetadata = mediaMetadataProvider()
-                            try {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_WEB_SEARCH).apply {
-                                        putExtra(
-                                            SearchManager.QUERY,
-                                            "${cleanPrefix(mediaMetadata.title?.toString() ?: "").let { if (it == "null") "" else it }} ${mediaMetadata.artist?.toString()?.let { if (it == "null") "" else it } ?: ""} lyrics"
-                                        )
-                                    }
-                                )
-                                menuState.hide()
-                            } catch (e: ActivityNotFoundException) {
-                                Toaster.e( R.string.lyrics_browser_application_unavailable_message )
-                            }
-                        },
-                        onFetchLyricsAgain = refetch@{
-                            if (OfflineMode.enabled(context) || lyrics?.isEdited != false) return@refetch
-                            resetGlobalAttemptForType(lyricsType)
-                            checkedLyricsLrc = false
-                            checkedLyricsKugou = false
-                            checkedLyricsInnertube = false
-                            checkLyrics = !checkLyrics
-
-                        },
-                        onPickFromLrcLib = {
-                            menuState.display {
-                                LyricsTrackSelector(
-                                    mediaId = mediaId,
-                                    lyricsType = lyricsType,
-                                    initialTitle = title,
-                                    initialArtistName = artistName,
-                                    onSearch = { searchTitle, searchArtist ->
-                                        editedTitle = searchTitle
-                                        editedArtistName = searchArtist
-                                    },
-                                    showProviderMessages = playerEnableLyricsPopupMessage,
-                                )
-                            }
-                        },
-                        onShowProviders = { showProviderDialog = true },
-                        onShowOffsetDialog = { showOffsetDialog.onShortClick() }
-                    ).MenuComponent()
-                }
-                ownedLyricsMenu.value = menuState.presentationState.second
-            }
+                        showProviderMessages = playerEnableLyricsPopupMessage,
+                    )
+                },
+                onShowProviders = { showProviderDialog = true },
+                onShowOffsetDialog = { showOffsetDialog.onShortClick() },
+            )
         })
     }
 }

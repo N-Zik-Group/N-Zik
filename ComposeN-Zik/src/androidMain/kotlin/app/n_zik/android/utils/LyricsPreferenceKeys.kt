@@ -40,10 +40,6 @@ const val lyricsCustomColorKey = "lyricsCustomColor"
 
 const val lyricsOutlineKey = "lyricsOutline"
 
-const val isShowingLyricsKey = "isShowingLyrics"
-
-const val expandedlyricsKey = "expandedlyrics"
-
 const val lyricsHighlightKey = "lyricsHighlight"
 
 const val lyricsBackgroundKey = "lyricsBackground"
