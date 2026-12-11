@@ -522,14 +522,8 @@ object Innertube {
         transport: InnerTube = innerTubeX,
     ): BrowseResponse = browseExecution.browseGuestMix(locale, browseId, continuation, transport)
 
-    internal data class HomeBrowseScope(
-        val transport: InnerTube,
-        val session: InnerTube.SessionSnapshot,
-        val setLogin: Boolean,
-    )
-
     internal suspend fun homeBrowseScope(setLogin: Boolean): HomeBrowseScope =
-        browseExecution.homeBrowseScope(setLogin)
+        captureYouTubeHomeBrowseScope(this, setLogin)
 
     internal suspend fun browseHome(scope: HomeBrowseScope, continuation: String? = null): BrowseResponse =
         browseExecution.browseHome(scope, continuation)

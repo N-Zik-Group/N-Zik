@@ -103,7 +103,7 @@ object YtMusic {
         YouTubePublicationCommands.removelikeVideoOrSong(VideoId)
 
     class HomeFirstPage internal constructor(
-        internal val scope: Innertube.HomeBrowseScope,
+        internal val scope: HomeBrowseScope,
         internal val sections: List<HomePage.Section>?,
         internal val chips: List<Innertube.Chip>?,
         internal val continuation: String?,
@@ -116,7 +116,7 @@ object YtMusic {
     private fun List<SectionListRenderer.Content>.homeSections(): List<HomePage.Section> =
         mapNotNull { it.musicCarouselShelfRenderer }.mapNotNull(HomePage.Section::fromMusicCarouselShelfRenderer)
 
-    private suspend fun fetchHomeFirstPage(scope: Innertube.HomeBrowseScope): HomeFirstPage {
+    private suspend fun fetchHomeFirstPage(scope: HomeBrowseScope): HomeFirstPage {
         val renderer = Innertube.browseHome(scope).contents?.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
             ?.tabRenderer?.content?.sectionListRenderer
         return HomeFirstPage(

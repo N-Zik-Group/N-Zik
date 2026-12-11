@@ -5,8 +5,20 @@ import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.models.YouTubeClient
 import io.ktor.client.call.body
 
+internal data class HomeBrowseScope(
+    val transport: InnerTube,
+    val session: InnerTube.SessionSnapshot,
+    val setLogin: Boolean,
+)
+
+internal suspend fun captureYouTubeHomeBrowseScope(innertube: Innertube, setLogin: Boolean): HomeBrowseScope {
+    innertube.ensureVisitorData()
+    val transport = innertube.extractionTransport().innerTube
+    return HomeBrowseScope(transport, transport.sessionSnapshot(), setLogin)
+}
+
 internal suspend fun browseYouTubeHomePage(
-    scope: Innertube.HomeBrowseScope,
+    scope: HomeBrowseScope,
     continuation: String?,
     currentTransport: () -> InnerTube,
 ): BrowseResponse {

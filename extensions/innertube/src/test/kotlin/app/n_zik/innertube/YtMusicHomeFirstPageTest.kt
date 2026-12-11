@@ -16,7 +16,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 class YtMusicHomeFirstPageTest {
-    private val scope = Innertube.HomeBrowseScope(mockk(), InnerTube.SessionSnapshot(), setLogin = true)
+    private val scope = HomeBrowseScope(mockk(), InnerTube.SessionSnapshot(), setLogin = true)
     private val json = Json { explicitNulls = false }
 
     @BeforeEach
