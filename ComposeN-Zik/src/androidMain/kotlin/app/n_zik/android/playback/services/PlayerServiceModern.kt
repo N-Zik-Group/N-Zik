@@ -78,7 +78,6 @@ import androidx.compose.runtime.Stable
 import app.n_zik.android.appTextResources
 import app.n_zik.android.playback.utils.playNextIfAvailable
 import app.n_zik.android.utils.playbackDurationKey
-import app.n_zik.android.playback.utils.playPreviousIfAvailable
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.utils.colorPaletteModeKey
@@ -694,26 +693,11 @@ class PlayerServiceModern : MediaLibraryService(),
                 }
         }
 
-        val filter = IntentFilter().apply {
-            addAction(Action.play.value)
-            addAction(Action.pause.value)
-            addAction(Action.playPause.value)
-            addAction(Action.next.value)
-            addAction(Action.previous.value)
-            addAction(Action.like.value)
-            addAction(Action.download.value)
-            addAction(Action.playradio.value)
-            addAction(Action.discover.value)
-            addAction(Action.shuffle.value)
-            addAction(Action.repeat.value)
-            addAction(Action.search.value)
-        }
-
         ContextCompat.registerReceiver(
             this,
             notificationActionReceiver,
-            filter,
-            ContextCompat.RECEIVER_NOT_EXPORTED
+            notificationActionFilter(),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
         )
 
         val noisyFilter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
@@ -1114,22 +1098,20 @@ class PlayerServiceModern : MediaLibraryService(),
     private fun refreshAutomotiveBrowse() {
         if (!::mediaSession.isInitialized || isDestroying) return
         autoBrowseRefreshJob?.cancel()
-        autoBrowseRefreshJob = coroutineScope.launch(NzikDispatchers.UI) {
-            // The editor and reset write several related keys as one operation.
-            delay(100)
-            mediaLibrarySessionCallback.invalidatePublication()
-            mediaLibrarySessionCallback.publishAccess(mediaSession)
-        }
+        autoBrowseRefreshJob = coroutineScope.refreshDebouncedAutomotiveBrowse(
+            invalidatePublication = { mediaLibrarySessionCallback.invalidatePublication() },
+            publishAccess = { mediaLibrarySessionCallback.publishAccess(mediaSession) },
+        )
     }
 
     private fun refreshSessionAccess() {
         if (!::mediaSession.isInitialized) return
-        mediaLibrarySessionCallback.invalidatePublication()
-        coroutineScope.launch(NzikDispatchers.UI) {
-            (mediaSession.player as? SessionArtworkPlayer)?.refreshArtwork()
-            mediaLibrarySessionCallback.publishAccess(mediaSession)
-            updateDefaultNotification()
-        }
+        coroutineScope.refreshPlaybackSessionAccess(
+            invalidatePublication = { mediaLibrarySessionCallback.invalidatePublication() },
+            sessionPlayer = { mediaSession.player },
+            publishAccess = { mediaLibrarySessionCallback.publishAccess(mediaSession) },
+            updateNotification = { updateDefaultNotification() },
+        )
     }
 
     private fun applyPlaybackTuning(source: SharedPreferences, key: String? = null) {
@@ -1721,59 +1703,12 @@ class PlayerServiceModern : MediaLibraryService(),
         }
     }
 
-    /**
-     * Notification / widget transport buttons. Every player operation routes through the guarded
-     * facade ([guestGuardPlayer]) — read dynamically, never cached: the facade is rebuilt on each
-     * crossfade player swap (AD-5), so a reference captured at construction time would point at
-     * the released old player. For a Listen Together guest, next/prev are no-oped by the guard.
-     */
     inner class NotificationActionReceiver : BroadcastReceiver() {
-
-        private val player: Player
-            get() = this@PlayerServiceModern.guestGuardPlayer
-
         @ExperimentalCoroutinesApi
         @FlowPreview
         override fun onReceive(context: Context, intent: Intent) {
-            when (intent.action) {
-                Action.pause.value -> binder.gracefulPause()
-                Action.play.value -> binder.gracefulPlay()
-                Action.playPause.value -> {
-                    if (player.isPlaying) binder.gracefulPause() else binder.gracefulPlay()
-                }
-                // Reject unavailable commands before seek/prepare/resume side effects.
-                Action.next.value -> player.playNextIfAvailable()
-                Action.previous.value -> player.playPreviousIfAvailable()
-                Action.like.value -> {
-                    binder.toggleLike()
-                }
-
-                Action.download.value -> {
-                    binder.toggleDownload()
-                }
-
-                Action.playradio.value -> startRadio()
-
-                // Issue #866 (gh-866): discover command button (notification + AA overflow).
-                Action.discover.value -> toggleDiscover()
-
-                Action.shuffle.value -> {
-                    binder.toggleShuffle()
-                }
-
-                Action.search.value -> {
-                    binder.actionSearch()
-                }
-
-                Action.repeat.value -> {
-                    binder.toggleRepeat()
-                }
-
-
-            }
-
+            handleNotificationAction(intent.action, binder, { guestGuardPlayer }, ::startRadio, ::toggleDiscover)
         }
-
     }
 
     @Stable

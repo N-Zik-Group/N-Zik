@@ -1,7 +1,9 @@
 package app.n_zik.android.download.utils
 
 import java.io.EOFException
+import java.io.IOException
 
+import android.content.Context
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.cache.Cache
@@ -14,10 +16,14 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import timber.log.Timber
 
+import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.playback.services.DownloadCachePromotion
 import app.n_zik.android.playback.services.PlaybackRendition
 import app.n_zik.android.playback.services.StreamingCacheReaders
 import app.n_zik.android.playback.services.matchesSabrDigest
+import app.n_zik.android.playback.services.playbackDownloadLength
+import app.n_zik.android.utils.getActiveProfile
 
 internal const val OFFLINE_DOWNLOAD_STAGE_KEY = "nzik_download_offline_stage"
 internal const val DOWNLOAD_CACHED_CLEANUP_KEY = "nzik_download_cached_cleanup"
@@ -124,6 +130,50 @@ internal suspend fun copyOfflineDownload(
         } finally {
             if (holeHeld) cache.releaseHoleSpan(hole)
             if (!published) cache.removeResource(key)
+        }
+    }
+}
+
+@UnstableApi
+internal suspend fun retireRedundantStreamingCopy(
+    cache: Cache,
+    context: Context,
+    download: Download,
+    owner: ProfileDownloadCommands,
+    isRemovalPending: () -> Boolean,
+    publishedDownload: () -> Download?,
+    indexedDownload: () -> Download?,
+    withCommand: suspend (suspend () -> Boolean) -> Boolean,
+) {
+    val request = download.request
+    val id = request.id
+    val key = request.cacheKey
+    if (cache.getContentMetadata(key).get(DOWNLOAD_CACHED_CLEANUP_KEY, 0L) != 1L) return
+    fun isSameCompletion(current: Download?): Boolean =
+        current != null && current.state == Download.STATE_COMPLETED && !current.hasNotificationCancellation() &&
+            current.request == request && current.startTimeMs == download.startTimeMs &&
+            current.updateTimeMs == download.updateTimeMs && current.contentLength == download.contentLength
+    fun isCurrent(): Boolean = getActiveProfile(context) == owner.consumer.id &&
+        !isRemovalPending() && isSameCompletion(publishedDownload())
+    fun ownsIndexRow(): Boolean = isCurrent() && owner == ProfileDownloadCommands.capture(context) &&
+        isSameCompletion(indexedDownload())
+    DownloadCachePromotion.removeDownloadedCopyWhenIdle(context, id, ::isCurrent) { evict ->
+        withCommand {
+            val reader = try {
+                StreamingCacheReaders.acquire(cache, key)
+            } catch (_: IOException) {
+                return@withCommand false
+            }
+            reader.use {
+                val cleaned = ownsIndexRow() && cache.playbackDownloadLength(download) != null &&
+                    cache.matchesSabrDigest(key) && ownsIndexRow() && evict()
+                if (cleaned && ownsIndexRow()) {
+                    cache.applyContentMetadataMutations(
+                        key, ContentMetadataMutations().remove(DOWNLOAD_CACHED_CLEANUP_KEY),
+                    )
+                }
+                cleaned
+            }
         }
     }
 }

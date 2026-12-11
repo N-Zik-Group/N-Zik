@@ -59,7 +59,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -81,9 +80,6 @@ import androidx.compose.ui.unit.offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
-import androidx.media3.common.MediaItem
-import androidx.media3.common.PlaybackException
-import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.compose.runtime.derivedStateOf
 import androidx.navigation.NavController
@@ -102,14 +98,12 @@ import app.n_zik.android.LocalPlayerSheetState
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.favoritesOverlay
-import app.n_zik.android.utils.DisposableListener
 import app.n_zik.android.utils.backgroundProgressKey
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.disableClosingPlayerSwipingDownKey
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.effectRotationKey
 import app.n_zik.android.utils.miniPlayerTypeKey
-import app.n_zik.android.utils.shouldBePlaying
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import app.n_zik.android.core.sync.YouTubeSync
@@ -164,43 +158,11 @@ fun MiniPlayer(
     
     val playerUpdateTrigger by (binder?.playerUpdateTrigger?.collectAsStateWithLifecycle(0, context = NzikDispatchers.DATA) ?: remember { mutableStateOf(0) })
 
-    var nullableMediaItem by remember(playerUpdateTrigger) {
-        mutableStateOf(
-            player.currentMediaItem,
-            neverEqualPolicy()
-        )
-    }
-    var shouldBePlaying by remember(playerUpdateTrigger) { mutableStateOf(player.shouldBePlaying) }
+    val playback = rememberMiniPlayerPlayback(player, playerUpdateTrigger)
     val hapticFeedback = LocalHapticFeedback.current
-
-    var playerError by remember(playerUpdateTrigger) {
-        mutableStateOf<PlaybackException?>(player.playerError)
-    }
-    var isBuffering by remember(playerUpdateTrigger) {
-        mutableStateOf(player.playbackState == Player.STATE_BUFFERING)
-    }
-
-    player.DisposableListener(playerUpdateTrigger) {
-        object : Player.Listener {
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                nullableMediaItem = mediaItem
-            }
-
-            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-                shouldBePlaying = if (playerError == null) player.shouldBePlaying else false
-            }
-
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                playerError = player.playerError
-                shouldBePlaying = if (playerError == null) player.shouldBePlaying else false
-                isBuffering = playbackState == Player.STATE_BUFFERING
-            }
-
-            override fun onPlayerError(playbackException: PlaybackException) {
-                playerError = playbackException
-            }
-        }
-    }
+    val nullableMediaItem by playback.mediaItem
+    val shouldBePlaying by playback.shouldBePlaying
+    val isBuffering by playback.isBuffering
 
     val mediaItem = nullableMediaItem ?: return
     val songId = mediaItem.mediaId.substringAfterLast('/')

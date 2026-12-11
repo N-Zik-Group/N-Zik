@@ -1,24 +1,16 @@
 package app.n_zik.android.playback.services
 
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-
 import android.app.Application
 import android.content.SharedPreferences
 import android.content.Context
 import android.content.Intent
 import android.media.audiofx.AudioEffect
-import android.os.Handler
-import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
-import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import androidx.media3.exoplayer.source.SinglePeriodTimeline
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.test.core.app.ApplicationProvider
 import io.mockk.every
@@ -49,14 +41,11 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import timber.log.Timber
 
 import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.enums.PauseBetweenSongs
 import app.n_zik.android.playback.services.diagnostics.CrossfadeAudioDiagnosticsRegistry
 import app.n_zik.android.utils.crossfadeDurationKey
 import app.n_zik.android.utils.crossfadeEnabledKey
-import app.n_zik.android.utils.pauseBetweenSongsKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.appContext
 import app.n_zik.android.models.Format
@@ -140,66 +129,12 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
     }
 
     @Test
-    fun `end of song timer arms the player boundary and suppresses crossfade until canceled`() {
-        val current = Target("A", 41)
-        val next = Target("B", 42)
-        configureScheduledCrossfade(current, next)
-        every { service["createCrossfadeExoPlayer"]() } returns next.player
-        val timeline = SinglePeriodTimeline(100_000_000L, true, false, false, null,
-            requireNotNull(current.player.currentMediaItem))
-        every { current.player.currentTimeline } returns timeline
-        every { current.player.currentPosition } returns 96_000L
-        val timer = PlaybackSleepTimer(scope)
-        field("sleepTimer").set(service, timer)
-        val binder = service.Binder()
-        binder.startSleepTimerAtTrackEnd()
-        verify { current.player.pauseAtEndOfMediaItems = true }
-        assertEquals(4_000L, binder.sleepTimerMillisLeft.value)
-        scheduler.advanceTimeBy(6_000L)
-        scheduler.runCurrent()
-        verify(exactly = 0) { next.player.prepare() }
-        assertTrue(timer.isArmedForTrackEnd)
-
-        // Exercise the service's Media3 callback without invoking the production process shutdown.
-        var expired = false
-        val window = timeline.getWindow(0, Timeline.Window()).uid
-        timer.startAtTrackEnd(window, 4_000L, { 4_000L }, { expired = true }, { error("Canceled shutdown") })
-        service.onPlayWhenReadyChanged(false, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
-        scheduler.runCurrent()
-        assertFalse(expired)
-        service.onPlayWhenReadyChanged(false, Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM)
-        scheduler.runCurrent()
-        assertTrue(expired)
-        binder.cancelSleepTimer()
-        verify { current.player.pauseAtEndOfMediaItems = false }
-        assertFalse(timer.isArmedForTrackEnd)
-    }
+    fun `end of song timer arms the player boundary and suppresses crossfade until canceled`() =
+        trackEndTimerSuppressesCrossfade(scope)
 
     @Test
-    fun `repeat one resumes from the Media3 boundary after the configured pause`() {
-        val current = Target("A", 41).apply { readyToPlay = false }
-        configureScheduledCrossfade(current)
-        field("trackBoundaryPause").set(service, TrackBoundaryPause(scope))
-        every { current.player.repeatMode } returns Player.REPEAT_MODE_ONE
-        every { current.player.nextMediaItemIndex } returns C.INDEX_UNSET
-        every { current.player.currentTimeline } returns SinglePeriodTimeline(
-            100_000_000L, true, false, false, null, requireNotNull(current.player.currentMediaItem)
-        )
-        val preferences = service.preferences
-        preferences.edit().putBoolean(crossfadeEnabledKey, false)
-            .putString(pauseBetweenSongsKey, PauseBetweenSongs.`5`.name).commit()
-        service.onSharedPreferenceChanged(preferences, pauseBetweenSongsKey)
-        verify { current.player.pauseAtEndOfMediaItems = true }
-
-        service.onPlayWhenReadyChanged(false, Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM)
-        scheduler.advanceTimeBy(4_999L)
-        scheduler.runCurrent()
-        verify(exactly = 0) { current.player.play() }
-
-        scheduler.advanceTimeBy(1L)
-        scheduler.runCurrent()
-        verify(exactly = 1) { current.player.play() }
-    }
+    fun `repeat one resumes from the Media3 boundary after the configured pause`() =
+        repeatOneResumesAfterBoundaryPause(scope)
 
     @Test
     fun `real handoff keeps effect session open and incoming pause resume owns broadcasts`() {
@@ -366,103 +301,13 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
         doubleSpeedDeadline()
 
     @Test
-    fun `real preload and handoff preserve the deterministic shuffle permutation for subsequent skips`() {
-        val outgoing = ExoPlayer.Builder(application).build()
-        val incoming = spyk(ExoPlayer.Builder(application).build())
-        // Real queue and shuffle traversal without opening a media source or audio device.
-        every { incoming.prepare() } answers { Unit }
-        every { incoming.playbackState } returns Player.STATE_READY
-        every { incoming.setMediaItems(any<List<MediaItem>>(), any<Int>(), any<Long>()) } answers {
-            callOriginal()
-            // A known different order makes removing the production copy fail deterministically.
-            incoming.shuffleOrder = DefaultShuffleOrder(intArrayOf(0, 1, 2, 3, 4), 9L)
-            Unit
-        }
-        every { service["createCrossfadeExoPlayer"]() } returns incoming
-        val items = (0..4).map { MediaItem.Builder().setMediaId("track-$it").setUri("file:///track-$it.mp3").build() }
-        try {
-            outgoing.setMediaItems(items, 0, 0L)
-            outgoing.shuffleModeEnabled = true
-            outgoing.shuffleOrder = DefaultShuffleOrder(intArrayOf(0, 3, 1, 4, 2), 7L)
-            outgoing.repeatMode = Player.REPEAT_MODE_OFF
-            service.player = outgoing
-            invoke("preloadCrossfade")
-            assertEquals("track-3", incoming.currentMediaItem?.mediaId)
-            startPreparedCrossfade()
-            assertSame(incoming, service.player)
-            // Queue traversal is real; unrelated Discord callbacks require full service startup.
-            incoming.removeListener(service)
-            val subsequent = mutableListOf<String>()
-            while (incoming.hasNextMediaItem()) {
-                incoming.seekToNextMediaItem()
-                subsequent += incoming.currentMediaItem?.mediaId.orEmpty()
-            }
-            assertEquals(listOf("track-1", "track-4", "track-2"), subsequent)
-        } finally {
-            invoke("cancelCrossfadeAndReset")
-            incoming.release()
-        }
-    }
+    fun `real preload and handoff preserve the deterministic shuffle permutation for subsequent skips`() = preservesRealPlayerShuffle(application)
 
     @Test
     fun `buffering incoming track freezes the fade clock`() = bufferingFreezesClock()
 
     @Test
-    fun `crossfade player factory keeps the ExoPlayer allocated session and wires diagnostics and facade`() {
-        every { service["createMediaSourceFactory"](any<PlaybackSourceSession>()) } returns mockk<DefaultMediaSourceFactory>(relaxed = true)
-        val created = invoke("createCrossfadeExoPlayer") as ExoPlayer
-        val diagnostics = diagnosticListeners()
-        val records = mutableListOf<String>()
-        val tree = object : Timber.Tree() {
-            override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
-                if (tag == "CrossfadeAudio") records += message
-            }
-        }
-        Timber.plant(tree)
-        try {
-            assertTrue(diagnostics.containsKey(created))
-            val raw = created.javaClass.getDeclaredField("delegate").apply {
-                isAccessible = true
-            }.get(created) as ExoPlayer
-            // No shared service session: the factory no longer pins an explicit session ID.
-            assertEquals(C.AUDIO_SESSION_ID_UNSET, raw.audioSessionId)
-            assertEquals(Player.STATE_IDLE, created.playbackState)
-            // Empty preparation deterministically reaches ENDED without loading media or AudioTrack.
-            created.prepare()
-            // Media3 allocates the session on playbackLooper and posts it to applicationLooper.
-            // Empty-queue ENDED is synchronous, so draining only the main looper races that work.
-            val playbackReady = CountDownLatch(1)
-            Handler(raw.playbackLooper).post { playbackReady.countDown() }
-            assertTrue("Playback initialization must reach the barrier", playbackReady.await(5, TimeUnit.SECONDS))
-            shadowOf(created.applicationLooper).idle()
-            assertEquals(Player.STATE_ENDED, created.playbackState)
-            // The session ExoPlayer allocated for this player alone must surface through
-            // both the diagnostics facade and the guarded UI facade.
-            val rawSession = raw.audioSessionId
-            assertTrue("Prepared factory player must keep its own allocated session", rawSession > 0)
-            assertEquals("Diagnostics facade must delegate the session getter", rawSession, created.audioSessionId)
-            val guarded = PlayerServiceModern::class.java.getDeclaredMethod(
-                "createGuestGuardPlayer", Player::class.java,
-            ).apply { isAccessible = true }.invoke(service, created) as Player
-            assertEquals("UI facade must preserve the session through seek coalescing", rawSession, guarded.audioSessionId)
-            val playbackRecords = records.filter { it.startsWith("event=PLAYBACK_STATE ") }
-            assertTrue("The real factory player must deliver analytics through the attached listener", playbackRecords.any {
-                it.contains("player=${System.identityHashCode(created)} ") &&
-                    it.contains("reportedState=${Player.STATE_ENDED}")
-            })
-            assertTrue("Diagnostic records must stay bounded", records.all { it.length <= 2048 })
-            assertSessions()
-        } finally {
-            (field("currentSeekCoalescer").get(service) as? SeekCoalescingPlayer)?.detach()
-            field("secondaryPlayer").set(service, created)
-            try {
-                invoke("cancelCrossfadeAndReset")
-                assertFalse(diagnostics.containsKey(created))
-            } finally {
-                Timber.uproot(tree)
-            }
-        }
-    }
+    fun `crossfade player factory keeps the ExoPlayer allocated session and wires diagnostics and facade`() = wiresRealFactoryPlayerSession(::diagnosticListeners)
 
     @Test
     fun `service speed callback preserves the prepared player and hands off at the updated threshold`() = retainsPreloadAtUpdatedSpeed()

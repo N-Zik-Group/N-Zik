@@ -1,6 +1,5 @@
 package app.n_zik.android.ui.screens.player
 
-import app.n_zik.android.components.theme.LocalPaletteFadeTarget
 import app.n_zik.android.components.theme.paletteDarkness
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.MutableState
@@ -82,11 +81,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.components.player.slide.landscapeCarouselDrag
 import app.n_zik.android.components.player.slide.flingBehaviorFor
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -181,16 +177,11 @@ import app.n_zik.android.components.player.PlayerFluidColors
 import app.n_zik.android.components.player.rememberPlayerGradientFade
 import app.n_zik.android.components.player.LocalPlayerArtworkPaint
 import app.n_zik.android.components.player.LocalPlayerArtworkPaintTarget
-import app.n_zik.android.components.theme.dynamicArtworkFallback
-import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.ui.styling.applyPitchBlack
-import app.n_zik.android.utils.colorPaletteNameKey
 import app.n_zik.android.components.player.PlayerArtworkPaint
 import app.n_zik.android.components.glass.GlassArtworkTint
 import app.n_zik.android.components.glass.LocalGlassArtworkTint
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -305,18 +296,12 @@ import kotlinx.coroutines.launch
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.components.player.PlayerCoverFrame
 import app.n_zik.android.components.player.PlayerCoverIdentity
-import app.n_zik.android.components.player.rememberPlayerCoverIdentity
 import app.n_zik.android.components.player.PlayerM3EOccurrences
 import app.n_zik.android.components.player.m3ePlaybackIsActive
 import androidx.compose.ui.graphics.painter.Painter
 import app.n_zik.android.components.glass.rememberGlassArtwork
-import app.n_zik.android.components.player.rememberArtworkDisplayResult
-import app.n_zik.android.components.player.M3ECoverColors
 import app.n_zik.android.components.player.BlurAdjuster
-import app.n_zik.android.components.player.m3eDarkenBy
-import app.n_zik.android.components.player.m3eSaturate
 import app.n_zik.android.core.utils.Toaster
-import kotlin.Float.Companion.POSITIVE_INFINITY
 import kotlin.math.absoluteValue
 import app.n_zik.android.components.player.lyrics.LyricsScreen
 import app.n_zik.android.utils.thumbnailSizeDpKey
@@ -739,27 +724,6 @@ fun Player(
     }
     val thumbnailOwnsArtwork = !showInlineVideo && playerType == PlayerType.Essential &&
         showLandscapeArtworkColumn && coverArtworkVisible
-    val colorArtworkItem = if (fullscreenPagerOwnsArtwork) currentSwipedMediaItem else mediaItem
-    if (visiblePlayerArtwork) ImageCacheFactory.ObserveDisplayedArtwork()
-    val coverDisplayResult = rememberArtworkDisplayResult(
-        coverUrl(colorArtworkItem), !lightTheme, awaitArtworkMetadata = colorArtworkItem.mediaId == mediaItem.mediaId,
-    )
-    val coverDisplay = coverDisplayResult.colors
-    val globalTargetPalette = LocalPaletteFadeTarget.current?.colorPalette ?: color
-    val paletteName by rememberPreference(colorPaletteNameKey, ColorPaletteName.Dynamic)
-    val useArtworkTheme = paletteName == ColorPaletteName.Dynamic
-    val artworkFallback = remember(lightTheme) { dynamicArtworkFallback(!lightTheme) }
-    val targetCover = rememberPlayerCoverIdentity(mediaItem.mediaId, coverUrl(mediaItem).orEmpty())
-    val coverOccurrence = m3eOccurrences.current
-    val paletteCover = if (colorArtworkItem.mediaId == mediaItem.mediaId) targetCover
-        else rememberPlayerCoverIdentity(colorArtworkItem.mediaId, coverUrl(colorArtworkItem).orEmpty())
-    var presentedCover by remember(player, playerUpdateTrigger, isLandscape) { mutableStateOf<PlayerCoverIdentity?>(null) }
-    var presentedCoverOccurrence by remember(m3eOccurrences, isLandscape) { mutableStateOf<Long?>(null) }
-    fun onCoverSettled(occurrence: Long, identity: PlayerCoverIdentity) {
-        if (occurrence != m3eOccurrences.current || identity != targetCover) return
-        presentedCover = identity
-        presentedCoverOccurrence = occurrence
-    }
     val drawsArtwork = !showCoverThumbnailAnimation || (
         coverThumbnailAnimation != ThumbnailCoverType.CD &&
             (coverThumbnailAnimation != ThumbnailCoverType.Vinyl || !carouselOwnsArtwork || imageCoverSize > 0f)
@@ -767,43 +731,37 @@ fun Player(
     val hasForegroundArtwork =
         fullscreenPagerOwnsArtwork || (drawsArtwork && (carouselOwnsArtwork || thumbnailOwnsArtwork))
     val expectsForegroundCover = visiblePlayerArtwork && hasForegroundArtwork
-    val waitingForCover = expectsForegroundCover && paletteCover.artworkUri.isNotBlank() &&
-        paletteCover.artworkUri != "null" && (presentedCover != paletteCover ||
-            (!fullscreenPagerOwnsArtwork && presentedCoverOccurrence != coverOccurrence))
-    val dynamicColorPalette = coverDisplay?.palette?.let { palette ->
-        if (coverDisplay.forceDark) palette.copy(accent = coverDisplay.foreground ?: palette.text) else palette
-    } ?: if (useArtworkTheme) artworkFallback else globalTargetPalette
-    val holdBackgroundArtwork = waitingForCover || (visiblePlayerArtwork && !coverDisplayResult.resolved)
-    val nextBackgroundArtwork = PlayerBackgroundArtwork(paletteCover.mediaId, paletteCover.artworkUri,
-        paletteCover.sourceRevision, coverDisplay, dynamicColorPalette)
-    val retainedBackgroundArtwork = remember(playerUpdateTrigger) { mutableStateOf(nextBackgroundArtwork) }
-    val backgroundArtwork = if (holdBackgroundArtwork) retainedBackgroundArtwork.value else nextBackgroundArtwork
-    if (!holdBackgroundArtwork) SideEffect { retainedBackgroundArtwork.value = nextBackgroundArtwork }
-
+    val colorArtworkItem = if (fullscreenPagerOwnsArtwork) currentSwipedMediaItem else mediaItem
+    val preparedArtwork = rememberPlayerArtworkBackground(
+        player = player,
+        playerUpdateTrigger = playerUpdateTrigger,
+        isLandscape = isLandscape,
+        mediaId = mediaItem.mediaId,
+        mediaCoverUrl = coverUrl(mediaItem).orEmpty(),
+        colorArtworkId = colorArtworkItem.mediaId,
+        colorArtworkUrl = coverUrl(colorArtworkItem),
+        fullscreenPagerOwnsArtwork = fullscreenPagerOwnsArtwork,
+        visiblePlayerArtwork = visiblePlayerArtwork,
+        expectsForegroundCover = expectsForegroundCover,
+        lightTheme = lightTheme,
+        color = color,
+        colorPaletteMode = colorPaletteMode,
+        m3eOccurrences = m3eOccurrences,
+    )
+    val targetCover = preparedArtwork.targetCover
+    val coverOccurrence = preparedArtwork.coverOccurrence
+    val holdBackgroundArtwork = preparedArtwork.holdBackgroundArtwork
+    val backgroundArtwork = preparedArtwork.backgroundArtwork
     val backgroundDisplay = backgroundArtwork.display
     val backgroundPalette = backgroundArtwork.palette
-    val artworkThemePalette = if (useArtworkTheme) remember(backgroundDisplay?.palette, artworkFallback, colorPaletteMode) {
-        val palette = backgroundDisplay?.palette ?: artworkFallback
-        when (colorPaletteMode) {
-            ColorPaletteMode.PitchBlack, ColorPaletteMode.PureBlack -> palette.applyPitchBlack
-            else -> palette
-        }
-    } else null
-    val targetPalette = artworkThemePalette ?: globalTargetPalette
+    val targetPalette = preparedArtwork.targetPalette
     val coverColors = backgroundDisplay?.colors
-    val coverSwatches = coverColors ?: backgroundPalette.accent.toArgb().let { accent ->
-        M3ECoverColors(accent, accent, accent, accent, accent, accent, accent)
-    }
-    val coverBackground = if (coverColors != null || backgroundDisplay?.forceDark == true)
-        backgroundDisplay?.background ?: backgroundPalette.background1 else backgroundPalette.background1
+    val coverSwatches = preparedArtwork.coverSwatches
+    val coverBackground = preparedArtwork.coverBackground
 
     val usesFlatCoverBackground =
         playerBackgroundColors == PlayerBackgroundColors.CoverColor ||
         playerBackgroundColors == PlayerBackgroundColors.CoverColorGradient
-
-    fun coverGradientColor(swatch: Int): Color =
-        if (backgroundDisplay?.forceDark == true || backgroundDisplay?.isExtremeBlack == true) coverBackground
-        else m3eSaturate(swatch, lightTheme).m3eDarkenBy(lightTheme)
 
     val view = LocalView.current
     
@@ -895,7 +853,7 @@ fun Player(
     val targetSwatches = if (playerBackgroundColors == PlayerBackgroundColors.ColorPalette || usesAnimatedBackground) {
         val (dominant, vibrant, lightVibrant, darkVibrant, muted, lightMuted, darkMuted) = coverSwatches
         if (usesAnimatedBackground) {
-            listOf(dominant, vibrant, lightVibrant, darkVibrant, muted, lightMuted, darkMuted).map(::coverGradientColor)
+            listOf(dominant, vibrant, lightVibrant, darkVibrant, muted, lightMuted, darkMuted).map(preparedArtwork::coverGradientColor)
         } else {
             listOf(Color(dominant), Color(vibrant), Color(lightVibrant), Color(darkVibrant),
                 Color(muted), Color(lightMuted), Color(darkMuted))
@@ -974,7 +932,7 @@ fun Player(
     var contrastDecisionReady by remember(contrastDecisionKey, playerContentVisible) { mutableStateOf(false) }
     val renderedBackdropReady = when {
         waitForBlurredCover -> settledArtworkMatches && backgroundArtworkPager?.isScrollInProgress != true
-        expandedArtworkStack -> !waitingForCover && !pagerState.isScrollInProgress
+        expandedArtworkStack -> !preparedArtwork.waitingForCover && !pagerState.isScrollInProgress
         else -> null
     }
     val backdropTransitioning = !gradientSettled || !backdropSettled || (sampledTheme != null && color != sampledTheme) ||
@@ -1063,7 +1021,7 @@ fun Player(
             committedRevision = committedRevision,
             presentationMediaId = presentationMediaId,
             onArtworkPresented = when {
-                fullscreenPresentationMediaId != null -> { identity -> presentedCover = identity }
+                fullscreenPresentationMediaId != null -> { identity -> preparedArtwork.presentedCover.value = identity }
                 presentationMediaId != null -> { identity -> presentedBackdrop = identity }
                 else -> null
             },
@@ -1093,26 +1051,23 @@ fun Player(
 
     fun rotateFullscreenArtwork(): Boolean = albumCoverRotation && (isShowingLyrics || showthumbnail)
 
-    @Composable
-    fun Modifier.fullscreenArtworkGestures(): Modifier = combinedClickable(
-        interactionSource = remember { MutableInteractionSource() },
-        indication = null,
-        onClick = {
-            if (thumbnailTapEnabled && !showthumbnail) {
-                if (isShowingVisualizer) isShowingVisualizer = false
-                isShowingLyrics = !isShowingLyrics
-            }
-        },
-        onDoubleClick = {
-            if (!lyricsShownOnCover && !showvisthumbnail) showthumbnail = !showthumbnail
-        },
-        onLongClick = {
-            blurAdjuster.isActive = showthumbnail || (isShowingLyrics && !isShowingVisualizer) || !noblur
-        },
-    )
+    fun onArtworkTap() {
+        if (thumbnailTapEnabled && !showthumbnail) {
+            if (isShowingVisualizer) isShowingVisualizer = false
+            isShowingLyrics = !isShowingLyrics
+        }
+    }
+
+    fun onArtworkDoubleTap() {
+        if (!lyricsShownOnCover && !showvisthumbnail) showthumbnail = !showthumbnail
+    }
+
+    fun onArtworkLongPress() {
+        blurAdjuster.isActive = showthumbnail || (isShowingLyrics && !isShowingVisualizer) || !noblur
+    }
 
     val fullCoverPagerPage: @Composable () -> Unit = {
-        Box(Modifier.fillMaxSize().fullscreenArtworkGestures())
+        Box(Modifier.fillMaxSize().playerArtworkGestures(::onArtworkTap, ::onArtworkDoubleTap, ::onArtworkLongPress))
     }
     val fullscreenBlurredCover: @Composable (
         thumbnailUrl: String,
@@ -1132,7 +1087,7 @@ fun Player(
             noBlur = noblur,
             isShowingLyrics = isShowingLyrics,
             isShowingVisualizer = isShowingVisualizer,
-            modifier = coverModifier().fullscreenArtworkGestures(),
+            modifier = coverModifier().playerArtworkGestures(::onArtworkTap, ::onArtworkDoubleTap, ::onArtworkLongPress),
         )
     }
 
@@ -1142,32 +1097,9 @@ fun Player(
             // Keep the cached clip after the capture boundary in both cases.
             playerForegroundClip = Modifier.clip(uiRoundnessShape())
             containerModifier = containerModifier
-                .background(
-                    Brush.verticalGradient(
-                        0.0f to Color.Transparent,
-                        1.0f to blurredVeilEnd,
-                        startY = playerGradientStartY,
-                        endY = POSITIVE_INFINITY
-                    )
-                )
-                .background(blurredVeilBase)
-                .combinedClickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {
-                        if (thumbnailTapEnabled && !showthumbnail) {
-                            if (isShowingVisualizer) isShowingVisualizer = false
-                            isShowingLyrics = !isShowingLyrics
-                        }
-                    },
-                    onDoubleClick = {
-                        if (!lyricsShownOnCover && !showvisthumbnail)
-                            showthumbnail = !showthumbnail
-                    },
-                    onLongClick = {
-                        blurAdjuster.isActive =
-                            showthumbnail || (isShowingLyrics && !isShowingVisualizer) || !noblur
-                    }
+                .playerBlurredControlGestures(
+                    blurredVeilEnd, playerGradientStartY, blurredVeilBase,
+                    ::onArtworkTap, ::onArtworkDoubleTap, ::onArtworkLongPress,
                 )
                 .playerTrackSwipe(
                     player = player,
@@ -1237,7 +1169,7 @@ fun Player(
             isActuallyPlaying = { isActuallyPlaying },
             shouldPlayM3E = { m3ePlaybackIsActive(playbackState, isActuallyPlaying) },
             coverSwatches = coverSwatches,
-            coverGradientColor = ::coverGradientColor,
+            coverGradientColor = preparedArtwork::coverGradientColor,
             m3eOccurrences = m3eOccurrences,
             m3eBurstGradient = gradientType,
             displayedSwatches = displayedSwatches,
@@ -1299,7 +1231,7 @@ fun Player(
             decorationsActive = decorationsActive,
             expectsForegroundCover = expectsForegroundCover,
             coverOccurrence = coverOccurrence,
-            onCoverSettled = ::onCoverSettled,
+            onCoverSettled = preparedArtwork.onCoverSettled,
             thumbnailTapEnabled = thumbnailTapEnabled,
             isShowingStatsForNerds = { statsAllowed && isShowingStatsForNerds },
             statsCoverAvailability = statsCoverAvailability.takeIf { hasStatsCoverSlot },
@@ -1365,7 +1297,7 @@ fun Player(
                     pageIndex == player.currentMediaItemIndex && pageIndex == pagerState.currentPage
             },
             coverOccurrence = coverOccurrence,
-            onCoverSettled = ::onCoverSettled,
+            onCoverSettled = preparedArtwork.onCoverSettled,
             playingCover = targetCover,
             statsCoverAvailability = statsCoverAvailability.takeIf { hasStatsCoverSlot },
             isShowingStatsForNerds = { statsAllowed && isShowingStatsForNerds },

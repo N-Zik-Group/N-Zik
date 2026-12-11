@@ -160,7 +160,6 @@ internal fun Thumbnail(
 
     val clickLyricsText by rememberPreference(clickOnLyricsTextKey, true)
     var showvisthumbnail by rememberPreference(showvisthumbnailKey, true)
-    //var expandedlyrics by rememberPreference(expandedlyricsKey,false)
 
     var neighboringArtwork by remember(player, prefetchAdjacentArtwork) {
         mutableStateOf(if (prefetchAdjacentArtwork) player.neighboringThumbnailUrls() else emptyList())

@@ -5,23 +5,16 @@ package app.n_zik.android.download.utils
 
 import java.io.Closeable
 import java.io.File
-import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.io.path.createTempDirectory
 
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Handler
 import androidx.media3.common.MediaItem
-import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.DatabaseProvider
 import androidx.media3.datasource.cache.Cache
-import androidx.media3.datasource.cache.ContentMetadataMutations
-import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
-import androidx.media3.datasource.cache.NoOpCacheEvictor
-import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.offline.DefaultDownloadIndex
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
@@ -51,16 +44,10 @@ import app.n_zik.android.core.profiles.LegacyMediaAccess
 import app.n_zik.android.core.profiles.ProfileDataDirNames
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.cacheDatabaseProvider
-import app.n_zik.android.core.profiles.downloadsDir
-import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.core.profiles.profileSharedItems
-import app.n_zik.android.core.profiles.resolveProfileDataDirNames
-import app.n_zik.android.core.profiles.settingsProfileFor
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.services.MyDownloadService
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.enums.DownloadQualityFormat
-import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
 import app.n_zik.android.enums.downloadQualityFormatKey
 import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.models.Playlist
@@ -72,14 +59,12 @@ import app.n_zik.android.playback.services.StreamingCacheReaders
 import app.n_zik.android.playback.services.isCurrentPlaybackCacheKey
 import app.n_zik.android.playback.services.isExplicitPlaybackTitle
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.playback.services.matchesSabrDigest
 import app.n_zik.android.playback.services.playbackDownloadLength
 import app.n_zik.android.playback.services.streamUrlCache
 import app.n_zik.android.playback.services.upsertSongFormat
 import app.n_zik.android.playback.services.upsertSongInfo
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.exoPlayerDiskDownloadCacheMaxSizeKey
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.isConnectionMetered
@@ -87,14 +72,6 @@ import app.n_zik.android.utils.isExplicit
 import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
-
-@UnstableApi
-/** A null [dir] uses a process-local cache named [tempDirName] and removed on close. */
-internal data class DownloadCacheLocation(
-    val dir: File?,
-    val tempDirName: String,
-    val indexDbName: String,
-)
 
 object MyDownloadHelper {
     private val coroutineScope = NzikDispatchers.fireAndForget(
@@ -240,40 +217,11 @@ object MyDownloadHelper {
         return downloadManager
     }
 
-    /** Resolves the active profile's download cache and index using its sharing settings. */
-    internal fun downloadCacheLocation( context: Context ): DownloadCacheLocation {
-        val profileId = getActiveProfile( context )
-        val names = resolveProfileDataDirNames( profileId, context.profileSharedItems( profileId ) )
-        return DownloadCacheLocation( downloadsDir( context, profileId ), names.downloadsDir, names.downloadsIndexDb )
-    }
+    internal fun downloadCacheLocation(context: Context): DownloadCacheLocation = resolveDownloadCacheLocation(context)
 
     @Synchronized
-    private fun initDownloadCache( context: Context ): Cache {
-        val active = getActiveProfile(context)
-        LegacyMediaAccess.reader(context, active, ProfileDataItem.DOWNLOADS)?.let { return it }
-        val location = downloadCacheLocation( context )
-        val owner = settingsProfileFor(context, active, ProfileDataItem.DOWNLOADS)
-        val settings = profileDataPrefs(context, owner)
-        val cacheSize = settings.getEnum(exoPlayerDiskDownloadCacheMaxSizeKey, ExoPlayerDiskDownloadCacheMaxSize.`2GB`)
-        val quota = when (cacheSize) {
-            ExoPlayerDiskDownloadCacheMaxSize.Unlimited -> Long.MAX_VALUE
-            ExoPlayerDiskDownloadCacheMaxSize.Disabled -> 0L
-            else -> cacheSize.bytes
-        }
-        val cacheDir = location.dir ?:
-            // Temporary directory deletes itself after close
-            // It means songs remain on device as long as it's open
-            createTempDirectory( location.tempDirName ).toFile()
-
-        cacheDir.mkdirs()
-
-        val evictor = if (location.dir == null) LeastRecentlyUsedCacheEvictor(cacheSize.bytes) else NoOpCacheEvictor()
-        val cache = SimpleCache(
-            cacheDir, downloadCacheSpace.evictor(evictor), getDatabaseProvider(context, location.indexDbName),
-        )
-        return if (location.dir == null || quota == Long.MAX_VALUE) cache
-        else DownloadQuotaCache(cache, quota, cacheDir.canonicalFile)
-    }
+    private fun initDownloadCache(context: Context): Cache =
+        createDownloadCache(context, downloadCacheSpace, ::getDatabaseProvider)
 
     @Synchronized
     fun getDownloadCache( context: Context ): Cache {
@@ -1050,36 +998,16 @@ object MyDownloadHelper {
         if (!id.matches(canonicalVideoId) || !cachedCleanupJobs.add(request)) return
         coroutineScope.launch {
             try {
-                val cache = downloadCache
-                val key = request.cacheKey
-                if (cache.getContentMetadata(key).get(DOWNLOAD_CACHED_CLEANUP_KEY, 0L) != 1L) return@launch
-                fun isSameCompletion(current: Download?): Boolean =
-                    current != null && current.state == Download.STATE_COMPLETED && !current.hasNotificationCancellation() &&
-                        current.request == request && current.startTimeMs == download.startTimeMs &&
-                        current.updateTimeMs == download.updateTimeMs && current.contentLength == download.contentLength
-                fun isCurrent(): Boolean = getActiveProfile(context) == owner.consumer.id &&
-                    !isDownloadRemovalPending(owner, id) && isSameCompletion(downloads.value[id])
-                fun ownsIndexRow(): Boolean = isCurrent() && owner == ProfileDownloadCommands.capture(context) &&
-                    isSameCompletion(attemptIndex.getDownload(id))
-                DownloadCachePromotion.removeDownloadedCopyWhenIdle(context, id, ::isCurrent) { evict ->
-                    withDownloadCommand(owner, id) {
-                        val reader = try {
-                            StreamingCacheReaders.acquire(cache, key)
-                        } catch (_: IOException) {
-                            return@withDownloadCommand false
-                        }
-                        reader.use {
-                            val cleaned = ownsIndexRow() && cache.playbackDownloadLength(download) != null &&
-                                cache.matchesSabrDigest(key) && ownsIndexRow() && evict()
-                            if (cleaned && ownsIndexRow()) {
-                                cache.applyContentMetadataMutations(
-                                    key, ContentMetadataMutations().remove(DOWNLOAD_CACHED_CLEANUP_KEY),
-                                )
-                            }
-                            cleaned
-                        }
-                    }
-                }
+                retireRedundantStreamingCopy(
+                    cache = downloadCache,
+                    context = context,
+                    download = download,
+                    owner = owner,
+                    isRemovalPending = { isDownloadRemovalPending(owner, id) },
+                    publishedDownload = { downloads.value[id] },
+                    indexedDownload = { attemptIndex.getDownload(id) },
+                    withCommand = { command -> withDownloadCommand(owner, id, command) },
+                )
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
