@@ -41,10 +41,8 @@ import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
 import app.n_zik.android.playback.services.automotive.browse.AutoSearchResults
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.playback.services.automotive.browse.showsUnavailableLibraryTracks
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
-import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
 import app.n_zik.android.playback.services.diagnostics.SEEK_PLAYER_COMMANDS
@@ -111,6 +109,16 @@ class AutoSessionCallback(
     ) { songId ->
         ::binder.isInitialized && binder.cache.hasCompleteStreamingEntry(songId)
     }
+    private val itemLookup = AutoSessionItemLookup(
+        context = context,
+        database = database,
+        autoBrowseTree = autoBrowseTree,
+        currentBinder = { if (::binder.isInitialized) binder else null },
+        accessPolicy = ::accessPolicy,
+        accessEpoch = accessEpoch::get,
+        selectionRequestLock = selectionRequestLock,
+        browsedParents = browsedParents,
+    )
     private val selectionResolver = AutoSelectionResolver(
         context, database, downloadHelper, autoBrowseTree, playlistPlaybackSource, ::accessPolicy,
         currentBinder = { if (::binder.isInitialized) binder else null },
@@ -515,63 +523,7 @@ class AutoSessionCallback(
         mediaId: String,
     ): ListenableFuture<LibraryResult<MediaItem>> = scope.future(NzikDispatchers.DATA) {
         playbackReady?.await()
-        val requestProfile = getActiveProfile(context)
-        val epoch = accessEpoch.get()
-        val folder = autoBrowseTree.folder(mediaId, if (::binder.isInitialized) binder else null)
-        if (folder != null) {
-            return@future synchronized(selectionRequestLock) {
-                if (getActiveProfile(context) != requestProfile || epoch != accessEpoch.get()) {
-                    LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
-                } else {
-                    synchronized(browsedParents) {
-                        browsedParents.putIfAbsent(mediaId, Int.MAX_VALUE)
-                        while (browsedParents.size > 32) browsedParents.remove(browsedParents.keys.first())
-                    }
-                    LibraryResult.ofItem(folder, null)
-                }
-            }
-        }
-        val scopedAction = AutoMediaIdContract.isScopedAction(mediaId)
-        if (AutoMediaIdContract.isScopedSelection(mediaId) || scopedAction) {
-            val selection = (if (scopedAction) autoBrowseTree.selectionStore.resolveAction(mediaId)
-                else autoBrowseTree.selectionStore.resolve(mediaId))
-                ?: return@future LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
-            val item = if (scopedAction) autoBrowseTree.retainedAction(mediaId)
-                ?: return@future LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
-                else selection.items[selection.startIndex].buildUpon().setMediaId(mediaId).build()
-            val candidates = if (scopedAction) selection.items else listOf(selection.items[selection.startIndex])
-            val access = accessPolicy()
-            val eligible = if (!scopedAction && showsUnavailableLibraryTracks(selection.parentId)) access.permitted(candidates, selection.parentId)
-                else access.eligible(candidates, selection.parentId)
-            val present = if (usesScannedAutoTracks(selection.parentId)) retainScannedAutoTracks(context, eligible) else eligible
-            if (present.isEmpty()) return@future LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
-            val credited = refreshAutoArtistCredits(context, database, requestProfile, listOf(item)).single()
-            val retained = if (scopedAction) autoBrowseTree.selectionStore.resolveAction(mediaId)
-                else autoBrowseTree.selectionStore.resolve(mediaId)
-            if (getActiveProfile(context) != requestProfile || epoch != accessEpoch.get() ||
-                retained?.items !== selection.items) {
-                return@future LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
-            }
-            if (!scopedAction && !AutoParentalControl(context).allowsItem(credited)) {
-                return@future LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
-            }
-            return@future LibraryResult.ofItem(credited.withSessionDisplayTitle(), null)
-        }
-        val songId = mediaId.split('/').lastOrNull() ?: mediaId
-        val item = database.songTable.findByIdDirect(songId)?.let { song ->
-            if (mediaId.contains('/')) {
-                CancellableAutoMediaItemMapper.mapSongToMediaItem(song, mediaId.substringBeforeLast('/'), loadArtwork = true)
-            } else CancellableAutoMediaItemMapper.mapSongToMediaItem(song, loadArtwork = true)
-        }
-        val eligible = item?.let { accessPolicy().eligible(listOf(it)).isNotEmpty() } ?: false
-        val credited = if (eligible && item != null) {
-            refreshAutoArtistCredits(context, database, requestProfile, listOf(item)).single()
-        } else null
-        if (getActiveProfile(context) != requestProfile || epoch != accessEpoch.get()) {
-            return@future LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
-        }
-        if (credited != null && AutoParentalControl(context).allowsItem(credited)) LibraryResult.ofItem(credited.withSessionDisplayTitle(), null)
-            else LibraryResult.ofError(SessionError.ERROR_UNKNOWN)
+        itemLookup.resolve(mediaId)
     }
     // Mapping and queue resolution perform disk work; Media3 receives the result on its own thread.
     override fun onSetMediaItems(

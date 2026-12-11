@@ -1,6 +1,14 @@
 package app.n_zik.android.ui.screens.player
 
+import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -12,6 +20,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.media3.common.Player
 
 import app.n_zik.android.components.player.M3ECoverColors
+import app.n_zik.android.components.player.PlayerArtworkPaint
 import app.n_zik.android.components.player.PlayerCoverIdentity
 import app.n_zik.android.components.player.PlayerM3EOccurrences
 import app.n_zik.android.components.player.m3eDarkenBy
@@ -23,6 +32,8 @@ import app.n_zik.android.components.theme.dynamicArtworkFallback
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.ColorPaletteName
+import app.n_zik.android.enums.PlayerBackgroundColors
+import app.n_zik.android.surfaceColor
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.applyPitchBlack
 import app.n_zik.android.utils.colorPaletteNameKey
@@ -126,4 +137,43 @@ internal fun rememberPlayerArtworkBackground(
         onCoverSettled = ::onCoverSettled,
         lightTheme = lightTheme,
     )
+}
+
+@Composable
+internal fun Modifier.playerStaticArtworkBackground(
+    backgroundMode: PlayerBackgroundColors,
+    color: ColorPalette,
+    artworkPaint: State<PlayerArtworkPaint>,
+    displayedSwatches: State<List<Color>>,
+    blackGradient: () -> Boolean,
+): Modifier = when (backgroundMode) {
+    PlayerBackgroundColors.ColorPalette -> drawBehind {
+        val colors = displayedSwatches.value
+        val stripeHeight = size.height / 7
+        colors.forEachIndexed { index, swatch ->
+            drawRect(
+                color = swatch,
+                topLeft = Offset(0f, index * stripeHeight),
+                size = Size(size.width, stripeHeight),
+            )
+        }
+    }
+    PlayerBackgroundColors.CoverColor -> drawBehind { drawRect(artworkPaint.value.surface) }
+    PlayerBackgroundColors.ThemeColor -> background(color.background1)
+    PlayerBackgroundColors.CoverColorGradient, PlayerBackgroundColors.ThemeColorGradient -> {
+        val usesCoverGradient = backgroundMode == PlayerBackgroundColors.CoverColorGradient
+        val themeStart = surfaceColor(color.background1)
+        val themeEnd = surfaceColor(color.background2)
+        drawWithCache {
+            val cover = if (usesCoverGradient) artworkPaint.value.surface else null
+            val brush = Brush.verticalGradient(
+                0.5f to (cover ?: themeStart),
+                1.0f to (if (blackGradient()) Color.Black else cover ?: themeEnd),
+                startY = 0.0f,
+                endY = 1500.0f,
+            )
+            onDrawBehind { drawRect(brush) }
+        }
+    }
+    PlayerBackgroundColors.BlurredCoverColor, PlayerBackgroundColors.AnimatedGradient -> this
 }

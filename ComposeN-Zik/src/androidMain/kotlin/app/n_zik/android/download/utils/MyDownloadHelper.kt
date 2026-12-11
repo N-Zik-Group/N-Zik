@@ -4,7 +4,6 @@
 package app.n_zik.android.download.utils
 
 import java.io.Closeable
-import java.io.File
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -100,7 +99,7 @@ object MyDownloadHelper {
     private val offlineBatches = mutableSetOf<OfflineBatch>()
     private val pausedOfflineOwners = mutableSetOf<ProfileDownloadCommands>()
     private var exiting = false
-    private val cachedCleanupJobs = ConcurrentHashMap.newKeySet<DownloadRequest>()
+    private val retiredCacheCleanup = DownloadRetiredCacheCleanup(coroutineScope)
     private class OfflineCleanup(val owner: ProfileDownloadCommands, val ids: Set<String>?) {
         fun matches(owner: ProfileDownloadCommands, id: String): Boolean =
             this.owner == owner && (ids == null || id in ids)
@@ -993,28 +992,19 @@ object MyDownloadHelper {
     }
 
     private fun scheduleCachedCleanup(context: Context, download: Download, owner: ProfileDownloadCommands) {
-        val request = download.request
-        val id = request.id
-        if (!id.matches(canonicalVideoId) || !cachedCleanupJobs.add(request)) return
-        coroutineScope.launch {
-            try {
-                retireRedundantStreamingCopy(
-                    cache = downloadCache,
-                    context = context,
-                    download = download,
-                    owner = owner,
-                    isRemovalPending = { isDownloadRemovalPending(owner, id) },
-                    publishedDownload = { downloads.value[id] },
-                    indexedDownload = { attemptIndex.getDownload(id) },
-                    withCommand = { command -> withDownloadCommand(owner, id, command) },
-                )
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                Timber.tag("MyDownloadHelper").w(error, "Unable to clean redundant cached audio")
-            } finally {
-                cachedCleanupJobs.remove(request)
-            }
+        val id = download.request.id
+        if (!id.matches(canonicalVideoId)) return
+        retiredCacheCleanup.schedule(download.request) {
+            retireRedundantStreamingCopy(
+                cache = downloadCache,
+                context = context,
+                download = download,
+                owner = owner,
+                isRemovalPending = { isDownloadRemovalPending(owner, id) },
+                publishedDownload = { downloads.value[id] },
+                indexedDownload = { attemptIndex.getDownload(id) },
+                withCommand = { command -> withDownloadCommand(owner, id, command) },
+            )
         }
     }
 

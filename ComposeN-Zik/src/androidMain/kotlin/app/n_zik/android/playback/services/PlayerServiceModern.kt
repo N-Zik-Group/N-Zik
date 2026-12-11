@@ -131,8 +131,6 @@ import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileDataDirNames
 import app.n_zik.android.core.profiles.LegacyMediaAccess
 import app.n_zik.android.core.profiles.ProfileDataItem
-import app.n_zik.android.extensions.lastfm.LastFmScrobbleManager
-import app.n_zik.lastfm.LastFm
 import app.n_zik.android.isHandleAudioFocusEnabled
 import app.n_zik.android.isPauseOnHeadphoneDisconnectEnabled
 import app.n_zik.android.models.Song
@@ -187,11 +185,6 @@ import app.n_zik.android.utils.volumeBoostLevelKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.player.MenuQueueEdits
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.extensions.lastfm.isLastFmConfigKey
-import app.n_zik.android.extensions.lastfm.isLastFmSetupKey
-import app.n_zik.android.extensions.lastfm.isLastfmScrobblingEnabledKey
-import app.n_zik.android.extensions.lastfm.lastfmSessionKey
-import app.n_zik.android.BuildConfig
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
 import app.n_zik.android.utils.crossfadeGaplessKey
@@ -318,13 +311,7 @@ class PlayerServiceModern : MediaLibraryService(),
     private val encryptedPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (isAutoEncryptedHomeBrowsePreference(key)) refreshAutomotiveBrowse()
         discordPresence.onEncryptedPreferenceChanged(key)
-        if (isLastFmSetupKey(key)) {
-            maybeSetupLastFmScrobbleManager()
-        }
-        // Sub-options apply at runtime without recreating the manager
-        if (isLastFmConfigKey(key)) {
-            lastFmScrobbleManager?.onConfigChanged()
-        }
+        lastFmScrobbling.onEncryptedPreferenceChanged(key)
     }
     private var isPersistentQueueEnabled: Boolean = false
     private var isclosebackgroundPlayerEnabled = false
@@ -338,12 +325,8 @@ class PlayerServiceModern : MediaLibraryService(),
         preferences = { preferences },
         encryptedPreferences = { encryptedPreferences },
     )
+    private val lastFmScrobbling = PlayerLastFmScrobbling(this) { encryptedPreferences }
     private var lastPlaybackSpeed = 1.0f
-
-    /**
-     * Last.fm scrobbling
-     */
-    private var lastFmScrobbleManager: LastFmScrobbleManager? = null
 
     /** Exposes the current playback loudness effect. */
     var loudnessEnhancer: LoudnessEnhancer?
@@ -745,7 +728,7 @@ class PlayerServiceModern : MediaLibraryService(),
         /**
          * Last.fm scrobbling
          */
-        maybeSetupLastFmScrobbleManager()
+        lastFmScrobbling.configure()
 
         encryptedPreferences.registerOnSharedPreferenceChangeListener(encryptedPrefsListener)
         playbackReady.complete(Unit)
@@ -782,27 +765,6 @@ class PlayerServiceModern : MediaLibraryService(),
 
     private fun buildLibrarySession(sessionPlayer: Player): MediaLibrarySession =
         createPlaybackLibrarySession(this, sessionPlayer, mediaLibrarySessionCallback, coroutineScope, openPlayerToken)
-
-    /** Creates (or tears down) the LastFM scrobble manager based on the current settings: toggle ON + session key + API keys all required. */
-    private fun maybeSetupLastFmScrobbleManager() {
-        val enabled = encryptedPreferences.getBoolean(isLastfmScrobblingEnabledKey, false)
-        val sessionKey = encryptedPreferences.getString(lastfmSessionKey, null).orEmpty()
-        val ready = enabled &&
-            sessionKey.isNotEmpty() &&
-            BuildConfig.LASTFM_API_KEY.isNotEmpty() &&
-            BuildConfig.LASTFM_API_SECRET.isNotEmpty()
-
-        if (ready) {
-            LastFm.initialize(BuildConfig.LASTFM_API_KEY, BuildConfig.LASTFM_API_SECRET)
-            LastFm.sessionKey = sessionKey
-            if (lastFmScrobbleManager == null) {
-                lastFmScrobbleManager = LastFmScrobbleManager(context = this)
-            }
-        } else {
-            lastFmScrobbleManager?.destroy()
-            lastFmScrobbleManager = null
-        }
-    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (!playbackInitializationStarted) {
@@ -984,8 +946,7 @@ class PlayerServiceModern : MediaLibraryService(),
             /**
              * Last.fm scrobbling cleanup
              */
-            lastFmScrobbleManager?.destroy()
-            lastFmScrobbleManager = null
+            lastFmScrobbling.destroy()
             sessionArtworkJob?.cancel()
             profilePreferences.unregisterOnSharedPreferenceChangeListener(sessionProfileListener)
             boundSessionPreferences?.unregisterOnSharedPreferenceChangeListener(this)
@@ -1232,7 +1193,7 @@ class PlayerServiceModern : MediaLibraryService(),
         sessionPlayer?.refreshTrackIdentity()
         updateWidgets()
         discordPresence.refreshTrackIdentity(item)
-        lastFmScrobbleManager?.onTrackMetadataChanged(item)
+        lastFmScrobbling.onTrackMetadataChanged(item)
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -1312,7 +1273,7 @@ class PlayerServiceModern : MediaLibraryService(),
         val duration = player.duration
         val now = System.currentTimeMillis()
         discordPresence.onPlaybackEvent(mediaItem, duration, now)
-        lastFmScrobbleManager?.onTrackTransition(mediaItem, duration)
+        lastFmScrobbling.onTrackTransition(mediaItem, duration)
     }
 
     override fun onTimelineChanged(timeline: Timeline, reason: Int) {
@@ -1359,7 +1320,7 @@ class PlayerServiceModern : MediaLibraryService(),
         val duration = player.duration
         val now = System.currentTimeMillis()
         discordPresence.onPlaybackEvent(item, duration, now, isPlaying)
-        lastFmScrobbleManager?.onPlayingStateChanged(isPlaying, item, duration)
+        lastFmScrobbling.onPlayingStateChanged(isPlaying, item, duration)
     }
 
     /** Refreshes crossfade timing and Discord presence after a speed change. */

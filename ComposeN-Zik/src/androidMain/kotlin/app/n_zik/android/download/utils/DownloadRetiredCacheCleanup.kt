@@ -1,12 +1,17 @@
 package app.n_zik.android.download.utils
 
+import java.util.concurrent.ConcurrentHashMap
+
 import android.content.Context
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.exoplayer.offline.DownloadIndex
+import androidx.media3.exoplayer.offline.DownloadRequest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.playback.services.StreamingCacheReaders
@@ -56,5 +61,25 @@ internal suspend fun removeRetiredDownloadKey(
             }
         }
         return
+    }
+}
+
+@UnstableApi
+internal class DownloadRetiredCacheCleanup(private val scope: CoroutineScope) {
+    private val scheduledRequests = ConcurrentHashMap.newKeySet<DownloadRequest>()
+
+    fun schedule(request: DownloadRequest, retire: suspend () -> Unit) {
+        if (!scheduledRequests.add(request)) return
+        scope.launch {
+            try {
+                retire()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag("MyDownloadHelper").w(error, "Unable to clean redundant cached audio")
+            } finally {
+                scheduledRequests.remove(request)
+            }
+        }
     }
 }

@@ -150,8 +150,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import app.n_zik.android.components.glass.LocalSurfaceBackdropColor
 import app.n_zik.android.components.glass.rememberNeutralForegroundForSurface
@@ -212,7 +210,6 @@ import app.n_zik.android.LocalPlayerSheetState
 import app.n_zik.android.enums.PendingMiniPlayerAction
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
-import app.n_zik.android.surfaceColor
 import app.n_zik.android.enums.AnimatedGradient
 import app.n_zik.android.enums.BackgroundProgress
 import app.n_zik.android.enums.CarouselSize
@@ -628,11 +625,6 @@ fun Player(
     val color = colorPalette()
     val lightTheme = colorPaletteMode == ColorPaletteMode.Light ||
         (colorPaletteMode == ColorPaletteMode.System && !isSystemInDarkTheme())
-
-    val isGradientBackgroundEnabled =
-        playerBackgroundColors == PlayerBackgroundColors.ThemeColorGradient ||
-                playerBackgroundColors == PlayerBackgroundColors.CoverColorGradient ||
-                playerBackgroundColors == PlayerBackgroundColors.AnimatedGradient
 
     val videoSession = LocalPlayerMusicVideo.current
     val offlineMode by OfflineMode.rememberEnabled()
@@ -1091,66 +1083,28 @@ fun Player(
         )
     }
 
-    if (!isGradientBackgroundEnabled) {
-        if (playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor && (playerType == PlayerType.Essential || (showthumbnail && (!albumCoverRotation)))) {
-            // Contrast sampling also captures the background without optical Glass.
-            // Keep the cached clip after the capture boundary in both cases.
-            playerForegroundClip = Modifier.clip(uiRoundnessShape())
-            containerModifier = containerModifier
-                .playerBlurredControlGestures(
-                    blurredVeilEnd, playerGradientStartY, blurredVeilBase,
-                    ::onArtworkTap, ::onArtworkDoubleTap, ::onArtworkLongPress,
-                )
-                .playerTrackSwipe(
-                    player = player,
-                    dragOffset = deltaX,
-                    swipeEnabled = { !disablePlayerHorizontalSwipe && playerType == PlayerType.Essential },
-                    threshold = { playerSwipeSensitivity.threshold },
-                    tolerateDetachedSurface = true,
-                )
-
-        } else if (playerBackgroundColors == PlayerBackgroundColors.ColorPalette){
-            val palette = displayedSwatches
-            containerModifier = containerModifier
-                .drawBehind {
-                    val colors = palette.value
-                    val boxheight = (size.height)/7
-                    colors.forEachIndexed {i, _ ->
-                        drawRect(
-                            color = colors[i],
-                            topLeft = Offset(0f,i*boxheight),
-                            size = Size(size.width,boxheight)
-                        )
-                    }
-                }
-        } else if (playerBackgroundColors == PlayerBackgroundColors.CoverColor){
-            containerModifier = containerModifier.drawBehind { drawRect(artworkPaint.value.surface) }
-        } else if (playerBackgroundColors == PlayerBackgroundColors.ThemeColor){
-            containerModifier = containerModifier
-                .background(color.background1)
-        }
+    if (playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor &&
+        (playerType == PlayerType.Essential || (showthumbnail && !albumCoverRotation))
+    ) {
+        // Contrast sampling also captures the background without optical Glass.
+        // Keep the cached clip after the capture boundary in both cases.
+        playerForegroundClip = Modifier.clip(uiRoundnessShape())
+        containerModifier = containerModifier
+            .playerBlurredControlGestures(
+                blurredVeilEnd, playerGradientStartY, blurredVeilBase,
+                ::onArtworkTap, ::onArtworkDoubleTap, ::onArtworkLongPress,
+            )
+            .playerTrackSwipe(
+                player = player,
+                dragOffset = deltaX,
+                swipeEnabled = { !disablePlayerHorizontalSwipe && playerType == PlayerType.Essential },
+                threshold = { playerSwipeSensitivity.threshold },
+                tolerateDetachedSurface = true,
+            )
     } else {
-        when (playerBackgroundColors) {
-            PlayerBackgroundColors.AnimatedGradient -> Unit
-
-            else -> {
-                val usesCoverGradient = playerBackgroundColors == PlayerBackgroundColors.CoverColorGradient
-                val themeStart = surfaceColor(color.background1)
-                val themeEnd = surfaceColor(color.background2)
-                containerModifier = containerModifier.drawWithCache {
-                    val cover = if (usesCoverGradient) artworkPaint.value.surface else null
-                    val brush = Brush.verticalGradient(
-                        0.5f to (cover ?: themeStart),
-                        1.0f to (if (blackgradient) Color.Black else cover ?: themeEnd),
-                        startY = 0.0f,
-                        endY = 1500.0f,
-                    )
-                    onDrawBehind { drawRect(brush) }
-                }
-
-            }
-        }
-
+        containerModifier = containerModifier.playerStaticArtworkBackground(
+            playerBackgroundColors, color, artworkPaint, displayedSwatches, { blackgradient },
+        )
     }
 
     @Composable
