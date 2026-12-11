@@ -3,10 +3,14 @@ package app.n_zik.android.download.utils
 import java.io.Closeable
 import java.util.concurrent.ConcurrentHashMap
 
+import android.content.Context
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.cache.Cache
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
+
+import app.n_zik.android.download.services.ProfileDownloadCommands
 
 internal const val DOWNLOAD_NOTIFICATION_CANCEL = -18092
 
@@ -21,8 +25,18 @@ internal fun Download.hasNotificationCancellation(): Boolean =
 /** Holds each claim on the manager's application looper until the corresponding callback. */
 @UnstableApi
 internal class DownloadNotificationCancellation(
-    private val isOwnerCurrent: () -> Boolean,
+    internal val isOwnerCurrent: () -> Boolean,
 ) : DownloadManager.Listener {
+    companion object {
+        internal fun forOwner(
+            context: Context,
+            owner: ProfileDownloadCommands?,
+            protected: Boolean,
+        ): DownloadNotificationCancellation = DownloadNotificationCancellation {
+            !protected && owner != null && owner == ProfileDownloadCommands.capture(context)
+        }
+    }
+
     private class Claim(val attempt: Download, val lease: Closeable) {
         var removalSubmitted = false
         @Volatile var conflictingAttempt: Download? = null
@@ -102,4 +116,30 @@ internal class DownloadNotificationCancellation(
     private fun Download.canClaimCancellation(): Boolean =
         state == Download.STATE_QUEUED || state == Download.STATE_DOWNLOADING ||
             state == Download.STATE_STOPPED || state == Download.STATE_RESTARTING
+}
+
+@UnstableApi
+internal fun coordinateDownloadNotificationCancellation(
+    isBoundOwner: () -> Boolean,
+    cancelCopies: () -> Unit,
+    getManager: () -> DownloadManager,
+    boundCache: () -> Cache?,
+    publishedDownloads: () -> Collection<Download>,
+    cancellation: () -> DownloadNotificationCancellation,
+    reserve: (DownloadRequest, Cache) -> Closeable?,
+) {
+    if (!isBoundOwner()) return
+    cancelCopies()
+    val manager = getManager()
+    val cache = boundCache() ?: return
+    manager.whenInitialized {
+        val keysInUse = (manager.currentDownloads + publishedDownloads())
+            .groupBy { it.request.progressiveCacheKey }
+        cancellation().cancelOngoing(manager) { row ->
+            val request = row.request
+            val key = request.progressiveCacheKey
+            if (keysInUse[key].orEmpty().any { it.request.id != request.id }) null
+            else reserve(request, cache)
+        }
+    }
 }

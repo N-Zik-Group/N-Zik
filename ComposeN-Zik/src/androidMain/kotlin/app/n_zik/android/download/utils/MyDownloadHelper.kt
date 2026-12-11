@@ -251,10 +251,8 @@ object MyDownloadHelper {
             val cache = getDownloadCache(context)
             val executor = NzikDispatchers.DATA.asExecutor()
             val provider = getDatabaseProvider(context, LegacyMediaAccess.downloadIndex(context, active, downloadIndexDbName(context)))
-            val isOwnerCurrent = {
-                !protected && commandOwner != null && commandOwner == ProfileDownloadCommands.capture(context)
-            }
-            notificationCancellation = DownloadNotificationCancellation(isOwnerCurrent)
+            notificationCancellation = DownloadNotificationCancellation.forOwner(context, commandOwner, protected)
+            val isOwnerCurrent = notificationCancellation.isOwnerCurrent
             attemptIndex = DownloadAttemptIndex(
                 DefaultDownloadIndex(provider), provider, cache, notificationCancellation, isOwnerCurrent,
             )
@@ -396,20 +394,15 @@ object MyDownloadHelper {
         ::notificationCancellation.isInitialized && notificationCancellation.isPending(id)
 
     internal fun cancelNotificationDownloads(context: Context, owner: ProfileDownloadCommands) {
-        if (!isBoundDownloadOwner(owner)) return
-        cancelOfflineDownloadCopies(owner)
-        val manager = getDownloadManager(context)
-        val cache = boundDownloadCache() ?: return
-        manager.whenInitialized {
-            val keysInUse = (manager.currentDownloads + downloads.value.values)
-                .groupBy { it.request.progressiveCacheKey }
-            notificationCancellation.cancelOngoing(manager) { row ->
-                val request = row.request
-                val key = request.progressiveCacheKey
-                if (keysInUse[key].orEmpty().any { it.request.id != request.id }) null
-                else reserveNotificationCancellation(owner, request, cache)
-            }
-        }
+        coordinateDownloadNotificationCancellation(
+            isBoundOwner = { isBoundDownloadOwner(owner) },
+            cancelCopies = { cancelOfflineDownloadCopies(owner) },
+            getManager = { getDownloadManager(context) },
+            boundCache = ::boundDownloadCache,
+            publishedDownloads = { downloads.value.values },
+            cancellation = { notificationCancellation },
+            reserve = { request, cache -> reserveNotificationCancellation(owner, request, cache) },
+        )
     }
 
     @Synchronized
