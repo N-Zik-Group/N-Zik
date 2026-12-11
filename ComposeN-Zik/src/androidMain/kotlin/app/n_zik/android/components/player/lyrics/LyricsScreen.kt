@@ -31,11 +31,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.lerp
 import app.n_zik.android.components.theme.LocalNativeSurfaceMix
-import app.n_zik.android.components.theme.paletteDarkness
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.platform.LocalView
@@ -117,8 +114,6 @@ import app.n_zik.android.components.player.LocalPlayerArtworkPaint
 import app.n_zik.android.components.player.rememberPlayerColorFade
 import app.n_zik.android.components.theme.LocalPaletteFadeTarget
 import app.n_zik.android.components.theme.LocalAmbientArtworkPaint
-import app.n_zik.android.components.glass.TextContrast
-import app.n_zik.android.components.glass.glassPaneForeground
 import dev.rebelonion.translator.Translator
 import app.n_zik.android.utils.contentTranslationLanguage
 import app.n_zik.android.utils.contentTranslationTarget
@@ -397,27 +392,21 @@ fun LyricsScreen(
                 }
 
                 if (text?.isNotEmpty() == true) {
-                    val hasWordTimings = remember(text) {
-                        text.lineSequence().any { it.trim().startsWith("<") && it.contains(":") && it.contains(">") }
-                    }
-                    val paint = if (lyricsColor == LyricsColor.Cover) scopedArtworkPaint?.value else null
-                    val ambientPaint = if (lyricsColor == LyricsColor.Cover && scopedArtworkPaint == null)
-                        ambientArtwork?.value else null
-                    val coverBackground = when {
-                        !useCoverBackground -> null
-                        scopedArtworkPaint != null ->
-                            paint?.lyricsSurface?.takeIf { it.isSpecified } ?: colorPalette().accent
-                        else -> ambientPaint?.lyricsSurface ?: coverBackgroundState?.value
-                    }
-                    val coverForeground = paint?.lyricsForeground ?: ambientPaint?.lyricsForeground ?:
-                        coverForegroundState?.value ?: defaultCoverForeground
-                    val dominantColor = if (coverBackground != null && actualLyricsType != LyricsType.Unsynced)
-                        glassPaneForeground(coverForeground, coverBackground, TextContrast, paletteDarkness()).toArgb()
-                    else coverForeground.toArgb()
+                    val renderInputs = rememberLyricsRenderInputs(
+                        text = text,
+                        actualLyricsType = actualLyricsType,
+                        lyricsColor = lyricsColor,
+                        scopedArtworkPaint = scopedArtworkPaint,
+                        ambientArtwork = ambientArtwork,
+                        useCoverBackground = useCoverBackground,
+                        coverBackgroundState = coverBackgroundState,
+                        coverForegroundState = coverForegroundState,
+                        defaultCoverForeground = defaultCoverForeground,
+                    )
                     LyricsRenderer(
                         text = text,
                         actualLyricsType = actualLyricsType,
-                        hasWordTimings = hasWordTimings,
+                        hasWordTimings = renderInputs.hasWordTimings,
                         playback = playback,
                         positionClock = positionClock,
                         lyricsOffsetState = lyricsOffsetState,
@@ -425,7 +414,7 @@ fun LyricsScreen(
                         isLandscape = isLandscape,
                         trailingContent = trailingContent,
                         showBackgroundLyrics = showBackgroundLyrics,
-                        coverBackground = coverBackground,
+                        coverBackground = renderInputs.coverBackground,
                         coverScrim = coverScrim,
                         lyricsBackground = lyricsBackground,
                         showSecondLine = showSecondLine,
@@ -442,7 +431,7 @@ fun LyricsScreen(
                         lyricsCustomColor = lyricsCustomColor,
                         isAutoScrollEnabled = isAutoScrollEnabled,
                         onAutoScrollEnabledChange = { isAutoScrollEnabled = it },
-                        dominantColor = dominantColor,
+                        dominantColor = renderInputs.dominantColor,
                         lyricsHighlight = lyricsHighlight,
                         lyricsAlignment = lyricsAlignment,
                         clickLyricsText = clickLyricsText,

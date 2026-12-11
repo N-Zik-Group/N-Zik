@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
@@ -84,7 +83,6 @@ import app.n_zik.android.ui.components.tab.ItemSize
 import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.tab.toolbar.Randomizer
 import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.ui.items.ArtistItemPlaceholder
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.ui.styling.Dimensions
@@ -510,58 +508,47 @@ fun HomeArtists(
                                 extraTopProvider = { with(headerDensity) { headerHeight.toDp() } },
                             )
                         ) {
-                    val artists = displayedGrid.orEmpty()
-                    if (displayedGrid == null) items(HomePlaceholderCount, key = { "loading_artist_$it" }) {
-                        ArtistItemPlaceholder(itemSize.size.dp, alternative = true)
-                    }
-                    items(items = artists, key = { it.id }) { artist ->
-                        if (forceShimmer) {
-                            ArtistItemPlaceholder(itemSize.size.dp, alternative = true, title = artist.name)
-                            return@items
-                        }
-                        HomeArtistCoverRepair(
-                            artist, preview == null, offlineMode, attemptedCovers, coverConcurrency, coroutineScope,
-                        )
-                        HomeArtistGridCell(
-                            artist = artist,
-                            reorderableLazyGridState = reorderableLazyGridState,
-                            itemSize = itemSize,
-                            gridReady = gridReady,
-                            canReorder = {
-                                gridReady && !positionLock.isLocked() &&
-                                    sort.sortBy == ArtistSortBy.Custom && sort.sortOrder == SortOrder.Ascending
-                            },
-                            hapticFeedback = hapticFeedback,
-                            onReorderFinished = {
-                                val currentItems = itemsOnDisplay.toList()
-                                Database.asyncTransaction {
-                                    currentItems.forEachIndexed { index, artist ->
-                                        artistTable.updatePosition(artist.id, index)
+                            homeArtistGridItems(
+                                displayedGrid = displayedGrid,
+                                itemSize = itemSize,
+                                forceShimmer = forceShimmer,
+                                repairCover = { artist ->
+                                    HomeArtistCoverRepair(
+                                        artist, preview == null, offlineMode, attemptedCovers,
+                                        coverConcurrency, coroutineScope,
+                                    )
+                                },
+                                reorderableLazyGridState = reorderableLazyGridState,
+                                gridReady = gridReady,
+                                canReorder = {
+                                    gridReady && !positionLock.isLocked() &&
+                                        sort.sortBy == ArtistSortBy.Custom && sort.sortOrder == SortOrder.Ascending
+                                },
+                                hapticFeedback = hapticFeedback,
+                                onReorderFinished = {
+                                    val currentItems = itemsOnDisplay.toList()
+                                    Database.asyncTransaction {
+                                        currentItems.forEachIndexed { index, artist ->
+                                            artistTable.updatePosition(artist.id, index)
+                                        }
                                     }
-                                }
-                            },
-                            itemSelector = itemSelector,
-                            disableScrollingText = { disableScrollingText },
-                            sortBy = { sort.sortBy },
-                            playCount = { listeningTotals[artist.id]?.playCount ?: 0 },
-                            playTimeMs = { listeningTotals[artist.id]?.totalPlayTimeMs ?: 0L },
-                            typography = typography,
-                            showYouTubeOrigin = { showYouTubeOrigin },
-                            onClick = {
-                                if (itemSelector.isActive) {
-                                    itemSelector.toggle(artist, Artist::id)
-                                } else {
+                                },
+                                itemSelector = itemSelector,
+                                disableScrollingText = { disableScrollingText },
+                                sortBy = { sort.sortBy },
+                                listeningTotal = { listeningTotals[it] },
+                                typography = typography,
+                                showYouTubeOrigin = { showYouTubeOrigin },
+                                onOpenArtist = { artist ->
                                     search.hideIfEmpty()
                                     onArtistClick(artist)
-                                }
-                            },
-                            onLongClick = {
-                                menuState.display {
-                                    LocalArtistItemMenu(navController = navController, artist = artist).MenuComponent()
-                                }
-                            },
-                        )
-                    }
+                                },
+                                onLongClick = { artist ->
+                                    menuState.display {
+                                        LocalArtistItemMenu(navController = navController, artist = artist).MenuComponent()
+                                    }
+                                },
+                            )
                 }
 
                 HomeArtistEmptyGrid(

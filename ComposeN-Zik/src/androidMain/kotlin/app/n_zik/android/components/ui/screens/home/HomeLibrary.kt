@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
@@ -99,7 +98,6 @@ import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
-import app.n_zik.android.ui.items.PlaylistItemPlaceholder
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.Preference.HOME_LIBRARY_ITEM_SIZE
@@ -523,62 +521,49 @@ fun HomeLibrary(
                                 extraTopProvider = { with(headerDensity) { headerHeight.toDp() } },
                             )
                         ) {
-                    if (displayedGrid == null) items(HomePlaceholderCount, key = { "loading_playlist_$it" }) {
-                        PlaylistItemPlaceholder(itemSize.size.dp, alternative = true, showChannel = false)
-                    }
-                    items(
-                        items = displayedGrid.orEmpty(),
-                        key = { it.playlist.id }
-                    ) { preview ->
-                        if (forceShimmer) {
-                            PlaylistItemPlaceholder(
-                                itemSize.size.dp, alternative = true, showChannel = false,
-                                title = playlistDisplayName(preview.playlist.name),
-                            )
-                            return@items
-                        }
-                        HomeLibraryPlaylistCell(
-                            preview = preview,
-                            reorderableLazyGridState = reorderableLazyGridState,
-                            itemSize = itemSize,
-                            gridReady = gridReady,
-                            canReorderPlaylists = ::canReorderPlaylists,
-                            hapticFeedback = hapticFeedback,
-                            onReorderFinished = {
-                                val currentItems = itemsOnDisplay.toList()
-                                Database.asyncTransaction {
-                                    currentItems.forEachIndexed { index, preview ->
-                                        playlistTable.updatePosition(preview.playlist.id, index)
+                            homeLibraryPlaylistGridItems(
+                                displayedGrid = displayedGrid,
+                                itemSize = itemSize,
+                                forceShimmer = forceShimmer,
+                                playlistDisplayName = ::playlistDisplayName,
+                                reorderableLazyGridState = reorderableLazyGridState,
+                                gridReady = gridReady,
+                                canReorderPlaylists = ::canReorderPlaylists,
+                                hapticFeedback = hapticFeedback,
+                                onReorderFinished = {
+                                    val currentItems = itemsOnDisplay.toList()
+                                    Database.asyncTransaction {
+                                        currentItems.forEachIndexed { index, preview ->
+                                            playlistTable.updatePosition(preview.playlist.id, index)
+                                        }
                                     }
-                                }
-                            },
-                            itemSelector = itemSelector,
-                            disableScrollingText = { disableScrollingText },
-                            showDeviceBadge = {
-                                preview.playlist.id in devicePlaylistIds.orEmpty() &&
-                                    !isYouTubePlaylistSource(preview.playlist.browseId, preview.playlist.isYoutubePlaylist)
-                            },
-                            sortBy = { sort.sortBy },
-                            listeningTotal = { listeningTotals[preview.playlist.id] },
-                            onOpenPlaylist = {
-                                search.hideIfEmpty()
-                                if (playlistType == PlaylistsType.OnDevice) {
-                                    navController.navigate("localPlaylist/${preview.playlist.id}?onDevice=true")
-                                } else {
-                                    onPlaylistClick(preview.playlist)
-                                }
-                            },
-                            onLongClick = {
-                                menuState.display {
-                                    LocalPlaylistItemMenu(
-                                        navController = navController,
-                                        playlistPreview = preview,
-                                        onDevice = playlistType == PlaylistsType.OnDevice,
-                                    ).MenuComponent()
-                                }
-                            },
-                        )
-                    }
+                                },
+                                itemSelector = itemSelector,
+                                disableScrollingText = { disableScrollingText },
+                                showDeviceBadge = { playlist ->
+                                    playlist.id in devicePlaylistIds.orEmpty() &&
+                                        !isYouTubePlaylistSource(playlist.browseId, playlist.isYoutubePlaylist)
+                                },
+                                sortBy = { sort.sortBy },
+                                listeningTotal = { listeningTotals[it] },
+                                onOpenPlaylist = { playlist ->
+                                    search.hideIfEmpty()
+                                    if (playlistType == PlaylistsType.OnDevice) {
+                                        navController.navigate("localPlaylist/${playlist.id}?onDevice=true")
+                                    } else {
+                                        onPlaylistClick(playlist)
+                                    }
+                                },
+                                onLongClick = { preview ->
+                                    menuState.display {
+                                        LocalPlaylistItemMenu(
+                                            navController = navController,
+                                            playlistPreview = preview,
+                                            onDevice = playlistType == PlaylistsType.OnDevice,
+                                        ).MenuComponent()
+                                    }
+                                },
+                            )
                 }
 
                 if (gridReady && displayedGrid?.isEmpty() == true) {

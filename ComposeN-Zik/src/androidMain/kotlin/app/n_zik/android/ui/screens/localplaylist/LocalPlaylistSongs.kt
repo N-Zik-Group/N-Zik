@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -86,8 +85,6 @@ import app.n_zik.android.components.playlist.launchSavedPlaylistBookmarkToggle
 import app.n_zik.android.components.playlist.playlistRefreshOnOpenAction
 import app.n_zik.android.components.podcast.launchSavedPodcastBookmarkToggle
 import app.n_zik.android.components.search.SearchEmptyFeedback
-import app.n_zik.android.components.search.SearchNoResults
-import app.n_zik.android.components.search.SearchEmptySpace
 import app.n_zik.android.components.settings.appearance.preview.ThemePreviewAssets
 import app.n_zik.android.components.shuffleButtonIcon
 import app.n_zik.android.components.tab.ItemSelector
@@ -149,9 +146,6 @@ import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.ui.components.themed.ResetThumbnail
 import app.n_zik.android.ui.components.themed.Synchronize
 import app.n_zik.android.ui.components.themed.ThumbnailPicker
-import app.n_zik.android.ui.items.FullSongListPlaceholderCount
-import app.n_zik.android.ui.items.SongItemPlaceholder
-import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.px
 import app.n_zik.android.utils.asMediaItem
@@ -753,115 +747,83 @@ fun LocalPlaylistSongs(
                 Column { search.SearchBar( this ) }
                 }
             }
-                if (query.isNotBlank() && songProjectionReady && itemsOnDisplay.isEmpty()) {
-                    item(key = "search_no_results") {
-                        SearchEmptySpace(fillRemainingViewport = true)
-                    }
-                }
             val displayedSongs = if (onDeviceOnly) itemsOnDisplay.filter { it.isLocal } else itemsOnDisplay
-            if (!forceShimmer && songProjectionReady && query.isBlank() && displayedSongs.isEmpty()) {
-                item(key = "empty_playlist") {
-                    SearchNoResults(fillRemainingViewport = true, text = stringResource(R.string.playlist_empty_no_songs))
-                }
-            }
-            if (displayedSongs.needsLoadingPlaceholders(songProjectionReady)) {
-                item(key = "loading_songs") { SongItemPlaceholders(count = FullSongListPlaceholderCount) }
-            }
-            itemsIndexed(
-                items = displayedSongs,
-                key = { _, song -> song.id },
-                contentType = { _, song -> song },
-            ) { index, song ->
-                if (forceShimmer) {
-                    SongItemPlaceholder(title = song.title, artist = song.artistsText, onDevice = song.isLocal)
-                    return@itemsIndexed
-                }
+            localPlaylistSongRows(
+                displayedSongs = displayedSongs,
+                showSearchEmpty = query.isNotBlank() && songProjectionReady && itemsOnDisplay.isEmpty(),
+                showPlaylistEmpty = !forceShimmer && songProjectionReady && query.isBlank() && displayedSongs.isEmpty(),
+                songProjectionReady = songProjectionReady,
+                forceShimmer = forceShimmer,
+                recommendationIds = recommendationsOnDisplay,
+                reorderingState = reorderingState,
+                canReorder = { canReorderTracks() && query.isBlank() },
+                preview = preview,
+                rippleIndication = rippleIndication,
+                hapticFeedback = hapticFeedback,
+                podcastEpisodeFallback = podcastEpisodeFallback,
+                membershipEditable = membershipEditable,
+                queueSwipeLeftAction = { queueSwipeLeftAction },
+                queueSwipeRightAction = { queueSwipeRightAction },
+                downloadState = { downloadsMapState[it]?.state ?: Download.STATE_STOPPED },
+                downloadedState = { downloadStatesMap[it] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED },
+                likeState = { likeStatesMap[it] },
+                playlistState = { playlistStatesMap[it] },
+                itemSelector = itemSelector,
+                navController = navController,
+                reserveDragAnchor = {
+                    !onDeviceOnly && query.isBlank() && !positionLock.isLocked() &&
+                        sort.sortBy == PlaylistSongSortBy.Custom && sort.sortOrder == SortOrder.Ascending
+                },
+                sortBy = { sort.sortBy },
+                onPlayNext = { sourceMediaItem ->
+                    binder?.captureMenuQueueEdit()?.let { request ->
+                        coroutineScope.launch(NzikDispatchers.UI) {
+                            request.playNext(sourceMediaItem, context)
+                        }
+                    }
+                },
+                onRemoveFromQueue = { song ->
+                    val target = playlist
+                    val owner = ProfileWorkOwner.capture(context)
+                    if (target != null && owner != null) coroutineScope.launch(NzikDispatchers.DATA) {
+                        val result = removeStoredPlaylistSongs(target, listOf(song.id), owner)
+                        if (!ProfileWorkOwner.isBound(context, owner)) return@launch
+                        if (result.failed > 0) Toaster.e(R.string.playlist_remove_songs_failed)
+                        else if (result.removed > 0) Toaster.s(
+                            "${context.resources.getString(R.string.common_delete_success)} \"${cleanPrefix(song.title)}\""
+                        )
+                    }
+                },
+                onDownload = { song -> startPlaylistRowDownload(context, song.asMediaItem) },
+                onEnqueue = { sourceMediaItem -> binder?.player?.enqueue(sourceMediaItem, context) },
+                onClick = onTrackClick@ { song ->
+                    if (itemSelector.isActive) {
+                        search.hideIfEmpty()
+                        return@onTrackClick
+                    }
+                    if (song.isUnmatched) {
+                        Toaster.w(R.string.player_matching_required_message)
+                    } else {
+                        val activeBinder = binder ?: return@onTrackClick
+                        val candidates = displayedSongs.filterNot(Song::isUnmatched).map(::playbackItem)
+                        val selectedId = playbackItem(song).mediaId
+                        val player = activeBinder.player
+                        coroutineScope.launch(NzikDispatchers.UI) {
+                            val playable = withContext(NzikDispatchers.DATA) {
+                                player.excludeMediaItems(candidates, context, reportAllExcluded = true)
+                            }
+                            val startIndex = playable.indexOfFirst { it.mediaId == selectedId }
+                            if (startIndex < 0 || activeBinder.player !== player || listenTogetherGuestLock.value ||
+                                profileOwner == null || !ProfileWorkOwner.isBound(context, profileOwner)
+                            ) return@launch
+                            activeBinder.stopRadio()
+                            player.forcePlayAtIndex(playable, startIndex)
+                        }
 
-                val isRecommended = song.id in recommendationsOnDisplay
-                LocalPlaylistSongRow(
-                    song = song,
-                    reorderingState = reorderingState,
-                    canReorder = { canReorderTracks() && query.isBlank() },
-                    previewPlacement = if (preview != null && index == 0) {
-                        { placed -> preview.previewRowsPlaced.value = placed }
-                    } else null,
-                    rippleIndication = rippleIndication,
-                    hapticFeedback = hapticFeedback,
-                    isRecommended = isRecommended,
-                    podcastEpisodeFallback = podcastEpisodeFallback,
-                    membershipEditable = membershipEditable,
-                    queueSwipeLeftAction = { queueSwipeLeftAction },
-                    queueSwipeRightAction = { queueSwipeRightAction },
-                    downloadState = { downloadsMapState[song.id]?.state ?: Download.STATE_STOPPED },
-                    downloadedState = { downloadStatesMap[song.id] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED },
-                    likeState = { likeStatesMap[song.id] },
-                    playlistState = { playlistStatesMap[song.id] },
-                    itemSelector = itemSelector,
-                    navController = navController,
-                    showUnmatched = preview == null && song.isUnmatched,
-                    reserveDragAnchor = {
-                        !onDeviceOnly && query.isBlank() && !positionLock.isLocked() &&
-                            sort.sortBy == PlaylistSongSortBy.Custom && sort.sortOrder == SortOrder.Ascending
-                    },
-                    sortBy = { sort.sortBy },
-                    onPlayNext = { sourceMediaItem ->
-                        if (song.isUnmatched) Toaster.w(R.string.player_matching_required_message)
-                        else binder?.captureMenuQueueEdit()?.let { request ->
-                            coroutineScope.launch(NzikDispatchers.UI) {
-                                request.playNext(sourceMediaItem, context)
-                            }
-                        }
-                    },
-                    onRemoveFromQueue = {
-                        if (membershipEditable && !isRecommended) {
-                            val target = playlist
-                            val owner = ProfileWorkOwner.capture(context)
-                            if (target != null && owner != null) coroutineScope.launch(NzikDispatchers.DATA) {
-                                val result = removeStoredPlaylistSongs(target, listOf(song.id), owner)
-                                if (!ProfileWorkOwner.isBound(context, owner)) return@launch
-                                if (result.failed > 0) Toaster.e(R.string.playlist_remove_songs_failed)
-                                else if (result.removed > 0) Toaster.s(
-                                    "${context.resources.getString(R.string.common_delete_success)} \"${cleanPrefix(song.title)}\""
-                                )
-                            }
-                        }
-                    },
-                    onDownload = {
-                        startPlaylistRowDownload(context, song.asMediaItem)
-                    },
-                    onEnqueue = { sourceMediaItem ->
-                        if (song.isUnmatched) Toaster.w(R.string.player_matching_required_message)
-                        else binder?.player?.enqueue(sourceMediaItem, context)
-                    },
-                    onClick = {
-                        if (itemSelector.isActive) {
-                            search.hideIfEmpty()
-                            return@LocalPlaylistSongRow
-                        }
-                        if (song.isUnmatched) {
-                            Toaster.w(R.string.player_matching_required_message)
-                        } else {
-                            val activeBinder = binder ?: return@LocalPlaylistSongRow
-                            val candidates = displayedSongs.filterNot(Song::isUnmatched).map(::playbackItem)
-                            val selectedId = playbackItem(song).mediaId
-                            val player = activeBinder.player
-                            coroutineScope.launch(NzikDispatchers.UI) {
-                                val playable = withContext(NzikDispatchers.DATA) {
-                                    player.excludeMediaItems(candidates, context, reportAllExcluded = true)
-                                }
-                                val startIndex = playable.indexOfFirst { it.mediaId == selectedId }
-                                if (startIndex < 0 || activeBinder.player !== player || listenTogetherGuestLock.value ||
-                                    profileOwner == null || !ProfileWorkOwner.isBound(context, profileOwner)
-                                ) return@launch
-                                activeBinder.stopRadio()
-                                player.forcePlayAtIndex(playable, startIndex)
-                            }
-
-                            search.hideIfEmpty()
-                        }
-                    },
-                )
-            }
+                        search.hideIfEmpty()
+                    }
+                },
+            )
         }
         } // CompositionLocalProvider
 

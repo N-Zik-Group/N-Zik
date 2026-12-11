@@ -443,38 +443,31 @@ internal fun ThemeSubmissionForm(
                             )
                         }
                         1 -> ThemeSubmissionPreviewStep(preview, existing, catalog, ::saveDraft)
-                        2 -> {
-                            ThemeSubmissionReview(
-                                context = context,
-                                appearance = appearance,
-                                preview = preview,
-                                existing = existing,
-                                catalog = catalog,
-                                title = { title },
-                                creator = localCreator ?: login,
-                                official = { !localOnly && canUseReservedTags },
-                                description = { description },
-                                revision = revision.takeUnless { localOnly },
-                                minimumVersionLabel = minimumVersionLabel,
-                                included = included,
-                                availableSettings = availableSettings,
-                                expandedReviewCategory = { expandedReviewCategory },
-                                onExpand = { category ->
-                                    expandedReviewCategory = category.takeUnless { it == expandedReviewCategory }
-                                },
-                            )
-                            ThemeSubmissionReviewActions(
-                                localOnly = localOnly,
-                                busy = busy,
-                                rights = rights,
-                                onRightsChanged = { rights = it },
-                                onSaveDraft = {
-                                    saveDraft()
-                                    Toaster.s(R.string.theme_store_creator_draft_saved)
-                                    dismiss()
-                                },
-                            )
-                        }
+                        2 -> ThemeSubmissionReviewStage(
+                            context = context,
+                            appearance = appearance,
+                            preview = preview,
+                            existing = existing,
+                            catalog = catalog,
+                            title = { title },
+                            creator = localCreator ?: login,
+                            official = { !localOnly && canUseReservedTags },
+                            description = { description },
+                            revision = revision.takeUnless { localOnly },
+                            minimumVersionLabel = minimumVersionLabel,
+                            included = included,
+                            availableSettings = availableSettings,
+                            expandedReviewCategory = { expandedReviewCategory },
+                            onExpand = { category ->
+                                expandedReviewCategory = category.takeUnless { it == expandedReviewCategory }
+                            },
+                            localOnly = localOnly,
+                            busy = { busy },
+                            rights = { rights },
+                            onRightsChanged = { rights = it },
+                            saveDraft = ::saveDraft,
+                            dismiss = dismiss,
+                        )
                     }
                 }
             }

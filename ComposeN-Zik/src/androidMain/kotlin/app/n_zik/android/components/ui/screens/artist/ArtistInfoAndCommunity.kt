@@ -1,11 +1,21 @@
 package app.n_zik.android.components.ui.screens.artist
 
+import androidx.navigation.NavController
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.Modifier
 import dev.rebelonion.translator.Language
 import dev.rebelonion.translator.Translator
 
+import app.n_zik.innertube.requests.ArtistPage
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.extensions.musicbrainz.MBMetadataHelper
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.appTextResources
+import app.n_zik.android.R
 import app.n_zik.android.components.musicbrainz.InfoAndCommunity
 import app.n_zik.android.components.ui.screens.album.Translate
 import app.n_zik.android.models.Artist
@@ -42,4 +52,56 @@ internal fun LazyListScope.artistInfoAndCommunity(
             onInsightsClick = onInsightsClick,
         )
     }
+}
+
+private const val ARTIST_INSIGHTS_ROUTE = "artistInsights"
+
+internal fun LazyListScope.artistOverviewInfoAndCommunity(
+    query: String,
+    artistPage: ArtistPage,
+    localArtist: Artist?,
+    translate: Translate,
+    translator: Translator,
+    languageDestination: Language?,
+    mbPausedSeconds: Long,
+    mbSyncing: Boolean,
+    scope: CoroutineScope,
+    navController: NavController,
+    onMbSyncingChange: (Boolean) -> Unit,
+    onMbPausedSecondsChange: (Long) -> Unit,
+) {
+    if (query.isNotBlank()) return
+    artistInfoAndCommunity(
+        localArtist = localArtist,
+        description = artistPage.description,
+        translate = translate,
+        translator = translator,
+        languageDestination = languageDestination,
+        mbPausedSeconds = mbPausedSeconds,
+        mbSyncing = mbSyncing,
+        onResyncClick = {
+            val id = localArtist?.id ?: artistPage.artist.key
+            scope.launch(NzikDispatchers.DATA) {
+                onMbSyncingChange(true)
+                try {
+                    val success = MBMetadataHelper.Default.onArtistViewed(id, force = true)
+                    val paused = MBMetadataHelper.Default.circuitOpenRemainingSeconds()
+                    onMbPausedSecondsChange(paused)
+                    when {
+                        success -> Toaster.s(R.string.metadata_musicbrainz_resync_success)
+                        paused > 0 -> Toaster.e(
+                            appTextResources().getString(R.string.metadata_musicbrainz_resync_paused, (paused / 60).coerceAtLeast(1))
+                        )
+                        else -> Toaster.e(R.string.metadata_musicbrainz_resync_error)
+                    }
+                } finally {
+                    onMbSyncingChange(false)
+                }
+            }
+        },
+        onInsightsClick = {
+            val id = localArtist?.id ?: artistPage.artist.key
+            navController.navigate("$ARTIST_INSIGHTS_ROUTE/$id")
+        },
+    )
 }

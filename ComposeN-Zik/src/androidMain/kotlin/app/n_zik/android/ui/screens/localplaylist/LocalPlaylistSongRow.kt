@@ -1,5 +1,8 @@
 package app.n_zik.android.ui.screens.localplaylist
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.layout.Box
@@ -23,6 +26,15 @@ import androidx.navigation.NavController
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
 
+import app.n_zik.android.ui.items.SongItemPlaceholders
+import app.n_zik.android.ui.items.SongItemPlaceholder
+import app.n_zik.android.ui.items.FullSongListPlaceholderCount
+import app.n_zik.android.playback.services.isUnmatched
+import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.components.settings.appearance.preview.ThemePreviewSession
+import app.n_zik.android.components.search.SearchNoResults
+import app.n_zik.android.components.search.SearchEmptySpace
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.SongItem
@@ -134,5 +146,100 @@ internal fun LazyItemScope.LocalPlaylistSongRow(
                 )
             }
         }
+    }
+}
+
+@ExperimentalFoundationApi
+@UnstableApi
+internal fun LazyListScope.localPlaylistSongRows(
+    displayedSongs: List<Song>,
+    showSearchEmpty: Boolean,
+    showPlaylistEmpty: Boolean,
+    songProjectionReady: Boolean,
+    forceShimmer: Boolean,
+    recommendationIds: Set<String>,
+    reorderingState: ReorderableLazyListState,
+    canReorder: () -> Boolean,
+    preview: ThemePreviewSession?,
+    rippleIndication: Indication?,
+    hapticFeedback: HapticFeedback,
+    podcastEpisodeFallback: String?,
+    membershipEditable: Boolean,
+    queueSwipeLeftAction: () -> QueueSwipeAction,
+    queueSwipeRightAction: () -> QueueSwipeAction,
+    downloadState: (String) -> Int,
+    downloadedState: (String) -> DownloadedStateMedia,
+    likeState: (String) -> Boolean?,
+    playlistState: (String) -> Boolean?,
+    itemSelector: ItemSelector<Song>,
+    navController: NavController,
+    reserveDragAnchor: () -> Boolean,
+    sortBy: () -> PlaylistSongSortBy,
+    onPlayNext: (MediaItem) -> Unit,
+    onRemoveFromQueue: (Song) -> Unit,
+    onDownload: (Song) -> Unit,
+    onEnqueue: (MediaItem) -> Unit,
+    onClick: (Song) -> Unit,
+) {
+    if (showSearchEmpty) {
+        item(key = "search_no_results") {
+            SearchEmptySpace(fillRemainingViewport = true)
+        }
+    }
+    if (showPlaylistEmpty) {
+        item(key = "empty_playlist") {
+            SearchNoResults(fillRemainingViewport = true, text = stringResource(R.string.playlist_empty_no_songs))
+        }
+    }
+    if (displayedSongs.needsLoadingPlaceholders(songProjectionReady)) {
+        item(key = "loading_songs") { SongItemPlaceholders(count = FullSongListPlaceholderCount) }
+    }
+    itemsIndexed(
+        items = displayedSongs,
+        key = { _, song -> song.id },
+        contentType = { _, song -> song },
+    ) { index, song ->
+        if (forceShimmer) {
+            SongItemPlaceholder(title = song.title, artist = song.artistsText, onDevice = song.isLocal)
+            return@itemsIndexed
+        }
+        val isRecommended = song.id in recommendationIds
+        LocalPlaylistSongRow(
+            song = song,
+            reorderingState = reorderingState,
+            canReorder = canReorder,
+            previewPlacement = if (preview != null && index == 0) {
+                { placed -> preview.previewRowsPlaced.value = placed }
+            } else null,
+            rippleIndication = rippleIndication,
+            hapticFeedback = hapticFeedback,
+            isRecommended = isRecommended,
+            podcastEpisodeFallback = podcastEpisodeFallback,
+            membershipEditable = membershipEditable,
+            queueSwipeLeftAction = queueSwipeLeftAction,
+            queueSwipeRightAction = queueSwipeRightAction,
+            downloadState = { downloadState(song.id) },
+            downloadedState = { downloadedState(song.id) },
+            likeState = { likeState(song.id) },
+            playlistState = { playlistState(song.id) },
+            itemSelector = itemSelector,
+            navController = navController,
+            showUnmatched = preview == null && song.isUnmatched,
+            reserveDragAnchor = reserveDragAnchor,
+            sortBy = sortBy,
+            onPlayNext = { sourceMediaItem ->
+                if (song.isUnmatched) Toaster.w(R.string.player_matching_required_message)
+                else onPlayNext(sourceMediaItem)
+            },
+            onRemoveFromQueue = {
+                if (membershipEditable && !isRecommended) onRemoveFromQueue(song)
+            },
+            onDownload = { onDownload(song) },
+            onEnqueue = { sourceMediaItem ->
+                if (song.isUnmatched) Toaster.w(R.string.player_matching_required_message)
+                else onEnqueue(sourceMediaItem)
+            },
+            onClick = { onClick(song) },
+        )
     }
 }

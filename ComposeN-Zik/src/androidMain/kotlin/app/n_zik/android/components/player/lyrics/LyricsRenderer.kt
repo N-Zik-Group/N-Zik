@@ -1,5 +1,9 @@
 package app.n_zik.android.components.player.lyrics
 
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.ui.graphics.Color
@@ -9,6 +13,12 @@ import androidx.media3.common.util.UnstableApi
 import dev.rebelonion.translator.Language
 import dev.rebelonion.translator.Translator
 
+import app.n_zik.android.components.theme.paletteDarkness
+import app.n_zik.android.components.theme.AmbientArtworkPaint
+import app.n_zik.android.components.player.PlayerArtworkPaint
+import app.n_zik.android.components.glass.glassPaneForeground
+import app.n_zik.android.components.glass.TextContrast
+import app.n_zik.android.colorPalette
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.lyrics.LyricsAlignment
 import app.n_zik.android.enums.lyrics.LyricsBackground
@@ -171,4 +181,43 @@ internal fun LyricsRenderer(
             )
         }
     }
+}
+
+@Immutable
+internal data class LyricsRenderInputs(
+    val hasWordTimings: Boolean,
+    val coverBackground: Color?,
+    val dominantColor: Int,
+)
+
+@Composable
+internal fun rememberLyricsRenderInputs(
+    text: String,
+    actualLyricsType: LyricsType?,
+    lyricsColor: LyricsColor,
+    scopedArtworkPaint: State<PlayerArtworkPaint?>?,
+    ambientArtwork: State<AmbientArtworkPaint?>?,
+    useCoverBackground: Boolean,
+    coverBackgroundState: State<Color>?,
+    coverForegroundState: State<Color>?,
+    defaultCoverForeground: Color,
+): LyricsRenderInputs {
+    val hasWordTimings = remember(text) {
+        text.lineSequence().any { it.trim().startsWith("<") && it.contains(":") && it.contains(">") }
+    }
+    val paint = if (lyricsColor == LyricsColor.Cover) scopedArtworkPaint?.value else null
+    val ambientPaint = if (lyricsColor == LyricsColor.Cover && scopedArtworkPaint == null) {
+        ambientArtwork?.value
+    } else null
+    val coverBackground = when {
+        !useCoverBackground -> null
+        scopedArtworkPaint != null -> paint?.lyricsSurface?.takeIf { it.isSpecified } ?: colorPalette().accent
+        else -> ambientPaint?.lyricsSurface ?: coverBackgroundState?.value
+    }
+    val coverForeground = paint?.lyricsForeground ?: ambientPaint?.lyricsForeground ?:
+        coverForegroundState?.value ?: defaultCoverForeground
+    val dominantColor = if (coverBackground != null && actualLyricsType != LyricsType.Unsynced) {
+        glassPaneForeground(coverForeground, coverBackground, TextContrast, paletteDarkness()).toArgb()
+    } else coverForeground.toArgb()
+    return LyricsRenderInputs(hasWordTimings, coverBackground, dominantColor)
 }

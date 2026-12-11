@@ -81,13 +81,10 @@ import app.n_zik.android.components.settings.common.LocalSettingsPlayerRestartSt
 import app.n_zik.android.components.settings.common.SettingsPlayerRestartState
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.usesGlassMaterial
-import app.n_zik.android.components.navigation.AppNavigation
 import app.n_zik.android.components.navigation.dock.LocalFloatingDock
 import app.n_zik.android.components.navigation.dock.rememberBottomNavigationImeLift
 import app.n_zik.android.components.navigation.nav.GlassNavigationBarHeight
 import app.n_zik.android.components.navigation.sideNavigationOwnsHeader
-import app.n_zik.android.components.onboarding.OnboardingFlow
-import app.n_zik.android.components.player.MiniPlayerQueueOverlay
 import app.n_zik.android.components.player.TOP_NAV_BAR_HEIGHT
 import app.n_zik.android.components.theme.DYNAMIC_THEME_RESPECT_BRIGHTNESS_DEFAULT
 import app.n_zik.android.components.theme.ProvideAnimatedAppearance
@@ -519,61 +516,34 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
                         modifier = Modifier.appearanceBackground()) {
                     GlassModalContent(glassMenuHost,
                         focusSessionKey = navController.currentBackStackEntryAsState().value?.id) {
-                    app.n_zik.android.components.player.MiniPlayerQueueScene(queueVisible = miniQueueVisible, scene = {
-                    OnboardingFlow(onboardingStep, onAdvance = ::advanceOnboarding) {
-                        app.n_zik.android.components.player.PlayerCoveredPage(
-                            covered = playerSheetState.isExpanded,
-                            reduceGlassEffects = playerSheetState.isAboveCollapsed,
-                        ) {
-                            AppNavigation(
-                                navController = navController,
-                                miniPlayer = {},
-                                hasTopNavBarVisible = NavigationBarPosition.Top.isCurrent() && hasNavBar,
-                                hasSideNavBarVisible = hasSideNavBarVisible,
-                                hasPageNavBar = hasNavBar,
-                                openTabFromShortcut = openTabFromShortcut.takeIf {
-                                    currentRoute?.startsWith(NavRoutes.home.name) == true
-                                } ?: -1,
-                                shortcutDelivery = libraryIntentDelivery,
-                                onShortcutConsumed = { delivery ->
-                                    if (libraryIntentDelivery == delivery) shortcutIntentAction = null
-                                },
-                            )
-                        }
-                    }
-
-                    MainActivityPlayerSheet(
-                        sheetPlayer = sheetPlayer,
-                        currentMediaId = currentMediaId,
-                        playerSheetState = playerSheetState,
-                        currentRoute = currentRoute,
-                        playerLayout = playerLayout,
-                        floatingDock = floatingDock,
-                        topDock = topDock,
-                        isTopPlayer = isTopPlayer,
-                        isLandscape = isLandscape,
-                        bottomDp = bottomDp,
-                        navBarBottomPad = navBarBottomPad,
-                        dockPresence = dockPresence,
-                        density = density,
-                        bottomNavigationImeLift = bottomNavigationImeLift,
-                        playerTopPadding = topMiniPlayer.topPadding,
-                        playerPlacementKey = playerPlacementKey,
-                        bottomBarOffsetState = bottomBarOffsetState,
-                        navController = navController,
-                        coroutineScope = coroutineScope,
-                        onClearQueueOverlay = { showQueueOverlay = false },
-                    )
-
-                    }, overlay = {
-                    MiniPlayerQueueOverlay(
-                        showSheet = showQueueOverlay,
-                        navController = navController,
-                        onDismiss = { showQueueOverlay = false },
-                        onShowPlayer = { playerSheetState.expandSoft() },
-                        onVisibilityChange = { miniQueueMounted = it },
-                    )
-                    })
+                        MainActivityPlayerQueueScene(
+                            miniQueueVisible = miniQueueVisible,
+                            showQueueOverlay = { showQueueOverlay },
+                            onClearQueueOverlay = { showQueueOverlay = false },
+                            onQueueVisibilityChanged = { miniQueueMounted = it },
+                            sheetPlayer = sheetPlayer,
+                            currentMediaId = currentMediaId,
+                            playerSheetState = playerSheetState,
+                            currentRoute = currentRoute,
+                            playerLayout = playerLayout,
+                            floatingDock = floatingDock,
+                            topDock = topDock,
+                            isTopPlayer = isTopPlayer,
+                            isLandscape = isLandscape,
+                            bottomDp = bottomDp,
+                            navBarBottomPad = navBarBottomPad,
+                            dockPresence = dockPresence,
+                            density = density,
+                            bottomNavigationImeLift = bottomNavigationImeLift,
+                            playerTopPadding = topMiniPlayer.topPadding,
+                            playerPlacementKey = playerPlacementKey,
+                            bottomBarOffsetState = bottomBarOffsetState,
+                            navController = navController,
+                            coroutineScope = coroutineScope,
+                            hasNavBar = hasNavBar,
+                            hasSideNavBarVisible = hasSideNavBarVisible,
+                            openTabFromShortcut = openTabFromShortcut,
+                        )
 
                     ManualVideoSearchSheet(
                         query = videoSession.manualSearchQuery.takeUnless { pipState.value },

@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.PageButton
@@ -198,4 +199,58 @@ internal fun ThemeSubmissionReviewActions(
             onClick = onSaveDraft,
         ) { Text(saveDraftLabel) }
     })
+}
+
+@Composable
+internal fun ThemeSubmissionReviewStage(
+    context: Context,
+    appearance: String,
+    preview: ThemeSubmissionPreviewState,
+    existing: StoreTheme?,
+    catalog: ThemeStoreCatalog,
+    title: () -> String,
+    creator: String,
+    official: () -> Boolean,
+    description: () -> String,
+    revision: Int?,
+    minimumVersionLabel: String,
+    included: List<ThemeCategory>,
+    availableSettings: Map<ThemeCategory, ThemeSettings>,
+    expandedReviewCategory: () -> ThemeCategory?,
+    onExpand: (ThemeCategory) -> Unit,
+    localOnly: Boolean,
+    busy: () -> Boolean,
+    rights: () -> Boolean,
+    onRightsChanged: (Boolean) -> Unit,
+    saveDraft: () -> Unit,
+    dismiss: () -> Unit,
+) {
+    ThemeSubmissionReview(
+        context = context,
+        appearance = appearance,
+        preview = preview,
+        existing = existing,
+        catalog = catalog,
+        title = title,
+        creator = creator,
+        official = official,
+        description = description,
+        revision = revision,
+        minimumVersionLabel = minimumVersionLabel,
+        included = included,
+        availableSettings = availableSettings,
+        expandedReviewCategory = expandedReviewCategory,
+        onExpand = onExpand,
+    )
+    ThemeSubmissionReviewActions(
+        localOnly = localOnly,
+        busy = busy(),
+        rights = rights(),
+        onRightsChanged = onRightsChanged,
+        onSaveDraft = {
+            saveDraft()
+            Toaster.s(R.string.theme_store_creator_draft_saved)
+            dismiss()
+        },
+    )
 }
