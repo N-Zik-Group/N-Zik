@@ -549,6 +549,12 @@ Library, collections and playlists:
   - Refresh Cached bytes and complete-song membership from Media3 span changes, including same-size evictions. Verify the cache reaches zero and a saved track still plays offline on the Pixel.
 - fix(library): isolate cached song cleanup from downloads
   - Remove only streaming cache entries from Cached and refresh the list, badges, and storage usage. Preserve downloaded audio and the shared format record.
+- fix(playlists): bind batch confirmation to the active request
+  - Resolve online playlist download and removal targets from the live selection before opening the dialog.
+  - Give removal requests a distinct identity. Retained confirmation and cancel handlers cannot clear or execute a replacement request, even when it contains the same tracks.
+  - Recheck active transfers before dispatch and preserve route and profile ownership.
+- fix(library): read current album and podcast toolbar targets
+  - Recheck availability for the current Albums category and refresh the currently selected podcast sources through the action that is already on screen.
 - fix(playlists): align track eligibility and batch download feedback
   - Apply the playback filters to local playlist tracks, respect the online playlist dislike setting and report partial podcast imports.
   - Count only eligible online playlist downloads and account for submissions skipped by the download helper.
@@ -2056,6 +2062,9 @@ Android Auto, Bridge and connected services:
 Providers, extensions and network:
 - refactor(innertube): extract playlist mutation commands
   - Group low-level playlist, subscription, and favorite operations. Preserve HTTP outcomes, batch order, occurrence IDs, and account scoping.
+- refactor(integrations): separate Gateway lifecycle and YouTube library operations
+  - Keep Discord heartbeat scheduling and presence state in separate owners, preserving the existing reconnect and send sequence.
+  - Move YouTube library imports and pushes and Innertube direct requests behind the existing client and account guards.
 - refactor(innertube): extract browse request execution
   - Keep shared, localized, guest, and Home browse session behavior behind the existing facade, with focused request tests.
 - refactor(innertube): extract renderer conversions
@@ -2095,6 +2104,10 @@ Interface and accessibility:
   - Separate Explorer search controls, status and grid item declarations. Preserve the screen-owned search state, item keys, section order and actions.
 
 Updater, build and diagnostics:
+- refactor(android): separate the remaining Mobile responsibilities
+  - Give startup, settings restart, player artwork, notification actions, collection projections, lyrics document actions and native ABI packaging focused owners.
+  - Extract Bridge, Listen Together and Android Auto helpers while preserving active session state and the existing call order.
+  - Remove verified unused declarations and the unconsumed HomeSongs recommendations loading mirror. Preserve the parent loading callback and keep existing test entry points.
 - refactor(tests): organize regression suites by responsibility
   - Split six large suites while keeping their 252 test cases and the fixtures they rely on.
   - Separate maintenance convergence, jobs and incident scenarios and retain the original 67 test cases.

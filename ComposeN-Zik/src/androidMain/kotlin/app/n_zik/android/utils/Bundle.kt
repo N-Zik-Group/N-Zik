@@ -222,21 +222,6 @@ fun Bundle.stringArray(name: String? = null) = bundleDelegate(
     set = { k, v -> putStringArray(k, v) }
 )
 
-class SongBundleAccessor(val extras: Bundle = Bundle()) : BundleAccessor {
-    companion object {
-        fun bundle(block: SongBundleAccessor.() -> Unit) = SongBundleAccessor().apply(block).extras
-    }
-
-    var albumId by extras.string
-    var durationText by extras.string
-    var artistNames by extras.stringList
-    var artistIds by extras.stringList
-    var explicit by extras.boolean
-    var isFromPersistentQueue by extras.boolean
-}
-
-inline val Bundle.songBundle get() = SongBundleAccessor(this)
-
 @Retention(AnnotationRetention.SOURCE)
 @Target(
     AnnotationTarget.FIELD,
@@ -272,8 +257,6 @@ class EqualizerIntentBundleAccessor(val extras: Bundle = Bundle()) : BundleAcces
         @ContentType
         set
 }
-
-inline val Bundle.equalizerIntentBundle get() = EqualizerIntentBundleAccessor(this)
 
 
 
