@@ -2258,6 +2258,14 @@ Refactor:
   - Remove unused Kotlin helpers and preference declarations, two superseded Room queries and an unused Gradle alias. Remove the compact Nerds value format from its source and translations. Preserve stored preference values and Room schemas.
   - Assemble Debug and pass 74 focused tests after review, including 27 download index and HTTP restoration cases. Verify portrait and landscape playback, lyrics, queue and a local playlist on Pixel. Record four pre-existing Android Auto shuffle failures from the broader run.
 
+- refactor(android): separate 17 audited Mobile responsibilities
+  - Move sleep timer controls, vertical player artwork and lyrics status rendering to their own helpers. Keep playback boundaries, artwork gestures and rendering states at their existing call sites.
+  - Separate MainActivity service binding and dock presence, download notification cancellation, Listen Together observers and clock handling, and Android Auto container dislike commands. Keep profile and session ownership with the existing callers.
+  - Move playlist queue actions, online add/import and library deletion, plus Home artist and album observations and the Artist Overview header, into their respective feature files.
+  - Keep Innertube Home browse session capture beside its guarded request and move the DiscordRPC HELLO heartbeat sequence into GatewayHeartbeat.
+  - Remove the unreachable alternative-version action from the playlist thumbnail. Keep the YouTube badge, thumbnail actions and the shared icon.
+  - Assemble Debug, pass 326 targeted tests after the timer fixture correction, and pass seven grouped Pixel scenarios. Record the pre-existing Android Auto count assertion in the review plan.
+
 Other:
 
 Player, queue and audio:
