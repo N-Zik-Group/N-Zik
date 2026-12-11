@@ -7,9 +7,6 @@ import android.content.res.Configuration
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -65,7 +62,6 @@ import app.n_zik.android.MainActivity.Companion.action_search
 import app.n_zik.android.MainActivity.Companion.action_songs
 import app.n_zik.android.MainActivity.Companion.actions_artists
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.dialog.settings.HomeTabsSettingsDialog
 import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.GlassMenuHostState
 import app.n_zik.android.components.glass.GlassModalContent
@@ -94,7 +90,6 @@ import app.n_zik.android.components.theme.dynamicThemeRespectBrightnessKey
 import app.n_zik.android.components.theme.startupAppearance
 import app.n_zik.android.components.ui.screens.home.LocalHomeTopMiniPlayerAnchor
 import app.n_zik.android.components.ui.screens.home.OPEN_SEARCH_SHORTCUT
-import app.n_zik.android.components.ui.screens.home.activeHomeTabIds
 import app.n_zik.android.compose.persist.LocalPersistMap
 import app.n_zik.android.core.navigation.MiniPlayerQueueInterceptor
 import app.n_zik.android.core.navigation.rememberScaffoldScrollConnection
@@ -138,15 +133,12 @@ import app.n_zik.android.utils.InitDownloader
 import app.n_zik.android.utils.LocalMonetCompat
 import app.n_zik.android.utils.LocalPlaybackPositionClock
 import app.n_zik.android.utils.animatedGradientKey
-import app.n_zik.android.utils.appNavBarPresentForRoute
 import app.n_zik.android.utils.audioQualityFormatKey
 import app.n_zik.android.utils.colorPaletteModeKey
 import app.n_zik.android.utils.colorPaletteNameKey
 import app.n_zik.android.utils.currentMediaItemIdAsState
-import app.n_zik.android.utils.enableQuickPicksPageKey
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.homeTabsOrderKey
 import app.n_zik.android.utils.playerPositionKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
@@ -349,40 +341,8 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
             }
         }
         val playerRoute = playerEntry?.destination?.route
-        // Home draws one nav bar button per active tab and only shows the bar with two
-        // or more, so pass the real tab count: the same preferences HomeScreen reads,
-        // kept reactive so a tab toggled in settings moves the mini-player live.
-        val quickPicksTabEnabled by rememberPreference(enableQuickPicksPageKey, true)
-        val songsTabEnabled by rememberPreference("hometab_songs_enabled", true)
-        val artistsTabEnabled by rememberPreference("hometab_artists_enabled", true)
-        val albumsTabEnabled by rememberPreference("hometab_albums_enabled", true)
-        val playlistsTabEnabled by rememberPreference("hometab_playlists_enabled", true)
-        val homeTabsOrderSerialized by rememberPreference(homeTabsOrderKey, "")
-        val activeHomeTabCount = remember(homeTabsOrderSerialized, quickPicksTabEnabled, songsTabEnabled, artistsTabEnabled, albumsTabEnabled, playlistsTabEnabled) {
-            activeHomeTabIds(
-                HomeTabsSettingsDialog.parseOrder(homeTabsOrderSerialized),
-                quickPicksTabEnabled,
-                songsTabEnabled,
-                artistsTabEnabled,
-                albumsTabEnabled,
-                playlistsTabEnabled,
-            ).size
-        }
-        val hasNavBar = !areBarsHidden &&
-            (floatingDock.state.registeredPresence(floatingDock.pageKey)
-                ?: appNavBarPresentForRoute(
-                    playerRoute,
-                    activeHomeTabCount,
-                    destinationId = if (playerRoute == "${NavRoutes.artist.name}/{id}") {
-                        playerEntry?.arguments?.getString("id")
-                    } else null,
-                ))
-        val pageDock = floatingDock.copy(pagePresence = hasNavBar)
-        val dockPresence = androidx.compose.animation.core.animateFloatAsState(
-            targetValue = if (hasNavBar) 1f else 0f,
-            animationSpec = tween(320, easing = CubicBezierEasing(.2f, 0f, 0f, 1f)),
-            label = "miniDockPresence",
-        )
+        val (hasNavBar, pageDock, dockPresence) =
+            rememberMainActivityDockPresence(playerEntry, playerRoute, areBarsHidden, floatingDock)
 
         val playerGlassSettings = rememberGlassSettings()
         val glassNavigation = playerGlassSettings.usesGlassMaterial(GlassArea.Nav)

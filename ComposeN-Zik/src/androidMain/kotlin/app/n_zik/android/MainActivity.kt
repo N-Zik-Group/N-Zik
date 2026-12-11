@@ -5,18 +5,15 @@ import kotlin.system.exitProcess
 import android.Manifest
 import android.app.ActivityManager
 import android.content.ComponentName
-import android.content.Context
 import android.view.KeyEvent
 import app.n_zik.android.playback.utils.playNextIfAvailable
 import app.n_zik.android.playback.utils.playPreviousIfAvailable
 import app.n_zik.android.utils.useVolumeKeysToChangeSongKey
 import android.content.Intent
-import android.content.ServiceConnection
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.IBinder
 import android.provider.Settings
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -115,7 +112,6 @@ import app.n_zik.android.utils.colorPaletteNameKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.hideStatusBarKey
-import app.n_zik.android.utils.intent
 import app.n_zik.android.utils.invokeOnReady
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.setDefaultPalette
@@ -130,29 +126,12 @@ class MainActivity :
 {
     var downloadHelper = MyDownloadHelper
 
-    private val serviceConnection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
-            if (service is PlayerServiceModern.Binder) {
-                this@MainActivity.binder = service
-                if (widgetLocaleRefreshPending) {
-                    widgetLocaleRefreshPending = false
-                    service.refreshArtworkWidgets()
-                }
-            }
-        }
-
-        override fun onServiceDisconnected(name: ComponentName?) {
-            binder = null
-        }
-
-    }
+    private val playerBinding = MainActivityPlayerBinding(this)
 
     internal var forceLoadingShimmer by mutableStateOf(false)
         private set
 
-    internal var binder by mutableStateOf<PlayerServiceModern.Binder?>(null)
-        private set
-    private var widgetLocaleRefreshPending = false
+    internal val binder: PlayerServiceModern.Binder? get() = playerBinding.binder
     private var intentUriData by mutableStateOf<Uri?>(null)
 
     // Observable so a shortcut tap while the app is already running (delivered via onNewIntent,
@@ -239,9 +218,8 @@ class MainActivity :
     private var screenCapturePolicy: app.n_zik.android.privacy.ScreenCapturePolicy? = null
 
     private var libraryUiStarted = false
-    private var libraryUiBound = false
     private val settingsPlayerRestart = SettingsPlayerRestart(
-        this, { binder }, { libraryUiBound }, ::bindLibraryUi, ::unbindLibraryUi,
+        this, { binder }, { playerBinding.isBound }, ::bindLibraryUi, ::unbindLibraryUi,
     )
     internal val settingsPlayerRestartInProgress: Boolean
         get() = settingsPlayerRestart.inProgress
@@ -260,14 +238,10 @@ class MainActivity :
     }
 
     private fun bindLibraryUi() {
-        if (libraryUiBound || settingsPlayerRestart.destructionPending) return
+        if (playerBinding.isBound || settingsPlayerRestart.destructionPending) return
         if (screenCapturePolicy == null) screenCapturePolicy = app.n_zik.android.privacy.ScreenCapturePolicy.bind(this)
 
-        runCatching {
-            libraryUiBound = bindService(intent<PlayerServiceModern>(), serviceConnection, Context.BIND_AUTO_CREATE)
-        }.onFailure {
-            Timber.tag("MainActivity").e("onStart bindService ${it.stackTraceToString()}")
-        }
+        playerBinding.bind()
     }
 
     @UnstableApi
@@ -532,13 +506,7 @@ class MainActivity :
         val mainApplication = application as? MainApplication
         mainApplication?.createNotificationChannels(resources)
         if (mainApplication?.refreshShortcutLanguage(this) == true) {
-            app.n_zik.android.widget.PlaylistWidgetRefreshWorker.schedule(applicationContext)
-            val player = binder
-            if (player != null) player.refreshArtworkWidgets()
-            else if (PlayerServiceModern.isRunning) widgetLocaleRefreshPending = true
-            else lifecycleScope.launch(NzikDispatchers.DATA) {
-                app.n_zik.android.widget.NZikWidgetManager.updateIdleWidgets(this@MainActivity)
-            }
+            playerBinding.refreshWidgetLocale()
         }
         appRunningInBackground = false
     }
@@ -655,14 +623,7 @@ class MainActivity :
         }
     }
 
-    private fun unbindLibraryUi() {
-        if (!libraryUiBound) return
-        runCatching { unbindService(serviceConnection) }.onFailure {
-            Timber.tag("MainActivity").e(it, "Failed to unbind the player service")
-        }
-        libraryUiBound = false
-        binder = null
-    }
+    private fun unbindLibraryUi() = playerBinding.unbind()
 
     @UnstableApi
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
