@@ -12,7 +12,6 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -79,7 +78,6 @@ class DiscordPresenceManager(
     private var lastIsPlayingProvider: (() -> Boolean)? = null
     private var isStopped = false
     private val discordScope = externalScope
-    private var refreshJob: Job? = null
     private var debounceJob: Job? = null
     private var reconnectWatchJob: Job? = null
     private var terminalWatchJob: Job? = null
@@ -100,6 +98,25 @@ class DiscordPresenceManager(
         closeConnection = {
             rpc?.closeDirect()
             connectionNeedsRecreation = true
+        },
+    )
+
+    private val refresh = DiscordPresenceRefresh(
+        scope = discordScope,
+        tag = tag,
+        intervalMs = { refreshIntervalMs ?: getAdvancedSettings().refreshIntervalMs },
+        isStopped = { isStopped },
+        livePlayingProvider = { lastIsPlayingProvider },
+        playerStateDispatcher = playerStateDispatcher,
+        currentMediaItem = { lastMediaItem },
+        refreshPosition = {
+            lastPosition = withContext(playerStateDispatcher) { lastGetCurrentPosition?.invoke() ?: lastPosition }
+        },
+        armIdleClose = inactivityTimers::armIdleClose,
+        isNetworkAvailable = { context.isNetworkAvailable },
+        sendPresence = { media ->
+            Timber.tag(tag).d("Refresh tick: re-sending playing presence (position=${lastPosition}ms, speed=${lastPlaybackSpeed})")
+            sendPlayingPresence(media, lastPosition, lastDuration, lastPlaybackSpeed)
         },
     )
 
@@ -206,9 +223,9 @@ class DiscordPresenceManager(
         // kept in lastMediaItem/lastPosition). It only runs while actively playing;
         // a pause or onStop stops it.
         if (mediaItem != null && isPlaying) {
-            startRefreshLoop()
+            refresh.start()
         } else {
-            stopRefreshLoop()
+            refresh.stop()
         }
 
         val token = getToken() ?: return
@@ -419,64 +436,12 @@ class DiscordPresenceManager(
     fun onStop() {
         isStopped = true
         debounceJob?.cancel()
-        refreshJob?.cancel()
+        refresh.stop()
         reconnectWatchJob?.cancel()
         terminalWatchJob?.cancel()
         inactivityTimers.cancel()
         rpc?.closeDirect()
         discordScope.cancel()
-    }
-
-    /**
-     * Item 8: while the media is playing, re-sends the playing presence every refresh
-     * tick through the live providers, so Discord's progress bar animates. The tick
-     * interval is settings-driven (advanced option, default ~5 s — re-read at every
-     * tick, so a change applies on the next tick without re-creating this manager).
-     * Each tick re-checks isNetworkAvailable (a down network just skips the tick; the
-     * next tick re-arms the send). Stopped by a pause or onStop.
-     */
-    private fun startRefreshLoop() {
-        refreshJob?.cancel()
-        refreshJob = discordScope.launch {
-            while (isActive && !isStopped) {
-                // Settings-driven: a fixed test override wins; in production the
-                // effective interval comes from the advanced settings at every tick.
-                delay(refreshIntervalMs ?: getAdvancedSettings().refreshIntervalMs)
-                if (isStopped) break
-                // A pause (or media removed) stops the loop — the presence is frozen.
-                // Callers must pass the live providers: without isPlayingProvider the
-//
-                // tick cannot tell the playback state, so the loop stops here (warned).
-                val isPlayingProvider = lastIsPlayingProvider
-                if (isPlayingProvider == null) {
-                    Timber.tag(tag).w("Refresh tick: no live isPlaying provider — stopping the refresh loop")
-                    break
-                }
-                // gh-881 (Phase 3, Fix D): the live providers read ExoPlayer state, which
-                // ExoPlayer only allows on the main thread (verifyApplicationThread). This
-//
-                // loop runs on the DATA (IO) scope — hop to the player-state dispatcher
-                // around the calls (an off-main read throws IllegalStateException and
-//
-                // killed the tick).
-                if (!withContext(playerStateDispatcher) { isPlayingProvider() }) break
-                val media = lastMediaItem ?: break
-                lastPosition = withContext(playerStateDispatcher) { lastGetCurrentPosition?.invoke() ?: lastPosition }
-                // Activity keeps the connection alive: re-arm the 10-min idle close.
-                inactivityTimers.armIdleClose()
-                if (!context.isNetworkAvailable) {
-                    Timber.tag(tag).w("Network unavailable — refresh tick skipped, re-armed on the next tick")
-                    continue
-                }
-                Timber.tag(tag).d("Refresh tick: re-sending playing presence (position=${lastPosition}ms, speed=${lastPlaybackSpeed})")
-                sendPlayingPresence(media, lastPosition, lastDuration, lastPlaybackSpeed)
-            }
-        }
-    }
-
-    private fun stopRefreshLoop() {
-        refreshJob?.cancel()
-        refreshJob = null
     }
 
     /**

@@ -24,6 +24,9 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
+import io.ktor.server.response.respondText
+import io.ktor.server.routing.get
+import io.ktor.server.routing.routing
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import io.ktor.websocket.Frame
@@ -139,6 +142,39 @@ class BridgeServerTest {
 
         assertEquals(HttpStatusCode.NotFound, response.status)
         assertEquals("NOT_FOUND", errorCode(response.bodyAsText()))
+    }
+
+    @Test
+    fun `route failure before responding returns an INTERNAL_ERROR envelope`() = testApplication {
+        application {
+            BridgeServerCore(serverName = "Pixel test").install(this)
+            routing {
+                get("/fail-before-response") { error("Route failed before responding") }
+            }
+        }
+
+        val response = client.get("/fail-before-response")
+
+        assertEquals(HttpStatusCode.InternalServerError, response.status)
+        assertEquals(BridgeErrorCode.INTERNAL_ERROR, errorCode(response.bodyAsText()))
+    }
+
+    @Test
+    fun `route failure after committing a response preserves the status and body`() = testApplication {
+        application {
+            BridgeServerCore(serverName = "Pixel test").install(this)
+            routing {
+                get("/fail-after-response") {
+                    call.respondText("Committed response", status = HttpStatusCode.Accepted)
+                    error("Route failed after responding")
+                }
+            }
+        }
+
+        val response = client.get("/fail-after-response")
+
+        assertEquals(HttpStatusCode.Accepted, response.status)
+        assertEquals("Committed response", response.bodyAsText())
     }
 
     @Test

@@ -181,22 +181,14 @@ object Innertube {
         val explicit: Boolean = false,
         val setVideoId: String? = null
     ) : Item() {
-        override val key get() = info?.endpoint?.videoId ?: ""
-        override val title get() = info?.name
+        override val key get() = songWatchId(info)
+        override val title get() = rendererTitle(info)
 
         val isOfficialMusicVideo: Boolean
-            get() = info
-                ?.endpoint
-                ?.watchEndpointMusicSupportedConfigs
-                ?.watchEndpointMusicConfig
-                ?.musicVideoType == "MUSIC_VIDEO_TYPE_OMV"
+            get() = isOfficialMusicVideo(info)
 
         val isUserGeneratedContent: Boolean
-            get() = info
-                ?.endpoint
-                ?.watchEndpointMusicSupportedConfigs
-                ?.watchEndpointMusicConfig
-                ?.musicVideoType == "MUSIC_VIDEO_TYPE_UGC"
+            get() = isUserGeneratedContent(info)
 
         companion object {
 
@@ -214,23 +206,14 @@ object Innertube {
         override val thumbnail: Thumbnail?,
         val explicit: Boolean = false,
     ) : Item() {
-        // A video without its watch ID cannot supply a playable item key.
-        override val key get() = info!!.endpoint!!.videoId!!
-        override val title get() = info?.name
+        override val key get() = requiredWatchId(info)
+        override val title get() = rendererTitle(info)
 
         val isOfficialMusicVideo: Boolean
-            get() = info
-                ?.endpoint
-                ?.watchEndpointMusicSupportedConfigs
-                ?.watchEndpointMusicConfig
-                ?.musicVideoType == "MUSIC_VIDEO_TYPE_OMV"
+            get() = isOfficialMusicVideo(info)
 
         val isUserGeneratedContent: Boolean
-            get() = info
-                ?.endpoint
-                ?.watchEndpointMusicSupportedConfigs
-                ?.watchEndpointMusicConfig
-                ?.musicVideoType == "MUSIC_VIDEO_TYPE_UGC"
+            get() = isUserGeneratedContent(info)
 
         companion object
     }
@@ -245,9 +228,8 @@ object Innertube {
         val description: String? = null,
         override val thumbnail: Thumbnail?
     ) : Item() {
-        // Incomplete browse items have no valid navigation key.
-        override val key get() = info!!.endpoint!!.browseId!!
-        override val title get() = info?.name
+        override val key get() = requiredBrowseId(info)
+        override val title get() = rendererTitle(info)
 
         companion object
     }
@@ -261,9 +243,8 @@ object Innertube {
         val description: String? = null,
         override val thumbnail: Thumbnail?
     ) : Item() {
-        // Incomplete browse items have no valid navigation key.
-        override val key get() = info!!.endpoint!!.browseId!!
-        override val title get() = info?.name
+        override val key get() = requiredBrowseId(info)
+        override val title get() = rendererTitle(info)
 
         companion object
     }
@@ -277,9 +258,8 @@ object Innertube {
         val description: String? = null,
         override val thumbnail: Thumbnail?
     ) : Item() {
-        // Incomplete browse items have no valid navigation key.
-        override val key get() = info!!.endpoint!!.browseId!!
-        override val title get() = info?.name
+        override val key get() = requiredBrowseId(info)
+        override val title get() = rendererTitle(info)
 
         companion object
     }

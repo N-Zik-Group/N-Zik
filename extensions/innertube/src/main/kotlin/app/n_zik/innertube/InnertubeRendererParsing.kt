@@ -1,10 +1,30 @@
 package app.n_zik.innertube
 
+import app.n_zik.innertube.Innertube.Info
 import app.n_zik.innertube.Innertube.Mood
 import app.n_zik.innertube.models.MusicNavigationButtonRenderer
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.models.PlaylistPanelVideoRenderer
 import app.n_zik.innertube.models.SectionListRenderer
+
+internal fun songWatchId(info: Info<NavigationEndpoint.Endpoint.Watch>?): String =
+    info?.endpoint?.videoId ?: ""
+
+internal fun requiredWatchId(info: Info<NavigationEndpoint.Endpoint.Watch>?): String =
+    // A video without its watch ID cannot supply a playable item key.
+    info!!.endpoint!!.videoId!!
+
+internal fun requiredBrowseId(info: Info<NavigationEndpoint.Endpoint.Browse>?): String =
+    // Incomplete browse items have no valid navigation key.
+    info!!.endpoint!!.browseId!!
+
+internal fun rendererTitle(info: Info<*>?): String? = info?.name
+
+internal fun isOfficialMusicVideo(info: Info<NavigationEndpoint.Endpoint.Watch>?): Boolean =
+    info?.endpoint?.type == "MUSIC_VIDEO_TYPE_OMV"
+
+internal fun isUserGeneratedContent(info: Info<NavigationEndpoint.Endpoint.Watch>?): Boolean =
+    info?.endpoint?.type == "MUSIC_VIDEO_TYPE_UGC"
 
 internal fun parseChip(renderer: SectionListRenderer.Header.ChipCloudRenderer.Chip): Innertube.Chip? {
     val chip = renderer.chipCloudChipRenderer
