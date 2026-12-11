@@ -1,0 +1,45 @@
+// Preserve the Android plugin's native packaging rules at their application point.
+def android = extensions.getByName('android')
+android.packaging.jniLibs.with {
+    keepDebugSymbols.add('**/*.so')
+    // FFmpeg is delivered by the downloadable extension, including its own libc++.
+    excludes.addAll([
+        'lib/*/libav*.so',
+        'lib/*/libsw*.so',
+        'lib/*/libffmpegkit*.so',
+        'lib/*/libc++_shared.so',
+    ])
+}
+
+// AGP's global split remains universal. Variant-specific filtering happens below.
+android.splits.abi.with {
+    reset()
+    setUniversalApk(true)
+}
+
+def abi64OnlyBuildTypes = ['release64', 'minified64', 'beta64', 'dev64'] as Set
+def abi32OnlyBuildTypes = ['release32', 'minified32', 'beta32', 'dev32'] as Set
+// An applied script has a separate classpath. Use the already applied AGP instance.
+def androidPlugin = plugins.getPlugin('com.android.application')
+def mergeNativeLibsTask = androidPlugin.class.classLoader.loadClass(
+    'com.android.build.gradle.internal.tasks.MergeNativeLibsTask'
+)
+tasks.withType(mergeNativeLibsTask).configureEach { task ->
+    def variant = task.name.replaceFirst('^merge', '').replaceFirst('NativeLibs$', '').toLowerCase(Locale.ROOT)
+    def abisToDrop = null
+    if (variant in abi64OnlyBuildTypes) {
+        abisToDrop = ['armeabi-v7a', 'x86']
+    } else if (variant in abi32OnlyBuildTypes) {
+        abisToDrop = ['arm64-v8a', 'x86_64']
+    }
+    if (abisToDrop != null) {
+        // A stale universal merge must not survive the variant-specific filter.
+        task.outputs.upToDateWhen { false }
+        task.doLast { completedTask ->
+            def lib = new File(completedTask.outputDir.get().asFile, 'lib')
+            for (abi in abisToDrop) {
+                new File(lib, abi).deleteDir()
+            }
+        }
+    }
+}

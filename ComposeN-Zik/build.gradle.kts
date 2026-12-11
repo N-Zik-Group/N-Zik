@@ -1,12 +1,10 @@
 import com.android.build.gradle.internal.api.BaseVariantOutputImpl
-import com.android.build.gradle.internal.tasks.MergeNativeLibsTask
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Properties
 import java.io.FileInputStream
-import java.io.File
 
 val APP_NAME = libs.versions.nzikAppName.get()
 
@@ -207,71 +205,7 @@ android {
         }
     }
 
-    packaging {
-        jniLibs {
-            keepDebugSymbols.add("**/*.so")
-            // FFmpeg's native libraries are NOT bundled in any build
-            // (spec-ffmpeg-extension-module): the vendored FFmpegKit jar
-            // (libs/ffmpeg-kit-audio-6.0.1.jar) provides the Java API only; the
-            // .so files ship as the downloadable extension module and are
-            // dlopen'd from filesDir by FfmpegModule. libc++_shared is excluded
-            // too — it is an orphan of the FFmpegKit AAR (no app library has a
-            // DT_NEEDED on it, verified via readelf on the APK) and the module
-            // ships its own, patched with DF_1_GLOBAL.
-            // Verification: the built APKs must contain zero FFmpeg .so files -
-            // enforced by the per-package check below, which re-scans each APK
-            // right after it is packaged (local builds and CI alike).
-            excludes += listOf(
-                "lib/*/libav*.so",
-                "lib/*/libsw*.so",
-                "lib/*/libffmpegkit*.so",
-                "lib/*/libc++_shared.so"
-            )
-        }
-    }
-
-    // Global ABI split — kept as a documented no-op (isUniversalApk is the
-    // AGP default; per-build-type ABI splits are not expressible through the
-    // variant API). The per-build-type ABI restriction lives on the
-    // merge<Variant>NativeLibs task instead (below,
-    // spec-ffmpeg-extension-module).
-    splits {
-        abi {
-            reset()
-            isUniversalApk = true
-        }
-    }
-
-    // Per-build-type ABI restriction (spec-ffmpeg-extension-module): packaging
-    // excludes are global to the module, so the per-type strip is applied on
-    // the merged-native-libs task (merge<Variant>NativeLibs, output layout
-    // <out>/lib/<abi>/<lib>.so) — 64-bit builds drop the 32-bit ABIs, 32-bit
-    // builds drop the 64-bit ABIs; foss + debug stay universal (4 ABIs).
-    // Composes with the global FFmpegKit .so excludes above (applied by the
-    // same task): those strip the FFmpeg files from every build, this drops
-    // whole ABI dirs per build.
-    val abi64OnlyBuildTypes = setOf("release64", "minified64", "beta64", "dev64")
-    val abi32OnlyBuildTypes = setOf("release32", "minified32", "beta32", "dev32")
-    tasks.withType(MergeNativeLibsTask::class.java).configureEach {
-        val variant = name.removePrefix("merge").removeSuffix("NativeLibs").lowercase()
-        val abisToDrop = when (variant) {
-            in abi64OnlyBuildTypes -> listOf("armeabi-v7a", "x86")
-            in abi32OnlyBuildTypes -> listOf("arm64-v8a", "x86_64")
-            else -> null // foss, debug and test variants: universal
-        }
-        if (abisToDrop != null) {
-            // Always re-run so the drop applies even when the inputs did not
-            // change (a stale universal merge would otherwise survive an
-            // up-to-date check)
-            outputs.upToDateWhen { false }
-            doLast {
-                val lib = File(outputDir.get().asFile, "lib")
-                for (abi in abisToDrop) {
-                    File(lib, abi).deleteRecursively()
-                }
-            }
-        }
-    }
+    project.apply(from = "native-abi-packaging.gradle")
 
     project.apply(from = "verify-native-packaging.gradle.kts")
 
