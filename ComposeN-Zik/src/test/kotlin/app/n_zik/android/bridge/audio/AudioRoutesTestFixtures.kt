@@ -1,7 +1,6 @@
 package app.n_zik.android.bridge.audio
 
 import app.n_zik.android.bridge.AudioQuality
-import io.mockk.every
 import io.ktor.http.contentType
 import java.io.ByteArrayInputStream
 import java.io.IOException

@@ -1,7 +1,6 @@
 package app.n_zik.android.ui.components.themed
 
 import app.n_zik.android.components.search.SearchNoResults
-import app.n_zik.android.LocalPlayerAwareWindowInsets
 
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.lazy.LazyItemScope

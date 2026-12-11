@@ -194,8 +194,6 @@ fun FmWaveformVisualizer(
         val sliceWidth = width / numPoints
 
         val path = Path()
-        var prevX = 0f
-        var prevY = centerY
 
         for (i in 0..numPoints) {
             val x = sliceWidth * i
@@ -215,8 +213,6 @@ fun FmWaveformVisualizer(
                 path.lineTo(x, y)
             }
 
-            prevX = x
-            prevY = y
         }
 
         drawPath(

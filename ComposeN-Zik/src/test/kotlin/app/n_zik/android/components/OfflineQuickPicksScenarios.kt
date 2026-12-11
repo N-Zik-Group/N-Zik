@@ -24,7 +24,6 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.components.ui.screens.home.quickpicks.HomeQuickPicksContent
 import app.n_zik.android.components.ui.screens.home.quickpicks.HomeQuickPicksState
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import io.mockk.mockk
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.BrowseEndpoint

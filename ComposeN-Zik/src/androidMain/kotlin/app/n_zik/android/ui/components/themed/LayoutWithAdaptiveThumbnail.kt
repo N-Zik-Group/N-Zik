@@ -1,11 +1,9 @@
 package app.n_zik.android.ui.components.themed
 
-import app.n_zik.android.uiRoundnessShape
-
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -16,40 +14,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
+
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
+import app.n_zik.android.components.glass.glassImageShapeIntersection
+import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.thumbnailShape
 import app.n_zik.android.ui.components.ArtworkShimmerPlaceholder
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.utils.isLandscape
-import app.n_zik.android.utils.thumbnailSizeDpKey
+import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.components.glass.glassImageShapeIntersection
-import app.n_zik.android.core.coil.ImageCacheFactory
-import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.Image
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.layout.ContentScale
-
-
-@Composable
-inline fun LayoutWithAdaptiveThumbnail(
-    thumbnailContent: @Composable () -> Unit,
-    content: @Composable () -> Unit
-) {
-    val isLandscape = isLandscape
-
-    if (isLandscape) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            thumbnailContent()
-            content()
-        }
-    } else {
-        content()
-    }
-}
+import app.n_zik.android.utils.thumbnailSizeDpKey
 
 @UnstableApi
 fun adaptiveThumbnailContent(
@@ -62,11 +42,9 @@ fun adaptiveThumbnailContent(
     onClick: (() -> Unit)? = {}
 ): @Composable () -> Unit = {
     BoxWithConstraints(contentAlignment = Alignment.Center) {
-        val thumbnailSizeDp = if (isLandscape) (maxHeight - 128.dp) else (maxWidth - 64.dp)
         val thumbnailPaddingDp by rememberPreference(thumbnailSizeDpKey, 85f)
 
         val modifier = Modifier
-            //.padding(all = 16.dp)
             .padding(horizontal = if (shape == CircleShape) 0.dp else thumbnailPaddingDp.dp)
             .padding(top = 16.dp)
             .clip(shape ?: thumbnailShape())
@@ -75,7 +53,6 @@ fun adaptiveThumbnailContent(
                     onClick()
                 }
             }
-            //.size(thumbnailSizeDp)
 
         if (isLoading || forceLoadingShimmerPreview()) {
             ArtworkShimmerPlaceholder(modifier)
@@ -121,8 +98,3 @@ fun adaptiveThumbnailContent(
         }
     }
 }
-
-
-
-
-

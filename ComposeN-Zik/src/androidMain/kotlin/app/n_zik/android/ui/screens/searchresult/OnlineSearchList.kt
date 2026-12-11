@@ -85,7 +85,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.n_zik.android.utils.preferences
 import app.n_zik.innertube.models.MusicShelfRenderer
 import androidx.compose.foundation.layout.absoluteOffset
 import app.n_zik.android.ui.components.themed.HeaderIconButton

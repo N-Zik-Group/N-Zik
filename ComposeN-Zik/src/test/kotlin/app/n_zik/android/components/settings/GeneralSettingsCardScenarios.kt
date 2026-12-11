@@ -1,7 +1,6 @@
 package app.n_zik.android.components.settings
 
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.ui.test.click
 import app.n_zik.android.components.settings.common.LocalSettingsPlayerRestart
 import app.n_zik.android.components.settings.common.LocalSettingsPlayerRestartState
 import app.n_zik.android.components.settings.common.SettingsPlayerRestartState

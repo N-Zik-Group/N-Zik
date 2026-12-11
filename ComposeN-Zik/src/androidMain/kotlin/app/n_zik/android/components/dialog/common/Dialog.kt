@@ -3,7 +3,6 @@ package app.n_zik.android.components.dialog.common
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.n_zik.android.components.settings.common.SettingsDialogSearchScope

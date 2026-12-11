@@ -11,7 +11,6 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.core.network.client.GlobalNetworkLogger
 import app.n_zik.android.core.network.models.NetworkQuality
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -147,10 +146,6 @@ object NetworkQualityHelper {
             val metered = isMetered(context)
             val bandwidth = capabilities.linkDownstreamBandwidthKbps
             
-            // Update Global Logger State
-            GlobalNetworkLogger.lastBandwidth = bandwidth
-            GlobalNetworkLogger.lastIsMetered = metered
-
             var quality = when {
                 bandwidth > 20000 -> NetworkQuality.HIGH
                 bandwidth > 5000 -> NetworkQuality.MEDIUM
@@ -161,9 +156,6 @@ object NetworkQualityHelper {
             if (metered && quality == NetworkQuality.HIGH) {
                 quality = NetworkQuality.MEDIUM
             }
-
-            // Centralized Log
-            GlobalNetworkLogger.logNetworkState("NetworkHelper", bandwidth, metered, "RAW_DETECT", quality.name)
 
             quality
         } catch (e: Exception) {

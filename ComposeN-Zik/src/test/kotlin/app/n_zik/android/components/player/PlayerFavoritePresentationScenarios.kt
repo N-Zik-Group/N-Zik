@@ -43,7 +43,6 @@ import app.n_zik.android.components.glass.GlassContextArea
 import app.n_zik.android.components.glass.GlassScope
 import app.n_zik.android.components.glass.LocalGlassPreviewSettings
 import app.n_zik.android.playback.services.PlayerServiceModern
-import io.mockk.every
 import org.junit.Assert.assertTrue
 import org.robolectric.shadows.ShadowLooper
 import org.robolectric.util.ReflectionHelpers

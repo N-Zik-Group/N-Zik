@@ -3,7 +3,6 @@ package app.n_zik.android.playback.services.automotive.session
 import android.net.Uri
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
-import androidx.room.Room
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song

@@ -1,7 +1,6 @@
 package app.n_zik.android.playback.utils
 
 import io.mockk.coEvery
-import io.mockk.every
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.requests.nextPage
