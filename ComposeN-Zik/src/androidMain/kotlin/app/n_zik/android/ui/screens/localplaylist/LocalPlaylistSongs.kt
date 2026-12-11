@@ -49,10 +49,7 @@ import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.MONTHLY_PREFIX
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.utils.player.addNextOffMain
-import app.n_zik.android.utils.player.enqueueOffMain
 import app.n_zik.android.components.menu.withMenuClick
-import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.menu.openExternalMenuLink
 import app.n_zik.android.R
 import app.n_zik.android.appContext
@@ -414,32 +411,16 @@ fun LocalPlaylistSongs(
         }
     }
 
-    fun queueSelection(playNext: Boolean) {
-        val player = binder?.player ?: return
-        val selected = getSongs()
-        val songs = selected.filterNot(Song::isUnmatched)
-        if (songs.isEmpty()) {
-            if (selected.isNotEmpty()) Toaster.w(R.string.player_matching_required_message)
-            return
-        }
-        val endSelection = itemSelector.captureSelectionCompletion()
-        val menuKey = queueMenuState.transitionKey
-        val recommendationIds = recommendationsOnDisplay
-        NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-            val items = withContext(NzikDispatchers.DATA) {
-                songs.map { song ->
-                    song.asMediaItem.withPodcastSourceFallback(podcastEpisodeFallback)
-                        .asSmartShuffleRecommendation(song.id in recommendationIds)
-                }
-            }
-            val queued = if (playNext) player.addNextOffMain(items, context)
-                else player.enqueueOffMain(items, context)
-            if (queued) {
-                endSelection()
-                if (queueMenuState.isCurrentMenu(menuKey)) queueMenuState.hide()
-            }
-        }
-    }
+    fun queueSelection(playNext: Boolean) = queueLocalPlaylistSelection(
+        playNext = playNext,
+        player = binder?.player,
+        actionSongs = ::getSongs,
+        itemSelector = itemSelector,
+        queueMenuState = queueMenuState,
+        context = context,
+        recommendationsOnDisplay = { recommendationsOnDisplay },
+        podcastEpisodeFallback = podcastEpisodeFallback,
+    )
 
     val playNext = PlayNext(dismissOnClick = false) { queueSelection(playNext = true) }
     val enqueue = Enqueue(dismissOnClick = false) { queueSelection(playNext = false) }

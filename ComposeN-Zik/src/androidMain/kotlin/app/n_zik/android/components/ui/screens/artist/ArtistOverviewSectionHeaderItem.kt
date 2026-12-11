@@ -1,0 +1,84 @@
+package app.n_zik.android.components.ui.screens.artist
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.util.fastAll
+import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
+import androidx.navigation.NavController
+import kotlinx.coroutines.CoroutineScope
+
+import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.requests.ArtistSection
+
+@UnstableApi
+internal fun LazyListScope.artistOverviewSectionHeaderItem(
+    section: ArtistSection,
+    sectionSongs: List<Song>,
+    sectionItems: List<Innertube.Item>,
+    query: String,
+    itemSelector: ItemSelector<Song>,
+    sectionTextModifier: Modifier,
+    binder: PlayerServiceModern.Binder?,
+    sectionLoadingId: () -> String?,
+    scope: CoroutineScope,
+    mixForShuffle: (List<MediaItem>) -> List<MediaItem>,
+    navController: NavController,
+    onSectionLoadingIdChange: (String?) -> Unit,
+) {
+    val matchingSongs = if (query.isNotBlank() || itemSelector.isActive) {
+        itemSelector.actionTargets(sectionSongs, Song::id, Song::id, selectionOrder = true)
+    } else null
+    val playableItems = when {
+        itemSelector.isActive -> emptyList()
+        query.isBlank() -> section.items
+        else -> sectionItems
+    }
+    item(key = "artist-section:${section.title}") {
+        val sectionId = section.title
+        val canPlaySection = !matchingSongs.isNullOrEmpty() || playableItems.any {
+            it !is Innertube.ArtistItem
+        }
+        val browseId = section.moreEndpoint?.browseId?.takeIf { query.isBlank() }
+        ArtistOverviewSectionHeader(
+            title = section.title,
+            modifier = sectionTextModifier.fillMaxWidth().animateItem(),
+            canPlaySection = canPlaySection,
+            isSectionLoading = canPlaySection && sectionLoadingId() == sectionId,
+            playbackEnabled = binder != null,
+            onShuffle = {
+                launchArtistSectionPlayback(scope, section, matchingSongs, playableItems, binder, mixForShuffle) {
+                    onSectionLoadingIdChange(if (it) sectionId else null)
+                }
+            },
+            onPlay = {
+                launchArtistSectionPlayback(scope, section, matchingSongs, playableItems, binder) {
+                    onSectionLoadingIdChange(if (it) sectionId else null)
+                }
+            },
+            onMore = browseId?.let {
+                onMore@ {
+                    val path = "$it?params=${section.moreEndpoint?.params}"
+
+                    val route: NavRoutes = if (section.items.fastAll { it is Innertube.SongItem })
+                        NavRoutes.playlist
+                    else if (section.items.fastAll { it is Innertube.AlbumItem })
+                        NavRoutes.artistAlbums
+                    else if (section.items.fastAll { it is Innertube.VideoItem })
+                        NavRoutes.artistVideos
+                    else if (section.items.fastAll { it is Innertube.PlaylistItem })
+                        NavRoutes.artistPlaylists
+                    else
+                        return@onMore
+
+                    route.navigateHere(navController, path)
+                }
+            },
+        )
+    }
+}

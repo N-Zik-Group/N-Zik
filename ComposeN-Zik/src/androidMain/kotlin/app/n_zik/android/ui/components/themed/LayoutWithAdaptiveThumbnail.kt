@@ -2,9 +2,7 @@ package app.n_zik.android.ui.components.themed
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -21,7 +19,6 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.glassImageShapeIntersection
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.thumbnailShape
@@ -36,9 +33,7 @@ fun adaptiveThumbnailContent(
     isLoading: Boolean,
     url: String?,
     shape: Shape? = null,
-    showIcon: Boolean = false,
     isYoutubePlaylist: Boolean = false,
-    onOtherVersionAvailable: (() -> Unit)? = {},
     onClick: (() -> Unit)? = {}
 ): @Composable () -> Unit = {
     BoxWithConstraints(contentAlignment = Alignment.Center) {
@@ -78,23 +73,6 @@ fun adaptiveThumbnailContent(
                     contentScale = ContentScale.Fit
                 )
             }
-            if(showIcon)
-                onOtherVersionAvailable?.let {
-                    Box(
-                        modifier = modifier
-                            .align(Alignment.BottomEnd)
-                            .fillMaxWidth(0.2f)
-                    ) {
-                        HeaderIconButton(
-                            icon = R.drawable.alternative_version,
-                            color = colorPalette().text,
-                            onClick = {
-                                onOtherVersionAvailable()
-                            },
-                            modifier = Modifier.size(35.dp)
-                        )
-                    }
-                }
         }
     }
 }

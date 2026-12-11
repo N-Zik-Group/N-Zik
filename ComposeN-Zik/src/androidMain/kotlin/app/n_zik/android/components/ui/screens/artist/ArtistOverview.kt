@@ -8,7 +8,6 @@ import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,7 +32,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastAll
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
@@ -88,7 +86,6 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.Languages
-import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.utils.Shuffler
@@ -473,56 +470,20 @@ internal fun ArtistOverview(
                     val sectionPlaylists = sectionItems.filterIsInstance<Innertube.PlaylistItem>()
                     val sectionVideos = sectionItems.filterIsInstance<Innertube.VideoItem>()
                     val sectionArtists = sectionItems.filterIsInstance<Innertube.ArtistItem>()
-                    val matchingSongs = if (query.isNotBlank() || itemSelector.isActive) {
-                        itemSelector.actionTargets(sectionSongs, Song::id, Song::id, selectionOrder = true)
-                    } else null
-                    val playableItems = when {
-                        itemSelector.isActive -> emptyList()
-                        query.isBlank() -> section.items
-                        else -> sectionItems
-                    }
-                    item(key = "artist-section:${section.title}") {
-                        val sectionId = section.title
-                        val canPlaySection = !matchingSongs.isNullOrEmpty() || playableItems.any {
-                            it !is Innertube.ArtistItem
-                        }
-                        val browseId = section.moreEndpoint?.browseId?.takeIf { query.isBlank() }
-                        ArtistOverviewSectionHeader(
-                            title = section.title,
-                            modifier = sectionTextModifier.fillMaxWidth().animateItem(),
-                            canPlaySection = canPlaySection,
-                            isSectionLoading = canPlaySection && sectionLoadingId == sectionId,
-                            playbackEnabled = binder != null,
-                            onShuffle = {
-                                launchArtistSectionPlayback(scope, section, matchingSongs, playableItems, binder, smartShuffle::mix) {
-                                    sectionLoadingId = if (it) sectionId else null
-                                }
-                            },
-                            onPlay = {
-                                launchArtistSectionPlayback(scope, section, matchingSongs, playableItems, binder) {
-                                    sectionLoadingId = if (it) sectionId else null
-                                }
-                            },
-                            onMore = browseId?.let {
-                                onMore@ {
-                                    val path = "$it?params=${section.moreEndpoint?.params}"
-
-                                    val route: NavRoutes = if (section.items.fastAll { it is Innertube.SongItem })
-                                        NavRoutes.playlist
-                                    else if (section.items.fastAll { it is Innertube.AlbumItem })
-                                        NavRoutes.artistAlbums
-                                    else if (section.items.fastAll { it is Innertube.VideoItem })
-                                        NavRoutes.artistVideos
-                                    else if (section.items.fastAll { it is Innertube.PlaylistItem })
-                                        NavRoutes.artistPlaylists
-                                    else
-                                        return@onMore
-
-                                    route.navigateHere(navController, path)
-                                }
-                            },
-                        )
-                    }
+                    artistOverviewSectionHeaderItem(
+                        section = section,
+                        sectionSongs = sectionSongs,
+                        sectionItems = sectionItems,
+                        query = query,
+                        itemSelector = itemSelector,
+                        sectionTextModifier = sectionTextModifier,
+                        binder = binder,
+                        sectionLoadingId = { sectionLoadingId },
+                        scope = scope,
+                        mixForShuffle = smartShuffle::mix,
+                        navController = navController,
+                        onSectionLoadingIdChange = { sectionLoadingId = it },
+                    )
 
                     artistOverviewTrackRows(
                         sectionTitle = section.title,

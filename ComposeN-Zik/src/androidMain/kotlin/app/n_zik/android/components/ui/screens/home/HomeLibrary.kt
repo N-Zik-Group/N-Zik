@@ -64,7 +64,6 @@ import app.n_zik.android.components.menu.playlist.LocalLibraryPlaylistImport
 import app.n_zik.android.components.menu.playlist.LocalPlaylistItemMenu
 import app.n_zik.android.components.menu.playlist.rememberLibraryPlaylistImportMenu
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
-import app.n_zik.android.components.playlist.launchLocalPlaylistDeletion
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchNoResults
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
@@ -93,8 +92,6 @@ import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.tab.ItemSize
-import app.n_zik.android.ui.components.tab.toolbar.Descriptive
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
@@ -249,18 +246,8 @@ fun HomeLibrary(
         homeLibraryActionTargets(filteredItems, itemSelector, itemSelector.isActive)
     } else emptyList()
     val hasEligibleSelection = { actionTargets().isNotEmpty() }
-    var pendingDeletion by remember { mutableStateOf<HomeLibraryPlaylistDeletion?>(null) }
-    val deletePlaylistsButton = object : MenuIcon, Descriptive {
-        override val iconId: Int = R.drawable.trash
-        override val messageId: Int = R.string.playlist_action_delete_selected
-        @get:Composable override val menuIconTitle: String get() = stringResource(messageId)
-        override fun onShortClick() {
-            if (pendingDeletion != null) return
-            val playlists = actionTargets().map { it.playlist }
-            val owner = ProfileWorkOwner.capture(context) ?: return
-            if (playlists.isNotEmpty()) pendingDeletion = HomeLibraryPlaylistDeletion(playlists, itemSelector.isActive, owner)
-        }
-    }
+    val pendingDeletion = remember { mutableStateOf<HomeLibraryPlaylistDeletion?>(null) }
+    val deletePlaylistsButton = homeLibraryPlaylistDeletionAction(context, itemSelector, ::actionTargets, pendingDeletion)
     val action = rememberHomeSongAction("HomeLibrary") {
         if (!gridReady || previewSession != null) return@rememberHomeSongAction null
         captureHomeLibraryTracks(
@@ -473,20 +460,7 @@ fun HomeLibrary(
                         exportDialog = { exportDialog.Render() },
                         createPlaylist = { createPlaylist.Render() },
                         deletionConfirmation = {
-                            HomeLibraryPlaylistDeletionConfirmation(
-                                menuState = menuState,
-                                target = pendingDeletion,
-                                onDismiss = { pendingDeletion = null },
-                                onConfirm = { deletion ->
-                                    val (itemsToDelete, hasSelection, owner) = deletion
-                                    if (pendingDeletion != deletion || itemSelector.isActive != hasSelection ||
-                                        !ProfileWorkOwner.isBound(context, owner)
-                                    ) return@HomeLibraryPlaylistDeletionConfirmation
-                                    val finishSelection = itemSelector.captureSelectionCompletion()
-                                    pendingDeletion = null
-                                    launchLocalPlaylistDeletion(context, itemsToDelete, onDeleted = finishSelection)
-                                },
-                            )
+                            HomeLibraryPlaylistDeletionConfirmation(menuState, pendingDeletion, context, itemSelector)
                         },
                     )
                 }

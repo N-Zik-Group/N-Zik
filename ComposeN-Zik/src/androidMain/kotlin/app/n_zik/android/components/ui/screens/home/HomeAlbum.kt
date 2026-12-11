@@ -2,7 +2,6 @@
 package app.n_zik.android.components.ui.screens.home
 
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
 import app.n_zik.android.components.ui.screens.home.onDevice.DeviceLibraryPullRefresh
 import app.n_zik.android.components.navigation.FloatingActionSiblingSpace
 import app.n_zik.android.components.search.SearchEmptyFeedback
@@ -44,12 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
-import app.n_zik.android.core.ondevice.observeDeviceLibrary
-import app.n_zik.android.core.ondevice.groupByDeviceAvailability
-import app.n_zik.android.core.ondevice.DeviceLibraryResults
 import app.n_zik.android.utils.getActiveProfile
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -60,7 +54,6 @@ import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.R
 import app.n_zik.android.compose.persist.persistList
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.sortDisliked
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.colorPalette
@@ -78,7 +71,6 @@ import app.n_zik.android.components.menu.album.AlbumItemMenu
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.LocalAppearance
@@ -108,9 +100,7 @@ import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.utils.player.enqueueOffMain
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.withContext
 import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
@@ -143,12 +133,14 @@ fun HomeAlbums(
     val lazyGridState = rememberLazyGridState()
     val headerOffsetState = rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(0f) }
 
-    var items by key(albumType) { persistList<Album>( "home/albums/$albumType/items" ) }
-    var itemsToFilter by key(albumType) { persistList<Album>( "home/albums/$albumType/itemsToFilter" ) }
+    val itemsState = key(albumType) { persistList<Album>( "home/albums/$albumType/items" ) }
+    val items by itemsState
+    val itemsToFilterState = key(albumType) { persistList<Album>( "home/albums/$albumType/itemsToFilter" ) }
     var filterBy by rememberPreference(filterByKey, FilterBy.All)
     val (colorPalette, typography) = LocalAppearance.current
 
-    var itemsOnDisplay by key(albumType) { persistList<Album>( "home/albums/$albumType/on_display" ) }
+    val itemsOnDisplayState = key(albumType) { persistList<Album>( "home/albums/$albumType/on_display" ) }
+    var itemsOnDisplay by itemsOnDisplayState
 
     val search = Search.forHome()
     val itemSelector = ItemSelector<Album>()
@@ -212,90 +204,20 @@ fun HomeAlbums(
     val preview = LocalThemePreview.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val profile = getActiveProfile(context)
-    var eligibleDeviceGroups by remember(profile) {
-        mutableStateOf(if (preview == null) DeviceLibraryResults.current(profile)?.albumIds else emptySet())
-    }
-    LaunchedEffect(context, lifecycleOwner, profile, includeDeviceGroups, preview) {
-        if (preview != null || !includeDeviceGroups) return@LaunchedEffect
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            context.observeDeviceLibrary().collect { eligibleDeviceGroups = it.albumIds }
-        }
-    }
-
-    sort.onDeviceCriterionAvailable = includeDeviceGroups && sourceFilter != FilterBy.YoutubeLibrary &&
-        albumType != AlbumsType.OnDevice
-    val deviceSortOrder = sort.sortOrder.takeIf { sort.sortBy == AlbumSortBy.OnDevice }
-    val databaseOrder = if (deviceSortOrder != null) SortOrder.Ascending else sort.sortOrder
-    var searchDataReady by remember(sort.sortBy, sort.sortOrder, albumType) { mutableStateOf(false) }
-    val groupsReady = (albumType != AlbumsType.OnDevice && deviceSortOrder == null) || eligibleDeviceGroups != null
-    val forceShimmer = forceLoadingShimmerPreview()
-    LaunchedEffect(sort.sortBy, sort.sortOrder, albumType, includeDeviceGroups) {
-        if (preview != null) {
-            val demoItems = ThemePreviewDemo.albums
-            itemsToFilter = sort.sortOrder.applyTo(when (sort.sortBy) {
-                AlbumSortBy.Title -> demoItems.sortedBy { it.title.orEmpty() }
-                AlbumSortBy.Artist -> demoItems.sortedBy { it.authorsText.orEmpty() }
-                AlbumSortBy.Year -> demoItems.sortedBy { it.year.orEmpty() }
-                AlbumSortBy.Songs, AlbumSortBy.Duration -> demoItems.sortedBy { ThemePreviewDemo.songsForAlbum(it.id).size }
-                else -> demoItems
-            })
-            searchDataReady = true
-            return@LaunchedEffect
-        }
-        when ( albumType ) {
-            AlbumsType.Favorites -> Database.albumTable.sortBookmarked(
-                sort.sortBy, databaseOrder, includeDeviceGroups = includeDeviceGroups,
-            )
-            AlbumsType.Library, AlbumsType.OnDevice -> Database.albumTable.sortInLibrary(
-                sort.sortBy, databaseOrder, includeDeviceGroups = includeDeviceGroups,
-            )
-            AlbumsType.Disliked -> Database.albumTable.sortDisliked(sort.sortBy, databaseOrder)
-        }.flowOn(NzikDispatchers.DATA).collect {
-            itemsToFilter = it
-            searchDataReady = true
-        }
-    }
-    val groups = eligibleDeviceGroups
-    var baseReady by remember(searchDataReady, groupsReady, itemsToFilter, albumType, sourceFilter, groups, includeDeviceGroups, deviceSortOrder) {
-        mutableStateOf(false)
-    }
-    LaunchedEffect(searchDataReady, groupsReady, itemsToFilter, albumType, sourceFilter, groups, includeDeviceGroups, deviceSortOrder) {
-        if (!searchDataReady || !groupsReady) return@LaunchedEffect
-        val type = albumType
-        val source = sourceFilter
-        val candidates = itemsToFilter
-        items = withContext(NzikDispatchers.DATA) {
-            val visible = candidates.filter { item ->
-                when {
-                    type != AlbumsType.OnDevice && type != AlbumsType.Disliked && item.dislikedAt != null -> false
-                    isDeviceAlbumId(item.id) -> includeDeviceGroups && item.id in groups.orEmpty()
-                    type == AlbumsType.OnDevice -> false
-                    else -> when (source) {
-                        FilterBy.All -> true
-                        FilterBy.YoutubeLibrary -> item.isYoutubeAlbum
-                        else -> !item.isYoutubeAlbum
-                    }
-                }
-            }
-            if (deviceSortOrder != null) visible.groupByDeviceAvailability(deviceSortOrder) { it.id in groups.orEmpty() }
-            else visible
-        }
-        baseReady = true
-    }
-    var completedSearchQuery by remember(baseReady, items) { mutableStateOf<String?>(null) }
-    LaunchedEffect(baseReady, items, search.filterQuery) {
-        if (!baseReady) return@LaunchedEffect
-        val query = search.filterQuery
-        val candidates = items
-        itemsOnDisplay = withContext(NzikDispatchers.DATA) {
-            candidates.filter { it.title?.contains(query, true) == true ||
-                    it.year?.contains(query, true) == true ||
-                    it.authorsText?.contains(query, true) == true
-            }.distinctBy(Album::id)
-        }
-        completedSearchQuery = query
-    }
-    val gridReady = baseReady && completedSearchQuery == search.filterQuery
+    val (groups, gridReady, forceShimmer) = observeHomeAlbums(
+        context = context,
+        preview = preview,
+        lifecycleOwner = lifecycleOwner,
+        profile = profile,
+        albumType = albumType,
+        sourceFilter = sourceFilter,
+        includeDeviceGroups = includeDeviceGroups,
+        sort = sort,
+        search = search,
+        itemsToFilterState = itemsToFilterState,
+        itemsState = itemsState,
+        itemsOnDisplayState = itemsOnDisplayState,
+    )
     val displayedGrid = rememberHomeFilteredGrid("albums", lazyGridState, gridReady, itemsOnDisplay) { it.id }
     val (hasTrackTargets, action, captureMediaItems, collectionIdsWithTracks) = rememberHomeAlbumTrackActions(
         context, preview, gridReady, groups,
