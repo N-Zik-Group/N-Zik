@@ -31,6 +31,21 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.trackEndTimerSuppresse
     every { current.player.currentPosition } returns 96_000L
     val timer = PlaybackSleepTimer(scope)
     field("sleepTimer").set(service, timer)
+    // MockK copies the service. Bind the extracted callbacks to the spy and its test timer.
+    val refreshBoundary = PlayerServiceModern::class.java.getDeclaredMethod("refreshSleepTimerBoundary")
+        .apply { isAccessible = true }
+    field("sleepTimerControls").set(
+        service,
+        PlaybackSleepTimerControls(
+            context = service,
+            timer = timer,
+            currentPlayer = { service.player },
+            currentNotificationManager = { null },
+            cancelBoundaryPause = { (field("trackBoundaryPause").get(service) as TrackBoundaryPause).cancel() },
+            refreshBoundary = { refreshBoundary.invoke(service) },
+            stopPlaybackService = { error("The track-end fixture must not shut down the process") },
+        ),
+    )
     val binder = service.Binder()
     binder.startSleepTimerAtTrackEnd()
     verify { current.player.pauseAtEndOfMediaItems = true }

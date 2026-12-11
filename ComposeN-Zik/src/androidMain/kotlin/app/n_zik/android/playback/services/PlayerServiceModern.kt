@@ -4,7 +4,6 @@ import kotlin.math.roundToInt
 import java.io.Closeable
 import java.io.File
 import java.util.IdentityHashMap
-import kotlin.system.exitProcess
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -29,7 +28,6 @@ import android.os.Looper
 import android.os.SystemClock
 import androidx.annotation.MainThread
 import androidx.car.app.connection.CarConnection
-import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.lifecycle.LiveData
@@ -75,7 +73,6 @@ import timber.log.Timber
 import android.os.Binder as AndroidBinder
 import androidx.compose.runtime.Stable
 
-import app.n_zik.android.appTextResources
 import app.n_zik.android.playback.utils.playNextIfAvailable
 import app.n_zik.android.utils.playbackDurationKey
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
@@ -88,10 +85,6 @@ import app.n_zik.android.utils.uiRoundnessDpKey
 import app.n_zik.android.utils.thumbnailRoundnessDpKey
 import app.n_zik.android.utils.artistThumbnailRoundnessDpKey
 import app.n_zik.android.core.network.fullOfflineModeKey
-import app.n_zik.android.privacy.PermissionUsageJournal
-import app.n_zik.android.privacy.PermissionFeature
-import app.n_zik.android.privacy.JournalPermission
-import app.n_zik.android.privacy.PermissionEventKind
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoEncryptedHomeBrowsePreference
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoHomeBrowsePreference
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoRewindPreference
@@ -126,7 +119,6 @@ import app.n_zik.android.enums.PauseBetweenSongs
 import app.n_zik.android.enums.QueueLoopType
 import app.n_zik.android.extensions.audiovolume.AudioVolumeObserver
 import app.n_zik.android.extensions.audiovolume.OnAudioVolumeChangedListener
-import app.n_zik.android.core.notifications.channelId
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileDataDirNames
 import app.n_zik.android.core.profiles.LegacyMediaAccess
@@ -340,6 +332,15 @@ class PlayerServiceModern : MediaLibraryService(),
     lateinit var audioQualityFormat: AudioQualityFormat
     lateinit var imageQualityFormat: ImageQualityFormat
     private val sleepTimer = PlaybackSleepTimer(coroutineScope)
+    private val sleepTimerControls = PlaybackSleepTimerControls(
+        context = this,
+        timer = sleepTimer,
+        currentPlayer = { player },
+        currentNotificationManager = { notificationManager },
+        cancelBoundaryPause = { trackBoundaryPause.cancel() },
+        refreshBoundary = ::refreshSleepTimerBoundary,
+        stopPlaybackService = { stopSelf() },
+    )
     lateinit var nzikRadio: NZikRadio
 
     internal class CurrentMediaItem {
@@ -1726,50 +1727,13 @@ class PlayerServiceModern : MediaLibraryService(),
             get() = MyDownloadHelper.downloadCacheBytes
 
         val sleepTimerMillisLeft: StateFlow<Long?>
-            get() = sleepTimer.millisLeft
+            get() = sleepTimerControls.millisLeft
 
-        fun startSleepTimer(delayMillis: Long) {
-            val replacingTrackEnd = sleepTimer.isArmedForTrackEnd
-            sleepTimer.start(delayMillis, ::notifySleepTimerExpired, ::shutDownForSleepTimer)
-            if (replacingTrackEnd) refreshSleepTimerBoundary()
-        }
+        fun startSleepTimer(delayMillis: Long) = sleepTimerControls.start(delayMillis)
 
-        fun startSleepTimerAtTrackEnd() {
-            val owner = this@PlayerServiceModern.player
-            val window = currentSleepTimerWindow() ?: return
-            if (!sleepTimer.startAtCurrentTrackEnd(owner, window, ::notifySleepTimerExpired, ::shutDownForSleepTimer)) return
-            trackBoundaryPause.cancel()
-            refreshSleepTimerBoundary()
-        }
+        fun startSleepTimerAtTrackEnd() = sleepTimerControls.startAtTrackEnd()
 
-        private fun notifySleepTimerExpired() {
-            val notification = NotificationCompat
-                .Builder(this@PlayerServiceModern, channelId(SleepTimerNotificationChannelId, getActiveProfile(this@PlayerServiceModern)))
-                .setContentTitle(appTextResources().getString(R.string.player_sleep_timer_finished_message))
-                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-                .setAutoCancel(true)
-                .setOnlyAlertOnce(true)
-                .setShowWhen(true)
-                .setSmallIcon(R.drawable.ic_launcher_monochrome)
-                .build()
-
-            notificationManager?.let { manager ->
-                manager.notify(SleepTimerNotificationId, notification)
-                PermissionUsageJournal.record(this@PlayerServiceModern, PermissionFeature.PLAYBACK, JournalPermission.NOTIFICATIONS, PermissionEventKind.USED)
-            }
-        }
-
-        private fun shutDownForSleepTimer() {
-            MyDownloadHelper.cancelOfflineDownloadsForExit()
-            stopSelf()
-            exitProcess(0)
-        }
-
-        fun cancelSleepTimer() {
-            val restoringPlayback = sleepTimer.isArmedForTrackEnd
-            sleepTimer.cancel()
-            if (restoringPlayback) refreshSleepTimerBoundary()
-        }
+        fun cancelSleepTimer() = sleepTimerControls.cancel()
 
         val isLoadingRadio: Boolean
             get() = nzikRadio.isLoading

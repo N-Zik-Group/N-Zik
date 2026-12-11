@@ -89,7 +89,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -112,6 +111,7 @@ import app.n_zik.android.components.player.PlayerLandscapeColumns
 import app.n_zik.android.components.player.PlayerLandscapeThumbnailFrame
 import app.n_zik.android.components.player.playerLandscapeControlsMargin
 import app.n_zik.android.components.player.PlayerCarouselGeometry
+import app.n_zik.android.components.player.PlayerVerticalArtworkPager
 import app.n_zik.android.components.player.CarouselButtonNavigation
 import app.n_zik.android.components.player.LocalCarouselButtonNavigation
 import app.n_zik.android.components.player.playerCarouselCoverModifier
@@ -120,8 +120,6 @@ import app.n_zik.android.components.player.PlayerArtworkPageKeys
 import app.n_zik.android.components.player.playerCoverOverlayPolicy
 import app.n_zik.android.components.player.playerCoverArtworkVisible
 import app.n_zik.android.components.player.playerStandaloneVisualizerVisible
-import androidx.compose.foundation.pager.PageSize
-import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import app.n_zik.android.components.player.rememberPlayerArtworkPagerState
 import app.n_zik.android.components.player.shouldWaitForPlayerBackdrop
@@ -1556,16 +1554,11 @@ fun Player(
                                      carouselPagerMounted = true
                                      onDispose { carouselPagerMounted = false }
                                  }
-                                 VerticalPager(
+                                 PlayerVerticalArtworkPager(
                                      state = pagerState,
                                      key = { page -> carouselPageKeys.key(queueTimeline, page) },
-                                     pageSize = PageSize.Fixed(carouselGeometry.pageSize),
-                                     pageSpacing = carouselGeometry.pageSpacing,
-                                     contentPadding = PaddingValues(
-                                         top = ((maxHeight - carouselGeometry.pageSize) / 2).coerceAtLeast(0.dp),
-                                         bottom = ((maxHeight - carouselGeometry.pageSize) / 2).coerceAtLeast(0.dp),
-                                     ),
-                                     beyondViewportPageCount = 2,
+                                     geometry = carouselGeometry,
+                                     viewportHeight = maxHeight,
                                      flingBehavior = fling,
                                      userScrollEnabled = expandedplayer || !disablePlayerHorizontalSwipe,
                                      modifier = Modifier
@@ -1935,16 +1928,11 @@ fun Player(
                                      carouselPagerMounted = true
                                      onDispose { carouselPagerMounted = false }
                                  }
-                                 VerticalPager(
+                                 PlayerVerticalArtworkPager(
                                      state = pagerState,
                                      key = { page -> carouselPageKeys.key(queueTimeline, page) },
-                                     pageSize = PageSize.Fixed(carouselGeometry.pageSize),
-                                     contentPadding = PaddingValues(
-                                         top = ((maxHeight - carouselGeometry.pageSize)/2).coerceAtLeast(0.dp),
-                                         bottom = ((maxHeight - carouselGeometry.pageSize)/2).coerceAtLeast(0.dp)
-                                     ),
-                                     pageSpacing = carouselGeometry.pageSpacing,
-                                     beyondViewportPageCount = 2,
+                                     geometry = carouselGeometry,
+                                     viewportHeight = maxHeight,
                                      flingBehavior = fling,
                                      userScrollEnabled = expandedplayer || !disablePlayerHorizontalSwipe,
                                      modifier = Modifier

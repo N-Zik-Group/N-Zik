@@ -9,7 +9,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -25,7 +24,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.alpha
@@ -378,22 +376,31 @@ fun LyricsScreen(
             transportShade = if (!showlyricsthumbnail && isLandscape && landscapeControls)
                 (if (lightTheme) Color.White else Color.Black).copy(alpha = .5f) else Color.Transparent,
             scene = {
-            val allSyncedSourcesChecked = checkedLyricsLrc && checkedLyricsKugou && checkedLyricsInnertube
-            val noLyricsFound = text == null && allSyncedSourcesChecked
-
-            Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
-                LyricsFetchErrorBanner(
-                    visible = ((!forceShimmer && isError && text == null) || (invalidLrc && lyricsType != LyricsType.Unsynced)) && !noLyricsFound && !isFetching,
-                    showlyricsthumbnail = showlyricsthumbnail,
-                )
-
-                if (text?.isEmpty() == true && !checkedLyricsLrc && !checkedLyricsKugou && !checkedLyricsInnertube) {
-                    checkLyrics = !checkLyrics
-                }
-
-                if (text?.isNotEmpty() == true) {
+                LyricsOverlayLoadState(
+                    text = text,
+                    allSyncedSourcesChecked = { checkedLyricsLrc && checkedLyricsKugou && checkedLyricsInnertube },
+                    noSyncedSourcesChecked = { !checkedLyricsLrc && !checkedLyricsKugou && !checkedLyricsInnertube },
+                    forceShimmer = forceShimmer,
+                    isError = { isError },
+                    invalidSyncedLyrics = { invalidLrc && lyricsType != LyricsType.Unsynced },
+                    isFetching = { isFetching },
+                    statusType = actualLyricsType ?: requestedLyricsType,
+                    lyricsOnCover = showlyricsthumbnail,
+                    fontSize = { lyricsFontSize },
+                    customSize = customSize,
+                    alignment = { lyricsAlignment },
+                    onEmptyUnchecked = { checkLyrics = !checkLyrics },
+                    onRetry = {
+                        checkedLyricsLrc = false
+                        checkedLyricsKugou = false
+                        checkedLyricsInnertube = false
+                        resetGlobalAttemptForType(lyricsType)
+                        checkLyrics = !checkLyrics
+                    },
+                    onEdit = { editLyricsDialog.onShortClick() },
+                ) { lyricsText ->
                     val renderInputs = rememberLyricsRenderInputs(
-                        text = text,
+                        text = lyricsText,
                         actualLyricsType = actualLyricsType,
                         lyricsColor = lyricsColor,
                         scopedArtworkPaint = scopedArtworkPaint,
@@ -404,7 +411,7 @@ fun LyricsScreen(
                         defaultCoverForeground = defaultCoverForeground,
                     )
                     LyricsRenderer(
-                        text = text,
+                        text = lyricsText,
                         actualLyricsType = actualLyricsType,
                         hasWordTimings = renderInputs.hasWordTimings,
                         playback = playback,
@@ -444,26 +451,6 @@ fun LyricsScreen(
                         forceShimmer = forceShimmer,
                     )
                 }
-
-                LyricsStatusContent(
-                    showMissing = !forceShimmer && noLyricsFound && !isFetching,
-                    showLoading = text.isNullOrEmpty() && (forceShimmer || isFetching || text == null && !isError && !noLyricsFound),
-                    type = actualLyricsType ?: requestedLyricsType,
-                    fontSize = lyricsFontSize,
-                    customSize = customSize,
-                    alignment = lyricsAlignment,
-                    onRetry = {
-                        checkedLyricsLrc = false
-                        checkedLyricsKugou = false
-                        checkedLyricsInnertube = false
-                        resetGlobalAttemptForType(lyricsType)
-                        checkLyrics = !checkLyrics
-                    },
-                    onEdit = { editLyricsDialog.onShortClick() },
-                )
-
-            }
-
             }, controls = {
             LyricsOverlayTransportControls(
                 trailingContent = trailingContent,
