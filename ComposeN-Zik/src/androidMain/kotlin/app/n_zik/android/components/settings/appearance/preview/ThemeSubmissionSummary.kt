@@ -1,30 +1,37 @@
 package app.n_zik.android.components.settings.appearance.preview
 
-import android.net.Uri
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.Spacer
-import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.rememberGlassSettings
 import java.io.File
 
 import android.content.Context
+import android.net.Uri
 import android.text.format.Formatter
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
+import app.n_zik.android.colorPalette
+import app.n_zik.android.components.glass.PageButton
+import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.settings.common.SettingsCardSectionDivider
 import app.n_zik.android.components.settings.common.SettingsDescription
 import app.n_zik.android.components.settings.common.SettingsSectionCard
+import app.n_zik.android.components.ui.NzikCheckbox
 import app.n_zik.android.typography
 
 @Composable
@@ -156,5 +163,39 @@ internal fun ThemeSubmissionReview(
         }
         Spacer(Modifier.height(8.dp))
         SettingsDescription(stringResource(R.string.theme_store_submission_saved_content))
+    })
+}
+
+
+@Composable
+internal fun ThemeSubmissionReviewActions(
+    localOnly: Boolean,
+    busy: Boolean,
+    rights: Boolean,
+    onRightsChanged: (Boolean) -> Unit,
+    onSaveDraft: () -> Unit,
+) {
+    if (!localOnly) SettingsSectionCard(stringResource(R.string.theme_submission_before_submitting), R.drawable.information, bottomSpacing = 0.dp, content = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.theme_submission_review_explanation), style = typography().xs)
+            Row(
+                Modifier.fillMaxWidth().toggleable(rights, enabled = !busy,
+                    role = Role.Checkbox, onValueChange = onRightsChanged),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                NzikCheckbox(checked = rights, onCheckedChange = null)
+                Text(stringResource(R.string.theme_submission_preview_rights), style = typography().xs)
+            }
+        }
+    })
+    val saveDraftLabel = stringResource(R.string.theme_store_creator_save_draft)
+    SettingsSectionCard(saveDraftLabel, R.drawable.information, bottomSpacing = 0.dp, content = {
+        SettingsDescription(stringResource(R.string.theme_store_creator_draft))
+        PageButton(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            enabled = !busy,
+            onClick = onSaveDraft,
+        ) { Text(saveDraftLabel) }
     })
 }

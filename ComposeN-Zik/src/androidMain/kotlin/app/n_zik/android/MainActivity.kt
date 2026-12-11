@@ -18,9 +18,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.provider.Settings
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
@@ -39,12 +37,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.core.net.toUri
-import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withStarted
 import androidx.media3.common.util.UnstableApi
@@ -53,14 +48,9 @@ import com.kieronquinn.monetcompat.core.MonetActivityAccessException
 import com.kieronquinn.monetcompat.core.MonetCompat
 import com.kieronquinn.monetcompat.interfaces.MonetColorsChangedListener
 import dev.kdrag0n.monet.theme.ColorScheme
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
 import app.n_zik.android.BuildConfig
@@ -80,8 +70,6 @@ import app.n_zik.android.core.backup.BackupManager
 import app.n_zik.android.core.backup.LibraryStartupState
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.executeRegisteredProfileSwitch
-import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
-import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.profiles.selectColdStorageProfile
 import app.n_zik.android.core.network.client.applyProfileProxy
 import app.n_zik.android.download.services.withProfileDownloadCommandOwner
@@ -106,12 +94,12 @@ import app.n_zik.android.intents.openPlayerTokenFromIntent
 import app.n_zik.android.listentogether.inviteAwareShortcutAction
 import app.n_zik.android.intents.openLibraryUri
 import app.n_zik.android.listentogether.listenTogetherInviteUri
-import app.n_zik.android.listentogether.ListenTogetherManager
-import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
 import app.n_zik.android.listentogether.parseListenTogetherInvite
 import app.n_zik.android.listentogether.saveListenTogetherInvite
 import app.n_zik.android.playback.services.ActiveStreamingCleanup
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.startup.SettingsPlayerRestart
+import app.n_zik.android.startup.initializeLibraryWindow
 import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
 import app.n_zik.android.privacy.PermissionFeature
 import app.n_zik.android.privacy.PermissionUsageJournal
@@ -125,7 +113,6 @@ import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.utils.colorPaletteNameKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.hideStatusBarKey
 import app.n_zik.android.utils.intent
@@ -254,9 +241,12 @@ class MainActivity :
 
     private var libraryUiStarted = false
     private var libraryUiBound = false
-    internal var settingsPlayerRestartInProgress by mutableStateOf(false)
-        private set
-    private var settingsPlayerDestructionPending = false
+    private val settingsPlayerRestart = SettingsPlayerRestart(
+        this, { binder }, { libraryUiBound }, ::bindLibraryUi, ::unbindLibraryUi,
+    )
+    internal val settingsPlayerRestartInProgress: Boolean
+        get() = settingsPlayerRestart.inProgress
+
     private val deferredLaunchIntents = DeferredLibraryIntents()
     private var waitingColdLaunch = false
     private var awaitingDeferredNavigation = false
@@ -271,7 +261,7 @@ class MainActivity :
     }
 
     private fun bindLibraryUi() {
-        if (libraryUiBound || settingsPlayerDestructionPending) return
+        if (libraryUiBound || settingsPlayerRestart.destructionPending) return
         if (screenCapturePolicy == null) screenCapturePolicy = app.n_zik.android.privacy.ScreenCapturePolicy.bind(this)
 
         runCatching {
@@ -288,76 +278,7 @@ class MainActivity :
         afterServiceDestruction: (suspend () -> Unit)?,
         onComplete: (Boolean) -> Unit,
     ) {
-        val owner = profileStorageIdentity(this, getActiveProfile(this))
-        if (owner == null || settingsPlayerRestartInProgress || !libraryUiBound || binder !== service ||
-            lifecycle.currentState == Lifecycle.State.DESTROYED ||
-            !service.canRestartFromSettings
-        ) {
-            onComplete(false)
-            return
-        }
-        val playback = service.captureSettingsRestartPlayback()
-        settingsPlayerRestartInProgress = true
-        lifecycleScope.launch(NzikDispatchers.UI.immediate) {
-            var restarted = false
-            try {
-                restarted = ListenTogetherPlayerBridge.withoutPlayerServiceBinding(
-                    onReconnect = { ListenTogetherManager.getInstance()?.requestSync() },
-                ) {
-                    settingsPlayerDestructionPending = true
-                    val destroyed = try {
-                        service.stopForSettingsRestart(afterPlaybackStops)
-                        unbindLibraryUi()
-                        val destructionBegan = withTimeoutOrNull(2_000L) { service.awaitDestructionStarted() } != null
-                        if (destructionBegan) {
-                            service.awaitDestruction()
-                            if (isCurrentProcessStorageProfile(this@MainActivity, owner)) {
-                                try {
-                                    afterServiceDestruction?.invoke()
-                                } catch (cancelled: CancellationException) {
-                                    currentCoroutineContext().ensureActive()
-                                    Timber.tag("MainActivity").w(cancelled, "Player restart cleanup was interrupted")
-                                } catch (error: Exception) {
-                                    Timber.tag("MainActivity").w(error, "Player restart cleanup failed")
-                                }
-                            }
-                        }
-                        destructionBegan
-                    } finally {
-                        settingsPlayerDestructionPending = false
-                    }
-                    if (destroyed) {
-                        val bindingRequested = lifecycle.withStarted {
-                            if (!isCurrentProcessStorageProfile(this@MainActivity, owner)) return@withStarted false
-                            bindLibraryUi()
-                            libraryUiBound
-                        }
-                        bindingRequested && withTimeoutOrNull(5_000L) {
-                            val replacement = snapshotFlow { binder }.filterNotNull().first { it !== service }
-                            if (!isCurrentProcessStorageProfile(this@MainActivity, owner)) return@withTimeoutOrNull false
-                            if (playback != null) replacement.restoreSettingsRestartPlayback(playback)
-                            true
-                        } == true
-                    } else {
-                        Timber.tag("MainActivity").w("Player restart timed out waiting for service destruction")
-                        service.cancelSettingsRestartStop()
-                        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) &&
-                            isCurrentProcessStorageProfile(this@MainActivity, owner)
-                        ) {
-                            bindLibraryUi()
-                        }
-                        false
-                    }
-                }
-            } catch (_: CancellationException) {
-                currentCoroutineContext().ensureActive()
-            } catch (error: Exception) {
-                Timber.tag("MainActivity").e(error, "Could not restart the player service")
-            } finally {
-                settingsPlayerRestartInProgress = false
-                onComplete(restarted)
-            }
-        }
+        settingsPlayerRestart.restart(service, afterPlaybackStops, afterServiceDestruction, onComplete)
     }
 
     internal fun consumeRewindDeepLinks(intent: Intent?) {
@@ -493,27 +414,9 @@ class MainActivity :
         intentUriData = restoredNavigation?.uri ?: if (restoredNavigation == null) {
             initialLibraryUri(intent, savedInstanceState, waitingColdLaunch)
         } else null
-        MonetCompat.enablePaletteCompat()
-
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(
-                scrim = Color.Transparent.toArgb(),
-            ),
-            navigationBarStyle = SystemBarStyle.light(
-                scrim = Color.Transparent.toArgb(),
-                darkScrim = Color.Transparent.toArgb()
-            )
-        )
-
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-
-        MonetCompat.setup(this)
-        _monet = MonetCompat.getInstance()
+        _monet = initializeLibraryWindow()
         monet.setDefaultPalette()
-        monet.addMonetColorsChangedListener(
-            listener = this,
-            notifySelf = false
-        )
+        monet.addMonetColorsChangedListener(listener = this, notifySelf = false)
         monet.updateMonetColors()
 
         // Consume the direct shortcut before creating profile-bound activity content.

@@ -8,16 +8,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,11 +26,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
@@ -53,7 +48,6 @@ import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.DialogButtonPlacement
 import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.GlassRenderer
-import app.n_zik.android.components.glass.PageButton
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.components.glass.glassRenderer
@@ -62,13 +56,8 @@ import app.n_zik.android.components.glass.usesGlassMaterial
 import app.n_zik.android.components.navigation.header.rememberHeaderProfileFace
 import app.n_zik.android.components.settings.accounts.GitHubAccount
 import app.n_zik.android.components.settings.accounts.rememberGitHubPublicationAuthorization
-import app.n_zik.android.components.settings.common.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.SettingsDescription
-import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.ui.NzikCheckbox
-import app.n_zik.android.components.ui.screens.home.GlassHomeChips
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
 
@@ -405,99 +394,53 @@ internal fun ThemeSubmissionForm(
                 ) {
                     when (step) {
                         0 -> {
-                            SubmissionInformationCard(
+                            ThemeSubmissionInformationStep(
                                 title = title,
-                                onTitleChanged = { if (it.themeTextLength <= 100) title = it },
                                 description = description,
-                                onDescriptionChanged = { if (it.themeTextLength <= 1000) description = it },
                                 tags = tags,
+                                hasDuplicateTags = hasDuplicateTags,
+                                hasReservedTags = hasReservedTags,
+                                suggestedTags = suggestedTags,
+                                enteredTags = enteredTags,
+                                localOnly = localOnly,
+                                login = login,
+                                minimumVersionInput = minimumVersionInput,
+                                invalidMinimumVersion = minimumVersionCode == null,
+                                schemaMinimum = schemaMinimum,
+                                currentVersionCode = currentVersionCode,
+                                onTitleChanged = { if (it.themeTextLength <= 100) title = it },
+                                onDescriptionChanged = { if (it.themeTextLength <= 1000) description = it },
                                 onTagsChanged = { tags = it },
-                            ) {
-                                if (hasDuplicateTags || hasReservedTags) {
-                                    SettingsDescription(stringResource(
-                                        if (hasReservedTags) R.string.theme_store_tags_reserved
-                                        else R.string.theme_store_tags_duplicate,
-                                    ))
-                                }
-                                if (suggestedTags.isNotEmpty() && enteredTags.size < 8) {
-                                    GlassHomeChips<String?>(
-                                        chips = suggestedTags.map { it to storeTagLabel(it) },
-                                        currentValue = null,
-                                        onValueUpdate = { tag ->
-                                            if (tag != null) tags = (enteredTags + tag).joinToString(", ", postfix = ", ")
-                                        },
-                                    )
-                                }
-                            }
-                            if (!localOnly) SettingsSectionCard(stringResource(R.string.theme_submission_author), R.drawable.github_icon, bottomSpacing = 0.dp, content = {
-                                SubmissionAuthor(login)
-                            })
-                            SubmissionMinimumVersionCard(
-                                value = minimumVersionInput,
-                                onValueChanged = { value ->
+                                onMinimumVersionChanged = { value ->
                                     if (value.length <= 10 && value.all { it in '0'..'9' }) {
                                         minimumVersionManualInput = value
                                         minimumVersionAutomatic = false
                                     }
                                 },
-                                invalid = minimumVersionCode == null,
-                            ) {
-                                if (schemaMinimum > currentVersionCode) {
-                                    SettingsDescription(stringResource(
-                                        if (localOnly) R.string.theme_store_local_feature_requires_update
-                                        else R.string.theme_store_submission_feature_requires_update,
-                                        schemaMinimum,
-                                    ))
-                                } else if (minimumVersionCode == null) {
-                                    SettingsDescription(stringResource(
-                                        if (schemaMinimum >= currentVersionCode) R.string.theme_store_submission_version_required
-                                        else R.string.theme_store_submission_version_range,
-                                        schemaMinimum, maxOf(schemaMinimum, currentVersionCode),
-                                    ))
-                                }
-                            }
-                            SettingsSectionCard(stringResource(R.string.theme_store_submission_included), R.drawable.ui,
-                                bottomSpacing = 0.dp, content = {
-                                    if (compatibleAppearance == null || appearanceForSave == null) {
-                                        SettingsDescription(stringResource(R.string.theme_store_submission_appearance_unsupported))
+                            )
+                            ThemeSubmissionAppearanceStep(
+                                availableSettings = availableSettings,
+                                included = included,
+                                expandedCategory = expandedCategory,
+                                unsupportedAppearance = compatibleAppearance == null || appearanceForSave == null,
+                                usingCurrentAppearance = usingCurrentAppearance,
+                                onUseCurrent = if (initialAppearance != null || draft != null) {
+                                    {
+                                        val updated = currentAppearance()
+                                        if (updated != fullAppearance) {
+                                            storedAppearance = updated
+                                            usingCurrentAppearance = true
+                                            if (initialAppearance != null) selection = -1
+                                            preview.invalidateGenerated()
+                                        }
                                     }
-                                    if (initialAppearance != null || draft != null) {
-                                        OtherSettingsEntry(
-                                            title = stringResource(R.string.theme_store_local_use_current),
-                                            text = stringResource(R.string.theme_store_local_use_current_description),
-                                            icon = R.drawable.ui,
-                                            onClick = {
-                                                val updated = currentAppearance()
-                                                if (updated != fullAppearance) {
-                                                    storedAppearance = updated
-                                                    usingCurrentAppearance = true
-                                                    if (initialAppearance != null) selection = -1
-                                                    preview.invalidateGenerated()
-                                                }
-                                            },
-                                        )
-                                    }
-                                    if (usingCurrentAppearance && availableCategories.size < ThemeCategory.entries.size) {
-                                        val omitted = ThemeCategory.entries.filterNot { it in availableCategories }
-                                            .map { stringResource(it.submissionLabel()) }
-                                        SettingsDescription(stringResource(
-                                            R.string.theme_store_submission_unsupported_categories,
-                                            omitted.joinToString(", "),
-                                        ))
-                                    }
-                                    availableCategories.forEach { category ->
-                                        val checked = category in included
-                                        ThemeSettingsCategoryRow(
-                                            category.submissionLabel(), category.submissionIcon(), availableSettings.getValue(category),
-                                            checked, expandedCategory == category,
-                                            onExpand = { expandedCategory = if (expandedCategory == category) null else category },
-                                            onCheckedChange = {
-                                                selection = selection xor (1 shl category.ordinal)
-                                                preview.invalidateGenerated()
-                                            },
-                                        )
-                                    }
-                                })
+                                } else null,
+                                onExpand = { expandedCategory = if (expandedCategory == it) null else it },
+                                onToggle = {
+                                    selection = selection xor (1 shl it.ordinal)
+                                    preview.invalidateGenerated()
+                                },
+                            )
                         }
                         1 -> ThemeSubmissionPreviewStep(preview, existing, catalog, ::saveDraft)
                         2 -> {
@@ -520,33 +463,17 @@ internal fun ThemeSubmissionForm(
                                     expandedReviewCategory = category.takeUnless { it == expandedReviewCategory }
                                 },
                             )
-                            if (!localOnly) SettingsSectionCard(stringResource(R.string.theme_submission_before_submitting), R.drawable.information, bottomSpacing = 0.dp, content = {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(stringResource(R.string.theme_submission_review_explanation), style = typography().xs)
-                                    Row(
-                                        Modifier.fillMaxWidth().toggleable(rights, enabled = !busy,
-                                            role = Role.Checkbox, onValueChange = { rights = it }),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        NzikCheckbox(checked = rights, onCheckedChange = null)
-                                        Text(stringResource(R.string.theme_submission_preview_rights), style = typography().xs)
-                                    }
-                                }
-                            })
-                            val saveDraftLabel = stringResource(R.string.theme_store_creator_save_draft)
-                            SettingsSectionCard(saveDraftLabel, R.drawable.information, bottomSpacing = 0.dp, content = {
-                                SettingsDescription(stringResource(R.string.theme_store_creator_draft))
-                                PageButton(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                                    enabled = !busy,
-                                    onClick = {
-                                        saveDraft()
-                                        Toaster.s(R.string.theme_store_creator_draft_saved)
-                                        dismiss()
-                                    },
-                                ) { Text(saveDraftLabel) }
-                            })
+                            ThemeSubmissionReviewActions(
+                                localOnly = localOnly,
+                                busy = busy,
+                                rights = rights,
+                                onRightsChanged = { rights = it },
+                                onSaveDraft = {
+                                    saveDraft()
+                                    Toaster.s(R.string.theme_store_creator_draft_saved)
+                                    dismiss()
+                                },
+                            )
                         }
                     }
                 }

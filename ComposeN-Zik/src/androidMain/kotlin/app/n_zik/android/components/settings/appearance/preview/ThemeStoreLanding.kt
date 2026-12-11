@@ -37,7 +37,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 import timber.log.Timber
 
 import app.n_zik.android.BuildConfig
@@ -53,7 +52,6 @@ import app.n_zik.android.components.search.UnifiedSearchBar
 import app.n_zik.android.components.settings.common.SettingsScrollToTop
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -135,8 +133,10 @@ internal fun ThemeStoreLanding(
     val pendingReports = rememberPendingThemeStoreReports(retry)
     val builtIn = checkNotNull(rememberBundledDefaultTheme(retry))
     val verifiedIds = rememberVerifiedCreatorIds(catalog, retry)
-    var loading by remember { mutableStateOf(true) }
-    var themes by remember { mutableStateOf<List<StoreTheme>?>(null) }
+    val catalogRefresh = rememberThemeStoreCatalogRefresh(catalog)
+    val loading by catalogRefresh.loading
+    val themes by catalogRefresh.themes
+    val lastSync by catalogRefresh.lastSync
     var downloads by remember(library) { mutableStateOf(library.downloads()) }
     val downloadQueue = rememberThemeStoreDownloadQueue(profileId)
     val pendingDownloads by remember(downloadQueue) { downloadQueue?.activeDownloads ?: kotlinx.coroutines.flow.flowOf(emptySet<String>()) }
@@ -198,40 +198,7 @@ internal fun ThemeStoreLanding(
         }
     }
     val glass = rememberGlassSettings().enabled
-    var lastSync by remember(catalog) { mutableStateOf<Long?>(null) }
-
-    LaunchedEffect(catalog, retry, library, owner, offline) {
-        loading = true
-        if (themes == null) catalog.cachedState()?.let {
-            themes = it.themes
-            lastSync = it.syncedAt
-        }
-        if (offline) {
-            loading = false
-            return@LaunchedEffect
-        }
-        try {
-            val current = catalog.refreshState()
-            themes = current.themes
-            lastSync = current.syncedAt
-            catalog.bindRestoredDownloads(library, current.themes) {
-                owner != null && ProfileWorkOwner.isBound(context, owner) && !OfflineMode.enabled(context)
-            }
-            if (getActiveProfile(context) == profileId) notifyThemeStoreAlerts(context, library, current.themes, profileId)
-            launch {
-                catalog.downloadAutomaticUpdates(context, library, current.themes, profileId) {
-                    owner != null && ProfileWorkOwner.isBound(context, owner) && !OfflineMode.enabled(context)
-                }
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            Timber.tag("ThemeStore").w(error, "Could not refresh theme catalog")
-            Toaster.e(R.string.theme_store_catalog_unavailable)
-        } finally {
-            loading = false
-        }
-    }
+    ObserveThemeStoreCatalogRefresh(catalogRefresh, context, profileId, owner, library, catalog, retry, offline)
 
     val tags = themes.orEmpty().flatMap { it.tags }.canonicalStoreTags()
     val effectiveTag = tag?.takeIf { it in tags }

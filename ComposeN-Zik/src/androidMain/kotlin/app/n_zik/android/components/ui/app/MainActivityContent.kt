@@ -12,9 +12,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
@@ -31,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -41,15 +38,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.ExperimentalTextApi
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -94,23 +87,18 @@ import app.n_zik.android.components.navigation.dock.rememberBottomNavigationImeL
 import app.n_zik.android.components.navigation.nav.GlassNavigationBarHeight
 import app.n_zik.android.components.navigation.sideNavigationOwnsHeader
 import app.n_zik.android.components.onboarding.OnboardingFlow
-import app.n_zik.android.components.player.MINI_PLAYER_TOP_GAP
 import app.n_zik.android.components.player.MiniPlayerQueueOverlay
 import app.n_zik.android.components.player.TOP_NAV_BAR_HEIGHT
-import app.n_zik.android.components.player.miniPlayerTopDockPaddingPx
-import app.n_zik.android.components.player.miniPlayerTopPaddingPx
 import app.n_zik.android.components.theme.DYNAMIC_THEME_RESPECT_BRIGHTNESS_DEFAULT
 import app.n_zik.android.components.theme.ProvideAnimatedAppearance
 import app.n_zik.android.components.theme.ambientArtworkPaint
 import app.n_zik.android.components.theme.appearanceBackground
 import app.n_zik.android.components.theme.dynamicThemeRespectBrightnessKey
 import app.n_zik.android.components.theme.startupAppearance
-import app.n_zik.android.components.ui.screens.home.HomeTopMiniPlayerAnchorState
 import app.n_zik.android.components.ui.screens.home.LocalHomeTopMiniPlayerAnchor
 import app.n_zik.android.components.ui.screens.home.OPEN_SEARCH_SHORTCUT
 import app.n_zik.android.components.ui.screens.home.activeHomeTabIds
 import app.n_zik.android.compose.persist.LocalPersistMap
-import app.n_zik.android.core.coil.resize
 import app.n_zik.android.core.navigation.MiniPlayerQueueInterceptor
 import app.n_zik.android.core.navigation.rememberScaffoldScrollConnection
 import app.n_zik.android.core.network.OfflineMode
@@ -129,11 +117,8 @@ import app.n_zik.android.components.menu.video.VideoItemMenu
 import app.n_zik.android.core.navigation.navigateToPickedPlaylist
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.enums.PendingMiniPlayerAction
-import app.n_zik.android.enums.PipModule
 import app.n_zik.android.enums.PlayerPosition
 import app.n_zik.android.extensions.discord.DiscordUiState
-import app.n_zik.android.extensions.pip.PipModuleContainer
-import app.n_zik.android.extensions.pip.PipModuleCover
 import app.n_zik.android.extensions.pip.setAutoEnterPip
 import app.n_zik.android.extensions.pip.supportsPictureInPicture
 import app.n_zik.android.utils.enablePictureInPictureAutoKey
@@ -144,13 +129,10 @@ import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.LocalShimmerClock
 import app.n_zik.android.ui.components.LocalShimmerPalette
 import app.n_zik.android.ui.components.rememberShimmerClock
-import app.n_zik.android.ui.components.themed.CrossfadeContainer
 import app.n_zik.android.ui.saveable.TolerantAppearanceStateSaver
 import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
 import app.n_zik.android.ui.screens.player.components.LocalPlayerMusicVideo
 import app.n_zik.android.ui.screens.player.components.ManualVideoSearchSheet
-import app.n_zik.android.ui.screens.player.components.MusicVideoPresentation
-import app.n_zik.android.ui.screens.player.components.rememberPlayerMusicVideo
 import app.n_zik.android.ui.screens.player.rememberPlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.Dimensions
@@ -168,10 +150,8 @@ import app.n_zik.android.utils.enableQuickPicksPageKey
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.homeTabsOrderKey
-import app.n_zik.android.utils.pipModuleKey
 import app.n_zik.android.utils.playerPositionKey
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPlaybackPositionClock
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.innertube.utils.LocalePreferenceItem
 import app.n_zik.innertube.utils.LocalePreferences
@@ -420,77 +400,27 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
             dockProgress = { floatingDockProgress.value },
         )
         val isTopPlayer = playerPos == PlayerPosition.Top
-        val retainTopMiniBelowNavigation = !areBarsHidden && NavigationBarPosition.Top.isCurrent() && hasNavBar
-        val basePlayerTopPadding: (() -> Dp)? = if (isTopPlayer) {
-            {
-                with(density) {
-                    if (retainTopMiniBelowNavigation && floatingDock.hasAttachedMini) {
-                        miniPlayerTopDockPaddingPx(
-                            insetPx = playerLayout.topInsetPx.value,
-                            scrollOffsetPx = topBarOffsetState.value,
-                            headerHeightPx = playerLayout.headerHideRangePx,
-                            navHeightPx = topNavBarPx.toFloat(),
-                            miniHeightPx = playerLayout.dockGeometry().miniHeight.dp.toPx(),
-                            gapPx = MINI_PLAYER_TOP_GAP.toPx(),
-                            fold = floatingDockProgress.value * dockPresence.value,
-                        ).toDp()
-                    } else miniPlayerTopPaddingPx(
-                        insetPx = playerLayout.topInsetPx.value,
-                        scrollOffsetPx = topBarOffsetState.value,
-                        hideRangePx = playerLayout.headerHideRangePx,
-                        collapsedHeightPx = playerLayout.collapsedHeight.toPx(),
-                        retainedTopInsetPx = (playerLayout.topInsetPx.value - playerLayout.headerHideRangePx)
-                            .coerceAtLeast(playerLayout.statusBarTopPx.toFloat()),
-                        barsHidden = areBarsHidden,
-                    ).toDp()
-                }
-            }
-        } else null
-
-        val homeTopMiniBase = rememberUpdatedState(
-            if (dockMediaId != null) basePlayerTopPadding else null
+        val topMiniPlayer = rememberMainActivityTopMiniPlayer(
+            playerLayout = playerLayout,
+            density = density,
+            dockProgress = floatingDockProgress,
+            dockPresence = dockPresence,
+            topBarOffset = topBarOffsetState,
+            topNavBarPx = topNavBarPx,
+            hasAttachedMini = floatingDock.hasAttachedMini,
+            retainTopMiniBelowNavigation = !areBarsHidden && NavigationBarPosition.Top.isCurrent() && hasNavBar,
+            isTopPlayer = isTopPlayer,
+            hasSideNavBarVisible = hasSideNavBarVisible,
+            areBarsHidden = areBarsHidden,
+            hasMedia = dockMediaId != null,
+            isHomeDestination = playerRoute?.startsWith(NavRoutes.home.name) == true,
         )
-        val homeTopMiniGap = rememberUpdatedState(
-            if (areBarsHidden || hasSideNavBarVisible) 0.dp else MINI_PLAYER_TOP_GAP
-        )
-        val miniBeforeHomeHeaderHeight = rememberUpdatedState<(() -> Dp)?>(
-            if (dockMediaId != null && app.n_zik.android.components.ui.screens.home.miniPrecedesHomeHeader(
-                    retainTopMiniBelowNavigation, areBarsHidden,
-                )
-            ) {
-                { playerLayout.dockGeometry().miniHeight.dp }
-            } else null
-        )
-        // Read the fold clock where the header uses the height, outside the root composition.
-        val miniBeforeHomeHeader = remember {
-            derivedStateOf { miniBeforeHomeHeaderHeight.value?.invoke() }
-        }
-        val homeTopMiniAnchor = remember {
-            HomeTopMiniPlayerAnchorState(homeTopMiniBase, homeTopMiniGap, miniBeforeHomeHeader)
-        }
-        val isHomeDestination = playerEntry?.destination?.route?.startsWith(NavRoutes.home.name) == true
-        val homeMiniPlacementKey by remember(homeTopMiniAnchor) {
-            derivedStateOf { homeTopMiniAnchor.placementKey() }
-        }
-        val sideHomeMiniGap = if (hasSideNavBarVisible) MINI_PLAYER_TOP_GAP else 0.dp
-        val homeMiniTopInset = remember(homeTopMiniAnchor, homeMiniPlacementKey, sideHomeMiniGap) {
-            homeTopMiniAnchor.miniTopInsetProvider(panelGap = sideHomeMiniGap)
-        }
-        val playerTopPadding: (() -> Dp)? = basePlayerTopPadding?.let { base ->
-            {
-                if (isHomeDestination && !retainTopMiniBelowNavigation && !areBarsHidden)
-                    homeMiniTopInset() ?: base()
-                else base()
-            }
-        }
         val playerPlacementKey = listOf(
             playerEntry?.id, playerPos, dockNavigationPosition, isLandscape,
             areBarsHidden, hasNavBar, glassNavigation,
             playerGlassSettings.usesGlassMaterial(GlassArea.MiniPlayer), maxWidth, maxHeight,
             playerLayout.targetBottomPadding, playerLayout.targetTopInsetPx,
-            homeMiniPlacementKey.takeIf {
-                isHomeDestination && isTopPlayer && !retainTopMiniBelowNavigation && !areBarsHidden
-            },
+            topMiniPlayer.placementKey,
         )
 
         val playerSheetState = rememberPlayerSheetState(
@@ -522,45 +452,7 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
         )
 
                 val offlineMode by OfflineMode.rememberEnabled()
-                val positionClock = binder?.takeUnless { pipState.value }?.let { service ->
-                    val generation by service.playerUpdateTrigger.collectAsStateWithLifecycle()
-                    service.player.rememberPlaybackPositionClock(generation)
-                }
-                val videoSession = rememberPlayerMusicVideo(
-                    audio = binder?.player,
-                    collapsed = playerSheetState.isCollapsed || playerSheetState.isDismissed,
-                    inPip = pipState.value,
-                    enabled = !offlineMode,
-                )
-                Box(Modifier.fillMaxSize()) {
-                CrossfadeContainer(state = pipState.value) { isCurrentInPip ->
-                    Timber.tag("MainActivity").d("pipState ${pipState.value} CrossfadeContainer isCurrentInPip $isCurrentInPip ")
-                    val pipModule by rememberPreference(pipModuleKey, PipModule.Cover)
-            if (isCurrentInPip && videoSession.selected) {
-                MusicVideoPresentation(videoSession, binder?.player, inPip = true)
-            } else if (isCurrentInPip) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Transparent)
-                ) {
-                    when (pipModule) {
-                        PipModule.Cover -> {
-                            PipModuleContainer {
-                                PipModuleCover(
-                                    url = binder?.player?.currentMediaItem?.mediaMetadata?.artworkUri
-                                        ?.toString()
-                                        ?.resize(1000, 1000)
-                                        .orEmpty()
-                                )
-                            }
-                        }
-
-                    }
-
-                }
-
-            } else {
+                MainActivityVideoScene(binder, pipState, playerSheetState, offlineMode) { videoSession, positionClock ->
                     val playlistActions = remember { mutableStateOf<PlaylistActionsRequest?>(null) }
                     CompositionLocalProvider(LocalGlassMenuHost provides glassMenuHost) {
                     val queueSmartShuffle = app.n_zik.android.components.ui.screens.player.rememberQueueSmartShuffle(binder)
@@ -586,7 +478,7 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
                     LocalPlayerMusicVideo provides videoSession.takeUnless { pipState.value },
                     LocalFloatingDock provides pageDock,
                     app.n_zik.android.components.navigation.LocalSideRailScrollOrigin provides scaffoldScroll.sideRailScrollOrigin,
-                    LocalHomeTopMiniPlayerAnchor provides homeTopMiniAnchor,
+                    LocalHomeTopMiniPlayerAnchor provides topMiniPlayer.homeAnchor,
                     app.n_zik.android.components.ui.screens.home.LocalHomeHeaderMotionRegistry provides scaffoldScroll.homeHeaderMotionRegistry,
                     LocalPlayerAwareWindowInsets provides playerAwareWindowInsets,
                     LocalSettingsFooterHeight provides reportSettingsFooterHeight,
@@ -665,7 +557,7 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
                         dockPresence = dockPresence,
                         density = density,
                         bottomNavigationImeLift = bottomNavigationImeLift,
-                        playerTopPadding = playerTopPadding,
+                        playerTopPadding = topMiniPlayer.topPadding,
                         playerPlacementKey = playerPlacementKey,
                         bottomBarOffsetState = bottomBarOffsetState,
                         navController = navController,
@@ -710,19 +602,6 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
                     }
 
                 }
-
-                if (videoSession.selected && videoSession.fullscreen && !pipState.value) {
-                    Box(Modifier.fillMaxSize().zIndex(1f)) {
-                        CompositionLocalProvider(
-                            LocalPlayerServiceBinder provides binder,
-                            LocalPlaybackPositionClock provides positionClock,
-                        ) {
-                            MusicVideoPresentation(videoSession, binder?.player, inPip = false)
-                        }
-                    }
-                }
-                }
-        }
         // Issue #881 (gh-881): tolerant saver - this slot lives in the BoxWithConstraints
         // sub-composition, the exact spot where the 15:23:55 CCE crashed (spec M5).
         val isPlayerInitializedState = rememberSaveable(saver = TolerantBoolStateSaver("main.isPlayerInitialized")) { mutableStateOf(false) }

@@ -6,9 +6,15 @@ import android.os.Build
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import com.kieronquinn.monetcompat.core.MonetCompat
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -71,4 +77,23 @@ internal fun ComponentActivity.observeWindowPreferences() {
             owner.lifecycle.removeObserver(this)
         }
     })
+}
+
+internal fun ComponentActivity.initializeLibraryWindow(): MonetCompat {
+    MonetCompat.enablePaletteCompat()
+
+    enableEdgeToEdge(
+        statusBarStyle = SystemBarStyle.dark(
+            scrim = Color.Transparent.toArgb(),
+        ),
+        navigationBarStyle = SystemBarStyle.light(
+            scrim = Color.Transparent.toArgb(),
+            darkScrim = Color.Transparent.toArgb()
+        )
+    )
+
+    WindowCompat.setDecorFitsSystemWindows(window, false)
+
+    MonetCompat.setup(this)
+    return MonetCompat.getInstance()
 }

@@ -33,7 +33,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,9 +50,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import kotlinx.coroutines.flow.first
@@ -91,8 +88,6 @@ import app.n_zik.android.utils.pauseSearchHistoryKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.useSystemFontKey
-
-private const val STORAGE_CLEANUP_SEARCH_TIMEOUT_MS = 5_000L
 
 fun settingsCardTargetId(context: android.content.Context, tab: Int, titleRes: Int): String =
     "card.$tab.${settingsSectionNavigationName(titleRes) ?: StringResourceIdentity.legacyName(context.resources.getResourceEntryName(titleRes))}"
@@ -207,26 +202,10 @@ fun SettingsCategoryPage(
     val isSearching = search.inputValue.isNotBlank()
     val showInterfaceShortcuts = categoryId == "interface" && !isSearching
     val settingsHeaderItems = if (showInterfaceShortcuts) 2 else 1
-    val profileShortcutIndex = if (categoryId == "system") rememberProfileShortcutSettingsIndex(context) else null
-    val hasAudioPermission = if (categoryId == "data") rememberSettingsAudioPermission(context) else null
-    val configuration = LocalConfiguration.current
-    val countedLabels by produceState(emptyMap(), categoryId, context, configuration) {
-        if (categoryId == "about") {
-            value = withContext(NzikDispatchers.DATA) { aboutContributorSearchLabels(context) }
-        }
+    val searchResults = resolveSettingsCategorySearch(context, categoryId, search.inputValue, isSearching) {
+        storageSelection.value?.id
     }
-    val activeStorageProfileId = if (categoryId == "data") getActiveProfile(context) else null
-    val (entryMatches, matches, exactInterfacePageMatches, otherInterfacePageMatches) = settingsCategorySearchResults(
-        context = context,
-        categoryId = categoryId,
-        query = search.inputValue,
-        isSearching = isSearching,
-        profileShortcutIndex = profileShortcutIndex,
-        hasAudioPermission = hasAudioPermission,
-        countedLabels = countedLabels,
-        activeStorageProfileId = activeStorageProfileId,
-        selectedStorageProfileId = { storageSelection.value?.id },
-    )
+    val (entryMatches, matches, exactInterfacePageMatches, otherInterfacePageMatches) = searchResults
     val groupTitles = remember(cards) { cards.associate { it.titleRes to it.groupTitleRes } }
     val sourceTabs = remember(cards) { cards.map { it.tab }.distinct() }
     val slots = remember(categoryId) { sourceTabs.associateWith { SettingsCardSlots() } }
@@ -240,7 +219,7 @@ fun SettingsCategoryPage(
     }
     val latestRows by rememberUpdatedState(rows)
     val resetScopes = settingsCategoryResetScopes(categoryId, isSearching, cards)
-    SettingsSearchEmptyFeedback(search.inputValue, matches.isEmpty() && entryMatches.isEmpty() && exactInterfacePageMatches.isEmpty() && otherInterfacePageMatches.isEmpty())
+    SettingsCategorySearchEmptyFeedback(search.inputValue, searchResults)
     LaunchedEffect(target, parentTarget, lifecycle) {
         if (target.isBlank() || searchTargetHandled || isSearching) return@LaunchedEffect
         val redirect = settingsCategorySearchRedirect(categoryId, target)
@@ -301,26 +280,14 @@ fun SettingsCategoryPage(
             return@LaunchedEffect
         }
         if (storageCleanupTarget) {
-            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                if (searchTargetHandled) return@repeatOnLifecycle
-                registry.storageEntryTarget = requestedTarget
-                try {
-                    // Storage sampling also pauses outside RESUMED.
-                    val requester = withTimeoutOrNull(STORAGE_CLEANUP_SEARCH_TIMEOUT_MS) {
-                        snapshotFlow { registry.targets[requestedTarget] }.first { it != null }
-                    }
-                    searchTargetHandled = true
-                    if (requester == null) {
-                        showMessage(unavailableMessage)
-                    } else {
-                        withFrameNanos { }
-                        requester.bringIntoView()
-                        registry.blink(requestedTarget)
-                    }
-                } finally {
-                    registry.storageEntryTarget = null
-                }
-            }
+            revealSettingsStorageCleanupTarget(
+                lifecycle = lifecycle,
+                registry = registry,
+                requestedTarget = requestedTarget,
+                isHandled = { searchTargetHandled },
+                onHandled = { searchTargetHandled = true },
+                onUnavailable = { showMessage(unavailableMessage) },
+            )
             return@LaunchedEffect
         }
         val nested = entry?.nestedDestination.takeUnless { card.hiddenQuickPicksTarget }

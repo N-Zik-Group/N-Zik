@@ -4,7 +4,6 @@ import java.time.Duration
 
 import android.app.Application
 import android.content.Context
-import android.content.pm.PackageManager
 import android.os.Looper
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Color
@@ -12,10 +11,8 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import io.mockk.every
 import io.mockk.mockk
@@ -57,27 +54,25 @@ import app.n_zik.android.utils.animatedGradientKey
 import app.n_zik.android.utils.autoDownloadSongKey
 import app.n_zik.android.utils.colorPaletteNameKey
 import app.n_zik.android.utils.disablePlayerHorizontalSwipeKey
-import app.n_zik.android.utils.enablePictureInPictureKey
-import app.n_zik.android.utils.enableQuickPicksPageKey
 import app.n_zik.android.utils.encryptedPreferences
 import app.n_zik.android.utils.holdToSpeedUpKey
 import app.n_zik.android.utils.playerBackgroundColorsKey
-import app.n_zik.android.utils.playerTypeKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.setActiveProfile
 import app.n_zik.android.utils.showCoverThumbnailAnimationKey
 import app.n_zik.android.utils.showNextSongsInPlayerKey
-import app.n_zik.android.utils.showTipsKey
 import app.n_zik.android.utils.showTotalTimeQueueKey
 import app.n_zik.android.utils.showlyricsthumbnailKey
 import app.n_zik.android.utils.showthumbnailKey
-import app.n_zik.android.utils.showvisthumbnailKey
 import app.n_zik.android.utils.skipSilenceKey
-import app.n_zik.android.utils.thumbnailpauseKey
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")
 class SettingsSearchTargetTest {
+
+    private val destinationScenarios by lazy {
+        SettingsSearchDestinationScenarios(composeRule, context, messages, settingsSearchTargetHarness)
+    }
 
     private val settingsStorageSearchScenarios by lazy {
         SettingsStorageSearchScenarios(composeRule, context, messages, settingsSearchTargetHarness)
@@ -458,95 +453,19 @@ class SettingsSearchTargetTest {
         )
     }
 
-    @Test fun `search for disabled Quick Picks content highlights its availability switch`() {
-        context.preferences.edit().putBoolean(enableQuickPicksPageKey, false).commit()
+    @Test fun `search for disabled Quick Picks content highlights its availability switch`() = destinationScenarios.routesQuickPicksContentToAvailability()
 
-        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
-            category = "ai",
-            target = "ai.quick_picks.quick_picks_content",
-            prerequisite = "ai.tab_general.enable_quick_picks_page",
-            requiredLabel = R.string.settings_recommendations_quick_picks_enabled_label,
-            requiredChoices = listOf(R.string.common_state_on),
-        )
-    }
+    @Test fun `search for the disabled Quick Picks card highlights its availability switch`() = destinationScenarios.routesQuickPicksCardToAvailability()
 
-    @Test fun `search for the disabled Quick Picks card highlights its availability switch`() {
-        context.preferences.edit().putBoolean(enableQuickPicksPageKey, false).commit()
-        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
-            category = "ai",
-            target = settingsCardTargetId(context, 3, R.string.recommendations_title),
-            prerequisite = "ai.tab_general.enable_quick_picks_page",
-            requiredLabel = R.string.settings_recommendations_quick_picks_enabled_label,
-            requiredChoices = listOf(R.string.common_state_on),
-        )
-    }
+    @Test fun `search for hidden For You settings highlights the Content visibility option`() = destinationScenarios.highlightsForYouVisibility()
 
-    @Test fun `search for hidden For You settings highlights the Content visibility option`() {
-        context.preferences.edit().putBoolean(showTipsKey, false).commit()
-        val before = context.preferences.all.toMap()
-        val prerequisite = SettingsNestedEntryTargets.single {
-            it.nestedDestination?.openerId == "ai.quick_picks.quick_picks_content" &&
-                it.nestedDestination.itemId == "tips"
-        }
-        settingsSearchTargetHarness.show("ai", "ai.quick_picks.tips", parent = "")
+    @Test fun farOffscreenCardIsComposedBeforeExactTargetAvailabilityIsChecked() = destinationScenarios.composesOffscreenCardBeforeCheckingAvailability()
 
-        settingsSearchTargetHarness.pumpUntil("For You visibility in the Content dialog must be highlighted") {
-            settingsSearchTargetHarness.highlighted(prerequisite.id, true)
-        }
-        assertEquals(before, context.preferences.all)
-    }
+    @Test fun storageCardSearchLeavesItsInfoActionBelowChrome() = destinationScenarios.positionsStorageInfoBelowChrome()
 
-    @Test fun farOffscreenCardIsComposedBeforeExactTargetAvailabilityIsChecked() {
-        val before = context.preferences.all.toMap()
-        val target = "about.contributors.translators"
-        settingsSearchTargetHarness.show("about", target, "card.8.contributors")
-        settingsSearchTargetHarness.pumpUntil("the offscreen contributors row must be composed and highlighted") { settingsSearchTargetHarness.highlighted(target, true) }
-        assertTrue("an uncomposed lazy card must not be reported unavailable", messages.isEmpty())
-        assertEquals(before, context.preferences.all)
-    }
+    @Test fun openPipSearchResultHighlightsItsRowAfterScrolling() = destinationScenarios.highlightsPipRowAfterScrolling()
 
-    @Test fun storageCardSearchLeavesItsInfoActionBelowChrome() {
-        val chrome = 64.dp
-        val target = settingsCardTargetId(context, 4, R.string.storage_breakdown_title)
-        settingsSearchTargetHarness.show("data", target, "", chrome)
-        settingsSearchTargetHarness.pumpUntil("Storage card must be positioned and highlighted") { settingsSearchTargetHarness.highlighted(target, true) }
-        val info = composeRule.onNodeWithContentDescription(context.getString(R.string.storage_breakdown_info_title))
-        info.assertIsDisplayed().assertHasClickAction()
-        assertTrue(info.fetchSemanticsNode().boundsInRoot.top >= with(composeRule.density) { chrome.toPx() })
-        assertTrue(messages.isEmpty())
-    }
-
-    @Test fun openPipSearchResultHighlightsItsRowAfterScrolling() {
-        Shadows.shadowOf(context.packageManager)
-            .setSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE, true)
-        context.preferences.edit().putBoolean(enablePictureInPictureKey, true).commit()
-        val target = "general.picture_in_picture.open"
-        val entry = AllSettingsEntryTargets.single { it.id == target }
-        val chrome = 64.dp
-        settingsSearchTargetHarness.show("player", target, settingsCardTargetId(context, entry.tab, entry.cardTitleRes), chrome)
-        settingsSearchTargetHarness.pumpUntil("PiP search must reach the exact Open row") { settingsSearchTargetHarness.highlighted(target, true) }
-        val row = composeRule.onNodeWithTag("settings.target.$target", useUnmergedTree = true).assertIsDisplayed()
-        assertTrue(row.fetchSemanticsNode().boundsInRoot.top >= with(composeRule.density) { chrome.toPx() })
-        assertTrue(messages.isEmpty())
-    }
-
-    @Test fun playerTargetNavigationDoesNotNormalizeStoredThumbnailPreferences() {
-        context.preferences.edit()
-            .putString(playerTypeKey, PlayerType.Modern.name)
-            .putString(playerBackgroundColorsKey, PlayerBackgroundColors.AnimatedGradient.name)
-            .putBoolean(showthumbnailKey, false)
-            .putBoolean(showlyricsthumbnailKey, true)
-            .putBoolean(showvisthumbnailKey, true)
-            .putBoolean(thumbnailpauseKey, true)
-            .commit()
-        val before = context.preferences.all.toMap()
-        val target = "card.2.player_presets_and_layout"
-        settingsSearchTargetHarness.show("player", target, target)
-        settingsSearchTargetHarness.pumpUntil("player target must be measured and highlighted") { settingsSearchTargetHarness.highlighted(target, true) }
-        composeRule.onNodeWithTag("settings.target.unavailable").assertDoesNotExist()
-        assertTrue(messages.isEmpty())
-        assertEquals("opening a search destination must not normalize player settings", before, context.preferences.all)
-    }
+    @Test fun playerTargetNavigationDoesNotNormalizeStoredThumbnailPreferences() = destinationScenarios.leavesThumbnailPreferencesUnchanged()
 
     @Test fun `search opens the exact choice for an unassigned top player action without assigning it`() =
         settingsPlayerSearchScenarios.`search opens the exact choice for an unassigned top player action without assigning it`()

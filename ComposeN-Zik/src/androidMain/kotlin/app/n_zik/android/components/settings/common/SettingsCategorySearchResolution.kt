@@ -3,6 +3,12 @@ package app.n_zik.android.components.settings.common
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.appearance.appearanceBehaviorSearchFallback
@@ -21,6 +27,8 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.showTipsKey
 import app.n_zik.android.utils.showlyricsthumbnailKey
 import app.n_zik.android.utils.showthumbnailKey
+
+private const val STORAGE_CLEANUP_SEARCH_TIMEOUT_MS = 5_000L
 
 internal fun settingsCategorySearchRedirect(categoryId: String, target: String): ((Context) -> String)? {
     if (categoryId == "privacy" && target in setOf(RewindMasterSettingsTarget, "card.9.rw_settings_master")) {
@@ -282,4 +290,35 @@ internal fun settingsCategorySearchResults(
     }
     val otherInterfacePageMatches = interfacePageMatches - exactInterfacePageMatches.toSet()
     return SettingsCategorySearchResults(entryMatches, matches, exactInterfacePageMatches, otherInterfacePageMatches)
+}
+
+
+internal suspend fun revealSettingsStorageCleanupTarget(
+    lifecycle: Lifecycle,
+    registry: SettingsTargetRegistry,
+    requestedTarget: String,
+    isHandled: () -> Boolean,
+    onHandled: () -> Unit,
+    onUnavailable: () -> Unit,
+) {
+    lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+        if (isHandled()) return@repeatOnLifecycle
+        registry.storageEntryTarget = requestedTarget
+        try {
+            // Storage sampling also pauses outside RESUMED.
+            val requester = withTimeoutOrNull(STORAGE_CLEANUP_SEARCH_TIMEOUT_MS) {
+                snapshotFlow { registry.targets[requestedTarget] }.first { it != null }
+            }
+            onHandled()
+            if (requester == null) {
+                onUnavailable()
+            } else {
+                withFrameNanos { }
+                requester.bringIntoView()
+                registry.blink(requestedTarget)
+            }
+        } finally {
+            registry.storageEntryTarget = null
+        }
+    }
 }

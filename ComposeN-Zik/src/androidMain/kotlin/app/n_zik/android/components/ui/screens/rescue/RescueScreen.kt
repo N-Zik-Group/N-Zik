@@ -11,13 +11,11 @@ import android.os.Process
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -48,11 +46,9 @@ import timber.log.Timber
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.ui.screens.profiles.profileSecurePrefs
 import app.n_zik.android.core.backup.ProfileStateArchive
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProtectedProfileHistory
-import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.rescue.RescueFiles
 import app.n_zik.android.core.rescue.RescueProcess
 import app.n_zik.android.utils.DEFAULT_PROFILE_ID
@@ -99,20 +95,7 @@ fun RescueScreen() {
     val includeProxy = remember { mutableStateOf(false) }
     var showCredentialToggles by remember { mutableStateOf(false) }
 
-    // Delete profiles: the selection dialog (a checkbox per user profile - the base is
-    // never listed, it has its own reset action) and the checked IDs.
-    var deleteProfilesDialog by remember { mutableStateOf(false) }
-    var deleteSelection by remember { mutableStateOf<Set<String>>(emptySet()) }
-
-    // Reset profiles: the same selection pattern as delete, but the chosen profiles are
-    // factory-reset (kept in the list) instead of removed.
-    var resetProfilesDialog by remember { mutableStateOf(false) }
-    var resetSelection by remember { mutableStateOf<Set<String>>(emptySet()) }
-
-    // Restore profiles: the same selection pattern, but the candidates are only the
-    // profiles that carry a reset backup (the data a reset set aside before wiping).
-    var restoreProfilesDialog by remember { mutableStateOf(false) }
-    var restoreSelection by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val profileSelections = remember { RescueProfileSelections() }
     var legacyRecoveryTarget by remember { mutableStateOf<ProfileStorageIdentity?>(null) }
     var legacyRecovery by remember {
         mutableStateOf<Pair<ProtectedProfileHistory.Archive, ProfileStorageIdentity>?>(null)
@@ -385,104 +368,17 @@ fun RescueScreen() {
         )
     }
 
-    RescueDeleteProfilesDialog(
-        visible = deleteProfilesDialog,
-        profileOptions = { profileOptions },
-        selectedProfileIds = { deleteSelection },
-        onDismiss = { deleteProfilesDialog = false },
-        onProfileCheckedChange = { id, checked ->
-            deleteSelection = if (checked) deleteSelection + id else deleteSelection - id
-        },
-        onNext = {
-            val selected = deleteSelection
-            deleteProfilesDialog = false
-            deleteSelection = emptySet()
-            guardWrite {
-                confirmAction = ConfirmAction(R.string.recovery_confirm_delete_profiles) {
-                    scope.launch {
-                        val activeId = getActiveProfile(context)
-                        val result = withContext(NzikDispatchers.DATA) {
-                            RescueFiles.deleteProfiles(context, selected.toList())
-                        }
-                        showResult(
-                            result,
-                            result.getOrNull()?.let {
-                                context.resources.getQuantityString(R.plurals.recovery_profile_deleted_count, it, it)
-                            }
-                        )
-                        // Relaunch to load the base profile when deleting the active profile.
-                        if (result.isSuccess && activeId in selected &&
-                            activeId != DEFAULT_PROFILE_ID
-                        ) {
-                            Toasty.warning(
-                                context,
-                                context.getString(R.string.recovery_profiles_deleted_active_restart),
-                                Toast.LENGTH_LONG,
-                                true
-                            ).show()
-                        }
-                    }
-                }
-            }
-        },
-    )
-
-    RescueResetProfilesDialog(
-        visible = resetProfilesDialog,
-        profileOptions = { profileOptions },
-        baseProfileOption = ::baseProfileOption,
-        selectedProfileIds = { resetSelection },
-        onDismiss = { resetProfilesDialog = false },
-        onProfileCheckedChange = { id, checked ->
-            resetSelection = if (checked) resetSelection + id else resetSelection - id
-        },
-        onNext = {
-            val selected = resetSelection
-            resetProfilesDialog = false
-            resetSelection = emptySet()
-            guardWrite {
-                confirmAction = ConfirmAction(R.string.recovery_confirm_reset_profiles) {
-                    scope.launch {
-                        val result = withContext(NzikDispatchers.DATA) {
-                            RescueFiles.resetProfiles(context, selected.toList())
-                        }
-                        showResult(
-                            result,
-                            result.getOrNull()?.let {
-                                context.resources.getQuantityString(R.plurals.recovery_profile_reset_count, it, it)
-                            }
-                        )
-                    }
-                }
-            }
-        },
-    )
-
-    RescueRestoreProfilesDialog(
-        visible = restoreProfilesDialog,
+    RescueProfileOperationDialogs(
+        selections = profileSelections,
+        context = context,
+        scope = scope,
         profileOptions = { profileOptions },
         baseProfileOption = ::baseProfileOption,
         hasBackup = { fileState.profileBackups.contains(it) },
-        selectedProfileIds = { restoreSelection },
-        onDismiss = { restoreProfilesDialog = false },
-        onProfileCheckedChange = { id, checked ->
-            restoreSelection = if (checked) restoreSelection + id else restoreSelection - id
-        },
-        onNext = {
-            val selected = restoreSelection
-            restoreProfilesDialog = false
-            restoreSelection = emptySet()
-            guardWrite {
-                confirmAction = ConfirmAction(R.string.recovery_confirm_restore_profiles) {
-                    restoreAndExit(
-                        restore = { RescueFiles.restoreProfiles(context, selected.toList(), it) },
-                        successMessage = {
-                            context.resources.getQuantityString(R.plurals.recovery_profile_restored_count, it, it)
-                        },
-                    )
-                }
-            }
-        },
+        guardWrite = ::guardWrite,
+        onConfirmAction = { confirmAction = it },
+        showResult = ::showResult,
+        restoreAndExit = { restore, successMessage -> restoreAndExit(restore, successMessage) },
     )
 
     Scaffold(
@@ -523,92 +419,22 @@ fun RescueScreen() {
                 exit = rescueCategoryExit,
                 label = "Per profile category"
             ) {
-                RescuePerProfileSection(
+                RescuePerProfileActions(
+                    context = context,
+                    scope = scope,
                     profileOptions = profileOptions,
-                    targetProfile = targetProfile,
+                    targetProfile = { targetProfile },
                     onSelectProfile = ::selectTargetProfile,
                     guardWrite = ::guardWrite,
                     fileState = { fileState },
-                    exportingDatabase = documents.databaseExporting,
-                    onRecoverLegacyMedia = {
-                        val id = targetProfile
-                        guardWrite {
-                            scope.launch {
-                                legacyRecoveryTarget = withContext(NzikDispatchers.DATA) {
-                                    profileStorageIdentity(context, id)
-                                }
-                            }
-                        }
-                    },
-                    onExportDatabase = documents.exportDatabase,
-                    onImportDatabase = { message ->
-                        guardWrite {
-                            confirmAction = ConfirmAction(message) {
-                                documents.importDatabase()
-                            }
-                        }
-                    },
-                    onResetDatabase = { confirmationMessage ->
-                        guardWrite {
-                            confirmAction = ConfirmAction(confirmationMessage()) {
-                                scope.launch {
-                                    val result = withContext(NzikDispatchers.DATA) {
-                                        RescueFiles.resetDatabase(context)
-                                    }
-                                    showResult(result)
-                                }
-                            }
-                        }
-                    },
-                    onRestoreDatabase = { message ->
-                        guardWrite {
-                            confirmAction = ConfirmAction(message) {
-                                scope.launch {
-                                    val result = withContext(NzikDispatchers.DATA) {
-                                        RescueFiles.restoreDatabase(context)
-                                    }
-                                    showResult(result)
-                                }
-                            }
-                        }
-                    },
+                    documents = documents,
+                    onLegacyRecoveryTarget = { legacyRecoveryTarget = it },
+                    onConfirm = { confirmAction = it },
                     onExportSettings = { showCredentialToggles = true },
-                    onImportSettings = {
-                        guardWrite {
-                            confirmAction = ConfirmAction(R.string.recovery_confirm_import_settings) {
-                                documents.importSettings()
-                            }
-                        }
+                    onRestoreSettings = { profile ->
+                        restoreAndExit(restore = { RescueFiles.restoreSettings(context, profile, it) })
                     },
-                    onResetSettings = {
-                        guardWrite {
-                            // A second reset would overwrite the backup with already-cleared settings.
-                            val message = if (fileState.hasSettingsBackup) {
-                                R.string.recovery_confirm_reset_settings_replace_backup
-                            } else {
-                                R.string.recovery_confirm_reset_settings
-                            }
-                            val profile = targetProfile
-                            confirmAction = ConfirmAction(message) {
-                                scope.launch {
-                                    val result = withContext(NzikDispatchers.DATA) {
-                                        RescueFiles.resetSettings(context, profile = profile) {
-                                            runCatching { profileSecurePrefs(context, profile) }
-                                        }
-                                    }
-                                    showResult(result)
-                                }
-                            }
-                        }
-                    },
-                    onRestoreSettings = {
-                        guardWrite {
-                            val profile = targetProfile
-                            confirmAction = ConfirmAction(R.string.recovery_confirm_restore_settings) {
-                                restoreAndExit(restore = { RescueFiles.restoreSettings(context, profile, it) })
-                            }
-                        }
-                    },
+                    showResult = { showResult(it) },
                 )
             }
 
@@ -618,120 +444,22 @@ fun RescueScreen() {
                 exit = rescueCategoryExit,
                 label = "All category"
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    RescueGlobalProfilesSection(
-                        hasProfileState = fileState.hasProfileState,
-                        hasDeletableProfiles = profileOptions.any { it.id != DEFAULT_PROFILE_ID },
-                        hasProfileBackups = fileState.profileBackups.isNotEmpty(),
-                        onExport = {
-                            documents.exportProfileState(
-                                "${BuildConfig.APP_NAME}_${targetProfile}_${fullDate}_Profiles_Export.txt"
-                            )
-                        },
-                        onImport = {
-                            guardWrite {
-                                confirmAction = ConfirmAction(R.string.recovery_confirm_import_accounts) {
-                                    documents.importProfileState()
-                                }
-                            }
-                        },
-                        onDelete = {
-                            guardWrite {
-                                deleteSelection = emptySet()
-                                deleteProfilesDialog = true
-                            }
-                        },
-                        onReset = {
-                            guardWrite {
-                                resetSelection = emptySet()
-                                resetProfilesDialog = true
-                            }
-                        },
-                        onRestore = {
-                            guardWrite {
-                                restoreSelection = emptySet()
-                                restoreProfilesDialog = true
-                            }
-                        },
-                    )
-                    RescueLogsSection(
-                        hasLogs = fileState.hasLogs,
-                        hasDeletableLogs = fileState.hasDeletableLogs,
-                        onExport = {
-                            documents.exportLogs("${BuildConfig.APP_NAME} $date Logs.txt")
-                        },
-                        onDelete = {
-                            guardWrite {
-                                confirmAction = ConfirmAction(R.string.recovery_confirm_delete_logs) {
-                                    scope.launch {
-                                        val result = withContext(NzikDispatchers.DATA) {
-                                            RescueFiles.deleteLogs(context)
-                                        }
-                                        showResult(result)
-                                    }
-                                }
-                            }
-                        },
-                    )
-                    RescueStorageSection(
-                        hasBackups = fileState.hasDatabaseBackup ||
-                            fileState.hasSettingsBackup ||
-                            fileState.profileBackups.isNotEmpty(),
-                        onClearCache = {
-                            guardWrite {
-                                confirmAction = ConfirmAction(R.string.recovery_confirm_clear_cache) {
-                                    scope.launch {
-                                        val result = withContext(NzikDispatchers.DATA) {
-                                            RescueFiles.clearCache(context)
-                                        }
-                                        showResult(result)
-                                    }
-                                }
-                            }
-                        },
-                        onDeleteDownloads = {
-                            guardWrite {
-                                confirmAction = ConfirmAction(R.string.recovery_confirm_delete_downloads) {
-                                    scope.launch {
-                                        val result = withContext(NzikDispatchers.DATA) {
-                                            RescueFiles.deleteDownloads(context)
-                                        }
-                                        showResult(result)
-                                    }
-                                }
-                            }
-                        },
-                        onDeleteBackups = {
-                            guardWrite {
-                                confirmAction = ConfirmAction(R.string.recovery_confirm_delete_backups) {
-                                    scope.launch {
-                                        val result = withContext(NzikDispatchers.DATA) {
-                                            RescueFiles.deleteBackups(context)
-                                        }
-                                        showResult(result)
-                                    }
-                                }
-                            }
-                        },
-                    )
-                    RescueMainAppSection(
-                        canKillApp = mainProcessRunning == true,
-                        onKillApp = {
-                            confirmAction = ConfirmAction(R.string.recovery_confirm_kill_app) {
-                                scope.launch {
-                                    withContext(NzikDispatchers.DATA) {
-                                        RescueProcess.requestKillMain(context)
-                                    }
-                                }
-                                // Restart the status polling so "stopping" → "stopped" is visible again.
-                                killRequestGeneration++
-                            }
-                        },
-                    )
-                }
+                RescueGlobalActions(
+                    context = context,
+                    scope = scope,
+                    date = date,
+                    fullDate = fullDate,
+                    targetProfile = { targetProfile },
+                    fileState = fileState,
+                    profileOptions = profileOptions,
+                    documents = documents,
+                    profileSelections = profileSelections,
+                    guardWrite = ::guardWrite,
+                    onConfirm = { confirmAction = it },
+                    mainProcessRunning = mainProcessRunning,
+                    onKillRequested = { killRequestGeneration++ },
+                    showResult = { showResult(it) },
+                )
             }
 
             // Fake bottom padding: the nav-buttons room (the 16dp bottom margin comes from the
