@@ -2104,6 +2104,10 @@ Interface and accessibility:
   - Separate Explorer search controls, status and grid item declarations. Preserve the screen-owned search state, item keys, section order and actions.
 
 Updater, build and diagnostics:
+- refactor(android): separate the final 20 reviewed Mobile owners
+  - Move Last.fm lifecycle, player artwork drawing, retired download cache scheduling, profile shortcuts, Android Auto item resolution and room feedback behind the existing call sites.
+  - Move collection rows, artist details, lyrics presentation and theme review into their owning components. Preserve the current keys, callback order, and appearance settings.
+  - Split Bridge request guards, Discord refresh and gateway close classification, and Innertube item parsing. Preserve serialized models, response envelopes, and the reconnect lifecycle.
 - refactor(android): separate the remaining Mobile responsibilities
   - Give startup, settings restart, player artwork, notification actions, collection projections, lyrics document actions and native ABI packaging focused owners.
   - Extract Bridge, Listen Together and Android Auto helpers while preserving active session state and the existing call order.
@@ -2129,6 +2133,12 @@ Updater, build and diagnostics:
   - Remove the unused themed menu, legacy browse model, and unreferenced launch helpers.
 
 Bounded Android extractions and Kotlin cleanup:
+- refactor(android): remove inactive network logging and obsolete Kotlin declarations
+  - Remove the no-op GlobalNetworkLogger and its write-only fields while preserving the active network quality decision.
+  - Remove the unused adaptive thumbnail overload, unused render locals and unreferenced imports. Preserve the playlist thumbnail content used by the current screen.
+- build(innertube): remove verified unused parser and logging dependencies
+  - Remove the OkHttp logging interceptor and both KSoup declarations after checking the compile, test and runtime dependency graphs and provider binaries.
+  - Keep the existing OkHttp transport and Brotli runtime decoder required by the extractor.
 - refactor(android): remove audited unused Mobile code
   - Remove 19 unused Android declarations and four obsolete account or proxy files from the Innertube, Last.fm and LRCLIB extensions.
   - Retain the active account transport, profile proxy, offline provider guards and code covered by the existing tests.
