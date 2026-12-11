@@ -16,7 +16,6 @@ dependencies {
     implementation(libs.ktor.encoding)
     implementation(libs.ktor.serialization)
     implementation(libs.okhttp3.okhttp)
-    implementation(libs.okhttp3.logging.interceptor)
     implementation(libs.ktor.serialization.json)
     implementation(libs.extractor)
     constraints {
@@ -25,8 +24,6 @@ dependencies {
         }
     }
     api(libs.innertubex)
-    implementation(libs.ksoup.html)
-    implementation(libs.ksoup.entities)
 
     testImplementation(libs.bundles.junit5)
     testImplementation(libs.kotlinx.coroutines.test)
