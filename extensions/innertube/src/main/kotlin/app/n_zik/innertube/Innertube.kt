@@ -25,6 +25,7 @@ object Innertube {
     const val DEFAULT_VISITOR_DATA = "CgtMN0FkbDFaWERfdyi8t4u7BjIKCgJWThIEGgAgWQ%3D%3D"
 
     private val transport = InnertubeTransport(this)
+    private val directRequests = InnertubeDirectRequests(this)
     private val browseExecution = InnertubeBrowseExecution(this)
     private val mutations = InnertubeMutationCommands(this)
 
@@ -432,29 +433,14 @@ object Innertube {
         query: String? = null,
         params: String? = null,
         continuation: String? = null,
-    ) = innerTubeX.search(
-        client = YouTubeClient.WEB_REMIX,
-        query = query,
-        params = params,
-        continuation = continuation,
-        setLogin = searchSetLogin(useLoginForSearch),
-    )
+    ) = directRequests.search(query, params, continuation)
 
     suspend fun getQueue(
         videoIds: List<String>? = null,
         playlistId: String? = null,
-    ) = innerTubeX.getQueue(
-        client = YouTubeClient.WEB_REMIX,
-        videoIds = videoIds,
-        playlistId = playlistId,
-    )
+    ) = directRequests.getQueue(videoIds, playlistId)
 
-    suspend fun getSearchSuggestions(
-        input: String,
-    ) = innerTubeX.getSearchSuggestions(
-        client = YouTubeClient.WEB_REMIX,
-        input = input,
-    )
+    suspend fun getSearchSuggestions(input: String) = directRequests.getSearchSuggestions(input)
 
     suspend fun createPlaylist(
         client: YouTubeClient = YouTubeClient.WEB_REMIX,
@@ -579,29 +565,11 @@ object Innertube {
         cpn: String,
         playlistId: String? = null,
         clientName: String = "WEB_REMIX",
-    ): HttpResponse {
-        val freshCpn = (1..16).map {
-            "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_".random()
-        }.joinToString("")
+    ): HttpResponse = directRequests.registerPlayback(url, playlistId)
 
-        return innerTubeX.registerPlayback(
-            client = YouTubeClient.WEB_REMIX,
-            url = url,
-            cpn = freshCpn,
-            playlistId = playlistId,
-        )
-    }
+    suspend fun feedback(tokens: List<String>) = directRequests.feedback(tokens)
 
-    suspend fun feedback(
-        tokens: List<String>,
-    ) = innerTubeX.feedback(
-        client = YouTubeClient.WEB_REMIX,
-        tokens = tokens,
-    )
-
-    suspend fun accountsList() = innerTubeX.accountsList(
-        client = YouTubeClient.WEB,
-    )
+    suspend fun accountsList() = directRequests.accountsList()
 
     suspend fun moveSongPlaylist(
         playlistId: String,
@@ -624,7 +592,7 @@ object Innertube {
         playlistId: String? = null,
         signatureTimestamp: Int? = null,
         poToken: String? = null,
-    ) = innerTubeX.player(client, videoId, playlistId, signatureTimestamp, poToken)
+    ) = directRequests.player(client, videoId, playlistId, signatureTimestamp, poToken)
 }
 
 /** Returns null to preserve the upstream login default, or false for an explicit guest search. */
