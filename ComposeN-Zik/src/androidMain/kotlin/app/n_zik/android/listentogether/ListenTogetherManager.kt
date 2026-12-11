@@ -11,8 +11,6 @@ import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -55,9 +53,6 @@ class ListenTogetherManager(
 
     private val scope = NzikDispatchers.fireAndForget(NzikDispatchers.UI)
 
-    private var eventCollectorJob: Job? = null
-    private var guestLockJob: Job? = null
-
     private val hostVolume = ListenTogetherHostVolume(context)
 
     /** Reflects the persisted host volume sync setting for the settings card and room menu. */
@@ -67,8 +62,6 @@ class ListenTogetherManager(
 
     /** Persists whether guests should apply the host volume. */
     fun setSyncHostVolumeEnabled(enabled: Boolean) = hostVolume.setEnabled(enabled)
-
-    private var lastRole: RoomRole = RoomRole.NONE
 
     // Whether we're currently syncing (to prevent feedback loops)
     @Volatile
@@ -138,6 +131,13 @@ class ListenTogetherManager(
         localTrackId = ::localTrackId,
         syncHostVolumeEnabled = { syncHostVolumeEnabled.value },
     )
+    private val roomObservers = ListenTogetherRoomObservers(
+        scope = scope,
+        client = client,
+        hostPlayback = hostPlayback,
+        onEvent = ::handleEvent,
+        clearGuestLocalPause = { guestLocalPause = false },
+    )
     private val roomFeedback = ListenTogetherRoomFeedback(
         hostPlayback = hostPlayback,
         isHost = { isHost },
@@ -158,79 +158,7 @@ class ListenTogetherManager(
         // Bind the shared player service (the manager drives playback only through the bridge)
         ListenTogetherPlayerBridge.ensureBound(context)
 
-        eventCollectorJob?.cancel()
-        eventCollectorJob =
-            scope.launch {
-                client.events.collect { event ->
-                    try {
-                        Timber.tag(TAG).d("Received event: $event")
-                        handleEvent(event)
-                    } catch (e: Exception) {
-                        Timber.tag(TAG).e(e, "Error handling event: $event")
-                    }
-                }
-            }
-
-        // Role change listener
-        scope.launch {
-            role.collect { newRole ->
-                try {
-                    val previousRole = lastRole
-                    lastRole = newRole
-
-                    val wasHost = previousRole == RoomRole.HOST
-                    // The local-pause intent is scoped to one guest stint: an in-room role
-                    // change (host handover) ends it, so a stale flag cannot keep a new guest
-//
-                    // sync-paused across the handover.
-                    if (isInRoom && newRole != previousRole) guestLocalPause = false
-                    if (newRole == RoomRole.HOST && !wasHost) {
-                        if (isInRoom) {
-                            Timber.tag(TAG).d("Role changed to HOST, starting sync services")
-                            hostPlayback.startQueueSyncObservation()
-                            hostPlayback.startHeartbeat()
-                            hostPlayback.registerListener("Failed to add player listener on role change")
-                        }
-                    } else if (newRole != RoomRole.HOST && wasHost) {
-                        Timber.tag(TAG).d("Role changed from HOST, stopping sync services")
-                        hostPlayback.stopQueueSyncObservation()
-                        hostPlayback.stopHeartbeat()
-                    }
-                } catch (e: Exception) {
-                    Timber.tag(TAG).e(e, "Error in role change handler")
-                }
-            }
-        }
-
-        // Guest lock for the player UI: guests never change playback
-        // (predicate centralized in [isGuestLockedForPlayback], tested in
-//
-        // GuestLockForPlaybackTest)
-        guestLockJob?.cancel()
-        guestLockJob =
-            scope.launch {
-                combine(role, roomState) { roomRole, state ->
-                    isGuestLockedForPlayback(state != null, roomRole == RoomRole.HOST)
-                }
-                    .distinctUntilChanged()
-                    .collect { locked ->
-                        listenTogetherGuestLock.value = locked
-                    }
-            }
-
-        // Auto-reconnect to a fresh persisted session (~10 min grace window) once the
-        // client finishes loading disk state; otherwise the client sits idle until the
-//
-        // user opens the room screen.
-        scope.launch {
-            client.persistedSessionLoaded.collect { loaded ->
-                if (!loaded) return@collect
-                if (client.hasPersistedSession && !client.isInRoom) {
-                    Timber.tag(TAG).d("Auto-reconnecting to persisted session")
-                    client.connect()
-                }
-            }
-        }
+        roomObservers.start()
     }
 
     private fun handleEvent(event: ListenTogetherEvent) {
@@ -307,7 +235,7 @@ class ListenTogetherManager(
         bufferingTrackId = null
         isSyncing = false
         bufferCompleteReceivedForTrack = null
-        lastRole = RoomRole.NONE
+        roomObservers.resetRole()
         lastAppliedRevision = 0L
         applyNextHostSnapshot = false
         guestQueue.invalidate()

@@ -7,10 +7,8 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
 import android.content.Context
-import android.os.SystemClock
 import androidx.annotation.StringRes
 import com.google.protobuf.MessageLite
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -253,15 +251,13 @@ class ListenTogetherClient internal constructor(
 
         // Message codec - uses Protobuf with compression enabled
         private val codec = MessageCodec(true)
-        private val serverClock = ServerClock(SystemClock::elapsedRealtime)
-        private val pingSequence = AtomicLong(0L)
+        private val connectionClock = ListenTogetherConnectionClock(scope)
         private val lastPlaybackRevision = AtomicLong(0L)
 
         @Volatile
         private var webSocket: WebSocket? = null
         private var connectionRequestUrl: HttpUrl? = null
         private var connectedServerUrl: HttpUrl? = null
-        private var pingJob: Job? = null
         private var reconnectAttempts = 0
 
         // Session info for reconnection
@@ -347,7 +343,7 @@ class ListenTogetherClient internal constructor(
             }
 
             connectionRequestUrl = serverUrl
-            serverClock.reset()
+            connectionClock.reset()
             eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_connecting_to_server, serverUrl.redact())
 
             val request =
@@ -378,7 +374,10 @@ class ListenTogetherClient internal constructor(
                             eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_connected_to_server)
                             _connectionState.value = ConnectionState.CONNECTED
                             reconnectAttempts = 0
-                            startPingJob()
+                            connectionClock.startPings(
+                                sendPing = { sendMessage(MessageTypes.PING, it) },
+                                refreshWakeLock = wakeLock::acquire,
+                            )
 
                             if (resumeToken != null) {
                                 eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_attempting_to_reconnect_to_previous_session, eventLog.logDetail(R.string.listen_together_log_detail_room, storedRoomCode))
@@ -436,8 +435,7 @@ class ListenTogetherClient internal constructor(
 
         private fun reportConnectionError(@StringRes reason: Int) {
             clearConnection()?.cancel()
-            pingJob?.cancel()
-            pingJob = null
+            connectionClock.stopPings()
             pendingAction = null
             pendingActionServerUrl = null
             _connectionState.value = ConnectionState.ERROR
@@ -484,9 +482,8 @@ class ListenTogetherClient internal constructor(
         fun disconnect() {
             eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_disconnecting_from_server)
             wakeLock.release() // Release wake lock when disconnecting
-            pingJob?.cancel()
-            pingJob = null
-            serverClock.reset()
+            connectionClock.stopPings()
+            connectionClock.reset()
             lastPlaybackRevision.set(0L)
             clearConnection()?.close(1000, "User disconnected")
             _connectionState.value = ConnectionState.DISCONNECTED
@@ -510,24 +507,13 @@ class ListenTogetherClient internal constructor(
             emitEvent(ListenTogetherEvent.Disconnected)
         }
 
-        private fun startPingJob() {
-            pingJob?.cancel()
-            pingJob = scope.launch {
-                runListenTogetherClockPings(::sendTimeSyncPing, wakeLock::acquire)
-            }
-        }
-
-        private fun sendTimeSyncPing() {
-            sendMessage(MessageTypes.PING, listenTogetherClockPing(pingSequence::incrementAndGet))
-        }
-
-        internal fun serverTimeNow(): Long? = serverClock.now()
+        internal fun serverTimeNow(): Long? = connectionClock.now()
 
         internal fun positionAtServerTime(
             position: Long,
             effectiveAtServerTime: Long?,
             isPlaying: Boolean,
-        ): Long = serverClock.positionAt(position, effectiveAtServerTime, isPlaying)
+        ): Long = connectionClock.positionAt(position, effectiveAtServerTime, isPlaying)
 
         private fun acceptPlaybackRevision(revision: Long): Boolean {
             if (revision <= 0L) return true
@@ -547,9 +533,8 @@ class ListenTogetherClient internal constructor(
         }
 
         private fun handleDisconnect() {
-            pingJob?.cancel()
-            pingJob = null
-            serverClock.reset()
+            connectionClock.stopPings()
+            connectionClock.reset()
 
             // Don't clear room state - we might reconnect
             // Only update connection state
@@ -566,8 +551,7 @@ class ListenTogetherClient internal constructor(
         }
 
         private fun handleConnectionFailure(t: Throwable) {
-            pingJob?.cancel()
-            pingJob = null
+            connectionClock.stopPings()
 
             // Always try to reconnect if we have a session token or pending action
             val shouldReconnect = sessionCredential != null || _roomState.value != null || pendingAction != null
@@ -834,13 +818,7 @@ class ListenTogetherClient internal constructor(
                     MessageTypes.PONG -> {
                         val payload = codec.decodePayload(msgType, payloadBytes) as? PongPayload
                         if (payload != null) {
-                            val firstSample =
-                                serverClock.recordPong(
-                                    payload.clientTime,
-                                    payload.serverReceiveTime,
-                                    payload.serverSendTime,
-                                )
-                            if (firstSample && _role.value == RoomRole.GUEST) requestSync()
+                            if (connectionClock.recordPong(payload) && _role.value == RoomRole.GUEST) requestSync()
                         }
                         eventLog.log(LogLevel.DEBUG, R.string.listen_together_log_event_pong_received)
                     }
@@ -950,8 +928,7 @@ class ListenTogetherClient internal constructor(
             pendingActionServerUrl = serverUrl
             if (webSocket != null && connectionRequestUrl != serverUrl) {
                 clearConnection()?.close(1000, "Server selection changed")
-                pingJob?.cancel()
-                pingJob = null
+                connectionClock.stopPings()
                 _connectionState.value = ConnectionState.DISCONNECTED
             }
             if (_connectionState.value == ConnectionState.DISCONNECTED || _connectionState.value == ConnectionState.ERROR) {
@@ -1073,8 +1050,7 @@ class ListenTogetherClient internal constructor(
         fun forceReconnect() {
             eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_forcing_reconnection_to_server)
             reconnectAttempts = 0 // Reset attempts to retry from start
-            pingJob?.cancel()
-            pingJob = null
+            connectionClock.stopPings()
 
             if (webSocket != null) {
                 try {
