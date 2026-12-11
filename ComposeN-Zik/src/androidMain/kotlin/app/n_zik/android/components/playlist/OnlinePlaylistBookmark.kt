@@ -7,13 +7,19 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import timber.log.Timber
+import app.n_zik.android.R
+import app.n_zik.android.components.menu.playlist.PlaylistOwner
 import app.n_zik.android.components.menu.playlist.canPushPlaylistBookmark
+import app.n_zik.android.components.menu.playlist.withSourcePlaylistOwner
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.findMusicBookmarkByBrowseId
 import app.n_zik.android.core.database.findMusicBookmarkRows
@@ -21,10 +27,15 @@ import app.n_zik.android.core.database.isPlaylistBookmarked
 import app.n_zik.android.core.database.isPodcastBrowseId
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.models.Playlist
+import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
 import app.n_zik.android.utils.playlistYouTubeAccount
+import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YouTubeSession
 import app.n_zik.innertube.YtMusic
 
@@ -149,4 +160,58 @@ internal suspend fun toggleOnlinePlaylistBookmark(
     val target = first?.takeIf { wasBookmarked || it.isAccountMirror || !it.playlist.isEditable }
     if (target == null) updateAndPush()
     else playlistSourceLock(request.owner, target.playlist.id).withLock { updateAndPush() }
+}
+
+@UnstableApi
+internal fun launchOnlinePlaylistBookmark(
+    context: Context,
+    browseId: String,
+    title: String,
+    sourceOwner: PlaylistOwner?,
+    wasBookmarked: Boolean,
+    completeImportTracks: List<Innertube.SongItem>?,
+    visiblePlaylistSongs: List<Innertube.SongItem>,
+    ownsBrowse: () -> Boolean,
+    onPendingChanged: (Boolean) -> Unit,
+) {
+    if (!ownsBrowse()) return
+    val request = PlaylistBookmarkRequest.capture(context) ?: return
+    val draft = Playlist(
+        name = request.app.portablePlaylistName(title),
+        browseId = browseId,
+    ).withSourcePlaylistOwner(sourceOwner)
+    val completeTracks = completeImportTracks?.map(Innertube.SongItem::asMediaItem)
+    val completeVisibleTracks = visiblePlaylistSongs.takeIf { completeTracks != null }
+        ?.map(Innertube.SongItem::asMediaItem)
+
+    onPendingChanged(true)
+    NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
+        try {
+            if (!ownsBrowse()) return@launch
+            val result = toggleOnlinePlaylistBookmark(request, draft, wasBookmarked, completeTracks)
+                ?: return@launch
+            val saved = result.playlist
+            if (!request.isCurrent()) return@launch
+            if (saved.isYoutubePlaylist) {
+                MyDownloadHelper.downloadBookmarkedPlaylist(request.app, saved.browseId, saved, completeVisibleTracks)
+            }
+            if (request.isCurrent()) {
+                if (result.remoteSyncFailed) {
+                    Toaster.w(R.string.library_collection_favorites_sync_failed)
+                } else {
+                    Toaster.s(
+                        if (saved.isYoutubePlaylist) R.string.library_favorites_added
+                        else R.string.library_favorites_removed,
+                    )
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Timber.tag("PlaylistBookmark").e(error, "Unable to update the online playlist bookmark")
+            if (request.isCurrent()) Toaster.e(R.string.common_error_title)
+        } finally {
+            withContext(NzikDispatchers.UI) { onPendingChanged(false) }
+        }
+    }
 }

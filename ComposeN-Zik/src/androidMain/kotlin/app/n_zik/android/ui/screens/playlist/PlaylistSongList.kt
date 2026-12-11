@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -27,8 +26,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -49,20 +48,15 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
 import dev.rebelonion.translator.Translator
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.SongItem
-import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.components.dialog.common.RenderAboveMenu
 import app.n_zik.android.components.dialog.playlist.ChangePlaylistBrowseIdDialog
 import app.n_zik.android.components.dialog.playlist.ImportPlaylistDialog
@@ -74,11 +68,10 @@ import app.n_zik.android.components.menu.playlist.CollectionImportStatus
 import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
 import app.n_zik.android.components.menu.playlist.withSourcePlaylistOwner
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
-import app.n_zik.android.components.playlist.PlaylistBookmarkRequest
 import app.n_zik.android.components.playlist.launchLoadedPlaylistImport
+import app.n_zik.android.components.playlist.launchOnlinePlaylistBookmark
 import app.n_zik.android.components.playlist.rememberOnlinePlaylistBookmark
 import app.n_zik.android.components.playlist.rememberPlaylistDownloadStates
-import app.n_zik.android.components.playlist.toggleOnlinePlaylistBookmark
 import app.n_zik.android.components.radioButtonIcon
 import app.n_zik.android.components.rememberSongRowMetadata
 import app.n_zik.android.components.search.SearchEmptyFeedback
@@ -107,10 +100,7 @@ import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.download.utils.canStartManualDownload
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.Languages
@@ -199,12 +189,7 @@ internal fun PlaylistSongList(
 
     val search = key(browseId) { Search.detail() }
     val filter = search.filterQuery
-    var pendingDownloadSongs by remember(browseId) { mutableStateOf<List<Innertube.SongItem>?>(null) }
-    var pendingDeleteDownloads by remember(browseId) { mutableStateOf<List<Innertube.SongItem>?>(null) }
-
-    val sectionTextModifier = Modifier
-        .padding(horizontal = 16.dp)
-        .padding(top = 24.dp, bottom = 8.dp)
+    val batchDownloads = rememberPlaylistBatchDownloads(browseId)
 
     val translateEnabledState = remember {
         mutableStateOf(false)
@@ -309,9 +294,10 @@ internal fun PlaylistSongList(
         loading = playlistPage == null || continuationLoading || forceSongPlaceholders || smartShuffle.loading,
     )
     val collectionMediaItems = remember(visiblePlaylistSongs) { visiblePlaylistSongs.map(Innertube.SongItem::asMediaItem) }
-    fun selectedSongs() = itemSelector.actionTargets(filteredPageSongs.orEmpty(), Song::id,
-        { collectionFavoriteSongId(it.key) })
-    fun playableSelection() = selectedSongs().filter { it.key !in dislikedSongs }
+    val selectedSongs = {
+        itemSelector.actionTargets(filteredPageSongs.orEmpty(), Song::id, { collectionFavoriteSongId(it.key) })
+    }
+    val playableSelection = { selectedSongs().filter { it.key !in dislikedSongs } }
     fun queueRow(song: Innertube.SongItem, playNext: Boolean) {
         if (!ownsBrowse() || song.key in dislikedSongs) return
         rowActionScope.launch {
@@ -444,27 +430,12 @@ internal fun PlaylistSongList(
     val directToolbarActions = mapOf(
         ToolbarControl.SEARCH to if (toolbarLoading) collectionToolbarAction(ToolbarControl.SEARCH, enabled = false)
             else search,
-        ToolbarControl.DOWNLOAD to collectionToolbarAction(
-            ToolbarControl.DOWNLOAD,
-            enabled = !toolbarLoading && actionSongs.any {
-                it.key !in dislikedSongs && canStartManualDownload(downloadsMapState[it.key]?.state)
-            },
-            dismissMenu = false,
-        ) {
-            val requests = MyDownloadHelper.downloads.value
-            val targets = playableSelection().filter { canStartManualDownload(requests[it.key]?.state) }
-            if (targets.isEmpty()) Toaster.i(R.string.downloads_empty_message) else pendingDownloadSongs = targets
-        },
-        ToolbarControl.DELETE_DOWNLOADS to collectionToolbarAction(
-            ToolbarControl.DELETE_DOWNLOADS,
-            enabled = !toolbarLoading && actionSongs.removablePlaylistDownloads(downloadsMapState.keys).any(),
-            dismissMenu = false,
-        ) {
-            val downloadRequests = MyDownloadHelper.downloads.value
-            val targets = selectedSongs().removablePlaylistDownloads(downloadRequests.keys).toList()
-            if (targets.isEmpty()) Toaster.i(R.string.downloads_nothing_to_delete)
-            else pendingDeleteDownloads = targets
-        },
+        ToolbarControl.DOWNLOAD to batchDownloads.downloadAction(
+            toolbarLoading, actionSongs, dislikedSongs, downloadsMapState, playableSelection, ::ownsBrowse,
+        ),
+        ToolbarControl.DELETE_DOWNLOADS to batchDownloads.deleteAction(
+            toolbarLoading, actionSongs, downloadsMapState, selectedSongs, ::ownsBrowse,
+        ),
         ToolbarControl.ENQUEUE to collectionToolbarAction(
             ToolbarControl.ENQUEUE,
             enabled = !toolbarLoading && hasNonDislikedSongs && !ltGuestLocked && binder != null,
@@ -509,57 +480,7 @@ internal fun PlaylistSongList(
         else directToolbarActions[it] ?: overflowActions[it]
     }
 
-    AboveMenuDialogPresence(menuState, target = pendingDownloadSongs) { capturedSongs ->
-        ConfirmationDialog(
-            title = stringResource(R.string.downloads_action_download_all),
-            confirmText = stringResource(R.string.downloads_title),
-            text = stringResource(R.string.downloads_download_all_count_confirmation, capturedSongs.size),
-            onDismiss = { pendingDownloadSongs = null },
-            dismissOnConfirm = false,
-            onConfirm = {
-                if (!ownsBrowse() || pendingDownloadSongs !== capturedSongs) return@ConfirmationDialog
-                val requests = MyDownloadHelper.downloads.value
-                val songs = capturedSongs.filter { canStartManualDownload(requests[it.key]?.state) }
-                pendingDownloadSongs = null
-                if (songs.isEmpty()) {
-                    Toaster.i(R.string.downloads_empty_message)
-                    return@ConfirmationDialog
-                }
-                NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                    processPlaylistBatch(
-                        songs = songs,
-                        context = context,
-                        downloadState = false,
-                        requestAllowed = ::ownsBrowse,
-                    )
-                }
-            }
-        )
-    }
-
-    AboveMenuDialogPresence(menuState, target = pendingDeleteDownloads) { songs ->
-        ConfirmationDialog(
-            title = stringResource(R.string.downloads_delete_dialog_title),
-            confirmText = stringResource(R.string.common_action_delete),
-            text = stringResource(
-                R.string.downloads_delete_all_count_confirmation,
-                songs.size,
-            ),
-            onDismiss = { pendingDeleteDownloads = null },
-            onConfirm = {
-                pendingDeleteDownloads = null
-                if (songs.isNotEmpty())
-                    NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                        processPlaylistBatch(
-                            songs = songs,
-                            context = context,
-                            downloadState = true,
-                            requestAllowed = ::ownsBrowse,
-                        )
-                    }
-            }
-        )
-    }
+    batchDownloads.Confirmations(menuState, context, ::ownsBrowse)
 
     val playlistStatesMap by remember(playlistSongIds) {
         PlaylistStateManager.getPlaylistStates(playlistSongIds)
@@ -631,46 +552,18 @@ internal fun PlaylistSongList(
                         importAction = { addAction.takeIf { importStatus.canOpenImport } },
                         canBookmark = { !forceSongPlaceholders && !bookmarkPending },
                         onBookmark = { isBookmarked ->
-                            if (!ownsBrowse()) return@OnlinePlaylistActions
-                            val request = PlaylistBookmarkRequest.capture(context) ?: return@OnlinePlaylistActions
                             val loadedPage = playlistPage ?: return@OnlinePlaylistActions
-                            val draft = Playlist(
-                                name = request.app.portablePlaylistName(loadedPage.playlist.title.orEmpty()),
+                            launchOnlinePlaylistBookmark(
+                                context = context,
                                 browseId = browseId,
-                            ).withSourcePlaylistOwner(headerPlaylist?.channel)
-                            val completeTracks = completeImportTracks?.map(Innertube.SongItem::asMediaItem)
-                            val completeVisibleTracks = visiblePlaylistSongs.takeIf { completeTracks != null }
-                                ?.map(Innertube.SongItem::asMediaItem)
-                            bookmarkPending = true
-                            NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                                try {
-                                    if (!ownsBrowse()) return@launch
-                                    val result = toggleOnlinePlaylistBookmark(request, draft, isBookmarked, completeTracks)
-                                        ?: return@launch
-                                    val saved = result.playlist
-                                    if (!request.isCurrent()) return@launch
-                                    if (saved.isYoutubePlaylist) {
-                                        MyDownloadHelper.downloadBookmarkedPlaylist(
-                                            request.app, saved.browseId, saved, completeVisibleTracks,
-                                        )
-                                    }
-                                    if (request.isCurrent()) {
-                                        if (result.remoteSyncFailed) {
-                                            Toaster.w(R.string.library_collection_favorites_sync_failed)
-                                        } else {
-                                            Toaster.s(if (saved.isYoutubePlaylist) R.string.library_favorites_added
-                                                else R.string.library_favorites_removed)
-                                        }
-                                    }
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } catch (error: Exception) {
-                                    Timber.tag("PlaylistBookmark").e(error, "Unable to update the online playlist bookmark")
-                                    if (request.isCurrent()) Toaster.e(R.string.common_error_title)
-                                } finally {
-                                    withContext(NzikDispatchers.UI) { bookmarkPending = false }
-                                }
-                            }
+                                title = loadedPage.playlist.title.orEmpty(),
+                                sourceOwner = headerPlaylist?.channel,
+                                wasBookmarked = isBookmarked,
+                                completeImportTracks = completeImportTracks,
+                                visiblePlaylistSongs = visiblePlaylistSongs,
+                                ownsBrowse = ::ownsBrowse,
+                                onPendingChanged = { bookmarkPending = it },
+                            )
                         },
                     )
                     Column { search.SearchBar(this, barPadding = PaddingValues(10.dp)) }
