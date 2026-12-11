@@ -213,7 +213,7 @@ object ImageCacheFactory {
         val profile = getActiveProfile(appContext())
         val key = requestCacheKey(url, quality, profile)
         try {
-            evictCacheKey(key)
+            ProfileArtworkCache.evictCacheKey(key) { LOADER.memoryCache }
         } catch (error: Exception) {
             Timber.tag("ImageCacheFactory").w("Unable to evict image cache key (%s)", error.javaClass.simpleName)
         }
@@ -221,38 +221,10 @@ object ImageCacheFactory {
         if (invalidateColors) SharedArtworkColors.invalidateSources(setOf(url), profile)
     }
 
-    /** Explicit update actions must report failed eviction instead of claiming a complete cover reset. */
-    internal fun refreshArtworkSourcesOrThrow(urls: Set<String>, profile: String) = synchronized(ProfileArtworkCache.diskMutationLock) {
-        val sources = urls.flatMapTo(mutableSetOf()) { url ->
-            val cleaned = cleanPrefix(url)
-            val effective = signedRemoteArtworkSource(cleaned, profile) ?: cleaned
-            buildSet {
-                add(url)
-                add(cleaned)
-                add(effective)
-                if (effective.toHttpUrlOrNull() != null) addAll(coverSourceCandidates(effective))
-                effective.thumbnail(ORIGINAL_SOURCE_SIZE)?.let(::add)
-                effective.thumbnail(1200)?.let(::add)
-            }
-        }
-        val keys = sources.flatMapTo(mutableSetOf()) { url ->
-            NetworkQuality.entries.map { requestCacheKey(url, it, profile) }
-        }
-        keys.forEach(::evictCacheKey)
-        diskRevisions.refresh(sources.filter(::isRemoteArtworkSource).flatMapTo(mutableSetOf()) { url ->
-            NetworkQuality.entries.map { artworkCacheKeys.artworkBaseKey(url, it) }
-        })
-        SharedArtworkColors.invalidateSources(sources, profile)
-        val localSources = sources.filter(::isLocalArtworkSource)
-        if (localSources.isNotEmpty()) ArtworkRevisions.invalidateSources(localSources, profile)
-        else if (sources.any(::isRemoteArtworkSource)) ArtworkRevisions.notifyRemoteRefresh()
-        storeVersion.update { it + 1 }
-    }
-
-    private fun evictCacheKey(key: String) {
-        LOADER.memoryCache?.remove(MemoryCache.Key(key))
-        DISK_CACHE.remove(key)
-    }
+    internal fun refreshArtworkSourcesOrThrow(urls: Set<String>, profile: String) =
+        ProfileArtworkCache.refreshArtworkSourcesOrThrow(
+            urls, profile, artworkCacheKeys, { LOADER.memoryCache }, ::signedRemoteArtworkSource,
+        )
 
     fun getNetworkQuality(): NetworkQuality = ArtworkNetworkQuality.getNetworkQuality()
 

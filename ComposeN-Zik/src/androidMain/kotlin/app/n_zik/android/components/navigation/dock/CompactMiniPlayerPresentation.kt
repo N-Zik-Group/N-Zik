@@ -10,5 +10,3 @@ val LocalCompactMiniPlayerProgress = compositionLocalOf { 0f }
 val LocalCompactMiniPlayerProgressProvider = staticCompositionLocalOf<(() -> Float)?> { null }
 
 /** Independent compact actions; expanded mini-player preferences retain their existing keys. */
-const val compactMiniPlayerSlot1Key = "compactMiniPlayerSlot1"
-const val compactMiniPlayerSlot2Key = "compactMiniPlayerSlot2"

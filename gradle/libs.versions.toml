@@ -37,7 +37,6 @@ agp = "9.5.1"
 composeMarkdownVersion = "0.7.2"
 kotlin = "2.4.21"
 kotlin-ksp = "2.3.6"
-kotlin-datetime = "0.8.0-0.6.x-compat"
 compose = "1.11.4"
 compose-activity = "1.13.0"
 shimmer = "1.5.0"
@@ -96,7 +95,6 @@ ucrop = { module = "com.github.yalantis:ucrop", version.ref = "ucrop" }
 github-jeziellago-compose-markdown = { module = "com.github.jeziellago:compose-markdown", version.ref = "composeMarkdownVersion" }
 kotlinx-coroutines = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-guava = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-guava", version = "kotlinxCoroutines" }
-kotlinx-datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime", version.ref = "kotlin-datetime" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 
 # Compose

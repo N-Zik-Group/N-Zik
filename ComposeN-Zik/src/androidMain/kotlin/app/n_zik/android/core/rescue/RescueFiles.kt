@@ -348,32 +348,6 @@ object RescueFiles {
 
     internal fun moveDatabaseFiles(from: File, to: File) = RescueDatabaseFiles.moveDatabaseFiles(from, to)
 
-    /** Moves the directory tree [from] to [to], replacing any stale tree at [to] first (the same "the set can be left half-moved" contract as [moveDatabaseFiles]: a failure part-way throws without a rollback). */
-    private fun moveDirReplacing(from: File, to: File) {
-        if (to.exists()) check(to.deleteRecursively()) { "Cannot replace ${to.absolutePath}" }
-        if (from.renameTo(to)) return
-        from.copyRecursively(to, overwrite = true)
-        check(from.deleteRecursively()) { "Cannot remove ${from.absolutePath} after copying it" }
-    }
-
-    /** Parks the live tree before moving the backup, so a failed rename keeps a recovery copy. */
-    internal fun swapDataDir(live: File, backupDir: File) {
-        // The backup dir is per-profile, so the entry name alone is a unique
-        // (and filesystem-safe) parking slot.
-        val parked = File(backupDir.parentFile, "${backupDir.name}.swap")
-        try {
-            if (live.exists()) moveDirReplacing(live, parked)
-            moveDirReplacing(backupDir, live)
-            if (parked.exists()) moveDirReplacing(parked, backupDir)
-        } catch (e: Exception) {
-            if (parked.exists() && !live.exists()) {
-                runCatching { moveDirReplacing(parked, live) }
-                    .onFailure { Timber.tag(TAG).e("Could not put the parked data dir back: %s", it.javaClass.simpleName) }
-            }
-            throw e
-        }
-    }
-
     /**
      * Swaps the current database with the backup from [resetDatabase].
      * The current database becomes the new backup.

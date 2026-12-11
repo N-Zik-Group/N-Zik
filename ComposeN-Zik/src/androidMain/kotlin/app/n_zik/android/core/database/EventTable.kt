@@ -324,23 +324,7 @@ interface EventTable : RewindEventSource {
     """)
     fun getAlbumPlayCount(albumId: String): Flow<Int>
 
-    @Query("""
-        SELECT IFNULL(SUM(E.playtime), 0)
-        FROM Event E
-        JOIN SongPlaylistMap SPM ON SPM.songId = E.songId
-        WHERE SPM.playlistId = :playlistId
-    """)
-    fun getPlaylistTotalPlayTime(playlistId: Long): Flow<Long>
-
-    @Query("""
-        SELECT COUNT(E.id)
-        FROM Event E
-        JOIN SongPlaylistMap SPM ON SPM.songId = E.songId
-        WHERE SPM.playlistId = :playlistId
-    """)
-    fun getPlaylistPlayCount(playlistId: Long): Flow<Int>
-
-    /** The listening totals per album (play count + total play time in ms), one row per album with events — the batch form of [getAlbumPlayCount] / [getAlbumTotalPlayTime] (the phone's album grid overlays, `HomeAlbum.kt` 723-754). */
+    /** Returns the play count and duration for each album with listening events. */
     @Query("""
         SELECT SAM.albumId AS albumId, COUNT(E.id) AS playCount, IFNULL(SUM(E.playtime), 0) AS totalPlayTimeMs
         FROM Event E
@@ -349,7 +333,7 @@ interface EventTable : RewindEventSource {
     """)
     fun getAlbumListeningTotals(): Flow<List<AlbumListening>>
 
-    /** The listening totals per artist (play count + total play time in ms), one row per artist with events — the batch form of [getArtistPlayCount] / [getArtistTotalPlayTime] (the phone's artist grid overlays, `HomeArtist.kt` 687-710). */
+    /** Returns the play count and duration for each artist with listening events. */
     @Query("""
         SELECT SAM.artistId AS artistId, COUNT(E.id) AS playCount, IFNULL(SUM(E.playtime), 0) AS totalPlayTimeMs
         FROM Event E
@@ -358,7 +342,7 @@ interface EventTable : RewindEventSource {
     """)
     fun getArtistListeningTotals(): Flow<List<ArtistListening>>
 
-    /** The listening totals per playlist (play count + total play time in ms), one row per playlist with events — the batch form of [getPlaylistPlayCount] / [getPlaylistTotalPlayTime] (the phone's playlist grid overlays, `HomeLibrary.kt` 887-919). */
+    /** Returns the play count and duration for each playlist with listening events. */
     @Query("""
         SELECT SPM.playlistId AS playlistId, COUNT(E.id) AS playCount, IFNULL(SUM(E.playtime), 0) AS totalPlayTimeMs
         FROM Event E

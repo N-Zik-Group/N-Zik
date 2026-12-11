@@ -3,11 +3,15 @@ package app.n_zik.android.core.coil
 import java.io.File
 import android.content.Context
 import coil3.disk.DiskCache
+import coil3.memory.MemoryCache
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okio.Path.Companion.toOkioPath
 import timber.log.Timber
 import app.n_zik.android.appContext
+import app.n_zik.android.cleanPrefix
+import app.n_zik.android.components.player.SharedArtworkColors
 import app.n_zik.android.core.coil.ImageCacheFactory.NetworkQuality
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
@@ -16,6 +20,7 @@ import app.n_zik.android.core.profiles.isLegacyStorageShared
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.profiles.profileStorageGeneration
 import app.n_zik.android.core.profiles.settingsProfileFor
+import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
 import app.n_zik.android.utils.getActiveProfile
 
 /** Owns physical Coil cache storage and profile-bound thumbnail metadata. */
@@ -68,6 +73,45 @@ internal object ProfileArtworkCache {
 
     val storeVersion = MutableStateFlow(0)
     val diskRevisions = ArtworkDiskRevisions()
+
+    /** Explicit update actions must report failed eviction instead of claiming a complete cover reset. */
+    internal fun refreshArtworkSourcesOrThrow(
+        urls: Set<String>,
+        profile: String,
+        artworkCacheKeys: ArtworkCacheKeys,
+        memoryCache: () -> MemoryCache?,
+        signedSource: (String, String) -> String?,
+    ) = synchronized(diskMutationLock) {
+        val sources = urls.flatMapTo(mutableSetOf()) { url ->
+            val cleaned = cleanPrefix(url)
+            val effective = signedSource(cleaned, profile) ?: cleaned
+            buildSet {
+                add(url)
+                add(cleaned)
+                add(effective)
+                if (effective.toHttpUrlOrNull() != null) addAll(coverSourceCandidates(effective))
+                effective.thumbnail(ORIGINAL_SOURCE_SIZE)?.let(::add)
+                effective.thumbnail(1200)?.let(::add)
+            }
+        }
+        val keys = sources.flatMapTo(mutableSetOf()) { url ->
+            NetworkQuality.entries.map { ImageCacheFactory.requestCacheKey(url, it, profile) }
+        }
+        keys.forEach { evictCacheKey(it, memoryCache) }
+        diskRevisions.refresh(sources.filter(::isRemoteArtworkSource).flatMapTo(mutableSetOf()) { url ->
+            NetworkQuality.entries.map { artworkCacheKeys.artworkBaseKey(url, it) }
+        })
+        SharedArtworkColors.invalidateSources(sources, profile)
+        val localSources = sources.filter(ImageCacheFactory::isLocalArtworkSource)
+        if (localSources.isNotEmpty()) ArtworkRevisions.invalidateSources(localSources, profile)
+        else if (sources.any(::isRemoteArtworkSource)) ArtworkRevisions.notifyRemoteRefresh()
+        storeVersion.update { it + 1 }
+    }
+
+    internal fun evictCacheKey(key: String, memoryCache: () -> MemoryCache?) {
+        memoryCache()?.remove(MemoryCache.Key(key))
+        DISK_CACHE.remove(key)
+    }
 
     internal object PlaylistThumbnailStore {
         private const val PREFS_NAME = PLAYLIST_THUMBNAIL_STORE

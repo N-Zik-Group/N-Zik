@@ -2,7 +2,6 @@ package app.n_zik.android.utils
 
 const val showVisualizerStateKey = "showVisualizerStateKey"
 const val saveVisualizerStateKey = "saveVisualizerStateKey"
-const val lastPlayerVisualizerTypeKey = "lastPlayerVisualizerType"
 const val playerVisualizerTypeKey = "playerVisualizerType"
 const val currentVisualizerKey = "currentVisualizer"
 const val visualizerEnabledKey = "visualizerEnabled"

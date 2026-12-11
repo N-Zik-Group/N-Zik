@@ -1,10 +1,5 @@
 package app.n_zik.innertube.models.v0624.podcasts
 
-// To parse the JSON, install kotlin's serialization plugin and do:
-//
-// val json                  = Json { allowStructuredMapKeys = true }
-// val browseExploreResponse = json.parse(BrowseExploreResponse.serializer(), jsonString)
-
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -73,12 +68,6 @@ data class SecondaryContentsSectionListRenderer (
     val contents: List<PurpleContent>? = null,
     val trackingParams: String? = null,
     val header: Header? = null,
-
-    /*
-    @SerialName("targetId")
-    val targetID: TargetID? = null
-
-     */
 )
 
 @Serializable
@@ -376,17 +365,7 @@ data class ToggledServiceEndpoint (
 @Serializable
 data class LikeEndpoint (
     val status: String? = null,
-    //val target: Target? = null
 )
-
-/*
-@Serializable
-data class Target (
-    @SerialName("playlistId")
-    val playlistID: PlaylistID? = null
-)
-
- */
 
 @Serializable
 data class ButtonToggleButtonRenderer (

@@ -9,7 +9,6 @@ const val saveLyricsStateKey = "saveLyricsStateKey"
 
 const val otherLanguageAppLyricsKey = "otherLanguageAppLyrics"
 
-const val isShowingSynchronizedLyricsKey = "isShowingSynchronizedLyrics"
 
 const val lyricsTypeKey = "lyricsType"
 

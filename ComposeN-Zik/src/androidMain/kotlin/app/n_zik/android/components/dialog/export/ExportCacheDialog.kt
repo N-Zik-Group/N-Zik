@@ -265,9 +265,6 @@ class ExportCacheDialog private constructor(
 
         internal fun toLrcSidecar(type: LyricsType, text: String): String? =
             formatLrcSidecar(type, text)
-
-        internal suspend fun getLyricsText(song: Song, type: String): String? =
-            loadExportLyricsText(song, type)
     }
 
     @Composable

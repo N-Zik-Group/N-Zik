@@ -2230,6 +2230,11 @@ Refactor:
   - Preserve the carousel's Media3 reads when Compose recomposes the page. Assemble Debug and pass 58 Mobile and 10 DiscordRPC focused tests. Verify track, artwork and palette transitions in portrait and landscape on Pixel.
   - Record the pre-existing Android Auto and Rewind assertions and the session-only MockK 1.14.12 diagnostic in the review plan.
 
+- refactor(android): complete the audited Mobile source extractions
+  - Review 39 production owners. Extract 35 responsibilities across playback, UI, downloads, Android Auto, Bridge, Listen Together and DiscordRPC. Retain four owners with documented constraints.
+  - Remove unused Kotlin helpers and preference declarations, two superseded Room queries and an unused Gradle alias. Remove the compact Nerds value format from its source and translations. Preserve stored preference values and Room schemas.
+  - Assemble Debug and pass 74 focused tests after review, including 27 download index and HTTP restoration cases. Verify portrait and landscape playback, lyrics, queue and a local playlist on Pixel. Record four pre-existing Android Auto shuffle failures from the broader run.
+
 Other:
 
 Player, queue and audio:

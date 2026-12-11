@@ -2,6 +2,7 @@ package app.n_zik.android.core.rescue
 
 import java.io.File
 import android.content.Context
+import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.GlassProfilePreferences
 import app.n_zik.android.core.profiles.ProfileDataItem
@@ -151,7 +152,7 @@ internal object RescueProfileResetFiles {
             fun swapBackedDir(backupEntry: String, item: ProfileDataItem, live: File?) {
                 if (live == null || item in shared) return
                 val backed = File(backup, backupEntry)
-                if (backed.exists()) RescueFiles.swapDataDir(live, backed)
+                if (backed.exists()) swapDataDir(live, backed)
             }
             swapBackedDir("downloads", ProfileDataItem.DOWNLOADS, downloadsDir(context, profileId))
             swapBackedDir("covers", ProfileDataItem.IMAGES, coversDir(context, profileId))
@@ -161,6 +162,32 @@ internal object RescueProfileResetFiles {
                 val backedIndex = File(backup, liveIndex.name)
                 if (backedIndex.exists()) swapProfileIndex(liveIndex, backedIndex)
             }
+        }
+    }
+
+    /** Replaces the destination tree. A partial failure is propagated to the caller. */
+    private fun moveDirReplacing(from: File, to: File) {
+        if (to.exists()) check(to.deleteRecursively()) { "Cannot replace ${to.absolutePath}" }
+        if (from.renameTo(to)) return
+        from.copyRecursively(to, overwrite = true)
+        check(from.deleteRecursively()) { "Cannot remove ${from.absolutePath} after copying it" }
+    }
+
+    /** Parks the live tree before moving the backup, so a failed rename keeps a recovery copy. */
+    fun swapDataDir(live: File, backupDir: File) {
+        // The backup dir is per-profile, so the entry name alone is a unique
+        // (and filesystem-safe) parking slot.
+        val parked = File(backupDir.parentFile, "${backupDir.name}.swap")
+        try {
+            if (live.exists()) moveDirReplacing(live, parked)
+            moveDirReplacing(backupDir, live)
+            if (parked.exists()) moveDirReplacing(parked, backupDir)
+        } catch (e: Exception) {
+            if (parked.exists() && !live.exists()) {
+                runCatching { moveDirReplacing(parked, live) }
+                    .onFailure { Timber.tag("RescueFiles").e("Could not put the parked data dir back: %s", it.javaClass.simpleName) }
+            }
+            throw e
         }
     }
 

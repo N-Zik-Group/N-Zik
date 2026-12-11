@@ -4,23 +4,16 @@
 package app.n_zik.android.utils
 
 import android.content.Context
-import android.content.SharedPreferences
-import androidx.core.content.edit
-import timber.log.Timber
-
-import app.n_zik.android.core.migration.RemovedSettingsMigration
 
 const val mbCircuitOpenUntilKey = "mbCircuitOpenUntil"
 const val mbCircuitFailuresKey = "mbCircuitFailures"
 const val filterContentTypeKey = "filterContentType"
-const val lastPlayerThumbnailSizeKey = "lastPlayerThumbnailSize"
 const val lastThumbnailSizeDpKey = "lastThumbnailSizeDp"
 const val lastPlayerPlayButtonTypeKey = "lastPlayerPlayButtonType"
 const val lastPlayerTimelineTypeKey = "lastPlayerTimelineType"
 const val playerPlayButtonTypeKey = "playerPlayButtonType"
 const val playerTimelineTypeKey = "playerTimelineType"
 const val thumbnailTapEnabledKey = "thumbnailTapEnabled"
-const val wavedPlayerTimelineKey = "wavedPlayerTimeline"
 const val languageAppKey = "languageApp"
 const val otherLanguageAppAlbumKey = "otherLanguageAppAlbum"
 const val otherLanguageAppArtistKey = "otherLanguageAppArtist"
@@ -30,7 +23,6 @@ const val indexNavigationTabKey = "indexNavigationTab"
 const val effectRotationKey = "effectRotation"
 internal const val effectRotationDefault = false
 const val playerThumbnailSizeKey = "playerThumbnailSize"
-const val playerThumbnailSizeLKey = "playerThumbnailSizeL"
 const val playerTimelineSizeKey = "playerTimelineSize"
 const val colorPaletteNameKey = "colorPaletteName"
 const val colorPaletteModeKey = "colorPaletteMode"
@@ -39,23 +31,15 @@ const val coilDiskCacheMaxSizeKey = "coilDiskCacheMaxSize"
 const val exoPlayerDiskCacheMaxSizeKey = "exoPlayerDiskCacheMaxSize"
 const val exoPlayerDiskDownloadCacheMaxSizeKey = "exoPlayerDiskDownloadCacheMaxSize"
 const val exoPlayerMinTimeForEventKey = "exoPlayerMinTimeForEvent"
-const val exoPlayerAlternateCacheLocationKey = "exoPlayerAlternateCacheLocation"
 const val exoPlayerCacheLocationKey = "exoPlayerCacheLocationKey"
 const val isInvincibilityEnabledKey = "isInvincibilityEnabled"
 const val useSystemFontKey = "useSystemFont"
 const val applyFontPaddingKey = "applyFontPadding"
-const val songSortOrderKey = "songSortOrder"
 const val songSortByKey = "songSortBy"
-const val onDeviceSongSortByKey = "onDeviceSongSortBy"
-const val onDeviceFolderSortByKey = "onDeviceFolderSortBy"
-const val playlistSortOrderKey = "playlistSortOrder"
 const val playlistSortByKey = "playlistSortBy"
-const val albumSortOrderKey = "albumSortOrder"
 const val albumSortByKey = "albumSortBy"
-const val artistSortOrderKey = "artistSortOrder"
 const val artistSortByKey = "artistSortBy"
 const val queueLoopTypeKey = "queueLoopType"
-const val reorderInQueueEnabledKey = "reorderInQueueEnabled"
 const val skipSilenceKey = "skipSilence"
 const val skipMediaOnErrorKey = "skipMediaOnError"
 const val volumeNormalizationKey = "volumeNormalization"
@@ -114,7 +98,6 @@ const val showLivePerformancesKey = "showLivePerformances"
 const val showMoodsKey = "showMoods"
 const val showGenericYtmSectionsKey = "showGenericYtmSections"
 const val quickPicksSectionOrderKey = "quickPicksSectionOrder"
-const val libraryVisibilityOrderKey = "libraryVisibilityOrder"
 const val streamClientsOrderKey = "streamClientsOrder"
 const val homeTabsOrderKey = "homeTabsOrder"
 const val maxStatisticsItemsKey = "maxStatisticsItems"
@@ -138,7 +121,6 @@ const val showButtonPlayerLoopKey = "showButtonPlayerLoop"
 const val showButtonPlayerShuffleKey = "showButtonPlayerShuffle"
 const val showButtonPlayerSmartShuffleKey = "showButtonPlayerSmartShuffle"
 const val isKeepScreenOnEnabledKey = "isKeepScreenOnEnabled"
-const val isEnabledDiscoveryLangCodeKey = "isEnabledDiscoveryLangCode"
 const val recommendationsNumberKey = "recommendationsNumber"
 const val checkUpdateStateKey = "checkUpdateState"
 const val checkBetaUpdatesKey = "checkBetaUpdates"
@@ -159,7 +141,6 @@ const val disableClosingPlayerSwipingDownKey = "disableClosingPlayerSwipingDown"
 const val showSearchTabKey = "showSearchTab"
 const val MaxTopPlaylistItemsKey = "MaxTopPlaylistItems"
 const val MaxTopPlaylistItemsCustomValueKey = "MaxTopPlaylistItemsCustomValue"
-const val topPlaylistPeriodKey = "topPlaylistPeriod"
 const val navigationBarPositionKey = "navigationBarPosition"
 const val navigationBarTypeKey = "navigationBarType"
 const val pauseBetweenSongsKey = "pauseBetweenSongs"
@@ -172,16 +153,13 @@ const val showMyTopPlaylistKey = "showMyTopPlaylist"
 const val showDownloadedPlaylistKey = "showDownloadedPlaylist"
 const val showOnDevicePlaylistKey = "showOnDevicePlaylist"
 const val showDislikedPlaylistKey = "showDislikedPlaylist"
-const val showPlaylistsKey = "showPlaylists"
 const val showOnDeviceAlbumsKey = "showOnDeviceAlbums"
 const val showOnDeviceArtistsKey = "showOnDeviceArtists"
 const val showOnDevicePlaylistsKey = "showOnDevicePlaylists"
 const val showYtPlaylistsKey = "showYtPlaylists"
 const val showFavoritesArtistKey = "showFavoritesArtist"
-const val showLibraryArtistKey = "showLibraryArtist"
 const val showDislikedArtistKey = "showDislikedArtist"
 const val showFavoritesAlbumKey = "showFavoritesAlbum"
-const val showLibraryAlbumKey = "showLibraryAlbum"
 const val showDislikedAlbumKey = "showDislikedAlbum"
 const val historySortMenuOrderKey = "historySortMenuOrder"
 const val localPlaylistSortMenuOrderKey = "localPlaylistSortMenuOrder"
@@ -216,25 +194,17 @@ const val shakeSensitivityThemeKey = "shakeSensitivityTheme"
 const val m3eAlwaysShowShapesKey = "m3eAlwaysShowShapes"
 const val useVolumeKeysToChangeSongKey = "useVolumeKeysToChangeSong"
 const val showStatsInNavbarKey = "showStatsInNavbar"
-const val showActionsBarKey = "showActionsBar"
 const val floatActionIconOffsetXkey = "floatActionIconOffsetX"
 const val floatActionIconOffsetYkey = "floatActionIconOffsetY"
 const val multiFloatActionIconOffsetXkey = "multiFloatActionIconOffsetX"
 const val multiFloatActionIconOffsetYkey = "multiFloatActionIconOffsetY"
-const val showBuiltinPlaylistsKey = "showBuiltinPlaylists"
 const val showPinnedPlaylistsKey = "showPinnedPlaylists"
-const val showPlaylistsListKey = "showPlaylistsList"
-const val showPlaylistsGeneralKey = "showPlaylistsGeneral"
-const val libraryItemSizeKey = "libraryItemSize"
-const val albumsItemSizeKey = "albumsItemSize"
-const val artistsItemSizeKey = "artistsItemSize"
 const val showFloatingIconKey = "showFloatingIcon"
 const val transitionEffectKey = "transitionEffect"
 const val disableNavigationBackStackKey = "disableNavigationBackStack"
 const val showMonthlyPlaylistsKey = "showMonthlyPlaylists"
 
 const val showMonthlyPlaylistInQuickPicksKey = "showMonthlyPlaylistInQuickPicks"
-const val showMonthlyPlaylistInLibraryKey = "showMonthlyPlaylistInLibrary"
 const val enableQuickPicksPageKey = "enableQuickPicksPage"
 const val playerBackgroundColorsKey = "playerBackgroundColors"
 const val playerControlsColorsKey = "playerControlsColors"
@@ -244,14 +214,11 @@ const val playerControlsTypeKey = "playerControlsType"
 const val playerInfoTypeKey = "playerInfoType"
 const val showTopActionsBarKey = "showTopActionsBar"
 const val transparentBackgroundPlayerActionBarKey = "transparentBackgroundPlayerActionBar"
-const val enableCreateMonthlyPlaylistsKey = "enableCreateMonthlyPlaylists"
-const val autoShuffleKey = "autoShuffle"
 const val builtInPlaylistKey = "builtInPlaylist"
 const val playlistTypeKey = "playlistType"
 const val iconLikeTypeKey = "iconLikeType"
 const val playerSwapControlsWithTimelineKey = "playerSwapControlsWithTimeline"
 const val historyTypeKey = "historyType"
-const val historySortOrderKey = "historySortOrder"
 /**** CUSTOM THEME **** */
 const val customThemeLight_Background0Key = "customThemeLight_Background0"
 const val customThemeLight_Background1Key = "customThemeLight_Background1"
@@ -297,7 +264,6 @@ const val showMiniPlayerRadioKey = "showMiniPlayerRadio"
 const val showMiniPlayerAudioOutputKey = "showMiniPlayerAudioOutput"
 const val showMiniPlayerSleepTimerKey = "showMiniPlayerSleepTimer"
 const val showMiniPlayerQueueKey = "showMiniPlayerQueue"
-const val showMiniPlayerExpandPlayerKey = "showMiniPlayerExpandPlayer"
 const val showMiniPlayerVideoKey = "showMiniPlayerVideo"
 const val showMiniPlayerDiscoverKey = "showMiniPlayerDiscover"
 const val transparentbarKey = "transparentbar"
@@ -319,19 +285,16 @@ const val thumbnailpauseKey = "thumbnailpause"
 const val cropVideoThumbnailsKey = "cropVideoThumbnails"
 const val showsongsKey = "showsongs"
 const val showalbumcoverKey = "showalbumcover"
-const val hideprevnextKey = "hideprevnext"
 const val prevNextSongsKey = "prevNextSongs"
 const val tapqueueKey = "tapqueue"
 const val swipeUpQueueKey = "swipeUpQueue"
 const val playlistindicatorKey = "playlistindicator"
 const val nowPlayingIndicatorKey = "nowPlayingIndicator"
 const val statsfornerdsKey = "statsfornerds"
-const val statsfornerdsfullKey = "statsfornerdsfull"
 const val discoverKey = "discover"
 const val playerTypeKey = "playerType"
 const val noblurKey = "noblur"
 const val fadingedgeKey = "fadingedge"
-const val thumbnailOffsetKey = "thumbnailOffset"
 const val thumbnailFadeKey = "thumbnailFade"
 const val thumbnailFadeExKey = "thumbnailFadeEx"
 const val carouselKey = "carousel"
@@ -362,7 +325,6 @@ const val queueTypeKey = "queueType"
 
 
 const val parentalControlEnabledKey = "parentalControlEnabled"
-const val disabledStreamClientsKey = "disabledStreamClients"
 const val streamClientWebRemixEnabledKey = "stream_client_web_remix"
 const val streamClientVisionosEnabledKey = "stream_client_visionos"
 const val streamClientTvEmbeddedEnabledKey = "stream_client_tv_embedded"
@@ -413,9 +375,7 @@ const val restartActivityKey = "restartActivity"
 
 const val autoLoadSongsInQueueKey = "autoLoadSongsInQueue"
 const val VinylSizeKey = "VinylSize"
-const val quickPicsTrendingSongKey = "quickPicsTrendingSong"
 const val quickPicsRelatedPageKey = "quickPicsRelatedPage"
-const val quickPicsChartsPageKey = "quickPicsChartsPage"
 const val quickPicsDiscoverPageKey = "quickPicsDiscoverPage"
 const val quickPicsHomePageKey = "quickPicsHomePage"
 const val quickPicsYtmQuickPicksKey = "quickPicsYtmQuickPicks"
@@ -450,7 +410,6 @@ const val isConnectionMeteredEnabledKey = "isConnectionMeteredEnabled"
 const val imageQualityFormatKey = "imageQualityFormat"
 const val landscapeControlsKey = "landscapeControls"
 const val swipeAnimationsNoThumbnailKey = "swipeAnimationsNoThumbnail"
-const val playlistSongsTypeFilterKey = "playlistSongsTypeFilter"
 
 const val filterByKey = "filterBy"
 
@@ -472,37 +431,6 @@ internal val visualizerLineThicknessRange = 1f..20f
 
 internal fun visualizerSupportsLineThickness(preset: Int): Boolean =
     preset == 0 || preset == 1 || preset == 21
-
-inline fun <reified T : Enum<T>> SharedPreferences.getEnum(
-    key: String,
-    defaultValue: T
-): T =
-    getString(key, null)?.let {
-        try {
-            enumValueOf<T>(it)
-        } catch (e: IllegalArgumentException) {
-            null
-        }
-    } ?: defaultValue
-
-inline fun <reified T : Enum<T>> SharedPreferences.Editor.putEnum(
-    key: String,
-    value: T
-): SharedPreferences.Editor =
-    putString(key, value.name)
-
-val Context.preferences: SharedPreferences
-    get() = (this as? app.n_zik.android.components.settings.appearance.preview.ThemePreviewContext)?.previewPreferences ?: getSharedPreferences(getActiveProfile(applicationContext).let { profile ->
-        "preferences${if (profile != "default") "_$profile" else ""}"
-    }, Context.MODE_PRIVATE).also { RemovedSettingsMigration.run(it) }
-
-fun clearPreference(context: Context, key: String): Unit {
-    try {
-        context.preferences.edit { remove(key) }
-    } catch (e: Exception) {
-        Timber.tag("Preferences").e("ClearPreference Error: ${e.stackTraceToString()}")
-    }
-}
 
 // Face sources (spec-profiles-page-face): per-profile plain prefs (preferences_<p>),
 // both default to "profil" so an existing install shows its own name / photo.
