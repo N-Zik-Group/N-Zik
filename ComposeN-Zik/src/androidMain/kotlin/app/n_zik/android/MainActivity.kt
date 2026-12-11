@@ -70,7 +70,6 @@ import app.n_zik.android.core.backup.BackupManager
 import app.n_zik.android.core.backup.LibraryStartupState
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.executeRegisteredProfileSwitch
-import app.n_zik.android.core.profiles.selectColdStorageProfile
 import app.n_zik.android.core.network.client.applyProfileProxy
 import app.n_zik.android.download.services.withProfileDownloadCommandOwner
 import app.n_zik.android.download.utils.MyDownloadHelper
@@ -78,7 +77,8 @@ import app.n_zik.android.download.utils.showStaleDownloadStartupWarning
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.enums.OnboardingStep
 import app.n_zik.android.enums.PendingMiniPlayerAction
-import app.n_zik.android.intents.prepareProfileShortcut
+import app.n_zik.android.intents.consumeColdProfileShortcut
+import app.n_zik.android.intents.consumeWarmProfileShortcut
 import app.n_zik.android.intents.DeferredLibraryIntents
 import app.n_zik.android.intents.DeliverLibraryUri
 import app.n_zik.android.intents.DrainDeferredLibraryIntents
@@ -118,7 +118,6 @@ import app.n_zik.android.utils.hideStatusBarKey
 import app.n_zik.android.utils.intent
 import app.n_zik.android.utils.invokeOnReady
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.saveProfileLastUsed
 import app.n_zik.android.utils.setDefaultPalette
 import app.n_zik.android.utils.shouldRecreateActivity
 import app.n_zik.android.widget.saveWidgetPalette
@@ -332,33 +331,12 @@ class MainActivity :
     override fun startForegroundService(service: Intent): ComponentName? =
         super.startForegroundService(withProfileDownloadCommandOwner(service))
 
-    /** Selects the tapped profile before storage binds, or performs the normal profile handoff. */
-    internal fun consumeProfileShortcut(intent: Intent?, handoff: (String) -> Unit = ::handoffProfileShortcut) {
-        val switchTarget = prepareProfileShortcut(this, intent)
-        switchTarget?.let {
-            if (!selectColdStorageProfile(this, it)) {
-                handoff(it)
-                return
-            }
-            saveProfileLastUsed(it, System.currentTimeMillis())
-            Timber.tag("MainActivity").i("Profile shortcut (cold): active profile set to $it before launch")
-        }
-    }
+    /** Selects the tapped profile before storage binds, or runs the normal profile handoff. */
+    internal fun consumeProfileShortcut(intent: Intent?, handoff: (String) -> Unit = ::handoffProfileShortcut) =
+        consumeColdProfileShortcut(this, intent, handoff)
 
-    /**
-     * Consumes the direct profile shortcut carried by [intent] — WARM path (app already
-     * running, spec-profile-shortcuts): a tap on a different valid profile runs the whole
-     * CAP-3 switch ([executeRegisteredProfileSwitch] — same wiring as the profiles page: cancel the
-     * outgoing profile's notifications, stop the services, ensure the incoming channels) and
-     * exits the process, so the relaunch reads the new profile. A tap on the active profile,
-     * or on an unknown/deleted ID, is a bare consumption — no switch, no restart.
-     * The extra is stripped BEFORE the switch, so the kept intent never carries it again
-     * (same one-shot contract as the cold path and the rewind deep links).
-     */
-    internal fun consumeProfileShortcutWarm(intent: Intent?) {
-        val switchTarget = prepareProfileShortcut(this, intent)
-        switchTarget?.let(::handoffProfileShortcut)
-    }
+    internal fun consumeProfileShortcutWarm(intent: Intent?) =
+        consumeWarmProfileShortcut(this, intent, ::handoffProfileShortcut)
 
     private fun handoffProfileShortcut(profileId: String) {
         if (!executeRegisteredProfileSwitch(profileId, this)) return

@@ -119,6 +119,7 @@ class ListenTogetherClient internal constructor(
         val blockedUsernames: StateFlow<Set<String>> = sessionPreferences.blockedUsernames
 
         private val eventLog = ListenTogetherLog()
+        private val blockedUsers = ListenTogetherBlockedUsers(sessionPreferences, scope, eventLog)
         private val playbackMessages = ListenTogetherPlaybackMessages(
             roomState = _roomState,
             role = { _role.value },
@@ -220,12 +221,6 @@ class ListenTogetherClient internal constructor(
             wasHost = session.isHost
             sessionStartTime = session.timestamp
             eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_loaded_persisted_session, eventLog.logDetail(R.string.listen_together_log_detail_room_and_host, session.roomCode, session.isHost))
-        }
-
-        private fun saveBlockedUsernames() {
-            sessionPreferences.saveBlockedUsernames { error ->
-                eventLog.log(LogLevel.ERROR, R.string.listen_together_log_event_failed_to_save_blocked_usernames, error.message)
-            }
         }
 
         private fun migrateServerUrl() = migrateListenTogetherServerUrl(context, eventLog, DEFAULT_SERVER_URL)
@@ -1049,40 +1044,21 @@ class ListenTogetherClient internal constructor(
         /** Requests the current playback state for guest re-sync. */
         fun requestSync() = playbackMessages.requestSync()
 
-        /** Block a user permanently (internal list). Prevents their join requests and suggestions from appearing. */
-        fun blockUser(username: String) {
-            sessionPreferences.blockUser(username)
+        /** Block a user permanently. Prevents their join requests and suggestions from appearing. */
+        fun blockUser(username: String) = blockedUsers.blockUser(username, ::removeBlockedRequests)
 
-            // Filter out blocked users from pending requests and suggestions
+        private fun removeBlockedRequests() {
             _pendingJoinRequests.value =
-                _pendingJoinRequests.value
-                    .filter { it.username !in blockedUsernames.value }
+                _pendingJoinRequests.value.filter { it.username !in blockedUsernames.value }
             _pendingSuggestions.value =
-                _pendingSuggestions.value
-                    .filter { it.fromUsername !in blockedUsernames.value }
-
-            // Save to storage
-            scope.launch {
-                saveBlockedUsernames()
-            }
-
-            eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_user_blocked, username)
+                _pendingSuggestions.value.filter { it.fromUsername !in blockedUsernames.value }
         }
 
         /** Unblock a previously blocked user */
-        fun unblockUser(username: String) {
-            sessionPreferences.unblockUser(username)
-
-            // Save to storage
-            scope.launch {
-                saveBlockedUsernames()
-            }
-
-            eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_user_unblocked, username)
-        }
+        fun unblockUser(username: String) = blockedUsers.unblockUser(username)
 
         /** Check if a user is blocked */
-        fun isUserBlocked(username: String): Boolean = username in blockedUsernames.value
+        fun isUserBlocked(username: String): Boolean = blockedUsers.isUserBlocked(username)
 
         /** Check if currently in a room */
         val isInRoom: Boolean
