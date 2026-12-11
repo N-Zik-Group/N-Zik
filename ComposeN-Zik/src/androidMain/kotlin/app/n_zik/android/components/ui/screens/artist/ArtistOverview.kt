@@ -71,7 +71,6 @@ import app.n_zik.android.components.tab.shuffleMenuQueueApplied
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Locator
 import app.n_zik.android.components.tab.Radio
-import app.n_zik.android.components.ui.CollectionButtonToolbar
 import app.n_zik.android.components.ui.CollectionFavoritesKind
 import app.n_zik.android.components.ui.rememberCollectionFavoritesButton
 import app.n_zik.android.components.search.SearchEmptyFeedback
@@ -79,9 +78,6 @@ import app.n_zik.android.components.rememberSongRowMetadata
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
 import app.n_zik.android.components.search.matchesCollectionSearch
 import app.n_zik.android.components.tab.Search
-import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
-import app.n_zik.android.components.settings.ui.ToolbarSurface
-import app.n_zik.android.components.settings.ui.visibleActions
 import app.n_zik.android.components.ui.screens.CollectionArtworkHeader
 import app.n_zik.android.components.ui.screens.CollectionArtworkShareButton
 import app.n_zik.android.components.ui.screens.DynamicOrientationLayout
@@ -107,7 +103,6 @@ import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
-import app.n_zik.android.ui.screens.artist.artistLibraryToolbarAction
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.px
 import app.n_zik.android.utils.ExternalUris
@@ -119,7 +114,6 @@ import app.n_zik.android.utils.contentTranslationTarget
 import app.n_zik.android.utils.player.queueMediaItemsOffMain
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.forcePlay
 import app.n_zik.android.components.ui.CollectionSmartShuffleCount
 import app.n_zik.android.components.ui.trackRows
 import app.n_zik.android.components.ui.collectionTrackRows
@@ -415,36 +409,24 @@ internal fun ArtistOverview(
                 }
 
                 item("action_buttons") {
-                    val visible = ToolbarSurface.ARTIST_OVERVIEW.visibleActions()
-                    val actions = mapOf(
-                        ToolbarControl.SEARCH to search,
-                        ToolbarControl.LOCATE to locator,
-                        ToolbarControl.SHUFFLE to itemSelector.guard(shuffler, ::hasSelection),
-                        ToolbarControl.PLAY_NEXT to itemSelector.guard(playNext) { !queueEditPending && hasSelection() },
-                        ToolbarControl.ENQUEUE to itemSelector.guard(enqueue) { !queueEditPending && hasSelection() },
-                        ToolbarControl.RADIO to itemSelector.guard(radio) { radio.active || hasSelection() },
-                        ToolbarControl.SELECT to itemSelector.selectionButton { visibleSongs.isNotEmpty() },
-                        ToolbarControl.FAVORITES to favorites,
-                        ToolbarControl.ADD_TO_PLAYLIST to artistLibraryToolbarAction(
-                            ToolbarControl.ADD_TO_PLAYLIST,
-                            enabled = hasSelection(),
-                            dismissOnClick = false,
-                            onClick = addToPlaylist::onShortClick,
-                        ),
-                        ToolbarControl.DOWNLOAD to itemSelector.guard(downloadAllDialog, ::hasSelection),
-                        ToolbarControl.DELETE_DOWNLOADS to itemSelector.guard(deleteAllDownloadsDialog, ::hasSelection),
-                    )
-                    CollectionButtonToolbar(
-                        bookmark = followAction,
-                        enabled = toolbarEnabled,
-                        buttons = visible.mapNotNull { control ->
-                            if (control == ToolbarControl.SMART_SHUFFLE) {
-                                smartShuffle.action
-                            } else actions[control]
-                        },
-                        showBookmark = ToolbarControl.FOLLOW in visible,
-                        bookmarkWidth = 100.dp,
-                        modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
+                    ArtistOverviewToolbar(
+                        followAction = followAction,
+                        toolbarEnabled = toolbarEnabled,
+                        search = search,
+                        locator = locator,
+                        itemSelector = itemSelector,
+                        shuffler = shuffler,
+                        playNext = playNext,
+                        enqueue = enqueue,
+                        radio = radio,
+                        favorites = favorites,
+                        openPlaylistPicker = addToPlaylist::onShortClick,
+                        downloadAllDialog = downloadAllDialog,
+                        deleteAllDownloadsDialog = deleteAllDownloadsDialog,
+                        smartShuffle = smartShuffle.action,
+                        hasSelection = { hasSelection() },
+                        hasVisibleSongs = { visibleSongs.isNotEmpty() },
+                        queueEditPending = { queueEditPending },
                     )
                 }
 
@@ -536,47 +518,13 @@ internal fun ArtistOverview(
                             isSectionLoading = canPlaySection && sectionLoadingId == sectionId,
                             playbackEnabled = binder != null,
                             onShuffle = {
-                                scope.launch(NzikDispatchers.DATA) {
-                                    sectionLoadingId = sectionId
-                                    // Keep the loader visible until the asynchronous shuffle dispatch completes.
-                                    var shufflerWillClear = false
-                                    try {
-                                        val allMediaItems = loadArtistSectionPlaybackItems(section, matchingSongs, playableItems)
-                                        if (allMediaItems.isNotEmpty()) {
-                                            val b = binder
-                                            if (b != null) {
-                                                shufflerWillClear = true
-                                                Shuffler.play(b, smartShuffle.mix(allMediaItems), onComplete = { sectionLoadingId = null })
-                                            }
-                                        } else {
-                                            withContext(NzikDispatchers.UI) {
-                                                Toaster.e(R.string.player_no_song_found)
-                                            }
-                                        }
-                                    } finally {
-                                        if (!shufflerWillClear) sectionLoadingId = null
-                                    }
+                                launchArtistSectionPlayback(scope, section, matchingSongs, playableItems, binder, smartShuffle::mix) {
+                                    sectionLoadingId = if (it) sectionId else null
                                 }
                             },
                             onPlay = {
-                                scope.launch(NzikDispatchers.DATA) {
-                                    sectionLoadingId = sectionId
-                                    try {
-                                        val allMediaItems = loadArtistSectionPlaybackItems(section, matchingSongs, playableItems)
-                                        if (allMediaItems.isNotEmpty()) {
-                                            withContext(NzikDispatchers.UI) {
-                                                binder?.stopRadio()
-                                                binder?.player?.forcePlay(allMediaItems.first())
-                                                binder?.player?.addMediaItems(allMediaItems.drop(1))
-                                            }
-                                        } else {
-                                            withContext(NzikDispatchers.UI) {
-                                                Toaster.e(R.string.player_no_song_found)
-                                            }
-                                        }
-                                    } finally {
-                                        sectionLoadingId = null
-                                    }
+                                launchArtistSectionPlayback(scope, section, matchingSongs, playableItems, binder) {
+                                    sectionLoadingId = if (it) sectionId else null
                                 }
                             },
                             onMore = browseId?.let {

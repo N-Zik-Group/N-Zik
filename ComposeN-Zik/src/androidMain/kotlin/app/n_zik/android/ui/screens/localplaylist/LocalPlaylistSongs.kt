@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -22,25 +20,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
@@ -52,7 +45,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import sh.calvin.reorderable.ReorderableItem
 import timber.log.Timber
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
@@ -67,7 +59,6 @@ import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.dialog.common.RenderAboveMenu
 import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
 import app.n_zik.android.components.dialog.playlist.ChangePlaylistCoverDialog
@@ -92,12 +83,9 @@ import app.n_zik.android.components.playlist.Reposition
 import app.n_zik.android.components.playlist.canEditPlaylistMembershipInView
 import app.n_zik.android.components.playlist.launchPlaylistSourceRefresh
 import app.n_zik.android.components.playlist.launchSavedPlaylistBookmarkToggle
-import app.n_zik.android.components.playlist.playlistMembershipSwipeAction
 import app.n_zik.android.components.playlist.playlistRefreshOnOpenAction
 import app.n_zik.android.components.podcast.launchSavedPodcastBookmarkToggle
-import app.n_zik.android.components.rememberSongRowMetadata
 import app.n_zik.android.components.search.SearchEmptyFeedback
-import app.n_zik.android.components.song.resolveSongDisplayMetadata
 import app.n_zik.android.components.search.SearchNoResults
 import app.n_zik.android.components.search.SearchEmptySpace
 import app.n_zik.android.components.settings.appearance.preview.ThemePreviewAssets
@@ -110,7 +98,6 @@ import app.n_zik.android.components.tab.SongShuffler
 import app.n_zik.android.components.ui.CollectionFavoritesKind
 import app.n_zik.android.components.ui.rememberCollectionFavoritesButton
 import app.n_zik.android.components.ui.screens.home.GlassHomeChips
-import app.n_zik.android.compose.persist.persistList
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.podcastSourceBrowseId
 import app.n_zik.android.core.database.podcastEpisodeFallback
@@ -129,7 +116,6 @@ import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.core.ondevice.DeviceLibraryResults
 import app.n_zik.android.core.ondevice.observeDeviceLibrary
 import app.n_zik.android.core.ondevice.deviceLibraryEnabled
-import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.core.rewind.RewindPlaylists
@@ -151,14 +137,11 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.isUnmatched
 import app.n_zik.android.playback.utils.Shuffler
 import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
-import app.n_zik.android.playback.utils.smartShuffleRecommendationIds
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
-import app.n_zik.android.ui.components.SwipeableQueueItem
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.Bookmark
 import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
-import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.ui.components.themed.ListenOnYouTube
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.Playlist
@@ -175,7 +158,6 @@ import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.withPodcastSourceFallback
 import app.n_zik.android.core.profiles.findPlaylistThumbnail
 import app.n_zik.android.core.profiles.playlistThumbnailProfile
-import app.n_zik.android.utils.color
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.playlist.resetPlaylistThumbnail
 import app.n_zik.android.utils.disableScrollingTextKey
@@ -317,37 +299,23 @@ fun LocalPlaylistSongs(
     val query = search.filterQuery
     val relatedSongsState = rememberSaveable { mutableStateOf(emptyMap<Song, Int>()) }
     val relatedSongs by relatedSongsState
-    val recommendationIds = remember(relatedSongs) { relatedSongs.keys.map(Song::id) }
-    val storedRecommendations by rememberSongRowMetadata(recommendationIds)
-    val displayRecommendations = remember(relatedSongs, storedRecommendations) {
-        relatedSongs.entries.sortedByDescending { it.value }.associate { (song, position) ->
-            resolveSongDisplayMetadata(song, storedRecommendations[song.id]) to position
-        }
-    }
-    val tracksLoaded = sourceTracks != null
-    val songProjectionReady = tracksLoaded && (!needsDeviceScan || sourceScan != null)
-    val projectedSongs = remember(tracksLoaded, items, displayRecommendations, query, parentalControlEnabled,
-        onDeviceOnly, isRecommendationEnabled, deviceSortOrder, sourceScan) {
-        if (!tracksLoaded) return@remember null
-        val visible = projectLocalPlaylistSongs(
-            songs = items,
-            recommendations = if (isRecommendationEnabled) displayRecommendations else emptyMap(),
-            query = query,
-            onDeviceOnly = onDeviceOnly,
-            parentalControlEnabled = parentalControlEnabled,
-        )
-        val availableIds = sourceScan?.songIds.orEmpty()
-        if (deviceSortOrder != null) visible.groupByDeviceAvailability(deviceSortOrder) { it.id in availableIds }
-        else visible
-    }
-    val retainedSongs = key(playlistId, forceOnDevice) {
-        persistList<Song>("localPlaylist/$playlistId/${if (forceOnDevice) "on_device/" else ""}songs/on_display")
-    }
-    var itemsOnDisplay by rememberLocalPlaylistRows(projectedSongs, retainedSongs)
-    val recommendationsOnDisplay = remember(items, displayRecommendations, isRecommendationEnabled, onDeviceOnly) {
-        if (isRecommendationEnabled && !onDeviceOnly) smartShuffleRecommendationIds(items, displayRecommendations)
-        else emptySet()
-    }
+    val rows = rememberLocalPlaylistSongProjection(
+        playlistId = playlistId,
+        forceOnDevice = forceOnDevice,
+        onDeviceOnly = onDeviceOnly,
+        sourceTracks = sourceTracks,
+        sourceScan = sourceScan,
+        needsDeviceScan = needsDeviceScan,
+        deviceSortOrder = deviceSortOrder,
+        items = items,
+        relatedSongs = relatedSongs,
+        isRecommendationEnabled = isRecommendationEnabled,
+        query = query,
+        parentalControlEnabled = parentalControlEnabled,
+    )
+    val songProjectionReady = rows.ready
+    var itemsOnDisplay by rows.items
+    val recommendationsOnDisplay = rows.recommendationIds
     fun playbackItem(song: Song) = song.asMediaItem
         .withPodcastSourceFallback(podcastEpisodeFallback)
         .asSmartShuffleRecommendation(song.id in recommendationsOnDisplay)
@@ -809,137 +777,91 @@ fun LocalPlaylistSongs(
                     return@itemsIndexed
                 }
 
-                    ReorderableItem(
-                        reorderingState,
-                        key = song.id
-                    ) { isDraggingItem ->
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .animateItem()
-                                .zIndex(2f)
-                                .then(if (preview != null && index == 0) {
-                                    Modifier.onGloballyPositioned { preview.previewRowsPlaced.value = it.size.height > 0 }
-                                } else Modifier)
-                        ) {
-
-                            // Drag anchor
-                            if (canReorderTracks() && query.isBlank()) {
-                                Box(
-                                    modifier = Modifier.padding( end = 16.dp ) // Accommodate horizontal padding of SongItem
-                                                       .size( 24.dp )
-                                                       .zIndex( 2f )
-                                                       .align( Alignment.CenterEnd ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-
-                                    IconButton(
-                                        icon = R.drawable.reorder,
-                                        color = colorPalette().textDisabled,
-                                        indication = rippleIndication,
-                                        onClick = {},
-                                        modifier = Modifier
-                                            .draggableHandle(
-                                                onDragStarted = {
-                                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                }
-                                            )
-                                    )
-                                }
+                val isRecommended = song.id in recommendationsOnDisplay
+                LocalPlaylistSongRow(
+                    song = song,
+                    reorderingState = reorderingState,
+                    canReorder = { canReorderTracks() && query.isBlank() },
+                    previewPlacement = if (preview != null && index == 0) {
+                        { placed -> preview.previewRowsPlaced.value = placed }
+                    } else null,
+                    rippleIndication = rippleIndication,
+                    hapticFeedback = hapticFeedback,
+                    isRecommended = isRecommended,
+                    podcastEpisodeFallback = podcastEpisodeFallback,
+                    membershipEditable = membershipEditable,
+                    queueSwipeLeftAction = { queueSwipeLeftAction },
+                    queueSwipeRightAction = { queueSwipeRightAction },
+                    downloadState = { downloadsMapState[song.id]?.state ?: Download.STATE_STOPPED },
+                    downloadedState = { downloadStatesMap[song.id] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED },
+                    likeState = { likeStatesMap[song.id] },
+                    playlistState = { playlistStatesMap[song.id] },
+                    itemSelector = itemSelector,
+                    navController = navController,
+                    showUnmatched = preview == null && song.isUnmatched,
+                    reserveDragAnchor = {
+                        !onDeviceOnly && query.isBlank() && !positionLock.isLocked() &&
+                            sort.sortBy == PlaylistSongSortBy.Custom && sort.sortOrder == SortOrder.Ascending
+                    },
+                    sortBy = { sort.sortBy },
+                    onPlayNext = { sourceMediaItem ->
+                        if (song.isUnmatched) Toaster.w(R.string.player_matching_required_message)
+                        else binder?.captureMenuQueueEdit()?.let { request ->
+                            coroutineScope.launch(NzikDispatchers.UI) {
+                                request.playNext(sourceMediaItem, context)
                             }
-
-                            val isRecommended = song.id in recommendationsOnDisplay
-                            val sourceMediaItem = remember(song, podcastEpisodeFallback, isRecommended) {
-                                song.asMediaItem.withPodcastSourceFallback(podcastEpisodeFallback).asSmartShuffleRecommendation(isRecommended)
-                            }
-                            SwipeableQueueItem(
-                        mediaItem = sourceMediaItem,
-                        onPlayNext = {
-                            if (song.isUnmatched) Toaster.w(R.string.player_matching_required_message)
-                            else binder?.captureMenuQueueEdit()?.let { request ->
-                                coroutineScope.launch(NzikDispatchers.UI) {
-                                    request.playNext(sourceMediaItem, context)
-                                }
-                            }
-                        },
-                        onRemoveFromQueue = {
-                            if (membershipEditable && !isRecommended) {
-                                val target = playlist
-                                val owner = ProfileWorkOwner.capture(context)
-                                if (target != null && owner != null) coroutineScope.launch(NzikDispatchers.DATA) {
-                                    val result = removeStoredPlaylistSongs(target, listOf(song.id), owner)
-                                    if (!ProfileWorkOwner.isBound(context, owner)) return@launch
-                                    if (result.failed > 0) Toaster.e(R.string.playlist_remove_songs_failed)
-                                    else if (result.removed > 0) Toaster.s(
-                                        "${context.resources.getString(R.string.common_delete_success)} \"${cleanPrefix(song.title)}\""
-                                    )
-                                }
-                            }
-                        },
-                        onDownload = {
-                            startPlaylistRowDownload(context, song.asMediaItem)
-                        },
-                        onEnqueue = {
-                            if (song.isUnmatched) Toaster.w(R.string.player_matching_required_message)
-                            else binder?.player?.enqueue(sourceMediaItem, context)
-                        },
-                        downloadStateParam = downloadsMapState[song.id]?.state ?: Download.STATE_STOPPED,
-                        downloadedStateMediaParam = downloadStatesMap[song.id] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,
-                        swipeLeftActionParam = playlistMembershipSwipeAction(membershipEditable && !isRecommended, queueSwipeLeftAction),
-                        swipeRightActionParam = playlistMembershipSwipeAction(membershipEditable && !isRecommended, queueSwipeRightAction),
-                    ) {
-                        SongItem(
-                            song = song,
-                            observeStoredMetadata = false,
-                            isLiked = likeStatesMap[song.id],
-                            inPlaylist = playlistStatesMap[song.id],
-                            itemSelector = itemSelector,
-                            navController = navController,
-                            podcastBrowseId = song.podcastBrowseId ?: podcastEpisodeFallback,
-                            isRecommended = isRecommended,
-                            sourceMediaItem = if (isRecommended) ({ sourceMediaItem }) else null,
-                            modifier = Modifier,
-
-                            trailingContent = {
-                                LocalPlaylistRowTrailing(
-                                    showUnmatched = preview == null && song.isUnmatched,
-                                    reserveDragAnchor = !onDeviceOnly && query.isBlank() && !positionLock.isLocked() &&
-                                        sort.sortBy == PlaylistSongSortBy.Custom && sort.sortOrder == SortOrder.Ascending,
+                        }
+                    },
+                    onRemoveFromQueue = {
+                        if (membershipEditable && !isRecommended) {
+                            val target = playlist
+                            val owner = ProfileWorkOwner.capture(context)
+                            if (target != null && owner != null) coroutineScope.launch(NzikDispatchers.DATA) {
+                                val result = removeStoredPlaylistSongs(target, listOf(song.id), owner)
+                                if (!ProfileWorkOwner.isBound(context, owner)) return@launch
+                                if (result.failed > 0) Toaster.e(R.string.playlist_remove_songs_failed)
+                                else if (result.removed > 0) Toaster.s(
+                                    "${context.resources.getString(R.string.common_delete_success)} \"${cleanPrefix(song.title)}\""
                                 )
-                            },
-                            thumbnailOverlay = { LocalPlaylistRowThumbnailOverlay(song, sort.sortBy) },
-                            onClick = {
-                                if (itemSelector.isActive) {
-                                    search.hideIfEmpty()
-                                    return@SongItem
-                                }
-                                if (song.isUnmatched) {
-                                    Toaster.w(R.string.player_matching_required_message)
-                                } else {
-                                    val activeBinder = binder ?: return@SongItem
-                                    val candidates = displayedSongs.filterNot(Song::isUnmatched).map(::playbackItem)
-                                    val selectedId = playbackItem(song).mediaId
-                                    val player = activeBinder.player
-                                    coroutineScope.launch(NzikDispatchers.UI) {
-                                        val playable = withContext(NzikDispatchers.DATA) {
-                                            player.excludeMediaItems(candidates, context, reportAllExcluded = true)
-                                        }
-                                        val startIndex = playable.indexOfFirst { it.mediaId == selectedId }
-                                        if (startIndex < 0 || activeBinder.player !== player || listenTogetherGuestLock.value ||
-                                            profileOwner == null || !ProfileWorkOwner.isBound(context, profileOwner)
-                                        ) return@launch
-                                        activeBinder.stopRadio()
-                                        player.forcePlayAtIndex(playable, startIndex)
-                                    }
-
-                                    search.hideIfEmpty()
-                                }
                             }
-                        )
-                    }
-                }
+                        }
+                    },
+                    onDownload = {
+                        startPlaylistRowDownload(context, song.asMediaItem)
+                    },
+                    onEnqueue = { sourceMediaItem ->
+                        if (song.isUnmatched) Toaster.w(R.string.player_matching_required_message)
+                        else binder?.player?.enqueue(sourceMediaItem, context)
+                    },
+                    onClick = {
+                        if (itemSelector.isActive) {
+                            search.hideIfEmpty()
+                            return@LocalPlaylistSongRow
+                        }
+                        if (song.isUnmatched) {
+                            Toaster.w(R.string.player_matching_required_message)
+                        } else {
+                            val activeBinder = binder ?: return@LocalPlaylistSongRow
+                            val candidates = displayedSongs.filterNot(Song::isUnmatched).map(::playbackItem)
+                            val selectedId = playbackItem(song).mediaId
+                            val player = activeBinder.player
+                            coroutineScope.launch(NzikDispatchers.UI) {
+                                val playable = withContext(NzikDispatchers.DATA) {
+                                    player.excludeMediaItems(candidates, context, reportAllExcluded = true)
+                                }
+                                val startIndex = playable.indexOfFirst { it.mediaId == selectedId }
+                                if (startIndex < 0 || activeBinder.player !== player || listenTogetherGuestLock.value ||
+                                    profileOwner == null || !ProfileWorkOwner.isBound(context, profileOwner)
+                                ) return@launch
+                                activeBinder.stopRadio()
+                                player.forcePlayAtIndex(playable, startIndex)
+                            }
+
+                            search.hideIfEmpty()
+                        }
+                    },
+                )
             }
-        }
         }
         } // CompositionLocalProvider
 

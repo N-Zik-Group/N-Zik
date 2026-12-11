@@ -3,14 +3,25 @@ package app.n_zik.android.ui.screens.localplaylist
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+
+import app.n_zik.android.components.rememberSongRowMetadata
+import app.n_zik.android.components.song.resolveSongDisplayMetadata
+import app.n_zik.android.compose.persist.persistList
+import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
+import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.core.rewind.RewindPlaylists
+import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.SongPlaylistMap
 import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.playback.utils.smartShuffleRecommendationIds
 import app.n_zik.android.utils.durationTextToMillis
 
 internal data class LocalPlaylistSummary(val songCount: Int, val durationMs: Long, val recommendationCount: Int)
@@ -77,4 +88,61 @@ internal fun reorderVisiblePlaylistMappings(
         val slot = slots[index]
         mapping.copy(position = slot).takeIf { slot != mapping.position }
     }
+}
+
+
+@Stable
+internal class LocalPlaylistSongProjection(
+    val items: MutableState<List<Song>>,
+    val ready: Boolean,
+    val recommendationIds: Set<String>,
+)
+
+@Composable
+internal fun rememberLocalPlaylistSongProjection(
+    playlistId: Long,
+    forceOnDevice: Boolean,
+    onDeviceOnly: Boolean,
+    sourceTracks: List<Song>?,
+    sourceScan: DeviceLibrarySnapshot?,
+    needsDeviceScan: Boolean,
+    deviceSortOrder: SortOrder?,
+    items: List<Song>,
+    relatedSongs: Map<Song, Int>,
+    isRecommendationEnabled: Boolean,
+    query: String,
+    parentalControlEnabled: Boolean,
+): LocalPlaylistSongProjection {
+    val recommendationIds = remember(relatedSongs) { relatedSongs.keys.map(Song::id) }
+    val storedRecommendations by rememberSongRowMetadata(recommendationIds)
+    val displayRecommendations = remember(relatedSongs, storedRecommendations) {
+        relatedSongs.entries.sortedByDescending { it.value }.associate { (song, position) ->
+            resolveSongDisplayMetadata(song, storedRecommendations[song.id]) to position
+        }
+    }
+    val tracksLoaded = sourceTracks != null
+    val songProjectionReady = tracksLoaded && (!needsDeviceScan || sourceScan != null)
+    val projectedSongs = remember(tracksLoaded, items, displayRecommendations, query, parentalControlEnabled,
+        onDeviceOnly, isRecommendationEnabled, deviceSortOrder, sourceScan) {
+        if (!tracksLoaded) return@remember null
+        val visible = projectLocalPlaylistSongs(
+            songs = items,
+            recommendations = if (isRecommendationEnabled) displayRecommendations else emptyMap(),
+            query = query,
+            onDeviceOnly = onDeviceOnly,
+            parentalControlEnabled = parentalControlEnabled,
+        )
+        val availableIds = sourceScan?.songIds.orEmpty()
+        if (deviceSortOrder != null) visible.groupByDeviceAvailability(deviceSortOrder) { it.id in availableIds }
+        else visible
+    }
+    val retainedSongs = key(playlistId, forceOnDevice) {
+        persistList<Song>("localPlaylist/$playlistId/${if (forceOnDevice) "on_device/" else ""}songs/on_display")
+    }
+    val itemsOnDisplay = rememberLocalPlaylistRows(projectedSongs, retainedSongs)
+    val recommendationsOnDisplay = remember(items, displayRecommendations, isRecommendationEnabled, onDeviceOnly) {
+        if (isRecommendationEnabled && !onDeviceOnly) smartShuffleRecommendationIds(items, displayRecommendations)
+        else emptySet()
+    }
+    return LocalPlaylistSongProjection(itemsOnDisplay, songProjectionReady, recommendationsOnDisplay)
 }

@@ -345,15 +345,27 @@ class SearchBackConsumptionTest {
     @Test
     fun `playlist and podcast use the same expandable search host`() {
         val searchToolbarBinding = Regex("ToolbarControl\\.SEARCH to if \\(toolbarLoading\\)[^\\r\\n]*\\s+else search,")
-        listOf("playlist/PlaylistSongList.kt", "podcast/Podcast.kt").forEach { relativePath ->
+        fun readScreenSource(relativePath: String): String {
             val sourcePath = "src/androidMain/kotlin/app/n_zik/android/ui/screens/$relativePath"
-            val source = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
+            return generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
                 .flatMap { directory -> sequenceOf(File(directory, sourcePath), File(directory, "ComposeN-Zik/$sourcePath")) }
                 .first { it.isFile }.readText()
-            assertTrue(relativePath, source.contains("Search.detail()"))
-            assertTrue(relativePath, source.contains("search.SearchBar("))
-            assertTrue(relativePath, searchToolbarBinding.containsMatchIn(source))
         }
+
+        val playlistPath = "playlist/PlaylistSongList.kt"
+        val podcastPath = "podcast/Podcast.kt"
+        val playlist = readScreenSource(playlistPath)
+        val podcast = readScreenSource(podcastPath)
+        for ((path, source) in listOf(playlistPath to playlist, podcastPath to podcast)) {
+            assertTrue(path, source.contains("Search.detail()"))
+            assertTrue(path, searchToolbarBinding.containsMatchIn(source))
+        }
+        assertTrue(playlistPath, playlist.contains("search.SearchBar("))
+
+        val podcastSearchBinding = Regex("""(?m)^\s*podcastActionItem\([\s\S]*?^\s*search\s*=\s*search,\s*\)\s*\{""")
+        assertTrue(podcastPath, podcastSearchBinding.containsMatchIn(podcast))
+        val podcastPresentation = "podcast/PodcastActionPresentation.kt"
+        assertTrue(podcastPresentation, readScreenSource(podcastPresentation).contains("search.SearchBar("))
     }
 
     @Test

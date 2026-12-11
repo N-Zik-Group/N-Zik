@@ -9,16 +9,13 @@ import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -52,7 +49,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -73,7 +69,6 @@ import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.PlayNext
-import app.n_zik.android.components.ui.CollectionSmartShuffleCount
 import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.models.Song
@@ -85,13 +80,10 @@ import app.n_zik.android.enums.FilterBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Artist
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.components.glass.GlassToolbarButtons
 import app.n_zik.android.ui.components.tab.ItemSize
-import app.n_zik.android.ui.components.tab.TabHeader
 import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.tab.toolbar.Randomizer
 import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.ui.components.themed.HeaderInfo
 import app.n_zik.android.ui.items.ArtistItemPlaceholder
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
@@ -99,12 +91,9 @@ import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.utils.Preference.HOME_ARTIST_ITEM_SIZE
 import app.n_zik.android.utils.artistTypeKey
-import app.n_zik.android.utils.autoSyncToolbutton
-import app.n_zik.android.utils.autosyncArtistsKey
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.filterByKey
 import app.n_zik.android.utils.YouTubeArtistProvenance
-import app.n_zik.android.utils.importYTMSubscribedChannels
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showFavoritesArtistKey
 import app.n_zik.android.utils.showOnDeviceArtistsKey
@@ -385,7 +374,7 @@ fun HomeArtists(
         loading = !gridReady
     )
 
-    val sync = autoSyncToolbutton(R.string.sync_channels, autosyncArtistsKey) { coroutineScope.launch { importYTMSubscribedChannels(force = true) } }
+    val sync = rememberHomeArtistImport(preview)
 
     // Full offline mode (spec-full-offline-mode): the network sync action is removed.
     val offlineMode by OfflineMode.rememberEnabled()
@@ -400,16 +389,7 @@ fun HomeArtists(
         else flowOf(emptyMap())
     }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
-    val doAutoSync by rememberPreference(autosyncArtistsKey, false)
-    val artistImportEnabled by YouTubeArtistProvenance.canImport.collectAsStateWithLifecycle()
-    var justSynced by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(artistImportEnabled, doAutoSync, preview) {
-        if (!artistImportEnabled) {
-            justSynced = false
-        } else if (preview == null && doAutoSync && !justSynced && importYTMSubscribedChannels()) {
-            justSynced = true
-        }
-    }
+
 
     val floatingBackdrop = rememberGlassFloatingActionBackdrop()
 
@@ -482,49 +462,23 @@ fun HomeArtists(
                 }
 
                 val header: @Composable (MutableFloatState, MutableIntState) -> Unit = { titleOffsetState, titleHeightState ->
-                    Column {
-                        Column {
-                            search.HeaderContent {
-                                CollapsibleTitleRow( titleOffsetState, titleHeightState ) {
-                                    TabHeader( R.string.library_artists_title ) {
-                                        HeaderInfo(items.size.toString(), R.drawable.people)
-                                    }
-                                }
-                            }
-                    exportDialog.Render()
-                        GlassToolbarButtons( toolbarButtons )
-                    search.SearchBar( this@Column )
-                    CollectionSmartShuffleCount(
-                        smartShuffle.active, smartShuffle.loading, smartShuffle.extraCount,
-                        Modifier.align(Alignment.CenterHorizontally),
-                    )
-                }
-
-                Column {
-                    Row(
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .padding(bottom = 8.dp)
-                            .fillMaxWidth()
-                    ) {
-                        GlassHomeChips(
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp),
-                            chips = buttonsList,
-                            currentValue = artistType,
-                            onValueUpdate = { artistType = it },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    HomeCollectionOriginFilter(
-                        visible = artistType != ArtistsType.OnDevice && showYouTubeOrigin,
-                        selected = { filterBy },
-                        onSelected = { filterBy = it },
+                    HomeArtistsHeader(
+                        titleOffsetState = titleOffsetState,
+                        titleHeightState = titleHeightState,
+                        search = search,
+                        artistCount = { items.size },
+                        toolbarButtons = toolbarButtons,
+                        smartShuffle = smartShuffle,
+                        chips = buttonsList,
+                        artistType = artistType,
+                        onArtistTypeChanged = { artistType = it },
+                        showOriginFilter = artistType != ArtistsType.OnDevice && showYouTubeOrigin,
+                        filterBy = { filterBy },
+                        onFilterChanged = { filterBy = it },
                         menuState = menuState,
+                        exportDialog = { exportDialog.Render() },
                     )
                 }
-            }
-        }
 
         Box(modifier = Modifier.fillMaxSize().glassFloatingActionContent(floatingBackdrop)) {
 

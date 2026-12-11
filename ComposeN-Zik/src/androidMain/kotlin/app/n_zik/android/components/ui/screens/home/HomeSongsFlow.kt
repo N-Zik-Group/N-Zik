@@ -1,0 +1,138 @@
+package app.n_zik.android.components.ui.screens.home
+
+import android.content.Context
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.util.fastFilter
+import androidx.media3.common.util.UnstableApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+
+import app.n_zik.android.components.Sort
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
+import app.n_zik.android.core.ondevice.observeDeviceLibrary
+import app.n_zik.android.enums.BuiltInPlaylist
+import app.n_zik.android.enums.DurationInMinutes
+import app.n_zik.android.enums.FilterBy
+import app.n_zik.android.enums.SongSortBy
+import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.hasCompleteStreamingEntry
+import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.utils.durationTextToMillis
+
+@UnstableApi
+internal fun homeSongsFlow(
+    context: Context,
+    builtInPlaylist: BuiltInPlaylist,
+    songSort: Sort<SongSortBy>,
+    databaseOrder: SortOrder,
+    excludeHidden: Boolean,
+    includeDeviceSongs: Boolean,
+    groupByDevice: Boolean,
+    binder: PlayerServiceModern.Binder?,
+    downloadedIds: Set<String>,
+    completedDownloads: () -> Set<String>,
+    topFrom: () -> Long,
+    topLimit: Int,
+    excludeSongWithDurationLimit: DurationInMinutes,
+    sourceFilter: FilterBy,
+): Flow<List<Song>> {
+    fun List<Song>.sortByDownload() = homeSongsByDownload(this, songSort.sortOrder, downloadedIds)
+
+    val retrievedSongs = when( builtInPlaylist ) {
+        BuiltInPlaylist.All, BuiltInPlaylist.Disliked -> {
+            val dislikedOnly = builtInPlaylist == BuiltInPlaylist.Disliked
+            if (songSort.sortBy == SongSortBy.Downloaded) {
+                Database.songTable
+                    .sortAll(
+                        SongSortBy.Title, SortOrder.Ascending,
+                        excludeHidden = excludeHidden && !includeDeviceSongs, dislikedOnly = dislikedOnly,
+                    )
+                    .map { it.sortByDownload() }
+            } else {
+                Database.songTable.sortAll(
+                    songSort.sortBy, databaseOrder,
+                    excludeHidden = excludeHidden && !includeDeviceSongs, dislikedOnly = dislikedOnly,
+                )
+            }
+        }
+
+        BuiltInPlaylist.Downloaded -> {
+            Database.songTable.sortAll(songSort.sortBy, songSort.sortOrder)
+                .filterCompletedDownloads(snapshotFlow { completedDownloads() })
+        }
+
+        BuiltInPlaylist.Offline -> if (binder == null) flowOf(emptyList()) else {
+            Database.songTable.cachedCandidates(
+                songSort.sortBy,
+                if (songSort.sortBy == SongSortBy.Downloaded) SortOrder.Ascending else songSort.sortOrder,
+                excludeHidden = excludeHidden,
+            ).combine(binder.streamingCacheTotals.dropWhile { it == null }) { list, snapshot ->
+                if (snapshot == null) return@combine emptyList()
+                val cache = binder.cache
+                val keys = synchronized(cache) {
+                    if (binder.streamingCacheTotals.value == null) emptySet() else cache.keys
+                }
+                val cachedSongs = list.fastFilter { song ->
+                    song.id in keys && synchronized(cache) {
+                        binder.streamingCacheTotals.value != null && cache.hasCompleteStreamingEntry(song.id)
+                    }
+                }
+                if (songSort.sortBy == SongSortBy.Downloaded) cachedSongs.sortByDownload() else cachedSongs
+            }
+        }
+
+        BuiltInPlaylist.Favorites -> {
+            if (songSort.sortBy == SongSortBy.Downloaded) {
+                Database.songTable.sortFavorites( SongSortBy.Title, SortOrder.Ascending )
+                    .map { it.sortByDownload() }
+            } else {
+                Database.songTable.sortFavorites( songSort.sortBy, databaseOrder )
+            }
+        }
+
+        BuiltInPlaylist.Top -> Database.eventTable.findSongsMostPlayedBetween(
+            from = topFrom(),
+            limit = if (includeDeviceSongs) Int.MAX_VALUE else topLimit,
+        )
+
+        BuiltInPlaylist.OnDevice -> flowOf( emptyList() )
+
+    }
+
+    val selectedPlaylist = builtInPlaylist
+    val librarySongs = if (includeDeviceSongs) {
+        val deviceLibrary = context.observeDeviceLibrary().onStart {
+            if (!groupByDevice) emit(DeviceLibrarySnapshot())
+        }
+        retrievedSongs.combine(deviceLibrary) { songs, device ->
+            projectHomeLibrarySongs(songs, device.songIds, excludeHidden = selectedPlaylist == BuiltInPlaylist.All && excludeHidden)
+        }
+    } else retrievedSongs.map { it.filterNot(Song::isLocal) }
+
+    return librarySongs.map { songs ->
+        val tabSongs = if (selectedPlaylist == BuiltInPlaylist.Top) {
+            val rankedSongs = if (includeDeviceSongs) songs.take(topLimit) else songs
+            val durationFiltered = rankedSongs.fastFilter { song ->
+                excludeSongWithDurationLimit == DurationInMinutes.Disabled ||
+                    song.durationText?.let { durationTextToMillis(it) < excludeSongWithDurationLimit.asMillis } == true
+            }
+            if (songSort.sortBy == SongSortBy.Downloaded) durationFiltered.sortByDownload() else durationFiltered
+        } else songs
+        when(sourceFilter) {
+            FilterBy.All -> tabSongs
+            FilterBy.YoutubeLibrary -> tabSongs.filter { song -> song.isYoutubeSong }
+            FilterBy.Local -> tabSongs.filterNot { song -> song.isYoutubeSong }
+        }.let { list ->
+            if (selectedPlaylist != BuiltInPlaylist.Disliked) {
+                list.filter { song -> song.likedAt != -1L }
+            } else list
+        }
+    }
+}

@@ -7,14 +7,21 @@ import androidx.compose.runtime.MutableIntState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.n_zik.android.R
+import app.n_zik.android.components.dialog.settings.HomeLibraryToolbarSettingsDialog
+import app.n_zik.android.components.dialog.settings.visibleHomeToolbarIds
 import app.n_zik.android.components.glass.GlassToolbarButtons
+import app.n_zik.android.components.menu.playlist.playlistActionsAnchor
+import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
+import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.ui.CollectionSmartShuffle
 import app.n_zik.android.components.ui.CollectionSmartShuffleCount
 import app.n_zik.android.enums.PlaylistsType
 import app.n_zik.android.models.PlaylistPreview
+import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.tab.TabHeader
 import app.n_zik.android.ui.components.tab.toolbar.Button
+import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 
 @Composable
 internal fun HomeLibraryHeader(
@@ -61,5 +68,79 @@ internal fun HomeLibraryHeader(
             subfilterKind = subfilterKind,
             subfilterContent = subfilterContent,
         )
+    }
+}
+
+@Composable
+internal fun homeLibraryToolbarButtons(
+    playlistType: PlaylistsType,
+    youtubeLibraryFilter: YouTubeLibraryFilter,
+    menuState: MenuState,
+    itemSelector: ItemSelector<PlaylistPreview>,
+    hasTracksToAdd: Boolean,
+    hasVisibleRows: () -> Boolean,
+    hasEligibleSelection: () -> Boolean,
+    hasPlayer: Boolean,
+    showSync: Boolean,
+    sort: Button,
+    positionLock: Button?,
+    sync: Button,
+    search: Button,
+    shuffle: MenuIcon,
+    smartShuffle: MenuIcon,
+    playNext: MenuIcon,
+    enqueue: MenuIcon,
+    deletePlaylistsButton: MenuIcon,
+    itemSize: Button,
+    openExport: () -> Unit,
+    importDialogOpen: Boolean,
+    openImport: (() -> Unit) -> Unit,
+    openPicker: ((() -> Unit)?) -> Unit,
+    openCreate: () -> Unit,
+): List<Button> {
+    val toolbarTab = when (playlistType) {
+        PlaylistsType.OnDevice -> "dev"
+        PlaylistsType.YTPlaylist -> "yt"
+        PlaylistsType.PinnedPlaylist -> "pin"
+        PlaylistsType.MonthlyPlaylist -> "rw"
+        else -> "all"
+    }
+    val toolbarOrder = HomeLibraryToolbarSettingsDialog.portableLists().getValue(toolbarTab).visibleHomeToolbarIds()
+    val playlistAnchor = playlistActionsAnchor(toolbarOrder)
+    val addPlaylistAction = rememberCollectionAddAction(
+        sourceId = "library",
+        menuState = menuState,
+        canImportCollection = "import_menu" in toolbarOrder && playlistType != PlaylistsType.OnDevice,
+        hasTracks = "add_to_playlist" in toolbarOrder && hasTracksToAdd,
+        supportsAdd = "add_to_playlist" in toolbarOrder,
+        supportsExport = "export_dialog" in toolbarOrder && playlistType != PlaylistsType.OnDevice,
+        importFromCurrentCollection = false,
+        canExport = "export_dialog" in toolbarOrder && (playlistType != PlaylistsType.OnDevice && hasTracksToAdd),
+        openExport = openExport,
+        importDialogOpen = importDialogOpen,
+        openImport = openImport,
+        openPicker = openPicker,
+        openCreate = openCreate,
+    )
+
+    return buildList {
+        toolbarOrder.forEach { id ->
+            when (id) {
+                "sort" -> add(sort)
+                "position_lock" -> positionLock?.let(::add)
+                "sync" -> if (showSync) add(sync)
+                "search" -> add(search)
+                "shuffle" -> add(itemSelector.guard(shuffle) { hasPlayer && hasTracksToAdd })
+                "smart_shuffle" -> if (playlistType != PlaylistsType.YTPlaylist ||
+                    youtubeLibraryFilter != YouTubeLibraryFilter.Podcasts
+                ) add(smartShuffle)
+                "item_selector" -> add(itemSelector.guard(itemSelector) { itemSelector.isActive || hasVisibleRows() })
+                "play_next" -> add(itemSelector.guard(playNext) { hasPlayer && hasTracksToAdd })
+                "enqueue" -> add(itemSelector.guard(enqueue) { hasPlayer && hasTracksToAdd })
+                playlistAnchor -> add(addPlaylistAction)
+                "delete_playlists" -> add(itemSelector.guard(deletePlaylistsButton, hasEligibleSelection))
+                "item_size" -> add(itemSize)
+            }
+        }
     }
 }

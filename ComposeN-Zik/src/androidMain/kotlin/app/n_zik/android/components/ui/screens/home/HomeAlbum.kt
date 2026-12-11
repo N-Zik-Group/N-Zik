@@ -51,7 +51,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.n_zik.android.core.ondevice.observeDeviceLibrary
 import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.core.ondevice.DeviceLibraryResults
-import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.utils.getActiveProfile
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -60,8 +59,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.R
-import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
-import app.n_zik.android.components.menu.playlist.playlistActionsAnchor
 import app.n_zik.android.compose.persist.persistList
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.sortDisliked
@@ -75,10 +72,8 @@ import app.n_zik.android.enums.AlbumsType
 import app.n_zik.android.enums.FilterBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
-import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.tab.ItemSize
-import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.tab.toolbar.Randomizer
 import app.n_zik.android.components.menu.album.AlbumItemMenu
 import app.n_zik.android.components.tab.ItemSelector
@@ -110,8 +105,6 @@ import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.tab.SongShuffler
 import app.n_zik.innertube.utils.from
 import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.withPlaybackAlbum
 import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.utils.player.enqueueOffMain
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -123,8 +116,6 @@ import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
-import app.n_zik.android.components.dialog.settings.HomeAlbumsToolbarSettingsDialog
-import app.n_zik.android.components.dialog.settings.visibleHomeToolbarIds
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import timber.log.Timber
 
@@ -307,46 +298,12 @@ fun HomeAlbums(
     }
     val gridReady = baseReady && completedSearchQuery == search.filterQuery
     val displayedGrid = rememberHomeFilteredGrid("albums", lazyGridState, gridReady, itemsOnDisplay) { it.id }
-    val trackCounts by remember(preview) {
-        if (preview == null) Database.songAlbumMapTable.observeNonDeviceSongCounts() else flowOf(emptyList())
-    }.collectAsStateWithLifecycle(emptyList(), context = NzikDispatchers.DATA)
-    val collectionIdsWithTracks = remember(trackCounts) { trackCounts.mapTo(hashSetOf()) { it.id } }
-    val hasTrackTargets = {
-        hasHomeLibraryGroupTracks(
-            actionTargets().asSequence().map(Album::id), collectionIdsWithTracks, groups.orEmpty(), ::isDeviceAlbumId,
-        )
-    }
+    val (hasTrackTargets, action, captureMediaItems, collectionIdsWithTracks) = rememberHomeAlbumTrackActions(
+        context, preview, gridReady, groups,
+        actionTargets = { itemSelector.actionTargets(itemsOnDisplay, Album::id, Album::id, selectionOrder = true) },
+        selectionActive = { itemSelector.isActive },
+    )
     val hasPlaybackTargets = { gridReady && preview == null && binder != null && hasTrackTargets() }
-    val action = rememberHomeSongAction("HomeAlbum") {
-        if (!gridReady || preview != null) return@rememberHomeSongAction null
-        val targets = actionTargets()
-        val eligibleIds = targets.map { it.id }
-        val albumsById = targets.associateBy(Album::id)
-        if (itemSelector.isActive && eligibleIds.isEmpty()) return@rememberHomeSongAction null
-        val load: suspend () -> List<Pair<Song, Album>> = {
-            loadHomeLibraryGroupItems(
-                eligibleIds,
-                Database.songAlbumMapTable::songsForHomeAlbums,
-                ::isDeviceAlbumId,
-                loadDeviceGroups = { context.scanDeviceLibrary().albumSongIds },
-            ) { albumId, song ->
-                song to albumsById.getValue(albumId)
-            }
-        }
-        load
-    }
-    val captureMediaItems = {
-        action.snapshot()?.let { load ->
-            suspend {
-                withContext(NzikDispatchers.DATA) {
-                    load()?.map { (song, album) ->
-                        val item = song.asMediaItem
-                        if (isDeviceAlbumId(album.id)) item else item.withPlaybackAlbum(album.id, album.cleanTitle())
-                    }
-                }
-            }
-        }
-    }
     val smartShuffle = rememberCollectionSmartShuffle(
         key = itemsOnDisplay,
         enabled = gridReady && albumType != AlbumsType.OnDevice && preview == null &&
@@ -437,47 +394,28 @@ fun HomeAlbums(
 
             Column( Modifier.fillMaxSize() ) {
 
-                val toolbarTab = when (albumType) {
-                    AlbumsType.OnDevice -> "dev"
-                    AlbumsType.Favorites -> "favs"
-                    AlbumsType.Disliked -> "disliked"
-                    else -> "all"
-                }
-                val toolbarOrder = HomeAlbumsToolbarSettingsDialog.portableLists().getValue(toolbarTab).visibleHomeToolbarIds()
-                val playlistAnchor = playlistActionsAnchor(toolbarOrder)
-                val playlistActions = rememberCollectionAddAction(
-                    sourceId = "home-albums",
+                val toolbarButtons = homeAlbumToolbarButtons(
+                    albumType = albumType,
                     menuState = menuState,
-                    canImportCollection = false,
-                    hasTracks = "add_to_playlist" in toolbarOrder && gridReady && hasPlaylistTargets,
-                    supportsAdd = "add_to_playlist" in toolbarOrder,
-                    supportsExport = "export_dialog" in toolbarOrder && albumType != AlbumsType.OnDevice,
-                    importFromCurrentCollection = false,
-                    canExport = "export_dialog" in toolbarOrder && (gridReady && albumType != AlbumsType.OnDevice && hasPlaylistTargets),
-                    openImport = {},
+                    itemSelector = itemSelector,
+                    gridReady = gridReady,
+                    hasPlaylistTargets = hasPlaylistTargets,
+                    hasVisibleRows = { itemsOnDisplay.isNotEmpty() },
+                    hasPlaybackTargets = hasPlaybackTargets,
+                    showSync = isYouTubeSyncEnabled() && !offlineMode,
+                    sort = sort,
+                    positionLock = positionLock.takeIf { sort.sortBy == AlbumSortBy.Custom },
+                    sync = sync,
+                    search = search,
+                    randomizer = randomizer,
+                    shuffle = shuffle,
+                    smartShuffle = smartShuffle.action,
+                    playNext = playNext,
+                    enqueue = enqueue,
+                    itemSize = itemSize,
                     openPicker = addToPlaylist::openPicker,
                     openExport = exportDialog::onShortClick,
                 )
-
-                val toolbarButtons = buildList<Button> {
-                    toolbarOrder.forEach { id ->
-                        when(id) {
-                            "sort" -> add(sort)
-                            "position_lock" -> { if (sort.sortBy == AlbumSortBy.Custom) add(positionLock) }
-                            "sync" -> { if (isYouTubeSyncEnabled() && !offlineMode) add(sync) }
-                            "search" -> add(search)
-                            "randomizer" -> add(randomizer)
-                            "shuffle" -> add(itemSelector.guard(shuffle, hasPlaybackTargets))
-                            "smart_shuffle" -> add(smartShuffle.action)
-                            "item_selector" -> add(itemSelector.guard(itemSelector) { itemSelector.isActive || (gridReady && itemsOnDisplay.isNotEmpty()) })
-                            "play_next" -> add(itemSelector.guard(playNext, hasPlaybackTargets))
-                            "enqueue" -> add(itemSelector.guard(enqueue, hasPlaybackTargets))
-                            playlistAnchor -> add(playlistActions)
-                            "item_size" -> add(itemSize)
-                        }
-                    }
-                }
-
 
                 val hapticFeedback = LocalHapticFeedback.current
                 

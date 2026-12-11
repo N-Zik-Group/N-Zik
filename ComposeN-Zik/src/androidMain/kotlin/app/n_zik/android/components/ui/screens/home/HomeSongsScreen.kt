@@ -18,7 +18,6 @@ import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -45,14 +44,10 @@ import timber.log.Timber
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.appContext
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.Sort
-import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
 import app.n_zik.android.components.dialog.export.rememberCacheExportUi
-import app.n_zik.android.components.dialog.media.YouTubeLinkImportDialog
-import app.n_zik.android.components.dialog.playlist.ImportPlaylistFormatDialog
 import app.n_zik.android.components.dialog.settings.HomeSongsSortSettingsDialog
 import app.n_zik.android.components.dialog.settings.HomeSongsToolbarSettingsDialog
 import app.n_zik.android.components.dialog.song.UpdateSongDialog
@@ -63,12 +58,9 @@ import app.n_zik.android.components.glass.glassFloatingActionContent
 import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
-import app.n_zik.android.components.playlist.importPlaylistLink
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.song.PeriodSelector
-import app.n_zik.android.components.tab.ImportSongsFromCSV
-import app.n_zik.android.components.tab.ImportSongsFromServices
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.LikeComponent
 import app.n_zik.android.components.tab.Locator
@@ -79,7 +71,6 @@ import app.n_zik.android.components.tab.SongShuffler
 import app.n_zik.android.components.tab.showSmartShuffleResult
 import app.n_zik.android.components.ui.screens.home.onDevice.DeviceLibraryPullRefresh
 import app.n_zik.android.components.ui.screens.home.onDevice.OnDeviceSong
-import app.n_zik.android.core.database.HOME_SONGS_CSV_SUFFIX
 import app.n_zik.android.core.matching.SongMatch
 import app.n_zik.android.core.matching.SongMatchRequest
 import app.n_zik.android.core.matching.SongMatchStatus
@@ -115,7 +106,6 @@ import app.n_zik.android.utils.homeSongsOnDeviceSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsTopSortMenuOrderKey
 import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.utils.player.enqueueOffMain
-import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showOnDevicePlaylistKey
 
@@ -196,21 +186,7 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
 
     val search = Search.forHome()
     val locator = Locator( lazyListState, ::visibleSongs )
-    val import = ImportSongsFromCSV(sourceSuffix = HOME_SONGS_CSV_SUFFIX, likeImported = builtInPlaylist == BuiltInPlaylist.Favorites, onImportComplete = {
-        val prefs = appContext().preferences
-        val key = if (builtInPlaylist == BuiltInPlaylist.Favorites) Preference.HOME_SONGS_FAVORITES_SORT_BY.key else Preference.HOME_SONGS_SORT_BY.key
-        prefs.edit().putString(key, SongSortBy.Custom.name).apply()
-    })
-    val importSpotify = ImportSongsFromServices.init(source = "SPOTIFY_IMPORT_HOMESONGS", likeImported = builtInPlaylist == BuiltInPlaylist.Favorites, onImportComplete = {
-        val prefs = appContext().preferences
-        val key = if (builtInPlaylist == BuiltInPlaylist.Favorites) Preference.HOME_SONGS_FAVORITES_SORT_BY.key else Preference.HOME_SONGS_SORT_BY.key
-        prefs.edit().putString(key, SongSortBy.Custom.name).apply()
-    })
-    val importRiplay = ImportSongsFromServices.init(source = "RIPLAY_IMPORT_HOMESONGS", likeImported = builtInPlaylist == BuiltInPlaylist.Favorites, onImportComplete = {
-        val prefs = appContext().preferences
-        val key = if (builtInPlaylist == BuiltInPlaylist.Favorites) Preference.HOME_SONGS_FAVORITES_SORT_BY.key else Preference.HOME_SONGS_SORT_BY.key
-        prefs.edit().putString(key, SongSortBy.Custom.name).apply()
-    })
+
     val exportDialog = ExportSongsToCSVDialog(
         playlistBrowseId = "",
         playlistName = builtInPlaylist.name,
@@ -226,21 +202,7 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
     )
     val coroutineScope = rememberCoroutineScope()
 
-    var showYouTubeLinkDialog by remember { mutableStateOf(false) }
-    DialogPresence(visible = showYouTubeLinkDialog) {
-        YouTubeLinkImportDialog(
-            onImport = { playlistId ->
-                importPlaylistLink(context, playlistId, likeImportedSongs = builtInPlaylist == BuiltInPlaylist.Favorites)
-            },
-            onImported = {
-                val sortKey = if (builtInPlaylist == BuiltInPlaylist.Favorites) {
-                    Preference.HOME_SONGS_FAVORITES_SORT_BY.key
-                } else Preference.HOME_SONGS_SORT_BY.key
-                context.preferences.edit().putString(sortKey, SongSortBy.Custom.name).apply()
-            },
-            onDismiss = { showYouTubeLinkDialog = false }
-        )
-    }
+    val importMenu = rememberHomeSongsImportMenu(builtInPlaylist) { offlineMode }
 
     val queueMenuState = LocalMenuState.current
     val runningMatch = songMatch?.takeIf { it.status == SongMatchStatus.Running }
@@ -258,17 +220,7 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
         startMatch = ::startMatch,
     )
 
-    val importMenu = remember(builtInPlaylist) {
-        ImportPlaylistFormatDialog(
-            onImportNzik = { import.onShortClick() },
-            onImportSpotify = { importSpotify.onShortClick() },
-            onImportRiplay = { importRiplay.onShortClick() },
-            onImportYoutubeLink = { showYouTubeLinkDialog = true },
-            // Mixed action (spec-full-offline-mode): the button stays visible,
-            // the dialog prunes the network choices (CSV/NZik local import only).
-            networkOptionsEnabled = { !offlineMode }
-        )
-    }
+
 
     val shuffle = SongShuffler.fromMediaItems {
         val recommendationIds = recommendationsOnDisplay.value

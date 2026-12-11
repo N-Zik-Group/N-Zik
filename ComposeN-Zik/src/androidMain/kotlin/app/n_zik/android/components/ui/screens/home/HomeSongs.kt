@@ -20,9 +20,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.cache
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.MutableState
@@ -30,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,14 +36,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastFilter
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.android.enums.BuiltInPlaylist
 import app.n_zik.android.enums.DurationInMinutes
 import app.n_zik.android.enums.FilterBy
 import app.n_zik.android.enums.MaxTopPlaylistItems
-import app.n_zik.android.enums.RecommendationsNumber
 import app.n_zik.android.enums.SongSortBy
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.tab.toolbar.Button
@@ -65,10 +62,8 @@ import app.n_zik.android.utils.Preference.HOME_SONGS_TOP_PLAYLIST_PERIOD
 import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
 import app.n_zik.android.utils.MaxTopPlaylistItemsKey
 import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
-import app.n_zik.android.playback.utils.smartShuffleInsertionPositions
 import app.n_zik.android.playback.utils.smartShuffleRecommendationIds
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.enqueue
 import app.n_zik.android.utils.excludeSongsWithDurationLimitKey
 import app.n_zik.android.utils.forcePlayAtIndex
@@ -80,14 +75,12 @@ import app.n_zik.android.utils.homeSongsFavoritesSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsTopSortMenuOrderKey
 import app.n_zik.android.utils.startPlaylistRowDownload
 import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.recommendationsNumberKey
 import app.n_zik.android.utils.playlistindicatorKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.bridge.library.SongRecommendations
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.rememberSongRowArtistCredits
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
@@ -98,13 +91,11 @@ import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.PlaylistStateManager
-import app.n_zik.android.playback.services.hasCompleteStreamingEntry
 import app.n_zik.android.utils.autosyncLikesKey
 import app.n_zik.android.utils.importYTMLikedSongs
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.SnapshotStateList
-import androidx.compose.runtime.snapshotFlow
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.isUnmatched
@@ -114,14 +105,8 @@ import app.n_zik.android.utils.playlistSwipeRightActionKey
 import app.n_zik.innertube.requests.relatedSongs
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
-import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
-import app.n_zik.android.core.ondevice.observeDeviceLibrary
 import app.n_zik.android.components.LocalSongRowCachedIds
 import app.n_zik.android.components.LocalSongRowDownloads
 import app.n_zik.android.components.rememberSongRowCache
@@ -221,10 +206,7 @@ fun HomeSongs(
         }
     }
 
-    val recommendationsNumber by rememberPreference( recommendationsNumberKey, RecommendationsNumber.Adaptive )
-    var relatedSongs by remember { mutableStateOf(emptyList<Song>()) }
-    var relatedSongsPositions by remember { mutableStateOf(emptyMap<Song, Int>()) }
-    var isRecommendationsLoading by remember { mutableStateOf(false) }
+
 
     val topLimit = maxTopPlaylistItems.toInt(maxTopPlaylistItemsCustomValue)
     LaunchedEffect( builtInPlaylist, topPlaylists.period, topLimit, excludeSongWithDurationLimit, songSort.sortBy, songSort.sortOrder, hiddenSongs.isFirstIcon, refreshKey, sourceFilter, includeDeviceSongs,
@@ -236,99 +218,22 @@ fun HomeSongs(
         }
         isLoading = true
 
-        fun List<Song>.sortByDownload() = homeSongsByDownload(this, songSort.sortOrder, downloadedIds)
-
-        val excludeHidden = hiddenSongs.isHiddenExcluded()
-        val retrievedSongs = when( builtInPlaylist ) {
-            BuiltInPlaylist.All, BuiltInPlaylist.Disliked -> {
-                val dislikedOnly = builtInPlaylist == BuiltInPlaylist.Disliked
-                if (songSort.sortBy == SongSortBy.Downloaded) {
-                    Database.songTable
-                        .sortAll(
-                            SongSortBy.Title, SortOrder.Ascending,
-                            excludeHidden = excludeHidden && !includeDeviceSongs, dislikedOnly = dislikedOnly,
-                        )
-                        .map { it.sortByDownload() }
-                } else {
-                    Database.songTable.sortAll(
-                        songSort.sortBy, databaseOrder,
-                        excludeHidden = excludeHidden && !includeDeviceSongs, dislikedOnly = dislikedOnly,
-                    )
-                }
-            }
-
-            BuiltInPlaylist.Downloaded -> {
-                Database.songTable.sortAll(songSort.sortBy, songSort.sortOrder)
-                    .filterCompletedDownloads(snapshotFlow { downloads.completedIds() })
-            }
-
-            BuiltInPlaylist.Offline -> if (binder == null) flowOf(emptyList()) else {
-                Database.songTable.cachedCandidates(
-                    songSort.sortBy,
-                    if (songSort.sortBy == SongSortBy.Downloaded) SortOrder.Ascending else songSort.sortOrder,
-                    excludeHidden = excludeHidden,
-                ).combine(binder.streamingCacheTotals.dropWhile { it == null }) { list, snapshot ->
-                    if (snapshot == null) return@combine emptyList()
-                    val cache = binder.cache
-                    val keys = synchronized(cache) {
-                        if (binder.streamingCacheTotals.value == null) emptySet() else cache.keys
-                    }
-                    val cachedSongs = list.fastFilter { song ->
-                        song.id in keys && synchronized(cache) {
-                            binder.streamingCacheTotals.value != null && cache.hasCompleteStreamingEntry(song.id)
-                        }
-                    }
-                    if (songSort.sortBy == SongSortBy.Downloaded) cachedSongs.sortByDownload() else cachedSongs
-                }
-            }
-
-            BuiltInPlaylist.Favorites -> {
-                if (songSort.sortBy == SongSortBy.Downloaded) {
-                    Database.songTable.sortFavorites( SongSortBy.Title, SortOrder.Ascending )
-                        .map { it.sortByDownload() }
-                } else {
-                    Database.songTable.sortFavorites( songSort.sortBy, databaseOrder )
-                }
-            }
-
-            BuiltInPlaylist.Top -> Database.eventTable.findSongsMostPlayedBetween(
-                from = topPlaylists.period.timeStampInMillis(),
-                limit = if (includeDeviceSongs) Int.MAX_VALUE else topLimit,
-            )
-
-            BuiltInPlaylist.OnDevice -> flowOf( emptyList() )
-
-        }
-
-        val selectedPlaylist = builtInPlaylist
-        val librarySongs = if (includeDeviceSongs) {
-            val deviceLibrary = context.observeDeviceLibrary().onStart {
-                if (!groupByDevice) emit(DeviceLibrarySnapshot())
-            }
-            retrievedSongs.combine(deviceLibrary) { songs, device ->
-                projectHomeLibrarySongs(songs, device.songIds, excludeHidden = selectedPlaylist == BuiltInPlaylist.All && excludeHidden)
-            }
-        } else retrievedSongs.map { it.filterNot(Song::isLocal) }
-
-        librarySongs.map { songs ->
-                val tabSongs = if (selectedPlaylist == BuiltInPlaylist.Top) {
-                    val rankedSongs = if (includeDeviceSongs) songs.take(topLimit) else songs
-                    val durationFiltered = rankedSongs.fastFilter { song ->
-                        excludeSongWithDurationLimit == DurationInMinutes.Disabled ||
-                            song.durationText?.let { durationTextToMillis(it) < excludeSongWithDurationLimit.asMillis } == true
-                    }
-                    if (songSort.sortBy == SongSortBy.Downloaded) durationFiltered.sortByDownload() else durationFiltered
-                } else songs
-                when(sourceFilter) {
-                    FilterBy.All -> tabSongs
-                    FilterBy.YoutubeLibrary -> tabSongs.filter { song -> song.isYoutubeSong }
-                    FilterBy.Local -> tabSongs.filterNot { song -> song.isYoutubeSong }
-                }.let { list ->
-                    if (selectedPlaylist != BuiltInPlaylist.Disliked) {
-                        list.filter { song -> song.likedAt != -1L }
-                    } else list
-                }
-            }
+        homeSongsFlow(
+            context = context,
+            builtInPlaylist = builtInPlaylist,
+            songSort = songSort,
+            databaseOrder = databaseOrder,
+            excludeHidden = hiddenSongs.isHiddenExcluded(),
+            includeDeviceSongs = includeDeviceSongs,
+            groupByDevice = groupByDevice,
+            binder = binder,
+            downloadedIds = downloadedIds,
+            completedDownloads = { downloads.completedIds() },
+            topFrom = { topPlaylists.period.timeStampInMillis() },
+            topLimit = topLimit,
+            excludeSongWithDurationLimit = excludeSongWithDurationLimit,
+            sourceFilter = sourceFilter,
+        )
             .flowOn(NzikDispatchers.DATA)
             .distinctUntilChanged()
             .collect { songs ->
@@ -337,46 +242,17 @@ fun HomeSongs(
             }
     }
 
-    LaunchedEffect(isRecommendationEnabled, items, isLoading) {
-        if (isLoading && isRecommendationEnabled) return@LaunchedEffect
-        val remoteSongs = items.filterNot(Song::isLocal)
-        if (!isRecommendationEnabled || remoteSongs.isEmpty()) {
-            relatedSongs = emptyList()
-            isRecommendationsLoading = false
-            onRecommendationsLoadingChange(false)
-            if (isRecommendationEnabled) onRecommendationLoadFinished(0)
-            return@LaunchedEffect
-        }
-
-        if (relatedSongs.isNotEmpty() &&
-            relatedSongs.size >= recommendationsNumber.calculateAdaptiveRecommendations(items.size) * 0.8) {
-            return@LaunchedEffect
-        }
-
-        isRecommendationsLoading = true
-        onRecommendationsLoadingChange(true)
-
-        val targetRecommendations = recommendationsNumber.calculateAdaptiveRecommendations(items.size)
-        relatedSongs = loadHomeSongRecommendations(items, remoteSongs, targetRecommendations) { parentalControlEnabled }
-        relatedSongsPositions = smartShuffleInsertionPositions(items.size, relatedSongs)
-        onRecommendationLoadFinished(smartShuffleRecommendationIds(items, relatedSongsPositions).size)
-
-        isRecommendationsLoading = false
-        onRecommendationsLoadingChange(false)
-    }
-
-    // Contract §10.1 (since 1.12.0, `library.recommendations`): the PC bridge shows the same
-    // recommendations at the same positions — published as displayed, cleared when switched off
-    LaunchedEffect( builtInPlaylist, isRecommendationEnabled, relatedSongsPositions ) {
-        if (isRecommendationEnabled && relatedSongsPositions.isNotEmpty()) {
-            SongRecommendations.publish( builtInPlaylist, relatedSongsPositions )
-        } else {
-            SongRecommendations.clear()
-        }
-    }
-    DisposableEffect( Unit ) {
-        onDispose { SongRecommendations.clear() }
-    }
+    val recommendations = rememberHomeSongRecommendations(
+        builtInPlaylist = builtInPlaylist,
+        isRecommendationEnabled = isRecommendationEnabled,
+        items = items,
+        isLoading = isLoading,
+        parentalControlEnabled = { parentalControlEnabled },
+        onRecommendationsLoadingChange = onRecommendationsLoadingChange,
+        onRecommendationLoadFinished = onRecommendationLoadFinished,
+    )
+    val relatedSongs by recommendations.songs
+    val relatedSongsPositions by recommendations.positions
 
     var completedSearchQuery by remember { mutableStateOf<String?>(null) }
     var hasCompletedSongProjection by persist("home/streamed-songs/loaded", false)

@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -53,22 +52,17 @@ import timber.log.Timber
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.appTextResources
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.Sort
 import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
 import app.n_zik.android.components.dialog.playlist.NewPlaylistDialog
 import app.n_zik.android.components.dialog.settings.HomeLibrarySortSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeLibraryToolbarSettingsDialog
-import app.n_zik.android.components.dialog.settings.visibleHomeToolbarIds
 import app.n_zik.android.components.glass.glassFloatingActionContent
 import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.menu.playlist.LocalLibraryPlaylistImport
 import app.n_zik.android.components.menu.playlist.LocalPlaylistItemMenu
-import app.n_zik.android.components.menu.playlist.playlistActionsAnchor
-import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
 import app.n_zik.android.components.menu.playlist.rememberLibraryPlaylistImportMenu
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.playlist.launchLocalPlaylistDeletion
@@ -91,7 +85,6 @@ import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.RewindPlaylists.rewindDisplayName
-import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.PlaylistSortBy
 import app.n_zik.android.enums.PlaylistsType
 import app.n_zik.android.models.Playlist
@@ -101,7 +94,6 @@ import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.tab.ItemSize
-import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.Enqueue
@@ -379,30 +371,8 @@ fun HomeLibrary(
     }
 
 
-    var refreshing by remember { mutableStateOf(false) }
-
-    fun refreshPodcasts() {
-        if (refreshing) {
-            Toaster.e(appTextResources().getString(R.string.library_sync_already_running_message))
-            return
-        }
-        val targetPlaylists = actionTargets()
-        if (targetPlaylists.isEmpty()) return
-        refreshing = true
-        coroutineScope.launch {
-            try {
-                val result = refreshHomeLibraryPodcasts(targetPlaylists)
-                if (result.failedPodcasts > 0) Toaster.e(R.string.common_error_title)
-                else if (result.refreshedPodcasts > 0) Toaster.done()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                Timber.tag("HomeLibrary").e(error, "Failed to refresh library playlists")
-                Toaster.e(R.string.common_error_title)
-            } finally {
-                refreshing = false
-            }
-        }
+    val (refreshing, refreshPodcasts) = rememberHomeLibraryPodcastRefresh {
+        if (gridReady) homeLibraryActionTargets(filteredItems, itemSelector, itemSelector.isActive) else emptyList()
     }
 
     val isOnline by NetworkQualityHelper.isNetworkAvailableComposable(context)
@@ -413,7 +383,7 @@ fun HomeLibrary(
         onPlaylistCreated = onPlaylistClick.takeIf { createFromDeviceTab },
     )
 
-    DeviceLibraryPullRefresh(playlistType == PlaylistsType.OnDevice, isOnline, refreshing, ::refreshPodcasts) {
+    DeviceLibraryPullRefresh(playlistType == PlaylistsType.OnDevice, isOnline, refreshing, refreshPodcasts) {
         Box(
             modifier = Modifier
                 .background(colorPalette().background0)
@@ -423,53 +393,32 @@ fun HomeLibrary(
 
             Column( Modifier.fillMaxSize() ) {
 
-                val toolbarTab = when (playlistType) {
-                    PlaylistsType.OnDevice -> "dev"
-                    PlaylistsType.YTPlaylist -> "yt"
-                    PlaylistsType.PinnedPlaylist -> "pin"
-                    PlaylistsType.MonthlyPlaylist -> "rw"
-                    else -> "all"
-                }
-                val toolbarOrder = HomeLibraryToolbarSettingsDialog.portableLists().getValue(toolbarTab).visibleHomeToolbarIds()
-                val playlistAnchor = playlistActionsAnchor(toolbarOrder)
-                val hasTracksToAdd = actionTargets().any { it.songCount > 0 }
-                val addPlaylistAction = rememberCollectionAddAction(
-                    sourceId = "library",
+                val toolbarButtons = homeLibraryToolbarButtons(
+                    playlistType = playlistType,
+                    youtubeLibraryFilter = youtubeLibraryFilter,
                     menuState = menuState,
-                    canImportCollection = "import_menu" in toolbarOrder && playlistType != PlaylistsType.OnDevice,
-                    hasTracks = "add_to_playlist" in toolbarOrder && hasTracksToAdd,
-                    supportsAdd = "add_to_playlist" in toolbarOrder,
-                    supportsExport = "export_dialog" in toolbarOrder && playlistType != PlaylistsType.OnDevice,
-                    importFromCurrentCollection = false,
-                    canExport = "export_dialog" in toolbarOrder && (playlistType != PlaylistsType.OnDevice && hasTracksToAdd),
+                    itemSelector = itemSelector,
+                    hasTracksToAdd = actionTargets().any { it.songCount > 0 },
+                    hasVisibleRows = { filteredItems.isNotEmpty() },
+                    hasEligibleSelection = hasEligibleSelection,
+                    hasPlayer = binder != null,
+                    showSync = isYouTubeSyncEnabled() && !offlineMode,
+                    sort = sort,
+                    positionLock = positionLock.takeIf { sort.sortBy == PlaylistSortBy.Custom },
+                    sync = sync,
+                    search = search,
+                    shuffle = shuffle,
+                    smartShuffle = smartShuffle.action,
+                    playNext = playNext,
+                    enqueue = enqueue,
+                    deletePlaylistsButton = deletePlaylistsButton,
+                    itemSize = itemSize,
                     openExport = exportDialog::onShortClick,
                     importDialogOpen = importMenu.isOpen,
                     openImport = importMenu::open,
                     openPicker = addToPlaylist::openPicker,
                     openCreate = createPlaylist::onShortClick,
                 )
-
-                val toolbarButtons = buildList<Button> {
-                    toolbarOrder.forEach { id ->
-                        when(id) {
-                            "sort" -> add(sort)
-                            "position_lock" -> { if (sort.sortBy == PlaylistSortBy.Custom) add(positionLock) }
-                            "sync" -> { if (isYouTubeSyncEnabled() && !offlineMode) add(sync) }
-                            "search" -> add(search)
-                            "shuffle" -> add(itemSelector.guard(shuffle) { binder != null && hasTracksToAdd })
-                            "smart_shuffle" -> if (playlistType != PlaylistsType.YTPlaylist ||
-                                youtubeLibraryFilter != YouTubeLibraryFilter.Podcasts
-                            ) add(smartShuffle.action)
-                            "item_selector" -> add(itemSelector.guard(itemSelector) { itemSelector.isActive || filteredItems.isNotEmpty() })
-                            "play_next" -> add(itemSelector.guard(playNext) { binder != null && hasTracksToAdd })
-                            "enqueue" -> add(itemSelector.guard(enqueue) { binder != null && hasTracksToAdd })
-                            playlistAnchor -> add(addPlaylistAction)
-                            "delete_playlists" -> add(itemSelector.guard(deletePlaylistsButton, hasEligibleSelection))
-                            "item_size" -> add(itemSize)
-                        }
-                    }
-                }
-
 
                 SearchEmptyFeedback(
                     query = search.filterQuery,

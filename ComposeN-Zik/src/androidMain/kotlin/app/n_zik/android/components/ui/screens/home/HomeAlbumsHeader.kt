@@ -13,15 +13,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
+import app.n_zik.android.components.dialog.settings.HomeAlbumsToolbarSettingsDialog
+import app.n_zik.android.components.dialog.settings.visibleHomeToolbarIds
 import app.n_zik.android.components.glass.GlassToolbarButtons
+import app.n_zik.android.components.menu.playlist.playlistActionsAnchor
+import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
+import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.ui.CollectionSmartShuffle
 import app.n_zik.android.components.ui.CollectionSmartShuffleCount
 import app.n_zik.android.enums.AlbumsType
 import app.n_zik.android.enums.FilterBy
+import app.n_zik.android.models.Album
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.tab.TabHeader
 import app.n_zik.android.ui.components.tab.toolbar.Button
+import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.HeaderInfo
 
 @Composable
@@ -79,6 +86,71 @@ internal fun HomeAlbumsHeader(
                 onSelected = onFilterChanged,
                 menuState = menuState,
             )
+        }
+    }
+}
+
+@Composable
+internal fun homeAlbumToolbarButtons(
+    albumType: AlbumsType,
+    menuState: MenuState,
+    itemSelector: ItemSelector<Album>,
+    gridReady: Boolean,
+    hasPlaylistTargets: Boolean,
+    hasVisibleRows: () -> Boolean,
+    hasPlaybackTargets: () -> Boolean,
+    showSync: Boolean,
+    sort: Button,
+    positionLock: Button?,
+    sync: Button,
+    search: Button,
+    randomizer: Button,
+    shuffle: MenuIcon,
+    smartShuffle: MenuIcon,
+    playNext: MenuIcon,
+    enqueue: MenuIcon,
+    itemSize: Button,
+    openPicker: ((() -> Unit)?) -> Unit,
+    openExport: () -> Unit,
+): List<Button> {
+    val toolbarTab = when (albumType) {
+        AlbumsType.OnDevice -> "dev"
+        AlbumsType.Favorites -> "favs"
+        AlbumsType.Disliked -> "disliked"
+        else -> "all"
+    }
+    val toolbarOrder = HomeAlbumsToolbarSettingsDialog.portableLists().getValue(toolbarTab).visibleHomeToolbarIds()
+    val playlistAnchor = playlistActionsAnchor(toolbarOrder)
+    val playlistActions = rememberCollectionAddAction(
+        sourceId = "home-albums",
+        menuState = menuState,
+        canImportCollection = false,
+        hasTracks = "add_to_playlist" in toolbarOrder && gridReady && hasPlaylistTargets,
+        supportsAdd = "add_to_playlist" in toolbarOrder,
+        supportsExport = "export_dialog" in toolbarOrder && albumType != AlbumsType.OnDevice,
+        importFromCurrentCollection = false,
+        canExport = "export_dialog" in toolbarOrder && (gridReady && albumType != AlbumsType.OnDevice && hasPlaylistTargets),
+        openImport = {},
+        openPicker = openPicker,
+        openExport = openExport,
+    )
+
+    return buildList {
+        toolbarOrder.forEach { id ->
+            when (id) {
+                "sort" -> add(sort)
+                "position_lock" -> positionLock?.let(::add)
+                "sync" -> if (showSync) add(sync)
+                "search" -> add(search)
+                "randomizer" -> add(randomizer)
+                "shuffle" -> add(itemSelector.guard(shuffle, hasPlaybackTargets))
+                "smart_shuffle" -> add(smartShuffle)
+                "item_selector" -> add(itemSelector.guard(itemSelector) { itemSelector.isActive || (gridReady && hasVisibleRows()) })
+                "play_next" -> add(itemSelector.guard(playNext, hasPlaybackTargets))
+                "enqueue" -> add(itemSelector.guard(enqueue, hasPlaybackTargets))
+                playlistAnchor -> add(playlistActions)
+                "item_size" -> add(itemSize)
+            }
         }
     }
 }

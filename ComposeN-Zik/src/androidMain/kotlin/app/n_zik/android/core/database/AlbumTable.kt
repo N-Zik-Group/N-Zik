@@ -38,47 +38,19 @@ interface AlbumTable {
     /**
      * @return all albums from this table that are bookmarked by user
      */
-    @Query("""
-        SELECT DISTINCT *
-        FROM Album
-        WHERE bookmarkedAt IS NOT NULL
-        ORDER BY ROWID
-        LIMIT :limit
-    """)
+    @Query(ALL_BOOKMARKED_ALBUMS)
     fun allBookmarked( limit: Int = Int.MAX_VALUE ): Flow<List<Album>>
 
     /**
      * @return albums that have their songs mapped to at least 1 playlist
      */
-    @Query("""
-        SELECT DISTINCT A.*
-        FROM Album A
-        JOIN SongAlbumMap sam ON sam.albumId = A.id
-        JOIN Song S ON S.id = sam.songId
-        WHERE S.totalPlayTimeMs >= 1 OR S.likedAt IS NOT NULL OR S.id LIKE 'local:%'
-        ORDER BY A.ROWID
-        LIMIT :limit
-    """)
+    @Query(ALL_LIBRARY_ALBUMS)
     fun allInLibrary( limit: Int = Int.MAX_VALUE ): Flow<List<Album>>
 
     /**
      * @return all songs of albums in library (not just bookmarked)
      */
-    @Query("""
-        SELECT DISTINCT S.*
-        FROM SongAlbumMap sam
-        JOIN Album A ON A.id = sam.albumId
-        JOIN Song S ON S.id = sam.songId
-        WHERE A.id IN (
-            SELECT DISTINCT A2.id
-            FROM Album A2
-            JOIN SongAlbumMap sam2 ON sam2.albumId = A2.id
-            JOIN Song S2 ON S2.id = sam2.songId
-            WHERE S2.totalPlayTimeMs >= 1 OR S2.likedAt IS NOT NULL OR S2.id LIKE 'local:%'
-        )
-        ORDER BY S.ROWID
-        LIMIT :limit
-    """)
+    @Query(ALL_TRACKS_IN_LIBRARY_ALBUMS)
     fun allSongsInLibrary( limit: Int = Int.MAX_VALUE ): Flow<List<Song>>
 
     /**
@@ -124,27 +96,7 @@ interface AlbumTable {
     /**
      * @return bookmarked or in-library albums that still have no MusicBrainz metadata
      */
-    @Query("""
-        SELECT DISTINCT *
-        FROM Album
-        WHERE mbId IS NULL
-        AND title IS NOT NULL
-        AND authorsText IS NOT NULL
-        AND (
-            bookmarkedAt IS NOT NULL
-            OR id IN (
-                SELECT DISTINCT A2.id
-                FROM Album A2
-                JOIN SongAlbumMap sam2 ON sam2.albumId = A2.id
-                JOIN Song S2 ON S2.id = sam2.songId
-                WHERE S2.totalPlayTimeMs >= 1 OR S2.likedAt IS NOT NULL OR S2.id LIKE 'local:%'
-            )
-        )
-        ORDER BY
-            CASE WHEN bookmarkedAt IS NULL THEN 1 ELSE 0 END ASC,
-            bookmarkedAt DESC
-        LIMIT :limit
-    """)
+    @Query(ALBUMS_WITHOUT_MUSICBRAINZ_DATA)
     suspend fun albumsWithoutMbData( limit: Int ): List<Album>
 
     /**
