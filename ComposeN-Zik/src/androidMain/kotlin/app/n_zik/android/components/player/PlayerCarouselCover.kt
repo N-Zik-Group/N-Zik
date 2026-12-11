@@ -105,6 +105,7 @@ fun PlayerCarouselCover(
     isLandscape: Boolean,
     modifier: Modifier = Modifier,
     coverModifier: @Composable (hasHostedOverlay: Boolean) -> Modifier = { Modifier },
+    stats: (@Composable () -> Unit)? = null,
     artwork: @Composable () -> Unit,
 ) {
     val visibility = playerCoverOverlayVisibility(
@@ -116,6 +117,7 @@ fun PlayerCarouselCover(
         modifier = modifier,
         coverModifier = coverModifier,
         artwork = artwork,
+        stats = stats,
         lyrics = {
             if (mediaItem != null) LyricsScreen(
                 mediaId = mediaItem.mediaId,
@@ -171,6 +173,7 @@ internal fun PlayerCoverOverlayHost(
     artwork: @Composable () -> Unit,
     lyrics: @Composable () -> Unit,
     visualizer: @Composable () -> Unit,
+    stats: (@Composable () -> Unit)? = null,
 ) {
     val lyricsTransition = rememberOverlayTransition(visibility.lyrics)
     val visualizerTransition = rememberOverlayTransition(visibility.visualizer)
@@ -179,7 +182,7 @@ internal fun PlayerCoverOverlayHost(
     val captureLyricsArtwork = hasLyricsOverlay && coverOverlayNeedsArtwork(GlassScope.Lyrics)
     val captureVisualizerArtwork = hasVisualizerOverlay && coverOverlayNeedsArtwork(GlassScope.Visualizer)
     val artworkBackdrop = if (captureLyricsArtwork || captureVisualizerArtwork) rememberLayerBackdrop() else null
-    Box(modifier.then(coverModifier(hasLyricsOverlay || hasVisualizerOverlay))) {
+    Box(modifier.then(coverModifier(hasLyricsOverlay || hasVisualizerOverlay || stats != null))) {
         // Keep artwork in the same composition slot when optical capture is toggled.
         // Only a visible optical overlay records it; neighboring/native pages allocate no layer.
         Box(Modifier.fillMaxSize().then(
@@ -193,6 +196,7 @@ internal fun PlayerCoverOverlayHost(
         ) {
             OverlayFade(visibility.lyrics, state = lyricsTransition, content = lyrics)
             OverlayFade(visibility.visualizer, durationMillis = 500, state = visualizerTransition, content = visualizer)
+            stats?.invoke()
         }
     }
 }

@@ -276,7 +276,8 @@ internal class PlayerPortraitArtworkBudgetScenarios(
 @Composable
 internal fun RealPortraitThumbnail(size: Float) {
     Thumbnail(thumbnailTapEnabledKey = true, isShowingLyrics = false, onShowLyrics = {},
-        isShowingStatsForNerds = false, onShowStatsForNerds = {}, isShowingVisualizer = false,
+        isShowingStatsForNerds = { false }, statsCoverAvailability = null, onShowStatsForNerds = {},
+        isShowingVisualizer = false,
         onShowEqualizer = {}, onMaximize = {}, onDoubleTap = {}, showthumbnail = true,
         modifier = Modifier.testTag("real.thumbnail").padding(playerThumbnailPadding(size)))
 }

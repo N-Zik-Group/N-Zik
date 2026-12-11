@@ -288,8 +288,6 @@ import app.n_zik.android.enums.PlayerSwipeSensitivity
 import app.n_zik.android.utils.showTotalTimeQueueKey
 import app.n_zik.android.utils.showthumbnailKey
 import app.n_zik.android.utils.showvisthumbnailKey
-import app.n_zik.android.utils.statsExpandedKey
-import app.n_zik.android.utils.statsfornerdsKey
 import app.n_zik.android.utils.swipeAnimationsNoThumbnailKey
 import app.n_zik.android.utils.textoutlineKey
 import app.n_zik.android.utils.thumbnailFadeExKey
@@ -374,7 +372,6 @@ fun Player(
     var thumbnailFadeEx  by rememberPreference( thumbnailFadeExKey, 5f )
     var imageCoverSize by rememberPreference( VinylSizeKey, 50f )
     val queueDurationExpanded by rememberPreference( queueDurationExpandedKey, true )
-    val statsExpanded by rememberPreference( statsExpandedKey, true )
     var showthumbnail by rememberPreference( showthumbnailKey, true )
     val lyricsShownOnCover = showthumbnail && showlyricsthumbnail
     val showButtonPlayerMenu by rememberPreference( showButtonPlayerMenuKey, false )
@@ -423,7 +420,6 @@ fun Player(
     val carouselSize by rememberPreference( carouselSizeKey, CarouselSize.Biggest )
     val clickLyricsText by rememberPreference( clickOnLyricsTextKey, true )
         val thumbnailType by rememberPreference( thumbnailTypeKey, ThumbnailType.Modern )
-    var statsfornerds by rememberPreference(statsfornerdsKey, false)
     val topPadding by rememberPreference( topPaddingKey, true )
     var swipeAnimationNoThumbnail by rememberPreference( swipeAnimationsNoThumbnailKey, SwipeAnimationNoThumbnail.Sliding )
     val playerInLandscape = isLandscape
@@ -886,14 +882,6 @@ fun Player(
         animatedGradient == AnimatedGradient.Random ||
             gradientType == AnimatedGradient.M3EMorphingTheme || gradientType == AnimatedGradient.M3EMorphingCover
         )
-    var firstPresentedCover by remember(player, playerUpdateTrigger) { mutableStateOf<PlayerCoverIdentity?>(null) }
-    val canReportFirstCover = decorationsVisible && expectsForegroundCover && !fullscreenPagerOwnsArtwork &&
-        statsfornerds
-    val hasRequestedCover = targetCover.artworkUri.isNotBlank() && targetCover.artworkUri != "null"
-    fun onFirstCoverPresented(occurrence: Long, identity: PlayerCoverIdentity) {
-        if (occurrence != m3eOccurrences.current || identity != targetCover) return
-        if (statsfornerds) firstPresentedCover = identity
-    }
     val gradientFade = rememberPlayerGradientFade(gradientType, decorationsActive && usesAnimatedBackground)
     val gradientSettled = !usesAnimatedBackground ||
         (gradientFade.target == gradientType && gradientFade.outgoing == null)
@@ -1269,34 +1257,20 @@ fun Player(
     val landscapeEssentialVisualizerState = rememberOverlayTransition(isLandscape && showLandscapeArtworkColumn &&
         landscapeStandaloneVisualizer && playerType == PlayerType.Essential)
 
-    val showsInlineStats = (!showthumbnail || playerType == PlayerType.Modern) &&
-        (isLandscape || !isShowingStandaloneLyrics || statsExpanded)
-    fun statsMediaId(): String {
-        if (!statsfornerds) return mediaItem.mediaId
-        val displayed = when {
-            fullscreenPagerOwnsArtwork -> presentedCover
-            hasForegroundArtwork && !hasRequestedCover && coverDisplayResult.resolved -> null
-            hasForegroundArtwork -> firstPresentedCover ?: presentedCover
-            waitForBlurredCover -> presentedBackdrop
-            else -> null
-        }
-        return (if (presentedCover == targetCover) targetCover else displayed)?.mediaId ?: mediaItem.mediaId
-    }
-    LaunchedEffect(statsfornerds) {
-        if (!statsfornerds) firstPresentedCover = null
+    val canHostStats = binder != null && !showInlineVideo
+    val hasStatsCoverSlot = canHostStats && showLandscapeArtworkColumn && coverArtworkVisible
+    val hasCenteredStatsSlot = canHostStats && (!showthumbnail || !showLandscapeArtworkColumn) &&
+        !isShowingLyrics && !isShowingVisualizer
+    val statsAllowed = playerError == null && (hasStatsCoverSlot || hasCenteredStatsSlot)
+    val statsCoverAvailability = remember { StatsCoverAvailability() }
+    LaunchedEffect(statsAllowed) {
+        if (!statsAllowed) isShowingStatsForNerds = false
     }
     val statsMenuControl = rememberUpdatedState(
-        when {
-            thumbnailOwnsArtwork && playerError == null -> PlayerStatsMenuControl(
-                isVisible = { isShowingStatsForNerds },
-                onToggle = { isShowingStatsForNerds = !isShowingStatsForNerds },
-            )
-            showsInlineStats -> PlayerStatsMenuControl(
-                isVisible = { statsfornerds },
-                onToggle = { statsfornerds = !statsfornerds },
-            )
-            else -> null
-        },
+        if (statsAllowed && (hasCenteredStatsSlot || statsCoverAvailability.isAvailable)) PlayerStatsMenuControl(
+            isVisible = { isShowingStatsForNerds },
+            onToggle = { isShowingStatsForNerds = !isShowingStatsForNerds },
+        ) else null,
     )
 
     val thumbnailContent: @Composable () -> Unit = {
@@ -1319,13 +1293,11 @@ fun Player(
                     { identity -> onCoverSettled(coverOccurrence, identity) }
                 } else null,
                 presentationOccurrence = coverOccurrence,
-                onArtworkFirstPresented = if (canReportFirstCover && thumbnailOwnsArtwork) {
-                    ::onFirstCoverPresented
-                } else null,
                 thumbnailTapEnabledKey = thumbnailTapEnabled,
                 isShowingLyrics = isShowingLyrics,
                 onShowLyrics = { isShowingLyrics = it },
-                isShowingStatsForNerds = isShowingStatsForNerds,
+                isShowingStatsForNerds = { statsAllowed && isShowingStatsForNerds },
+                statsCoverAvailability = statsCoverAvailability.takeIf { hasStatsCoverSlot },
                 onShowStatsForNerds = { isShowingStatsForNerds = it },
                 isShowingVisualizer = isShowingVisualizer,
                 onShowEqualizer = { isShowingVisualizer = it },
@@ -1415,9 +1387,11 @@ fun Player(
                     pageIndex == player.currentMediaItemIndex && pageIndex == pagerState.currentPage
             },
             coverOccurrence = coverOccurrence,
-            canReportFirstCover = canReportFirstCover,
             onCoverSettled = ::onCoverSettled,
-            onFirstCoverPresented = ::onFirstCoverPresented,
+            playingCover = targetCover,
+            statsCoverAvailability = statsCoverAvailability.takeIf { hasStatsCoverSlot },
+            isShowingStatsForNerds = { statsAllowed && isShowingStatsForNerds },
+            onDismissStats = { isShowingStatsForNerds = false },
             isShowingLyrics = isShowingLyrics,
             lyricsOnCover = coverOverlayPolicy.lyricsOnCover,
             isShowingVisualizer = isShowingVisualizer,
@@ -1867,13 +1841,6 @@ fun Player(
                         position = { positionAndDurationState.value.first },
                         duration = { durationState.value }
                     )
-                    if (!showthumbnail || playerType == PlayerType.Modern) {
-                        StatsForNerds(
-                            mediaId = statsMediaId(),
-                            isDisplayed = statsfornerds,
-                            onDismiss = {}
-                        )
-                    }
                     ActionsBar()
                 }
             )
@@ -2210,16 +2177,6 @@ fun Player(
                             duration = { durationState.value }
                         )
                     }
-                }, inlineStats = {
-                    if ((!showthumbnail || playerType == PlayerType.Modern) &&
-                        (!isShowingStandaloneLyrics || statsExpanded)
-                    ) {
-                        StatsForNerds(
-                            mediaId = statsMediaId(),
-                            isDisplayed = statsfornerds,
-                            onDismiss = {},
-                        )
-                    }
                 }, below = { ActionsBar() })
               }
                 }
@@ -2235,6 +2192,15 @@ fun Player(
            }
         }
 
+            if (hasCenteredStatsSlot) {
+                Box(Modifier.matchParentSize()) {
+                    StatsForNerds(
+                        mediaId = mediaItem.mediaId,
+                        isDisplayed = statsAllowed && isShowingStatsForNerds,
+                        onDismiss = { isShowingStatsForNerds = false },
+                    )
+                }
+            }
         }
 
         PlayerQueuePanel(

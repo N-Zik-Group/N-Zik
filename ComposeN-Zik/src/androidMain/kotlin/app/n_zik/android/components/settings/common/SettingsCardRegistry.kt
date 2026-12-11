@@ -131,7 +131,7 @@ val SettingsCards: List<SettingsCardRegistryEntry> = listOf(
             R.string.settings_player_artwork_animation_enabled_label,
             R.string.settings_player_artwork_animation_style_label, R.string.player_thumbnail_size,
             R.string.settings_player_background_blur_disabled_without_lyrics_label,
-            R.string.player_artwork_technical_info_title, R.string.player_artwork_hold_to_speed_up_title,
+            R.string.player_artwork_hold_to_speed_up_title,
             R.string.player_artwork_hold_to_speed_up_rate_title,
         )),
     SettingsCardRegistryEntry(2, R.string.settings_player_background_section_title, R.drawable.color_palette, groupTitleRes = R.string.settings_group_background_style,
@@ -194,7 +194,7 @@ val SettingsCards: List<SettingsCardRegistryEntry> = listOf(
     SettingsCardRegistryEntry(2, R.string.settings_section_fullscreen_lyrics_title, R.drawable.resize, groupTitleRes = R.string.settings_group_fullscreen_elements,
         keywordRes = listOf(
             R.string.settings_section_fullscreen_lyrics_title, R.string.settings_player_queue_duration_visible_label,
-            R.string.settings_lyrics_title_artist_visible_label, R.string.settings_player_timeline_label, R.string.settings_lyrics_controls_visible_label, R.string.lyrics_fullscreen_technical_info_title,
+            R.string.settings_lyrics_title_artist_visible_label, R.string.settings_player_timeline_label, R.string.settings_lyrics_controls_visible_label,
             R.string.settings_lyrics_action_bar_visible_label, R.string.settings_lyrics_next_queue_visible_label,
         )),
     SettingsCardRegistryEntry(2, R.string.settings_section_notification_player_title, R.drawable.notification1, groupTitleRes = R.string.settings_group_notification_controls,

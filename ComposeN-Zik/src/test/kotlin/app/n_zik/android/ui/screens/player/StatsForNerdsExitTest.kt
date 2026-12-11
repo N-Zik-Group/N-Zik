@@ -2,13 +2,19 @@ package app.n_zik.android.ui.screens.player
 
 import android.app.Application
 import android.text.format.Formatter
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -29,7 +35,12 @@ import org.robolectric.annotation.Config
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
+import app.n_zik.android.components.glass.hasOverlayContent
+import app.n_zik.android.components.glass.rememberOverlayTransition
+import app.n_zik.android.components.player.PlayerCoverOverlayHost
+import app.n_zik.android.components.player.PlayerCoverOverlayVisibility
 import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.PlayerType
 import app.n_zik.android.playback.services.ActivePlaybackSourceSessions
 import app.n_zik.android.playback.services.PlaybackAudioSourceInfo
 import app.n_zik.android.playback.services.PlaybackRendition
@@ -45,6 +56,10 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
+import app.n_zik.android.utils.playerTypeKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.statsExpandedKey
+import app.n_zik.android.utils.statsfornerdsKey
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
@@ -107,26 +122,52 @@ class StatsForNerdsExitTest {
             }
         }
 
+        val previousPreferences = context.preferences.all.toMap()
         try {
+            context.preferences.edit()
+                .putString(playerTypeKey, PlayerType.Modern.name)
+                .putBoolean(statsfornerdsKey, true)
+                .putBoolean(statsExpandedKey, true)
+                .commit()
             streamCache.storeStreamingRendition(mediaId, PlaybackRendition(identity, "HIGH", format))
             addCoverage(0L)
             compose.setContent {
                 CompositionLocalProvider(LocalAppearance provides appearance, LocalPlayerServiceBinder provides binder) {
-                    StatsForNerds(mediaId, displayed.value, { displayed.value = false })
+                    val transition = rememberOverlayTransition(displayed.value)
+                    PlayerCoverOverlayHost(
+                        visibility = PlayerCoverOverlayVisibility(lyrics = false, visualizer = false),
+                        coverModifier = { hosted -> Modifier.testTag(if (hosted) "bounded-cover" else "bare-cover") },
+                        artwork = { Box(Modifier.fillMaxSize()) },
+                        lyrics = {},
+                        visualizer = {},
+                        stats = if (transition.hasOverlayContent) {
+                            {
+                                StatsForNerds(
+                                    mediaId, displayed.value, { displayed.value = false },
+                                    transitionState = transition,
+                                )
+                            }
+                        } else null,
+                    )
                 }
             }
             val initialCoverage = coverageText(250L, "25%")
             compose.waitUntil(5_000L) { compose.onAllNodesWithText(initialCoverage).fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithText("37%").assertIsDisplayed()
+            compose.onAllNodesWithText(mediaId).assertCountEquals(1)
 
             compose.mainClock.autoAdvance = false
             compose.runOnIdle { displayed.value = false }
             compose.mainClock.advanceTimeBy(80L)
+            compose.onNodeWithTag("bounded-cover").assertExists()
             compose.onNodeWithText(initialCoverage).assertIsDisplayed()
             compose.onNodeWithText("37%").assertIsDisplayed()
+            compose.onAllNodesWithText(mediaId).assertCountEquals(1)
             compose.mainClock.advanceTimeBy(500L)
+            compose.onNodeWithTag("bare-cover").assertExists()
             compose.onNodeWithText(initialCoverage).assertDoesNotExist()
             compose.onNodeWithText("37%").assertDoesNotExist()
+            compose.onNodeWithText(mediaId).assertDoesNotExist()
             verify(exactly = 1) { playbackPlayer.removeListener(any()) }
 
             addCoverage(250L)
@@ -141,6 +182,18 @@ class StatsForNerdsExitTest {
             compose.onNodeWithText("71%").assertIsDisplayed()
         } finally {
             streamCache.release()
+            context.preferences.edit().apply {
+                when (val previous = previousPreferences[playerTypeKey]) {
+                    is String -> putString(playerTypeKey, previous)
+                    else -> remove(playerTypeKey)
+                }
+                for (key in listOf(statsfornerdsKey, statsExpandedKey)) {
+                    when (val previous = previousPreferences[key]) {
+                        is Boolean -> putBoolean(key, previous)
+                        else -> remove(key)
+                    }
+                }
+            }.commit()
         }
     }
 }

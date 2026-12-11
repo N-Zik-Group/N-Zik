@@ -7,14 +7,14 @@ import kotlin.math.roundToInt
 import android.text.format.Formatter
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,9 +27,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 
+import app.n_zik.android.components.player.PlayerCoverIdentity
 import app.n_zik.android.enums.DownloadQualityFormat
-import app.n_zik.android.enums.PlayerBackgroundColors
-import app.n_zik.android.enums.PlayerType
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.models.Format
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
@@ -39,30 +38,43 @@ import app.n_zik.android.playback.services.PlaybackTransportKind
 import app.n_zik.android.playback.services.progressiveCacheCoverage
 import app.n_zik.android.R
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.utils.blackgradientKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.percentLabel
-import app.n_zik.android.utils.playerBackgroundColorsKey
-import app.n_zik.android.utils.playerTypeKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showthumbnailKey
-import app.n_zik.android.utils.statsfornerdsKey
-import app.n_zik.android.utils.transparentBackgroundPlayerActionBarKey
+
+internal fun PlayerCoverIdentity.isReadyForStats(artworkDrawn: Boolean, showsDiscOnly: Boolean): Boolean =
+    artworkUri.isBlank() || artworkUri == "null" || showsDiscOnly || artworkDrawn
+
+@Stable
+internal class StatsCoverAvailability {
+    private var owner by mutableStateOf<Any?>(null)
+    val isAvailable: Boolean get() = owner != null
+
+    @Composable
+    fun ReportAvailable() {
+        DisposableEffect(this) {
+            val token = Any()
+            owner = token
+            onDispose { if (owner === token) owner = null }
+        }
+    }
+}
 
 /** Shows playback statistics for the matching track through the exit fade. */
 @UnstableApi
 @Composable
-fun StatsForNerds(
+internal fun StatsForNerds(
     mediaId: String,
     isDisplayed: Boolean,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    transitionState: MutableTransitionState<Boolean> = remember { MutableTransitionState(isDisplayed) },
 ) {
     val context = LocalContext.current
     val binder = LocalPlayerServiceBinder.current ?: return
 
+    transitionState.targetState = isDisplayed
     AnimatedVisibility(
-        visible = isDisplayed,
+        visibleState = transitionState,
         enter = fadeIn(),
         exit = fadeOut(),
     ) {
@@ -109,24 +121,6 @@ fun StatsForNerds(
                 else -> Formatter.formatShortFileSize(context, length)
             }
         } ?: unknown
-        val showThumbnail by rememberPreference(showthumbnailKey, true)
-        val statsForNerds by rememberPreference(statsfornerdsKey, false)
-        val playerType by rememberPreference(playerTypeKey, PlayerType.Essential)
-        val transparentBackgroundActionBarPlayer by rememberPreference(
-            transparentBackgroundPlayerActionBarKey,
-            true
-        )
-        val blackGradient by rememberPreference(blackgradientKey, false)
-        val playerBackgroundColors by rememberPreference(
-            playerBackgroundColorsKey,
-            PlayerBackgroundColors.AnimatedGradient
-        )
-        var statsExpanded by remember { mutableStateOf(false) }
-        val rotationAngle by animateFloatAsState(
-            targetValue = if (statsExpanded) 180f else 0f,
-            animationSpec = tween(durationMillis = 500)
-        )
-
         val snapshot = StatsForNerdsSnapshot(
             mediaId = mediaId,
             format = format,
@@ -144,21 +138,7 @@ fun StatsForNerds(
             streamClient = streamClient,
             volume = volume,
         )
-        if (showThumbnail && (!statsForNerds || playerType == PlayerType.Essential)) {
-            StatsForNerdsOverlay(snapshot, onDismiss, modifier)
-        }
-        if ((statsForNerds) && (!showThumbnail || playerType == PlayerType.Modern)) {
-            StatsForNerdsBar(
-                snapshot = snapshot,
-                isExpanded = statsExpanded,
-                rotationAngle = rotationAngle,
-                onToggleExpanded = { statsExpanded = !statsExpanded },
-                transparentBackgroundActionBarPlayer = transparentBackgroundActionBarPlayer,
-                blackGradient = blackGradient,
-                playerBackgroundColors = playerBackgroundColors,
-                modifier = modifier,
-            )
-        }
+        StatsForNerdsOverlay(snapshot, onDismiss, modifier)
     }
 }
 

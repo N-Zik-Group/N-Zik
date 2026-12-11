@@ -38,7 +38,9 @@ import app.n_zik.android.components.glass.GlassScope
 import app.n_zik.android.components.glass.GlassSettings
 import app.n_zik.android.components.glass.LocalGlassPreviewSettings
 import app.n_zik.android.components.glass.glassOverlayCanvasViewport
+import app.n_zik.android.ui.screens.player.matchesPlayerCarouselStatsCover
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -52,6 +54,15 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class PlayerCoverOverlayViewportTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun `Nerds matches the centered playing queue occurrence and the current artwork revision`() {
+        val playing = PlayerCoverIdentity("repeated-song", "cover", sourceRevision = 3L)
+        assertTrue(matchesPlayerCarouselStatsCover(1, 1, 1, playing, playing))
+        assertFalse(matchesPlayerCarouselStatsCover(0, 1, 0, playing, playing))
+        assertFalse(matchesPlayerCarouselStatsCover(1, 1, 0, playing, playing))
+        assertFalse(matchesPlayerCarouselStatsCover(1, 1, 1, playing.copy(sourceRevision = 2L), playing))
+        assertFalse(matchesPlayerCarouselStatsCover(1, 1, 1, playing.copy(mediaId = "next-song"), playing))
+    }
 
     @Test fun `embedded scenes keep the painted square and its exact crop with real global plate geometry`() {
         val glass = mutableStateOf(true)

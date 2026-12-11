@@ -113,27 +113,6 @@ internal fun ReportPresentedPlayerCover(
     }
 }
 
-/** Associates the first visible artwork frame with the current playback occurrence. */
-@Composable
-internal fun ReportFirstPresentedPlayerCover(
-    occurrence: Long,
-    identity: PlayerCoverIdentity,
-    ready: Boolean,
-    active: Boolean,
-    onPresented: (Long, PlayerCoverIdentity) -> Unit,
-) {
-    val report by rememberUpdatedState(onPresented)
-    LaunchedEffect(occurrence, identity, ready, active) {
-        if (ready && active) {
-            // A cached pager image may have drawn earlier as a neighbor. Give the
-            // new current layout one draw before reporting it as presented.
-            withFrameNanos { }
-            withFrameNanos { }
-            report(occurrence, identity)
-        }
-    }
-}
-
 internal const val PLAYER_COVER_FADE_MS = 600
 
 @Composable

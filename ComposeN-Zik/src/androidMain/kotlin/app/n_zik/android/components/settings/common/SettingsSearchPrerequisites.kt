@@ -64,7 +64,6 @@ private const val CoverAnimationStyleTarget = "appearance.cover_and_thumbnail.co
 internal const val BackgroundSettingsTarget = "appearance.colors_and_background.background_colors"
 private const val GradientSettingsTarget = "appearance.colors_and_background.gradienttype"
 private const val PlayerTypeSettingsTarget = "appearance.player_presets_and_layout.playertype"
-private const val ArtworkStatsSettingsTarget = "appearance.cover_and_thumbnail.statsfornerdsplayer"
 internal val expandedArtworkTargets = setOf(
     "appearance.cover_and_thumbnail.carousel",
     "appearance.cover_and_thumbnail.carouselsize",
@@ -123,15 +122,6 @@ internal fun settingsSearchPrerequisite(
 
     when (target) {
         "embedded.profile.face_photo_remove" -> return SearchPrerequisite("embedded.profile.face_photo")
-        "appearance.full_screen_lyrics_components.statsfornerds" -> {
-            return if (preferences.getBoolean(showthumbnailKey, true) &&
-                preferences.getEnum(playerTypeKey, PlayerType.Essential) == PlayerType.Essential
-            ) {
-                SearchPrerequisite(PlayerTypeSettingsTarget, listOf(PlayerType.Modern.textId))
-            } else {
-                SearchPrerequisite(ArtworkStatsSettingsTarget, listOf(R.string.common_state_on))
-            }
-        }
         "appearance.full_screen_lyrics_components.miniqueue" -> {
             if (!preferences.getBoolean(showNextSongsInPlayerKey, false)) {
                 return SearchPrerequisite(PlayerQueuePreviewTarget, listOf(R.string.common_state_on))
@@ -189,7 +179,6 @@ internal fun settingsSearchPrerequisite(
 
     val requiredPlayerType = when {
         target == "appearance.cover_and_thumbnail.thumbnailpause" -> PlayerType.Essential
-        target == ArtworkStatsSettingsTarget && preferences.getBoolean(showthumbnailKey, true) -> PlayerType.Modern
         target in expandedArtworkTargets ||
             target == "appearance.cover_and_thumbnail.fadingedge" ||
             target == "appearance.cover_and_thumbnail.swipe_Animation_No_Thumbnail" ||

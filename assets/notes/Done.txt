@@ -368,6 +368,11 @@ Player, queue and audio:
 - fix(player): keep Nerds rows visible during dismissal
   - Keep cache coverage and volume in the mounted overlay until its existing exit fade completes.
   - Verify dismissal and reopening with the Compose animation clock.
+- fix(player): show Nerds in a single overlay
+  - Use the same StatsForNerds overlay on the active artwork in Modern and Essential, and center it on a dimmed background when the audio layout has no artwork column or the thumbnail is hidden.
+  - Keep a single Information action in the list and grid player menus. Preserve active track matching and fade the visible panel out on dismissal or playback error.
+  - Remove the compact row and its settings from Player and settings search. Keep the legacy Theme V3 fields readable.
+  - Verify with 81 targeted tests and six Pixel cases covering both player styles, both orientations and the landscape layout without artwork.
 - fix(playback): verify and resume staged SABR audio
   - Keep capture in scoped temporary storage, verify the final bytes and timeline, and release incomplete stages.
   - Bound transport renewal and preserve the selected rendition and attestation context. Check exact seek positions before resuming.

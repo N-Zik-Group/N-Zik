@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.test.performScrollTo
 import app.n_zik.android.components.settings.common.LocalSettingsTargets
 import app.n_zik.android.components.settings.common.SettingsTargetRegistry
@@ -57,6 +58,8 @@ import app.n_zik.android.utils.setActiveProfile
 import app.n_zik.android.utils.showNextSongsInPlayerKey
 import app.n_zik.android.utils.showlyricsthumbnailKey
 import app.n_zik.android.utils.showthumbnailKey
+import app.n_zik.android.utils.statsExpandedKey
+import app.n_zik.android.utils.statsfornerdsKey
 import app.n_zik.android.utils.thumbnailpauseKey
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
@@ -303,6 +306,38 @@ class AppearanceSettingsWiringTest {
         composeRule.onNodeWithTag("appearance.card.fullscreenLyrics", useUnmergedTree = true).assertDoesNotExist()
         composeRule.onNodeWithTag("appearance.card.lyrics", useUnmergedTree = true).assertExists()
     }
+    @Test fun `retired Nerds flags do not expose settings or keep the cards in local search`() {
+        context.preferences.edit()
+            .putString(playerTypeKey, PlayerType.Modern.name)
+            .putBoolean(showlyricsthumbnailKey, false)
+            .putBoolean(statsfornerdsKey, true)
+            .putBoolean(statsExpandedKey, true)
+            .commit()
+        val query = mutableStateOf(TextFieldValue(""))
+        val artworkCard = "appearance.card.cover"
+        val lyricsCard = "appearance.card.fullscreenLyrics"
+        composeRule.setContent {
+            CompositionLocalProvider(LocalAppearance provides appearance) {
+                val search = Search(initialVisible = true, inputState = query)
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    AppearanceCoverCard(search)
+                    AppearanceFullscreenLyricsCard(search)
+                }
+            }
+        }
+        composeRule.onNodeWithTag(artworkCard, useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithTag(lyricsCard, useUnmergedTree = true).assertExists()
+        val titles = listOf(R.string.player_artwork_technical_info_title, R.string.lyrics_fullscreen_technical_info_title)
+        titles.forEach { title ->
+            composeRule.onNodeWithText(context.getString(title), useUnmergedTree = true).assertDoesNotExist()
+        }
+        titles.forEach { title ->
+            composeRule.runOnIdle { query.value = TextFieldValue(context.getString(title)) }
+            composeRule.onNodeWithTag(artworkCard, useUnmergedTree = true).assertDoesNotExist()
+            composeRule.onNodeWithTag(lyricsCard, useUnmergedTree = true).assertDoesNotExist()
+        }
+    }
+
     @Test fun likeIconHasOneControlAndRemainsSearchableInTimeline() {
         val query = mutableStateOf("")
         composeRule.setContent {

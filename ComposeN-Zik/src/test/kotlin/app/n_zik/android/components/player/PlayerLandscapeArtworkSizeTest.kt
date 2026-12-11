@@ -175,8 +175,21 @@ class PlayerLandscapeArtworkSizeTest {
                         val padding = playerThumbnailPadding(preference.value, landscape = true)
                         if (type.value == PlayerType.Essential) {
                             PlayerLandscapeThumbnailFrame(padding) {
-                                Thumbnail(true, false, {}, false, {}, false, {}, {}, {}, true,
-                                    modifier = Modifier.padding(padding).testTag("landscape.cover"), verticalPadding = 0.dp)
+                                Thumbnail(
+                                    thumbnailTapEnabledKey = true,
+                                    isShowingLyrics = false,
+                                    onShowLyrics = {},
+                                    isShowingStatsForNerds = { false },
+                                    statsCoverAvailability = null,
+                                    onShowStatsForNerds = {},
+                                    isShowingVisualizer = false,
+                                    onShowEqualizer = {},
+                                    onMaximize = {},
+                                    onDoubleTap = {},
+                                    showthumbnail = true,
+                                    modifier = Modifier.padding(padding).testTag("landscape.cover"),
+                                    verticalPadding = 0.dp,
+                                )
                             }
                         } else BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                             val state = rememberPagerState { 1 }

@@ -48,7 +48,6 @@ import app.n_zik.android.utils.DEFAULT_HOLD_TO_SPEED_UP_RATE
 import app.n_zik.android.utils.HOLD_TO_SPEED_UP_RATE_RANGE
 import app.n_zik.android.utils.holdToSpeedUpKey
 import app.n_zik.android.utils.holdToSpeedUpRateKey
-import app.n_zik.android.utils.statsfornerdsKey
 import app.n_zik.android.utils.swipeAnimationsNoThumbnailKey
 import app.n_zik.android.utils.thumbnailpauseKey
 import app.n_zik.android.utils.cropVideoThumbnailsKey
@@ -90,7 +89,6 @@ internal fun AppearanceCoverCard(search: Search) {
     )
     var thumbnailpause by rememberPreference(thumbnailpauseKey, true)
     var cropVideoThumbnails by rememberPreference(cropVideoThumbnailsKey, true)
-    var statsfornerds by rememberPreference(statsfornerdsKey, false)
     var holdToSpeedUp by rememberPreference(holdToSpeedUpKey, false)
     var holdToSpeedUpRate by rememberPreference(holdToSpeedUpRateKey, DEFAULT_HOLD_TO_SPEED_UP_RATE)
     var playerType by rememberPreference(playerTypeKey, PlayerType.Essential)
@@ -101,7 +99,7 @@ internal fun AppearanceCoverCard(search: Search) {
     var showCoverThumbnailAnimation by rememberPreference(showCoverThumbnailAnimationKey, false)
     var coverThumbnailAnimation by rememberPreference(coverThumbnailAnimationKey, ThumbnailCoverType.Vinyl)
     var swipeAnimationNoThumbnail by rememberPreference(swipeAnimationsNoThumbnailKey, SwipeAnimationNoThumbnail.Sliding)
-    val searchCtx_0_2 = search.inputValue.isBlank() || stringResource(R.string.settings_player_artwork_section_title).contains(search.inputValue, true) || stringResource(R.string.settings_player_artwork_visible_label).contains(search.inputValue, true) || stringResource(R.string.player_artwork_hidden_swipe_animation).contains(search.inputValue, true) || stringResource(R.string.settings_transition_slide_vertical).contains(search.inputValue, true) || stringResource(R.string.settings_transition_fade).contains(search.inputValue, true) || stringResource(R.string.settings_transition_scale).contains(search.inputValue, true) || stringResource(R.string.settings_player_artwork_carousel_label).contains(search.inputValue, true) || stringResource(R.string.player_artwork_transition_circular).contains(search.inputValue, true) || stringResource(R.string.settings_player_artwork_fading_edge_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_expanded_artwork_size_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_artwork_shrink_when_paused_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_artwork_animation_enabled_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_artwork_animation_style_label).contains(search.inputValue, true) || stringResource(R.string.player_thumbnail_size).contains(search.inputValue, true) || stringResource(R.string.settings_player_background_blur_disabled_without_lyrics_label).contains(search.inputValue, true) || stringResource(R.string.player_artwork_technical_info_title).contains(search.inputValue, true)
+    val searchCtx_0_2 = search.inputValue.isBlank() || stringResource(R.string.settings_player_artwork_section_title).contains(search.inputValue, true) || stringResource(R.string.settings_player_artwork_visible_label).contains(search.inputValue, true) || stringResource(R.string.player_artwork_hidden_swipe_animation).contains(search.inputValue, true) || stringResource(R.string.settings_transition_slide_vertical).contains(search.inputValue, true) || stringResource(R.string.settings_transition_fade).contains(search.inputValue, true) || stringResource(R.string.settings_transition_scale).contains(search.inputValue, true) || stringResource(R.string.settings_player_artwork_carousel_label).contains(search.inputValue, true) || stringResource(R.string.player_artwork_transition_circular).contains(search.inputValue, true) || stringResource(R.string.settings_player_artwork_fading_edge_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_expanded_artwork_size_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_artwork_shrink_when_paused_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_artwork_animation_enabled_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_artwork_animation_style_label).contains(search.inputValue, true) || stringResource(R.string.player_thumbnail_size).contains(search.inputValue, true) || stringResource(R.string.settings_player_background_blur_disabled_without_lyrics_label).contains(search.inputValue, true)
     val matchesVideoCrop = search.inputValue.isBlank() ||
         stringResource(R.string.settings_player_crop_video_artwork_label).contains(search.inputValue, true)
     val holdToSpeedUpTitle = stringResource(R.string.player_artwork_hold_to_speed_up_title)
@@ -370,23 +368,6 @@ internal fun AppearanceCoverCard(search: Search) {
                     }
 
 
-            }
-            SettingsEntryVisibility(visible = !showthumbnail || playerType != PlayerType.Essential) {
-                if (search.inputValue.isBlank() || stringResource(R.string.player_artwork_technical_info_title).contains(
-                        search.inputValue,
-                        true
-                    )
-                )
-                    if (search.inputValue.isBlank() || stringResource(R.string.player_artwork_technical_info_title).contains(search.inputValue, true)) {
-                        OtherSwitchSettingEntry(
-                        modifier = Modifier.settingsSearchTarget("appearance.cover_and_thumbnail.statsfornerdsplayer"),
-                        icon = R.drawable.stats_chart,
-                            title = stringResource(R.string.player_artwork_technical_info_title),
-                            text = stringResource(R.string.player_artwork_technical_info_description),
-                            isChecked = statsfornerds,
-                            onCheckedChange = { statsfornerds = it }
-                        )
-                    }
             }
             if (matchesSpeedBoost) {
                 OtherSwitchSettingEntry(

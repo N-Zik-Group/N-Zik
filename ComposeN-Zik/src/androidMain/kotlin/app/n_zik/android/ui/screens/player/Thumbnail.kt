@@ -19,7 +19,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterExitState
 import app.n_zik.android.components.player.PlayerCoverIdentity
 import app.n_zik.android.components.player.rememberPlayerCoverIdentity
-import app.n_zik.android.components.player.ReportFirstPresentedPlayerCover
 import app.n_zik.android.components.player.ReportPresentedPlayerCover
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
@@ -40,6 +39,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -117,7 +117,8 @@ internal fun Thumbnail(
     thumbnailTapEnabledKey: Boolean,
     isShowingLyrics: Boolean,
     onShowLyrics: (Boolean) -> Unit,
-    isShowingStatsForNerds: Boolean,
+    isShowingStatsForNerds: () -> Boolean,
+    statsCoverAvailability: StatsCoverAvailability?,
     onShowStatsForNerds: (Boolean) -> Unit,
     isShowingVisualizer: Boolean,
     onShowEqualizer: (Boolean) -> Unit,
@@ -132,7 +133,6 @@ internal fun Thumbnail(
     prefetchAfterTransition: Boolean = true,
     onArtworkPresented: ((PlayerCoverIdentity) -> Unit)? = null,
     presentationOccurrence: Long = 0L,
-    onArtworkFirstPresented: ((Long, PlayerCoverIdentity) -> Unit)? = null,
     rotationActive: Boolean = true,
     onWindowTransition: ((Transition<Timeline.Window>?) -> Unit)? = null,
 ) {
@@ -278,14 +278,6 @@ internal fun Thumbnail(
             occurrence = presentationOccurrence,
             onPresented = { onArtworkPresented(coverIdentity) },
         )
-        if (onArtworkFirstPresented != null) ReportFirstPresentedPlayerCover(
-            occurrence = presentationOccurrence,
-            identity = coverIdentity,
-            ready = artworkDrawn.value,
-            active = isCurrentWindow && transition.targetState == EnterExitState.Visible,
-            onPresented = onArtworkFirstPresented,
-        )
-
         val thumbnailType by rememberPreference(thumbnailTypeKey, ThumbnailType.Modern)
         val cropVideoThumbnails by rememberPreference(cropVideoThumbnailsKey, true)
         val artworkGestures = rememberThumbnailArtworkGestures(
@@ -294,7 +286,9 @@ internal fun Thumbnail(
             thumbnailTapEnabled = thumbnailTapEnabledKey,
             onShowLyrics = onShowLyrics,
             onShowEqualizer = onShowEqualizer,
-            onShowStatsForNerds = onShowStatsForNerds,
+            onShowStatsForNerds = {
+                if (isCurrentWindow && statsCoverAvailability != null && error == null) onShowStatsForNerds(it)
+            },
             onDoubleTap = onDoubleTap,
         )
 
@@ -390,23 +384,29 @@ internal fun Thumbnail(
 
                 }
 
-                val showWindowStats = isShowingStatsForNerds && error == null && (
-                    coverIdentity.artworkUri.isBlank() || coverIdentity.artworkUri == "null" ||
-                        showCoverThumbnailAnimation && coverThumbnailAnimation == ThumbnailCoverType.CD ||
-                        artworkDrawn.value
-                    )
-                StatsForNerds(
-                    mediaId = currentWindow.mediaItem.mediaId,
-                    isDisplayed = showWindowStats,
-                    onDismiss = { onShowStatsForNerds(false) }
-                )
-
                 PlayerSpeedBoostBadge(visible = artworkGestures.speedBoostActive.value, rate = artworkGestures.speedBoostRate)
                 if (visualizerFade.hasOverlayContent) {
                     CompositionLocalProvider(LocalGlassOverlayArtworkBackdrop provides overlayArtworkBackdrop) {
                         OverlayFade(visualizerVisible, durationMillis = 500, state = visualizerFade) {
                             NextVisualizer(isDisplayed = visualizerVisible, fadeHosted = true)
                         }
+                    }
+                }
+
+                if (statsCoverAvailability != null && isCurrentWindow &&
+                    transition.targetState == EnterExitState.Visible &&
+                    coverIdentity.isReadyForStats(
+                        artworkDrawn = artworkDrawn.value,
+                        showsDiscOnly = showCoverThumbnailAnimation && coverThumbnailAnimation == ThumbnailCoverType.CD,
+                    )
+                ) {
+                    key(coverIdentity) {
+                        if (error == null) statsCoverAvailability.ReportAvailable()
+                        StatsForNerds(
+                            mediaId = currentWindow.mediaItem.mediaId,
+                            isDisplayed = error == null && isShowingStatsForNerds(),
+                            onDismiss = { onShowStatsForNerds(false) },
+                        )
                     }
                 }
 

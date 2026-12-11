@@ -251,19 +251,18 @@ class SettingsSearchTargetTest {
         )
     }
 
-    @Test fun `search for fullscreen lyrics technical info explains the required player type`() {
-        context.preferences.edit()
-            .putBoolean(showlyricsthumbnailKey, false)
-            .putBoolean(showthumbnailKey, true)
-            .putString(playerTypeKey, PlayerType.Essential.name)
-            .commit()
-        settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
-            category = "player",
-            target = "appearance.full_screen_lyrics_components.statsfornerds",
-            prerequisite = "appearance.player_presets_and_layout.playertype",
-            requiredLabel = R.string.player_type,
-            requiredChoices = listOf(PlayerType.Modern.textId),
+    @Test fun `global settings search omits the former Nerds settings and their cards`() {
+        val artworkTitle = context.getString(R.string.player_artwork_technical_info_title)
+        val lyricsTitle = context.getString(R.string.lyrics_fullscreen_technical_info_title)
+        val retiredTargets = setOf(
+            "appearance.cover_and_thumbnail.statsfornerdsplayer",
+            "appearance.full_screen_lyrics_components.statsfornerds",
         )
+        val retiredLabels = setOf(R.string.player_artwork_technical_info_title, R.string.lyrics_fullscreen_technical_info_title)
+        for (query in setOf(artworkTitle, lyricsTitle)) {
+            assertTrue(searchSettingsEntries(context, query).none { it.id in retiredTargets })
+            assertTrue(searchSettingsCards(context, query).none { card -> card.keywordRes.any(retiredLabels::contains) })
+        }
     }
 
     @Test fun `search for removing a missing profile photo explains where to add it`() {
