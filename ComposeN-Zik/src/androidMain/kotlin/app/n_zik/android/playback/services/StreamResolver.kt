@@ -9,7 +9,6 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.ProxyInfo
 import android.util.Log
-import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.util.UnstableApi
@@ -188,47 +187,8 @@ private suspend fun resolveStreamUriViaInnerTubeX(
                         session.authUser != current.authUser
                     ) throw StaleStreamResolutionException()
 
-                    val transport = playbackData.transport
-                    val progressive = transport == PlaybackTransport.Progressive
-                    val contentLength = playbackData.format.contentLength?.takeIf { it > 0L && transport != PlaybackTransport.Hls }
-                    val bounded = progressive && (playbackData.requireBoundedRange || playbackData.useRangeChunks) &&
-                        playbackData.rangeChunkSizeBytes > 0
-                    val streamUrl = if (!progressive || bounded || contentLength == null) playbackData.streamUrl
-                    else "${playbackData.streamUrl}&range=0-$contentLength"
-                    val format = playbackData.format
-                    val revision = playbackData.streamUrl.toUri().getQueryParameter("lmt")?.takeIf(String::isNotBlank)
-                        ?: format.lastModified?.toString()
-                    val selectedFormat = Format(
-                        songId = videoId,
-                        itag = format.itag,
-                        mimeType = format.mimeType,
-                        bitrate = format.bitrate.toLong().takeIf { it > 0 },
-                        contentLength = contentLength,
-                        lastModified = revision?.toLongOrNull(),
-                        codecs = format.mimeType.substringAfter("codecs=", "").trim('"').takeIf(String::isNotEmpty),
-                        sampleRate = format.audioSampleRate?.takeIf { it > 0 },
-                        audioChannels = format.audioChannels?.takeIf { it > 0 },
-                        loudnessDb = playbackData.audioConfig?.loudnessDb ?: format.loudnessDb?.toFloat(),
-                        perceptualLoudnessDb = playbackData.audioConfig?.perceptualLoudnessDb,
-                    )
-                    val rendition = if (progressive && contentLength != null && revision != null) {
-                        val identity = "${format.itag}|${format.mimeType}|$contentLength|$revision"
-                        formatFromRepresentation(videoId, identity)?.let {
-                            PlaybackRendition(identity, audioQuality.name, selectedFormat)
-                        }
-                    } else null
-                    val stream = CachedStreamUrl(
-                        url = streamUrl,
-                        requestHeaders = playbackData.streamHeaders.toMap(),
-                        clientName = playbackData.streamClient,
-                        requireBoundedRange = playbackData.requireBoundedRange,
-                        rangeChunkSizeBytes = playbackData.rangeChunkSizeBytes,
-                        useRangeChunks = playbackData.useRangeChunks,
-                        contentLength = contentLength,
-                        playbackRendition = rendition,
-                        playbackFormat = selectedFormat.takeUnless { transport == PlaybackTransport.Hls },
-                        playbackTransport = transport,
-                    )
+                    val (stream, selectedFormat) = playbackData.toResolvedPlaybackStream(videoId, audioQuality.name)
+                    val progressive = stream.playbackTransport == PlaybackTransport.Progressive
                     val published = synchronized(streamMetadataLock) {
                         updateStreamNetworkScope()
                         if (streamUrlCache.generation(videoId) != expectedGeneration) throw StaleStreamResolutionException()

@@ -16,6 +16,7 @@ import app.n_zik.android.utils.DataStoreUtils
 internal class ListenTogetherHostModeration(
     private val context: Context,
     private val isHost: () -> Boolean,
+    private val isGuest: () -> Boolean,
     private val send: (String, MessageLite) -> Boolean,
     private val pendingJoinRequests: MutableStateFlow<List<JoinRequestPayload>>,
     private val pendingSuggestions: MutableStateFlow<List<SuggestionReceivedPayload>>,
@@ -79,6 +80,26 @@ internal class ListenTogetherHostModeration(
         } else {
             pendingSuggestions.update { it + payload }
             if (canPostNotifications()) roomNotifications.showSuggestion(payload)
+        }
+    }
+
+    fun onSuggestionApproved(payload: SuggestionApprovedPayload) {
+        eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_suggestion_approved, payload.trackInfo.title)
+
+        roomNotifications.cancelSuggestion(payload.suggestionId)
+
+        if (isGuest()) {
+            emitEvent(ListenTogetherEvent.SuggestionApproved)
+        }
+    }
+
+    fun onSuggestionRejected(payload: SuggestionRejectedPayload) {
+        eventLog.log(LogLevel.WARNING, R.string.listen_together_log_event_suggestion_rejected, eventLog.logReason(payload.reasonOrNull))
+
+        roomNotifications.cancelSuggestion(payload.suggestionId)
+
+        if (isGuest()) {
+            emitEvent(ListenTogetherEvent.SuggestionRejected(payload.reasonOrNull.orEmpty()))
         }
     }
 

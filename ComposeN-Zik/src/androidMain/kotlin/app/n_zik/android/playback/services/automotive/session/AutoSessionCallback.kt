@@ -45,7 +45,7 @@ import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.browse.PaginationHelper
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoFavoritesParent
-import app.n_zik.android.playback.services.automotive.browse.handlers.autoSearchCategories
+import app.n_zik.android.playback.services.automotive.browse.AutoSearchResults
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.playback.services.automotive.browse.isAutoSavedPlaylistParent
@@ -117,6 +117,7 @@ class AutoSessionCallback(
     var toggleDiscover: () -> Unit = {}
 
     private val autoBrowseTree = AutoBrowseTree(context, database, downloadHelper)
+    private val autoSearchResults = AutoSearchResults(context, autoBrowseTree, selectionRequestLock) { accessPolicy().online }
     private val playlistPlaybackSource = AutoPlaylistPlaybackSource(
         context, database, downloadHelper, autoBrowseTree.deviceGroupsHandler,
     ) { songId ->
@@ -330,13 +331,7 @@ class AutoSessionCallback(
         browser: MediaSession.ControllerInfo,
         query: String,
         params: MediaLibraryService.LibraryParams?
-    ): ListenableFuture<LibraryResult<Void>> {
-        if (!accessPolicy().online) return Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_NOT_SUPPORTED))
-        Timber.tag("AutoSessionCallback").d("onSearch: $query")
-        autoBrowseTree.clearCache()
-        session.notifySearchResultChanged(browser, query, autoSearchCategories(context, query).size, params)
-        return Futures.immediateFuture(LibraryResult.ofVoid(params))
-    }
+    ): ListenableFuture<LibraryResult<Void>> = autoSearchResults.search(session, browser, query, params)
 
     override fun onGetSearchResult(
         session: MediaLibrarySession,
@@ -345,16 +340,7 @@ class AutoSessionCallback(
         page: Int,
         pageSize: Int,
         params: MediaLibraryService.LibraryParams?
-    ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
-        if (page < 0 || pageSize <= 0) return Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE))
-        if (!accessPolicy().online) return Futures.immediateFuture(LibraryResult.ofItemList(ImmutableList.of(), params))
-        return synchronized(selectionRequestLock) {
-            val profile = getActiveProfile(context)
-            val results = PaginationHelper.slice(autoSearchCategories(context, query), page, pageSize)
-            autoBrowseTree.retainFolders(results, profile)
-            Futures.immediateFuture(LibraryResult.ofItemList(ImmutableList.copyOf(results), params))
-        }
-    }
+    ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = autoSearchResults.results(query, page, pageSize, params)
 
     override fun onCustomCommand(
         session: MediaSession,

@@ -11,6 +11,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import timber.log.Timber
+
+import app.n_zik.android.core.utils.Toaster
 
 private val ONLINE_RETRY_DELAYS_MS = longArrayOf(0L, 750L, 1_500L, 3_000L)
 
@@ -40,6 +43,48 @@ internal class OfflinePlaybackRecovery {
     private var pending: PlaybackRecoveryTarget? = null
     private var onlineAttempts = 0
     private var onlineRetry: Job? = null
+
+    fun handleOfflineError(
+        error: PlaybackException,
+        currentPlayer: () -> ExoPlayer,
+        networkAvailable: () -> Boolean,
+        networkConnected: () -> Boolean,
+        staleMonitorOffline: () -> Boolean,
+        isGuest: () -> Boolean,
+        mediaIsLocal: () -> Boolean,
+        isDestroying: () -> Boolean,
+        retryScope: () -> CoroutineScope,
+    ): Boolean {
+        val dnsFailure = isDnsFailure(error)
+        val staleMonitor = staleMonitorOffline()
+        if (!shouldWaitForNetwork(error, networkAvailable()) && !staleMonitor) return false
+
+        Timber.tag("PlayerServiceModern").d(
+            "Offline gate decision: networkAvailable=${networkAvailable()} " +
+                "dnsFailure=$dnsFailure " +
+                "staleMonitorOffline=$staleMonitor " +
+                "connectionCode=${(error.cause?.cause as? PlaybackException)?.errorCode} " +
+                "summary=${diagnosticExceptionSummary(error)} -> waiting for network"
+        )
+        if (!isGuest() && !mediaIsLocal()) {
+            park(currentPlayer(), error)
+            // A transient DNS error can occur without a new connectivity callback.
+            if ((dnsFailure || isStreamResolutionOffline(error)) &&
+                networkAvailable() && networkConnected() &&
+                scheduleOnlineRetry(
+                    scope = retryScope(),
+                    currentPlayer = currentPlayer,
+                    isOnline = {
+                        !isDestroying() && !isGuest() && networkAvailable() && networkConnected()
+                    },
+                )
+            ) {
+                return true
+            }
+        }
+        Toaster.noInternet()
+        return true
+    }
 
     fun park(owner: ExoPlayer, error: PlaybackException) {
         pending = if (owner.playWhenReady) PlaybackRecoveryTarget.capture(owner, error) else null

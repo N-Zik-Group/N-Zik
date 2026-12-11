@@ -49,21 +49,6 @@ fun Player.removeMediaItems(range: IntRange) = removeMediaItems(range.first, ran
 
 fun Player.shuffleQueue(): Boolean = Shuffler.queue(this)
 
-@SuppressLint("Range")
-@UnstableApi
-fun Player.playAtMedia(mediaItems: List<MediaItem>, mediaId: String) {
-    Timber.tag("Player").d("mediaItem-playAtMedia: %d", mediaItems.size)
-    if (mediaItems.isEmpty()) return
-    val itemIndex = findMediaItemIndexById(mediaId)
-
-    Timber.tag("Player").d("mediaItem-playAtMedia: %d", itemIndex)
-    setMediaItems(mediaItems, itemIndex, C.TIME_UNSET)
-    prepare()
-    restoreGlobalVolume()
-    playWhenReady = true
-
-}
-
 fun Player.forcePlay(mediaItem: MediaItem) {
     setMediaItem(mediaItem.cleaned, true)
     prepare()

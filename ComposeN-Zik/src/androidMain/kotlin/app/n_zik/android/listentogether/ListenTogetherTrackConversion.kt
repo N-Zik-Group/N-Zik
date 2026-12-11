@@ -1,12 +1,15 @@
 package app.n_zik.android.listentogether
 
 import android.os.Bundle
+import androidx.annotation.OptIn
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import timber.log.Timber
+
 import app.n_zik.android.R
 import app.n_zik.android.appTextResources
 
@@ -68,3 +71,29 @@ internal fun hasListenTogetherMarker(item: MediaItem?): Boolean =
 
 internal fun markedListenTogetherVideoId(item: MediaItem?): String? =
     item?.takeIf(::hasListenTogetherMarker)?.let { listenTogetherRawVideoId(it.mediaId) }
+
+internal fun Player.currentListenTogetherTrackInfo(): TrackInfo? {
+    val item = currentMediaItem ?: return null
+    val metadata = item.mediaMetadata
+    return TrackInfo(
+        id = listenTogetherRawVideoId(item.mediaId),
+        title = metadata.title?.toString().orEmpty(),
+        artist = metadata.artist?.toString().orEmpty(),
+        album = metadata.albumTitle?.toString().orEmpty(),
+        duration = duration.takeIf { it > 0 } ?: 0L,
+        thumbnail = metadata.artworkUri?.toString().orEmpty(),
+    )
+}
+
+@OptIn(UnstableApi::class)
+internal fun Player.upcomingListenTogetherTracks(): List<TrackInfo> {
+    if (mediaItemCount == 0) return emptyList()
+    val window = Timeline.Window()
+    val timeline = currentTimeline
+    return buildList {
+        for (i in (currentMediaItemIndex + 1) until minOf(mediaItemCount, timeline.windowCount)) {
+            val track = timeline.getWindow(i, window).toListenTogetherTrackInfo()
+            if (track.id.isNotEmpty()) add(track)
+        }
+    }
+}

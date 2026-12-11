@@ -80,7 +80,7 @@ class ListenTogetherGuestGuardPlayer(
         /**
          * Guard op labels of the "head" operations that user helpers follow with the
          * pass-through tail `prepare()` / `volume = …` / `playWhenReady = true`
-         * (`forcePlay`, `playAtMedia`, `playAtIndex`, `forcePlayAtIndex`, `playNext`,
+         * (`forcePlay`, `playAtIndex`, `forcePlayAtIndex`, `playNext`,
          * `playPrevious`, `playVideo`, `forceSeekToNext/Previous`, …). Blocking one opens the
          * tail-suppression window; blocking a queue-add/remove/mode op does not (no play tail).
          */

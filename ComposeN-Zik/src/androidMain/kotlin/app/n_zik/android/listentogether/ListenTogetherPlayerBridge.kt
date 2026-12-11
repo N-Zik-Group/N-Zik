@@ -374,19 +374,7 @@ object ListenTogetherPlayerBridge {
     // ── Track conversions ──────────────────────────────────────────────────────────────
 
     /** Current track as a proto [TrackInfo], or null when nothing is loaded. */
-    fun currentTrackInfo(): TrackInfo? {
-        val player = player ?: return null
-        val item = player.currentMediaItem ?: return null
-        val metadata = item.mediaMetadata
-        return TrackInfo(
-            id = listenTogetherRawVideoId(item.mediaId),
-            title = metadata.title?.toString().orEmpty(),
-            artist = metadata.artist?.toString().orEmpty(),
-            album = metadata.albumTitle?.toString().orEmpty(),
-            duration = player.duration.takeIf { it > 0 } ?: 0L,
-            thumbnail = metadata.artworkUri?.toString().orEmpty(),
-        )
-    }
+    fun currentTrackInfo(): TrackInfo? = player?.currentListenTogetherTrackInfo()
 
     /**
      * True when [item] was built for a Listen Together session ([trackToMediaItem]).
@@ -443,19 +431,7 @@ object ListenTogetherPlayerBridge {
     /** Upcoming queue (timeline windows after the current item) as proto [TrackInfo] list. */
     fun refreshUpcomingQueue() {
         val player = player ?: return
-        if (player.mediaItemCount == 0) {
-            _upcomingQueue.value = emptyList()
-            return
-        }
-        val window = Timeline.Window()
-        val timeline = player.currentTimeline
-        val tracks = buildList {
-            for (i in (player.currentMediaItemIndex + 1) until minOf(player.mediaItemCount, timeline.windowCount)) {
-                val track = timeline.getWindow(i, window).toListenTogetherTrackInfo()
-                if (track.id.isNotEmpty()) add(track)
-            }
-        }
-        _upcomingQueue.value = tracks
+        _upcomingQueue.value = player.upcomingListenTogetherTracks()
     }
 
     @UnstableApi

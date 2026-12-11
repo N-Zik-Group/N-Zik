@@ -1,9 +1,10 @@
 package app.n_zik.android.extensions.discord
 
-import com.metrolist.music.discordrpc.entities.Button
-import com.metrolist.music.discordrpc.entities.Timestamps
 import com.metrolist.music.discordrpc.ActivityType
 import com.metrolist.music.discordrpc.DiscordRpc
+import com.metrolist.music.discordrpc.DiscordRpcConnection
+import com.metrolist.music.discordrpc.entities.Button
+import com.metrolist.music.discordrpc.entities.Timestamps
 
 /**
  * Media info needed to render a presence line (title/artist/album/song id).
@@ -309,4 +310,27 @@ internal fun resolveActivityType(settings: DiscordAdvancedSettings): ActivityTyp
     3 -> ActivityType.WATCHING
     5 -> ActivityType.COMPETING
     else -> ActivityType.LISTENING
+}
+
+internal suspend fun DiscordRpcConnection.publishPlaybackActivity(
+    content: DiscordPresenceContent,
+    settings: DiscordAdvancedSettings,
+    visuals: DiscordPresenceVisuals,
+) {
+    val request = DiscordActivityBuilder.buildActivityRequest(content, settings, visuals)
+    setActivity(
+        applicationId = request.applicationId,
+        name = request.name,
+        details = request.details,
+        state = request.state,
+        type = request.type,
+        timestamps = request.visuals.timestamps,
+        largeImage = request.visuals.largeImage,
+        smallImage = request.visuals.smallImage,
+        largeText = request.visuals.largeText,
+        smallText = request.visuals.smallText,
+        buttons = request.buttons,
+        status = request.status,
+        since = request.since,
+    )
 }

@@ -280,6 +280,7 @@ class ListenTogetherClient internal constructor(
         private val hostModeration = ListenTogetherHostModeration(
             context = context,
             isHost = { _role.value == RoomRole.HOST },
+            isGuest = { _role.value == RoomRole.GUEST },
             send = { type, payload -> sendMessage(type, payload) },
             pendingJoinRequests = _pendingJoinRequests,
             pendingSuggestions = _pendingSuggestions,
@@ -783,26 +784,12 @@ class ListenTogetherClient internal constructor(
 
                     MessageTypes.SUGGESTION_APPROVED -> {
                         val payload = codec.decodePayload(msgType, payloadBytes) as? SuggestionApprovedPayload ?: return
-                        eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_suggestion_approved, payload.trackInfo.title)
-
-                        roomNotifications.cancelSuggestion(payload.suggestionId)
-
-                        // Notify the guest whose suggestion was accepted
-                        if (_role.value == RoomRole.GUEST) {
-                            emitEvent(ListenTogetherEvent.SuggestionApproved)
-                        }
+                        hostModeration.onSuggestionApproved(payload)
                     }
 
                     MessageTypes.SUGGESTION_REJECTED -> {
                         val payload = codec.decodePayload(msgType, payloadBytes) as? SuggestionRejectedPayload ?: return
-                        eventLog.log(LogLevel.WARNING, R.string.listen_together_log_event_suggestion_rejected, eventLog.logReason(payload.reasonOrNull))
-
-                        roomNotifications.cancelSuggestion(payload.suggestionId)
-
-                        // Notify the guest whose suggestion was declined
-                        if (_role.value == RoomRole.GUEST) {
-                            emitEvent(ListenTogetherEvent.SuggestionRejected(payload.reasonOrNull.orEmpty()))
-                        }
+                        hostModeration.onSuggestionRejected(payload)
                     }
 
                     MessageTypes.ERROR -> {

@@ -3,11 +3,9 @@ package app.n_zik.android.bridge
 import app.n_zik.android.bridge.audio.AudioLibrary
 import app.n_zik.android.bridge.audio.AudioTokens
 import app.n_zik.android.bridge.command.BridgeCommandExecutor
-import app.n_zik.android.bridge.command.BridgeCommandParser
-import app.n_zik.android.bridge.command.CommandResult
 import app.n_zik.android.bridge.command.ListCommandExecutor
-import app.n_zik.android.bridge.command.ListCommandResult
-import app.n_zik.android.bridge.command.ParsedCommand
+import app.n_zik.android.bridge.command.handleCommand
+import app.n_zik.android.bridge.command.handleListCommand
 import app.n_zik.android.bridge.library.LibraryProvider
 import app.n_zik.android.bridge.library.SongRecommendations
 import app.n_zik.android.bridge.library.SongRecommendationsState
@@ -220,12 +218,12 @@ internal class BridgeServerCore(
                 // Contract §9 (since 1.10.0, `queue.fullList`): a whole list handed to the phone's own queue entries
                 route("queue/list") {
                     install(bearerAuth)
-                    post { call.handleListCommand() }
+                    post { call.handleListCommand(listCommandExecutor, onCommandAccepted) }
                 }
                 for (group in COMMAND_GROUPS) {
                     route(group) {
                         install(bearerAuth)
-                        post("{action}") { call.handleCommand("$group/${call.parameters["action"]}") }
+                        post("{action}") { call.handleCommand("$group/${call.parameters["action"]}", commandExecutor, onCommandAccepted) }
                     }
                 }
                 // Contract §10: read-only library consultation, Bearer only
@@ -483,49 +481,6 @@ internal class BridgeServerCore(
                 serverPort = request.local.localPort,
             )
         )
-    }
-
-    /** Contract §9: route, body (≤ 64 KiB), then the executor, whose outcome maps to one status. */
-    private suspend fun ApplicationCall.handleCommand(route: String) {
-        if (!BridgeCommandParser.isKnown(route)) {
-            respondError(HttpStatusCode.NotFound, BridgeErrorCode.NOT_FOUND, "Unknown route")
-            return
-        }
-        val body = receiveBoundedText(BridgeContract.MAX_COMMAND_BODY_BYTES)
-        val parsed = body?.let { BridgeCommandParser.parse(route, it) }
-        if (parsed !is ParsedCommand.Valid) {
-            respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid command body")
-            return
-        }
-        onCommandAccepted()
-        when (val result = commandExecutor.execute(parsed.command)) {
-            is CommandResult.Applied -> respond(CommandResponse(applied = true, changed = result.changed, revision = result.revision))
-            CommandResult.Rejected ->
-                respondError(HttpStatusCode.UnprocessableEntity, BridgeErrorCode.PLAYER_REJECTED, "The player refused the command")
-            CommandResult.Unavailable ->
-                respondError(HttpStatusCode.ServiceUnavailable, BridgeErrorCode.PLAYER_UNAVAILABLE, "The phone's player is not available")
-            is CommandResult.QueueMismatch -> respond(
-                HttpStatusCode.Conflict,
-                QueueMismatchResponse(BridgeErrorCode.QUEUE_MISMATCH, "The queue changed", result.revision),
-            )
-            CommandResult.NotFound -> respondError(HttpStatusCode.NotFound, BridgeErrorCode.NOT_FOUND, "Unknown track")
-        }
-    }
-
-    /** Contract §9 `/queue/list` (since 1.10.0): body (≤ 64 KiB), then the list executor. */
-    private suspend fun ApplicationCall.handleListCommand() {
-        val body = receiveBoundedText(BridgeContract.MAX_COMMAND_BODY_BYTES)
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid command body")
-        onCommandAccepted()
-        when (val result = listCommandExecutor.execute(body)) {
-            is ListCommandResult.Applied -> respond(CommandResponse(applied = true, changed = false, revision = result.revision))
-            ListCommandResult.BadRequest -> respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid command body")
-            ListCommandResult.NotFound -> respondError(HttpStatusCode.NotFound, BridgeErrorCode.NOT_FOUND, "Unknown list or track")
-            ListCommandResult.Rejected ->
-                respondError(HttpStatusCode.UnprocessableEntity, BridgeErrorCode.PLAYER_REJECTED, "The player refused the command")
-            ListCommandResult.Unavailable ->
-                respondError(HttpStatusCode.ServiceUnavailable, BridgeErrorCode.PLAYER_UNAVAILABLE, "The phone's player is not available")
-        }
     }
 
     /** Contract §8.1: `{ "quality" }`, library lookup, then a URL signed for the calling device. */

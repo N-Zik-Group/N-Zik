@@ -192,7 +192,40 @@ internal class ListenTogetherHostPlayback(
         lastSyncedTrackId = null
     }
 
-    fun publishRoomCreated() {
+    fun onRoomCreated() {
+        try {
+            registerListener(
+                failureMessage = "Failed to add player listener on room create",
+                successMessage = "Added player listener as host",
+            )
+            publishRoomCreated()
+            startQueueSyncObservation()
+            startHeartbeat()
+        } catch (e: Exception) {
+            Timber.tag(TAG).e(e, "Error handling RoomCreated event")
+        }
+    }
+
+    fun onHostChanged(wasHost: Boolean, nowIsHost: Boolean) {
+        if (wasHost && !nowIsHost) {
+            Timber.tag(TAG).d("Local user lost host role")
+            stopQueueSyncObservation()
+            stopHeartbeat()
+            unregisterListener()
+        } else if (!wasHost && nowIsHost) {
+            Timber.tag(TAG).d("Local user gained host role")
+
+            registerListener(
+                failureMessage = "Failed to add player listener on host transfer",
+                successMessage = "Added player listener as new host",
+            )
+            startQueueSyncObservation()
+            startHeartbeat()
+            publishTransferredHost()
+        }
+    }
+
+    private fun publishRoomCreated() {
         // Initialize sync state
         val player = ListenTogetherPlayerBridge.player
         lastSyncedIsPlaying = player?.playWhenReady
@@ -248,7 +281,7 @@ internal class ListenTogetherHostPlayback(
         }
     }
 
-    fun publishTransferredHost() {
+    private fun publishTransferredHost() {
         // Send current player state to guests
         val player = ListenTogetherPlayerBridge.player
         val track = ListenTogetherPlayerBridge.currentTrackInfo()

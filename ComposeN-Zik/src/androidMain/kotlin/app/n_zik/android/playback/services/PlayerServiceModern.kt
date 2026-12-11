@@ -1429,36 +1429,18 @@ class PlayerServiceModern : MediaLibraryService(),
         val currentMediaId = player.currentMediaItem?.mediaId
         val playbackKey = player.currentMediaItem?.playbackPolicyKey() ?: currentMediaId
 
-        val dnsFailure = isDnsFailure(error)
-        val staleMonitorOffline = isStaleMonitorOfflineFailure(error, player.currentMediaItem?.isLocal != true)
-        if (shouldWaitForNetwork(error, isNetworkAvailable.value) || staleMonitorOffline) {
-            Timber.tag("PlayerServiceModern").d(
-                "Offline gate decision: networkAvailable=${isNetworkAvailable.value} " +
-                    "dnsFailure=$dnsFailure " +
-                    "staleMonitorOffline=$staleMonitorOffline " +
-                    "connectionCode=${(error.cause?.cause as? PlaybackException)?.errorCode} " +
-                    "summary=${diagnosticExceptionSummary(error)} -> waiting for network"
+        if (offlinePlaybackRecovery.handleOfflineError(
+                error = error,
+                currentPlayer = { player },
+                networkAvailable = { isNetworkAvailable.value },
+                networkConnected = { isNetworkConnected(applicationContext) },
+                staleMonitorOffline = { isStaleMonitorOfflineFailure(error, player.currentMediaItem?.isLocal != true) },
+                isGuest = { listenTogetherGuestLock.value },
+                mediaIsLocal = { currentMediaIsLocal },
+                isDestroying = { isDestroying },
+                retryScope = { CoroutineScope(coroutineScope.coroutineContext + NzikDispatchers.UI) },
             )
-            if (!listenTogetherGuestLock.value && !currentMediaIsLocal) {
-                offlinePlaybackRecovery.park(player, error)
-                // A transient DNS error can occur without a new connectivity callback.
-                if ((dnsFailure || isStreamResolutionOffline(error)) &&
-                    isNetworkAvailable.value && isNetworkConnected(applicationContext) &&
-                    offlinePlaybackRecovery.scheduleOnlineRetry(
-                        scope = CoroutineScope(coroutineScope.coroutineContext + NzikDispatchers.UI),
-                        currentPlayer = { player },
-                        isOnline = {
-                            !isDestroying && !listenTogetherGuestLock.value &&
-                                isNetworkAvailable.value && isNetworkConnected(applicationContext)
-                        },
-                    )
-                ) {
-                    return
-                }
-            }
-            Toaster.noInternet()
-            return
-        }
+        ) return
 
         playbackRetry.handlePlaybackError(
             player, this, error, currentMediaId, playbackKey, transportFailure,

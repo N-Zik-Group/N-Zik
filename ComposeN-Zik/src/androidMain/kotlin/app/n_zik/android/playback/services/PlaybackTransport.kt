@@ -19,6 +19,7 @@ import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.download.utils.cacheKey
 import app.n_zik.android.enums.AudioQualityFormat
 import app.n_zik.android.enums.DownloadQualityFormat
+import app.n_zik.android.models.Format
 import app.n_zik.android.utils.isConnectionMetered
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
@@ -160,4 +161,60 @@ internal suspend fun <T : Any> resolveWhenPlaybackNeedsRemote(
 ): T? {
     checkAllowed()
     return if (!online() || hasDownload() || hasStream()) null else resolve()
+}
+
+internal data class ResolvedPlaybackStream(
+    val stream: CachedStreamUrl,
+    val selectedFormat: Format,
+)
+
+internal fun InnerTubeXPlayer.PlaybackData.toResolvedPlaybackStream(
+    videoId: String,
+    qualityName: String,
+): ResolvedPlaybackStream {
+    val transport = this.transport
+    val progressive = transport == PlaybackTransport.Progressive
+    val contentLength = format.contentLength?.takeIf { it > 0L && transport != PlaybackTransport.Hls }
+    val bounded = progressive && (requireBoundedRange || useRangeChunks) &&
+        rangeChunkSizeBytes > 0
+    val resolvedUrl = if (!progressive || bounded || contentLength == null) {
+        streamUrl
+    } else {
+        "$streamUrl&range=0-$contentLength"
+    }
+    val format = this.format
+    val revision = streamUrl.toUri().getQueryParameter("lmt")?.takeIf(String::isNotBlank)
+        ?: format.lastModified?.toString()
+    val selectedFormat = Format(
+        songId = videoId,
+        itag = format.itag,
+        mimeType = format.mimeType,
+        bitrate = format.bitrate.toLong().takeIf { it > 0 },
+        contentLength = contentLength,
+        lastModified = revision?.toLongOrNull(),
+        codecs = format.mimeType.substringAfter("codecs=", "").trim('"').takeIf(String::isNotEmpty),
+        sampleRate = format.audioSampleRate?.takeIf { it > 0 },
+        audioChannels = format.audioChannels?.takeIf { it > 0 },
+        loudnessDb = audioConfig?.loudnessDb ?: format.loudnessDb?.toFloat(),
+        perceptualLoudnessDb = audioConfig?.perceptualLoudnessDb,
+    )
+    val rendition = if (progressive && contentLength != null && revision != null) {
+        val identity = "${format.itag}|${format.mimeType}|$contentLength|$revision"
+        formatFromRepresentation(videoId, identity)?.let {
+            PlaybackRendition(identity, qualityName, selectedFormat)
+        }
+    } else null
+    val stream = CachedStreamUrl(
+        url = resolvedUrl,
+        requestHeaders = streamHeaders.toMap(),
+        clientName = streamClient,
+        requireBoundedRange = requireBoundedRange,
+        rangeChunkSizeBytes = rangeChunkSizeBytes,
+        useRangeChunks = useRangeChunks,
+        contentLength = contentLength,
+        playbackRendition = rendition,
+        playbackFormat = selectedFormat.takeUnless { transport == PlaybackTransport.Hls },
+        playbackTransport = transport,
+    )
+    return ResolvedPlaybackStream(stream, selectedFormat)
 }

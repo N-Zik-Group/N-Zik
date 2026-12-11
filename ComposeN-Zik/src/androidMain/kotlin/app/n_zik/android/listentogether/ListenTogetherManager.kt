@@ -235,17 +235,7 @@ class ListenTogetherManager(
 
             is ListenTogetherEvent.RoomCreated -> {
                 Timber.tag(TAG).d("Room created: ${event.roomCode}")
-                try {
-                    hostPlayback.registerListener(
-                        failureMessage = "Failed to add player listener on room create",
-                        successMessage = "Added player listener as host",
-                    )
-                    hostPlayback.publishRoomCreated()
-                    hostPlayback.startQueueSyncObservation()
-                    hostPlayback.startHeartbeat()
-                } catch (e: Exception) {
-                    Timber.tag(TAG).e(e, "Error handling RoomCreated event")
-                }
+                hostPlayback.onRoomCreated()
             }
 
             is ListenTogetherEvent.JoinApproved -> {
@@ -360,24 +350,7 @@ class ListenTogetherManager(
                 val wasHost = isHost
                 val nowIsHost = event.newHostId == userId.value
 
-                if (wasHost && !nowIsHost) {
-                    // Lost host role
-                    Timber.tag(TAG).d("Local user lost host role")
-                    hostPlayback.stopQueueSyncObservation()
-                    hostPlayback.stopHeartbeat()
-                    hostPlayback.unregisterListener()
-                } else if (!wasHost && nowIsHost) {
-                    // Gained host role
-                    Timber.tag(TAG).d("Local user gained host role")
-
-                    hostPlayback.registerListener(
-                        failureMessage = "Failed to add player listener on host transfer",
-                        successMessage = "Added player listener as new host",
-                    )
-                    hostPlayback.startQueueSyncObservation()
-                    hostPlayback.startHeartbeat()
-                    hostPlayback.publishTransferredHost()
-                }
+                hostPlayback.onHostChanged(wasHost, nowIsHost)
                 // Make the role change visible even when the user is not on the room screen
                 if (nowIsHost) {
                     Toaster.i(R.string.listen_together_you_are_host)

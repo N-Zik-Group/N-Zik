@@ -375,22 +375,7 @@ class DiscordPresenceManager(
 
         runCatching {
             rpc?.let { connection ->
-                val request = DiscordActivityBuilder.buildActivityRequest(content, settings, visuals)
-                connection.setActivity(
-                    applicationId = request.applicationId,
-                    name = request.name,
-                    details = request.details,
-                    state = request.state,
-                    type = request.type,
-                    timestamps = request.visuals.timestamps,
-                    largeImage = request.visuals.largeImage,
-                    smallImage = request.visuals.smallImage,
-                    largeText = request.visuals.largeText,
-                    smallText = request.visuals.smallText,
-                    buttons = request.buttons,
-                    status = request.status,
-                    since = request.since,
-                )
+                connection.publishPlaybackActivity(content, settings, visuals)
             }
         }.onFailure {
             Timber.tag(tag).w("Error setting Discord activity: ${it.message}")
