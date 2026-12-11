@@ -9,7 +9,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.LibraryResult
-import androidx.media3.session.MediaConstants
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
@@ -39,8 +38,6 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
 import app.n_zik.android.playback.services.automotive.browse.AutoSearchResults
-import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
 import app.n_zik.android.utils.getActiveProfile
@@ -134,8 +131,10 @@ class AutoSessionCallback(
         browsedParents = browsedParents,
     )
 
-    private data class CurrentContainer(val action: String, val id: String, val owner: ProfileStorageIdentity)
-    private val currentContainers = mutableMapOf<MediaSession.ControllerInfo, CurrentContainer>()
+    private val containerDislikeCommands = AutoSessionContainerDislikeCommands(
+        context, database, scope, playbackReady, autoBrowseTree,
+        selectionRequestLock, accessEpoch::get, browsedParents,
+    )
 
     private fun accessPolicy() = AutoAccessPolicy(context, database, downloadHelper, if (::binder.isInitialized) binder else null)
 
@@ -170,7 +169,7 @@ class AutoSessionCallback(
     private fun invalidatePublication(networkChange: Boolean) {
         synchronized(selectionRequestLock) {
             val epoch = accessEpoch.incrementAndGet()
-            currentContainers.clear()
+            containerDislikeCommands.clear()
             if (!networkChange) lastExplicitAccessInvalidation = epoch
             queueApplicationOwner.invalidate()
             pendingSelection?.cancel(true)
@@ -214,7 +213,7 @@ class AutoSessionCallback(
     override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
         controllerCommands.remove(controller)
         browseVisits.disconnect(controller) {
-            currentContainers.remove(controller)
+            containerDislikeCommands.removeController(controller)
         }
         autoBrowseTree.releaseBrowser(controller)
         super.onDisconnected(session, controller)
@@ -241,7 +240,7 @@ class AutoSessionCallback(
     fun release() {
         synchronized(selectionRequestLock) { deferredStartupRestore = null }
         synchronized(selectionRequestLock) {
-            currentContainers.clear()
+            containerDislikeCommands.clear()
             queueApplicationOwner.invalidate()
             pendingSelection?.cancel(true)
             pendingSelection = null
@@ -271,7 +270,7 @@ class AutoSessionCallback(
             }.onFailure { Timber.tag("AutoConnection").d("Connection diagnostics unavailable") }
         }
         val defaultSessionCommands = controllerCommands.defaultsFor(session)
-        synchronized(selectionRequestLock) { currentContainers.remove(controller) }
+        synchronized(selectionRequestLock) { containerDislikeCommands.removeController(controller) }
         return Futures.immediateFuture(controllerCommands.accept(controller, defaultSessionCommands))
     }
 
@@ -329,36 +328,7 @@ class AutoSessionCallback(
         customCommand: SessionCommand,
         args: Bundle,
     ): ListenableFuture<SessionResult> {
-        val action = customCommand.customAction
-        if (action == AutoSessionConstants.ACTION_DISLIKE_ALBUM || action == AutoSessionConstants.ACTION_DISLIKE_ARTIST) {
-            val target = synchronized(selectionRequestLock) { currentContainers[controller]?.takeIf { it.action == action } }
-                ?: return Futures.immediateFuture(SessionResult(SessionError.ERROR_BAD_VALUE))
-            return scope.future(NzikDispatchers.DATA) {
-                playbackReady?.await()
-                toggleAutoContainerDislike(database, context, target.owner, target.id, action) {
-                    synchronized(selectionRequestLock) { currentContainers[controller] === target }
-                }
-            }
-        }
-        if (customCommand.customAction == AutoSessionConstants.ACTION_REMOVE_CONTAINER_DISLIKE) {
-            val mediaId = args.getString(MediaConstants.EXTRA_KEY_MEDIA_ID)
-            if (mediaId.isNullOrBlank() || session !is MediaLibrarySession) {
-                return Futures.immediateFuture(SessionResult(SessionError.ERROR_BAD_VALUE))
-            }
-            val epoch = accessEpoch.get()
-            return scope.future(NzikDispatchers.DATA) {
-                playbackReady?.await()
-                val owner = ProfileWorkOwner.capture(context)
-                val type = autoBrowseTree.dislikedContainerType(controller, mediaId)
-                if (owner == null || type == null) return@future SessionResult(SessionError.ERROR_BAD_VALUE)
-                removeAutoContainerDislike(
-                    database, context, owner, mediaId, type, isCurrentEpoch = { accessEpoch.get() == epoch },
-                ) {
-                    val parents = synchronized(browsedParents) { browsedParents.keys.toList() }
-                    parents.forEach { session.notifyChildrenChanged(it, Int.MAX_VALUE, null) }
-                }
-            }
-        }
+        containerDislikeCommands.dispatch(session, controller, customCommand.customAction, args)?.let { return it }
         val readiness = playbackReady
         if (readiness != null && !readiness.isCompleted) {
             return scope.future(NzikDispatchers.UI) {
@@ -478,7 +448,7 @@ class AutoSessionCallback(
                         val published = autoBrowseTree.publishChildren(
                             parentId, browser, revision, list.takeIf { retained == null },
                         ) {
-                            if (page == 0) noteCurrentContainer(browser, actualParentId, requestProfile)
+                            if (page == 0) containerDislikeCommands.noteCurrentContainer(browser, actualParentId, requestProfile)
                             autoBrowseTree.retainFolders(visible, requestProfile)
                             synchronized(browsedParents) {
                                 browsedParents[parentId] = list.size
@@ -503,17 +473,6 @@ class AutoSessionCallback(
             }
             LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
         }
-    }
-
-    /** Called under the publication lock, for the browser that received this detail. */
-    private fun noteCurrentContainer(browser: MediaSession.ControllerInfo, parentId: String, profile: String) {
-        val target = parseAutoFavoriteContainer(parentId)
-        if (target == null) {
-            currentContainers.remove(browser)
-            return
-        }
-        val owner = ProfileWorkOwner.capture(context)?.takeIf { it.id == profile } ?: return
-        currentContainers[browser] = CurrentContainer(target.action, target.id, owner)
     }
 
     @OptIn(UnstableApi::class)
