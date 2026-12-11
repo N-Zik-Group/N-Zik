@@ -119,6 +119,15 @@ class ListenTogetherClient internal constructor(
         val blockedUsernames: StateFlow<Set<String>> = sessionPreferences.blockedUsernames
 
         private val eventLog = ListenTogetherLog()
+        private val playbackMessages = ListenTogetherPlaybackMessages(
+            roomState = _roomState,
+            role = { _role.value },
+            eventLog = eventLog,
+            acceptPlaybackRevision = ::acceptPlaybackRevision,
+            emitEvent = ::emitEvent,
+            serverTimeNow = ::serverTimeNow,
+            sendMessage = { type, payload -> sendMessage(type, payload) },
+        )
         val logs: StateFlow<List<LogEntry>> = eventLog.logs
 
         // Signals that the async persisted-session load in [init] has finished, so the
@@ -743,38 +752,22 @@ class ListenTogetherClient internal constructor(
 
                     MessageTypes.SYNC_PLAYBACK -> {
                         val payload = codec.decodePayload(msgType, payloadBytes) as? PlaybackActionPayload ?: return
-                        if (!acceptPlaybackRevision(payload.revision)) {
-                            eventLog.log(LogLevel.DEBUG, R.string.listen_together_log_event_discarding_stale_playback_event, eventLog.logDetail(R.string.listen_together_log_detail_revision, payload.revision))
-                            return
-                        }
-                        eventLog.log(LogLevel.DEBUG, R.string.listen_together_log_event_playback_sync, eventLog.logDetail(R.string.listen_together_log_detail_action, payload.action))
-
-                        _roomState.applyPlaybackAction(payload)
-
-                        emitEvent(ListenTogetherEvent.PlaybackSync(payload))
+                        playbackMessages.receiveAction(payload)
                     }
 
                     MessageTypes.BUFFER_WAIT -> {
                         val payload = codec.decodePayload(msgType, payloadBytes) as? BufferWaitPayload ?: return
-                        eventLog.log(LogLevel.DEBUG, R.string.listen_together_log_event_waiting_for_buffering, eventLog.logDetail(R.string.listen_together_log_detail_waiting_users, payload.waitingFor.size))
-                        emitEvent(ListenTogetherEvent.BufferWait(payload.trackId, payload.waitingFor))
+                        dispatchBufferWait(payload, eventLog, ::emitEvent)
                     }
 
                     MessageTypes.BUFFER_COMPLETE -> {
                         val payload = codec.decodePayload(msgType, payloadBytes) as? BufferCompletePayload ?: return
-                        eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_all_users_buffered, eventLog.logDetail(R.string.listen_together_log_detail_track, payload.trackId))
-                        emitEvent(ListenTogetherEvent.BufferComplete(payload.trackId))
+                        dispatchBufferComplete(payload, eventLog, ::emitEvent)
                     }
 
                     MessageTypes.SYNC_STATE -> {
                         val payload = codec.decodePayload(msgType, payloadBytes) as? SyncStatePayload ?: return
-                        if (!acceptPlaybackRevision(payload.revision)) {
-                            eventLog.log(LogLevel.DEBUG, R.string.listen_together_log_event_discarding_stale_sync_state, eventLog.logDetail(R.string.listen_together_log_detail_revision, payload.revision))
-                            return
-                        }
-                        _roomState.applyPlaybackSnapshot(payload)
-                        eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_sync_state_received, eventLog.logDetail(R.string.listen_together_log_detail_playback_state, payload.isPlaying, payload.position))
-                        emitEvent(ListenTogetherEvent.SyncStateReceived(payload))
+                        playbackMessages.receiveSnapshot(payload)
                     }
 
                     MessageTypes.SUGGESTION_RECEIVED -> {
@@ -1013,7 +1006,7 @@ class ListenTogetherClient internal constructor(
         /** Transfer host role to another user (host only) */
         fun transferHost(newHostId: String): Boolean = hostModeration.transferHost(newHostId)
 
-        /** Send a playback action (host only) */
+        /** Sends a playback action from the host. */
         fun sendPlaybackAction(
             action: String,
             trackId: String? = null,
@@ -1023,40 +1016,10 @@ class ListenTogetherClient internal constructor(
             queue: List<TrackInfo>? = null,
             queueTitle: String? = null,
             volume: Float? = null,
-        ) {
-            if (_role.value != RoomRole.HOST) {
-                eventLog.log(LogLevel.ERROR, R.string.listen_together_log_event_cannot_control_playback, eventLog.logDetail(R.string.listen_together_log_detail_not_host))
-                return
-            }
-            sendMessage(
-                MessageTypes.PLAYBACK_ACTION,
-                PlaybackActionPayload(
-                    action,
-                    trackId,
-                    position,
-                    trackInfo,
-                    insertNext,
-                    queue,
-                    queueTitle,
-                    volume,
-                    capturedAtServerTime =
-                        serverTimeNow().takeIf {
-                            position != null &&
-                                (action == PlaybackActions.PLAY || action == PlaybackActions.PAUSE || action == PlaybackActions.SEEK)
-                        },
-                ),
-            )
-        }
+        ) = playbackMessages.sendAction(action, trackId, position, trackInfo, insertNext, queue, queueTitle, volume)
 
-        /** Signal that buffering is complete for the current track */
-        fun sendBufferReady(trackId: String) {
-            val sanitizedTrackId = trackId.trim()
-            if (sanitizedTrackId.isEmpty()) {
-                eventLog.log(LogLevel.WARNING, R.string.listen_together_log_event_skipping_buffer_ready, eventLog.logDetail(R.string.listen_together_log_detail_blank_track_id))
-                return
-            }
-            sendMessage(MessageTypes.BUFFER_READY, BufferReadyPayload(sanitizedTrackId))
-        }
+        /** Signals that buffering is complete for the current track. */
+        fun sendBufferReady(trackId: String) = playbackMessages.sendBufferReady(trackId)
 
         /** Suggest a track to the host (guest only) */
         fun suggestTrack(trackInfo: TrackInfo): Boolean {
@@ -1083,15 +1046,8 @@ class ListenTogetherClient internal constructor(
             reason: String? = null,
         ): Boolean = hostModeration.rejectSuggestion(suggestionId, reason)
 
-        /** Request current playback state from server (for guest re-sync) */
-        fun requestSync() {
-            if (_roomState.value == null) {
-                eventLog.log(LogLevel.ERROR, R.string.listen_together_log_event_cannot_request_sync, eventLog.logDetail(R.string.listen_together_log_detail_not_in_room))
-                return
-            }
-            eventLog.log(LogLevel.INFO, R.string.listen_together_log_event_requesting_sync_state_from_server)
-            sendMessageNoPayload(MessageTypes.REQUEST_SYNC)
-        }
+        /** Requests the current playback state for guest re-sync. */
+        fun requestSync() = playbackMessages.requestSync()
 
         /** Block a user permanently (internal list). Prevents their join requests and suggestions from appearing. */
         fun blockUser(username: String) {

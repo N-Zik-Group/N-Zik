@@ -52,15 +52,6 @@ class DiscordPresenceManager(
          */
         private const val DEBOUNCE_DELAY_MS = 5000L
 
-        /** Item 7: 60 s of pause with no event → clear the activity (connection kept). */
-        private const val PAUSE_CLEAR_DELAY_MS = 60_000L
-
-        /** Item 7: 10 min with no event → close the RPC connection entirely. */
-        private const val IDLE_CLOSE_DELAY_MS = 600_000L
-
-        /** Drift tolerance for the cached start/end timestamps. */
-        private const val DRIFT_TOLERANCE_MS = 2500L
-
         /** Default RPC connection (production); tests inject their own factory. */
         internal fun defaultConnection(token: String): DiscordRpcConnection = DiscordRpcConnection(
             token = token,
@@ -92,8 +83,6 @@ class DiscordPresenceManager(
     private var debounceJob: Job? = null
     private var reconnectWatchJob: Job? = null
     private var terminalWatchJob: Job? = null
-    private var pauseClearJob: Job? = null
-    private var idleCloseJob: Job? = null
 
     /**
      * Item 7: the idle 10-min timer closed the connection, which is terminal inside the
@@ -101,6 +90,18 @@ class DiscordPresenceManager(
      * same pattern as the token change.
      */
     private var connectionNeedsRecreation = false
+    private val inactivityTimers = DiscordInactivityTimers(
+        scope = discordScope,
+        tag = tag,
+        isStopped = { isStopped },
+        isPausedWithTrack = { lastMediaItem != null && !lastIsPlaying },
+        getAdvancedSettings = getAdvancedSettings,
+        clearActivity = { rpc?.clearActivity() },
+        closeConnection = {
+            rpc?.closeDirect()
+            connectionNeedsRecreation = true
+        },
+    )
 
     // Lazy: the OkHttp client is only needed by validateToken. Building it eagerly in
     // the constructor makes JVM unit tests (no Robolectric) hit android.util.Log
@@ -236,13 +237,13 @@ class DiscordPresenceManager(
             debounceJob?.cancel()
             discordScope.launch { rpc?.clearActivity() }
             // Item 7: any event re-arms both inactivity timers.
-            armInactivityTimers()
+            inactivityTimers.arm()
             return
         }
 
         // Item 7: any media event re-arms both inactivity timers (60 s pause clear,
         // 10 min idle close).
-        armInactivityTimers()
+        inactivityTimers.arm()
 
         // Cancel any pending debounced update — a new event supersedes it.
         debounceJob?.cancel()
@@ -263,7 +264,7 @@ class DiscordPresenceManager(
         }
     }
 
-    private var cachedPausedTimestamp: Long = 0L
+    private val presenceTimestamps = DiscordPresenceTimestamps()
 
     /**
      * Send the "Paused" presence with the frozen time.
@@ -273,17 +274,8 @@ class DiscordPresenceManager(
     private suspend fun sendPausedPresence(duration: Long, now: Long, pausedPosition: Long) {
         if (isStopped) return
         val mediaItem = lastMediaItem ?: return
-        var frozenTimestamp = now - pausedPosition
-
         val mediaId = mediaItem.mediaId
-        if (cachedMediaId == mediaId && wasPaused) {
-            // Keep the previous frozen timestamp to avoid UI resets
-            frozenTimestamp = cachedPausedTimestamp
-        } else {
-            cachedMediaId = mediaId
-            cachedPausedTimestamp = frozenTimestamp
-            wasPaused = true
-        }
+        val frozenTimestamp = presenceTimestamps.paused(mediaId, now, pausedPosition)
 
         val settings = getAdvancedSettings()
         // PW-3: the pause presence is optional — when disabled, no paused update is
@@ -388,7 +380,7 @@ class DiscordPresenceManager(
     fun onAdvancedSettingsChanged() {
         if (isStopped) return
         Timber.tag(tag).d("Advanced settings changed — re-syncing presence")
-        armInactivityTimers()
+        inactivityTimers.arm()
         lastMediaItem?.let { media ->
             if (lastIsPlaying) {
                 discordScope.launch {
@@ -430,8 +422,7 @@ class DiscordPresenceManager(
         refreshJob?.cancel()
         reconnectWatchJob?.cancel()
         terminalWatchJob?.cancel()
-        pauseClearJob?.cancel()
-        idleCloseJob?.cancel()
+        inactivityTimers.cancel()
         rpc?.closeDirect()
         discordScope.cancel()
     }
@@ -472,7 +463,7 @@ class DiscordPresenceManager(
                 val media = lastMediaItem ?: break
                 lastPosition = withContext(playerStateDispatcher) { lastGetCurrentPosition?.invoke() ?: lastPosition }
                 // Activity keeps the connection alive: re-arm the 10-min idle close.
-                armIdleCloseTimer()
+                inactivityTimers.armIdleClose()
                 if (!context.isNetworkAvailable) {
                     Timber.tag(tag).w("Network unavailable — refresh tick skipped, re-armed on the next tick")
                     continue
@@ -489,71 +480,6 @@ class DiscordPresenceManager(
     }
 
     /**
-     * Item 7: re-arms both inactivity timers from any event.
-     */
-    private fun armInactivityTimers() {
-        if (isStopped) return
-        armPauseClearTimer()
-        armIdleCloseTimer()
-    }
-
-    /**
-     * Item 7: 60 s of pause with no event → clear the activity (the connection is
-     * kept — a resume is cheap). Only the stale playing presence left after a pause
-     * with the pause presence DISABLED is clearable: with the pause presence enabled
-     * the paused presence IS the active state (stays as long as the player is
-     * paused), and the auto-clear itself is an advanced option (default on).
-     */
-    private fun armPauseClearTimer() {
-        pauseClearJob?.cancel()
-        pauseClearJob = discordScope.launch {
-            delay(PAUSE_CLEAR_DELAY_MS)
-            if (isStopped) return@launch
-            if (lastMediaItem != null && !lastIsPlaying) {
-                val settings = getAdvancedSettings()
-                if (settings.pausePresenceEnabled || !settings.pauseClearEnabled) {
-                    Timber.tag(tag).i("60 s paused — the presence stays (pause presence on / auto-clear off)")
-                } else {
-                    Timber.tag(tag).i("60 s paused with pause presence disabled — clearing activity (connection kept)")
-                    rpc?.clearActivity()
-                }
-            }
-        }
-    }
-
-    /**
-     * Item 7: 10 min with no event → close the RPC connection entirely. The module
-     * close is terminal (closed = true): the next event re-creates the connection via
-     * [connectionNeedsRecreation]. Exception: an active paused presence (pause
-     * presence enabled) keeps the activity on Discord, so the timer re-arms instead
-     * of closing — the connection stays open with the paused state.
-     */
-    private fun armIdleCloseTimer() {
-        idleCloseJob?.cancel()
-        idleCloseJob = discordScope.launch {
-            delay(IDLE_CLOSE_DELAY_MS)
-            if (isStopped) return@launch
-            val settings = getAdvancedSettings()
-            // The idle close is an advanced option (default on): disabled → the
-            // connection stays open (re-arm keeps watching the state / toggles).
-            if (!settings.idleCloseEnabled) {
-                armIdleCloseTimer()
-                return@launch
-            }
-            // An active paused presence (enabled) keeps the activity on Discord — the
-            // connection must stay open with it: re-arm instead of closing.
-            if (lastMediaItem != null && !lastIsPlaying && settings.pausePresenceEnabled) {
-                Timber.tag(tag).i("10 min idle with an active pause presence — re-arming the idle close")
-                armIdleCloseTimer()
-                return@launch
-            }
-            Timber.tag(tag).i("10 min with no event — closing the RPC connection (idle)")
-            rpc?.closeDirect()
-            connectionNeedsRecreation = true
-        }
-    }
-
-    /**
      * Get the version name of the app
      */
     fun getVersionName(context: Context): String {
@@ -565,47 +491,11 @@ class DiscordPresenceManager(
         }
     }
 
-    private var cachedMediaId: String? = null
-    private var cachedStartTime: Long = 0L
-    private var cachedEndTime: Long = 0L
-    private var cachedSpeed: Float = -1f
-    private var wasPaused: Boolean = false
-
-    /**
-     * Item 5 (upstream parity MS L3604-3610): both timestamp bounds adjusted by the
-     * playback speed — start = now - position/speed, end = now + (duration-position)/speed.
-     * The details carry a " [%.2fx]" suffix when the speed is not 1.0. The drift cache
-     * is invalidated by a speed change (or a song change / resume).
-     */
     private suspend fun sendPlayingPresence(mediaItem: MediaItem, position: Long, duration: Long, speed: Float) {
         val safeSpeed = speedOrOne(speed)
         val currentTime = System.currentTimeMillis()
-        val adjustedPosition = (position / safeSpeed).toLong()
-        var calculatedStartTime = currentTime - adjustedPosition
-        val adjustedRemaining = if (duration > 0L) {
-            ((duration - position) / safeSpeed).toLong().coerceAtLeast(0L)
-        } else {
-            null
-        }
-        var end = adjustedRemaining?.let { currentTime + it } ?: 0L
-
         val mediaId = mediaItem.mediaId
-        if (cachedMediaId == mediaId && !wasPaused && cachedSpeed == safeSpeed) {
-            // Allow up to 2.5 seconds of drift to account for execution delays
-            if (kotlin.math.abs(calculatedStartTime - cachedStartTime) < DRIFT_TOLERANCE_MS) {
-                calculatedStartTime = cachedStartTime
-                end = cachedEndTime
-            } else {
-                cachedStartTime = calculatedStartTime
-                cachedEndTime = end
-            }
-        } else {
-            cachedMediaId = mediaId
-            cachedStartTime = calculatedStartTime
-            cachedEndTime = end
-            cachedSpeed = safeSpeed
-            wasPaused = false
-        }
+        val timestamps = presenceTimestamps.playing(mediaId, currentTime, position, duration, safeSpeed)
 
         val baseInfo = mediaInfo(mediaItem)
         if (isStopped || !lastIsPlaying || lastMediaItem?.mediaId != mediaId) return
@@ -623,8 +513,8 @@ class DiscordPresenceManager(
             sendActivity(
                 content = content,
                 info = baseInfo,
-                start = calculatedStartTime,
-                end = end,
+                start = timestamps.start,
+                end = timestamps.end,
                 mediaItem = mediaItem,
                 settings = settings
             )

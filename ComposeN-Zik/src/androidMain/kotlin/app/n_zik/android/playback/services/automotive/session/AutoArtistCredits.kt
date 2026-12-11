@@ -6,6 +6,8 @@ import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.playback.services.observePlaybackIdentity
+import app.n_zik.android.playback.services.automotive.browse.PaginationHelper
+import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
 import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
 import app.n_zik.android.playback.services.sessionArtistTrackId
 import app.n_zik.android.playback.services.withCurrentTrackIdentity
@@ -55,4 +57,25 @@ internal suspend fun overlayAutoArtistCredits(
         val withArtwork = SessionMediaItemMapper.withStoredCustomArtwork(credited, row.song, profile)
         SessionMediaItemMapper.withMetadataFallbacks(withArtwork)
     }
+}
+
+internal data class AutoBrowsePage(val visible: List<MediaItem>, val permitted: List<MediaItem>)
+
+@UnstableApi
+internal suspend fun prepareAutoBrowsePage(
+    context: Context,
+    database: Database,
+    requestProfile: String,
+    items: List<MediaItem>,
+    page: Int,
+    pageSize: Int,
+): AutoBrowsePage {
+    val visible = PaginationHelper.slice(items, page, pageSize)
+    val credited = refreshAutoArtistCredits(context, database, requestProfile, visible)
+    val parentalControl = AutoParentalControl(context)
+    val permitted = credited.filterIndexed { index, item ->
+        item.mediaMetadata.isPlayable != true || AutoMediaIdContract.isQueueAction(item.mediaId) ||
+            (parentalControl.allowsItem(visible[index]) && parentalControl.allowsItem(item))
+    }
+    return AutoBrowsePage(visible, permitted)
 }

@@ -19,7 +19,6 @@ import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
@@ -35,23 +34,14 @@ import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.enums.MaxSongs
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
-import app.n_zik.android.utils.LikedSongsImportOwner
-import app.n_zik.android.utils.autosyncLikesKey
-import app.n_zik.android.utils.importYTMLikedSongs
-import app.n_zik.android.utils.showFavoritesPlaylistKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.playback.services.automotive.browse.PaginationHelper
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
-import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoFavoritesParent
 import app.n_zik.android.playback.services.automotive.browse.AutoSearchResults
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.playback.services.automotive.browse.isAutoSavedPlaylistParent
 import app.n_zik.android.playback.services.automotive.browse.showsUnavailableLibraryTracks
-import app.n_zik.android.playback.services.automotive.browse.AutoPlaylistVisitRefresh
-import app.n_zik.android.playback.services.automotive.browse.AutoPlaylistVisits
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
@@ -73,8 +63,6 @@ class AutoSessionCallback(
     private val scope = NzikDispatchers.fireAndForget(NzikDispatchers.UI)
     private var observationJob: Job? = null
     private val savedPlaylistObserver = AutoSavedPlaylistObserver(scope, database, activeProfile = { getActiveProfile(context) })
-    private val playlistVisits = AutoPlaylistVisits<MediaSession.ControllerInfo>()
-    private val playlistVisitRefresh = AutoPlaylistVisitRefresh(context, database, scope)
     private val selectionRequestLock = Any()
     private var deferredStartupRestore: (() -> Unit)? = null
     private val startupHandler = Handler(Looper.getMainLooper())
@@ -127,7 +115,16 @@ class AutoSessionCallback(
         context, database, downloadHelper, autoBrowseTree, playlistPlaybackSource, ::accessPolicy,
         currentBinder = { if (::binder.isInitialized) binder else null },
     )
-    private val favoritesVisits = mutableSetOf<Pair<MediaSession.ControllerInfo, String>>()
+    private val browseVisits = AutoSessionBrowseVisits(
+        context = context,
+        database = database,
+        scope = scope,
+        selectionRequestLock = selectionRequestLock,
+        accessEpoch = accessEpoch::get,
+        online = { accessPolicy().online },
+        recordBrowse = savedPlaylistObserver::recordBrowse,
+        browsedParents = browsedParents,
+    )
 
     private data class CurrentContainer(val action: String, val id: String, val owner: ProfileStorageIdentity)
     private val currentContainers = mutableMapOf<MediaSession.ControllerInfo, CurrentContainer>()
@@ -208,9 +205,7 @@ class AutoSessionCallback(
 
     override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
         controllerCommands.remove(controller)
-        playlistVisits.leave(controller)
-        synchronized(selectionRequestLock) {
-            favoritesVisits.removeAll { it.first == controller }
+        browseVisits.disconnect(controller) {
             currentContainers.remove(controller)
         }
         autoBrowseTree.releaseBrowser(controller)
@@ -223,26 +218,7 @@ class AutoSessionCallback(
         parentId: String,
         params: MediaLibraryService.LibraryParams?,
     ): ListenableFuture<LibraryResult<Void>> {
-        val subscription = super.onSubscribe(session, browser, parentId, params)
-        if (!isAutoSavedPlaylistParent(parentId)) return subscription
-        val profile = getActiveProfile(context)
-        val epoch = accessEpoch.get()
-        val playlistId = playlistVisits.enter(browser, parentId)
-        return scope.future(NzikDispatchers.UI) {
-            val result = subscription.await()
-            if (result.resultCode != LibraryResult.RESULT_SUCCESS) {
-                playlistVisits.leave(browser, parentId)
-            } else if (getActiveProfile(context) == profile && accessEpoch.get() == epoch) {
-                savedPlaylistObserver.recordBrowse(profile, parentId)
-                // Saved rows render independently of the network refresh.
-                if (playlistId != null && playlistVisits.contains(browser, parentId)) {
-                    playlistVisitRefresh.refresh(playlistId, profile) {
-                        accessEpoch.get() == epoch && accessPolicy().online
-                    }
-                }
-            }
-            result
-        }
+        return browseVisits.subscribe(browser, parentId, super.onSubscribe(session, browser, parentId, params))
     }
 
     override fun onUnsubscribe(
@@ -250,10 +226,7 @@ class AutoSessionCallback(
         browser: MediaSession.ControllerInfo,
         parentId: String,
     ): ListenableFuture<LibraryResult<Void>> {
-        playlistVisits.leave(browser, parentId)
-        if (isAutoFavoritesParent(parentId)) {
-            synchronized(selectionRequestLock) { favoritesVisits.removeAll { it.first == browser } }
-        }
+        browseVisits.unsubscribe(browser, parentId)
         return super.onUnsubscribe(session, browser, parentId)
     }
 
@@ -475,11 +448,7 @@ class AutoSessionCallback(
             val pageId = AutoMediaIdContract.parsePage(parentId)
             val pageIndex = pageId?.index ?: -1
             val actualParentId = pageId?.parentId ?: parentId
-            val favoritesParent = isAutoFavoritesParent(actualParentId)
-            val favoritesOwner = if (page == 0 && pageId == null && favoritesParent &&
-                context.preferences.getBoolean(autosyncLikesKey, false) &&
-                context.preferences.getBoolean(showFavoritesPlaylistKey, true) && accessPolicy().online
-            ) LikedSongsImportOwner.capture(context)?.takeIf { it.profile.id == requestProfile } else null
+            val favoritesOwner = browseVisits.favoritesOwner(actualParentId, requestProfile, firstPage = page == 0 && pageId == null)
             savedPlaylistObserver.recordBrowse(requestProfile, actualParentId)
             repeat(2) { attempt ->
                 if (getActiveProfile(context) != requestProfile) {
@@ -490,13 +459,9 @@ class AutoSessionCallback(
                 val list = retained ?: autoBrowseTree.getChildren(
                     parentId, pageIndex, if (::binder.isInitialized) binder else null, browser, retainVisible = false,
                 )
-                val visible = PaginationHelper.slice(list, page, pageSize)
-                val credited = refreshAutoArtistCredits(context, database, requestProfile, visible)
-                val parentalControl = AutoParentalControl(context)
-                val permitted = credited.filterIndexed { index, item ->
-                    item.mediaMetadata.isPlayable != true || AutoMediaIdContract.isQueueAction(item.mediaId) ||
-                        (parentalControl.allowsItem(visible[index]) && parentalControl.allowsItem(item))
-                }
+                val (visible, permitted) = prepareAutoBrowsePage(
+                    context, database, requestProfile, list, page, pageSize,
+                )
                 val retryEpoch = synchronized(selectionRequestLock) {
                     // Publish counts, subscriptions and sliced rows in the same access epoch.
                     val currentEpoch = accessEpoch.get()
@@ -515,12 +480,7 @@ class AutoSessionCallback(
                         }
                         if (published != null) {
                             if (page == 0 && pageId == null) {
-                                val visit = browser to requestProfile
-                                if (!favoritesParent) {
-                                    favoritesVisits.remove(visit)
-                                } else if (favoritesOwner != null && favoritesVisits.add(visit)) {
-                                    refreshFavoritesOnVisit(session, favoritesOwner)
-                                }
+                                browseVisits.favoritesPublished(session, browser, requestProfile, actualParentId, favoritesOwner)
                             }
                             return@future published
                         }
@@ -534,22 +494,6 @@ class AutoSessionCallback(
                 epoch = retryEpoch
             }
             LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
-        }
-    }
-
-    private fun refreshFavoritesOnVisit(session: MediaLibrarySession, owner: LikedSongsImportOwner) {
-        scope.launch(NzikDispatchers.DATA) {
-            if (!importYTMLikedSongs(owner, showDetails = false) || !owner.isCurrent(context)) return@launch
-            withContext(NzikDispatchers.UI) {
-                if (!owner.isCurrent(context)) return@withContext
-                val parents = synchronized(browsedParents) {
-                    browsedParents.keys.filter { parent ->
-                        parent == PlayerServiceModern.SONG ||
-                            isAutoFavoritesParent(AutoMediaIdContract.parsePage(parent)?.parentId ?: parent)
-                    }
-                }
-                parents.forEach { session.notifyChildrenChanged(it, Int.MAX_VALUE, null) }
-            }
         }
     }
 

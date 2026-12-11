@@ -35,6 +35,46 @@ internal class ListenTogetherGuestQueue(
     private var queueSyncGeneration = 0
     private var queueMutationJob: Job? = null
 
+    fun applyGuestQueueAction(
+        action: PlaybackActionPayload,
+        trackInfo: TrackInfo?,
+        trackId: String?,
+        applyCanonicalUpcomingQueue: (List<TrackInfo>) -> Unit,
+    ) {
+        when (action.action) {
+        PlaybackActions.QUEUE_ADD -> {
+            val track = trackInfo
+            if (action.revision > 0L) {
+                applyCanonicalUpcomingQueue(action.queue.orEmpty())
+            } else if (track == null) {
+                Timber.tag(tag).w("QUEUE_ADD missing trackInfo")
+            } else {
+                Timber.tag(tag).d("Guest: QUEUE_ADD ${track.title}, insertNext=${action.insertNext == true}")
+                addLegacy(track, action.insertNext == true)
+            }
+        }
+
+        PlaybackActions.QUEUE_REMOVE -> {
+            val removeId = trackId
+            if (action.revision > 0L) {
+                applyCanonicalUpcomingQueue(action.queue.orEmpty())
+            } else if (removeId.isNullOrEmpty()) {
+                Timber.tag(tag).w("QUEUE_REMOVE missing trackId")
+            } else {
+                removeLegacy(removeId)
+            }
+        }
+
+        PlaybackActions.QUEUE_CLEAR -> {
+            if (action.revision > 0L) {
+                applyCanonicalUpcomingQueue(action.queue.orEmpty())
+            } else {
+                clearLegacy()
+            }
+        }
+        }
+    }
+
     fun invalidate() {
         queueSyncGeneration++
         queueMutationJob?.cancel()

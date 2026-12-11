@@ -3,7 +3,6 @@ package app.n_zik.android.playback.services.automotive.session
 import android.app.Application
 import android.content.Context
 import android.os.Looper
-import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -14,14 +13,12 @@ import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.MediaController
 import androidx.media3.session.MediaSession
-import app.n_zik.android.models.Song
 import app.n_zik.android.models.QueuedMediaItem
 import app.n_zik.android.utils.persistentQueueKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.appContext
-import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.QueuedMediaItemTable
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
@@ -38,8 +35,6 @@ import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -57,9 +52,6 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 import java.io.File
-import java.io.IOException
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.searchPage
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
@@ -215,66 +207,11 @@ class AutoRealSessionQueueOwnershipTest {
 
     @Test fun `later standard page rejects expired selections until the browser reloads`() = expiredPageCapture()
 
-    @Test fun `failed voice provider leaves the existing real session queue intact`() {
-        val current = browseTree().selectionStore.capture("album/current", listOf(item("playing"))).single()
-        first.setMediaItem(current)
-        pumpUntil { player.setCalls.size == 1 }
-        val songs = mockk<SongTable>()
-        every { Database.songTable } returns songs
-        every { songs.findAllTitleArtistContains("failed voice") } returns flowOf(emptyList())
-        mockkStatic("app.n_zik.innertube.requests.SearchPageKt")
-        coEvery { Innertube.searchPage<Innertube.SongItem>("failed voice", Innertube.SearchFilter.Song.value, any()) } throws IOException("provider unavailable")
-        observed.selection = null
-        first.setMediaItem(MediaItem.Builder().setRequestMetadata(MediaItem.RequestMetadata.Builder()
-            .setSearchQuery("failed voice").build()).build())
-        pumpUntil { observed.selection?.isDone == true }
-        assertThrows(ExecutionException::class.java) { requireNotNull(observed.selection).get() }
-        shadowOf(Looper.getMainLooper()).idle()
-        assertEquals("playing", player.currentMediaItem?.mediaId)
-        assertEquals(1, player.setCalls.size)
-    }
+    @Test fun `failed voice provider leaves the existing real session queue intact`() = preservesQueueAfterVoiceProviderFailure()
 
-    @Test fun `real browser resolves selected voice and youtube request metadata to canonical queue`() {
-        val songs = mockk<SongTable>()
-        every { Database.songTable } returns songs
-        every { songs.findAllTitleArtistContains("voice query") } returns flowOf(listOf(Song(id = "abcdefghijk", title = "Matched song", durationText = "3:00", thumbnailUrl = null)))
-        every { songs.findById("abcdefghijk") } returns flowOf(Song(id = "abcdefghijk", title = "Matched song", durationText = "3:00", thumbnailUrl = null))
-        val voice = MediaItem.Builder().setRequestMetadata(MediaItem.RequestMetadata.Builder().setSearchQuery("voice query").build()).build()
-        first.setMediaItems(listOf(item("ignored"), voice), 1, 123L)
-        pumpUntil { player.setCalls.size == 1 }
-        assertEquals("abcdefghijk", player.currentMediaItem?.mediaId)
-        assertEquals("Matched song", player.currentMediaItem?.mediaMetadata?.title)
-        val link = MediaItem.Builder().setRequestMetadata(MediaItem.RequestMetadata.Builder()
-            .setMediaUri(Uri.parse("https://youtu.be/abcdefghijk")).build()).build()
-        first.setMediaItem(link)
-        pumpUntil { player.setCalls.size == 2 }
-        assertEquals("abcdefghijk", player.currentMediaItem?.localConfiguration?.customCacheKey)
-        assertEquals("abcdefghijk", player.currentMediaItem?.localConfiguration?.uri.toString())
-    }
+    @Test fun `real browser resolves selected voice and youtube request metadata to canonical queue`() = resolvesVoiceAndYouTubeMetadata()
 
-    @Test fun `superseded metadata source cannot replace newer real browser queue`() {
-        val songs = mockk<SongTable>()
-        every { Database.songTable } returns songs
-        every { songs.findAllTitleArtistContains("slow voice") } returns flow {
-            entered.countDown()
-            withContext(NonCancellable) { gate.await() }
-            sourceFinished.countDown()
-            emit(listOf(Song.makePlaceholder("old-result")))
-        }
-        val voice = MediaItem.Builder().setRequestMetadata(MediaItem.RequestMetadata.Builder().setSearchQuery("slow voice").build()).build()
-        first.setMediaItem(voice)
-        pumpUntil { entered.count == 0L }
-        val oldSelection = requireNotNull(observed.selection)
-        val replacement = browseTree().selectionStore.capture("album/new", listOf(item("replacement"))).single()
-        second.setMediaItem(replacement)
-        pumpUntil { player.setCalls.size == 1 }
-        assertTrue(oldSelection.isCancelled)
-        gate.complete(Unit)
-        assertTrue(sourceFinished.await(15, TimeUnit.SECONDS))
-        shadowOf(Looper.getMainLooper()).idle()
-        assertEquals("replacement", player.currentMediaItem?.mediaId)
-        assertEquals(1, player.setCalls.size)
-    }
+    @Test fun `superseded metadata source cannot replace newer real browser queue`() = rejectsSupersededVoiceMetadata(sourceFinished)
 
     @Test fun `access invalidation during stored duration lookup cannot publish its queue`() =
         assertDurationLookupOwnership(invalidateAccess = true)
@@ -282,26 +219,7 @@ class AutoRealSessionQueueOwnershipTest {
     @Test fun `newer selection supersedes an in flight stored duration lookup`() =
         assertDurationLookupOwnership(invalidateAccess = false)
 
-    @Test fun `access invalidation cancels pending request metadata before real queue publication`() {
-        val songs = mockk<SongTable>()
-        every { Database.songTable } returns songs
-        every { songs.findAllTitleArtistContains("slow voice") } returns flow {
-            entered.countDown()
-            withContext(NonCancellable) { gate.await() }
-            sourceFinished.countDown()
-            emit(listOf(Song.makePlaceholder("old-result")))
-        }
-        val voice = MediaItem.Builder().setRequestMetadata(MediaItem.RequestMetadata.Builder().setSearchQuery("slow voice").build()).build()
-        first.setMediaItem(voice)
-        pumpUntil { entered.count == 0L }
-        val oldSelection = requireNotNull(observed.selection)
-        callback.invalidatePublication()
-        gate.complete(Unit)
-        assertTrue(sourceFinished.await(15, TimeUnit.SECONDS))
-        shadowOf(Looper.getMainLooper()).idle()
-        assertTrue(oldSelection.isCancelled)
-        assertTrue(player.setCalls.isEmpty())
-    }
+    @Test fun `access invalidation cancels pending request metadata before real queue publication`() = cancelsVoiceMetadataOnAccessInvalidation(sourceFinished)
 
     internal fun browseTree(): AutoBrowseTree = AutoSessionCallback::class.java.getDeclaredField("autoBrowseTree").run {
         isAccessible = true

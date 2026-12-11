@@ -566,21 +566,14 @@ class ListenTogetherManager(
                     }
 
                     if (bufferingTrackId != null) {
-                        pendingSyncState =
-                            (
-                                pendingSyncState ?: SyncStatePayload(
-                                    currentTrack = roomState.value?.currentTrackOrNull,
-                                    isPlaying = !guestLocalPause,
-                                    position = basePos,
-                                    lastUpdate = actionServerTime ?: 0L,
-                                    revision = action.revision,
-                                )
-                            ).copy(
-                                isPlaying = !guestLocalPause,
-                                position = basePos,
-                                lastUpdate = actionServerTime ?: 0L,
-                                revision = action.revision,
-                            )
+                        pendingSyncState = pendingBufferSnapshot(
+                            previous = pendingSyncState,
+                            currentTrack = { roomState.value?.currentTrackOrNull },
+                            isPlaying = !guestLocalPause,
+                            position = basePos,
+                            serverTime = actionServerTime,
+                            revision = action.revision,
+                        )
                         applyPendingSyncIfReady()
                         return
                     }
@@ -639,21 +632,14 @@ class ListenTogetherManager(
                     }
 
                     if (bufferingTrackId != null) {
-                        pendingSyncState =
-                            (
-                                pendingSyncState ?: SyncStatePayload(
-                                    currentTrack = roomState.value?.currentTrackOrNull,
-                                    isPlaying = false,
-                                    position = pos,
-                                    lastUpdate = actionServerTime ?: 0L,
-                                    revision = action.revision,
-                                )
-                            ).copy(
-                                isPlaying = false,
-                                position = pos,
-                                lastUpdate = actionServerTime ?: 0L,
-                                revision = action.revision,
-                            )
+                        pendingSyncState = pendingBufferSnapshot(
+                            previous = pendingSyncState,
+                            currentTrack = { roomState.value?.currentTrackOrNull },
+                            isPlaying = false,
+                            position = pos,
+                            serverTime = actionServerTime,
+                            revision = action.revision,
+                        )
                         applyPendingSyncIfReady()
                         return
                     }
@@ -682,20 +668,15 @@ class ListenTogetherManager(
 
                     val seekTarget = actionTrackId
                     if (bufferingTrackId != null && (seekTarget == null || seekTarget == bufferingTrackId)) {
-                        pendingSyncState =
-                            (pendingSyncState ?: SyncStatePayload(
-                                currentTrack = roomState.value?.currentTrackOrNull,
-                                // Locally-paused guest stays paused (same override as the
-                                // handleSyncState buffering branch and the PLAY branch).
-                                isPlaying = playing && !guestLocalPause,
-                                position = pos,
-                                lastUpdate = actionServerTime ?: 0L,
-                                revision = action.revision,
-                            )).copy(
-                                position = pos,
-                                lastUpdate = actionServerTime ?: 0L,
-                                revision = action.revision,
-                            )
+                        pendingSyncState = pendingBufferSnapshot(
+                            previous = pendingSyncState,
+                            currentTrack = { roomState.value?.currentTrackOrNull },
+                            isPlaying = playing && !guestLocalPause,
+                            position = pos,
+                            serverTime = actionServerTime,
+                            revision = action.revision,
+                            preservePendingPlaying = true,
+                        )
                         return
                     }
                     if (guestNeedsTrackReconcile(seekTarget, localTrackId())) {
@@ -751,36 +732,11 @@ class ListenTogetherManager(
                     ListenTogetherPlayerBridge.seekToPrevious()
                 }
 
-                PlaybackActions.QUEUE_ADD -> {
-                    val track = actionTrackInfo
-                    if (action.revision > 0L) {
-                        applyCanonicalUpcomingQueue(action.queue.orEmpty())
-                    } else if (track == null) {
-                        Timber.tag(TAG).w("QUEUE_ADD missing trackInfo")
-                    } else {
-                        Timber.tag(TAG).d("Guest: QUEUE_ADD ${track.title}, insertNext=${action.insertNext == true}")
-                        guestQueue.addLegacy(track, action.insertNext == true)
-                    }
-                }
-
-                PlaybackActions.QUEUE_REMOVE -> {
-                    val removeId = actionTrackId
-                    if (action.revision > 0L) {
-                        applyCanonicalUpcomingQueue(action.queue.orEmpty())
-                    } else if (removeId.isNullOrEmpty()) {
-                        Timber.tag(TAG).w("QUEUE_REMOVE missing trackId")
-                    } else {
-                        guestQueue.removeLegacy(removeId)
-                    }
-                }
-
-                PlaybackActions.QUEUE_CLEAR -> {
-                    if (action.revision > 0L) {
-                        applyCanonicalUpcomingQueue(action.queue.orEmpty())
-                    } else {
-                        guestQueue.clearLegacy()
-                    }
-                }
+                PlaybackActions.QUEUE_ADD,
+                PlaybackActions.QUEUE_REMOVE,
+                PlaybackActions.QUEUE_CLEAR -> guestQueue.applyGuestQueueAction(
+                    action, actionTrackInfo, actionTrackId, ::applyCanonicalUpcomingQueue,
+                )
 
                 PlaybackActions.SET_VOLUME -> {
                     applyHostVolumeIfNeeded(action.volumeOrNull)

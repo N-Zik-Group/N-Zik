@@ -11,18 +11,16 @@ import app.n_zik.android.bridge.library.SongRecommendations
 import app.n_zik.android.bridge.library.SongRecommendationsState
 import app.n_zik.android.bridge.library.registerLibraryRoutes
 import app.n_zik.android.bridge.library.respondArtwork
-import app.n_zik.android.bridge.pairing.CodeValidation
 import app.n_zik.android.bridge.pairing.InMemoryPairedDeviceStorage
 import app.n_zik.android.bridge.pairing.JsonPairedDeviceStore
 import app.n_zik.android.bridge.pairing.PairedDeviceStore
 import app.n_zik.android.bridge.pairing.PairingCodeManager
 import app.n_zik.android.bridge.pairing.PairingRateLimiter
-import app.n_zik.android.bridge.pairing.RateLimitResult
+import app.n_zik.android.bridge.pairing.handlePairingValidation
 import app.n_zik.android.bridge.state.BridgeStateHub
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.encodeURLParameter
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
@@ -32,10 +30,7 @@ import io.ktor.server.application.hooks.CallFailed
 import io.ktor.server.application.hooks.ResponseSent
 import io.ktor.server.application.install
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.server.plugins.origin
-import io.ktor.server.request.contentLength
 import io.ktor.server.request.path
-import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.routing.get
 import io.ktor.server.routing.head
@@ -63,7 +58,6 @@ import timber.log.Timber
 
 internal const val BRIDGE_SERVER_TAG = "BridgeServer"
 private val DeviceIdKey = AttributeKey<String>("BridgeDeviceId")
-private const val MAX_VALIDATE_BODY_BYTES = 4_096L
 
 /**
  * Engine-independent part of the bridge server: routes, authentication gate, pairing
@@ -213,7 +207,9 @@ internal class BridgeServerCore(
                     )
                 }
                 // Public regime (contract §2): protected by the ephemeral code and the rate-limit
-                post("pairing/validate") { call.handleValidate() }
+                post("pairing/validate") {
+                    call.handlePairingValidation(rateLimiter, pairingCodes, deviceStore, serverName, onDevicePaired)
+                }
                 // Contract §9: playback and queue commands, Bearer only
                 // Contract §9 (since 1.10.0, `queue.fullList`): a whole list handed to the phone's own queue entries
                 route("queue/list") {
@@ -250,7 +246,7 @@ internal class BridgeServerCore(
                     head { call.handleBridgeAudio(audioLibrary, audioTokens, isDevicePaired, headOnly = true) }
                     route("url") {
                         install(bearerAuth)
-                        post { call.handleForge() }
+                        post { call.handleBridgeAudioForge(audioLibrary, audioTokens, clock) { call.attributes[DeviceIdKey] } }
                     }
                 }
                 route("ws") {
@@ -441,64 +437,6 @@ internal class BridgeServerCore(
             HttpStatusCode.Conflict,
             ConflictActiveClientResponse(BridgeErrorCode.CONFLICT_ACTIVE_CLIENT, "Another device holds the active session", active),
         )
-
-    /** Contract §4.5, rules applied in order: rate-limit, body, code and requestId, issue. */
-    private suspend fun ApplicationCall.handleValidate() {
-        val limit = rateLimiter.tryAcquire(request.origin.remoteAddress)
-        if (limit is RateLimitResult.Limited) {
-            respond(
-                HttpStatusCode.TooManyRequests,
-                RateLimitedResponse(BridgeErrorCode.RATE_LIMITED, "Too many pairing attempts", limit.retryAfterMs),
-            )
-            return
-        }
-        // Public route: never buffer an unbounded body
-        val length = request.contentLength()
-        if (length == null || length > MAX_VALIDATE_BODY_BYTES) {
-            respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid pairing request")
-            return
-        }
-        val body = runCatching { BridgeJson.decodeFromString(ValidateRequest.serializer(), receiveText()) }.getOrNull()
-        val deviceName = body?.deviceName?.trim()
-        if (body == null || deviceName.isNullOrEmpty() || deviceName.length > BridgeContract.DEVICE_NAME_MAX_LENGTH) {
-            respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid pairing request")
-            return
-        }
-        if (pairingCodes.validate(body.code, body.requestId) != CodeValidation.Accepted) {
-            respondError(HttpStatusCode.Forbidden, BridgeErrorCode.PAIRING_REJECTED, "Invalid or expired pairing code")
-            return
-        }
-        val issued = withContext(NzikDispatchers.DATA) { deviceStore.issue(deviceName) }
-        val path = if (body.requestId == null) "manual" else "QR"
-        Timber.tag(BRIDGE_SERVER_TAG).i("Device ${issued.deviceId} paired ($path)")
-        onDevicePaired(deviceName)
-        respond(
-            ValidateResponse(
-                deviceToken = issued.deviceToken,
-                deviceId = issued.deviceId,
-                serverName = serverName,
-                // The port the request reached is the real bridge port (contract §4.5)
-                serverPort = request.local.localPort,
-            )
-        )
-    }
-
-    /** Contract §8.1: `{ "quality" }`, library lookup, then a URL signed for the calling device. */
-    private suspend fun ApplicationCall.handleForge() {
-        val trackId = parameters["trackId"].orEmpty()
-        val quality = receiveBoundedText(BridgeContract.MAX_AUDIO_FORGE_BODY_BYTES)?.let(::parseForgeQuality)
-            ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid audio URL request")
-        val track = audioLibrary.track(trackId)
-            ?: return respondError(HttpStatusCode.NotFound, BridgeErrorCode.NOT_FOUND, "Unknown track")
-        val expiresAtMs = audioTokens.expiryFor(clock(), track.durationMs)
-        val token = audioTokens.forge(trackId, quality, attributes[DeviceIdKey], expiresAtMs)
-        // Built from the socket address and port this request reached (not the Host header):
-        // the PC always talks to the phone
-        val host = request.local.localAddress.let { if (it.contains(':') && !it.startsWith("[")) "[$it]" else it }
-        val url = "http://$host:${request.local.localPort}${BridgeContract.API_PREFIX}/audio/" +
-            "${trackId.encodeURLParameter()}?${BridgeContract.AUDIO_TOKEN_PARAM}=${token.encodeURLParameter()}"
-        respond(AudioUrlResponse(trackId, quality.wire, url, expiresAtMs, track.durationMs))
-    }
 
     private suspend fun handleSession(session: DefaultWebSocketServerSession, claim: SessionClaim, authorizationHeader: String?) {
         val stream = BridgeSessionStream(session, claim.device.deviceId, stateHub, heartbeatIntervalMs, clock)

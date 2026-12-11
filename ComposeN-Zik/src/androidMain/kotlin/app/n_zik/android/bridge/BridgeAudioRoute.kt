@@ -12,6 +12,7 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.encodeURLParameter
 import io.ktor.http.content.OutgoingContent
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.response.header
@@ -23,6 +24,28 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import timber.log.Timber
+
+/** Contract §8.1: `{ "quality" }`, library lookup, then a URL signed for the calling device. */
+internal suspend fun ApplicationCall.handleBridgeAudioForge(
+    audioLibrary: AudioLibrary,
+    audioTokens: AudioTokens,
+    clock: () -> Long,
+    deviceId: () -> String,
+) {
+    val trackId = parameters["trackId"].orEmpty()
+    val quality = receiveBoundedText(BridgeContract.MAX_AUDIO_FORGE_BODY_BYTES)?.let(::parseForgeQuality)
+        ?: return respondError(HttpStatusCode.BadRequest, BridgeErrorCode.BAD_REQUEST, "Invalid audio URL request")
+    val track = audioLibrary.track(trackId)
+        ?: return respondError(HttpStatusCode.NotFound, BridgeErrorCode.NOT_FOUND, "Unknown track")
+    val expiresAtMs = audioTokens.expiryFor(clock(), track.durationMs)
+    val token = audioTokens.forge(trackId, quality, deviceId(), expiresAtMs)
+    // Built from the socket address and port this request reached (not the Host header):
+    // the PC always talks to the phone
+    val host = request.local.localAddress.let { if (it.contains(':') && !it.startsWith("[")) "[$it]" else it }
+    val url = "http://$host:${request.local.localPort}${BridgeContract.API_PREFIX}/audio/" +
+        "${trackId.encodeURLParameter()}?${BridgeContract.AUDIO_TOKEN_PARAM}=${token.encodeURLParameter()}"
+    respond(AudioUrlResponse(trackId, quality.wire, url, expiresAtMs, track.durationMs))
+}
 
 /** Contract §8.2: the token is checked on every request, before anything is opened. */
 internal suspend fun ApplicationCall.handleBridgeAudio(
