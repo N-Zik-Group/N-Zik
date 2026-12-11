@@ -523,110 +523,93 @@ fun RescueScreen() {
                 exit = rescueCategoryExit,
                 label = "Per profile category"
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    RescueTargetProfileSelector(
-                        profileOptions = profileOptions,
-                        targetProfile = targetProfile,
-                        onSelect = ::selectTargetProfile,
-                    )
-
-                RescueThemesCard(
-                    profiles = profileOptions.filter { it.id == targetProfile }.associate { it.id to it.label },
+                RescuePerProfileSection(
+                    profileOptions = profileOptions,
+                    targetProfile = targetProfile,
+                    onSelectProfile = ::selectTargetProfile,
                     guardWrite = ::guardWrite,
-                )
-
-                    RescueDatabaseActions(
-                        hasLegacyArchives = fileState.protectedHistoryArchives.isNotEmpty(),
-                        exporting = documents.databaseExporting,
-                        hasBackup = { fileState.hasDatabaseBackup },
-                        onRecoverLegacyMedia = {
-                            val id = targetProfile
-                            guardWrite {
+                    fileState = { fileState },
+                    exportingDatabase = documents.databaseExporting,
+                    onRecoverLegacyMedia = {
+                        val id = targetProfile
+                        guardWrite {
+                            scope.launch {
+                                legacyRecoveryTarget = withContext(NzikDispatchers.DATA) {
+                                    profileStorageIdentity(context, id)
+                                }
+                            }
+                        }
+                    },
+                    onExportDatabase = documents.exportDatabase,
+                    onImportDatabase = { message ->
+                        guardWrite {
+                            confirmAction = ConfirmAction(message) {
+                                documents.importDatabase()
+                            }
+                        }
+                    },
+                    onResetDatabase = { confirmationMessage ->
+                        guardWrite {
+                            confirmAction = ConfirmAction(confirmationMessage()) {
                                 scope.launch {
-                                    legacyRecoveryTarget = withContext(NzikDispatchers.DATA) {
-                                        profileStorageIdentity(context, id)
+                                    val result = withContext(NzikDispatchers.DATA) {
+                                        RescueFiles.resetDatabase(context)
                                     }
+                                    showResult(result)
                                 }
                             }
-                        },
-                        onExport = documents.exportDatabase,
-                        onImport = { message ->
-                            guardWrite {
-                                confirmAction = ConfirmAction(message) {
-                                    documents.importDatabase()
+                        }
+                    },
+                    onRestoreDatabase = { message ->
+                        guardWrite {
+                            confirmAction = ConfirmAction(message) {
+                                scope.launch {
+                                    val result = withContext(NzikDispatchers.DATA) {
+                                        RescueFiles.restoreDatabase(context)
+                                    }
+                                    showResult(result)
                                 }
                             }
-                        },
-                        onReset = { confirmationMessage ->
-                            guardWrite {
-                                confirmAction = ConfirmAction(confirmationMessage()) {
-                                    scope.launch {
-                                        val result = withContext(NzikDispatchers.DATA) {
-                                            RescueFiles.resetDatabase(context)
+                        }
+                    },
+                    onExportSettings = { showCredentialToggles = true },
+                    onImportSettings = {
+                        guardWrite {
+                            confirmAction = ConfirmAction(R.string.recovery_confirm_import_settings) {
+                                documents.importSettings()
+                            }
+                        }
+                    },
+                    onResetSettings = {
+                        guardWrite {
+                            // A second reset would overwrite the backup with already-cleared settings.
+                            val message = if (fileState.hasSettingsBackup) {
+                                R.string.recovery_confirm_reset_settings_replace_backup
+                            } else {
+                                R.string.recovery_confirm_reset_settings
+                            }
+                            val profile = targetProfile
+                            confirmAction = ConfirmAction(message) {
+                                scope.launch {
+                                    val result = withContext(NzikDispatchers.DATA) {
+                                        RescueFiles.resetSettings(context, profile = profile) {
+                                            runCatching { profileSecurePrefs(context, profile) }
                                         }
-                                        showResult(result)
                                     }
+                                    showResult(result)
                                 }
                             }
-                        },
-                        onRestore = { message ->
-                            guardWrite {
-                                confirmAction = ConfirmAction(message) {
-                                    scope.launch {
-                                        val result = withContext(NzikDispatchers.DATA) {
-                                            RescueFiles.restoreDatabase(context)
-                                        }
-                                        showResult(result)
-                                    }
-                                }
+                        }
+                    },
+                    onRestoreSettings = {
+                        guardWrite {
+                            val profile = targetProfile
+                            confirmAction = ConfirmAction(R.string.recovery_confirm_restore_settings) {
+                                restoreAndExit(restore = { RescueFiles.restoreSettings(context, profile, it) })
                             }
-                        },
-                    )
-
-                    RescueProfileSettingsSection(
-                        hasBackup = fileState.hasSettingsBackup,
-                        onExport = { showCredentialToggles = true },
-                        onImport = {
-                            guardWrite {
-                                confirmAction = ConfirmAction(R.string.recovery_confirm_import_settings) {
-                                    documents.importSettings()
-                                }
-                            }
-                        },
-                        onReset = {
-                            guardWrite {
-                                // A second reset would overwrite the backup with already-cleared settings.
-                                val message = if (fileState.hasSettingsBackup) {
-                                    R.string.recovery_confirm_reset_settings_replace_backup
-                                } else {
-                                    R.string.recovery_confirm_reset_settings
-                                }
-                                val profile = targetProfile
-                                confirmAction = ConfirmAction(message) {
-                                    scope.launch {
-                                        val result = withContext(NzikDispatchers.DATA) {
-                                            RescueFiles.resetSettings(context, profile = profile) {
-                                                runCatching { profileSecurePrefs(context, profile) }
-                                            }
-                                        }
-                                        showResult(result)
-                                    }
-                                }
-                            }
-                        },
-                        onRestore = {
-                            guardWrite {
-                                val profile = targetProfile
-                                confirmAction = ConfirmAction(R.string.recovery_confirm_restore_settings) {
-                                    restoreAndExit(restore = { RescueFiles.restoreSettings(context, profile, it) })
-                                }
-                            }
-                        },
-                    )
-                }
+                        }
+                    },
+                )
             }
 
             AnimatedVisibility(

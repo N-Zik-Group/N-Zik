@@ -1,0 +1,119 @@
+package app.n_zik.android.components.ui.screens.home
+
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.LazyGridItemScope
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.ReorderableLazyGridState
+import app.n_zik.android.R
+import app.n_zik.android.colorPalette
+import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.core.database.PlaylistListening
+import app.n_zik.android.enums.PlaylistSortBy
+import app.n_zik.android.models.PlaylistPreview
+import app.n_zik.android.ui.components.tab.ItemSize
+import app.n_zik.android.ui.items.PlaylistItem
+import app.n_zik.android.uiRoundnessShape
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun LazyGridItemScope.HomeLibraryPlaylistCell(
+    preview: PlaylistPreview,
+    reorderableLazyGridState: ReorderableLazyGridState,
+    itemSize: ItemSize,
+    gridReady: Boolean,
+    canReorderPlaylists: () -> Boolean,
+    hapticFeedback: HapticFeedback,
+    onReorderFinished: () -> Unit,
+    itemSelector: ItemSelector<PlaylistPreview>,
+    disableScrollingText: () -> Boolean,
+    showDeviceBadge: () -> Boolean,
+    sortBy: () -> PlaylistSortBy,
+    listeningTotal: () -> PlaylistListening?,
+    onOpenPlaylist: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    ReorderableItem(
+        reorderableLazyGridState,
+        key = preview.playlist.id
+    ) { isDraggingItem ->
+        Box {
+            if ((gridReady || isDraggingItem) && canReorderPlaylists()) {
+                Box(
+                    modifier = Modifier
+                        .padding(4.dp)
+                        .size(32.dp)
+                        .align(Alignment.TopEnd)
+                        .zIndex(2f)
+                        .draggableHandle(
+                            onDragStarted = {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                            },
+                            onDragStopped = {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                if (canReorderPlaylists()) onReorderFinished()
+                            }
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.reorder),
+                        contentDescription = null,
+                        tint = if (isDraggingItem) colorPalette().accent else colorPalette().textDisabled
+                    )
+                }
+            }
+
+            val selected = if (itemSelector.isActive) {
+                itemSelector.isSelected(preview) { it.playlist.id }
+            } else null
+            PlaylistItem(
+                playlist = preview,
+                thumbnailSizeDp = itemSize.size.dp,
+                thumbnailSizePx = itemSize.size.px,
+                alternative = true,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(uiRoundnessShape())
+                    .playlistSelectionSemantics(selected)
+                    .combinedClickable(
+                        enabled = gridReady,
+                        onClick = {
+                            if (itemSelector.isActive) {
+                                itemSelector.toggle(preview) { it.playlist.id }
+                            } else {
+                                onOpenPlaylist()
+                            }
+                        },
+                        onLongClick = onLongClick,
+                    ),
+                disableScrollingText = disableScrollingText(),
+                isYoutubePlaylist = preview.playlist.isYoutubePlaylist,
+                isEditable = preview.playlist.isEditable,
+                thumbnailOverlay = {
+                    HomeLibraryPlaylistOverlay(
+                        showDeviceBadge = showDeviceBadge(),
+                        selected = selected,
+                        sortBy = sortBy(),
+                        songCount = preview.songCount,
+                        listeningTotal = listeningTotal,
+                    )
+                }
+            )
+        }
+    }
+}

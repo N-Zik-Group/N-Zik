@@ -16,6 +16,10 @@ import app.n_zik.android.listentogether.listenTogetherInviteUri
 import app.n_zik.android.listentogether.parseListenTogetherInvite
 import app.n_zik.android.listentogether.restoreListenTogetherInvite
 import kotlinx.coroutines.flow.first
+import android.content.Context
+import app.n_zik.android.utils.DEFAULT_PROFILE_ID
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.readProfileIds
 
 /**
  * Decodes the deck target carried by a rewind reminder's content intent: a valid year with a
@@ -278,4 +282,14 @@ internal class DeferredLibraryIntents {
             dispatch(pending.removeAt(0))
         }
     }
+}
+
+/** Resolves a direct profile shortcut and consumes its one-shot extra before any switch. */
+internal fun prepareProfileShortcut(context: Context, intent: Intent?): String? {
+    val tapId = profileShortcutTarget(intent)
+    val activeProfile = getActiveProfile(context)
+    val validIds = listOf(DEFAULT_PROFILE_ID) + runCatching { context.readProfileIds() }.getOrDefault(emptyList())
+    val switchTarget = profileSwitchTarget(tapId, activeProfile, validIds)
+    consumeProfileShortcutExtra(intent)
+    return switchTarget
 }

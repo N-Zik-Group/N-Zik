@@ -22,11 +22,9 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.layout.size
 import sh.calvin.reorderable.rememberReorderableLazyGridState
-import sh.calvin.reorderable.ReorderableItem
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
 import app.n_zik.android.enums.AlbumSortBy
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -566,63 +564,48 @@ fun HomeAlbums(
                                         }
                                     }
                                 }
-                                ReorderableItem(
-                                    reorderableLazyGridState,
-                                    key = album.id
-                                ) { isDraggingItem ->
-                                    Box {
-                                        if (gridReady && !positionLock.isLocked() && sort.sortBy == AlbumSortBy.Custom && sort.sortOrder == SortOrder.Ascending) {
-                                            HomeAlbumReorderHandle(
-                                                isDraggingItem = isDraggingItem,
-                                                modifier = Modifier
-                                                    .draggableHandle(
-                                                        onDragStarted = {
-                                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                        },
-                                                        onDragStopped = {
-                                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                            val currentItems = itemsOnDisplay.toList()
-                                                            Database.asyncTransaction {
-                                                                currentItems.forEachIndexed { index, album ->
-                                                                    albumTable.updatePosition(album.id, index)
-                                                                }
-                                                            }
-                                                        }
-                                                    ),
-                                            )
+                                HomeAlbumGridCell(
+                                    album = album,
+                                    reorderableLazyGridState = reorderableLazyGridState,
+                                    itemSize = itemSize,
+                                    gridReady = gridReady,
+                                    canReorder = {
+                                        gridReady && !positionLock.isLocked() &&
+                                            sort.sortBy == AlbumSortBy.Custom && sort.sortOrder == SortOrder.Ascending
+                                    },
+                                    hapticFeedback = hapticFeedback,
+                                    onReorderFinished = {
+                                        val currentItems = itemsOnDisplay.toList()
+                                        Database.asyncTransaction {
+                                            currentItems.forEachIndexed { index, album ->
+                                                albumTable.updatePosition(album.id, index)
+                                            }
                                         }
-
-                                        HomeAlbumGridCard(
-                                            album = album,
-                                            thumbnailSizeDp = itemSize.size.dp,
-                                            thumbnailSizePx = itemSize.size.px,
-                                            gridReady = gridReady,
-                                            itemSelector = itemSelector,
-                                            disableScrollingText = { disableScrollingText },
-                                            sortBy = { sort.sortBy },
-                                            playCount = { listeningTotals[album.id]?.playCount ?: 0 },
-                                            playTimeMs = { listeningTotals[album.id]?.totalPlayTimeMs ?: 0L },
-                                            typography = typography,
-                                            onLongClick = {
-                                                menuState.display {
-                                                    AlbumItemMenu(
-                                                        navController = navController,
-                                                        album = album,
-                                                        binder = binder
-                                                    ).MenuComponent()
-                                                }
-                                            },
-                                            onClick = {
-                                                if( itemSelector.isActive ) {
-                                                    itemSelector.toggle(album, Album::id)
-                                                } else {
-                                                    search.hideIfEmpty()
-                                                    onAlbumClick( album )
-                                                }
-                                            },
-                                        )
-                                    }
-                                }
+                                    },
+                                    itemSelector = itemSelector,
+                                    disableScrollingText = { disableScrollingText },
+                                    sortBy = { sort.sortBy },
+                                    playCount = { listeningTotals[album.id]?.playCount ?: 0 },
+                                    playTimeMs = { listeningTotals[album.id]?.totalPlayTimeMs ?: 0L },
+                                    typography = typography,
+                                    onClick = {
+                                        if (itemSelector.isActive) {
+                                            itemSelector.toggle(album, Album::id)
+                                        } else {
+                                            search.hideIfEmpty()
+                                            onAlbumClick(album)
+                                        }
+                                    },
+                                    onLongClick = {
+                                        menuState.display {
+                                            AlbumItemMenu(
+                                                navController = navController,
+                                                album = album,
+                                                binder = binder,
+                                            ).MenuComponent()
+                                        }
+                                    },
+                                )
                             }
                         }
 

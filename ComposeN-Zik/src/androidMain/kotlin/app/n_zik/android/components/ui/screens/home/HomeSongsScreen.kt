@@ -49,7 +49,6 @@ import app.n_zik.android.appContext
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.Sort
 import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.dialog.common.RenderAboveMenu
 import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
 import app.n_zik.android.components.dialog.export.rememberCacheExportUi
 import app.n_zik.android.components.dialog.media.YouTubeLinkImportDialog
@@ -77,8 +76,6 @@ import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.tab.SmartShuffle
 import app.n_zik.android.components.tab.SmartTrash
 import app.n_zik.android.components.tab.SongShuffler
-import app.n_zik.android.components.tab.canUseSmartTrash
-import app.n_zik.android.components.tab.isGlobalStreamingCleanup
 import app.n_zik.android.components.tab.showSmartShuffleResult
 import app.n_zik.android.components.ui.screens.home.onDevice.DeviceLibraryPullRefresh
 import app.n_zik.android.components.ui.screens.home.onDevice.OnDeviceSong
@@ -99,7 +96,6 @@ import app.n_zik.android.playback.services.isUnmatched
 import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.Enqueue
@@ -392,7 +388,8 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
         }
     }
 
-    val (visibleToolbarOrder, playlistAnchor) = rememberHomeSongsToolbarOrder(builtInPlaylist)
+    val toolbarOrder = rememberHomeSongsToolbarOrder(builtInPlaylist)
+    val visibleToolbarOrder = toolbarOrder.visible
     val addPlaylistAction = rememberCollectionAddAction(
         sourceId = builtInPlaylist.name,
         menuState = queueMenuState,
@@ -408,43 +405,39 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
         openImport = importMenu::open,
         openPicker = addToPlaylist::openPicker,
     )
-    val buttons = mutableListOf<Button>().apply {
-        visibleToolbarOrder.forEach { id ->
-
-            when (id) {
-                "sort" -> add( if( builtInPlaylist == BuiltInPlaylist.Top ) topPlaylists else songSort )
-                "position_lock" -> if ( builtInPlaylist != BuiltInPlaylist.Top && songSort.sortBy == SongSortBy.Custom ) add( positionLock )
-                "search" -> add( search )
-                "locator" -> add( locator )
-                "download_all" -> if (!offlineMode && builtInPlaylist != BuiltInPlaylist.OnDevice) add(itemSelector.guard(downloadAllDialog) { getRemoteSongs().isNotEmpty() })
-                "delete_downloads" -> if (builtInPlaylist != BuiltInPlaylist.OnDevice) add(itemSelector.guard(deleteDownloadsDialog) { getRemoteSongs().isNotEmpty() })
-                "update" -> if (!offlineMode && builtInPlaylist != BuiltInPlaylist.OnDevice) add(itemSelector.guard(updateSongsDialog) { getRemoteSongs().isNotEmpty() })
-                "shuffle" -> add(itemSelector.guard(shuffle) { binder != null && getSongs().any { !it.isUnmatched } })
-                "smart_shuffle" -> if (!offlineMode) add( smartShuffle )
-                "item_selector" -> add(itemSelector.guard(itemSelector) { itemSelector.isActive || visibleSongs().isNotEmpty() })
-                "play_next" -> add(itemSelector.guard(playNext, hasEligibleSelection))
-                "enqueue" -> add(itemSelector.guard(enqueue, hasEligibleSelection))
-                "add_to_favorite" -> add(itemSelector.guard(addToFavorite, hasEligibleSelection))
-                playlistAnchor -> add(addPlaylistAction)
-                "sync_ytm_likes" -> if (!offlineMode && builtInPlaylist == BuiltInPlaylist.Favorites && isYouTubeSyncEnabled()) add(likedSongsSyncButton())
-                "export_cache" -> if (builtInPlaylist == BuiltInPlaylist.Offline || builtInPlaylist == BuiltInPlaylist.Downloaded) add(
-                    itemSelector.guard(cacheExport.action) { binder != null && hasEligibleSelection() }
-                )
-                "smart_trash" -> if (builtInPlaylist != BuiltInPlaylist.OnDevice) add(itemSelector.guard(smartTrash) {
-                    val selectionActive = itemSelector.isActive
-                    canUseSmartTrash(
-                        builtInPlaylist,
-                        selectionActive,
-                        hasRows = !isGlobalStreamingCleanup(builtInPlaylist, selectionActive) && getRemoteSongs().isNotEmpty(),
-                        hasStreamingData = hasStreamingData,
-                    )
-                })
-                "match" -> if (!isThemePreview && builtInPlaylist != BuiltInPlaylist.OnDevice &&
-                    (runningMatch != null || (!offlineMode && hasUnmatchedSongs))
-                ) add(itemSelector.guard(localMatchButton) { runningMatch != null || getSongs().any(Song::isUnmatched) })
-            }
-        }
-    }
+    val buttons = homeSongsToolbarButtons(
+        toolbarOrder = toolbarOrder,
+        builtInPlaylist = builtInPlaylist,
+        isOffline = { offlineMode },
+        isThemePreview = isThemePreview,
+        hasPlayer = binder != null,
+        matchRunning = runningMatch != null,
+        hasUnmatchedSongs = { hasUnmatchedSongs },
+        hasStreamingData = { hasStreamingData },
+        getSongs = ::getSongs,
+        getRemoteSongs = ::getRemoteSongs,
+        visibleSongs = ::visibleSongs,
+        hasEligibleSelection = hasEligibleSelection,
+        itemSelector = itemSelector,
+        topPlaylists = topPlaylists,
+        songSort = songSort,
+        isCustomSort = { songSort.sortBy == SongSortBy.Custom },
+        positionLock = positionLock,
+        search = search,
+        locator = locator,
+        downloadAllDialog = downloadAllDialog,
+        deleteDownloadsDialog = deleteDownloadsDialog,
+        updateSongsDialog = updateSongsDialog,
+        shuffle = shuffle,
+        smartShuffle = smartShuffle,
+        playNext = playNext,
+        enqueue = enqueue,
+        addToFavorite = addToFavorite,
+        addPlaylistAction = addPlaylistAction,
+        cacheExportAction = cacheExport.action,
+        smartTrash = smartTrash,
+        localMatchButton = localMatchButton,
+    )
 
     val header: @Composable (MutableFloatState, MutableIntState) -> Unit = { titleOffsetState, titleHeightState ->
         HomeSongsHeader(
@@ -463,15 +456,16 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
             onPlaylistChanged = { builtInPlaylist = it },
             onFilterChanged = { filterBy = it },
         ) {
-            importMenu.Render()
-            exportDialog.Render()
-
-            cacheExport.renderDialogs(queueMenuState)
-
-            downloadAllDialog.RenderAboveMenu(queueMenuState)
-            deleteDownloadsDialog.RenderAboveMenu(queueMenuState)
-            updateSongsDialog.RenderAboveMenu(queueMenuState)
-            smartTrash.RenderAboveMenu(queueMenuState)
+            HomeSongsToolbarDialogs(
+                queueMenuState = queueMenuState,
+                importMenu = importMenu,
+                exportDialog = exportDialog,
+                cacheExport = cacheExport,
+                downloadAllDialog = downloadAllDialog,
+                deleteDownloadsDialog = deleteDownloadsDialog,
+                updateSongsDialog = updateSongsDialog,
+                smartTrash = smartTrash,
+            )
         }
     }
 

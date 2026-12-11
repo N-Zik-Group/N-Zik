@@ -57,7 +57,7 @@ import app.n_zik.android.components.player.playerArtworkOverflowFade
 import app.n_zik.android.components.player.rememberPlayerArtworkControlsBackdrop
 import app.n_zik.android.components.player.playerPortraitUsesWeightedInformation
 import app.n_zik.android.components.player.playerPortraitPrioritizesArtwork
-import app.n_zik.android.components.player.PlayerPortraitThumbnailFrame
+import app.n_zik.android.components.player.PlayerPortraitThumbnail
 import app.n_zik.android.components.player.PlayerPortraitInformationLayout
 import app.n_zik.android.components.player.playerPortraitInformationGap
 import app.n_zik.android.components.player.playerThumbnailPadding
@@ -324,7 +324,6 @@ import app.n_zik.android.LocalIsShowingVisualizer
 import androidx.compose.ui.platform.LocalView
 import app.n_zik.android.LocalIsShowingLyrics
 import android.view.Window
-import app.n_zik.android.core.sync.YouTubeSync
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -1274,63 +1273,42 @@ fun Player(
     )
 
     val thumbnailContent: @Composable () -> Unit = {
-        val deltaX = remember { mutableStateOf(0f) }
-
-        PlayerPortraitThumbnailFrame(
-            enabled = !isLandscape && playerCoverArtworkVisible(showthumbnail, isShowingLyrics,
-                coverOverlayPolicy.lyricsOnCover, isShowingVisualizer, coverOverlayPolicy.visualizerOnCover),
-            verticalPadding = if (thumbnailType == ThumbnailType.Modern) 16.dp else 0.dp,
-            contentPadding = playerThumbnailPadding(thumbnailSizeDp),
-        ) {
-            Thumbnail(
-                currentArtworkUrl = coverUrl(mediaItem),
-                publishArtworkColors = visiblePlayerArtwork && thumbnailOwnsArtwork && !fullscreenPagerOwnsArtwork,
-                prefetchAdjacentArtwork = preview == null && visiblePlayerArtwork && thumbnailOwnsArtwork,
-                prefetchAfterTransition = !holdBackgroundArtwork && !backdropTransitioning,
-                onWindowTransition = remember(thumbnailTransition) { { thumbnailTransition.value = it } },
-                rotationActive = decorationsActive,
-                onArtworkPresented = if (expectsForegroundCover && thumbnailOwnsArtwork) {
-                    { identity -> onCoverSettled(coverOccurrence, identity) }
-                } else null,
-                presentationOccurrence = coverOccurrence,
-                thumbnailTapEnabledKey = thumbnailTapEnabled,
-                isShowingLyrics = isShowingLyrics,
-                onShowLyrics = { isShowingLyrics = it },
-                isShowingStatsForNerds = { statsAllowed && isShowingStatsForNerds },
-                statsCoverAvailability = statsCoverAvailability.takeIf { hasStatsCoverSlot },
-                onShowStatsForNerds = { isShowingStatsForNerds = it },
-                isShowingVisualizer = isShowingVisualizer,
-                onShowEqualizer = { isShowingVisualizer = it },
-                showthumbnail = showthumbnail,
-                verticalPadding = if (isLandscape) 0.dp else 8.dp,
-                onMaximize = {},
-                onDoubleTap = {
-                    val currentMediaItem = player.currentMediaItem
-                    currentMediaItem
-                        ?.takeIf { it.mediaId == mediaItem.mediaId }
-                        ?.let { item ->
-                            NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                                YouTubeSync.rotateSongLikeState( context, item )
-                            }
-                        }
-                    if (effectRotationEnabled) isRotated = !isRotated
-                },
-                modifier = Modifier
-                    .playerTrackSwipe(
-                        player = player,
-                        dragOffset = deltaX,
-                        swipeEnabled = { !disablePlayerHorizontalSwipe && playerType == PlayerType.Essential },
-                        threshold = { playerSwipeSensitivity.threshold },
-                    )
-                    .padding(all = playerThumbnailPadding(if (isLandscape) thumbnailSizeLDp else thumbnailSizeDp, isLandscape))
-                    .then(
-                        if (playerType == PlayerType.Essential) Modifier.thumbnailpause(shouldBePlaying)
-                        else Modifier
-                    )
-
-            )
-        }
-
+        PlayerPortraitThumbnail(
+            context = context,
+            player = player,
+            mediaItem = mediaItem,
+            coverUrl = ::coverUrl,
+            isLandscape = isLandscape,
+            showthumbnail = showthumbnail,
+            thumbnailType = thumbnailType,
+            thumbnailSizeDp = thumbnailSizeDp,
+            thumbnailSizeLDp = thumbnailSizeLDp,
+            playerType = playerType,
+            isShowingLyrics = isShowingLyrics,
+            lyricsOnCover = coverOverlayPolicy.lyricsOnCover,
+            onShowLyrics = { isShowingLyrics = it },
+            isShowingVisualizer = isShowingVisualizer,
+            visualizerOnCover = coverOverlayPolicy.visualizerOnCover,
+            onShowVisualizer = { isShowingVisualizer = it },
+            visiblePlayerArtwork = visiblePlayerArtwork,
+            thumbnailOwnsArtwork = thumbnailOwnsArtwork,
+            fullscreenPagerOwnsArtwork = fullscreenPagerOwnsArtwork,
+            prefetchAdjacentArtwork = preview == null && visiblePlayerArtwork && thumbnailOwnsArtwork,
+            prefetchAfterTransition = !holdBackgroundArtwork && !backdropTransitioning,
+            thumbnailTransition = thumbnailTransition,
+            decorationsActive = decorationsActive,
+            expectsForegroundCover = expectsForegroundCover,
+            coverOccurrence = coverOccurrence,
+            onCoverSettled = ::onCoverSettled,
+            thumbnailTapEnabled = thumbnailTapEnabled,
+            isShowingStatsForNerds = { statsAllowed && isShowingStatsForNerds },
+            statsCoverAvailability = statsCoverAvailability.takeIf { hasStatsCoverSlot },
+            onShowStatsForNerds = { isShowingStatsForNerds = it },
+            onDoubleTapRotation = { if (effectRotationEnabled) isRotated = !isRotated },
+            swipeEnabled = { !disablePlayerHorizontalSwipe && playerType == PlayerType.Essential },
+            threshold = { playerSwipeSensitivity.threshold },
+            shouldBePlaying = shouldBePlaying,
+        )
     }
 
     @Composable

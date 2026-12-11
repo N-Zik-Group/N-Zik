@@ -187,155 +187,212 @@ class LyricsSettingsMenu private constructor(
         fun dimmingSlider() = LyricsDimmingSlider(coverDimmingOpacity) { coverDimmingOpacity = it }
 
         @Composable
+        fun artworkVisibilityEntry() = ToggleSettingEntry(
+            title = stringResource(R.string.settings_lyrics_artwork_visible_label),
+            icon = R.drawable.image,
+            isChecked = preferLyricsOnCover,
+            onCheckedChange = { preferLyricsOnCover = it }
+        )
+
+        @Composable
+        fun playerLyricsButtonEntry() = ToggleSettingEntry(
+            title = stringResource(R.string.settings_action_bar_show_lyrics_button),
+            icon = R.drawable.song_lyrics,
+            isChecked = showButtonPlayerLyrics,
+            onCheckedChange = { showButtonPlayerLyrics = it }
+        )
+
+        @Composable
+        fun landscapeControlsEntry() = ToggleSettingEntry(
+            title = stringResource(R.string.lyrics_action_toggle_landscape_controls),
+            icon = R.drawable.play,
+            isChecked = landscapeControls,
+            onCheckedChange = { landscapeControls = it }
+        )
+
+        @Composable
+        fun clipRectsDebugEntry() = ToggleSettingEntry(
+            title = stringResource(R.string.lyrics_show_clip_rects),
+            icon = R.drawable.eye,
+            isChecked = showClipRectsDebug,
+            onCheckedChange = { showClipRectsDebug = it }
+        )
+
+        @Composable
+        fun artworkTapEntry() = ToggleSettingEntry(
+            title = stringResource(R.string.settings_player_tap_artwork_toggle_lyrics_label),
+            subtitle = stringResource(R.string.settings_player_tap_artwork_toggle_lyrics_description),
+            icon = R.drawable.song_lyrics,
+            isChecked = thumbnailTapEnabled,
+            onCheckedChange = { thumbnailTapEnabled = it }
+        )
+
+        @Composable
+        fun seekOnLinePressEntry() = ToggleSettingEntry(
+            title = stringResource(R.string.settings_lyrics_seek_on_line_press_label),
+            icon = R.drawable.arrow_down,
+            isChecked = clickLyricsText,
+            onCheckedChange = { clickLyricsText = it }
+        )
+
+        @Composable
+        fun rememberLyricsStateEntry() = ToggleSettingEntry(
+            title = stringResource(R.string.settings_lyrics_remember_state_label),
+            subtitle = stringResource(R.string.settings_lyrics_remember_state_description),
+            icon = R.drawable.bookmark,
+            isChecked = showLyricsStateKeyPref,
+            onCheckedChange = { showLyricsStateKeyPref = it }
+        )
+
+        @Composable
+        fun matchPlayerBackgroundEntry() = ToggleSettingEntry(
+            title = stringResource(R.string.settings_lyrics_match_player_background_label),
+            icon = R.drawable.image,
+            isChecked = showBackgroundLyrics,
+            onCheckedChange = { showBackgroundLyrics = it }
+        )
+
+        @Composable
+        fun lyricsPopupMessageEntry() = ToggleSettingEntry(
+            title = stringResource(R.string.player_enable_lyrics_popup_message),
+            icon = R.drawable.alert,
+            isChecked = playerEnableLyricsPopupMessage,
+            onCheckedChange = { playerEnableLyricsPopupMessage = it }
+        )
+
+        @Composable
+        fun intervalIndicatorEntry() = ToggleSettingEntry(
+            title = stringResource(R.string.lyrics_interval_loader_label),
+            icon = R.drawable.close,
+            isChecked = showIntervalIndicator,
+            onCheckedChange = { showIntervalIndicator = it }
+        )
+
+        @Composable
+        fun fontSizeAnimationEntry() = ToggleSettingEntry(
+            title = stringResource(R.string.lyrics_font_size_animation_label),
+            icon = R.drawable.close,
+            isChecked = lyricsSizeAnimate,
+            onCheckedChange = { lyricsSizeAnimate = it }
+        )
+
+        @Composable
+        fun karaokeAgentPositionEntry() = ToggleSettingEntry(
+            title = stringResource(R.string.lyrics_karaoke_respect_agent_position_label),
+            icon = R.drawable.text,
+            isChecked = karaokeRespectAgentPosition,
+            onCheckedChange = { karaokeRespectAgentPosition = it }
+        )
+
+        @Composable
+        fun typeEntry() = LyricsTypeEntry(lyricsType) { lyricsType = it }
+
+        @Composable
+        fun fontSizeEntry() = LyricsFontSizeEntry(fontSize, { fontSize = it }, onShowLyricsSizeDialog)
+
+        @Composable
+        fun colorSourceEntry() = LyricsColorSourceEntry(lyricsColor) { lyricsColor = it }
+
+        @Composable
+        fun alignmentEntry() = LyricsAlignmentEntry(lyricsAlignment) { lyricsAlignment = it }
+
+        @Composable
+        fun outlineEntry() = LyricsOutlineEntry(lyricsOutline, renderedType) { lyricsOutline = it }
+
+        @Composable
+        fun highlightEntry() = LyricsHighlightEntry(lyricsHighlight) { lyricsHighlight = it }
+
+        @Composable
+        fun backgroundEntry() = LyricsBackgroundEntry(lyricsBackground) { lyricsBackground = it }
+
+        @Composable
         fun settingsContent() {
             // Section: Display Mode
             MenuSectionTitle(stringResource(R.string.lyrics_display_section_title))
 
-            LyricsTypeEntry(lyricsType) { lyricsType = it }
+            typeEntry()
             providerSettingsEntry()
             LyricsCurrentTypeEntry(actualType, label = "LyricsStateAnimation")
 
             // Show Lyrics Thumbnail
-            ToggleSettingEntry(
-                title = stringResource(R.string.settings_lyrics_artwork_visible_label),
-                icon = R.drawable.image,
-                isChecked = preferLyricsOnCover,
-                onCheckedChange = { preferLyricsOnCover = it }
-            )
+            artworkVisibilityEntry()
 
             AnimatedMenuContent(visible = preferLyricsOnCover) { dimmingToggle() }
             AnimatedMenuContent(visible = preferLyricsOnCover && coverDimmingEnabled) { dimmingSlider() }
 
             // Show Button Player Lyrics
-            ToggleSettingEntry(
-                title = stringResource(R.string.settings_action_bar_show_lyrics_button),
-                icon = R.drawable.song_lyrics,
-                isChecked = showButtonPlayerLyrics,
-                onCheckedChange = { showButtonPlayerLyrics = it }
-            )
+            playerLyricsButtonEntry()
 
             // Landscape Controls
             AnimatedMenuContent(visible = isLandscape && !lyricsOnCover) {
-                ToggleSettingEntry(
-                    title = stringResource(R.string.lyrics_action_toggle_landscape_controls),
-                    icon = R.drawable.play,
-                    isChecked = landscapeControls,
-                    onCheckedChange = { landscapeControls = it }
-                )
+                landscapeControlsEntry()
             }
 
             // Section: Text Style
             MenuSectionTitle(stringResource(R.string.lyrics_text_style_section_title))
 
-            LyricsFontSizeEntry(fontSize, { fontSize = it }, onShowLyricsSizeDialog)
+            fontSizeEntry()
 
             // Debug: karaoke clip rects overlay
-            ToggleSettingEntry(
-                title = stringResource(R.string.lyrics_show_clip_rects),
-                icon = R.drawable.eye,
-                isChecked = showClipRectsDebug,
-                onCheckedChange = { showClipRectsDebug = it }
-            )
+            clipRectsDebugEntry()
 
             // Color
-            LyricsColorSourceEntry(lyricsColor) { lyricsColor = it }
+            colorSourceEntry()
 
             LyricsCustomColorListEntry(lyricsColor == LyricsColor.Custom, lyricsCustomColor) { showColorPicker = true }
 
             // Alignment
             AnimatedMenuContent(visible = !(renderedType == LyricsType.Karaoke && karaokeRespectAgentPosition)) {
-                LyricsAlignmentEntry(lyricsAlignment) { lyricsAlignment = it }
+                alignmentEntry()
             }
 
             // Outline
             AnimatedMenuContent(visible = !lyricsOnCover && (renderedType == LyricsType.Synced || renderedType == LyricsType.Unsynced)) {
-                LyricsOutlineEntry(lyricsOutline, renderedType) { lyricsOutline = it }
+                outlineEntry()
             }
 
             // Highlight
             AnimatedMenuContent(visible = !lyricsOnCover) {
-                LyricsHighlightEntry(lyricsHighlight) { lyricsHighlight = it }
+                highlightEntry()
             }
 
             // Background
             AnimatedMenuContent(visible = !lyricsOnCover) {
-                LyricsBackgroundEntry(lyricsBackground) { lyricsBackground = it }
+                backgroundEntry()
             }
 
             // Section: Behavior
             MenuSectionTitle(stringResource(R.string.lyrics_behavior_section_title))
 
             // Toggle Lyrics
-            ToggleSettingEntry(
-                title = stringResource(R.string.settings_player_tap_artwork_toggle_lyrics_label),
-                subtitle = stringResource(R.string.settings_player_tap_artwork_toggle_lyrics_description),
-                icon = R.drawable.song_lyrics,
-                isChecked = thumbnailTapEnabled,
-                onCheckedChange = { thumbnailTapEnabled = it }
-            )
+            artworkTapEntry()
 
             // Click Lyrics Text
-            ToggleSettingEntry(
-                title = stringResource(R.string.settings_lyrics_seek_on_line_press_label),
-                icon = R.drawable.arrow_down,
-                isChecked = clickLyricsText,
-                onCheckedChange = { clickLyricsText = it }
-            )
+            seekOnLinePressEntry()
 
             // Save Lyrics State
-            ToggleSettingEntry(
-                title = stringResource(R.string.settings_lyrics_remember_state_label),
-                subtitle = stringResource(R.string.settings_lyrics_remember_state_description),
-                icon = R.drawable.bookmark,
-                isChecked = showLyricsStateKeyPref,
-                onCheckedChange = { showLyricsStateKeyPref = it }
-            )
+            rememberLyricsStateEntry()
 
             // Show Background Lyrics
             AnimatedMenuContent(visible = lyricsOnCover) {
-                ToggleSettingEntry(
-                    title = stringResource(R.string.settings_lyrics_match_player_background_label),
-                    icon = R.drawable.image,
-                    isChecked = showBackgroundLyrics,
-                    onCheckedChange = { showBackgroundLyrics = it }
-                )
+                matchPlayerBackgroundEntry()
             }
 
             // Popup Message
-            ToggleSettingEntry(
-                title = stringResource(R.string.player_enable_lyrics_popup_message),
-                icon = R.drawable.alert,
-                isChecked = playerEnableLyricsPopupMessage,
-                onCheckedChange = { playerEnableLyricsPopupMessage = it }
-            )
+            lyricsPopupMessageEntry()
 
             // Interval Indicator
             AnimatedMenuContent(visible = lyricsType != LyricsType.Unsynced) {
-                ToggleSettingEntry(
-                    title = stringResource(R.string.lyrics_interval_loader_label),
-                    icon = R.drawable.close,
-                    isChecked = showIntervalIndicator,
-                    onCheckedChange = { showIntervalIndicator = it }
-                )
+                intervalIndicatorEntry()
             }
 
             // Size Animate
             AnimatedMenuContent(visible = !lyricsOnCover && lyricsType != LyricsType.Unsynced) {
-                ToggleSettingEntry(
-                    title = stringResource(R.string.lyrics_font_size_animation_label),
-                    icon = R.drawable.close,
-                    isChecked = lyricsSizeAnimate,
-                    onCheckedChange = { lyricsSizeAnimate = it }
-                )
+                fontSizeAnimationEntry()
             }
 
             // Karaoke Respect Agent Position
-            ToggleSettingEntry(
-                title = stringResource(R.string.lyrics_karaoke_respect_agent_position_label),
-                icon = R.drawable.text,
-                isChecked = karaokeRespectAgentPosition,
-                onCheckedChange = { karaokeRespectAgentPosition = it }
-            )
+            karaokeAgentPositionEntry()
 
             if (!offlineMode) {
                 LyricsTranslationListEntries(
@@ -367,7 +424,7 @@ class LyricsSettingsMenu private constructor(
             // Section: Display Mode
             animatedMenuItem(R.string.lyrics_display_section_title, fullWidth = true) { MenuSectionTitle(stringResource(R.string.lyrics_display_section_title)) }
 
-            animatedMenuItem(R.string.lyrics_mode_label) { LyricsTypeEntry(lyricsType) { lyricsType = it } }
+            animatedMenuItem(R.string.lyrics_mode_label) { typeEntry() }
             animatedMenuItem(R.string.lyrics_provider_settings_title) { providerSettingsEntry() }
             if (actualType != null) {
                 animatedMenuItem(R.string.lyrics_current_state_format) {
@@ -377,12 +434,7 @@ class LyricsSettingsMenu private constructor(
 
             // Show Lyrics Thumbnail
             animatedMenuItem(R.string.settings_lyrics_artwork_visible_label) {
-                ToggleSettingEntry(
-                    title = stringResource(R.string.settings_lyrics_artwork_visible_label),
-                    icon = R.drawable.image,
-                    isChecked = preferLyricsOnCover,
-                    onCheckedChange = { preferLyricsOnCover = it }
-                )
+                artworkVisibilityEntry()
             }
 
             if (preferLyricsOnCover) {
@@ -394,44 +446,29 @@ class LyricsSettingsMenu private constructor(
 
             // Show Button Player Lyrics
             animatedMenuItem(R.string.settings_action_bar_show_lyrics_button) {
-                ToggleSettingEntry(
-                    title = stringResource(R.string.settings_action_bar_show_lyrics_button),
-                    icon = R.drawable.song_lyrics,
-                    isChecked = showButtonPlayerLyrics,
-                    onCheckedChange = { showButtonPlayerLyrics = it }
-                )
+                playerLyricsButtonEntry()
             }
 
             // Landscape Controls
             if (isLandscape && !lyricsOnCover) {
                 animatedMenuItem(R.string.lyrics_action_toggle_landscape_controls) {
-                    ToggleSettingEntry(
-                        title = stringResource(R.string.lyrics_action_toggle_landscape_controls),
-                        icon = R.drawable.play,
-                        isChecked = landscapeControls,
-                        onCheckedChange = { landscapeControls = it }
-                    )
+                    landscapeControlsEntry()
                 }
             }
 
             // Section: Text Style
             animatedMenuItem(R.string.lyrics_text_style_section_title, fullWidth = true) { MenuSectionTitle(stringResource(R.string.lyrics_text_style_section_title)) }
 
-            animatedMenuItem(R.string.lyrics_size) { LyricsFontSizeEntry(fontSize, { fontSize = it }, onShowLyricsSizeDialog) }
+            animatedMenuItem(R.string.lyrics_size) { fontSizeEntry() }
 
             // Debug: karaoke clip rects overlay
             animatedMenuItem(R.string.lyrics_show_clip_rects) {
-                ToggleSettingEntry(
-                    title = stringResource(R.string.lyrics_show_clip_rects),
-                    icon = R.drawable.eye,
-                    isChecked = showClipRectsDebug,
-                    onCheckedChange = { showClipRectsDebug = it }
-                )
+                clipRectsDebugEntry()
             }
 
             // Color
             animatedMenuItem(R.string.lyrics_color) {
-                LyricsColorSourceEntry(lyricsColor) { lyricsColor = it }
+                colorSourceEntry()
             }
 
             if (lyricsColor == LyricsColor.Custom) {
@@ -443,28 +480,28 @@ class LyricsSettingsMenu private constructor(
             // Alignment
             if (!(renderedType == LyricsType.Karaoke && karaokeRespectAgentPosition)) {
                 animatedMenuItem(R.string.lyrics_alignment_label) {
-                    LyricsAlignmentEntry(lyricsAlignment) { lyricsAlignment = it }
+                    alignmentEntry()
                 }
             }
 
             // Outline
             if (!lyricsOnCover && (renderedType == LyricsType.Synced || renderedType == LyricsType.Unsynced)) {
                 animatedMenuItem(R.string.lyrics_text_outline_label) {
-                    LyricsOutlineEntry(lyricsOutline, renderedType) { lyricsOutline = it }
+                    outlineEntry()
                 }
             }
 
             // Highlight
             if (!lyricsOnCover) {
                 animatedMenuItem(R.string.lyrics_text_highlight_label) {
-                    LyricsHighlightEntry(lyricsHighlight) { lyricsHighlight = it }
+                    highlightEntry()
                 }
             }
 
             // Background
             if (!lyricsOnCover) {
                 animatedMenuItem(R.string.lyrics_background_label) {
-                    LyricsBackgroundEntry(lyricsBackground) { lyricsBackground = it }
+                    backgroundEntry()
                 }
             }
 
@@ -473,90 +510,48 @@ class LyricsSettingsMenu private constructor(
 
             // Toggle Lyrics
             animatedMenuItem(R.string.settings_player_tap_artwork_toggle_lyrics_label) {
-                ToggleSettingEntry(
-                    title = stringResource(R.string.settings_player_tap_artwork_toggle_lyrics_label),
-                    subtitle = stringResource(R.string.settings_player_tap_artwork_toggle_lyrics_description),
-                    icon = R.drawable.song_lyrics,
-                    isChecked = thumbnailTapEnabled,
-                    onCheckedChange = { thumbnailTapEnabled = it }
-                )
+                artworkTapEntry()
             }
 
             // Click Lyrics Text
             animatedMenuItem(R.string.settings_lyrics_seek_on_line_press_label) {
-                ToggleSettingEntry(
-                    title = stringResource(R.string.settings_lyrics_seek_on_line_press_label),
-                    icon = R.drawable.arrow_down,
-                    isChecked = clickLyricsText,
-                    onCheckedChange = { clickLyricsText = it }
-                )
+                seekOnLinePressEntry()
             }
 
             // Save Lyrics State
             animatedMenuItem(R.string.settings_lyrics_remember_state_label) {
-                ToggleSettingEntry(
-                    title = stringResource(R.string.settings_lyrics_remember_state_label),
-                    subtitle = stringResource(R.string.settings_lyrics_remember_state_description),
-                    icon = R.drawable.bookmark,
-                    isChecked = showLyricsStateKeyPref,
-                    onCheckedChange = { showLyricsStateKeyPref = it }
-                )
+                rememberLyricsStateEntry()
             }
 
             // Show Background Lyrics
             if (lyricsOnCover) {
                 animatedMenuItem(R.string.settings_lyrics_match_player_background_label) {
-                    ToggleSettingEntry(
-                        title = stringResource(R.string.settings_lyrics_match_player_background_label),
-                        icon = R.drawable.image,
-                        isChecked = showBackgroundLyrics,
-                        onCheckedChange = { showBackgroundLyrics = it }
-                    )
+                    matchPlayerBackgroundEntry()
                 }
             }
 
             // Popup Message
             animatedMenuItem(R.string.player_enable_lyrics_popup_message) {
-                ToggleSettingEntry(
-                    title = stringResource(R.string.player_enable_lyrics_popup_message),
-                    icon = R.drawable.alert,
-                    isChecked = playerEnableLyricsPopupMessage,
-                    onCheckedChange = { playerEnableLyricsPopupMessage = it }
-                )
+                lyricsPopupMessageEntry()
             }
 
             // Interval Indicator
             if (lyricsType != LyricsType.Unsynced) {
                 animatedMenuItem(R.string.lyrics_interval_loader_label) {
-                    ToggleSettingEntry(
-                        title = stringResource(R.string.lyrics_interval_loader_label),
-                        icon = R.drawable.close,
-                        isChecked = showIntervalIndicator,
-                        onCheckedChange = { showIntervalIndicator = it }
-                    )
+                    intervalIndicatorEntry()
                 }
             }
 
             // Size Animate
             if (!lyricsOnCover && lyricsType != LyricsType.Unsynced) {
                 animatedMenuItem(R.string.lyrics_font_size_animation_label) {
-                    ToggleSettingEntry(
-                        title = stringResource(R.string.lyrics_font_size_animation_label),
-                        icon = R.drawable.close,
-                        isChecked = lyricsSizeAnimate,
-                        onCheckedChange = { lyricsSizeAnimate = it }
-                    )
+                    fontSizeAnimationEntry()
                 }
             }
 
             // Karaoke Respect Agent Position
             animatedMenuItem(R.string.lyrics_karaoke_respect_agent_position_label) {
-                ToggleSettingEntry(
-                    title = stringResource(R.string.lyrics_karaoke_respect_agent_position_label),
-                    icon = R.drawable.text,
-                    isChecked = karaokeRespectAgentPosition,
-                    onCheckedChange = { karaokeRespectAgentPosition = it }
-                )
+                karaokeAgentPositionEntry()
             }
 
             if (!offlineMode) {

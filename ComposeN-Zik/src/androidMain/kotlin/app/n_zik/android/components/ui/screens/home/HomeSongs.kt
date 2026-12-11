@@ -12,14 +12,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -35,13 +33,10 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.util.fastFilter
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
@@ -52,7 +47,6 @@ import app.n_zik.android.enums.MaxTopPlaylistItems
 import app.n_zik.android.enums.RecommendationsNumber
 import app.n_zik.android.enums.SongSortBy
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.SwipeablePlaylistItem
 import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.Preference.HOME_SONGS_SORT_BY
@@ -70,7 +64,6 @@ import app.n_zik.android.utils.Preference.HOME_SONGS_TOP_SORT_ORDER
 import app.n_zik.android.utils.Preference.HOME_SONGS_TOP_PLAYLIST_PERIOD
 import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
 import app.n_zik.android.utils.MaxTopPlaylistItemsKey
-import app.n_zik.android.utils.align
 import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.smartShuffleInsertionPositions
 import app.n_zik.android.playback.utils.smartShuffleRecommendationIds
@@ -97,7 +90,6 @@ import app.n_zik.android.R
 import app.n_zik.android.bridge.library.SongRecommendations
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.rememberSongRowArtistCredits
-import app.n_zik.android.components.SongItem
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.components.Sort
 import app.n_zik.android.components.song.PeriodSelector
@@ -135,12 +127,10 @@ import app.n_zik.android.components.LocalSongRowDownloads
 import app.n_zik.android.components.rememberSongRowCache
 import app.n_zik.android.components.rememberSongRowDownloads
 import app.n_zik.android.components.rememberSongRowMetadata
-import app.n_zik.android.components.rowLikeState
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.utils.excludeDislikedSongsKey
@@ -535,117 +525,73 @@ fun HomeSongs(
                         HomeSongRowPlaceholder(song)
                         return@itemsIndexed
                     }
-                    ReorderableItem(
-                        reorderableLazyListState,
-                        key = song.id
-                    ) { isDraggingItem ->
-                        val isRecommended = song.id in recommendationsOnDisplay.value
-                        val mediaItem = remember(song, isRecommended) { song.asMediaItem.asSmartShuffleRecommendation(isRecommended) }
-                        val isLocal = mediaItem.isLocal
-                        val isDownloaded = isLocal || downloads.isDownloaded(mediaItem.mediaId)
-
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .zIndex(2f)
-                        ) {
-                            SwipeablePlaylistItem(
-                                mediaItem = mediaItem,
-                                onPlayNext = {
-                                    if (song.isUnmatched) Toaster.w(R.string.player_matching_required_message)
-                                    else binder?.player.playNextFromSwipe(mediaItem)
-                                },
-                                onDownload = { startPlaylistRowDownload(context, mediaItem) },
-                                onEnqueue = {
-                                    if (song.isUnmatched) Toaster.w(R.string.player_matching_required_message)
-                                    else binder?.player?.enqueue(mediaItem)
-                                },
-                                downloadStateParam = downloads.rawState(mediaItem.mediaId),
-                                downloadedStateMediaParam = downloads.mediaState(mediaItem.mediaId, song.id in cachedSongIds),
-                                swipeLeftActionParam = playlistSwipeLeftAction,
-                                swipeRightActionParam = playlistSwipeRightAction
-                            ) {
-                                val overlays = HomeSongOverlaySlots(
-                                    song = song,
-                                    index = index,
-                                    builtInPlaylist = builtInPlaylist,
-                                    sortBy = { songSort.sortBy },
-                                    showUnmatchedWarning = { preview == null && song.isUnmatched },
-                                    reserveDragHandle = {
-                                        builtInPlaylist != BuiltInPlaylist.Top && !positionLock.isLocked() &&
-                                            songSort.sortBy == SongSortBy.Custom && songSort.sortOrder == SortOrder.Ascending
-                                    },
-                                )
-                                SongItem(
-                                    song = song,
-                                    isLiked = song.rowLikeState(),
-                                    observeLikeState = false,
-                                    observeStoredMetadata = false,
-                                    artistCredits = artistCredits[song.id].orEmpty(),
-                                    inPlaylist = playlistStatesMap[song.id] == true,
-                                    itemSelector = itemSelector,
-                                    navController = navController,
-                                    isRecommended = isRecommended,
-                                    sourceMediaItem = if (isRecommended) ({ mediaItem }) else null,
-                                    modifier = Modifier.animateItem(),
-                                    trailingContent = overlays.trailing,
-                                    thumbnailOverlay = overlays.thumbnail,
-                                    onClick = {
-                                        search.hideIfEmpty()
-                                        if (preview == null && song.isUnmatched) {
-                                            Toaster.w(R.string.player_matching_required_message)
-                                        } else {
-                                            val playerBinder = binder
-                                            if (playerBinder != null) {
-                                                val targets = itemSelector.actionTargets(
-                                                    itemsOnDisplay.toList(), Song::id, Song::id, selectionOrder = true,
-                                                )
-                                                if (itemSelector.isActive && targets.none { it.id == song.id }) return@SongItem
-                                                val recommendationIds = recommendationsOnDisplay.value
-                                                playbackJob?.cancel()
-                                                playbackJob = playbackScope.launch {
-                                                    val mediaItems = withContext(NzikDispatchers.MEDIA) {
-                                                        targets.filter { (includeDeviceSongs || !it.isLocal) && !it.isUnmatched }.map {
-                                                            it.asMediaItem.asSmartShuffleRecommendation(it.id in recommendationIds)
-                                                        }
-                                                    }
-                                                    val startIndex = mediaItems.indexOfFirst { it.mediaId == song.id }
-                                                    if (startIndex >= 0) {
-                                                        playerBinder.stopRadio()
-                                                        playerBinder.player.forcePlayAtIndex(mediaItems, startIndex)
-                                                    }
-                                                }
+                    HomeSongListRow(
+                        song = song,
+                        index = index,
+                        reorderableLazyListState = reorderableLazyListState,
+                        builtInPlaylist = builtInPlaylist,
+                        sortBy = { songSort.sortBy },
+                        showUnmatchedWarning = { preview == null && song.isUnmatched },
+                        canReorder = {
+                            builtInPlaylist != BuiltInPlaylist.Top && !positionLock.isLocked() &&
+                                songSort.sortBy == SongSortBy.Custom && songSort.sortOrder == SortOrder.Ascending
+                        },
+                        hapticFeedback = hapticFeedback,
+                        onReorderFinished = {
+                            val currentItems = itemsOnDisplay.toList()
+                            Database.asyncTransaction {
+                                currentItems.forEachIndexed { index, song ->
+                                    songTable.updatePosition(song.id, index)
+                                }
+                            }
+                        },
+                        isRecommended = { song.id in recommendationsOnDisplay.value },
+                        downloads = downloads,
+                        isCached = { song.id in cachedSongIds },
+                        playlistSwipeLeftAction = playlistSwipeLeftAction,
+                        playlistSwipeRightAction = playlistSwipeRightAction,
+                        itemSelector = itemSelector,
+                        navController = navController,
+                        artistCredits = { artistCredits[song.id].orEmpty() },
+                        inPlaylist = { playlistStatesMap[song.id] == true },
+                        onPlayNext = { mediaItem ->
+                            if (song.isUnmatched) Toaster.w(R.string.player_matching_required_message)
+                            else binder?.player.playNextFromSwipe(mediaItem)
+                        },
+                        onDownload = { mediaItem -> startPlaylistRowDownload(context, mediaItem) },
+                        onEnqueue = { mediaItem ->
+                            if (song.isUnmatched) Toaster.w(R.string.player_matching_required_message)
+                            else binder?.player?.enqueue(mediaItem)
+                        },
+                        onClick = {
+                            search.hideIfEmpty()
+                            if (preview == null && song.isUnmatched) {
+                                Toaster.w(R.string.player_matching_required_message)
+                            } else {
+                                val playerBinder = binder
+                                if (playerBinder != null) {
+                                    val targets = itemSelector.actionTargets(
+                                        itemsOnDisplay.toList(), Song::id, Song::id, selectionOrder = true,
+                                    )
+                                    if (itemSelector.isActive && targets.none { it.id == song.id }) return@HomeSongListRow
+                                    val recommendationIds = recommendationsOnDisplay.value
+                                    playbackJob?.cancel()
+                                    playbackJob = playbackScope.launch {
+                                        val mediaItems = withContext(NzikDispatchers.MEDIA) {
+                                            targets.filter { (includeDeviceSongs || !it.isLocal) && !it.isUnmatched }.map {
+                                                it.asMediaItem.asSmartShuffleRecommendation(it.id in recommendationIds)
                                             }
                                         }
+                                        val startIndex = mediaItems.indexOfFirst { it.mediaId == song.id }
+                                        if (startIndex >= 0) {
+                                            playerBinder.stopRadio()
+                                            playerBinder.player.forcePlayAtIndex(mediaItems, startIndex)
+                                        }
                                     }
-                                )
+                                }
                             }
-
-                            if ( builtInPlaylist != BuiltInPlaylist.Top && !positionLock.isLocked() && songSort.sortBy == SongSortBy.Custom && songSort.sortOrder == SortOrder.Ascending ) {
-                                Icon(
-                                    painter = painterResource( R.drawable.reorder ),
-                                    contentDescription = null,
-                                    tint = colorPalette().textSecondary,
-                                    modifier = Modifier
-                                        .align( Alignment.CenterEnd )
-                                        .draggableHandle(
-                                            onDragStarted = { hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress) },
-                                            onDragStopped = {
-                                                hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                val currentItems = itemsOnDisplay.toList()
-                                                Database.asyncTransaction {
-                                                    currentItems.forEachIndexed { index, song ->
-                                                        songTable.updatePosition( song.id, index )
-                                                    }
-                                                }
-                                            }
-                                        )
-                                        .padding(end = 12.dp)
-                                        .size(20.dp)
-                                )
-                            }
-                        }
-                    }
+                        },
+                    )
                 }
             }
 

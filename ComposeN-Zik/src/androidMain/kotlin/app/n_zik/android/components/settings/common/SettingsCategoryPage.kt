@@ -216,24 +216,17 @@ fun SettingsCategoryPage(
         }
     }
     val activeStorageProfileId = if (categoryId == "data") getActiveProfile(context) else null
-    val entryMatches = searchSettingsEntries(context, search.inputValue, profileShortcutIndex, hasAudioPermission, countedLabels)
-        .filter {
-            it.destinationCategory(categoryId) == categoryId &&
-                (activeStorageProfileId == null || it.availableForStorageProfile(storageSelection.value?.id, activeStorageProfileId))
-        }
-    val resetEntryScopes = entryMatches.filter { it.labelRes == R.string.settings_reset }.map { it.tab }.toSet()
-    val matches = searchSettingsCardResults(context, search.inputValue).filter {
-        it.categoryId() == categoryId && (it.titleRes != R.string.settings_reset || it.tab !in resetEntryScopes)
-    }
-    val interfacePageMatches = if (categoryId == "interface" && isSearching) {
-        searchSettingsPageItems(context, search.inputValue).filter {
-            it == SettingsGlassItem || it == SettingsThemeStoreItem || it.isThemeStoreCreatorPage()
-        }
-    } else emptyList()
-    val exactInterfacePageMatches = interfacePageMatches.filter {
-        normalizedSettingsText(context.getString(it.labelRes)) == normalizedSettingsText(search.inputValue)
-    }
-    val otherInterfacePageMatches = interfacePageMatches - exactInterfacePageMatches.toSet()
+    val (entryMatches, matches, exactInterfacePageMatches, otherInterfacePageMatches) = settingsCategorySearchResults(
+        context = context,
+        categoryId = categoryId,
+        query = search.inputValue,
+        isSearching = isSearching,
+        profileShortcutIndex = profileShortcutIndex,
+        hasAudioPermission = hasAudioPermission,
+        countedLabels = countedLabels,
+        activeStorageProfileId = activeStorageProfileId,
+        selectedStorageProfileId = { storageSelection.value?.id },
+    )
     val groupTitles = remember(cards) { cards.associate { it.titleRes to it.groupTitleRes } }
     val sourceTabs = remember(cards) { cards.map { it.tab }.distinct() }
     val slots = remember(categoryId) { sourceTabs.associateWith { SettingsCardSlots() } }
@@ -247,7 +240,7 @@ fun SettingsCategoryPage(
     }
     val latestRows by rememberUpdatedState(rows)
     val resetScopes = settingsCategoryResetScopes(categoryId, isSearching, cards)
-    SettingsSearchEmptyFeedback(search.inputValue, matches.isEmpty() && entryMatches.isEmpty() && interfacePageMatches.isEmpty())
+    SettingsSearchEmptyFeedback(search.inputValue, matches.isEmpty() && entryMatches.isEmpty() && exactInterfacePageMatches.isEmpty() && otherInterfacePageMatches.isEmpty())
     LaunchedEffect(target, parentTarget, lifecycle) {
         if (target.isBlank() || searchTargetHandled || isSearching) return@LaunchedEffect
         val redirect = settingsCategorySearchRedirect(categoryId, target)

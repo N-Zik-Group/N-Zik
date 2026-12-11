@@ -90,6 +90,7 @@ import app.n_zik.android.download.utils.showStaleDownloadStartupWarning
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.enums.OnboardingStep
 import app.n_zik.android.enums.PendingMiniPlayerAction
+import app.n_zik.android.intents.prepareProfileShortcut
 import app.n_zik.android.intents.DeferredLibraryIntents
 import app.n_zik.android.intents.DeliverLibraryUri
 import app.n_zik.android.intents.DrainDeferredLibraryIntents
@@ -98,13 +99,10 @@ import app.n_zik.android.intents.readSavedLibraryNavigation
 import app.n_zik.android.intents.writeSavedLibraryNavigation
 import app.n_zik.android.intents.RewindPlaylistNotificationTarget
 import app.n_zik.android.intents.consumeOpenPlayerExtras
-import app.n_zik.android.intents.consumeProfileShortcutExtra
 import app.n_zik.android.intents.consumeRewindReminderIntent
 import app.n_zik.android.intents.initialLibraryUri
 import app.n_zik.android.intents.isSelfConsumedShortcutAction
 import app.n_zik.android.intents.openPlayerTokenFromIntent
-import app.n_zik.android.intents.profileShortcutTarget
-import app.n_zik.android.intents.profileSwitchTarget
 import app.n_zik.android.listentogether.inviteAwareShortcutAction
 import app.n_zik.android.intents.openLibraryUri
 import app.n_zik.android.listentogether.listenTogetherInviteUri
@@ -125,7 +123,6 @@ import app.n_zik.android.ui.screens.player.PlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
 import app.n_zik.android.utils.colorPaletteNameKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
@@ -134,7 +131,6 @@ import app.n_zik.android.utils.hideStatusBarKey
 import app.n_zik.android.utils.intent
 import app.n_zik.android.utils.invokeOnReady
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.readProfileIds
 import app.n_zik.android.utils.saveProfileLastUsed
 import app.n_zik.android.utils.setDefaultPalette
 import app.n_zik.android.utils.shouldRecreateActivity
@@ -409,14 +405,6 @@ class MainActivity :
         consumeOpenPlayerExtras(intent)
     }
 
-    /**
-     * The user profile IDs a profile shortcut may point to, read from the names file (the base
-     * profile is never listed). A read failure degrades to "no profiles" — the tap is then a
-     * bare launch — instead of crashing the cold start (spec-profile-shortcuts).
-     */
-    private fun validProfileIds(): List<String> =
-        listOf(DEFAULT_PROFILE_ID) + runCatching { readProfileIds() }.getOrDefault(emptyList())
-
     override fun startService(service: Intent): ComponentName? =
         super.startService(withProfileDownloadCommandOwner(service))
 
@@ -425,9 +413,7 @@ class MainActivity :
 
     /** Selects the tapped profile before storage binds, or performs the normal profile handoff. */
     internal fun consumeProfileShortcut(intent: Intent?, handoff: (String) -> Unit = ::handoffProfileShortcut) {
-        val tapId = profileShortcutTarget(intent)
-        val switchTarget = profileSwitchTarget(tapId, getActiveProfile(this), validProfileIds())
-        consumeProfileShortcutExtra(intent)
+        val switchTarget = prepareProfileShortcut(this, intent)
         switchTarget?.let {
             if (!selectColdStorageProfile(this, it)) {
                 handoff(it)
@@ -449,9 +435,7 @@ class MainActivity :
      * (same one-shot contract as the cold path and the rewind deep links).
      */
     internal fun consumeProfileShortcutWarm(intent: Intent?) {
-        val tapId = profileShortcutTarget(intent)
-        val switchTarget = profileSwitchTarget(tapId, getActiveProfile(this), validProfileIds())
-        consumeProfileShortcutExtra(intent)
+        val switchTarget = prepareProfileShortcut(this, intent)
         switchTarget?.let(::handoffProfileShortcut)
     }
 

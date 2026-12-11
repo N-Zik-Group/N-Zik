@@ -3,12 +3,12 @@ package app.n_zik.android.components.navigation
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.ui.screens.home.HomeTopContentCover
 import app.n_zik.android.navigationSurfaceColor
 import app.n_zik.android.LocalBottomBarOffset
 import app.n_zik.android.components.navigation.dock.LocalFloatingDock
 import app.n_zik.android.components.navigation.dock.PersistentHorizontalNavigation
 import app.n_zik.android.components.player.APP_HEADER_HEIGHT
-import app.n_zik.android.components.player.TOP_NAV_BAR_HEIGHT
 
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
@@ -30,8 +30,6 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.LocalPlayerServiceBinder
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.unit.Constraints
 
 import app.n_zik.android.core.navigation.ScreenTransitions
 import app.n_zik.android.core.navigation.LocalSettingsBackNavigation
@@ -50,10 +48,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -72,11 +66,8 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import app.n_zik.android.components.navigation.header.AppHeader
 import app.n_zik.android.components.navigation.header.LocalHeaderProfileFace
 import app.n_zik.android.components.navigation.header.rememberHeaderProfileFace
@@ -95,11 +86,6 @@ import app.n_zik.android.components.ui.screens.home.LocalHomeTopMiniPlayerAnchor
 import app.n_zik.android.components.ui.screens.home.LocalSharedHomeHeaderGlass
 import app.n_zik.android.components.ui.screens.home.LocalDrawHomeGlassPane
 import app.n_zik.android.components.ui.screens.home.LocalHomeGlassInAppHeader
-import app.n_zik.android.components.ui.screens.home.SharedHomeHeaderPane
-import app.n_zik.android.components.ui.screens.home.SharedHomeHeaderToolbar
-import app.n_zik.android.components.navigation.header.headerScrollOpacity
-import app.n_zik.android.components.ui.screens.home.sharedHomeGlassTransitionHeight
-import app.n_zik.android.components.navigation.nav.topNavigationBarShape
 import app.n_zik.android.components.navigation.header.LocalUnifiedTopGlassSurface
 import app.n_zik.android.components.ui.screens.home.rememberSharedHomeHeaderGlass
 import app.n_zik.android.components.ui.screens.home.usesSharedHomeHeaderGlass
@@ -114,7 +100,6 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.remember
 import app.n_zik.android.LocalTopBarOffset
-import app.n_zik.android.uiRoundnessShape
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.core.spring
 
@@ -378,66 +363,17 @@ fun AppNavigation(
         // Expanded Top chrome covers the fixed mini-player gap. The compact dock
         // keeps its own surface and lets page content show around the capsule.
         topContentCover = {
-            if (drawSharedHeader) {
-                SharedHomeHeaderPane(
-                    shared = sharedHomeGlass,
-                    settings = glassSettings,
-                    filmColor = colorPalette().background0,
-                    shape = topNavigationBarShape(uiRoundnessShape()),
-                    heightPx = {
-                        val headerBottom = appHeaderOverlayTopPx(
-                            headerRowHeightPx, statusBarTopPx.toFloat(), topBarOffsetState.value,
-                        ).toInt()
-                        sharedHomeGlassTransitionHeight(
-                            maxOf(headerBottom, sharedHomeGlass.navigationBottomPx),
-                            sharedHomeGlass.expandedBottomPx().coerceAtLeast(headerBottom),
-                            sharedHomeGlass.expansion.value,
-                        )
-                    },
-                    opacity = {
-                        val headerOpacity = headerScrollOpacity(
-                            statusBarTopPx.toFloat(), headerRowHeightPx, topBarOffsetState.value,
-                        )
-                        val homeOpacity = sharedHomeGlass.panelVisibility() * sharedHomeGlass.expansion.value
-                        if (sharedHomeGlass.topNavigation && sharedHomeGlass.navigationBottomPx > 0) 1f
-                        else maxOf(headerOpacity, homeOpacity)
-                    },
-                    source = pageBackdrop,
-                    upperFilmColor = if (sharedHomeGlass.topNavigation) navigationStatusColor(glassSettings) else null,
-                    upperHeightPx = { sharedHomeGlass.navigationBottomPx },
-                )
-                for (toolbar in sharedHomeGlass.toolbars) androidx.compose.runtime.key(toolbar) {
-                    SharedHomeHeaderToolbar(
-                        toolbar = { toolbar.backdrop },
-                        tabProgress = toolbar.tabProgress,
-                        routeProgress = toolbar.routeProgress,
-                        headerBottomPx = {
-                            val headerBottom = appHeaderOverlayTopPx(
-                                headerRowHeightPx, statusBarTopPx.toFloat(), topBarOffsetState.value,
-                            ).toInt()
-                            maxOf(headerBottom, sharedHomeGlass.navigationBottomPx)
-                        },
-                    )
-                }
-            }
-            if (isHome && !isQuickPicks && hasTopNavBarVisible && !drawSharedHeader &&
-                !glassSettings.usesGlassMaterial(GlassArea.Nav)
-            ) {
-                Box(Modifier.fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                    .layout { measurable, constraints ->
-                    val navigationBottom = appHeaderOverlayTopPx(
-                        headerRowHeightPx, statusBarTopPx.toFloat(), topBarOffsetState.value,
-                    ) + TOP_NAV_BAR_HEIGHT.toPx()
-                    val miniBottom = homeTopMiniAnchor?.headerTopInset()?.toPx() ?: 0f
-                    val coverHeight = maxOf(navigationBottom, miniBottom).toInt()
-                        .coerceIn(0, constraints.maxHeight)
-                    val cover = measurable.measure(Constraints.fixed(constraints.maxWidth, coverHeight))
-                    layout(cover.width, cover.height) { cover.place(0, 0) }
-                }.graphicsLayer {
-                    alpha = 1f - (horizontalDock?.navigationProgress ?: 0f).coerceIn(0f, 1f)
-                }.background(colorPalette().background0))
-            }
+            HomeTopContentCover(
+                sharedHomeGlass = sharedHomeGlass.takeIf { drawSharedHeader },
+                glassSettings = glassSettings,
+                pageBackdrop = pageBackdrop,
+                headerRowHeightPx = headerRowHeightPx,
+                statusBarTopPx = statusBarTopPx.toFloat(),
+                topBarOffsetState = topBarOffsetState,
+                homeTopMiniAnchor = homeTopMiniAnchor,
+                showCompactCover = isHome && !isQuickPicks && hasTopNavBarVisible,
+                navigationProgress = { horizontalDock?.navigationProgress ?: 0f },
+            )
         },
         // Side rails own the controls; horizontal headers keep their layout-only scroll motion.
         header = {

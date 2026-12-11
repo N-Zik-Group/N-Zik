@@ -1,0 +1,127 @@
+package app.n_zik.android.components.settings.appearance.preview
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemScope
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+import app.n_zik.android.R
+import app.n_zik.android.components.search.SearchEmptyFeedback
+import app.n_zik.android.components.search.SearchEmptySpace
+import app.n_zik.android.components.search.UnifiedSearchBar
+import app.n_zik.android.components.settings.common.SettingsDescription
+import app.n_zik.android.components.ui.UiButton
+import app.n_zik.android.ui.components.forceLoadingShimmerPreview
+
+internal fun LazyGridScope.creatorDetailItems(
+    profile: CreatorProfile?,
+    authored: List<StoreTheme>,
+    catalog: ThemeStoreCatalog,
+    ownCreatorId: Long?,
+    query: () -> TextFieldValue,
+    onQueryChange: (TextFieldValue) -> Unit,
+    hasThemes: () -> Boolean,
+    loading: () -> Boolean,
+    themesPending: Boolean,
+    creatorsPending: Boolean,
+    creatorsFailed: () -> Boolean,
+    emptyContentHeight: () -> Dp,
+    isOfficial: Boolean,
+    isFollowing: () -> Boolean,
+    publicationAlerts: () -> Boolean,
+    onTogglePublicationAlerts: () -> Unit,
+    toggleFollow: (StoreAuthor) -> Unit,
+    onEditCreator: () -> Unit,
+    retryCatalog: () -> Unit,
+    themeCard: @Composable LazyGridItemScope.(StoreTheme) -> Unit,
+) {
+    val term = storeSearchTerm(query().text)
+    val matchingThemes = authored.filter { it.title.matchesStoreSearchTerm(term) }
+    val author = profile?.let { StoreAuthor(it.githubId, it.login) } ?: authored.firstOrNull()?.author
+    if (author != null) {
+        item(key = "creator-profile", span = { GridItemSpan(maxLineSpan) }) {
+            CreatorProfileHeader(
+                onEditProfile = onEditCreator.takeIf { author.githubId == ownCreatorId },
+                profile = profile,
+                author = author,
+                themeCount = authored.size.takeIf { hasThemes() },
+                catalog = catalog,
+                followed = isFollowing(),
+                themeCountPending = themesPending,
+                query = query(),
+                onQueryChanged = onQueryChange,
+                official = isOfficial,
+                publicationAlerts = publicationAlerts(),
+                canSetPublicationAlerts = hasThemes(),
+                onTogglePublicationAlerts = onTogglePublicationAlerts,
+            ) {
+                toggleFollow(author)
+            }
+        }
+        if (hasThemes() && matchingThemes.isEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                if (query().text.isNotBlank()) {
+                    SearchEmptyFeedback(query().text, empty = true, loading = loading() || forceLoadingShimmerPreview())
+                    SearchEmptySpace(Modifier.heightIn(min = emptyContentHeight()))
+                } else {
+                    StoreEmptyMessage(R.string.theme_store_no_published_themes, Modifier.heightIn(min = emptyContentHeight()))
+                }
+            }
+        }
+        if (!loading() && !hasThemes()) {
+            item(key = "creator-theme-error", span = { GridItemSpan(maxLineSpan) }) {
+                StoreCatalogFailure(retryCatalog)
+            }
+        }
+        items(matchingThemes, key = { it.themeId }, itemContent = themeCard)
+    }
+    if (author == null) {
+        item(key = "creator-profile-status", span = { GridItemSpan(maxLineSpan) }) {
+            when {
+                themesPending || creatorsPending -> Column {
+                    CreatorProfilePlaceholder()
+                    UnifiedSearchBar(
+                        input = query(),
+                        onInputChanged = onQueryChange,
+                        placeholderRes = R.string.theme_store_search_creator_themes,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        onClear = { onQueryChange(TextFieldValue()) },
+                    )
+                }
+                creatorsFailed() || !hasThemes() -> StoreCatalogFailure(retryCatalog)
+                else -> StoreEmptyMessage(
+                    R.string.theme_store_no_published_themes,
+                    Modifier.heightIn(min = emptyContentHeight()),
+                )
+            }
+        }
+    }
+    if (themesPending) {
+        items(4, key = { "creator-theme-loading:$it" }, contentType = { "theme-placeholder" }) {
+            ThemeStoreCardPlaceholder()
+        }
+    }
+}
+
+@Composable
+internal fun StoreCatalogFailure(onRetry: () -> Unit) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        SettingsDescription(stringResource(R.string.theme_store_catalog_unavailable), textAlign = TextAlign.Center)
+        UiButton(onClick = onRetry) {
+            Text(stringResource(R.string.common_action_retry))
+        }
+    }
+}

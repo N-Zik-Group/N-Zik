@@ -32,7 +32,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -49,7 +48,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.R
@@ -109,11 +107,9 @@ import kotlinx.coroutines.isActive
 import app.n_zik.android.playback.utils.Shuffler
 import app.n_zik.android.components.menu.song.SongItemMenu
 import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.enums.DownloadedStateMedia
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -378,26 +374,7 @@ fun Podcast(
         thumbnailContent = thumbnailContent,
         thumbnailContentPadding = rememberPageChromeContentPadding(),
     ) {
-        // Download state cache
-        val downloadsMapState by MyDownloadHelper.downloads.collectAsStateWithLifecycle(initialValue = MyDownloadHelper.downloads.value, context = NzikDispatchers.DATA)
-        val downloadedIds by remember {
-            derivedStateOf {
-                downloadsMapState.values
-                    .filter { it.state == Download.STATE_COMPLETED }
-                    .mapTo(HashSet()) { it.request.id }
-            }
-        }
-        val downloadStatesMap by remember {
-            derivedStateOf {
-                podcastPage?.listEpisode.orEmpty().associate { episode ->
-                    val songId = episode.asPodcastMediaItem(browseId).mediaId
-                    songId to when {
-                        songId in downloadedIds -> DownloadedStateMedia.DOWNLOADED
-                        else -> DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED
-                    }
-                }
-            }
-        }
+        val downloadStatesMap by rememberPodcastEpisodeDownloadStates(browseId) { podcastPage }
 
         Box(
             modifier = Modifier

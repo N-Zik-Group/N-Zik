@@ -5,7 +5,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,7 +26,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
@@ -36,7 +34,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
@@ -53,9 +50,7 @@ import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchEmptySpace
 import app.n_zik.android.components.search.UnifiedSearchBar
-import app.n_zik.android.components.settings.common.SettingsDescription
 import app.n_zik.android.components.settings.common.SettingsScrollToTop
-import app.n_zik.android.components.ui.UiButton
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.utils.Toaster
@@ -323,75 +318,38 @@ internal fun ThemeStoreLanding(
             val themesPending = loading && themes == null
             val retryCatalog = { expireThemeStoreReads(); retry++; Unit }
             if (creatorId != null) {
-                val profile = creators.firstOrNull { it.githubId == creatorId }
-                val authored = byAuthor[creatorId].orEmpty()
-                val term = storeSearchTerm(query.text)
-                val matchingThemes = authored.filter { it.title.matchesStoreSearchTerm(term) }
-                val author = profile?.let { StoreAuthor(it.githubId, it.login) } ?: authored.firstOrNull()?.author
-                if (author != null) {
-                    item(key = "creator-profile", span = { GridItemSpan(maxLineSpan) }) {
-                        CreatorProfileHeader(
-                            onEditProfile = onEditCreator.takeIf { author.githubId == ownCreatorId },
-                            profile = profile,
-                            author = author,
-                            themeCount = authored.size.takeIf { themes != null },
-                            catalog = catalog,
-                            followed = follows.any { it.githubId == creatorId },
-                            themeCountPending = themesPending,
-                            query = query,
-                            onQueryChanged = { query = it },
-                            official = verifiedIds?.contains(creatorId) == true,
-                            publicationAlerts = publicationAlertsFor(creatorId),
-                            canSetPublicationAlerts = themes != null,
-                            onTogglePublicationAlerts = { togglePublicationAlerts(creatorId) },
-                        ) {
-                            toggleFollow(author)
-                        }
-                    }
-                    if (themes != null && matchingThemes.isEmpty()) {
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            if (query.text.isNotBlank()) {
-                                SearchEmptyFeedback(query.text, empty = true, loading = loading || forceLoadingShimmerPreview())
-                                SearchEmptySpace(Modifier.heightIn(min = emptyContentHeight))
-                            } else {
-                                StoreEmptyMessage(R.string.theme_store_no_published_themes, Modifier.heightIn(min = emptyContentHeight))
-                            }
-                        }
-                    }
-                    if (!loading && themes == null) {
-                        item(key = "creator-theme-error", span = { GridItemSpan(maxLineSpan) }) {
-                            StoreCatalogFailure(retryCatalog)
-                        }
-                    }
-                    items(matchingThemes, key = { it.themeId }) { theme ->
-                        ThemeStoreCard(theme, catalog, glass, suspended = "${theme.themeId}:theme" in pendingReports, modifier = Modifier.animateItem(fadeInSpec = tween(200), fadeOutSpec = tween(150)), official = verifiedIds?.contains(theme.author.githubId) == true, showCatalogInfo = true, refreshVersion = retry, download = downloadControl(theme), onWithdraw = if (theme.author.githubId == ownCreatorId) ({ withdrawalTheme = theme }) else null, onOpen = { onOpenTheme(theme) })
-                    }
-                }
-                if (author == null) {
-                    item(key = "creator-profile-status", span = { GridItemSpan(maxLineSpan) }) {
-                        when {
-                            themesPending || creatorsPending -> Column {
-                                CreatorProfilePlaceholder()
-                                UnifiedSearchBar(
-                                    input = query,
-                                    onInputChanged = { query = it },
-                                    placeholderRes = R.string.theme_store_search_creator_themes,
-                                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                                    onClear = { query = TextFieldValue() },
-                                )
-                            }
-                            creatorsFailed || themes == null -> StoreCatalogFailure(retryCatalog)
-                            else -> StoreEmptyMessage(
-                                R.string.theme_store_no_published_themes,
-                                Modifier.heightIn(min = emptyContentHeight),
-                            )
-                        }
-                    }
-                }
-                if (themesPending) {
-                    items(4, key = { "creator-theme-loading:$it" }, contentType = { "theme-placeholder" }) {
-                        ThemeStoreCardPlaceholder()
-                    }
+                creatorDetailItems(
+                    profile = creators.firstOrNull { it.githubId == creatorId },
+                    authored = byAuthor[creatorId].orEmpty(),
+                    catalog = catalog,
+                    ownCreatorId = ownCreatorId,
+                    query = { query },
+                    onQueryChange = { query = it },
+                    hasThemes = { themes != null },
+                    loading = { loading },
+                    themesPending = themesPending,
+                    creatorsPending = creatorsPending,
+                    creatorsFailed = { creatorsFailed },
+                    emptyContentHeight = { emptyContentHeight },
+                    isOfficial = verifiedIds?.contains(creatorId) == true,
+                    isFollowing = { follows.any { it.githubId == creatorId } },
+                    publicationAlerts = { publicationAlertsFor(creatorId) },
+                    onTogglePublicationAlerts = { togglePublicationAlerts(creatorId) },
+                    toggleFollow = toggleFollow,
+                    onEditCreator = onEditCreator,
+                    retryCatalog = retryCatalog,
+                ) { theme ->
+                    ThemeStoreCard(
+                        theme, catalog, glass,
+                        suspended = "${theme.themeId}:theme" in pendingReports,
+                        modifier = Modifier.animateItem(fadeInSpec = tween(200), fadeOutSpec = tween(150)),
+                        official = verifiedIds?.contains(theme.author.githubId) == true,
+                        showCatalogInfo = true,
+                        refreshVersion = retry,
+                        download = downloadControl(theme),
+                        onWithdraw = if (theme.author.githubId == ownCreatorId) ({ withdrawalTheme = theme }) else null,
+                        onOpen = { onOpenTheme(theme) },
+                    )
                 }
                 return@LazyVerticalGrid
             }
@@ -564,16 +522,6 @@ internal fun ThemeStoreLanding(
         }
         GlassFloatingActions(floatingBackdrop) {
             SettingsScrollToTop(gridState, modifier = Modifier.testTag("themeStore.scrollToTop"))
-        }
-    }
-}
-
-@Composable
-private fun StoreCatalogFailure(onRetry: () -> Unit) {
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        SettingsDescription(stringResource(R.string.theme_store_catalog_unavailable), textAlign = TextAlign.Center)
-        UiButton(onClick = onRetry) {
-            androidx.compose.material3.Text(stringResource(R.string.common_action_retry))
         }
     }
 }

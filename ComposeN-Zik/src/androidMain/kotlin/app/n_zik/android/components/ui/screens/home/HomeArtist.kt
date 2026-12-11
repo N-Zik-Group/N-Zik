@@ -23,7 +23,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -36,7 +35,6 @@ import app.n_zik.android.utils.getActiveProfile
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.layout.size
 import sh.calvin.reorderable.rememberReorderableLazyGridState
-import sh.calvin.reorderable.ReorderableItem
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
 import app.n_zik.android.enums.ArtistSortBy
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -570,56 +568,45 @@ fun HomeArtists(
                         HomeArtistCoverRepair(
                             artist, preview == null, offlineMode, attemptedCovers, coverConcurrency, coroutineScope,
                         )
-                        ReorderableItem(
-                            reorderableLazyGridState,
-                            key = artist.id
-                        ) { isDraggingItem ->
-                            Box {
-                                if (gridReady && !positionLock.isLocked() && sort.sortBy == ArtistSortBy.Custom && sort.sortOrder == SortOrder.Ascending) {
-                                    HomeArtistReorderHandle(isDraggingItem) { modifier ->
-                                        modifier.draggableHandle(
-                                            onDragStarted = {
-                                                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            },
-                                            onDragStopped = {
-                                                hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                val currentItems = itemsOnDisplay.toList()
-                                                Database.asyncTransaction {
-                                                    currentItems.forEachIndexed { index, artist ->
-                                                        artistTable.updatePosition(artist.id, index)
-                                                    }
-                                                }
-                                            }
-                                        )
+                        HomeArtistGridCell(
+                            artist = artist,
+                            reorderableLazyGridState = reorderableLazyGridState,
+                            itemSize = itemSize,
+                            gridReady = gridReady,
+                            canReorder = {
+                                gridReady && !positionLock.isLocked() &&
+                                    sort.sortBy == ArtistSortBy.Custom && sort.sortOrder == SortOrder.Ascending
+                            },
+                            hapticFeedback = hapticFeedback,
+                            onReorderFinished = {
+                                val currentItems = itemsOnDisplay.toList()
+                                Database.asyncTransaction {
+                                    currentItems.forEachIndexed { index, artist ->
+                                        artistTable.updatePosition(artist.id, index)
                                     }
                                 }
-
-                                HomeArtistGridCard(
-                                    artist = artist,
-                                    thumbnailSizeDp = itemSize.size.dp,
-                                    thumbnailSizePx = itemSize.size.px,
-                                    gridReady = gridReady,
-                                    itemSelector = itemSelector,
-                                    disableScrollingText = { disableScrollingText },
-                                    sortBy = { sort.sortBy },
-                                    playCount = { listeningTotals[artist.id]?.playCount ?: 0 },
-                                    playTimeMs = { listeningTotals[artist.id]?.totalPlayTimeMs ?: 0L },
-                                    typography = typography,
-                                    showYouTubeOrigin = { showYouTubeOrigin },
-                                    onClick = {
-                                        if( itemSelector.isActive ) {
-                                            itemSelector.toggle(artist, Artist::id)
-                                        } else {
-                                            search.hideIfEmpty()
-                                            onArtistClick( artist )
-                                        }
-                                    },
-                                    onLongClick = {
-                                        menuState.display { LocalArtistItemMenu(navController = navController, artist = artist).MenuComponent() }
-                                    },
-                                )
-                            }
-                        }
+                            },
+                            itemSelector = itemSelector,
+                            disableScrollingText = { disableScrollingText },
+                            sortBy = { sort.sortBy },
+                            playCount = { listeningTotals[artist.id]?.playCount ?: 0 },
+                            playTimeMs = { listeningTotals[artist.id]?.totalPlayTimeMs ?: 0L },
+                            typography = typography,
+                            showYouTubeOrigin = { showYouTubeOrigin },
+                            onClick = {
+                                if (itemSelector.isActive) {
+                                    itemSelector.toggle(artist, Artist::id)
+                                } else {
+                                    search.hideIfEmpty()
+                                    onArtistClick(artist)
+                                }
+                            },
+                            onLongClick = {
+                                menuState.display {
+                                    LocalArtistItemMenu(navController = navController, artist = artist).MenuComponent()
+                                }
+                            },
+                        )
                     }
                 }
 

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -93,7 +91,6 @@ import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.tab.shuffleMenuQueueApplied
 import app.n_zik.android.components.tab.toggleCollectionRadio
-import app.n_zik.android.components.ui.CollectionButtonToolbar
 import app.n_zik.android.components.ui.CollectionFavoritesKind
 import app.n_zik.android.components.ui.CollectionRecommendationSong
 import app.n_zik.android.components.ui.UiButton
@@ -106,7 +103,6 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.core.database.collectionFavoriteSongId
-import app.n_zik.android.core.database.isPlaylistBookmarked
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
@@ -128,13 +124,10 @@ import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
-import app.n_zik.android.ui.components.themed.HeaderIconButton
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.ui.components.themed.adaptiveThumbnailContent
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.ui.styling.favoritesIcon
-import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.color
@@ -144,7 +137,6 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.excludeDislikedSongsKey
 import app.n_zik.android.utils.forcePlayAtIndex
-import app.n_zik.android.utils.medium
 import app.n_zik.android.utils.otherLanguageAppPlaylistKey
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.player.addNextOffMain
@@ -630,102 +622,57 @@ internal fun PlaylistSongList(
                     key = "actions",
                     contentType = 0
                 ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .padding(top = 10.dp)
-                            .fillMaxWidth()
-                    ) {
-
-                        if (playlistPage != null) {
-                            val bookmarkAction: @Composable () -> Unit = {
-                                val isBookmarked = isPlaylistBookmarked(localPlaylist)
-                                val bookmarkEnabled = !forceSongPlaceholders && !bookmarkPending
-                                val bookmarkLabel = if (isBookmarked) R.string.library_action_remove_bookmark
-                                    else R.string.library_action_bookmark
-                                HeaderIconButton(
-                                    icon = if (isBookmarked) R.drawable.bookmark else R.drawable.bookmark_outline,
-                                    color = when {
-                                        !bookmarkEnabled -> colorPalette().textDisabled
-                                        isBookmarked -> colorPalette().favoritesIcon
-                                        else -> colorPalette().text
-                                    },
-                                    contentDescription = stringResource(bookmarkLabel),
-                                    enabled = bookmarkEnabled,
-                                    modifier = Modifier.padding(horizontal = 5.dp).clip(uiRoundnessShape()),
-                                    onClick = {
-                                        if (!bookmarkEnabled || !ownsBrowse()) return@HeaderIconButton
-                                        val request = PlaylistBookmarkRequest.capture(context) ?: return@HeaderIconButton
-                                        val loadedPage = playlistPage ?: return@HeaderIconButton
-                                        val draft = Playlist(
-                                            name = request.app.portablePlaylistName(loadedPage.playlist.title.orEmpty()),
-                                            browseId = browseId,
-                                        ).withSourcePlaylistOwner(headerPlaylist?.channel)
-                                        val completeTracks = completeImportTracks?.map(Innertube.SongItem::asMediaItem)
-                                        val completeVisibleTracks = visiblePlaylistSongs.takeIf { completeTracks != null }
-                                            ?.map(Innertube.SongItem::asMediaItem)
-                                        bookmarkPending = true
-                                        NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                                            try {
-                                                if (!ownsBrowse()) return@launch
-                                                val result = toggleOnlinePlaylistBookmark(request, draft, isBookmarked, completeTracks)
-                                                    ?: return@launch
-                                                val saved = result.playlist
-                                                if (!request.isCurrent()) return@launch
-                                                if (saved.isYoutubePlaylist) {
-                                                    MyDownloadHelper.downloadBookmarkedPlaylist(
-                                                        request.app, saved.browseId, saved, completeVisibleTracks,
-                                                    )
-                                                }
-                                                if (request.isCurrent()) {
-                                                    if (result.remoteSyncFailed) {
-                                                        Toaster.w(R.string.library_collection_favorites_sync_failed)
-                                                    } else {
-                                                        Toaster.s(if (saved.isYoutubePlaylist) R.string.library_favorites_added
-                                                            else R.string.library_favorites_removed)
-                                                    }
-                                                }
-                                            } catch (cancelled: CancellationException) {
-                                                throw cancelled
-                                            } catch (error: Exception) {
-                                                Timber.tag("PlaylistBookmark").e(error, "Unable to update the online playlist bookmark")
-                                                if (request.isCurrent()) Toaster.e(R.string.common_error_title)
-                                            } finally {
-                                                withContext(NzikDispatchers.UI) { bookmarkPending = false }
-                                            }
+                    OnlinePlaylistActions(
+                        hasPlaylistPage = playlistPage != null,
+                        isInitialLoading = isInitialLoading,
+                        localPlaylist = localPlaylist,
+                        toolbarLoading = toolbarLoading,
+                        toolbarButtons = toolbarButtons,
+                        importAction = { addAction.takeIf { importStatus.canOpenImport } },
+                        canBookmark = { !forceSongPlaceholders && !bookmarkPending },
+                        onBookmark = { isBookmarked ->
+                            if (!ownsBrowse()) return@OnlinePlaylistActions
+                            val request = PlaylistBookmarkRequest.capture(context) ?: return@OnlinePlaylistActions
+                            val loadedPage = playlistPage ?: return@OnlinePlaylistActions
+                            val draft = Playlist(
+                                name = request.app.portablePlaylistName(loadedPage.playlist.title.orEmpty()),
+                                browseId = browseId,
+                            ).withSourcePlaylistOwner(headerPlaylist?.channel)
+                            val completeTracks = completeImportTracks?.map(Innertube.SongItem::asMediaItem)
+                            val completeVisibleTracks = visiblePlaylistSongs.takeIf { completeTracks != null }
+                                ?.map(Innertube.SongItem::asMediaItem)
+                            bookmarkPending = true
+                            NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
+                                try {
+                                    if (!ownsBrowse()) return@launch
+                                    val result = toggleOnlinePlaylistBookmark(request, draft, isBookmarked, completeTracks)
+                                        ?: return@launch
+                                    val saved = result.playlist
+                                    if (!request.isCurrent()) return@launch
+                                    if (saved.isYoutubePlaylist) {
+                                        MyDownloadHelper.downloadBookmarkedPlaylist(
+                                            request.app, saved.browseId, saved, completeVisibleTracks,
+                                        )
+                                    }
+                                    if (request.isCurrent()) {
+                                        if (result.remoteSyncFailed) {
+                                            Toaster.w(R.string.library_collection_favorites_sync_failed)
+                                        } else {
+                                            Toaster.s(if (saved.isYoutubePlaylist) R.string.library_favorites_added
+                                                else R.string.library_favorites_removed)
                                         }
-                                    },
-                                    onLongClick = { Toaster.i(bookmarkLabel) }
-                                )
+                                    }
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (error: Exception) {
+                                    Timber.tag("PlaylistBookmark").e(error, "Unable to update the online playlist bookmark")
+                                    if (request.isCurrent()) Toaster.e(R.string.common_error_title)
+                                } finally {
+                                    withContext(NzikDispatchers.UI) { bookmarkPending = false }
+                                }
                             }
-
-                            CollectionButtonToolbar(
-                                bookmark = bookmarkAction,
-                                buttons = toolbarButtons,
-                                enabled = !toolbarLoading,
-                                availableWhileDisabled = addAction.takeIf { importStatus.canOpenImport },
-                            )
-                        } else if (isInitialLoading) {
-                            CollectionButtonToolbar(
-                                bookmark = {
-                                    DisabledPlaylistAction(
-                                        if (localPlaylist?.isYoutubePlaylist == true) R.drawable.bookmark
-                                        else R.drawable.bookmark_outline,
-                                    )
-                                },
-                                buttons = toolbarButtons,
-                                enabled = false,
-                                availableWhileDisabled = addAction.takeIf { importStatus.canOpenImport },
-                            )
-                        } else {
-                            BasicText(
-                                text = stringResource(R.string.playlist_operation_wait_message),
-                                style = typography().xxs.medium,
-                                maxLines = 1
-                            )
-                        }
-                    }
+                        },
+                    )
                     Column { search.SearchBar(this, barPadding = PaddingValues(10.dp)) }
                 }
 

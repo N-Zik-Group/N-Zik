@@ -1,7 +1,6 @@
 package app.n_zik.android.components.ui.app
 
 import java.util.Locale
-import kotlin.math.roundToInt
 
 import android.annotation.SuppressLint
 import android.content.res.Configuration
@@ -9,9 +8,7 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
@@ -22,7 +19,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
@@ -46,23 +42,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import kotlinx.coroutines.launch
 import timber.log.Timber
 
 import app.n_zik.android.LocalBottomBarOffset
@@ -81,7 +72,6 @@ import app.n_zik.android.MainActivity.Companion.action_search
 import app.n_zik.android.MainActivity.Companion.action_songs
 import app.n_zik.android.MainActivity.Companion.actions_artists
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.CustomBottomSheet
 import app.n_zik.android.components.dialog.settings.HomeTabsSettingsDialog
 import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.GlassMenuHostState
@@ -90,7 +80,6 @@ import app.n_zik.android.components.glass.GlassRenderer
 import app.n_zik.android.components.glass.GlassRippleProvider
 import app.n_zik.android.components.glass.GlassSceneContent
 import app.n_zik.android.components.glass.LocalGlassMenuHost
-import app.n_zik.android.components.dialog.song.PlayerLyricsDialogHost
 import app.n_zik.android.components.glass.glassRenderer
 import app.n_zik.android.components.glass.LocalPlayerArtworkObservation
 import app.n_zik.android.components.settings.common.LocalSettingsFooterHeight
@@ -100,23 +89,16 @@ import app.n_zik.android.components.settings.common.SettingsPlayerRestartState
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.usesGlassMaterial
 import app.n_zik.android.components.navigation.AppNavigation
-import app.n_zik.android.components.navigation.dock.LocalCompactMiniPlayerProgressProvider
 import app.n_zik.android.components.navigation.dock.LocalFloatingDock
-import app.n_zik.android.components.navigation.dock.floatingMiniStandaloneInset
 import app.n_zik.android.components.navigation.dock.rememberBottomNavigationImeLift
 import app.n_zik.android.components.navigation.nav.GlassNavigationBarHeight
 import app.n_zik.android.components.navigation.sideNavigationOwnsHeader
 import app.n_zik.android.components.onboarding.OnboardingFlow
 import app.n_zik.android.components.player.MINI_PLAYER_TOP_GAP
 import app.n_zik.android.components.player.MiniPlayerQueueOverlay
-import app.n_zik.android.components.player.PaletteFade
 import app.n_zik.android.components.player.TOP_NAV_BAR_HEIGHT
-import app.n_zik.android.components.player.landscapeMiniPlayerBottomPadding
 import app.n_zik.android.components.player.miniPlayerTopDockPaddingPx
 import app.n_zik.android.components.player.miniPlayerTopPaddingPx
-import app.n_zik.android.components.player.resolvePlayerSheetMediaPresence
-import app.n_zik.android.components.player.shouldComposePlayerSheet
-import app.n_zik.android.components.player.showMiniplayerIfDismissed
 import app.n_zik.android.components.theme.DYNAMIC_THEME_RESPECT_BRIGHTNESS_DEFAULT
 import app.n_zik.android.components.theme.ProvideAnimatedAppearance
 import app.n_zik.android.components.theme.ambientArtworkPaint
@@ -156,10 +138,6 @@ import app.n_zik.android.extensions.pip.setAutoEnterPip
 import app.n_zik.android.extensions.pip.supportsPictureInPicture
 import app.n_zik.android.utils.enablePictureInPictureAutoKey
 import app.n_zik.android.utils.enablePictureInPictureKey
-import app.n_zik.android.isMiniplayerHiddenRoute
-import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
-import app.n_zik.android.listentogether.shouldDisablePlayerSheetDismiss
-import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.diagnostics.UiFrameClockDiagnostics
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
@@ -169,8 +147,6 @@ import app.n_zik.android.ui.components.rememberShimmerClock
 import app.n_zik.android.ui.components.themed.CrossfadeContainer
 import app.n_zik.android.ui.saveable.TolerantAppearanceStateSaver
 import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
-import app.n_zik.android.ui.screens.player.MiniPlayer
-import app.n_zik.android.ui.screens.player.Player
 import app.n_zik.android.ui.screens.player.components.LocalPlayerMusicVideo
 import app.n_zik.android.ui.screens.player.components.ManualVideoSearchSheet
 import app.n_zik.android.ui.screens.player.components.MusicVideoPresentation
@@ -188,18 +164,15 @@ import app.n_zik.android.utils.audioQualityFormatKey
 import app.n_zik.android.utils.colorPaletteModeKey
 import app.n_zik.android.utils.colorPaletteNameKey
 import app.n_zik.android.utils.currentMediaItemIdAsState
-import app.n_zik.android.utils.disableClosingPlayerSwipingDownKey
 import app.n_zik.android.utils.enableQuickPicksPageKey
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.homeTabsOrderKey
-import app.n_zik.android.utils.intent
 import app.n_zik.android.utils.pipModuleKey
 import app.n_zik.android.utils.playerPositionKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPlaybackPositionClock
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.toast.trackToastObstruction
 import app.n_zik.innertube.utils.LocalePreferenceItem
 import app.n_zik.innertube.utils.LocalePreferences
 
@@ -677,160 +650,28 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
                         }
                     }
 
-                    val disableClosingPlayerSwipingDown by rememberPreference(disableClosingPlayerSwipingDownKey, false)
-                    // Listen Together guest lock (spec-listen-together-guest-lock-hardening,
-                    // matrix row MINIPLAYER_DISMISS_GUEST): the dismiss-swipe's onDismiss is
-                    // destructive for the room - it clears the queue synced from the host,
-                    // stops the radio and stops the player service. While a guest is locked,
-                    // the gesture itself is disabled, so the room cannot be "cleaned" from
-                    // a guest device.
-                    val ltGuestLocked by app.n_zik.android.listentogether.listenTogetherGuestLock
-                    checkIfAppIsRunningInBackground()
-
-                    var mediaPresent by remember {
-                        mutableStateOf(sheetPlayer?.currentMediaItem != null)
-                    }
-
-                    LaunchedEffect(sheetPlayer, currentMediaId, playerSheetState, settingsPlayerRestartInProgress) {
-                        if (settingsPlayerRestartInProgress) return@LaunchedEffect
-                        val presence = resolvePlayerSheetMediaPresence {
-                            binder?.player?.takeIf { it === sheetPlayer }?.let { it.currentMediaItem != null }
-                        } ?: return@LaunchedEffect
-                        mediaPresent = presence
-                        if (presence) {
-                            playerSheetState.showMiniplayerIfDismissed()
-                        } else {
-                            if (!playerSheetState.isDismissed) {
-                                playerSheetState.dismiss()
-                            }
-                            showQueueOverlay = false
-                        }
-                    }
-
-                    // Full-screen routes have their own mini-player transition.
-                    val isMiniplayerHiddenRoute = isMiniplayerHiddenRoute(currentRoute)
-                    val miniplayerHideProgress = animateFloatAsState(
-                        targetValue = if (isMiniplayerHiddenRoute) 1f else 0f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioLowBouncy,
-                            stiffness = Spring.StiffnessMediumLow
-                        ),
-                        label = "miniplayerHideDismiss"
+                    MainActivityPlayerSheet(
+                        sheetPlayer = sheetPlayer,
+                        currentMediaId = currentMediaId,
+                        playerSheetState = playerSheetState,
+                        currentRoute = currentRoute,
+                        playerLayout = playerLayout,
+                        floatingDock = floatingDock,
+                        topDock = topDock,
+                        isTopPlayer = isTopPlayer,
+                        isLandscape = isLandscape,
+                        bottomDp = bottomDp,
+                        navBarBottomPad = navBarBottomPad,
+                        dockPresence = dockPresence,
+                        density = density,
+                        bottomNavigationImeLift = bottomNavigationImeLift,
+                        playerTopPadding = playerTopPadding,
+                        playerPlacementKey = playerPlacementKey,
+                        bottomBarOffsetState = bottomBarOffsetState,
+                        navController = navController,
+                        coroutineScope = coroutineScope,
+                        onClearQueueOverlay = { showQueueOverlay = false },
                     )
-
-                    // Keep the card mounted through the slide to the dismissed anchor.
-                    if (shouldComposePlayerSheet(mediaPresent, playerSheetState.isDismissed)) {
-                        val artworkInMotion = remember { mutableStateOf(false) }
-                        Box(
-                            modifier = Modifier.fillMaxSize()
-                                .graphicsLayer {
-                                    translationY = miniplayerHideProgress.value * 160.dp.toPx()
-                                    alpha = (1f - miniplayerHideProgress.value).coerceIn(0f, 1f)
-                                    compositingStrategy = CompositingStrategy.ModulateAlpha
-                                }
-                        ) {
-                                CustomBottomSheet(
-                                    state = playerSheetState,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    onDismiss = {
-                                        binder?.onExplicitQueueClear()
-                                        binder?.player?.clearMediaItems()
-                                        runCatching {
-                                            this@MainActivityContent.stopService(this@MainActivityContent.intent<app.n_zik.android.playback.services.PlayerServiceModern>())
-                                        }
-                                    },
-                                    bottomPadding = {
-                                        val dockPadding = if (floatingDockEnabled && !topDock && !isTopPlayer) {
-                                            val dockOffset = playerLayout.dockGeometry().miniBottomOffset.dp
-                                            if (isLandscape) {
-                                                landscapeMiniPlayerBottomPadding(
-                                                    bottomDp,
-                                                    dockBottomPadding = navBarBottomPad + dockOffset,
-                                                    dockPresence = dockPresence.value,
-                                                )
-                                            } else {
-                                                navBarBottomPad + dockOffset * dockPresence.value
-                                            }
-                                        } else playerLayout.bottomPadding.value
-                                        maxOf(dockPadding, playerLayout.settingsFooterClearance) + with(density) {
-                                            if (isTopPlayer) 0.dp else bottomNavigationImeLift().toDp()
-                                        }
-                                    },
-                                    topPadding = playerTopPadding,
-                                    placementKey = playerPlacementKey,
-                                    verticalOffset = {
-                                        with(density) {
-                                            if (isTopPlayer) 0.dp else bottomBarOffsetState.value.roundToInt().toDp()
-                                        }
-                                    },
-                                    collapsedStartInset = playerLayout.startInset,
-                                    collapsedEndInset = playerLayout.endInset,
-                                    collapsedContentHeight = Dimensions.collapsedPlayer,
-                                    collapsedHeightProvider = { playerLayout.dockGeometry().miniHeight.dp },
-                                    collapsedStartInsetProvider = {
-                                        maxOf(playerLayout.startInset, playerLayout.safeStartInset -
-                                            16.dp * (1f - floatingDockProgress.value)) +
-                                            floatingMiniStandaloneInset(playerLayout.dockSafeWidth.value, floatingDockProgress.value, isLandscape).dp.let { standalone ->
-                                                if (!floatingDockEnabled || !floatingDock.hasAttachedMini) standalone else standalone +
-                                                    (playerLayout.dockGeometry().miniSideInset.dp - standalone) * dockPresence.value
-                                            }
-                                    },
-                                    collapsedEndInsetProvider = {
-                                        maxOf(playerLayout.endInset, playerLayout.safeEndInset -
-                                            16.dp * (1f - floatingDockProgress.value)) +
-                                            floatingMiniStandaloneInset(playerLayout.dockSafeWidth.value, floatingDockProgress.value, isLandscape).dp.let { standalone ->
-                                                if (!floatingDockEnabled || !floatingDock.hasAttachedMini) standalone else standalone +
-                                                    (playerLayout.dockGeometry().miniEndInset.dp - standalone) * dockPresence.value
-                                            }
-                                    },
-                                    collapsedHorizontalPaddingProvider = { 16.dp * (1f - floatingDockProgress.value) },
-                                    disableDismiss = shouldDisablePlayerSheetDismiss(disableClosingPlayerSwipingDown, ltGuestLocked),
-                                    // Guest lock: a blocked "clean the player" attempt is explained by the
-                                    // shared throttled toast (the destructive onDismiss is unreachable
-                                    // while disabled). The "disable closing swiping down" setting alone
-                                    // stays silent - it is the user's own choice.
-                                    onDismissBlocked = {
-                                        if (ltGuestLocked) ListenTogetherGuestGuardPlayer.reportUiBlockedOp(this@MainActivityContent)
-                                    },
-                                    collapsedContent = {
-                                        val toastObstructionVisible by remember(playerSheetState, isTopPlayer) {
-                                            derivedStateOf {
-                                                !isTopPlayer && playerSheetState.isCollapsed && miniplayerHideProgress.value < .99f
-                                            }
-                                        }
-                                        CompositionLocalProvider(LocalCompactMiniPlayerProgressProvider provides
-                                            { floatingDockProgress.value }) {
-                                        Box(Modifier.fillMaxWidth()
-                                            .trackToastObstruction(
-                                                enabled = toastObstructionVisible,
-                                            )) {
-                                        MiniPlayer(
-                                            showPlayer = {
-                                                playerSheetState.expandSoft()
-                                            },
-                                            hidePlayer = {
-                                                coroutineScope.launch {
-                                                    playerSheetState.hide()
-                                                }
-                                            },
-                                            navController = navController
-                                        )
-                                        }
-                                        }
-                                    }
-                                ) {
-                                    PaletteFade(durationMillis = 360, artworkInMotion = artworkInMotion) {
-                                        PlayerLyricsDialogHost {
-                                            Player(navController, artworkInMotion = artworkInMotion) {
-                                                coroutineScope.launch {
-                                                    playerSheetState.hide()
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                        }
-                    }
 
                     }, overlay = {
                     MiniPlayerQueueOverlay(

@@ -45,8 +45,6 @@ import app.n_zik.android.components.glass.LocalGlassMenuHost
 import app.n_zik.android.components.glass.canHostGlassMenuSheet
 import app.n_zik.android.components.glass.glassRenderer
 import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.player.lyrics.ImportedLyrics
-import app.n_zik.android.components.player.lyrics.LyricsFileCodec
 import app.n_zik.android.compose.persist.findActivityNullable
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
@@ -364,22 +362,15 @@ class EditLyricsDialog private constructor(
             try {
                 if (action.songId == mediaId) {
                     if (stagedName == null) {
-                        val imported: ImportedLyrics = withContext(NzikDispatchers.DATA) {
+                        val imported = withContext(NzikDispatchers.DATA) {
                             checkOwner(owner)
-                            checkNotNull(context.contentResolver.openInputStream(uri)).use {
-                                LyricsFileCodec.decode(readLyricsFile(it))
-                            }
+                            readLyricsDocument(context, uri)
                         }
                         openEditor(imported.type, imported.text, importPreview = true)
                     } else {
                         withContext(NzikDispatchers.DATA) {
                             checkOwner(owner)
-                            val stagedFile = stagedExportFile(context, stagedName)
-                            check(stagedFile.isFile && stagedFile.length() in 1L..LyricsFileCodec.MAX_FILE_BYTES.toLong())
-                            stagedFile.inputStream().use { input ->
-                                checkNotNull(context.contentResolver.openOutputStream(uri, "wt"))
-                                    .use { output -> input.copyTo(output) }
-                            }
+                            writeStagedLyricsDocument(context, uri, stagedName)
                         }
                     }
                 }

@@ -244,3 +244,42 @@ internal fun categorySearchFallback(
             ?: appearanceBehaviorSearchFallback(requestedTarget, hasTarget)
     }
 }
+
+internal data class SettingsCategorySearchResults(
+    val entries: List<SettingsEntryTarget>,
+    val cards: List<SettingsCardRegistryEntry>,
+    val exactInterfacePages: List<SettingsPageItem>,
+    val otherInterfacePages: List<SettingsPageItem>,
+)
+
+internal fun settingsCategorySearchResults(
+    context: Context,
+    categoryId: String,
+    query: String,
+    isSearching: Boolean,
+    profileShortcutIndex: SettingsEntrySearchIndex?,
+    hasAudioPermission: Boolean?,
+    countedLabels: Map<Int, String>,
+    activeStorageProfileId: String?,
+    selectedStorageProfileId: () -> String?,
+): SettingsCategorySearchResults {
+    val entryMatches = searchSettingsEntries(context, query, profileShortcutIndex, hasAudioPermission, countedLabels)
+        .filter {
+            it.destinationCategory(categoryId) == categoryId &&
+                (activeStorageProfileId == null || it.availableForStorageProfile(selectedStorageProfileId(), activeStorageProfileId))
+        }
+    val resetEntryScopes = entryMatches.filter { it.labelRes == R.string.settings_reset }.map { it.tab }.toSet()
+    val matches = searchSettingsCardResults(context, query).filter {
+        it.categoryId() == categoryId && (it.titleRes != R.string.settings_reset || it.tab !in resetEntryScopes)
+    }
+    val interfacePageMatches = if (categoryId == "interface" && isSearching) {
+        searchSettingsPageItems(context, query).filter {
+            it == SettingsGlassItem || it == SettingsThemeStoreItem || it.isThemeStoreCreatorPage()
+        }
+    } else emptyList()
+    val exactInterfacePageMatches = interfacePageMatches.filter {
+        normalizedSettingsText(context.getString(it.labelRes)) == normalizedSettingsText(query)
+    }
+    val otherInterfacePageMatches = interfacePageMatches - exactInterfacePageMatches.toSet()
+    return SettingsCategorySearchResults(entryMatches, matches, exactInterfacePageMatches, otherInterfacePageMatches)
+}

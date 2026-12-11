@@ -1,0 +1,73 @@
+package app.n_zik.android.components.ui.screens.home
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.lazy.grid.LazyGridItemScope
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.ReorderableLazyGridState
+import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.enums.ArtistSortBy
+import app.n_zik.android.models.Artist
+import app.n_zik.android.ui.components.tab.ItemSize
+import app.n_zik.android.ui.styling.Typography
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun LazyGridItemScope.HomeArtistGridCell(
+    artist: Artist,
+    reorderableLazyGridState: ReorderableLazyGridState,
+    itemSize: ItemSize,
+    gridReady: Boolean,
+    canReorder: () -> Boolean,
+    hapticFeedback: HapticFeedback,
+    onReorderFinished: () -> Unit,
+    itemSelector: ItemSelector<Artist>,
+    disableScrollingText: () -> Boolean,
+    sortBy: () -> ArtistSortBy,
+    playCount: () -> Int,
+    playTimeMs: () -> Long,
+    typography: Typography,
+    showYouTubeOrigin: () -> Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    ReorderableItem(
+        reorderableLazyGridState,
+        key = artist.id
+    ) { isDraggingItem ->
+        Box {
+            if (canReorder()) {
+                HomeArtistReorderHandle(isDraggingItem) { modifier ->
+                    modifier.draggableHandle(
+                        onDragStarted = {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                        },
+                        onDragStopped = {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onReorderFinished()
+                        }
+                    )
+                }
+            }
+
+            HomeArtistGridCard(
+                artist = artist,
+                thumbnailSizeDp = itemSize.size.dp,
+                thumbnailSizePx = itemSize.size.px,
+                gridReady = gridReady,
+                itemSelector = itemSelector,
+                disableScrollingText = disableScrollingText,
+                sortBy = sortBy,
+                playCount = playCount,
+                playTimeMs = playTimeMs,
+                typography = typography,
+                showYouTubeOrigin = showYouTubeOrigin,
+                onClick = onClick,
+                onLongClick = onLongClick,
+            )
+        }
+    }
+}

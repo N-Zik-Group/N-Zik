@@ -8,7 +8,6 @@ import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,7 +21,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableFloatState
@@ -37,17 +35,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
@@ -55,7 +48,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 import timber.log.Timber
 
@@ -115,10 +107,8 @@ import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
-import app.n_zik.android.ui.items.PlaylistItem
 import app.n_zik.android.ui.items.PlaylistItemPlaceholder
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.Preference.HOME_LIBRARY_ITEM_SIZE
 import app.n_zik.android.utils.Preference.HOME_LIBRARY_MONTHLY_PLAYLIST_SORT_BY
@@ -598,96 +588,47 @@ fun HomeLibrary(
                             )
                             return@items
                         }
-                        ReorderableItem(
-                            reorderableLazyGridState,
-                            key = preview.playlist.id
-                        ) { isDraggingItem ->
-                            Box(modifier = Modifier) {
-                                if ((gridReady || isDraggingItem) && canReorderPlaylists()) {
-                                    Box(
-                                        modifier = Modifier
-                                            .padding(4.dp)
-                                            .size(32.dp)
-                                            .align(Alignment.TopEnd)
-                                            .zIndex(2f)
-                                            .draggableHandle(
-                                                onDragStarted = {
-                                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                },
-                                                onDragStopped = {
-                                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                    if (canReorderPlaylists()) {
-                                                        val currentItems = itemsOnDisplay.toList()
-                                                        Database.asyncTransaction {
-                                                            currentItems.forEachIndexed { index, preview ->
-                                                                playlistTable.updatePosition(preview.playlist.id, index)
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.reorder),
-                                            contentDescription = null,
-                                            tint = if (isDraggingItem) colorPalette().accent else colorPalette().textDisabled
-                                        )
+                        HomeLibraryPlaylistCell(
+                            preview = preview,
+                            reorderableLazyGridState = reorderableLazyGridState,
+                            itemSize = itemSize,
+                            gridReady = gridReady,
+                            canReorderPlaylists = ::canReorderPlaylists,
+                            hapticFeedback = hapticFeedback,
+                            onReorderFinished = {
+                                val currentItems = itemsOnDisplay.toList()
+                                Database.asyncTransaction {
+                                    currentItems.forEachIndexed { index, preview ->
+                                        playlistTable.updatePosition(preview.playlist.id, index)
                                     }
                                 }
-
-                                val selected = if (itemSelector.isActive) {
-                                    itemSelector.isSelected(preview) { it.playlist.id }
-                                } else null
-                                PlaylistItem(
-                                    playlist = preview,
-                                    thumbnailSizeDp = itemSize.size.dp,
-                                    thumbnailSizePx = itemSize.size.px,
-                                    alternative = true,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(uiRoundnessShape())
-                                        .playlistSelectionSemantics(selected)
-                                        .combinedClickable(
-                                            enabled = gridReady,
-                                            onClick = {
-                                                if (itemSelector.isActive) {
-                                                    itemSelector.toggle(preview) { it.playlist.id }
-                                                } else {
-                                                    search.hideIfEmpty()
-                                                    if (playlistType == PlaylistsType.OnDevice) {
-                                                        navController.navigate("localPlaylist/${preview.playlist.id}?onDevice=true")
-                                                    } else {
-                                                        onPlaylistClick(preview.playlist)
-                                                    }
-                                                }
-                                            },
-                                            onLongClick = {
-                                                menuState.display {
-                                                    LocalPlaylistItemMenu(
-                                                        navController = navController,
-                                                        playlistPreview = preview,
-                                                        onDevice = playlistType == PlaylistsType.OnDevice,
-                                                    ).MenuComponent()
-                                                }
-                                            }
-                                        ),
-                                    disableScrollingText = disableScrollingText,
-                                    isYoutubePlaylist = preview.playlist.isYoutubePlaylist,
-                                    isEditable = preview.playlist.isEditable,
-                                    thumbnailOverlay = {
-                                        HomeLibraryPlaylistOverlay(
-                                            showDeviceBadge = preview.playlist.id in devicePlaylistIds.orEmpty() &&
-                                                !isYouTubePlaylistSource(preview.playlist.browseId, preview.playlist.isYoutubePlaylist),
-                                            selected = selected,
-                                            sortBy = sort.sortBy,
-                                            songCount = preview.songCount,
-                                            listeningTotal = { listeningTotals[preview.playlist.id] },
-                                        )
-                                    }
-                                )
-                            }
-                        }
+                            },
+                            itemSelector = itemSelector,
+                            disableScrollingText = { disableScrollingText },
+                            showDeviceBadge = {
+                                preview.playlist.id in devicePlaylistIds.orEmpty() &&
+                                    !isYouTubePlaylistSource(preview.playlist.browseId, preview.playlist.isYoutubePlaylist)
+                            },
+                            sortBy = { sort.sortBy },
+                            listeningTotal = { listeningTotals[preview.playlist.id] },
+                            onOpenPlaylist = {
+                                search.hideIfEmpty()
+                                if (playlistType == PlaylistsType.OnDevice) {
+                                    navController.navigate("localPlaylist/${preview.playlist.id}?onDevice=true")
+                                } else {
+                                    onPlaylistClick(preview.playlist)
+                                }
+                            },
+                            onLongClick = {
+                                menuState.display {
+                                    LocalPlaylistItemMenu(
+                                        navController = navController,
+                                        playlistPreview = preview,
+                                        onDevice = playlistType == PlaylistsType.OnDevice,
+                                    ).MenuComponent()
+                                }
+                            },
+                        )
                     }
                 }
 

@@ -35,7 +35,6 @@ import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastAll
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
@@ -133,7 +132,6 @@ import app.n_zik.android.utils.otherLanguageAppArtistKey
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.ArtistPage
 
 private const val ARTIST_INSIGHTS_ROUTE = "artistInsights"
@@ -543,23 +541,7 @@ internal fun ArtistOverview(
                                     // Keep the loader visible until the asynchronous shuffle dispatch completes.
                                     var shufflerWillClear = false
                                     try {
-                                        val allMediaItems = mutableListOf<MediaItem>()
-                                        matchingSongs?.mapTo(allMediaItems, Song::asMediaItem)
-                                        val moreBrowseId = section.moreEndpoint?.browseId
-                                        if (matchingSongs == null && moreBrowseId != null && section.items.fastAll { it is Innertube.SongItem }) {
-                                            YtMusic.getPlaylist(moreBrowseId).getOrNull()?.songs?.map { it.asMediaItem }?.let { allMediaItems.addAll(it) }
-                                        }
-                                        if (allMediaItems.isEmpty() || matchingSongs != null) {
-                                            playableItems.forEach { item ->
-                                                when (item) {
-                                                    is Innertube.SongItem -> item.asSong?.asMediaItem?.let { allMediaItems.add(it) }
-                                                    is Innertube.VideoItem -> allMediaItems.add(item.asMediaItem)
-                                                    is Innertube.AlbumItem -> YtMusic.getAlbum(item.key).getOrNull()?.songs?.map { it.asMediaItem }?.let { allMediaItems.addAll(it) }
-                                                    is Innertube.PlaylistItem -> YtMusic.getPlaylist(item.key).getOrNull()?.songs?.map { it.asMediaItem }?.let { allMediaItems.addAll(it) }
-                                                    else -> {}
-                                                }
-                                            }
-                                        }
+                                        val allMediaItems = loadArtistSectionPlaybackItems(section, matchingSongs, playableItems)
                                         if (allMediaItems.isNotEmpty()) {
                                             val b = binder
                                             if (b != null) {
@@ -580,23 +562,7 @@ internal fun ArtistOverview(
                                 scope.launch(NzikDispatchers.DATA) {
                                     sectionLoadingId = sectionId
                                     try {
-                                        val allMediaItems = mutableListOf<MediaItem>()
-                                        matchingSongs?.mapTo(allMediaItems, Song::asMediaItem)
-                                        val moreBrowseId = section.moreEndpoint?.browseId
-                                        if (matchingSongs == null && moreBrowseId != null && section.items.fastAll { it is Innertube.SongItem }) {
-                                            YtMusic.getPlaylist(moreBrowseId).getOrNull()?.songs?.map { it.asMediaItem }?.let { allMediaItems.addAll(it) }
-                                        }
-                                        if (allMediaItems.isEmpty() || matchingSongs != null) {
-                                            playableItems.forEach { item ->
-                                                when (item) {
-                                                    is Innertube.SongItem -> item.asSong?.asMediaItem?.let { allMediaItems.add(it) }
-                                                    is Innertube.VideoItem -> allMediaItems.add(item.asMediaItem)
-                                                    is Innertube.AlbumItem -> YtMusic.getAlbum(item.key).getOrNull()?.songs?.map { it.asMediaItem }?.let { allMediaItems.addAll(it) }
-                                                    is Innertube.PlaylistItem -> YtMusic.getPlaylist(item.key).getOrNull()?.songs?.map { it.asMediaItem }?.let { allMediaItems.addAll(it) }
-                                                    else -> {}
-                                                }
-                                            }
-                                        }
+                                        val allMediaItems = loadArtistSectionPlaybackItems(section, matchingSongs, playableItems)
                                         if (allMediaItems.isNotEmpty()) {
                                             withContext(NzikDispatchers.UI) {
                                                 binder?.stopRadio()

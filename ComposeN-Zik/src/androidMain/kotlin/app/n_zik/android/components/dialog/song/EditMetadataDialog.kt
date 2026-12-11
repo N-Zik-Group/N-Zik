@@ -42,7 +42,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
-import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.appTextResources
@@ -53,12 +52,10 @@ import app.n_zik.android.components.dialog.common.FfmpegPreparation
 import app.n_zik.android.components.dialog.common.InputDialog
 import app.n_zik.android.components.dialog.common.InteractiveDialog
 import app.n_zik.android.components.dialog.common.StagedCoverDialog
-import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Song
 import app.n_zik.android.modules.ModuleState
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
-import app.n_zik.android.renamedSongTitle
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -494,20 +491,7 @@ class EditMetadataDialog internal constructor(
     private suspend fun onWriteSuccess(request: MetadataSaveRequest) {
         coroutineContext.ensureActive()
         if (!currentTarget(request)) return
-        val newTitle = metadataLibraryValue(request.fields, "TITLE")
-        val newArtist = metadataLibraryValue(request.fields, "ARTIST")
-        if (newTitle != null || newArtist != null) {
-            Database.transaction {
-                if (!currentTarget(request)) return@transaction
-                val songId = request.song.id
-                songTable.insertIgnore(request.song)
-                if (newTitle != null) {
-                    val currentTitle = songTable.findByIdDirect(songId)?.title ?: request.song.title
-                    songTable.updateTitle(songId, renamedSongTitle(currentTitle, newTitle))
-                }
-                if (newArtist != null) songTable.updateArtists(songId, "$MODIFIED_PREFIX$newArtist")
-            }
-        }
+        persistMetadataLibraryOverrides(request) { currentTarget(request) }
         withContext(NzikDispatchers.UI) {
             if (currentTarget(request)) { Toaster.done(); hideDialog() }
         }

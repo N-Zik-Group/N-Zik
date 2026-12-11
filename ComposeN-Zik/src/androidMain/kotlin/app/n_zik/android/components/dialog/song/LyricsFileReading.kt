@@ -3,6 +3,9 @@ package app.n_zik.android.components.dialog.song
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import app.n_zik.android.components.player.lyrics.LyricsFileCodec
+import android.content.Context
+import android.net.Uri
+import app.n_zik.android.components.player.lyrics.ImportedLyrics
 
 internal fun readBoundedLyricsFile(input: InputStream): String {
     val output = ByteArrayOutputStream()
@@ -17,3 +20,8 @@ internal fun readBoundedLyricsFile(input: InputStream): String {
     }
     return output.toByteArray().decodeToString(throwOnInvalidSequence = true)
 }
+
+internal fun readLyricsDocument(context: Context, uri: Uri): ImportedLyrics =
+    checkNotNull(context.contentResolver.openInputStream(uri)).use {
+        LyricsFileCodec.decode(readBoundedLyricsFile(it))
+    }

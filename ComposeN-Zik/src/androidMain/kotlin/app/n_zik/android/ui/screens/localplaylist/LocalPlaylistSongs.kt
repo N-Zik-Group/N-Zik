@@ -5,12 +5,9 @@ import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ripple
@@ -68,8 +64,6 @@ import app.n_zik.android.components.menu.withMenuClick
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.menu.openExternalMenuLink
 import app.n_zik.android.R
-import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
-import app.n_zik.android.components.menu.playlist.playlistActionsAnchor
 import app.n_zik.android.appContext
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
@@ -82,14 +76,11 @@ import app.n_zik.android.components.dialog.playlist.ChangePlaylistBrowseIdDialog
 import app.n_zik.android.components.dialog.playlist.canChangePlaylistBrowseId
 import app.n_zik.android.components.dialog.playlist.RenamePlaylistAuthorDialog
 import app.n_zik.android.components.dialog.playlist.RenamePlaylistDialog
-import app.n_zik.android.components.dialog.settings.LocalPlaylistToolbarSettingsDialog
 import app.n_zik.android.components.dialog.song.UpdateSongDialog
 import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
 import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.GlassControlOverflowColumn
-import app.n_zik.android.components.glass.GlassToolbarButtons
-import app.n_zik.android.components.glass.GlassToolbarRow
 import app.n_zik.android.components.glass.glassGlobalIndication
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.usesGlassMaterial
@@ -190,7 +181,6 @@ import app.n_zik.android.utils.playlist.resetPlaylistThumbnail
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.forcePlayAtIndex
 import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.localPlaylistToolbarOrderKey
 import app.n_zik.android.utils.startPlaylistRowDownload
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.playlist.supportsInsertionPosition
@@ -720,114 +710,62 @@ fun LocalPlaylistSongs(
                     },
                 )
 
-                Spacer(modifier = Modifier.height(10.dp))
-
-                val toolbarOrderPref by rememberPreference(localPlaylistToolbarOrderKey, "")
-
-                val hasUnmatchedSongs = remember(items, preview) { preview == null && items.any { it.isUnmatched } }
-
-                val order = LocalPlaylistToolbarSettingsDialog.parseOrder(toolbarOrderPref)
-
-                val visibleToolbarOrder = order.mapNotNull { id ->
-                    key(id) {
-                        val enabled by rememberPreference("pl_ts_$id", true)
-                        id.takeIf { enabled || it in LocalPlaylistToolbarSettingsDialog.lockedActionIds }
-                    }
-                }
-                val playlistAnchor = playlistActionsAnchor(visibleToolbarOrder, exportId = "export")
-                val playlistActions = rememberCollectionAddAction(
-                    sourceId = playlistId.toString(),
+                val canManageDownloads = !onDeviceOnly && !deviceOnlyPlaylist && items.any { !it.isLocal }
+                val canDownloadAction = { getSongs().any { !it.isLocal } }
+                LocalPlaylistToolbar(
+                    playlistId = playlistId,
+                    items = items,
+                    preview = preview,
+                    onDeviceOnly = onDeviceOnly,
+                    membershipEditable = membershipEditable,
+                    hasPlaylistActionSongs = playlistActionSongs.isNotEmpty(),
                     menuState = queueMenuState,
-                    canImportCollection = "import_menu" in visibleToolbarOrder && !onDeviceOnly && membershipEditable,
-                    hasTracks = "add_to_playlist" in visibleToolbarOrder && playlistActionSongs.isNotEmpty(),
-                    supportsAdd = "add_to_playlist" in visibleToolbarOrder,
-                    supportsExport = "export" in visibleToolbarOrder && preview == null,
-                    importFromCurrentCollection = false,
-                    canExport = "export" in visibleToolbarOrder && preview == null && playlistActionSongs.isNotEmpty(),
-                    importDialogOpen = importMenu.isOpen,
+                    isImportOpen = { importMenu.isOpen },
                     openImport = importMenu::open,
                     openPicker = { onReturn -> currentAddToPlaylist.openPicker(onReturn) },
                     openExport = exportDialog::onShortClick,
-                )
-                val canManageDownloads = !onDeviceOnly && !deviceOnlyPlaylist && items.any { !it.isLocal }
-                val canDownloadAction = { getSongs().any { !it.isLocal } }
-                val toolbarButtons = buildList {
-                    visibleToolbarOrder.forEach { id ->
-
+                    sort = sort,
+                    locator = locator,
+                    glassActions = glassActions,
+                    glassSettings = glassSettings,
+                    toolbarAction = { id, hasUnmatchedSongs ->
                         when (id) {
-                            "insertion_position" -> if (!forceOnDevice && playlist?.supportsInsertionPosition() == true) add(insertionDialog)
-                            "pin" -> if (!forceOnDevice && playlist != null && playlistNotMonthlyType) add(pin)
-                            "search" -> add( search )
+                            "insertion_position" -> if (!forceOnDevice && playlist?.supportsInsertionPosition() == true) insertionDialog else null
+                            "pin" -> if (!forceOnDevice && playlist != null && playlistNotMonthlyType) pin else null
+                            "search" -> search
                             // Spec 2: renumbering/position-lock rewrites position, destroying the top order
-                            "position_lock" -> if ( !onDeviceOnly && sort.sortBy == PlaylistSongSortBy.Custom && !isRewindPlaylist ) add( positionLock )
+                            "position_lock" -> if (!onDeviceOnly && sort.sortBy == PlaylistSongSortBy.Custom && !isRewindPlaylist) positionLock else null
                             "match" -> if (!onDeviceOnly &&
                                 (matchAction.isRunning || (membershipEditable && !offlineMode && hasUnmatchedSongs))
-                            ) add(itemSelector.guard(matchAction.button) { matchAction.isRunning || getSongs().any(Song::isUnmatched) })
-                            "renumber" -> if ( !onDeviceOnly && sort.sortBy == PlaylistSongSortBy.Custom && !isRewindPlaylist ) add( renumberDialog )
-                            "download_all" -> if (canManageDownloads) add(
-                                downloadAllDialog.withMenuClick(canDownloadAction, downloadAllDialog::onShortClick),
-                            )
-                            "delete_downloads" -> if (canManageDownloads) add(
-                                deleteDownloadsDialog.withMenuClick(canDownloadAction, deleteDownloadsDialog::onShortClick),
-                            )
-                            "item_selector" -> add(itemSelector.guard(itemSelector) { itemSelector.isActive || hasEligibleSelection() })
-                            "play_next" -> add(itemSelector.guard(playNext, hasEligibleSelection))
-                            "enqueue" -> add(itemSelector.guard(enqueue, hasEligibleSelection))
-                            "add_to_favorite" -> add(collectionFavorites)
-                            playlistAnchor -> add(playlistActions)
-                            "sync" -> if (!onDeviceOnly && !offlineMode && canRefreshPlaylist(playlist)) add( syncComponent )
-                            "refresh_on_open" -> if (!onDeviceOnly && canRefreshPlaylist(playlist)) add(refreshOnOpen)
-                            "listen_on_yt" -> if (!onDeviceOnly && !offlineMode && listenOnYT != null) add(listenOnYT)
-                            // Spec 2: rewind-* keep their language-neutral name â€” no rename
-                            "rename" -> if (canEditPlaylistMetadata) add(renameDialog)
-                            "rename_author" -> if (canEditPlaylistMetadata && sourceKind != PlaylistLinkKind.Local) add(renameAuthorDialog)
-                            "change_browse_id" -> if (canEditPlaylistMetadata && canChangePlaylistBrowseId(playlist)) add(changeBrowseIdDialog)
-                            "delete" -> if (!forceOnDevice) add(deleteDialog.toolbarAction())
-                            "thumbnail_picker" -> if (!forceOnDevice) add(thumbnailPicker)
-                            "reset_thumbnail" -> if (!forceOnDevice) add(resetThumbnail)
-                            "update" -> if (!onDeviceOnly && !offlineMode) add(itemSelector.guard(updateSongsDialog) { getSongs().any { !it.isLocal } })
+                            ) {
+                                itemSelector.guard(matchAction.button) { matchAction.isRunning || getSongs().any(Song::isUnmatched) }
+                            } else null
+                            "renumber" -> if (!onDeviceOnly && sort.sortBy == PlaylistSongSortBy.Custom && !isRewindPlaylist) renumberDialog else null
+                            "download_all" -> if (canManageDownloads) {
+                                downloadAllDialog.withMenuClick(canDownloadAction, downloadAllDialog::onShortClick)
+                            } else null
+                            "delete_downloads" -> if (canManageDownloads) {
+                                deleteDownloadsDialog.withMenuClick(canDownloadAction, deleteDownloadsDialog::onShortClick)
+                            } else null
+                            "item_selector" -> itemSelector.guard(itemSelector) { itemSelector.isActive || hasEligibleSelection() }
+                            "play_next" -> itemSelector.guard(playNext, hasEligibleSelection)
+                            "enqueue" -> itemSelector.guard(enqueue, hasEligibleSelection)
+                            "add_to_favorite" -> collectionFavorites
+                            "sync" -> if (!onDeviceOnly && !offlineMode && canRefreshPlaylist(playlist)) syncComponent else null
+                            "refresh_on_open" -> if (!onDeviceOnly && canRefreshPlaylist(playlist)) refreshOnOpen else null
+                            "listen_on_yt" -> if (!onDeviceOnly && !offlineMode && listenOnYT != null) listenOnYT else null
+                            // Rewind playlists preserve their language-neutral names.
+                            "rename" -> if (canEditPlaylistMetadata) renameDialog else null
+                            "rename_author" -> if (canEditPlaylistMetadata && sourceKind != PlaylistLinkKind.Local) renameAuthorDialog else null
+                            "change_browse_id" -> if (canEditPlaylistMetadata && canChangePlaylistBrowseId(playlist)) changeBrowseIdDialog else null
+                            "delete" -> if (!forceOnDevice) deleteDialog.toolbarAction() else null
+                            "thumbnail_picker" -> if (!forceOnDevice) thumbnailPicker else null
+                            "reset_thumbnail" -> if (!forceOnDevice) resetThumbnail else null
+                            "update" -> if (!onDeviceOnly && !offlineMode) itemSelector.guard(updateSongsDialog) { getSongs().any { !it.isLocal } } else null
+                            else -> null
                         }
-                    }
-                }
-
-                GlassToolbarButtons( toolbarButtons )
-
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .padding(horizontal = 10.dp)
-                        .fillMaxWidth()
-                ) {
-
-                    if (glassActions) {
-                        GlassToolbarRow(actionCount = 1, settings = glassSettings) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                sort.ToolBarButton()
-                            }
-                        }
-                    } else {
-                        sort.ToolBarButton()
-                    }
-
-                    Row(
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        if (glassActions) {
-                            GlassToolbarRow(actionCount = 1, settings = glassSettings) {
-                                locator.ToolBarButton()
-                            }
-                        } else {
-                            locator.ToolBarButton()
-                        }
-                    }
-
-                }
+                    },
+                )
 
                 if (preview == null && !forceOnDevice && deviceLibraryAvailable && hasDeviceTracks) GlassHomeChips(
                     chips = listOf(

@@ -4,6 +4,8 @@ import android.content.Context
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import java.io.File
 import kotlinx.coroutines.launch
+import android.net.Uri
+import app.n_zik.android.components.player.lyrics.LyricsFileCodec
 
 private const val EXPORT_STAGING_FOLDER = "lyricsfile-export"
 private const val MAX_STAGED_EXPORTS = 16
@@ -33,5 +35,14 @@ internal fun deleteStagedExport(context: Context, fileName: String?) {
     val appContext = context.applicationContext
     NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
         stagedExportFile(appContext, fileName).delete()
+    }
+}
+
+internal fun writeStagedLyricsDocument(context: Context, uri: Uri, stagedName: String) {
+    val stagedFile = stagedExportFile(context, stagedName)
+    check(stagedFile.isFile && stagedFile.length() in 1L..LyricsFileCodec.MAX_FILE_BYTES.toLong())
+    stagedFile.inputStream().use { input ->
+        checkNotNull(context.contentResolver.openOutputStream(uri, "wt"))
+            .use { output -> input.copyTo(output) }
     }
 }

@@ -1,5 +1,10 @@
 package app.n_zik.android.components.settings.appearance.preview
 
+import android.net.Uri
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import app.n_zik.android.colorPalette
+import app.n_zik.android.components.glass.rememberGlassSettings
 import java.io.File
 
 import android.content.Context
@@ -84,5 +89,72 @@ internal fun ThemeSubmissionSummaryDetails(
         SettingsCardSectionDivider()
         if (revision != null) SubmissionSummaryRow(stringResource(R.string.theme_submission_revision), revision.toString())
         SubmissionSummaryRow(stringResource(R.string.theme_store_submission_minimum_version), minimumVersionLabel)
+    })
+}
+
+@Composable
+internal fun ThemeSubmissionReview(
+    context: Context,
+    appearance: String,
+    preview: ThemeSubmissionPreviewState,
+    existing: StoreTheme?,
+    catalog: ThemeStoreCatalog,
+    title: () -> String,
+    creator: String,
+    official: () -> Boolean,
+    description: () -> String,
+    revision: Int?,
+    minimumVersionLabel: String,
+    included: List<ThemeCategory>,
+    availableSettings: Map<ThemeCategory, ThemeSettings>,
+    expandedReviewCategory: () -> ThemeCategory?,
+    onExpand: (ThemeCategory) -> Unit,
+) {
+    val configurationSize = Formatter.formatShortFileSize(
+        context, appearance.encodeToByteArray().size.toLong(),
+    )
+    val playerSlot = if (preview.followsSystem) {
+        if (colorPalette().isDark) "player-dark" else "player-light"
+    } else "player"
+    val summarySlot = if (rememberGlassSettings().enabled && "$playerSlot-glass" in preview.readyPreviews) {
+        "$playerSlot-glass"
+    } else "$playerSlot-normal"
+    val localCover = preview.previews[summarySlot]?.let(Uri::parse)?.path?.let(::File)
+    val previous = preview.publishedPreviews[summarySlot]
+    val remoteCover = if (localCover == null && existing != null && previous != null) {
+        rememberStorePreview(existing, previous, catalog, 0)?.file
+    } else null
+    ThemeSubmissionSummaryPreview(
+        cover = localCover ?: remoteCover,
+        caption = { preview.captionFor(summarySlot).ifBlank { submissionPreviewLabel(summarySlot) } },
+        title = title,
+        creator = creator,
+        official = official,
+        description = description,
+        configurationSize = configurationSize,
+    )
+    ThemeSubmissionSummaryDetails(
+        context = context,
+        configurationSize = configurationSize,
+        count = preview.readyPreviews.size,
+        previewSizes = { preview.previewSizes.value },
+        gallerySlots = preview.gallerySlots,
+        captionFor = preview.captionFor,
+        revision = revision,
+        minimumVersionLabel = minimumVersionLabel,
+    )
+    SettingsSectionCard(stringResource(R.string.theme_store_submission_included), R.drawable.ui, bottomSpacing = 0.dp, content = {
+        included.forEach { category ->
+            ThemeSettingsCategoryRow(
+                label = category.submissionLabel(),
+                icon = category.submissionIcon(),
+                settings = availableSettings.getValue(category),
+                checked = true,
+                isExpanded = expandedReviewCategory() == category,
+                onExpand = { onExpand(category) },
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        SettingsDescription(stringResource(R.string.theme_store_submission_saved_content))
     })
 }

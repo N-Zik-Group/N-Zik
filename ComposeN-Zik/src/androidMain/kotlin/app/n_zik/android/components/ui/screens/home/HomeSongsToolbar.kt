@@ -1,0 +1,116 @@
+package app.n_zik.android.components.ui.screens.home
+
+import androidx.compose.runtime.Composable
+
+import app.n_zik.android.components.dialog.common.RenderAboveMenu
+import app.n_zik.android.components.dialog.export.CacheExportUi
+import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
+import app.n_zik.android.components.dialog.playlist.ImportPlaylistFormatDialog
+import app.n_zik.android.components.dialog.song.UpdateSongDialog
+import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
+import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
+import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.SmartTrash
+import app.n_zik.android.components.tab.canUseSmartTrash
+import app.n_zik.android.components.tab.isGlobalStreamingCleanup
+import app.n_zik.android.enums.BuiltInPlaylist
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.isUnmatched
+import app.n_zik.android.ui.components.MenuState
+import app.n_zik.android.ui.components.tab.toolbar.Button
+import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+
+@Composable
+internal fun homeSongsToolbarButtons(
+    toolbarOrder: HomeSongsToolbarOrder,
+    builtInPlaylist: BuiltInPlaylist,
+    isOffline: () -> Boolean,
+    isThemePreview: Boolean,
+    hasPlayer: Boolean,
+    matchRunning: Boolean,
+    hasUnmatchedSongs: () -> Boolean,
+    hasStreamingData: () -> Boolean,
+    getSongs: () -> List<Song>,
+    getRemoteSongs: () -> List<Song>,
+    visibleSongs: () -> List<Song>,
+    hasEligibleSelection: () -> Boolean,
+    itemSelector: ItemSelector<Song>,
+    topPlaylists: Button,
+    songSort: Button,
+    isCustomSort: () -> Boolean,
+    positionLock: Button,
+    search: Button,
+    locator: Button,
+    downloadAllDialog: MenuIcon,
+    deleteDownloadsDialog: MenuIcon,
+    updateSongsDialog: MenuIcon,
+    shuffle: MenuIcon,
+    smartShuffle: Button,
+    playNext: MenuIcon,
+    enqueue: MenuIcon,
+    addToFavorite: MenuIcon,
+    addPlaylistAction: Button,
+    cacheExportAction: MenuIcon,
+    smartTrash: MenuIcon,
+    localMatchButton: MenuIcon,
+): MutableList<Button> {
+    return mutableListOf<Button>().apply {
+        toolbarOrder.visible.forEach { id ->
+            when (id) {
+                "sort" -> add(if (builtInPlaylist == BuiltInPlaylist.Top) topPlaylists else songSort)
+                "position_lock" -> if (builtInPlaylist != BuiltInPlaylist.Top && isCustomSort()) add(positionLock)
+                "search" -> add(search)
+                "locator" -> add(locator)
+                "download_all" -> if (!isOffline() && builtInPlaylist != BuiltInPlaylist.OnDevice) add(itemSelector.guard(downloadAllDialog) { getRemoteSongs().isNotEmpty() })
+                "delete_downloads" -> if (builtInPlaylist != BuiltInPlaylist.OnDevice) add(itemSelector.guard(deleteDownloadsDialog) { getRemoteSongs().isNotEmpty() })
+                "update" -> if (!isOffline() && builtInPlaylist != BuiltInPlaylist.OnDevice) add(itemSelector.guard(updateSongsDialog) { getRemoteSongs().isNotEmpty() })
+                "shuffle" -> add(itemSelector.guard(shuffle) { hasPlayer && getSongs().any { !it.isUnmatched } })
+                "smart_shuffle" -> if (!isOffline()) add(smartShuffle)
+                "item_selector" -> add(itemSelector.guard(itemSelector) { itemSelector.isActive || visibleSongs().isNotEmpty() })
+                "play_next" -> add(itemSelector.guard(playNext, hasEligibleSelection))
+                "enqueue" -> add(itemSelector.guard(enqueue, hasEligibleSelection))
+                "add_to_favorite" -> add(itemSelector.guard(addToFavorite, hasEligibleSelection))
+                toolbarOrder.playlistAnchor -> add(addPlaylistAction)
+                "sync_ytm_likes" -> if (!isOffline() && builtInPlaylist == BuiltInPlaylist.Favorites && isYouTubeSyncEnabled()) add(likedSongsSyncButton())
+                "export_cache" -> if (builtInPlaylist == BuiltInPlaylist.Offline || builtInPlaylist == BuiltInPlaylist.Downloaded) add(
+                    itemSelector.guard(cacheExportAction) { hasPlayer && hasEligibleSelection() }
+                )
+                "smart_trash" -> if (builtInPlaylist != BuiltInPlaylist.OnDevice) add(itemSelector.guard(smartTrash) {
+                    val selectionActive = itemSelector.isActive
+                    canUseSmartTrash(
+                        builtInPlaylist,
+                        selectionActive,
+                        hasRows = !isGlobalStreamingCleanup(builtInPlaylist, selectionActive) && getRemoteSongs().isNotEmpty(),
+                        hasStreamingData = hasStreamingData(),
+                    )
+                })
+                "match" -> if (!isThemePreview && builtInPlaylist != BuiltInPlaylist.OnDevice &&
+                    (matchRunning || (!isOffline() && hasUnmatchedSongs()))
+                ) add(itemSelector.guard(localMatchButton) { matchRunning || getSongs().any(Song::isUnmatched) })
+            }
+        }
+    }
+}
+
+@Composable
+internal fun HomeSongsToolbarDialogs(
+    queueMenuState: MenuState,
+    importMenu: ImportPlaylistFormatDialog,
+    exportDialog: ExportSongsToCSVDialog,
+    cacheExport: CacheExportUi,
+    downloadAllDialog: DownloadAllSongsDialog,
+    deleteDownloadsDialog: DeleteAllDownloadedSongsDialog,
+    updateSongsDialog: UpdateSongDialog,
+    smartTrash: SmartTrash,
+) {
+    importMenu.Render()
+    exportDialog.Render()
+
+    cacheExport.renderDialogs(queueMenuState)
+
+    downloadAllDialog.RenderAboveMenu(queueMenuState)
+    deleteDownloadsDialog.RenderAboveMenu(queueMenuState)
+    updateSongsDialog.RenderAboveMenu(queueMenuState)
+    smartTrash.RenderAboveMenu(queueMenuState)
+}

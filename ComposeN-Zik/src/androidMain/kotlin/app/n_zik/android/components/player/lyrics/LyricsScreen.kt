@@ -127,7 +127,6 @@ import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
 import app.n_zik.android.ui.saveable.TolerantStringStateSaver
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.LocalPlaybackPositionClock
-import app.n_zik.android.utils.playbackPositionClock
 import kotlinx.coroutines.flow.emptyFlow
 import app.n_zik.android.playback.services.isCanonicalLocalPlaybackKey
 import app.n_zik.android.utils.resolvePlayerTrackName
@@ -144,7 +143,6 @@ import app.n_zik.android.components.glass.TextContrast
 import app.n_zik.android.components.glass.glassPaneForeground
 import dev.rebelonion.translator.Translator
 import androidx.compose.foundation.text.BasicText
-import dev.rebelonion.translator.Language
 import app.n_zik.android.utils.contentTranslationLanguage
 import app.n_zik.android.utils.contentTranslationTarget
 import java.util.Locale
@@ -440,115 +438,46 @@ fun LyricsScreen(
                     val dominantColor = if (coverBackground != null && actualLyricsType != LyricsType.Unsynced)
                         glassPaneForeground(coverForeground, coverBackground, TextContrast, paletteDarkness()).toArgb()
                     else coverForeground.toArgb()
-                    when {
-                        actualLyricsType == LyricsType.Karaoke && hasWordTimings -> {
-                            val karaokeClock = playback?.playbackPositionClock()
-                            KaraokeLyricsView(
-                                text = text,
-                                currentPositionProvider = { (karaokeClock?.estimatedPositionMs() ?: 0L) + lyricsOffsetState.value },
-                                onSeekTo = { playback?.seekTo(it) },
-                                showlyricsthumbnail = showlyricsthumbnail,
-                                isLandscape = isLandscape,
-                                trailingContent = trailingContent,
-                                showBackgroundLyrics = showBackgroundLyrics,
-                                forcedCoverBackground = coverBackground,
-                                lyricsBackground = lyricsBackground,
-                                showSecondLine = showSecondLine,
-                                translateEnabled = translateEnabled && languageDestination != null,
-                                romanizationEnabled = romanizationEnabled,
-                                languageDestination = languageDestination ?: Language.ENGLISH,
-                                translator = translator,
-                                lyricsOutline = lyricsOutline,
-                                colorPaletteMode = colorPaletteMode,
-                                fontSize = lyricsFontSize,
-                                customSize = customSize,
-                                lyricsSizeAnimate = lyricsSizeAnimate,
-                                lyricsColor = lyricsColor,
-                                lyricsCustomColor = lyricsCustomColor,
-                                isAutoScrollEnabled = isAutoScrollEnabled,
-                                onAutoScrollEnabledChange = { isAutoScrollEnabled = it },
-                                dominantColor = dominantColor,
-                                lyricsHighlight = lyricsHighlight,
-                                lyricsAlignment = lyricsAlignment,
-                                clickLyricsText = clickLyricsText,
-                                karaokeRespectAgentPosition = karaokeRespectAgentPosition,
-                                thumbnailSize = thumbnailSize,
-                                // The host retains the whole scene until its exit fade completes.
-                                isDisplayed = true,
-                                onDismiss = onDismiss,
-                                onInvalidLrc = { invalidLrc = it },
-                                showIntervalIndicator = showIntervalIndicator,
-                                showClipRectsDebug = showClipRectsDebug,
-                                showShimmer = forceShimmer,
-                            )
-                        }
-
-                        actualLyricsType == LyricsType.Synced || (actualLyricsType == LyricsType.Karaoke && !hasWordTimings) -> {
-                            SyncedLyricsView(
-                                text = text,
-                                currentPositionProvider = { (positionClock?.estimatedPositionMs() ?: playback?.currentPosition ?: 0L) + lyricsOffsetState.value },
-                                onSeekTo = { playback?.seekTo(it) },
-                                showlyricsthumbnail = showlyricsthumbnail,
-                                isLandscape = isLandscape,
-                                trailingContent = trailingContent,
-                                showBackgroundLyrics = showBackgroundLyrics,
-                                forcedCoverBackground = coverBackground,
-                                lyricsBackground = lyricsBackground,
-                                showSecondLine = showSecondLine,
-                                translateEnabled = translateEnabled && languageDestination != null,
-                                romanizationEnabled = romanizationEnabled,
-                                languageDestination = languageDestination ?: Language.ENGLISH,
-                                translator = translator,
-                                lyricsOutline = lyricsOutline,
-                                colorPaletteMode = colorPaletteMode,
-                                fontSize = lyricsFontSize,
-                                customSize = customSize,
-                                lyricsAlignment = lyricsAlignment,
-                                lyricsSizeAnimate = lyricsSizeAnimate,
-                                lyricsColor = lyricsColor,
-                                lyricsCustomColor = lyricsCustomColor,
-                                isAutoScrollEnabled = isAutoScrollEnabled,
-                                onAutoScrollEnabledChange = { isAutoScrollEnabled = it },
-                                dominantColor = dominantColor,
-                                lyricsHighlight = lyricsHighlight,
-                                clickLyricsText = clickLyricsText,
-                                thumbnailSize = thumbnailSize,
-                                isDisplayed = true,
-                                onDismiss = onDismiss,
-                                onInvalidLrc = { invalidLrc = it },
-                                showIntervalIndicator = showIntervalIndicator,
-                                karaokeRespectAgentPosition = karaokeRespectAgentPosition,
-                                showShimmer = forceShimmer,
-                            )
-                        }
-                        actualLyricsType == LyricsType.Unsynced -> {
-                            UnsyncedLyricsView(
-                                text = text,
-                                coverScrim = coverScrim,
-                                showlyricsthumbnail = showlyricsthumbnail,
-                                isDisplayed = true,
-                                showSecondLine = showSecondLine,
-                                translateEnabled = translateEnabled && languageDestination != null,
-                                romanizationEnabled = romanizationEnabled,
-                                languageDestination = languageDestination ?: Language.ENGLISH,
-                                translator = translator,
-                                lyricsBackground = lyricsBackground,
-                                lyricsOutline = lyricsOutline,
-                                colorPaletteMode = colorPaletteMode,
-                                fontSize = lyricsFontSize,
-                                customSize = customSize,
-                                lyricsAlignment = lyricsAlignment,
-                                lyricsColor = lyricsColor,
-                                lyricsCustomColor = lyricsCustomColor,
-                                dominantColor = dominantColor,
-                                lyricsHighlight = lyricsHighlight,
-                                thumbnailSize = thumbnailSize,
-                                clickLyricsText = clickLyricsText,
-                                onDismiss = onDismiss,
-                                showShimmer = forceShimmer,
-                            )
-                        }
-                    }
+                    LyricsRenderer(
+                        text = text,
+                        actualLyricsType = actualLyricsType,
+                        hasWordTimings = hasWordTimings,
+                        playback = playback,
+                        positionClock = positionClock,
+                        lyricsOffsetState = lyricsOffsetState,
+                        showlyricsthumbnail = showlyricsthumbnail,
+                        isLandscape = isLandscape,
+                        trailingContent = trailingContent,
+                        showBackgroundLyrics = showBackgroundLyrics,
+                        coverBackground = coverBackground,
+                        coverScrim = coverScrim,
+                        lyricsBackground = lyricsBackground,
+                        showSecondLine = showSecondLine,
+                        translateEnabled = translateEnabled,
+                        romanizationEnabled = romanizationEnabled,
+                        languageDestination = languageDestination,
+                        translator = translator,
+                        lyricsOutline = lyricsOutline,
+                        colorPaletteMode = colorPaletteMode,
+                        lyricsFontSize = lyricsFontSize,
+                        customSize = customSize,
+                        lyricsSizeAnimate = lyricsSizeAnimate,
+                        lyricsColor = lyricsColor,
+                        lyricsCustomColor = lyricsCustomColor,
+                        isAutoScrollEnabled = isAutoScrollEnabled,
+                        onAutoScrollEnabledChange = { isAutoScrollEnabled = it },
+                        dominantColor = dominantColor,
+                        lyricsHighlight = lyricsHighlight,
+                        lyricsAlignment = lyricsAlignment,
+                        clickLyricsText = clickLyricsText,
+                        karaokeRespectAgentPosition = karaokeRespectAgentPosition,
+                        thumbnailSize = thumbnailSize,
+                        onDismiss = onDismiss,
+                        onInvalidLrc = { invalidLrc = it },
+                        showIntervalIndicator = showIntervalIndicator,
+                        showClipRectsDebug = showClipRectsDebug,
+                        forceShimmer = forceShimmer,
+                    )
                 }
 
                 if (!forceShimmer && noLyricsFound && !isFetching) {

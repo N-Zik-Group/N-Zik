@@ -100,9 +100,6 @@ import app.n_zik.android.enums.MiniPlayerButton
 import app.n_zik.android.LocalPendingMiniPlayerAction
 import app.n_zik.android.LocalPlayerSheetState
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.components.menu.player.AudioDeviceMenu
-import android.content.Intent
-import timber.log.Timber
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.favoritesOverlay
 import app.n_zik.android.utils.DisposableListener
@@ -111,13 +108,11 @@ import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.disableClosingPlayerSwipingDownKey
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.effectRotationKey
-import app.n_zik.android.utils.intent
 import app.n_zik.android.utils.miniPlayerTypeKey
 import app.n_zik.android.utils.shouldBePlaying
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import app.n_zik.android.core.sync.YouTubeSync
-import app.n_zik.android.core.utils.Toaster
 import androidx.compose.runtime.LaunchedEffect
 import app.n_zik.android.components.player.MiniPlayerRestingButtonSpacing
 import app.n_zik.android.components.player.WithDoubledTouchSlop
@@ -133,7 +128,6 @@ import androidx.compose.ui.res.stringResource
 import app.n_zik.android.enums.PlayerControlsColors
 import app.n_zik.android.utils.playerControlsColorsKey
 import androidx.compose.ui.platform.LocalDensity
-import android.os.Build
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.components.player.rememberArtworkDisplayColors
 import app.n_zik.android.components.player.rememberPlayerColorFade
@@ -491,40 +485,7 @@ fun MiniPlayer(
                     if (effectRotationEnabled) isRotated = !isRotated
                 },
                 onLikeClick = ::toggleLike,
-                onAudioOutputClick = {
-                    when {
-                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
-                            menuState.display {
-                                AudioDeviceMenu(onDismiss = menuState::hide)
-                            }
-                        }
-                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> {
-                            val intent = Intent("android.settings.panel.action.MEDIA_OUTPUT").apply {
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            }
-                            kotlin.runCatching {
-                                context.startActivity(intent)
-                            }.onFailure { e ->
-                                Timber.tag("MiniPlayer").w(e, "MEDIA_OUTPUT panel not available, trying broadcast fallback")
-                                val broadcastIntent = Intent("com.android.systemui.action.LAUNCH_MEDIA_OUTPUT_DIALOG").apply {
-                                    setPackage("com.android.systemui")
-                                    putExtra("package_name", context.packageName)
-                                }
-                                @Suppress("DEPRECATION")
-                                val receivers = context.packageManager.queryBroadcastReceivers(broadcastIntent, 0)
-                                if (receivers.isNotEmpty()) {
-                                    context.sendBroadcast(broadcastIntent)
-                                } else {
-                                    Timber.tag("MiniPlayer").w("No broadcast receiver found for LAUNCH_MEDIA_OUTPUT_DIALOG")
-                                    Toaster.w(R.string.audio_output_not_supported)
-                                }
-                            }
-                        }
-                        else -> {
-                            Toaster.w(R.string.audio_output_android_10_required_message)
-                        }
-                    }
-                },
+                onAudioOutputClick = { openMiniPlayerAudioOutput(context, menuState) },
                 showPlayer = showPlayer,
                 mediaItem = mediaItem,
                 context = context,
