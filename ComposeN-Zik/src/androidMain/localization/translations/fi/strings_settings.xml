@@ -631,4 +631,16 @@
     <string name="settings_local_music_summary_description">Katso tämän profiilin havaitut musiikit ja kansiot.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
     <string name="settings_local_music_start_folder_path_example">Musiikki/elävä</string>
+    <string name="video_quality">Videon laatu</string>
+    <string name="video_quality_description">Automaattinen käyttää huonolaatuista mitatuissa verkoissa ja antaa lähteen valita toisin. Valitse resoluutio asettaaksesi rajan.</string>
+    <string name="video_subtitles">Videon tekstitys</string>
+    <string name="video_subtitles_enabled">Näytä videon tekstitys</string>
+    <string name="video_subtitles_enabled_description">Näytä tekstitykset automaattisesti, kun musiikkivideolla on ne.</string>
+    <string name="video_subtitle_language">Ensisijainen tekstityksen kieli</string>
+    <string name="video_subtitle_language_description">Käytä tätä kieltä, kun videolla on vastaava tekstitysraita.</string>
+    <string name="video_subtitle_auto">Automaattinen</string>
+    <string name="video_subtitle_size">Tekstityksen tekstin koko</string>
+    <string name="video_subtitle_size_description">Säädä tekstitysten kokoa musiikkivideoiden yhteydessä.</string>
+    <string name="video_subtitle_background">Tekstityksen tausta</string>
+    <string name="video_subtitle_background_description">Lisää tumma tausta tekstitysten taakse paremman kontrastin saavuttamiseksi.</string>
 </resources>
