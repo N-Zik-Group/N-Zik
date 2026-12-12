@@ -1,306 +1,126 @@
 package app.n_zik.innertube.requests
 
+import com.metrolist.innertubex.models.YouTubeClient
+import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.innertubeBody
 import app.n_zik.innertube.Innertube.getBestQuality
+import app.n_zik.innertube.YouTubeSignedOut
+import app.n_zik.innertube.innertubeBody
 import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.models.MusicCarouselShelfRenderer
-import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.models.SectionListRenderer
+import app.n_zik.innertube.models.MusicResponsiveListItemRenderer
+import app.n_zik.innertube.models.MusicTwoRowItemRenderer
+import app.n_zik.innertube.readCatalogueSession
+import app.n_zik.innertube.requireSuccess
 import app.n_zik.innertube.utils.InnertubeLogger
+import app.n_zik.innertube.utils.from
 
+private const val CHARTS = "FEmusic_charts"
+private const val COUNTRY_PREFIX = "nzik-charts:"
+private val countryPattern = Regex("[A-Z]{2}")
 
-suspend fun Innertube.chartsPageComplete(countryCode: String = "") = runCatching {
-    val response = browse(browseId = "FEmusic_charts").innertubeBody<BrowseResponse>()
+// InnerTubeX has no formData argument. Replace only our private params marker in the shared OkHttp engine.
+internal fun JsonObject.chartFormBody(): String? {
+    if ((get("browseId") as? JsonPrimitive)?.content != CHARTS) return null
+    val params = (get("params") as? JsonPrimitive)?.content ?: return null
+    if (!params.startsWith(COUNTRY_PREFIX)) return null
+    val country = params.removePrefix(COUNTRY_PREFIX).takeIf(countryPattern::matches) ?: return null
+    val form = JsonObject(mapOf("selectedValues" to JsonArray(listOf(JsonPrimitive(country)))))
+    return JsonObject(this - "params" + ("formData" to form)).toString()
+}
 
-    val musicDetailRenderer =
-        response.contents?.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
-            ?.tabRenderer?.content?.sectionListRenderer?.contents
-
-    val data =
-        response.contents?.singleColumnBrowseResultsRenderer?.tabs?.get(
-            0,
-        )?.tabRenderer?.content?.sectionListRenderer
-
-    val chart = parseChart(data)
-
-    Innertube.ChartsPage(
-        playlists = musicDetailRenderer
-            ?.mapNotNull { it.musicCarouselShelfRenderer }
-            ?.mapNotNull(Innertube.PlaylistItem::fromComplete),
-        artists = chart?.artists,
-        videos = chart?.videos,
-        songs = chart?.songs,
-        trending = chart?.trending
-    )
-
+/** Requests one country chart, retaining the profile locale and authenticated browse policy. */
+suspend fun Innertube.chartsPageComplete(countryCode: String = "ZZ"): Result<Innertube.ChartsPage> = runCatching {
+    val country = countryCode.trim().uppercase().ifEmpty { "ZZ" }
+    require(countryPattern.matches(country))
+    val generation = browseSessionGeneration.value
+    ensureVisitorData()
+    readCatalogueSession(permitted = { generation == browseSessionGeneration.value }) { source, authenticated ->
+        val response = source.browse(
+            client = YouTubeClient.WEB_REMIX,
+            browseId = CHARTS,
+            params = COUNTRY_PREFIX + country,
+            setLogin = authenticated,
+        ).requireSuccess("Charts").innertubeBody<BrowseResponse>()
+        if (authenticated && response.responseContext?.loggedOut == true) throw YouTubeSignedOut()
+        val shelves = response.contents?.singleColumnBrowseResultsRenderer?.tabs.orEmpty()
+            .flatMap { it.tabRenderer?.content?.sectionListRenderer?.contents.orEmpty() }
+            .mapNotNull { it.musicCarouselShelfRenderer }
+        parseChart(shelves)
+    }
 }.onFailure {
-    InnertubeLogger.e("ChartsPage", "chartsPage error", it)
+    if (it is CancellationException) throw it
+    InnertubeLogger.w("ChartsPage", "Chart request failed")
 }
 
-fun Innertube.PlaylistItem.Companion.fromComplete(renderer: MusicCarouselShelfRenderer): Innertube.PlaylistItem? {
-
-    val thumbnail0 = renderer
-        .contents?.firstOrNull()?.musicTwoRowItemRenderer
-        ?.thumbnailRenderer
-        ?.musicThumbnailRenderer
-        ?.thumbnail
-        ?.thumbnails
-        ?.getBestQuality()?.toThumbnail()
-
-    val thumbnail1 = renderer
-        .contents?.firstOrNull()?.musicResponsiveListItemRenderer
-        ?.thumbnail
-        ?.musicThumbnailRenderer
-        ?.thumbnail
-        ?.thumbnails
-        ?.getBestQuality()?.toThumbnail()
-
-    return Innertube.PlaylistItem(
-        info = Innertube.Info(
-            name = renderer.header?.musicCarouselShelfBasicHeaderRenderer?.title?.runs?.firstOrNull()?.text,
-            endpoint = NavigationEndpoint.Endpoint.Browse(
-                browseId = renderer
-                    .header?.musicCarouselShelfBasicHeaderRenderer?.title?.runs?.firstOrNull()?.navigationEndpoint?.browseEndpoint?.browseId,
-                /*
-                 params = renderer
-                     .contents?.firstOrNull()?.musicTwoRowItemRenderer
-                     ?.navigationEndpoint?.watchEndpoint?.params.toString(),
-                 */
-                browseEndpointContextSupportedConfigs = null
+private fun parseChart(shelves: List<MusicCarouselShelfRenderer>): Innertube.ChartsPage {
+    val playlists = mutableListOf<Innertube.PlaylistItem>()
+    val artists = mutableListOf<Innertube.ArtistItem>()
+    val songs = mutableListOf<Innertube.SongItem>()
+    val trending = mutableListOf<Innertube.SongItem>()
+    val videos = mutableListOf<Innertube.VideoItem>()
+    for (shelf in shelves) {
+        val first = shelf.contents.firstOrNull() ?: continue
+        val title = shelf.header?.musicCarouselShelfBasicHeaderRenderer?.title?.runs?.firstOrNull()
+        val endpoint = title?.navigationEndpoint?.browseEndpoint
+        if (!endpoint?.browseId.isNullOrBlank()) {
+            playlists += Innertube.PlaylistItem(
+                info = Innertube.Info(title.text, endpoint),
+                channel = null,
+                songCount = shelf.contents.size,
+                thumbnail = (first.musicTwoRowItemRenderer?.thumbnailRenderer ?: first.musicResponsiveListItemRenderer?.thumbnail)
+                    ?.musicThumbnailRenderer?.thumbnail?.thumbnails?.getBestQuality(),
+                isEditable = false,
             )
-        ),
-        channel = null,
-        songCount = renderer
-            .contents?.size,
-        thumbnail = thumbnail0 ?: thumbnail1,
-        isEditable = false
-    ).takeIf { it.info?.endpoint?.browseId != null }
-}
-
-fun parseChart(data: SectionListRenderer?): Innertube.ChartsPage? {
-    if (data?.contents != null) {
-        val listTrendingItem: ArrayList<Innertube.SongItem> = arrayListOf()
-        val listSongItem: ArrayList<Innertube.SongItem> = arrayListOf()
-        val listVideoItem: ArrayList<Innertube.VideoItem> = arrayListOf()
-        val listArtistItem: ArrayList<Innertube.ArtistItem> = arrayListOf()
-        var videoPlaylistId = ""
-        for (section in data.contents!!) {
-            if (section.musicCarouselShelfRenderer != null) {
-                val musicCarouselShelfRenderer = section.musicCarouselShelfRenderer
-                val pageType =
-                    musicCarouselShelfRenderer?.header?.musicCarouselShelfBasicHeaderRenderer?.title?.runs?.get(
-                        0
-                    )?.navigationEndpoint?.browseEndpoint?.browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType
-                if (pageType == "MUSIC_PAGE_TYPE_PLAYLIST" && musicCarouselShelfRenderer.numItemsPerColumn == null) {
-                    videoPlaylistId =
-                        musicCarouselShelfRenderer.header?.musicCarouselShelfBasicHeaderRenderer?.title?.runs?.get(
-                            0
-                        )?.navigationEndpoint?.browseEndpoint?.browseId ?: ""
-
-                    val contents = musicCarouselShelfRenderer.contents
-                    listVideoItem.addAll(parseSongChart(contents))
-                } else if (pageType == "MUSIC_PAGE_TYPE_PLAYLIST" && musicCarouselShelfRenderer.numItemsPerColumn == "4") {
-                    val contents = musicCarouselShelfRenderer.contents
-                    contents.forEachIndexed { index, content ->
-                        val musicResponsiveListItemRenderer =
-                            content.musicResponsiveListItemRenderer
-                        if (musicResponsiveListItemRenderer != null) {
-                            val thumb =
-                                musicResponsiveListItemRenderer.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails
-                            val firstThumb = thumb?.getBestQuality()
-                            val videoId = musicResponsiveListItemRenderer.flexColumns.firstOrNull()
-                                ?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.firstOrNull()
-                                ?.navigationEndpoint?.watchEndpoint?.videoId
-
-                            if (firstThumb != null && (firstThumb.width == firstThumb.height && firstThumb.width != null)) {
-                                if (videoId != null) {
-                                    val song =
-                                        Innertube.SongItem(
-                                            album = musicResponsiveListItemRenderer.flexColumns.getOrNull(
-                                                2
-                                            )?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.firstOrNull()
-                                                ?.let {
-                                                    Innertube.Info(it)
-                                                },
-                                            info = musicResponsiveListItemRenderer.flexColumns.firstOrNull()
-                                                ?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.firstOrNull()
-                                                ?.let {
-                                                    Innertube.Info(it)
-                                                } ?: return null,
-                                            authors = musicResponsiveListItemRenderer.flexColumns.getOrNull(
-                                                1
-                                            )?.musicResponsiveListItemFlexColumnRenderer?.text?.runs
-                                                ?.map { Innertube.Info(it) },
-                                            durationText = "",
-                                            thumbnail = thumb.getBestQuality()!!.toThumbnail(),
-                                            explicit = false
-
-                                        )
-
-                                    listSongItem.add(song)
-                                }
-                            } else {
-                                if (videoId != null) {
-                                    val song =
-                                        Innertube.SongItem(
-                                            album = musicResponsiveListItemRenderer.flexColumns.getOrNull(
-                                                2
-                                            )?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.firstOrNull()
-                                                ?.let {
-                                                    Innertube.Info(it)
-                                                },
-                                            info = musicResponsiveListItemRenderer.flexColumns.firstOrNull()
-                                                ?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.firstOrNull()
-                                                ?.let {
-                                                    Innertube.Info(it)
-                                                } ?: return null,
-                                            authors = musicResponsiveListItemRenderer.flexColumns.getOrNull(
-                                                1
-                                            )?.musicResponsiveListItemFlexColumnRenderer?.text?.runs
-                                                ?.map { Innertube.Info(it) },
-                                            durationText = "",
-                                            thumbnail = thumb?.getBestQuality()!!.toThumbnail(),
-                                            explicit = false
-
-                                        )
-
-                                    listTrendingItem.add(song)
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    val contents = musicCarouselShelfRenderer.contents
-                    parseArtistChart(contents)?.let { listArtistItem.addAll(it) }
+        }
+        val playlist = endpoint?.type == "MUSIC_PAGE_TYPE_PLAYLIST"
+        for (row in shelf.contents) {
+            when {
+                playlist && shelf.numItemsPerColumn == null ->
+                    row.musicTwoRowItemRenderer?.chartVideo()?.let(videos::add)
+                playlist && shelf.numItemsPerColumn == "4" -> {
+                    val renderer = row.musicResponsiveListItemRenderer ?: continue
+                    val song = Innertube.SongItem.from(renderer) ?: continue
+                    val thumbnail = song.thumbnail
+                    if (thumbnail?.width != null && thumbnail.width == thumbnail.height) songs += song
+                    else trending += song
                 }
+                else -> row.musicResponsiveListItemRenderer?.chartArtist()?.let(artists::add)
             }
         }
-
-        return Innertube.ChartsPage(
-            artists = listArtistItem,
-            videos = listVideoItem,
-            songs = listSongItem,
-            trending = listTrendingItem
-        )
-    } else {
-        return null
     }
+    check(artists.isNotEmpty() || videos.isNotEmpty() || songs.isNotEmpty() || trending.isNotEmpty()) {
+        "Empty charts response"
+    }
+    return Innertube.ChartsPage(playlists, artists, videos, songs, trending)
 }
 
-fun parseSongChart(contents: List<MusicCarouselShelfRenderer.Content>): ArrayList<Innertube.VideoItem> {
-    val listVideoItem: ArrayList<Innertube.VideoItem> = arrayListOf()
-    for (content in contents) {
-        val title = content.musicTwoRowItemRenderer?.title?.runs?.get(0)?.text
-        val runs = content.musicTwoRowItemRenderer?.subtitle?.runs
-        var view = ""
-        val artists: ArrayList<Innertube.ArtistItem> = arrayListOf()
-        val albums: ArrayList<Innertube.AlbumItem> = arrayListOf()
-        if (runs != null) {
-            for (i in runs.indices) {
-                if (i.rem(2) == 0) {
-                    if (i == runs.size - 1) {
-                        view += runs[i].text
-                    } else {
-                        val name = runs[i].text
-                        val id = runs[i].navigationEndpoint?.browseEndpoint?.browseId
-                        if (id != null) {
-                            if (id.startsWith("MPRE")) {
-                                albums.add(
-                                    //Album(id = id, name = name))
-                                    Innertube.AlbumItem(
-                                        info = Innertube.Info(
-                                            name = name,
-                                            endpoint = NavigationEndpoint.Endpoint.Browse(browseId = id)
-                                        ),
-                                        authors = null,
-                                        year = null,
-                                        thumbnail = null
-                                    )
-                                )
-                            } else {
-                                artists.add(
-                                    Innertube.ArtistItem(
-                                        info = Innertube.Info(
-                                            name = name,
-                                            endpoint = NavigationEndpoint.Endpoint.Browse(browseId = id)
-                                        ),
-                                        subscribersCountText = null,
-                                        thumbnail = null
-                                    )
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        val thumbnails =
-            content.musicTwoRowItemRenderer?.thumbnailRenderer?.musicThumbnailRenderer?.thumbnail?.thumbnails
-        val videoId = content.musicTwoRowItemRenderer?.navigationEndpoint?.watchEndpoint?.videoId
-        listVideoItem.add(
-            /*
-            ItemVideo(
-                artists = artists,
-                playlistId = "",
-                thumbnails = thumbnails?.toListThumbnail() ?: listOf(),
-                title = title ?: "",
-                videoId = videoId ?: "",
-                views = view
-            )
-             */
-            Innertube.VideoItem(
-                info = Innertube.Info(
-                    name = title,
-                    endpoint = NavigationEndpoint.Endpoint.Watch(videoId = videoId)
-                ),
-                authors = artists.map {
-                    Innertube.Info(
-                        name = it.info?.name,
-                        endpoint = it.info?.endpoint
-                    )
-                },
-                viewsText = null,
-                durationText = null,
-                thumbnail = thumbnails?.toListThumbnail()?.getBestQuality()
-            )
-        )
-    }
-    return listVideoItem
+private fun MusicTwoRowItemRenderer.chartVideo(): Innertube.VideoItem? {
+    val watch = navigationEndpoint?.watchEndpoint?.takeUnless { it.videoId.isNullOrBlank() } ?: return null
+    return Innertube.VideoItem(
+        info = Innertube.Info(title?.runs?.firstOrNull()?.text, watch),
+        authors = subtitle?.runs?.mapNotNull { run ->
+            val artist = run.navigationEndpoint?.browseEndpoint ?: return@mapNotNull null
+            if (artist.browseId?.startsWith("MPRE") == false) Innertube.Info(run.text, artist) else null
+        },
+        viewsText = null,
+        durationText = null,
+        thumbnail = thumbnailRenderer?.musicThumbnailRenderer?.thumbnail?.thumbnails?.getBestQuality(),
+        explicit = subtitleBadges.orEmpty().any { it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE" },
+    )
 }
 
-fun parseArtistChart(contents: List<MusicCarouselShelfRenderer.Content>?): ArrayList<Innertube.ArtistItem>? {
-    return if (contents != null) {
-        val artists: ArrayList<Innertube.ArtistItem> = arrayListOf()
-        for (i in contents.indices) {
-            val content = contents[i]
-            if (content.musicResponsiveListItemRenderer != null) {
-                val title =
-                    content.musicResponsiveListItemRenderer?.flexColumns?.get(0)?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.get(
-                        0
-                    )?.text
-                val subscriber =
-                    content.musicResponsiveListItemRenderer?.flexColumns?.get(1)?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.get(
-                        0
-                    )?.text
-                val thumbnails =
-                    content.musicResponsiveListItemRenderer.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails
-                val artistId =
-                    content.musicResponsiveListItemRenderer.navigationEndpoint?.browseEndpoint?.browseId
-                artists.add(
-                    Innertube.ArtistItem(
-                        info = Innertube.Info(
-                            name = title,
-                            endpoint = NavigationEndpoint.Endpoint.Browse(browseId = artistId ?: "")
-                        ),
-                        subscribersCountText = subscriber ?: "",
-                        thumbnail = thumbnails?.toListThumbnail()?.getBestQuality(),
-                    )
-                )
-            }
-        }
-        artists
-    } else {
-        null
-    }
+private fun MusicResponsiveListItemRenderer.chartArtist(): Innertube.ArtistItem? {
+    val artist = navigationEndpoint?.browseEndpoint?.takeUnless { it.browseId.isNullOrBlank() } ?: return null
+    fun column(index: Int) = flexColumns.getOrNull(index)?.musicResponsiveListItemFlexColumnRenderer?.text?.runs
+        ?.firstOrNull()?.text
+    return Innertube.ArtistItem(
+        info = Innertube.Info(column(0), artist),
+        subscribersCountText = column(1),
+        thumbnail = thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails?.getBestQuality(),
+    )
 }

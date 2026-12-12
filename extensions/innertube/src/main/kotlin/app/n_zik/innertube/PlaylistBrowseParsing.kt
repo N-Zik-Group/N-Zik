@@ -107,6 +107,12 @@ internal object PlaylistBrowseParsing {
             ?: playlistChannel(header.subtitle)
     }
 
+    internal fun checkPlaylistIdentity(request: String?, actual: String?) {
+        val id = request?.removePrefix("VL") ?: return
+        if (!id.startsWith("PL") && !id.startsWith("OLAK")) return
+        require(actual.isNullOrBlank() || actual.removePrefix("VL") == id) { "Unexpected playlist identity" }
+    }
+
     private fun getPlaylistPreviousMode(playlistId: String, response: BrowseResponse): PlaylistPage {
         val header = requireNotNull(
             response.header?.musicDetailHeaderRenderer
@@ -118,6 +124,7 @@ internal object PlaylistBrowseParsing {
         val section = response.contents?.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
             ?.tabRenderer?.content?.sectionListRenderer
         val shelf = requireNotNull(section?.contents?.mapNotNull { it.musicPlaylistShelfRenderer }?.singleOrNull())
+        checkPlaylistIdentity(playlistId, shelf.playlistId)
         val shelfContents = requireNotNull(shelf.contents)
         val songs = playlistSongItems(shelfContents)
         val songsContinuation = playlistContinuationToken(shelf.continuations, shelfContents)
@@ -166,6 +173,7 @@ internal object PlaylistBrowseParsing {
         require(playlistShelf != null || sections.count { it.musicShelfRenderer != null } <= 1) {
             "Ambiguous track shelves"
         }
+        checkPlaylistIdentity(playlistId, playlistShelf?.playlistId)
         val genericShelf = if (playlistShelf == null) sections.firstNotNullOfOrNull { it.musicShelfRenderer } else null
         val shelfContents = requireNotNull(playlistShelf?.contents ?: genericShelf?.contents) { "Missing playlist track shelf" }
         val songsContinuation = playlistContinuationToken(
@@ -196,11 +204,18 @@ internal object PlaylistBrowseParsing {
         )
     }
 
-    internal fun parsePlaylistContinuation(response: BrowseResponse): PlaylistContinuationPage {
+    internal fun parsePlaylistContinuation(response: BrowseResponse, expectedId: String? = null): PlaylistContinuationPage {
         val continuationContents = response.continuationContents
         val section = continuationContents?.sectionListContinuation
         val playlistShelf = continuationContents?.musicPlaylistShelfContinuation
         val musicShelf = continuationContents?.musicShelfContinuation
+        checkPlaylistIdentity(expectedId, playlistShelf?.playlistId)
+        section?.contents.orEmpty().forEach { checkPlaylistIdentity(expectedId, it.musicPlaylistShelfRenderer?.playlistId) }
+        val targets = (response.onResponseReceivedActions.orEmpty() + response.onResponseReceivedCommands.orEmpty())
+            .mapNotNull { it.appendContinuationItemsAction?.targetId?.removePrefix("VL") }
+        targets.filter { it.startsWith("PL") || it.startsWith("OLAK") }.forEach {
+            checkPlaylistIdentity(expectedId, it)
+        }
         require(section?.contents.orEmpty().all {
             (it.musicPlaylistShelfRenderer?.contents != null) xor (it.musicShelfRenderer?.contents != null)
         }) { "Unrecognized playlist continuation shelf" }

@@ -112,7 +112,18 @@ class CatalogueContinuationParsingTest {
         val third = cursor.decode(requireNotNull(cursor.page(slice("used-token", "b", "d"), second).continuation))
         assertEquals(listOf("c", "d"), third.tokens)
         val last = cursor.decode(requireNotNull(cursor.page(slice("b"), third).continuation))
-        assertNull(cursor.page(slice("c", "d"), last).continuation)
+        assertEquals(last, cursor.decode(requireNotNull(cursor.page(slice("c", "d"), last).continuation)))
+        assertNull(cursor.page(slice(), last).continuation)
+    }
+
+    @Test
+    fun `up next exposes a terminal cycle after visiting the pending sibling`() {
+        val cursor = CatalogueCursor(search = false)
+        fun slice(vararg tokens: String) = CatalogueSlice<Innertube.SongItem>(emptyList(), tokens.toList())
+        val first = cursor.decode(requireNotNull(cursor.page(slice("a", "b")).continuation))
+        val next = requireNotNull(cursor.page(slice("a"), first).continuation)
+        assertEquals(listOf("b"), cursor.decode(next).tokens)
+        assertEquals(next, cursor.page(slice("b"), cursor.decode(next)).continuation)
     }
 
     @Test

@@ -4,8 +4,11 @@ import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.models.YouTubeClient
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
+import kotlinx.serialization.json.JsonObject
 
 import app.n_zik.innertube.models.BrowseResponse
+
+internal class YouTubeSignedOut : IllegalStateException("YouTube account signed out")
 
 internal data class HomeBrowseScope(
     val transport: InnerTube,
@@ -64,6 +67,16 @@ internal suspend fun <T> readYouTubeSession(
         )
         check(allowed())
         block(isolated).also { check(allowed()) }
+    } catch (failure: YouTubeSignedOut) {
+        val notify = Innertube.onYouTubeSessionExpired
+        if (notify != null && setLogin && allowed()) {
+            val result = isolated.accountMenu(YouTubeClient.WEB_REMIX)
+                .requireSuccess("accountMenu").innertubeBody<JsonObject>()
+            if (result.isSignedOutResponse()) synchronized(Innertube) {
+                if (allowed()) notify(Innertube.youtubeSessionSnapshot())
+            }
+        }
+        throw failure
     } finally {
         isolated.close()
         client.close()
@@ -91,6 +104,6 @@ internal suspend fun browseYouTubeHomePage(scope: HomeBrowseScope, continuation:
             continuation = continuation,
             setLogin = scope.setLogin,
         ).requireSuccess("Home").innertubeBody<BrowseResponse>().also { page ->
-            check(!scope.setLogin || page.responseContext?.loggedOut != true) { "YouTube Home session expired" }
+            if (scope.setLogin && page.responseContext?.loggedOut == true) throw YouTubeSignedOut()
         }
     }

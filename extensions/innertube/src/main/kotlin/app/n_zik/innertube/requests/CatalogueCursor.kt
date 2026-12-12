@@ -45,8 +45,11 @@ internal class CatalogueCursor(private val search: Boolean) {
         val recent = previous?.let { (it.recent + fingerprint(it.tokens.first())).takeLast(RECENT_TOKEN_LIMIT) }.orEmpty()
         val pending = (previous?.tokens.orEmpty().drop(1) + slice.tokens).distinct()
             .filterNot { fingerprint(it) in recent }
-        val cursor = pending.takeIf { it.isNotEmpty() }?.let {
-            prefix + Json.encodeToString(CataloguePosition(it, flow, recent))
+        val cursor = when {
+            pending.isNotEmpty() -> prefix + Json.encodeToString(CataloguePosition(pending, flow, recent))
+            // Both callers keep the failed cursor for retry when it is returned unchanged.
+            previous != null && slice.tokens.isNotEmpty() -> prefix + Json.encodeToString(previous)
+            else -> null
         }
         return Innertube.ItemsPage(slice.items, cursor)
     }

@@ -12,6 +12,7 @@ data class ArtistItemsPage(
     val items: List<Innertube.Item>,
     val continuation: String?,
     private val completedContinuations: Set<String> = emptySet(),
+    internal val siblings: List<String> = emptyList(),
 ) {
     val canResume: Boolean get() = !continuation.isNullOrBlank() && continuation !in completedContinuations
 

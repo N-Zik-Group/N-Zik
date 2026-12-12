@@ -20,9 +20,10 @@ class PlaylistBrowseRequest internal constructor(
     internal val visitorData: String?,
     internal val guest: Boolean,
     internal val locale: SdkLocale,
+    internal val playlistId: String? = null,
 ) {
     internal fun checkAccount(context: ResponseContext?) {
-        check(guest || context?.loggedOut != true) { "Collection account expired" }
+        if (!guest && context?.loggedOut == true) throw YouTubeSignedOut()
     }
 
     internal fun checkCurrent() {
@@ -32,14 +33,14 @@ class PlaylistBrowseRequest internal constructor(
     }
 }
 
-internal suspend fun Innertube.capturePlaylistBrowseRequest(forceAccount: Boolean = false): PlaylistBrowseRequest {
+internal suspend fun Innertube.capturePlaylistBrowseRequest(forceAccount: Boolean = false, playlistId: String? = null): PlaylistBrowseRequest {
     val generation = browseSessionGeneration.value
     ensureVisitorData()
     val session = youtubeSessionSnapshot()
     if (forceAccount) check(hasYouTubeAuthCookie(session.cookie)) { "Playlist read requires a YouTube account" }
     val guest = !hasYouTubeAuthCookie(session.cookie) || (!forceAccount && !useLoginForBrowse)
     val locale = innerTubeX.locale
-    return PlaylistBrowseRequest(generation, forceAccount, session.visitorData, guest, locale).also { it.checkCurrent() }
+    return PlaylistBrowseRequest(generation, forceAccount, session.visitorData, guest, locale, playlistId).also { it.checkCurrent() }
 }
 
 internal suspend fun Innertube.browsePlaylist(

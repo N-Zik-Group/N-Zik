@@ -5,6 +5,7 @@ import java.util.UUID
 import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.models.YouTubeClient
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.Json
 
 import app.n_zik.innertube.models.BrowseEndpoint
 import app.n_zik.innertube.models.BrowseResponse
@@ -21,7 +22,11 @@ internal object ArtistBrowse {
     private class CatalogueScope(val source: InnerTube, val generation: Long, val login: Boolean) {
         val id: String = UUID.randomUUID().toString()
 
-        fun cursor(token: String?): String? = token?.let { "$id:$it" }
+        fun cursor(token: String?): String? = cursor(listOfNotNull(token))
+
+        fun cursor(tokens: List<String>): String? = tokens.distinct().takeIf { it.isNotEmpty() }?.let {
+            "$id:${Json.encodeToString(it)}"
+        }
 
         fun isCurrent(): Boolean = Innertube.innerTubeX === source &&
             Innertube.browseSessionGeneration.value == generation
@@ -122,7 +127,7 @@ internal object ArtistBrowse {
                             ArtistItemsPage.fromMusicTwoRowItemRenderer(renderer)
                         }
                     },
-                    continuation = scope.cursor(gridRenderer.nextPageToken() ?: outerToken),
+                    continuation = scope.cursor(gridRenderer.nextPageTokens() + listOfNotNull(outerToken)),
                 )
             }
             musicShelfRenderer != null -> {
@@ -157,8 +162,12 @@ internal object ArtistBrowse {
     suspend fun getArtistItemsContinuation(continuation: String): Result<ArtistItemsContinuationPage?> = runCatching {
         val scope = cursorScope(continuation)
             ?: throw CancellationException("Artist catalogue browse scope changed")
-        val response = browseCatalogue(scope, continuation = continuation.substringAfter(':'))
-        parseArtistItemsContinuation(response)?.let { it.copy(continuation = scope.cursor(it.continuation)) }
+        val pending = Json.decodeFromString<List<String>>(continuation.substringAfter(':'))
+        val response = browseCatalogue(scope, continuation = pending.first())
+        parseArtistItemsContinuation(response)?.let { page ->
+            val tokens = pending.drop(1) + listOfNotNull(page.continuation) + page.siblings
+            page.copy(continuation = scope.cursor(tokens), siblings = emptyList())
+        }
     }.onFailure {
         InnertubeLogger.e("YtMusic", "getArtistItemsContinuation error", it)
     }
@@ -168,7 +177,7 @@ internal object ArtistBrowse {
     ): ArtistItemsPage {
         val scope = catalogueScope()
         val page = load { id, params -> browseCatalogue(scope, browseId = id, params = params) }
-        return page.copy(continuation = scope.cursor(page.continuation))
+        return page.copy(continuation = scope.cursor(listOfNotNull(page.continuation) + page.siblings), siblings = emptyList())
     }
 
     fun isCursorCurrent(continuation: String): Boolean = cursorScope(continuation) != null
@@ -177,11 +186,13 @@ internal object ArtistBrowse {
         val continuation = response.continuationContents
         val grid = continuation?.gridContinuation
         if (grid != null) {
+            val tokens = grid.nextPageTokens()
             return ArtistItemsContinuationPage(
                 items = requireNotNull(grid.items).mapNotNull { item ->
                     item.musicTwoRowItemRenderer?.let(ArtistItemsPage.Companion::fromMusicTwoRowItemRenderer)
                 },
-                continuation = grid.nextPageToken(),
+                continuation = tokens.firstOrNull(),
+                siblings = tokens.drop(1),
             )
         }
 
@@ -213,15 +224,14 @@ internal object ArtistBrowse {
             }
             val tokens = (
                 listOfNotNull(PlaylistBrowseParsing.playlistContinuationToken(section.continuations)) +
-                    rows.mapNotNull { row ->
-                        row.gridRenderer?.nextPageToken() ?: PlaylistBrowseParsing.playlistContinuationToken(
+                    rows.flatMap { row ->
+                        row.gridRenderer?.nextPageTokens() ?: listOfNotNull(PlaylistBrowseParsing.playlistContinuationToken(
                             row.musicPlaylistShelfRenderer?.continuations ?: row.musicShelfRenderer?.continuations,
                             row.musicPlaylistShelfRenderer?.contents ?: row.musicShelfRenderer?.contents,
-                        )
+                        ))
                     }
             ).distinct()
-            require(tokens.size <= 1) { "Conflicting artist continuation tokens" }
-            return ArtistItemsContinuationPage(items, tokens.singleOrNull())
+            return ArtistItemsContinuationPage(items, tokens.firstOrNull(), tokens.drop(1))
         }
 
         val appended = (response.onResponseReceivedActions.orEmpty() + response.onResponseReceivedCommands.orEmpty())
@@ -236,13 +246,13 @@ internal object ArtistBrowse {
         val tokens = rows.mapNotNull { it.continuationItemRenderer }.map {
             requireNotNull(it.continuationEndpoint?.continuationCommand?.token?.takeIf(String::isNotBlank))
         }.distinct()
-        require(tokens.size <= 1) { "Conflicting artist continuation tokens" }
         return ArtistItemsContinuationPage(
             items = rows.mapNotNull { row ->
                 row.musicTwoRowItemRenderer?.let(ArtistItemsPage.Companion::fromMusicTwoRowItemRenderer)
                     ?: row.musicResponsiveListItemRenderer?.let(ArtistItemsPage.Companion::fromMusicResponsiveArtistItem)
             },
-            continuation = tokens.singleOrNull(),
+            continuation = tokens.firstOrNull(),
+            siblings = tokens.drop(1),
         )
     }
 

@@ -70,6 +70,20 @@ internal class ArtistBrowseTabTest : CatalogueRequestFixture() {
         }
     }
 
+    @Test
+    fun `artist grid retains inline sibling after a metadata continuation`() = runTest {
+        val grid = catalogueTab.replace("""items":[""", """items":[
+            {"continuationItemRenderer":{"continuationEndpoint":{"continuationCommand":{"token":"sibling"}}}},""")
+        val end = """{"continuationContents":{"gridContinuation":{"items":[]}}}"""
+        withArtistCatalogue(false, listOf(tabs(grid), end, end)) { observed ->
+            val first = YtMusic.getArtistItemsPage(BrowseEndpoint("UCartist", null)).getOrThrow()
+            val next = YtMusic.getArtistItemsContinuation(requireNotNull(first.continuation)).getOrThrow()
+            val last = YtMusic.getArtistItemsContinuation(requireNotNull(next?.continuation)).getOrThrow()
+            assertNull(last?.continuation)
+            assertEquals(listOf(null, "next-artists", "sibling"), observed.map { it.cursor })
+        }
+    }
+
     private suspend fun withArtistCatalogue(
         login: Boolean,
         responses: List<String>,

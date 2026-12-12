@@ -1,23 +1,20 @@
 package app.n_zik.innertube.requests
 
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.innertubeBody
+import app.n_zik.innertube.browsePlaylist
+import app.n_zik.innertube.capturePlaylistBrowseRequest
 import app.n_zik.innertube.models.BrowseResponse
+import app.n_zik.innertube.models.MusicCarouselShelfRenderer
 import app.n_zik.innertube.models.MusicTwoRowItemRenderer
 import app.n_zik.innertube.models.MusicResponsiveListItemRenderer
 import app.n_zik.innertube.models.MusicShelfRenderer
 import app.n_zik.innertube.models.NavigationEndpoint
+import app.n_zik.innertube.models.SectionListRenderer
 import app.n_zik.innertube.utils.from
 import app.n_zik.innertube.utils.runCatchingNonCancellable
 
 suspend fun Innertube.browseCategory(browseId: String, params: String? = null) = runCatchingNonCancellable {
-    val response = browse(browseId = browseId, params = params).innertubeBody<BrowseResponse>()
-
-    val sections = response.contents?.let { contents ->
-        contents.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
-            ?.tabRenderer?.content?.sectionListRenderer?.contents
-            ?: contents.sectionListRenderer?.contents
-    }.orEmpty()
+    val (response, sections) = loadCatalogueSections(browseId, params)
 
     BrowseResult(
         title = response.header?.musicImmersiveHeaderRenderer?.title?.text
@@ -39,10 +36,74 @@ suspend fun Innertube.browseCategory(browseId: String, params: String? = null) =
                 }
                 else -> emptyList()
             }
-            val title = heading?.text ?: return@mapNotNull null
+            val title = heading?.text.orEmpty()
             entries.takeIf { it.isNotEmpty() }?.let { BrowseResult.Item(title, it.distinctBy(Innertube.Item::key)) }
         },
-    )
+    ).also { check(it.items.isNotEmpty()) { "Empty category response" } }
+}
+
+internal suspend fun Innertube.loadCatalogueSections(
+    browseId: String,
+    params: String? = null,
+): Pair<BrowseResponse, List<SectionListRenderer.Content>> {
+    val request = capturePlaylistBrowseRequest()
+    val first = browsePlaylist(request, browseId, params)
+    val root = requireNotNull(first.contents?.let { contents ->
+        contents.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()?.tabRenderer?.content?.sectionListRenderer
+            ?: contents.twoColumnBrowseResultsRenderer?.secondaryContents?.sectionListRenderer
+            ?: contents.sectionListRenderer
+    }) { "Missing catalogue sections" }
+    val sections = mutableListOf<SectionListRenderer.Content>()
+    val pending = linkedSetOf<String>()
+    val seen = hashSetOf<String>()
+    var cycle = false
+    fun append(rows: List<SectionListRenderer.Content>, outer: List<String?>) {
+        sections += rows
+        val tokens = rows.flatMap { row ->
+            val shelf = row.musicShelfRenderer
+            row.gridRenderer?.nextPageTokens().orEmpty() +
+                shelf?.continuations.orEmpty().map { it.nextContinuationData?.continuation } +
+                shelf?.contents.orEmpty().mapNotNull { it.continuationItemRenderer }
+                    .map { it.continuationEndpoint?.continuationCommand?.token }
+        } + outer
+        for (token in tokens) {
+            require(!token.isNullOrBlank()) { "Invalid catalogue continuation" }
+            if (token in seen) cycle = true else pending += token
+        }
+    }
+    append(requireNotNull(root.contents), root.continuations.orEmpty().map { it.nextContinuationData?.continuation })
+    while (pending.isNotEmpty()) {
+        val token = pending.first()
+        pending.remove(token)
+        seen += token
+        val response = browsePlaylist(request, continuation = token)
+        val next = response.continuationContents
+        val list = next?.sectionListContinuation
+        val grid = next?.gridContinuation
+        val shelf = next?.musicShelfContinuation
+        val batches = (response.onResponseReceivedActions.orEmpty() + response.onResponseReceivedCommands.orEmpty())
+            .mapNotNull { it.appendContinuationItemsAction?.continuationItems }.distinct()
+        val rows = buildList {
+            if (list != null) addAll(requireNotNull(list.contents))
+            if (grid != null || shelf != null) add(SectionListRenderer.Content(null, shelf, grid, null, null, null, null))
+            for (row in batches.flatten()) {
+                if (row.musicTwoRowItemRenderer != null || row.musicResponsiveListItemRenderer != null ||
+                    row.musicNavigationButtonRenderer != null
+                ) {
+                    val content = MusicCarouselShelfRenderer.Content(
+                        row.musicTwoRowItemRenderer, row.musicResponsiveListItemRenderer, row.musicNavigationButtonRenderer,
+                    )
+                    add(SectionListRenderer.Content(MusicCarouselShelfRenderer(null, listOf(content), null), null, null, null, null, null, null))
+                }
+            }
+        }
+        check(list != null || grid != null || shelf != null || batches.isNotEmpty()) { "Missing catalogue continuation" }
+        append(rows, list?.continuations.orEmpty().map { it.nextContinuationData?.continuation } +
+            batches.flatten().mapNotNull { it.continuationItemRenderer }.map { it.continuationEndpoint?.continuationCommand?.token })
+    }
+    request.checkCurrent()
+    check(!cycle) { "Repeated catalogue continuation" }
+    return first to sections
 }
 
 data class BrowseResult(
@@ -84,7 +145,7 @@ fun MusicTwoRowItemRenderer.toItem(): Innertube.Item? {
     }
 }
 
-private fun MusicResponsiveListItemRenderer.toCategoryItem(): Innertube.Item? {
+internal fun MusicResponsiveListItemRenderer.toCategoryItem(): Innertube.Item? {
     val title = flexColumns.firstOrNull()?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.firstOrNull()
     val browse = navigationEndpoint?.browseEndpoint ?: title?.navigationEndpoint?.browseEndpoint
     val content = MusicShelfRenderer.Content(this, null, null)

@@ -131,6 +131,25 @@ class YtMusicHomeFirstPageTest {
         coVerify(exactly = 0) { Innertube.browseExecution.browseHome(scope, "next-page") }
     }
 
+    @Test
+    fun `quick picks can appear on a later Home page without restarting the account scope`() = runTest {
+        val initial = json.decodeFromString<BrowseResponse>(
+            """{"contents":{"singleColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{
+                "sectionListRenderer":{"contents":[],"continuations":[{"nextContinuationData":{"continuation":"a"}}]}
+            }}}]}}}""",
+        )
+        val rows = firstPage.contents?.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
+            ?.tabRenderer?.content?.sectionListRenderer?.contents
+        val body = requireNotNull(continuation.continuationContents)
+        val later = continuation.copy(continuationContents = body.copy(
+            sectionListContinuation = body.sectionListContinuation?.copy(contents = rows),
+        ))
+        coEvery { Innertube.browseExecution.homeBrowseScope(true) } returns scope
+        coEvery { Innertube.browseExecution.browseHome(scope, null) } returns initial
+        coEvery { Innertube.browseExecution.browseHome(scope, "a") } returns later
+        assertEquals(listOf("recommended-song"), YtMusic.getQuickPicks(true).getOrThrow().map { it.key })
+    }
+
     private val firstPage: BrowseResponse = json.decodeFromString(
         """
         {

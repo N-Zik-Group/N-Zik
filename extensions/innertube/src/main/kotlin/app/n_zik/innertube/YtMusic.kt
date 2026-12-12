@@ -115,9 +115,11 @@ object YtMusic {
         internal val continuations: List<String>,
     ) {
         val quickPicks: List<Innertube.SongItem>
-            get() = sections.orEmpty().filter { it.title.contains("Quick picks", ignoreCase = true) }
-                .flatMap { it.items.filterIsInstance<Innertube.SongItem>() }
+            get() = sections.orEmpty().quickPickSongs()
     }
+
+    private fun List<HomePage.Section>.quickPickSongs() = filter { it.title.contains("Quick picks", ignoreCase = true) }
+        .flatMap { it.items.filterIsInstance<Innertube.SongItem>() }
 
     private fun List<SectionListRenderer.Content>.homeSections(): List<HomePage.Section> =
         mapNotNull { it.musicCarouselShelfRenderer }.mapNotNull(HomePage.Section::fromMusicCarouselShelfRenderer)
@@ -163,8 +165,27 @@ object YtMusic {
         HomePage(sections = sections, chips = page.chips)
     }
 
-    suspend fun getQuickPicks(setLogin: Boolean = false): Result<List<Innertube.SongItem>> =
-        getHomeFirstPage(setLogin).map { it.quickPicks }
+    /** Stops at the first page with playable Quick Picks in the original Home session. */
+    suspend fun getQuickPicks(
+        setLogin: Boolean = false,
+        canContinue: () -> Boolean = { true },
+    ): Result<List<Innertube.SongItem>> = runCatching {
+        val first = getHomeFirstPage(setLogin).getOrThrow()
+        val pending = ArrayDeque(first.continuations)
+        val seen = mutableSetOf<String>()
+        var songs = first.quickPicks
+        while (songs.isEmpty() && pending.isNotEmpty()) {
+            if (!canContinue()) throw CancellationException("Home access changed")
+            val token = pending.removeFirst()
+            if (!seen.add(token)) continue
+            val next = Innertube.browseExecution.browseHome(first.scope, token)
+                .continuationContents?.sectionListContinuation ?: continue
+            songs = next.contents.orEmpty().homeSections().quickPickSongs()
+            pending.addAll(next.continuations.homeTokens())
+        }
+        if (!canContinue()) throw CancellationException("Home access changed")
+        songs
+    }
 
     /** Loads the listening history under the original channel and current history consent. */
     suspend fun getHistory(action: YouTubeAction, allowed: () -> Boolean): HistoryPage {
@@ -209,7 +230,7 @@ object YtMusic {
         val explicitEndpoint = browseParams?.takeUnless { it.isBlank() || it == "null" }
         val playlistIdChecked = if (explicitEndpoint != null || playlistId.startsWith("VL")) playlistId else "VL$playlistId"
         InnertubeLogger.d("YtMusic", "getPlaylist playlistId: $playlistId Checked: $playlistIdChecked")
-        val request = Innertube.capturePlaylistBrowseRequest(forceAccount)
+        val request = Innertube.capturePlaylistBrowseRequest(forceAccount, playlistIdChecked)
         val response = Innertube.browsePlaylist(request, browseId = playlistIdChecked, params = explicitEndpoint)
 
         val page = if (allowGuestMixFallback && !forceAccount) {
@@ -282,7 +303,7 @@ object YtMusic {
         }
 
         InnertubeLogger.d("YtMusic", "getPlaylistContinuation fetching next page")
-        parsePlaylistContinuation(response)
+        PlaylistBrowseParsing.parsePlaylistContinuation(response, request.playlistId)
     }.onFailure {
         InnertubeLogger.e("YtMusic", "getPlaylistContinuation error", it)
     }
@@ -316,11 +337,13 @@ object YtMusic {
             ?: throw IllegalStateException("AlbumPage: header not found for browseId=$browseId")
 
         if (!ownsBrowse()) throw CancellationException("Album browse access changed")
-        val tracks = if (withSongs) fetchAlbumTracks(playlistId, generation, ownsBrowse, onProgress) else null
+        val trackCount = declaredAlbumTracks(headerContent.secondSubtitle)
+        val tracks = if (withSongs) fetchAlbumTracks(playlistId, generation, trackCount, ownsBrowse, onProgress) else null
         if (!ownsBrowse()) throw CancellationException("Album browse access changed")
         AlbumPage(
             album = Innertube.AlbumItem(
                 playlistId = playlistId,
+                songCount = trackCount,
                 info = Innertube.Info(
                     name = headerContent.title?.runs?.firstOrNull()?.text
                         ?: throw IllegalStateException("AlbumPage: album title not found for browseId=$browseId"),
@@ -370,7 +393,9 @@ object YtMusic {
         val checkpoint = requireNotNull(page.trackCheckpoint)
         val ownsBrowse = { canContinue() && checkpoint.generation == Innertube.browseSessionGeneration.value }
         if (!ownsBrowse()) throw CancellationException("Album browse access changed")
-        val result = continueAlbumTrackPages(page.songs, checkpoint, onProgress, ownsBrowse, ::requestAlbumTrackPage)
+        val result = continueAlbumTrackPages(page.songs, checkpoint, onProgress, ownsBrowse) {
+            requestAlbumTrackPage(it, page.album.playlistId)
+        }
         page.copy(songs = result.songs, songsComplete = result.complete, trackCheckpoint = result.checkpoint)
     }
 

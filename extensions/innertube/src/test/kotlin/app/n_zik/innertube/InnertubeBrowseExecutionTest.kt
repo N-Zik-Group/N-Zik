@@ -20,6 +20,36 @@ import app.n_zik.innertube.requests.albumVideoItems
 
 internal class InnertubeBrowseExecutionTest : CatalogueRequestFixture() {
     @Test
+    fun `album header prevents a shorter uncounted playlist replacing the album`() = runTest {
+        var subtitle = "3 titres • 10 min"
+        respond = { request ->
+            if (request.payload()["browseId"]?.jsonPrimitive?.content == "MPREalbum") {
+                """{"microformat":{"microformatDataRenderer":{"urlCanonical":"https://music.youtube.com/playlist?list=PLalbum"}},
+                    "contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{
+                        "contents":[{"musicResponsiveHeaderRenderer":{"title":{"runs":[{"text":"Album"}]},"subtitle":{},
+                            "secondSubtitle":{"runs":[{"text":"$subtitle"}]}}}]
+                    }}}}]}}}"""
+            } else {
+                """{"contents":{"sectionListRenderer":{"contents":[{"musicPlaylistShelfRenderer":{
+                    "playlistId":"PLalbum","contents":[{"musicResponsiveListItemRenderer":{
+                        "flexColumns":[],"playlistItemData":{"videoId":"first"}
+                    }}]
+                }}]}}}"""
+            }
+        }
+        val partial = YtMusic.getAlbum("MPREalbum").getOrThrow()
+        assertEquals(3, partial.album.songCount)
+        assertEquals(1, partial.songs.size)
+        assertEquals(false, partial.songsComplete)
+        for (metadata in listOf("2025 • 10 min", "12 min • 2025", "2025 • 45 minutes • 12 sec")) {
+            subtitle = metadata
+            val page = YtMusic.getAlbum("MPREalbum").getOrThrow()
+            assertEquals(null, page.album.songCount)
+            assertTrue(page.songsComplete)
+        }
+    }
+
+    @Test
     fun `album videos and localized recommendations follow browse mode without forcing login`() = runTest {
         val original = Innertube.locale
         for (enabled in listOf(false, true)) {

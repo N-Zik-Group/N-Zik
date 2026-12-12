@@ -23,12 +23,14 @@ data class BrowseResponse(
     @Serializable
     data class AppendContinuationItemsAction (
         val continuationItems: List<ContinuationItem>?,
+        val targetId: String? = null,
     )
     @Serializable
     data class ContinuationItem (
         val musicResponsiveListItemRenderer: MusicResponsiveListItemRenderer? = null,
         val continuationItemRenderer: ContinuationItemRenderer? = null,
         val musicTwoRowItemRenderer: MusicTwoRowItemRenderer? = null,
+        val musicNavigationButtonRenderer: MusicNavigationButtonRenderer? = null,
     )
     @Serializable
     data class ContinuationItemRenderer (
@@ -149,6 +151,7 @@ data class BrowseResponse(
         data class MusicPlaylistShelfContinuation(
             val contents: List<MusicShelfRenderer.Content>?,
             val continuations: List<Continuation>?,
+            val playlistId: String? = null,
         )
     }
 

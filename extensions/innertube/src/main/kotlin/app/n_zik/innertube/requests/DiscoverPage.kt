@@ -60,7 +60,34 @@ private fun Innertube.parseExplorePage(response: BrowseResponse): Innertube.Disc
     )
 }
 
-suspend fun Innertube.discoverPageNewAlbums() = discoverPage().map { page ->
+/** Reads the dedicated catalogue rather than the short Home shelf. */
+suspend fun Innertube.newReleaseCatalogue() = dedicatedCatalogue("FEmusic_new_releases_albums")
+
+/** Loads every mood section under the current Browse preference. */
+suspend fun Innertube.moodCatalogue() = dedicatedCatalogue("FEmusic_moods_and_genres")
+
+private suspend fun Innertube.dedicatedCatalogue(id: String): Result<Innertube.DiscoverPage> = try {
+    val (_, sections) = loadCatalogueSections(id)
+    val albums = sections.flatMap { row ->
+        row.gridRenderer?.items.orEmpty().mapNotNull { it.musicTwoRowItemRenderer } +
+            row.musicCarouselShelfRenderer?.contents.orEmpty().mapNotNull { it.musicTwoRowItemRenderer }
+    }.filter { it.isAlbum || it.navigationEndpoint?.browseEndpoint?.browseId?.startsWith("MPRE") == true }
+        .map { it.toNewReleaseAlbumPage() }.distinctBy { it.key }
+    val moods = sections.flatMap { row ->
+        row.gridRenderer?.items.orEmpty().mapNotNull { it.musicNavigationButtonRenderer?.toMood() } +
+            row.musicCarouselShelfRenderer?.contents.orEmpty().mapNotNull { it.musicNavigationButtonRenderer?.toMood() }
+    }.distinctBy { it.endpoint.params ?: it.title }
+    check(if (id == "FEmusic_new_releases_albums") albums.isNotEmpty() else moods.isNotEmpty()) {
+        "Empty discovery catalogue"
+    }
+    Result.success(Innertube.DiscoverPage(albums, moods))
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (failure: Exception) {
+    Result.failure(failure)
+}
+
+suspend fun Innertube.discoverPageNewAlbums() = newReleaseCatalogue().map { page ->
     Innertube.DiscoverPageAlbums(newReleaseAlbums = page.newReleaseAlbums)
 }
 
@@ -69,7 +96,8 @@ fun MusicTwoRowItemRenderer.toNewReleaseAlbumPage() = Innertube.AlbumItem(
         name = title?.text,
         endpoint = navigationEndpoint?.browseEndpoint
     ),
-    authors = subtitle?.runs?.splitBySeparator()?.getOrNull(1)?.oddElements()?.map {
+    authors = subtitle?.runs?.filter { it.navigationEndpoint?.browseEndpoint?.browseId?.startsWith("UC") == true }
+        ?.ifEmpty { subtitle.runs.splitBySeparator()?.getOrNull(1)?.oddElements().orEmpty() }?.map {
         Innertube.Info(
             name = it.text,
             endpoint = it.navigationEndpoint?.browseEndpoint

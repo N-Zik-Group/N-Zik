@@ -68,7 +68,7 @@ class AlbumArtistContinuationTest {
         val album = readAlbumTrackPages("PLalbum", albumResponse()) { token ->
             val number = token.toInt()
             requests += number
-            Result.success(PlaylistContinuationPage(emptyList(), (number + 1).toString().takeIf { number < 60 }))
+            Result.success(PlaylistContinuationPage(listOf(song("track-$number")), (number + 1).toString().takeIf { number < 60 }))
         }
         assertEquals((0..60).toList(), requests)
         assertTrue(album.complete)
@@ -86,6 +86,36 @@ class AlbumArtistContinuationTest {
         assertEquals(listOf("first", "last"), album.songs.map { it.key })
         assertNull(album.songs.first().thumbnail)
         assertTrue(album.complete)
+    }
+
+    @Test
+    fun `declared shortfall survives a failed continuation and resume`() = runTest {
+        val response = json.decodeFromString<BrowseResponse>(
+            """{"contents":{"twoColumnBrowseResultsRenderer":{
+                "tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{"contents":[
+                    {"musicResponsiveHeaderRenderer":{"title":{},"subtitle":{},"secondSubtitle":{"runs":[{"text":"1 view • 3 songs • 7 min"}]}}}
+                ]}}}}],
+                "secondaryContents":{"sectionListRenderer":{"contents":[{"musicPlaylistShelfRenderer":{
+                    "contents":[],"continuations":[{"nextContinuationData":{"continuation":"next"}}]
+                }}]}}
+            }}}"""
+        )
+        val partial = readAlbumTrackPages("PLalbum", response) { Result.failure(IllegalStateException()) }
+        val resumed = continueAlbumTrackPages(emptyList(), requireNotNull(partial.checkpoint), null, { true }) {
+            Result.success(PlaylistContinuationPage(listOf(song("first")), null))
+        }
+        assertFalse(resumed.complete)
+    }
+
+    @Test
+    fun `primary album count remains binding after resuming an uncounted playlist`() = runTest {
+        val partial = readAlbumTrackPages("PLalbum", albumResponse(), primaryCount = 3) {
+            Result.failure(IllegalStateException("offline"))
+        }
+        val resumed = continueAlbumTrackPages(partial.songs, requireNotNull(partial.checkpoint), null, { true }) {
+            Result.success(PlaylistContinuationPage(listOf(song("first")), null))
+        }
+        assertFalse(resumed.complete)
     }
 
     @Test

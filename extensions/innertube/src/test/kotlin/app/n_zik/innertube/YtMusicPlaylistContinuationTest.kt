@@ -58,12 +58,12 @@ class YtMusicPlaylistContinuationTest {
     )
 
     @Test
-    fun `only a recognized terminal album shelf confirms an empty track list`() = runTest {
+    fun `empty album shelves never authorize replacement`() = runTest {
         suspend fun complete(shelf: String) = YtMusic.collectAlbumTracks("PLone", albumShelf(shelf)) {
             error("Unexpected continuation")
         }.complete
 
-        assertEquals(true, complete("""{"musicPlaylistShelfRenderer":{"contents":[]}}"""))
+        assertEquals(false, complete("""{"musicPlaylistShelfRenderer":{"contents":[]}}"""))
         assertEquals(false, complete(""))
         assertEquals(false, complete("""{"musicPlaylistShelfRenderer":{}}"""))
         assertEquals(false, complete("""{"musicPlaylistShelfRenderer":{"contents":[{}]}}"""))
@@ -270,6 +270,29 @@ class YtMusicPlaylistContinuationTest {
 
         assertEquals(emptyList<Innertube.SongItem>(), page.songs)
         assertEquals("next-nested", page.continuation)
+    }
+
+    @Test
+    fun `mismatched provider playlist and append identity fail even at the expected count`() {
+        val wrong = json.decodeFromString<BrowseResponse>(
+            """{"contents":{"twoColumnBrowseResultsRenderer":{
+                "tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{"contents":[
+                    {"musicResponsiveHeaderRenderer":{"subtitle":{},"title":{"runs":[{"text":"Playlist"}]}}}
+                ]}}}}],
+                "secondaryContents":{"sectionListRenderer":{"contents":[
+                    {"musicPlaylistShelfRenderer":{"playlistId":"PLother","contents":[]}}
+                ]}}
+            }}}""",
+        )
+        YtMusic.parsePlaylistFirstPage("VLPLother", wrong)
+        assertThrows(IllegalArgumentException::class.java) { YtMusic.parsePlaylistFirstPage("VLPLexpected", wrong) }
+        fun append(id: String) = json.decodeFromString<BrowseResponse>(
+            """{"onResponseReceivedActions":[{"appendContinuationItemsAction":{"targetId":"$id","continuationItems":[]}}]}""",
+        )
+        PlaylistBrowseParsing.parsePlaylistContinuation(append("generic-shelf"), "VLPLexpected")
+        assertThrows(IllegalArgumentException::class.java) {
+            PlaylistBrowseParsing.parsePlaylistContinuation(append("PLother"), "VLPLexpected")
+        }
     }
 
     @Test

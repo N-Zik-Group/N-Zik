@@ -7,15 +7,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.Innertube.getBestQuality
 import app.n_zik.innertube.YouTubeAction
 import app.n_zik.innertube.checkedYouTubeResult
 import app.n_zik.innertube.innertubeBody
 import app.n_zik.innertube.models.GetSearchSuggestionsResponse
-import app.n_zik.innertube.models.MusicResponsiveListItemRenderer
-import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.models.oddElements
-import app.n_zik.innertube.models.splitBySeparator
 import app.n_zik.innertube.submitHistoryFeedback
 import app.n_zik.innertube.utils.runCatchingNonCancellable
 
@@ -24,18 +19,17 @@ suspend fun Innertube.searchSuggestionsWithItems(input: String) = runCatchingNon
     require(input.isNotBlank())
     val response = getSearchSuggestions(input = input).innertubeBody<GetSearchSuggestionsResponse>()
 
-    val queries = response.contents?.getOrNull(0)?.searchSuggestionsSectionRenderer?.contents?.mapNotNull { content ->
-        content.searchSuggestionRenderer?.suggestion?.runs?.joinToString(separator = "") { it.text.toString() }
-    }.orEmpty()
+    parseTypedSuggestions(response)
+}
 
-    val recommendedItems =
-        response.contents?.getOrNull(1)?.searchSuggestionsSectionRenderer?.contents?.mapNotNull {
-            it.musicResponsiveListItemRenderer?.let { renderer ->
-                SearchSuggestionPage.fromMusicResponsiveListItemRenderer(renderer)
-            }
-        }.orEmpty()
+internal fun parseTypedSuggestions(response: GetSearchSuggestionsResponse): Innertube.SearchSuggestions {
+    val rows = response.contents.orEmpty().flatMap { it.searchSuggestionsSectionRenderer.contents }
+    val queries = rows.mapNotNull { content ->
+        content.searchSuggestionRenderer?.suggestion?.runs?.joinToString("") { it.text.orEmpty() }?.takeIf(String::isNotBlank)
+    }.distinct()
+    val recommendedItems = rows.mapNotNull { it.musicResponsiveListItemRenderer?.toCategoryItem() }
 
-    Innertube.SearchSuggestions(
+    return Innertube.SearchSuggestions(
         queries = queries,
         recommendedSong = recommendedItems.filterIsInstance<Innertube.SongItem>().firstOrNull(),
         recommendedPlaylist = recommendedItems.filterIsInstance<Innertube.PlaylistItem>().firstOrNull(),
@@ -94,72 +88,4 @@ internal fun parseSearchHistory(response: JsonObject): Map<String, String?> {
         }
     }
     return rows
-}
-
-/** Converts a suggestion renderer to a playable result. */
-object SearchSuggestionPage {
-    fun fromMusicResponsiveListItemRenderer(renderer: MusicResponsiveListItemRenderer): Innertube.Item? {
-        return when {
-            renderer.isSong -> {
-                Innertube.SongItem(
-                    info = Innertube.Info(
-                        name = renderer.flexColumns.firstOrNull()?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.firstOrNull()?.text,
-                        endpoint = renderer.navigationEndpoint?.endpoint as NavigationEndpoint.Endpoint.Watch
-                    ),
-                    authors = renderer.flexColumns.getOrNull(1)?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.splitBySeparator()
-                        ?.getOrNull(1)?.oddElements()?.map {
-                            Innertube.Info(
-                                name = it.text,
-                                endpoint = it.navigationEndpoint?.endpoint as NavigationEndpoint.Endpoint.Browse
-                            )
-                        } ?: return null,
-                    album = renderer.flexColumns.getOrNull(2)?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.firstOrNull()
-                        ?.let {
-                            Innertube.Info(
-                                name = it.text,
-                                endpoint = it.navigationEndpoint?.endpoint as NavigationEndpoint.Endpoint.Browse
-                            )
-                        },
-                    durationText = null,
-                    thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails?.getBestQuality()
-                        ?: return null,
-                    explicit = renderer.badges?.find {
-                        it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
-                    } != null
-                )
-            }
-            renderer.isArtist -> {
-                Innertube.ArtistItem(
-                    info = Innertube.Info(
-                        name = renderer.flexColumns.firstOrNull()?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.firstOrNull()?.text ?: return null,
-                        endpoint = renderer.navigationEndpoint?.endpoint as NavigationEndpoint.Endpoint.Browse
-                    ),
-                    thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails?.getBestQuality()
-                        ?: return null,
-                    subscribersCountText = renderer.flexColumns.getOrNull(1)?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.firstOrNull()?.text
-                )
-            }
-            renderer.isAlbum -> {
-                val secondaryLine = renderer.flexColumns.getOrNull(1)
-                    ?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.splitBySeparator() ?: return null
-                Innertube.AlbumItem(
-                    info = Innertube.Info(
-                        name = renderer.flexColumns.firstOrNull()?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.firstOrNull()?.text ?: return null,
-                        endpoint = renderer.navigationEndpoint?.endpoint as NavigationEndpoint.Endpoint.Browse
-                    ),
-                    authors = renderer.flexColumns.getOrNull(1)?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.splitBySeparator()
-                        ?.getOrNull(1)?.oddElements()?.map {
-                            Innertube.Info(
-                                name = it.text,
-                                endpoint = it.navigationEndpoint?.endpoint as NavigationEndpoint.Endpoint.Browse
-                            )
-                        } ?: return null,
-                    year = secondaryLine.lastOrNull()?.firstOrNull()?.text,
-                    thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails?.getBestQuality()
-                        ?: return null
-                )
-            }
-            else -> null
-        }
-    }
 }

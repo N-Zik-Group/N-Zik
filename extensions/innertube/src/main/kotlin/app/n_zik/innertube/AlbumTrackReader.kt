@@ -1,6 +1,7 @@
 package app.n_zik.innertube
 
 import app.n_zik.innertube.models.BrowseResponse
+import app.n_zik.innertube.models.Runs
 import app.n_zik.innertube.requests.AlbumPage
 import app.n_zik.innertube.requests.AlbumTrackCheckpoint
 import app.n_zik.innertube.requests.PlaylistContinuationPage
@@ -9,18 +10,34 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 
+// Album headers can omit the views field. Only a labelled track count is safe to use as a lower bound.
+private val albumTrackCount = Regex(
+    """^([\p{Nd}]+(?:[\p{Zs},.][\p{Nd}]{3})*)\p{Zs}+(?:songs?|tracks?|titres?|morceaux?|chansons?|canciones|canción|brani|brano|lieder|lied|titel|músicas?|faixas?|nummers?)$""",
+    RegexOption.IGNORE_CASE,
+)
+
+internal fun declaredAlbumTracks(subtitle: Runs?): Int? {
+    val fields = subtitle?.text?.split('·', '•') ?: return null
+    if (fields.size !in 2..3) return null
+    val count = albumTrackCount.matchEntire(fields[fields.lastIndex - 1].trim())?.groupValues?.get(1) ?: return null
+    return count.filter(Char::isDigit).map { it.digitToInt() }.joinToString("").toIntOrNull()
+}
+
 internal suspend fun fetchAlbumTracks(
     playlistId: String,
     generation: Long,
+    expectedTracks: Int?,
     canContinue: () -> Boolean,
     onProgress: ((Int) -> Unit)?,
 ): YtMusic.AlbumTracks {
     val response = Innertube.browse(browseId = "VL$playlistId").innertubeBody<BrowseResponse>()
-    return readAlbumTrackPages(playlistId, response, onProgress, generation, canContinue, ::requestAlbumTrackPage)
+    return readAlbumTrackPages(playlistId, response, onProgress, generation, canContinue, expectedTracks) {
+        requestAlbumTrackPage(it, playlistId)
+    }
 }
 
-internal suspend fun requestAlbumTrackPage(token: String): Result<PlaylistContinuationPage> = runCatching {
-    PlaylistBrowseParsing.parsePlaylistContinuation(Innertube.browse(continuation = token).innertubeBody())
+internal suspend fun requestAlbumTrackPage(token: String, playlistId: String?): Result<PlaylistContinuationPage> = runCatching {
+    PlaylistBrowseParsing.parsePlaylistContinuation(Innertube.browse(continuation = token).innertubeBody(), playlistId)
 }
 
 internal suspend fun readAlbumTrackPages(
@@ -29,8 +46,13 @@ internal suspend fun readAlbumTrackPages(
     onProgress: ((Int) -> Unit)? = null,
     generation: Long? = null,
     canContinue: () -> Boolean = { true },
+    primaryCount: Int? = null,
     nextPage: suspend (String) -> Result<PlaylistContinuationPage>,
 ): YtMusic.AlbumTracks {
+    val header = response.contents?.twoColumnBrowseResultsRenderer?.tabs?.firstOrNull()
+        ?.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()?.musicResponsiveHeaderRenderer
+    val subtitle = header?.secondSubtitle ?: response.header?.musicDetailHeaderRenderer?.secondSubtitle
+    val expected = listOfNotNull(primaryCount, declaredAlbumTracks(subtitle)).maxOrNull()
     val sections = listOfNotNull(
         response.contents?.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
             ?.tabRenderer?.content?.sectionListRenderer,
@@ -73,11 +95,11 @@ internal suspend fun readAlbumTrackPages(
     val continuation = token.getOrNull()
     if (continuation == null) {
         onProgress?.invoke(songs.size)
-        return YtMusic.AlbumTracks(songs, sourceRecognized && token.isSuccess)
+        return YtMusic.AlbumTracks(songs, sourceRecognized && token.isSuccess && songs.size >= (expected ?: 1).coerceAtLeast(1))
     }
     return continueAlbumTrackPages(
         songs,
-        AlbumTrackCheckpoint(continuation, emptySet(), sourceRecognized, generation),
+        AlbumTrackCheckpoint(continuation, emptySet(), sourceRecognized, generation, expected),
         onProgress,
         canContinue,
         nextPage,
@@ -114,12 +136,13 @@ internal suspend fun continueAlbumTrackPages(
         if (response.exceptionOrNull() is CancellationException) response.getOrThrow()
         checkAccess()
         val page = response.getOrNull() ?: return YtMusic.AlbumTracks(
-            songs, false, AlbumTrackCheckpoint(current, seen, checkpoint.sourceRecognized, checkpoint.generation),
+            songs, false, AlbumTrackCheckpoint(current, seen, checkpoint.sourceRecognized, checkpoint.generation, checkpoint.expectedTracks),
         )
         seen += current
         songs += page.songs
         token = page.continuation
         onProgress?.invoke(songs.size)
     }
-    return YtMusic.AlbumTracks(songs, checkpoint.sourceRecognized)
+    val complete = checkpoint.sourceRecognized && songs.size >= (checkpoint.expectedTracks ?: 1).coerceAtLeast(1)
+    return YtMusic.AlbumTracks(songs, complete)
 }

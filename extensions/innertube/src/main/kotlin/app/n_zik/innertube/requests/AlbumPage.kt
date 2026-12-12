@@ -8,7 +8,6 @@ import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.models.MusicResponsiveHeaderRenderer
 import app.n_zik.innertube.models.MusicResponsiveListItemRenderer
 import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.requests.playlistPage
 import app.n_zik.innertube.utils.InnertubeLogger
 import app.n_zik.innertube.utils.PageHelper
 
@@ -18,6 +17,7 @@ class AlbumTrackCheckpoint internal constructor(
     internal val completedTokens: Set<String>,
     internal val sourceRecognized: Boolean,
     internal val generation: Long?,
+    internal val expectedTracks: Int? = null,
 )
 
 data class AlbumPage(
@@ -86,14 +86,6 @@ data class AlbumPage(
                         videoId = renderer.playlistItemData?.videoId
                     )
                 ),
-//                authors = PageHelper.extractRuns(renderer.flexColumns, "MUSIC_PAGE_TYPE_ARTIST")
-//                    .map {
-//                        Info(
-//                            name = it.text,
-//                            endpoint = it.navigationEndpoint?.browseEndpoint
-//
-//                        )
-//                    },
                 authors = renderer.flexColumns.getOrNull(1)?.musicResponsiveListItemFlexColumnRenderer?.text?.runs
                     ?.map {
                         Info(

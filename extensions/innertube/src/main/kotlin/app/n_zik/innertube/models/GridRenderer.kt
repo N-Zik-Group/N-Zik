@@ -11,13 +11,16 @@ data class GridRenderer(
     @Serializable
     data class Item(
         val musicTwoRowItemRenderer: MusicTwoRowItemRenderer?,
+        val musicNavigationButtonRenderer: MusicNavigationButtonRenderer? = null,
         val continuationItemRenderer: BrowseResponse.ContinuationItemRenderer? = null,
     )
 
-    fun nextPageToken(): String? = continuations?.getContinuation()
-        ?: items.orEmpty().asReversed().firstNotNullOfOrNull {
-            it.continuationItemRenderer?.continuationEndpoint?.continuationCommand?.token
-        }
+    /** Returns each advertised branch in provider order, including inline tokens. */
+    fun nextPageTokens(): List<String> = (
+        continuations.orEmpty().map { it.nextContinuationData?.continuation } +
+            items.orEmpty().mapNotNull { it.continuationItemRenderer }
+                .map { it.continuationEndpoint?.continuationCommand?.token }
+    ).map { requireNotNull(it?.takeIf(String::isNotBlank)) { "Missing grid continuation" } }.distinct()
 
     @Serializable
     data class Header(

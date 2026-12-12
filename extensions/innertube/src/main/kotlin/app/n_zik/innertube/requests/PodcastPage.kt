@@ -6,15 +6,15 @@ import app.n_zik.innertube.innertubeResponseJson
 import app.n_zik.innertube.podcastBrowseBody
 import app.n_zik.innertube.models.Thumbnail
 import app.n_zik.innertube.models.podcasts.BrowsePodcastsResponse
-import app.n_zik.innertube.models.podcasts.MusicShelfContinuation
 import app.n_zik.innertube.models.podcasts.MusicShelfRendererContent
+import app.n_zik.innertube.utils.runCatchingNonCancellable
 
 
-suspend fun Innertube.podcastPage(browseId: String) = runCatching {
+/** Reads podcast metadata without traversing the episode feed. */
+suspend fun Innertube.podcastHeader(browseId: String) = runCatchingNonCancellable {
     val request = capturePodcastBrowseRequest()
     val response = innertubeResponseJson.decodeFromString<BrowsePodcastsResponse>(podcastBrowseBody(request, browseId))
 
-    val listEpisode = arrayListOf<Innertube.Podcast.EpisodeItem>()
     val thumbnail =
         response.background?.musicThumbnailRenderer?.thumbnail?.thumbnails
             ?.map {
@@ -48,47 +48,6 @@ suspend fun Innertube.podcastPage(browseId: String) = runCatching {
             ?.description?.musicDescriptionShelfRenderer?.description?.runs?.joinToString("") {
                 it.text.toString()
             }
-    val data =
-        response.contents?.twoColumnBrowseResultsRenderer?.secondaryContents?.sectionListRenderer?.contents?.firstOrNull()
-            ?.musicShelfRenderer?.contents
-    parsePodcastData(data, author).let {
-        listEpisode.addAll(it)
-    }
-
-    var continueParam =
-        response.contents
-            ?.twoColumnBrowseResultsRenderer
-            ?.secondaryContents
-            ?.sectionListRenderer
-            ?.contents
-            ?.firstOrNull()
-            ?.musicShelfRenderer
-            ?.continuations
-            ?.firstOrNull()
-            ?.nextContinuationData
-            ?.continuation
-
-    while (continueParam != null) {
-        val continueData = innertubeResponseJson.decodeFromString<BrowsePodcastsResponse>(
-            podcastBrowseBody(request, continuation = continueParam)
-        )
-
-        parseContinuationPodcastEpisodes(
-            continueData.continuationContents?.musicShelfContinuation?.contents,
-            author,
-        ).let {
-            listEpisode.addAll(it)
-        }
-
-        continueParam =
-            continueData.continuationContents
-                ?.musicShelfContinuation
-                ?.continuations
-                ?.firstOrNull()
-                ?.nextContinuationData
-                ?.continuation
-    }
-
     Innertube.Podcast(
         title = title ?: "",
         author = author,
@@ -96,7 +55,7 @@ suspend fun Innertube.podcastPage(browseId: String) = runCatching {
         authorThumbnail = authorThumbnail,
         thumbnail = thumbnail ?: emptyList(),
         description = description ?: "",
-        listEpisode = listEpisode
+        listEpisode = emptyList()
     )
 }
 
@@ -152,74 +111,6 @@ fun Thumbnail.toThumbnail(): Thumbnail {
         url = this.url,
         width = this.width ?: 0
     )
-}
-
-fun parseContinuationPodcastEpisodes(
-    listContent: List<MusicShelfContinuation.Content>?,
-    author: String?,
-): List<Innertube.Podcast.EpisodeItem> {
-    if (listContent == null) {
-        return emptyList()
-    } else {
-        val listEpisode: ArrayList<Innertube.Podcast.EpisodeItem> = arrayListOf()
-        listContent.forEach { content ->
-            listEpisode.add(
-                Innertube.Podcast.EpisodeItem(
-                    title =
-                        content.musicMultiRowListItemRenderer
-                            ?.title
-                            ?.runs
-                            ?.firstOrNull()
-                            ?.text
-                            ?: "",
-                    author = author,
-                    description =
-                        content.musicMultiRowListItemRenderer?.description?.runs?.joinToString(
-                            separator = "",
-                        ) { it.text.toString() } ?: "",
-                    thumbnail =
-                        content.musicMultiRowListItemRenderer
-                            ?.thumbnail
-                            ?.musicThumbnailRenderer
-                            ?.thumbnail
-                            ?.thumbnails
-                            ?.map {
-                                Thumbnail(
-                                    url = it.url ?: "",
-                                    width = it.width?.toInt(),
-                                    height = it.height?.toInt()
-                                )
-                            }
-                            ?: emptyList<Thumbnail>(),
-                    createdDay =
-                        content.musicMultiRowListItemRenderer
-                            ?.subtitle
-                            ?.runs
-                            ?.firstOrNull()
-                            ?.text
-                            ?: "",
-                    durationString =
-                        parsePodcastDuration(
-                            content.musicMultiRowListItemRenderer
-                                ?.playbackProgress
-                                ?.musicPlaybackProgressRenderer
-                                ?.durationText
-                                ?.runs
-                                ?.getOrNull(1)
-                                ?.text
-                                ?: ""
-                        ),
-                    videoId =
-                        content.musicMultiRowListItemRenderer
-                            ?.onTap
-                            ?.watchEndpoint
-                            ?.videoID
-                            ?: "",
-                ),
-            )
-        }
-        return listEpisode
-    }
 }
 
 fun parsePodcastDuration(ytDuration: String): String {
