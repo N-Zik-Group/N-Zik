@@ -259,6 +259,10 @@
     <string name="playlist_delete_multiple_dialog_title">Удалить плейлисты</string>
     <string name="playlist_delete_selected_confirmation_count_format">Вы уверены, что хотите удалить эти плейлисты %d?</string>
     <string name="playlist_error_action_on_all_disliked_songs">Невозможно выполнить это действие, если все треки не понравились</string>
+    <string name="playlist_observed_count">%1$d загружен · %2$d показано</string>
+    <string name="playlist_declared_and_observed_count">%1$d сообщили · Загружено %2$d · Показано %3$d</string>
+    <string name="playlist_source_incomplete">Только часть плейлиста может быть загружена.</string>
+    <string name="playlist_source_shortfall">Провайдер вернул меньше записей, чем сообщалось.</string>
     <string name="playlist_error_action_on_disliked_song">Невозможно выполнить это действие с непонравившимися песнями</string>
     <string name="playlist_import_default_name">Импортированный плейлист</string>
     <string name="playlist_import_youtube_incomplete">YouTube не вернул весь плейлист. Повторите попытку.</string>
@@ -301,6 +305,7 @@
     <string name="playlist_youtube_song_limit_message">YouTube плейлисты ограничены 5000 песнями</string>
     <string name="playlist_youtube_title">Плейлист YouTube</string>
     <!-- Podcast -->
+    <string name="podcast_episodes_incomplete">Только часть этого подкаста может быть загружена.</string>
     <string name="podcast_episodes_title">Эпизоды</string>
     <string name="podcast_title">Подкасты</string>
     <!-- Radio -->
@@ -314,6 +319,7 @@
     <string name="radio_discovery_enabled_message">Режим обнаружения ВКЛ (Фильтры известных песен и добавление новых открытий)</string>
     <string name="radio_discovery_requires_radio_or_autofill_message">Включите Радио или автозаполнение, чтобы использовать Discover</string>
     <string name="radio_fetch_empty_queue_preserved_message">Радио: песни не загружены (в очереди сохранено)</string>
+    <string name="radio_queue_incomplete">Радио не может загрузить всю очередь.</string>
     <string name="radio_stopped_message">Радио остановлено (Нормально (Return)</string>
     <!-- Recognition -->
     <string name="recognition_action_more_details">Подробнее</string>
