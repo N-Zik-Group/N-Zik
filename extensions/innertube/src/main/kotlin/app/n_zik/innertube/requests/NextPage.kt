@@ -17,6 +17,7 @@ suspend fun Innertube.nextPage(
     index: Int? = null,
     params: String? = null,
 ): Result<Innertube.NextPage>? = runCatchingNonCancellable {
+    val cursor = CatalogueCursor(search = false)
     val response = next(
         videoId = videoId,
         playlistId = playlistId,
@@ -25,9 +26,11 @@ suspend fun Innertube.nextPage(
         params = params,
     )
     check(response.status.isSuccess()) { "Up Next request failed" }
-    val panel = response.innertubeBody<NextResponse>().initialPlaylistPanel()
+    val panel = response.innertubeBody<NextResponse>().initialPlaylistPanel(playlistId)
+    val slice = panel?.toSongsPage()
+    cursor.checkCurrent()
 
-    if (playlistId == null && panel?.continuationToken() == null) {
+    if (playlistId == null && slice?.tokens.isNullOrEmpty()) {
         val endpoint = panel?.contents.orEmpty().lastOrNull()
             ?.automixPreviewVideoRenderer?.content?.automixPlaylistVideoRenderer
             ?.navigationEndpoint?.watchPlaylistEndpoint
@@ -41,7 +44,7 @@ suspend fun Innertube.nextPage(
         playlistId = playlistId ?: panel?.playlistId,
         playlistSetVideoId = playlistSetVideoId,
         params = params,
-        itemsPage = panel?.toSongsPage(),
+        itemsPage = slice?.let { cursor.page(it.copy(flow = it.flow ?: playlistId?.removePrefix("VL"))) },
     )
 }
 
@@ -49,43 +52,64 @@ suspend fun Innertube.nextPage(
 suspend fun Innertube.nextPageContinuation(
     continuation: String,
 ): Result<Innertube.ItemsPage<Innertube.SongItem>>? = runCatchingNonCancellable {
-    val response = next(videoId = null, continuation = continuation)
+    val cursor = CatalogueCursor(search = false)
+    val pending = cursor.decode(continuation)
+    val response = next(videoId = null, continuation = pending.tokens.first())
     check(response.status.isSuccess()) { "Up Next continuation request failed" }
-    response.innertubeBody<NextResponse>().continuationSongsPage()
+    cursor.page(response.innertubeBody<NextResponse>().continuationSongsPage(), pending)
 }
 
-internal fun NextResponse.continuationSongsPage(): Innertube.ItemsPage<Innertube.SongItem> {
-    val panel = continuationContents?.playlistPanelContinuation ?: playlistPanelContinuation
-        ?: initialPlaylistPanel() ?: error("Unrecognized Up Next continuation")
-    check(panel.contents != null || !panel.continuations.isNullOrEmpty()) {
-        "Unrecognized Up Next continuation panel"
-    }
+internal fun NextResponse.continuationSongsPage(): CatalogueSlice<Innertube.SongItem> {
+    val panels = listOfNotNull(continuationContents?.playlistPanelContinuation, playlistPanelContinuation).distinct()
+    check(panels.size <= 1) { "Ambiguous Up Next continuation" }
+    val panel = panels.singleOrNull() ?: initialPlaylistPanel() ?: error("Unrecognized Up Next continuation")
     return panel.toSongsPage()
 }
 
-private fun NextResponse.initialPlaylistPanel(): PlaylistPanel? =
-    contents?.singleColumnMusicWatchNextResultsRenderer?.tabbedRenderer?.watchNextTabbedResultsRenderer
-        ?.tabs?.firstNotNullOfOrNull { it.tabRenderer?.content?.musicQueueRenderer?.content?.playlistPanelRenderer }
+private fun NextResponse.initialPlaylistPanel(playlistId: String? = null): PlaylistPanel? {
+    val panels = contents?.singleColumnMusicWatchNextResultsRenderer?.tabbedRenderer?.watchNextTabbedResultsRenderer
+        ?.tabs.orEmpty().mapNotNull {
+            it.tabRenderer?.content?.musicQueueRenderer?.content?.playlistPanelRenderer
+        }.distinct()
+    val expected = playlistId?.removePrefix("VL")
+    if (panels.size <= 1) {
+        val panel = panels.singleOrNull()
+        val actual = panel?.playlistId?.takeIf(String::isNotBlank)?.removePrefix("VL")
+        check(actual == null || expected == null || expected == actual) { "Unexpected Up Next playlist" }
+        return panel
+    }
+    return panels.singleOrNull { expected != null && it.playlistId?.removePrefix("VL") == expected }
+        ?: error("Ambiguous Up Next panels")
+}
 
-private fun PlaylistPanel.continuationToken(): String? =
-    contents.orEmpty().asReversed().firstNotNullOfOrNull {
-        it.continuationItemRenderer?.continuationEndpoint?.continuationCommand?.token?.takeIf(String::isNotBlank)
-    } ?: continuations?.firstNotNullOfOrNull { it.nextContinuationData?.continuation?.takeIf(String::isNotBlank) }
+private fun PlaylistPanel.continuationTokens(): List<String> {
+    val inline = contents.orEmpty().mapNotNull { it.continuationItemRenderer }
+    // A legacy radio token can be an alternative to the inline token for the same panel.
+    val tokens = inline.mapNotNull {
+        it.continuationEndpoint?.continuationCommand?.token?.takeIf(String::isNotBlank)
+    }.ifEmpty {
+        continuations.orEmpty().mapNotNull { it.nextContinuationData?.continuation?.takeIf(String::isNotBlank) }
+    }
+    check(tokens.isNotEmpty() || inline.isEmpty() && continuations.isNullOrEmpty()) {
+        "Missing Up Next continuation token"
+    }
+    return tokens.distinct()
+}
 
-private fun PlaylistPanel.toSongsPage(): Innertube.ItemsPage<Innertube.SongItem> {
-    val token = continuationToken()
+private fun PlaylistPanel.toSongsPage(): CatalogueSlice<Innertube.SongItem> {
+    val tokens = continuationTokens()
+    check(contents != null || tokens.isNotEmpty()) { "Unrecognized Up Next continuation panel" }
     val rows = contents.orEmpty()
-    val expectsContinuation = !continuations.isNullOrEmpty() || rows.any { it.continuationItemRenderer != null }
-    check(token != null || !expectsContinuation) { "Missing Up Next continuation token" }
-    check(rows.isEmpty() || rows.any {
+    check(rows.all {
         it.playlistPanelVideoRenderer != null || it.continuationItemRenderer != null || it.automixPreviewVideoRenderer != null
     }) { "Unrecognized Up Next continuation items" }
-    return Innertube.ItemsPage(
+    return CatalogueSlice(
         items = rows.mapNotNull { row ->
             row.playlistPanelVideoRenderer?.takeIf {
                 !it.navigationEndpoint?.watchEndpoint?.videoId.isNullOrBlank()
             }?.let(Innertube.SongItem::parse)
         },
-        continuation = token,
+        tokens = tokens,
+        flow = playlistId?.takeIf(String::isNotBlank)?.removePrefix("VL"),
     )
 }

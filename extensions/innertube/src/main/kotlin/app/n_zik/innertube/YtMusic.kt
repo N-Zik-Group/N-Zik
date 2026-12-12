@@ -7,23 +7,23 @@ import kotlinx.coroutines.CancellationException
 import app.n_zik.innertube.clients.YouTubeLocale
 import app.n_zik.innertube.models.BrowseEndpoint
 import app.n_zik.innertube.models.BrowseResponse
+import app.n_zik.innertube.models.Continuation
 import app.n_zik.innertube.models.MusicResponsiveHeaderRenderer
 import app.n_zik.innertube.models.NavigationEndpoint
+import app.n_zik.innertube.models.oddElements
 import app.n_zik.innertube.models.Runs
 import app.n_zik.innertube.models.SectionListRenderer
-import app.n_zik.innertube.models.getContinuation
-import app.n_zik.innertube.models.oddElements
 import app.n_zik.innertube.requests.AlbumPage
 import app.n_zik.innertube.requests.AlbumTrackCheckpoint
 import app.n_zik.innertube.requests.ArtistItemsContinuationPage
 import app.n_zik.innertube.requests.ArtistItemsPage
 import app.n_zik.innertube.requests.ArtistPage
+import app.n_zik.innertube.requests.collectHistory
 import app.n_zik.innertube.requests.HistoryPage
 import app.n_zik.innertube.requests.HomePage
 import app.n_zik.innertube.requests.NewReleaseAlbumPage
 import app.n_zik.innertube.requests.PlaylistContinuationPage
 import app.n_zik.innertube.requests.PlaylistPage
-import app.n_zik.innertube.requests.collectHistory
 import app.n_zik.innertube.utils.InnertubeLogger
 
 object YtMusic {
@@ -112,15 +112,21 @@ object YtMusic {
         internal val scope: HomeBrowseScope,
         internal val sections: List<HomePage.Section>?,
         internal val chips: List<Innertube.Chip>?,
-        internal val continuation: String?,
+        internal val continuations: List<String>,
     ) {
         val quickPicks: List<Innertube.SongItem>
-            get() = sections?.firstOrNull { it.title.contains("Quick picks", ignoreCase = true) }
-                ?.items?.filterIsInstance<Innertube.SongItem>().orEmpty()
+            get() = sections.orEmpty().filter { it.title.contains("Quick picks", ignoreCase = true) }
+                .flatMap { it.items.filterIsInstance<Innertube.SongItem>() }
     }
 
     private fun List<SectionListRenderer.Content>.homeSections(): List<HomePage.Section> =
         mapNotNull { it.musicCarouselShelfRenderer }.mapNotNull(HomePage.Section::fromMusicCarouselShelfRenderer)
+
+    private fun List<Continuation>?.homeTokens(): List<String> {
+        val tokens = orEmpty().mapNotNull { it.nextContinuationData?.continuation?.takeIf(String::isNotBlank) }
+        check(isNullOrEmpty() || tokens.isNotEmpty()) { "Missing Home continuation" }
+        return tokens.distinct()
+    }
 
     private suspend fun fetchHomeFirstPage(scope: HomeBrowseScope): HomeFirstPage {
         val renderer = Innertube.browseExecution.browseHome(scope).contents?.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
@@ -129,7 +135,7 @@ object YtMusic {
             scope = scope,
             sections = renderer?.contents?.homeSections(),
             chips = renderer?.header?.chipCloudRenderer?.chips?.mapNotNull(Innertube.Chip::fromChipCloudChipRenderer),
-            continuation = renderer?.continuations?.getContinuation(),
+            continuations = renderer?.continuations.homeTokens(),
         )
     }
 
@@ -142,15 +148,16 @@ object YtMusic {
         val page = firstPage?.takeIf { it.scope == scope && it.sections != null } ?: fetchHomeFirstPage(scope)
         val sections = checkNotNull(page.sections) { "YouTube Home sections are missing" }.toMutableList()
         val seenContinuations = mutableSetOf<String>()
-        var continuation = page.continuation
-        while (continuation != null) {
+        val pending = ArrayDeque(page.continuations)
+        while (pending.isNotEmpty()) {
+            val continuation = pending.removeFirst()
             if (!seenContinuations.add(continuation)) {
                 return@runCatching HomePage(sections, page.chips, isComplete = false)
             }
             val next = Innertube.browseExecution.browseHome(scope, continuation).continuationContents?.sectionListContinuation
                 ?: return@runCatching HomePage(sections, page.chips, isComplete = false)
             val contents = next.contents ?: return@runCatching HomePage(sections, page.chips, isComplete = false)
-            continuation = next.continuations?.getContinuation()
+            next.continuations.homeTokens().asReversed().forEach { pending.addFirst(it) }
             sections += contents.homeSections()
         }
         HomePage(sections = sections, chips = page.chips)
@@ -204,7 +211,6 @@ object YtMusic {
         InnertubeLogger.d("YtMusic", "getPlaylist playlistId: $playlistId Checked: $playlistIdChecked")
         val request = Innertube.capturePlaylistBrowseRequest(forceAccount)
         val response = Innertube.browsePlaylist(request, browseId = playlistIdChecked, params = explicitEndpoint)
-
 
         val page = if (allowGuestMixFallback && !forceAccount) {
             parsePlaylistForViewing(playlistIdChecked, response, Innertube.locale) { locale ->

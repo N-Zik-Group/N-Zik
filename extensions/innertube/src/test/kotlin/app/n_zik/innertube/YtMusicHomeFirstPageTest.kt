@@ -1,7 +1,5 @@
 package app.n_zik.innertube
 
-import app.n_zik.innertube.models.BrowseResponse
-import app.n_zik.innertube.models.Continuation
 import com.metrolist.innertubex.InnerTube
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -16,6 +14,9 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+
+import app.n_zik.innertube.models.BrowseResponse
+import app.n_zik.innertube.models.Continuation
 
 class YtMusicHomeFirstPageTest {
     private val scope = HomeBrowseScope(mockk(), InnerTube.SessionSnapshot(), setLogin = true)
@@ -50,6 +51,26 @@ class YtMusicHomeFirstPageTest {
         YtMusic.getHomePage(setLogin = true).getOrThrow()
         coVerify(exactly = 2) { Innertube.browseExecution.browseHome(scope, null) }
         coVerify(exactly = 2) { Innertube.browseExecution.browseHome(scope, "next-page") }
+    }
+
+    @Test
+    fun `Home follows each distinct section cursor after a malformed entry`() = runTest {
+        val branches = json.decodeFromString<BrowseResponse>(
+            """{"contents":{"singleColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{
+                "sectionListRenderer":{"contents":[],"continuations":[{},
+                    {"nextContinuationData":{"continuation":"a"}},
+                    {"nextContinuationData":{"continuation":"b"}}]}
+            }}}]}}}""",
+        )
+        coEvery { Innertube.browseExecution.homeBrowseScope(true) } returns scope
+        coEvery { Innertube.browseExecution.browseHome(scope, null) } returns branches
+        coEvery { Innertube.browseExecution.browseHome(scope, "a") } returns continuation
+        coEvery { Innertube.browseExecution.browseHome(scope, "b") } returns continuation
+        val home = YtMusic.getHomePage(setLogin = true).getOrThrow()
+        assertTrue(home.isComplete)
+        assertEquals(2, home.sections.size)
+        coVerify(exactly = 1) { Innertube.browseExecution.browseHome(scope, "a") }
+        coVerify(exactly = 1) { Innertube.browseExecution.browseHome(scope, "b") }
     }
 
     @Test
