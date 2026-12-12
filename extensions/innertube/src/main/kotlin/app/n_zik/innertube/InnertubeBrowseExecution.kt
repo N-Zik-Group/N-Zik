@@ -18,21 +18,15 @@ internal class InnertubeBrowseExecution(private val innertube: Innertube) {
         setLogin: Boolean,
         hl: String?,
     ): HttpResponse {
+        val generation = innertube.browseSessionGeneration.value
         innertube.ensureVisitorData()
-        if (hl != null) {
-            // Changing the shared locale would cancel its in-flight requests.
-            val shared = innertube.innerTubeX
-            val isolated = shared.createIsolatedSession(includeAccount = setLogin || shared.useLoginForBrowse)
-            isolated.locale = InnerTubeLocale(
-                gl = shared.locale.gl, hl = hl
-            )
-            return try {
-                isolated.browse(client, browseId, params, continuation, setLogin)
-            } finally {
-                isolated.close()
-            }
+        return innertube.readCatalogueSession(
+            hl = hl,
+            login = { setLogin || it.useLoginForBrowse },
+            permitted = { generation == innertube.browseSessionGeneration.value },
+        ) { source, authenticated ->
+            source.browse(client, browseId, params, continuation, authenticated)
         }
-        return innertube.innerTubeX.browse(client, browseId, params, continuation, setLogin)
     }
 
     suspend fun browseGuestMix(

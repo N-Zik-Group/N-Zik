@@ -2,79 +2,22 @@ package app.n_zik.innertube
 
 import java.io.IOException
 
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.okhttp.OkHttp
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.serialization.kotlinx.json.json
-import io.mockk.every
-import io.mockk.mockkObject
-import io.mockk.unmockkObject
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.Protocol
 import okhttp3.Request
-import okhttp3.Response
-import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 import app.n_zik.innertube.requests.relatedPage
 
-class ManualYouTubeActionTest {
-    private val saved = Innertube.youtubeSessionSnapshot()
-    private val browse = Innertube.useLoginForBrowse
-    private val search = Innertube.useLoginForSearch
-    private val selected = YouTubeSession("SAPISID=mock-cookie", "visitor", "123456789012345678901", "2", true)
-    private val requests = mutableListOf<Request>()
+internal class ManualYouTubeActionTest : CatalogueRequestFixture() {
     private val account = """{"activeAccountHeaderRenderer":{"accountName":"Channel","channelHandle":"@channel"}}"""
-    private var respond: (Request) -> String = { "{}" }
-
-    @BeforeEach
-    fun install() {
-        Innertube.replaceYouTubeSession(selected)
-        mockkObject(Innertube.transport)
-        every { Innertube.transport.guardedClient(any(), any(), any()) } answers {
-            val allowed = firstArg<() -> Boolean>()
-            val route = thirdArg<YouTubeRoute?>()
-            HttpClient(OkHttp) {
-                install(ContentNegotiation) { json(innertubeResponseJson) }
-                engine {
-                    config {
-                        if (route != null) addInterceptor(route)
-                        addInterceptor { chain ->
-                            if (!allowed()) throw IOException("Request expired")
-                            val request = chain.request()
-                            requests += request
-                            Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(200).message("OK")
-                                .apply {
-                                    if (request.header("X-Goog-Upload-Command") == "start") {
-                                        header("X-Goog-Upload-URL", "https://upload.youtube.com/upload/fixture")
-                                    }
-                                }
-                                .body(respond(request).toResponseBody("application/json".toMediaType())).build()
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    @AfterEach
-    fun restore() {
-        unmockkObject(Innertube.transport)
-        Innertube.replaceYouTubeSession(saved)
-        Innertube.useLoginForBrowse = browse
-        Innertube.useLoginForSearch = search
-    }
 
     @Test
     fun `music changes need a positive status even when generic commands are present`() {

@@ -1,81 +1,51 @@
 package app.n_zik.innertube
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
-class PlaylistBrowseSessionTest {
+internal class PlaylistBrowseSessionTest : CatalogueRequestFixture() {
     @Test
-    fun `ordinary playlist readers omit a signed in account while Browse is off`() {
-        val originalSession = Innertube.youtubeSessionSnapshot()
-        val originalBrowseMode = Innertube.useLoginForBrowse
-        val account = YouTubeSession("SAPISID=test-account", "visitor-A", "channel-A", "2")
-        try {
-            Innertube.replaceYouTubeSession(account)
-            Innertube.useLoginForBrowse = false
-            val guestGeneration = Innertube.browseSessionGeneration.value
-            val guest = checkNotNull(Innertube.isolatedPlaylistBrowseSession(guestGeneration))
-            try {
-                assertNull(guest.sessionSnapshot().cookie)
-                assertNull(guest.sessionSnapshot().dataSyncId)
-                assertEquals(account.visitorData, guest.sessionSnapshot().visitorData)
-            } finally {
-                guest.close()
-            }
-
-            Innertube.useLoginForBrowse = true
-            assertNull(Innertube.isolatedPlaylistBrowseSession(guestGeneration))
-            val signedIn = checkNotNull(Innertube.isolatedPlaylistBrowseSession(Innertube.browseSessionGeneration.value))
-            try {
-                assertEquals(account.cookie, signedIn.sessionSnapshot().cookie)
-            } finally {
-                signedIn.close()
-            }
-        } finally {
-            Innertube.replaceYouTubeSession(originalSession)
-            Innertube.useLoginForBrowse = originalBrowseMode
-        }
+    fun `a guest podcast request cannot resume with the newly enabled account`() = runTest {
+        Innertube.useLoginForBrowse = false
+        val guest = Innertube.capturePodcastBrowseRequest()
+        Innertube.podcastBrowseBody(guest, browseId = "MPSPtest")
+        assertNull(requests.single().header("Authorization"))
+        Innertube.useLoginForBrowse = true
+        val failure = runCatching { Innertube.podcastBrowseBody(guest, continuation = "expired") }.exceptionOrNull()
+        assertInstanceOf(CancellationException::class.java, failure)
+        assertEquals(1, requests.size)
+        val current = Innertube.capturePodcastBrowseRequest()
+        Innertube.podcastBrowseBody(current, browseId = "MPSPtest")
+        assertEquals(selected.dataSyncId, requests.last().header("X-Goog-PageId"))
     }
 
     @Test
-    fun `active reader stays pinned across account switches and a new reader uses the guest session`() {
-        val originalSession = Innertube.youtubeSessionSnapshot()
-        val originalBrowseMode = Innertube.useLoginForBrowse
-        val firstAccount = YouTubeSession("SAPISID=first", "visitor-A", "channel-A", "2")
-        val guest = YouTubeSession(null, null, null, null)
+    fun `logged out podcast response is rejected for an account but allowed for a guest`() = runTest {
+        val body = """{"responseContext":{"mainAppWebResponseContext":{"loggedOut":true}}}"""
+        respond = { body }
+        Innertube.useLoginForBrowse = true
+        val account = Innertube.capturePodcastBrowseRequest()
+        val failure = runCatching { Innertube.podcastBrowseBody(account, continuation = "next") }.exceptionOrNull()
+        assertInstanceOf(IllegalStateException::class.java, failure)
+        Innertube.useLoginForBrowse = false
+        assertEquals(body, Innertube.podcastBrowseBody(Innertube.capturePodcastBrowseRequest(), browseId = "MPSPtest"))
+    }
 
-        try {
-            Innertube.useLoginForBrowse = false
-            Innertube.replaceYouTubeSession(firstAccount)
-            val firstGeneration = Innertube.browseSessionGeneration.value
-            val firstReader = checkNotNull(Innertube.isolatedPlaylistBrowseSession(firstGeneration, forceAccount = true))
-            try {
-                Innertube.replaceYouTubeSession(guest)
-                val guestGeneration = Innertube.browseSessionGeneration.value
-
-                assertNull(Innertube.isolatedPlaylistBrowseSession(firstGeneration))
-                val pinned = firstReader.sessionSnapshot()
-                assertEquals(firstAccount.cookie, pinned.cookie)
-                assertEquals(firstAccount.dataSyncId, pinned.dataSyncId)
-                assertEquals(firstAccount.authUser, pinned.authUser)
-                val guestReader = checkNotNull(Innertube.isolatedPlaylistBrowseSession(guestGeneration))
-                try {
-                    assertNull(guestReader.sessionSnapshot().cookie)
-                } finally {
-                    guestReader.close()
-                }
-
-                Innertube.replaceYouTubeSession(firstAccount)
-                assertNull(Innertube.isolatedPlaylistBrowseSession(firstGeneration))
-                val replacementGeneration = Innertube.browseSessionGeneration.value
-                Innertube.useLoginForBrowse = true
-                assertNull(Innertube.isolatedPlaylistBrowseSession(replacementGeneration))
-            } finally {
-                firstReader.close()
-            }
-        } finally {
-            Innertube.replaceYouTubeSession(originalSession)
-            Innertube.useLoginForBrowse = originalBrowseMode
+    @Test
+    fun `explicit playlist read cannot cross logout or reuse a previous generation after login`() = runTest {
+        Innertube.useLoginForBrowse = false
+        val account = Innertube.capturePlaylistBrowseRequest(forceAccount = true)
+        Innertube.browsePlaylist(account, browseId = "VLPLtest")
+        assertEquals(selected.dataSyncId, requests.single().header("X-Goog-PageId"))
+        for (replacement in listOf(YouTubeSession(null, "visitor", null, null), selected)) {
+            Innertube.replaceYouTubeSession(replacement)
+            val failure = runCatching { Innertube.browsePlaylist(account, continuation = "expired") }.exceptionOrNull()
+            assertInstanceOf(CancellationException::class.java, failure)
         }
+        assertEquals(1, requests.size)
     }
 }

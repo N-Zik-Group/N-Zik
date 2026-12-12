@@ -21,6 +21,23 @@ internal data class HomeBrowseScope(
         readYouTubeSession(session, setLogin, "en", { current() && permitted() }, block)
 }
 
+/** Binds public requests to one transport and rejects stale results even after an account round trip. */
+internal suspend fun <T> Innertube.readCatalogueSession(
+    hl: String? = null,
+    login: (InnerTube.SessionSnapshot) -> Boolean = { it.useLoginForBrowse },
+    permitted: () -> Boolean = { true },
+    block: suspend (InnerTube, Boolean) -> T,
+): T {
+    val generation = browseSessionGeneration.value
+    val source = innerTubeX
+    val session = source.sessionSnapshot()
+    val authenticated = login(session) && source.hasSapCookieAuth(session)
+    return readYouTubeSession(session, authenticated, hl ?: session.locale.hl, {
+        generation == browseSessionGeneration.value && source === innerTubeX &&
+            session == source.sessionSnapshot() && permitted()
+    }) { block(it, authenticated) }
+}
+
 internal suspend fun <T> readYouTubeSession(
     session: InnerTube.SessionSnapshot,
     setLogin: Boolean,

@@ -1,68 +1,37 @@
 package app.n_zik.innertube
 
-import com.metrolist.innertubex.InnerTube
-import com.metrolist.innertubex.models.YouTubeClient
-import com.metrolist.innertubex.models.YouTubeLocale
-import io.ktor.client.statement.HttpResponse
-import io.mockk.coEvery
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.verify
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
-import org.junit.jupiter.api.Assertions.assertSame
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-class InnertubeNextExecutionTest {
+internal class InnertubeNextExecutionTest : CatalogueRequestFixture() {
     @Test
-    fun `shared WEB_REMIX receives every request argument`() = runTest {
-        val shared = mockk<InnerTube>()
-        every { shared.sessionSnapshot() } returns InnerTube.SessionSnapshot()
-        val response = mockk<HttpResponse>()
-        coEvery {
-            shared.next(
-                client = YouTubeClient.WEB_REMIX,
-                videoId = "video",
-                playlistId = "playlist",
-                playlistSetVideoId = "occurrence",
-                index = 2,
-                params = "params",
-                continuation = "continuation",
-            )
-        } returns response
-
-        val original = Innertube.innerTubeX
-        Innertube.innerTubeX = shared
-        try {
-            assertSame(
-                response,
-                Innertube.next("video", "playlist", "occurrence", 2, "params", "continuation"),
-            )
-        } finally {
-            Innertube.innerTubeX = original
-        }
+    fun `WEB_REMIX receives every Next argument`() = runTest {
+        Innertube.next("video", "playlist", "occurrence", 2, "params", "continuation")
+        val body = requests.single().payload()
+        assertEquals("video", body["videoId"]?.jsonPrimitive?.content)
+        assertEquals("playlist", body["playlistId"]?.jsonPrimitive?.content)
+        assertEquals("occurrence", body["playlistSetVideoId"]?.jsonPrimitive?.content)
+        assertEquals("2", body["index"]?.jsonPrimitive?.content)
+        assertEquals("params", body["params"]?.jsonPrimitive?.content)
+        assertEquals("continuation", body["continuation"]?.jsonPrimitive?.content)
     }
 
     @Test
-    fun `isolated WEB_REMIX inherits the country and closes on cancellation`() = runTest {
-        val shared = mockk<InnerTube>()
-        val isolated = mockk<InnerTube>(relaxUnitFun = true)
-        every { shared.sessionSnapshot() } returns InnerTube.SessionSnapshot(useLoginForBrowse = true)
-        val cancelled = CancellationException("request cancelled")
-        val expectedLocale = YouTubeLocale(gl = "CA", hl = "fr")
-        every { shared.locale } returns YouTubeLocale(gl = "CA", hl = "en")
-        every { shared.createIsolatedSession(includeAccount = true) } returns isolated
-        coEvery { isolated.next(client = YouTubeClient.WEB_REMIX, videoId = "video") } throws cancelled
-
-        val original = Innertube.innerTubeX
-        Innertube.innerTubeX = shared
-        try {
-            val result = runCatching { Innertube.next("video", hl = "fr", setLogin = true) }
-            assertSame(cancelled, result.exceptionOrNull())
-            verify(exactly = 1) { isolated.locale = expectedLocale }
-            verify(exactly = 1) { isolated.close() }
-        } finally {
-            Innertube.innerTubeX = original
+    fun `localized Next keeps the country and rejects a disabled browse session`() = runTest {
+        val original = Innertube.locale
+        Innertube.useLoginForBrowse = true
+        respond = {
+            Innertube.useLoginForBrowse = false
+            "{}"
         }
+        assertTrue(runCatching { Innertube.next("video", hl = "fr", setLogin = true) }.isFailure)
+        val client = requests.single().payload().getValue("context").jsonObject.getValue("client").jsonObject
+        assertEquals(original.gl, client["gl"]?.jsonPrimitive?.content)
+        assertEquals("fr", client["hl"]?.jsonPrimitive?.content)
+        assertEquals(original, Innertube.locale)
     }
 }

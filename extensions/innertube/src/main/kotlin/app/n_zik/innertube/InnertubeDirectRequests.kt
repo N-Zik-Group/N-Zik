@@ -9,15 +9,12 @@ import app.n_zik.innertube.models.PlayerResponse
 internal class InnertubeDirectRequests(private val innertube: Innertube) {
     private suspend fun searchRequest(block: suspend (InnerTube, Boolean) -> HttpResponse): HttpResponse {
         val generation = innertube.searchSessionGeneration.value
-        val source = innertube.innerTubeX
         val login = innertube.useLoginForSearch
-        val session = source.sessionSnapshot()
-        if (session.delegatedSessionId == null) return block(source, login)
-        val authenticated = login && source.hasSapCookieAuth(session)
-        return readYouTubeSession(session, authenticated, session.locale.hl, {
-            generation == innertube.searchSessionGeneration.value && login == innertube.useLoginForSearch &&
-                source === innertube.innerTubeX && source.sessionSnapshot() == session
-        }) { block(it, authenticated) }
+        return innertube.readCatalogueSession(
+            login = { login },
+            permitted = { generation == innertube.searchSessionGeneration.value && login == innertube.useLoginForSearch },
+            block = block,
+        )
     }
 
     suspend fun search(
@@ -37,11 +34,13 @@ internal class InnertubeDirectRequests(private val innertube: Innertube) {
     suspend fun getQueue(
         videoIds: List<String>?,
         playlistId: String?,
-    ) = innertube.innerTubeX.getQueue(
-        client = YouTubeClient.WEB_REMIX,
-        videoIds = videoIds,
-        playlistId = playlistId,
-    )
+    ) = innertube.readCatalogueSession { source, _ ->
+        source.getQueue(
+            client = YouTubeClient.WEB_REMIX,
+            videoIds = videoIds,
+            playlistId = playlistId,
+        )
+    }
 
     suspend fun getSearchSuggestions(input: String) = searchRequest { source, login ->
         source.getSearchSuggestions(YouTubeClient.WEB_REMIX, input, setLogin = login)

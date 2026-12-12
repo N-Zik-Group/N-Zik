@@ -2,33 +2,32 @@ package app.n_zik.innertube
 
 import java.io.IOException
 import java.net.Proxy
-import java.util.Locale
 import java.util.concurrent.TimeUnit
+import java.util.Locale
 import kotlin.concurrent.Volatile
 
 import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.models.YouTubeClient
-import com.metrolist.innertubex.models.YouTubeLocale as InnerTubeLocale
-import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
-import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.HttpClient
 import io.ktor.client.plugins.compression.ContentEncoding
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.request.header
-import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
+import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpHeaders
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 import okhttp3.Authenticator
 import okhttp3.Cache
 import okhttp3.ConnectionPool
@@ -43,7 +42,6 @@ import app.n_zik.innertube.utils.parseCookieString
 import app.n_zik.innertube.utils.sha1
 
 private const val YOUTUBE_MUSIC_HOST = "music.youtube.com"
-
 
 @PublishedApi
 internal val innertubeResponseJson = Json {
@@ -241,6 +239,7 @@ internal class InnertubeTransport(private val lock: Any) {
             replacement.regionOverrideActive = session.regionOverrideActive
         }
         transportGeneration++
+        mutableBrowseSessionGeneration.value++
     }
 
     /** Executes next with the current transport or a request-scoped locale. */
@@ -263,22 +262,8 @@ internal class InnertubeTransport(private val lock: Any) {
             params = params,
             continuation = continuation,
         )
-        val generation = browseSessionGeneration.value
-        val source = innerTubeX
-        val session = source.sessionSnapshot()
-        val login = setLogin && session.useLoginForBrowse
-        if (session.delegatedSessionId != null) {
-            return readYouTubeSession(session, login && source.hasSapCookieAuth(session), hl ?: session.locale.hl, {
-                generation == browseSessionGeneration.value && source === innerTubeX && source.sessionSnapshot() == session
-            }, ::request)
-        }
-        if (hl == null && (setLogin || !session.useLoginForBrowse)) return request(source)
-        val isolated = source.createIsolatedSession(includeAccount = login)
-        return try {
-            if (hl != null) isolated.locale = InnerTubeLocale(gl = source.locale.gl, hl = hl)
-            request(isolated)
-        } finally {
-            isolated.close()
+        return Innertube.readCatalogueSession(hl = hl, login = { setLogin && it.useLoginForBrowse }) { source, _ ->
+            request(source)
         }
     }
 
@@ -345,17 +330,6 @@ internal class InnertubeTransport(private val lock: Any) {
         )
         cookieMap = session.cookie?.let(::parseCookieString).orEmpty()
         mutableBrowseSessionGeneration.value++
-    }
-
-    fun isolatedPlaylistBrowseSession(generation: Long, forceAccount: Boolean): InnerTube? {
-        if (browseSessionGeneration.value != generation) return null
-        return innerTubeX.createIsolatedSession(includeAccount = forceAccount || innerTubeX.useLoginForBrowse)
-    }
-
-    fun playlistBrowseVisitorData(generation: Long, candidate: String?): String? {
-        if (browseSessionGeneration.value != generation) return candidate
-        return innerTubeX.visitorData?.takeIf(String::isNotBlank)
-            ?: candidate?.also { innerTubeX.visitorData = it }
     }
 
     fun isolatedYouTubeSession(session: YouTubeSession): InnerTube = synchronized(lock) {
@@ -490,12 +464,6 @@ internal class InnertubeTransport(private val lock: Any) {
 internal var Innertube.innerTubeX: InnerTube
         get() = transport.innerTubeX
         set(value) { transport.innerTubeX = value }
-
-internal fun Innertube.isolatedPlaylistBrowseSession(generation: Long, forceAccount: Boolean = false): InnerTube? =
-    synchronized(this) { transport.isolatedPlaylistBrowseSession(generation, forceAccount) }
-
-internal fun Innertube.playlistBrowseVisitorData(generation: Long, candidate: String?): String? =
-    synchronized(this) { transport.playlistBrowseVisitorData(generation, candidate) }
 
 internal fun Innertube.isolatedYouTubeSession(session: YouTubeSession): InnerTube =
     synchronized(this) { transport.isolatedYouTubeSession(session) }

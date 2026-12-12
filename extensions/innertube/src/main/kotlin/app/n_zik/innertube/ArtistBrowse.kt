@@ -1,9 +1,10 @@
 package app.n_zik.innertube
 
+import java.util.UUID
+
 import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.models.YouTubeClient
 import kotlinx.coroutines.CancellationException
-import java.util.UUID
 
 import app.n_zik.innertube.models.BrowseEndpoint
 import app.n_zik.innertube.models.BrowseResponse
@@ -246,8 +247,10 @@ internal object ArtistBrowse {
     }
 
     private suspend fun catalogueScope(setLogin: Boolean = false): CatalogueScope {
+        val generation = Innertube.browseSessionGeneration.value
         Innertube.ensureVisitorData()
         return synchronized(Innertube) {
+            check(generation == Innertube.browseSessionGeneration.value) { "Artist session changed" }
             scopes.values.removeAll { !it.isCurrent() }
             val login = setLogin || Innertube.useLoginForBrowse
             scopes.getOrPut(login) {
@@ -267,20 +270,9 @@ internal object ArtistBrowse {
         params: String? = null,
         continuation: String? = null,
     ): BrowseResponse {
-        fun checkScope() {
-            if (!scope.isCurrent()) throw CancellationException("Artist catalogue browse scope changed")
-        }
-        val source = synchronized(Innertube) {
-            checkScope()
-            scope.source.createIsolatedSession(includeAccount = scope.login)
-        }
-        try {
-            val response = source.browse(YouTubeClient.WEB_REMIX, browseId, params, continuation, setLogin = scope.login)
-                .innertubeBody<BrowseResponse>()
-            synchronized(Innertube) { checkScope() }
-            return response
-        } finally {
-            source.close()
+        return Innertube.readCatalogueSession(login = { scope.login }, permitted = scope::isCurrent) { source, login ->
+            source.browse(YouTubeClient.WEB_REMIX, browseId, params, continuation, setLogin = login)
+                .requireSuccess("artist").innertubeBody<BrowseResponse>()
         }
     }
 
