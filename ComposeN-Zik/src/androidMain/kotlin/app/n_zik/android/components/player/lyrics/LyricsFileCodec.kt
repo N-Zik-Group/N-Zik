@@ -219,6 +219,15 @@ internal object LyricsFileCodec {
             null
         }
 
+    fun fromYouTubeMusic(lyrics: com.metrolist.innertubex.pages.SyncedLyrics): String =
+        renderTimedLyrics(lyrics.lines.filter { it.startMillis >= 0 }.map { line ->
+            TimedLine(
+                line.text.lineSequence().joinToString(" "),
+                line.startMillis,
+                line.endMillis.takeIf { it > line.startMillis },
+            )
+        })
+
     private fun renderTimedLyrics(lines: List<TimedLine>): String = buildString {
         for (line in lines) {
             val minutes = (line.startMs / 60_000).toString().padStart(2, '0')

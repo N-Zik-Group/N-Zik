@@ -105,6 +105,7 @@ private fun ProviderCheckbox(
         LyricsProvider.LrcLib -> R.string.lyrics_brand_lrclib
         LyricsProvider.KuGou -> R.string.lyrics_brand_kugou
         LyricsProvider.YouTube -> R.string.onboarding_accounts_youtube
+        LyricsProvider.YouTubeMusic -> R.string.lyrics_brand_youtube_music
     }
     val wordTiming = stringResource(R.string.lyrics_provider_format_word_timed)
     val lineTiming = stringResource(R.string.lyrics_provider_format_line_timed)
@@ -112,7 +113,7 @@ private fun ProviderCheckbox(
     val format = when (provider) {
         LyricsProvider.BetterLyrics -> "$wordTiming · $lineTiming"
         LyricsProvider.LrcLib -> "$lineTiming · $plainText"
-        LyricsProvider.KuGou -> lineTiming
+        LyricsProvider.KuGou, LyricsProvider.YouTubeMusic -> lineTiming
         LyricsProvider.YouTube -> plainText
     }
 

@@ -77,6 +77,8 @@ internal class LyricsWorkerTestFixture {
         innertubeLyricsCalls = 0
     }
 
+    var timedLyrics: suspend (String) -> String? = { error("Unexpected YouTube Music lookup") }
+
     fun worker(
         scheduler: TestCoroutineScheduler,
         mediaDispatcher: CoroutineDispatcher = StandardTestDispatcher(scheduler)
@@ -94,7 +96,8 @@ internal class LyricsWorkerTestFixture {
             kuGouLyricsCalls++
             kuGouLyricsResult
         },
-        innertubeLyrics = { _ -> innertubeLyricsCalls++; innertubeLyricsResult }
+        innertubeLyrics = { _ -> innertubeLyricsCalls++; innertubeLyricsResult },
+        youtubeMusicLyrics = timedLyrics,
     )
 
     suspend fun fetch(
@@ -102,11 +105,12 @@ internal class LyricsWorkerTestFixture {
         lyricsType: LyricsType,
         enabledProviders: Set<LyricsProvider> = LyricsProvider.entries.toSet(),
         forceAutoRetry: Boolean = false,
+        mediaId: String = "song1",
         durationProvider: () -> Long = { 213_000L }
     ) {
         worker.fetch(
             context = context,
-            mediaId = "song1",
+            mediaId = mediaId,
             lyricsType = lyricsType,
             artistName = "Test Artist",
             title = "Test Title",

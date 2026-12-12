@@ -7,13 +7,14 @@ enum class LyricsProvider {
     BetterLyrics,
     LrcLib,
     KuGou,
-    YouTube;
+    YouTube,
+    YouTubeMusic;
 
     companion object {
         fun availableFor(mode: LyricsType): List<LyricsProvider> = when (mode) {
             LyricsType.Auto -> entries
             LyricsType.Karaoke -> listOf(BetterLyrics)
-            LyricsType.Synced -> listOf(BetterLyrics, LrcLib, KuGou)
+            LyricsType.Synced -> listOf(BetterLyrics, LrcLib, KuGou, YouTubeMusic)
             LyricsType.Unsynced -> listOf(LrcLib, YouTube)
         }
 

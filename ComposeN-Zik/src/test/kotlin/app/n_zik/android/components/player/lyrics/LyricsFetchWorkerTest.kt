@@ -29,6 +29,32 @@ import app.n_zik.lrclib.LrcLib
 
 class LyricsFetchWorkerTest {
 
+    @Test
+    fun `YouTube Music is independently selectable and saves line timing by video ID`() = runTest {
+        fixture.setupMocks()
+        LyricsFetchWorkerRequestFixture.resetGlobals()
+        val source = LyricsProvider.YouTubeMusic
+        assertTrue(source in LyricsProvider.availableFor(LyricsType.Auto))
+        assertTrue(source in LyricsProvider.availableFor(LyricsType.Synced))
+        assertTrue(source !in LyricsProvider.availableFor(LyricsType.Karaoke))
+        assertEquals(setOf(LyricsProvider.YouTube), LyricsProvider.decode(LyricsType.Auto, "YouTube"))
+        fixture.timedLyrics = { id ->
+            assertEquals("abcdefghijk", id)
+            LyricsFileCodec.fromYouTubeMusic(com.metrolist.innertubex.pages.SyncedLyrics(
+                listOf(com.metrolist.innertubex.pages.LyricLine("First line", 61_250L, 65_000L))
+            ))
+        }
+        fixture.fetch(fixture.worker(testScheduler), LyricsType.Synced, setOf(source), mediaId = "abcdefghijk") {
+            error("Video ID lookup must not wait for track duration")
+        }
+        val saved = fixture.upserts.single()
+        assertEquals(LyricsType.Synced.name, saved.type)
+        val line = parseSyncedSentences(saved.data.orEmpty()).last()
+        assertEquals(61_250L, line.timeMs)
+        assertEquals("First line", line.text)
+        assertEquals(0, fixture.innertubeLyricsCalls)
+    }
+
     private val lyricsFetchWorkerCacheScenarios by lazy {
         LyricsFetchWorkerCacheScenarios(fixture)
     }

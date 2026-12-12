@@ -16,6 +16,8 @@ import com.metrolist.music.betterlyrics.BetterLyrics
 import com.metrolist.music.betterlyrics.TTMLParser
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.lyrics
+import app.n_zik.innertube.requests.timedLyrics
+import app.n_zik.android.playback.services.isCanonicalRemotePlaybackKey
 import app.n_zik.kugou.KuGou
 import app.n_zik.lrclib.LrcLib
 import kotlinx.coroutines.CancellationException
@@ -47,7 +49,10 @@ class LyricsFetchWorker(
     private val kuGouLyrics: suspend (String, String, Long) -> Result<KuGou.Lyrics?>? =
         { artist, title, duration -> KuGou.lyrics(artist, title, duration) },
     private val innertubeLyrics: suspend (String) -> Result<String?>? =
-        { videoId -> Innertube.lyrics(videoId) }
+        { videoId -> Innertube.lyrics(videoId) },
+    private val youtubeMusicLyrics: suspend (String) -> String? = { videoId ->
+        Innertube.timedLyrics(videoId)?.let(LyricsFileCodec::fromYouTubeMusic)
+    },
 ) {
     private enum class Lookup(
         val provider: LyricsProvider,
@@ -63,6 +68,8 @@ class LyricsFetchWorker(
             R.string.lyrics_brand_lrclib, LyricsType.Synced),
         KuGouSynced(LyricsProvider.KuGou, R.string.lyrics_provider_kugou_synced_label,
             R.string.lyrics_brand_kugou, LyricsType.Synced),
+        YouTubeMusicSynced(LyricsProvider.YouTubeMusic, R.string.lyrics_provider_youtube_music_synced_label,
+            R.string.lyrics_brand_youtube_music, LyricsType.Synced),
         LrcUnsynced(LyricsProvider.LrcLib, R.string.lyrics_provider_lrclib_unsynced_label,
             R.string.lyrics_brand_lrclib, LyricsType.Unsynced),
         YouTubeUnsynced(LyricsProvider.YouTube, R.string.lyrics_provider_youtube_unsynced_label,
@@ -106,6 +113,7 @@ class LyricsFetchWorker(
             val cached = needs.currentLyrics
             val lookups = lookupsFor(lyricsType, needs).filter { lookup ->
                 lookup.provider in enabledProviders && lookup !in attempted &&
+                    (lookup != Lookup.YouTubeMusicSynced || mediaId.isCanonicalRemotePlaybackKey()) &&
                     (title != null || lookup == Lookup.YouTubeUnsynced)
             }
             withContext(uiDispatcher) {
@@ -124,7 +132,7 @@ class LyricsFetchWorker(
             pendingAutoRetry = false
 
             try {
-                val needsTrackMetadata = lookups.any { it != Lookup.YouTubeUnsynced }
+                val needsTrackMetadata = lookups.any { it != Lookup.YouTubeUnsynced && it != Lookup.YouTubeMusicSynced }
                 val duration = if (needsTrackMetadata) awaitDuration(durationProvider) else 0L
 
                 val album = if (needsTrackMetadata) {
@@ -161,7 +169,7 @@ class LyricsFetchWorker(
                         when (lookup.provider) {
                             LyricsProvider.BetterLyrics, LyricsProvider.LrcLib -> onCheckedLrcUpdated(true)
                             LyricsProvider.KuGou -> onCheckedKugouUpdated(true)
-                            LyricsProvider.YouTube -> onCheckedInnertubeUpdated(true)
+                            LyricsProvider.YouTube, LyricsProvider.YouTubeMusic -> onCheckedInnertubeUpdated(true)
                         }
                         if (playerEnableLyricsPopupMessage) {
                             val brand = context.getString(lookup.brand)
@@ -217,6 +225,7 @@ class LyricsFetchWorker(
             }
             add(Lookup.LrcSynced)
             add(Lookup.KuGouSynced)
+            add(Lookup.YouTubeMusicSynced)
         }
         if (needs.needUnsyncedFetch) {
             add(Lookup.LrcUnsynced)
@@ -256,6 +265,7 @@ class LyricsFetchWorker(
                 }
                 Lookup.LrcUnsynced -> lrcLibLyrics()?.plain?.let { lrc -> lrc.plainText.ifBlank { lrc.text } }
                 Lookup.YouTubeUnsynced -> innertubeLyrics(mediaId)?.getOrThrow()
+                Lookup.YouTubeMusicSynced -> youtubeMusicLyrics(mediaId)
             }
         } catch (timeout: TimeoutCancellationException) {
             currentCoroutineContext().ensureActive()
