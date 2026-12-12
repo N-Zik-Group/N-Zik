@@ -259,6 +259,10 @@
     <string name="playlist_delete_multiple_dialog_title">Slet afspilningslister</string>
     <string name="playlist_delete_selected_confirmation_count_format">Er du sikker på, at du vil slette disse %d afspilningslister?</string>
     <string name="playlist_error_action_on_all_disliked_songs">Kan ikke udføre denne handling med \'Kan ikke lide\'-sange</string>
+    <string name="playlist_observed_count">%1$d indlæst · %2$d vist</string>
+    <string name="playlist_declared_and_observed_count">%1$d rapporterede · %2$d indlæst · %3$d vist</string>
+    <string name="playlist_source_incomplete">Kun en del af denne afspilningsliste kunne indlæses.</string>
+    <string name="playlist_source_shortfall">Udbyderen returnerede færre poster end rapporteret.</string>
     <string name="playlist_error_action_on_disliked_song">Kan ikke udføre denne handling med \'Kan ikke lide\'-sange</string>
     <string name="playlist_import_default_name">Importeret Spilleliste</string>
     <string name="playlist_import_youtube_incomplete">YouTube returnerede ikke hele spillelisten. Prøv igen.</string>
@@ -301,6 +305,7 @@
     <string name="playlist_youtube_song_limit_message">Youtube-playlister er begrænset til 5000 sange</string>
     <string name="playlist_youtube_title">YouTube Afspilningsliste</string>
     <!-- Podcast -->
+    <string name="podcast_episodes_incomplete">Kun en del af denne podcast kunne indlæses.</string>
     <string name="podcast_episodes_title">Episoder</string>
     <string name="podcast_title">Podcasts</string>
     <!-- Radio -->
@@ -314,6 +319,7 @@
     <string name="radio_discovery_enabled_message">Opdag tilstand TIL (Filtre kendte sange og tilføj nye opdagelser)</string>
     <string name="radio_discovery_requires_radio_or_autofill_message">Slå Radio til eller Auto-udfyld for at bruge Opdag</string>
     <string name="radio_fetch_empty_queue_preserved_message">Radio: ingen sange indlæst (Kø gemt)</string>
+    <string name="radio_queue_incomplete">Radio kunne ikke indlæse hele køen.</string>
     <string name="radio_stopped_message">Radio stoppet (Tilbage til normal)</string>
     <!-- Recognition -->
     <string name="recognition_action_more_details">Flere detaljer</string>
