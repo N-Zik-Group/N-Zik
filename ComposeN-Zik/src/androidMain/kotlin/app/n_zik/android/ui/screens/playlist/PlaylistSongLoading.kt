@@ -85,6 +85,7 @@ internal suspend fun loadPlaylistContinuations(
             }.onSuccess { loadedEntries += it.loadedEntries }
         },
         maxPages = maxPages,
+        keepOccurrences = maxPages == null,
         completedTokens = completedTokens,
         onIncomplete = onIncomplete,
         onCheckpoint = onCheckpoint?.let { save ->
@@ -103,6 +104,7 @@ internal suspend fun loadPlaylistTrackContinuations(
     completedTokens: MutableSet<String> = mutableSetOf(),
     onIncomplete: (PlaylistContinuationStop) -> Unit = {},
     onCheckpoint: ((List<Innertube.SongItem>, String?) -> Unit)? = null,
+    keepOccurrences: Boolean = false,
 ): Innertube.ItemsPage<Innertube.SongItem> {
     val tracks = firstPage.items.orEmpty().toMutableList()
     var loadedPages = 0
@@ -130,5 +132,5 @@ internal suspend fun loadPlaylistTrackContinuations(
         continuation = next.continuation
         onCheckpoint?.invoke(tracks.toList(), continuation)
     }
-    return firstPage.copy(items = tracks.fastDistinctBy { it.key to it.explicit }, continuation = continuation)
+    return firstPage.copy(items = if (keepOccurrences) tracks else tracks.fastDistinctBy { it.key to it.explicit }, continuation = continuation)
 }

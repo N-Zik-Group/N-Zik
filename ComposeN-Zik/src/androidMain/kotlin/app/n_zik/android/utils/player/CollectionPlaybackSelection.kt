@@ -43,13 +43,20 @@ internal fun collectionQueueRemainder(
     maxQueueSize: Int?,
 ): CollectionQueueRemainder {
     val unique = items.distinctBy(MediaItem::mediaId)
-    val selected = unique.indexOfFirst { it.mediaId == selectedId }
-    if (selected < 0) return CollectionQueueRemainder(emptyList(), emptyList())
-    val size = maxQueueSize?.coerceIn(1, unique.size) ?: unique.size
-    val first = minOf(selected, unique.size - size)
+    return positionedQueueRemainder(unique, unique.indexOfFirst { it.mediaId == selectedId }, maxQueueSize)
+}
+
+internal fun positionedQueueRemainder(
+    rows: List<MediaItem>,
+    selected: Int,
+    maxQueueSize: Int?,
+): CollectionQueueRemainder {
+    if (selected !in rows.indices) return CollectionQueueRemainder(emptyList(), emptyList())
+    val size = maxQueueSize?.coerceIn(1, rows.size) ?: rows.size
+    val first = minOf(selected, rows.size - size)
     return CollectionQueueRemainder(
-        unique.subList(first, selected),
-        unique.subList(selected + 1, first + size),
+        rows.subList(first, selected),
+        rows.subList(selected + 1, first + size),
     )
 }
 
@@ -101,6 +108,15 @@ internal suspend fun Player.playCollectionSelection(
     maxQueueSize: Int?,
     canApply: () -> Boolean,
     remainder: suspend () -> List<MediaItem>,
+) = playPreparedCollection(selected, canApply) { startedId ->
+    collectionQueueRemainder(remainder().map(MediaItem::cleaned), startedId, maxQueueSize)
+}
+
+@UnstableApi
+internal suspend fun Player.playPreparedCollection(
+    selected: MediaItem,
+    canApply: () -> Boolean,
+    prepareQueue: suspend (String) -> CollectionQueueRemainder,
 ) {
     if (!canApply()) return
     val ownsSelection = beginImmediateQueueSelection(this)
@@ -117,7 +133,7 @@ internal suspend fun Player.playCollectionSelection(
         val started = currentMediaItem ?: return
         if (started.requestMetadata.extras?.getString(COLLECTION_SELECTION_TOKEN) != token) return
         val queue = withContext(NzikDispatchers.MEDIA) {
-            collectionQueueRemainder(remainder().map(MediaItem::cleaned), started.mediaId, maxQueueSize)
+            prepareQueue(started.mediaId)
         }
         if (!canApply() || !ownsSelection() || mediaItemCount != 1) return
         val current = currentMediaItem ?: return

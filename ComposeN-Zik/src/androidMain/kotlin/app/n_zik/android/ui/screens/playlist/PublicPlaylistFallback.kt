@@ -74,37 +74,40 @@ internal suspend fun loadPublicPlaylistFallback(
 }
 
 internal fun PlaylistPage.useCompatiblePublicTracks(web: PublicPlaylistProgress): PlaylistPage {
-    if (web.loadedEntries <= loadedEntries) return this
-    val primaryIds = songs.map(Innertube.SongItem::key).distinct()
-    if (primaryIds.isEmpty()) return this
-    val candidate = web.songs.distinctBy(Innertube.SongItem::key)
-    val primarySet = primaryIds.toHashSet()
-    val webIds = candidate.mapTo(HashSet(), Innertube.SongItem::key)
-    val sharedInPrimary = primaryIds.filter { it in webIds }
-    if (sharedInPrimary.isEmpty() || candidate.map(Innertube.SongItem::key).filter { it in primarySet } != sharedInPrimary) {
-        return this
+    if (web.loadedEntries <= loadedEntries || songs.isEmpty()) return this
+    data class Anchor(val id: String, val occurrence: Int)
+
+    fun anchors(rows: List<Innertube.SongItem>): List<Anchor> {
+        val counts = mutableMapOf<String, Int>()
+        return rows.map { Anchor(it.key, counts.merge(it.key, 1, Int::plus) ?: 1) }
     }
 
-    // Shared anchors preserve both provider orders. Keep the explicit badge from Music.
-    val musicSongs = songs.groupBy(Innertube.SongItem::key).mapValues { (_, rows) ->
-        rows.firstOrNull { it.explicit } ?: rows.first()
-    }
-    var primaryIndex = 0
+    val music = anchors(songs)
+    val candidate = anchors(web.songs)
+    val shared = music.intersect(candidate.toSet())
+    if (shared.isEmpty() || music.filter(shared::contains) != candidate.filter(shared::contains)) return this
+
+    val known = songs.associateBy(Innertube.SongItem::key)
+    val explicit = (songs + web.songs).filter { it.explicit }.mapTo(hashSetOf()) { it.key }
+    var index = 0
     val ordered = buildList {
-        for (song in candidate) {
-            if (song.key in primarySet) {
-                while (primaryIds[primaryIndex] != song.key) {
-                    add(musicSongs.getValue(primaryIds[primaryIndex++]))
-                }
-                primaryIndex++
+        candidate.forEachIndexed { webIndex, anchor ->
+            if (anchor in shared) {
+                while (music[index] != anchor) add(songs[index++])
+                add(songs[index++])
+            } else {
+                add(known[anchor.id] ?: web.songs[webIndex])
             }
-            add(musicSongs[song.key] ?: song)
         }
-        while (primaryIndex < primaryIds.size) add(musicSongs.getValue(primaryIds[primaryIndex++]))
-    }
+        addAll(songs.drop(index))
+    }.map { if (!it.explicit && it.key in explicit) it.copy(explicit = true) else it }
+    // A provider-only track can occupy a missing/unavailable row on the other feed.
+    val entries = maxOf(ordered.size, web.loadedEntries, loadedEntries)
+    if (declaredSongCount?.let { entries > it } == true) return this
+    if (web.continuation != null && entries >= (declaredSongCount ?: 0)) return this
     return copy(
         songs = ordered,
-        loadedEntries = web.loadedEntries + primaryIds.count { it !in webIds },
-        songsRatingUnknownIds = candidate.mapNotNull { it.key.takeUnless(primarySet::contains) }.toSet(),
+        loadedEntries = entries,
+        songsRatingUnknownIds = songsRatingUnknownIds + web.songs.map { it.key }.filterNot(known::containsKey),
     )
 }

@@ -26,7 +26,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastDistinctBy
 import androidx.compose.ui.util.fastFilter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
@@ -140,7 +139,6 @@ internal fun PlaylistSongList(
     val playlistSongs = remember(playlistPage, parentalControlEnabled) {
         playlistPage?.songs.orEmpty()
             .fastFilter { !parentalControlEnabled || !it.explicit && it.key !in playlistPage?.songsRatingUnknownIds.orEmpty() }
-            .fastDistinctBy(Innertube.SongItem::key)
     }
     val search = key(browseId) { Search.detail() }
     val filter = search.filterQuery
@@ -162,7 +160,7 @@ internal fun PlaylistSongList(
     val languageDestination = activeTranslateLang.contentTranslationTarget
     val localPlaylist by rememberOnlinePlaylistBookmark(context, browseId)
 
-    val playlistSongIds = remember(playlistSongs) { playlistSongs.map(Innertube.SongItem::key) }
+    val playlistSongIds = remember(playlistSongs) { playlistSongs.map(Innertube.SongItem::key).distinct() }
     val (downloadsMapState, downloadStatesMap) = rememberPlaylistDownloadStates(playlistSongIds)
 
     val excludedDislikedMode by rememberPreference(excludeDislikedSongsKey, DislikeMode.Enabled)
@@ -296,7 +294,7 @@ internal fun PlaylistSongList(
         }
     }
     val favorites = rememberCollectionFavoritesButton(
-        mediaItems = favoriteMediaItems,
+        mediaItems = remember(favoriteMediaItems) { favoriteMediaItems.distinctBy { it.mediaId } },
         kind = CollectionFavoritesKind.Playlist,
         enabled = playlistPage != null && !forceSongPlaceholders && preview == null &&
             (itemSelector.isActive || (isMix && !continuationLoading) ||
@@ -416,7 +414,7 @@ internal fun PlaylistSongList(
         onDownload = { song -> if (ownsBrowse()) startPlaylistRowDownload(context, song.asMediaItem) },
         isLiked = { likeStatesMap[it] },
         inPlaylist = { playlistStatesMap[it] },
-        onTrackClick = trackClick@ { song, ytSong ->
+        onTrackClick = trackClick@ { song, ytSong, occurrence ->
             if (showSongPlaceholders || !ownsBrowse()) return@trackClick
             if (itemSelector.isActive) {
                 itemSelector.toggle(song, Song::id)
@@ -435,6 +433,7 @@ internal fun PlaylistSongList(
                 rowPlaybackJob = rowActionScope.launch {
                     player.playPlaylistRow(
                         selected = ytSong,
+                        occurrence = occurrence,
                         remainder = {
                             snapshotFlow { trackLoad.continuationLoading.value }.first { !it }
                             trackLoad.latestPage().playlistQueueRows(query, currentParentalControl, currentDislikes) to choice

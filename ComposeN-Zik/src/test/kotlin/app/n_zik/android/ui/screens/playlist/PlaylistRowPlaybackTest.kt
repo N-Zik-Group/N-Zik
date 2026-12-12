@@ -7,6 +7,9 @@ import app.n_zik.android.components.ui.CollectionSmartShuffle
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.player.collectionQueueRemainder
 import app.n_zik.android.utils.player.playCollectionSelection
+import app.n_zik.android.utils.player.positionedQueueRemainder
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.models.NavigationEndpoint
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -19,6 +22,26 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class PlaylistRowPlaybackTest {
+    @Test
+    fun `repeated playlist rows have independent keys and playback starts at the clicked occurrence`() {
+        fun track(id: String) = Innertube.SongItem(
+            info = Innertube.Info(id, NavigationEndpoint.Endpoint.Watch(videoId = id)),
+            authors = null, album = null, durationText = null, thumbnail = null,
+        )
+        val first = track("A")
+        val songs = listOf(first, first, track("B"))
+        val rows = playlistDisplayRows(songs, emptyList(), "", emptyMap())
+        assertEquals(listOf("A", "A", "B"), rows.map { it.song.id })
+        assertEquals(3, rows.map { it.key }.distinct().size)
+        val index = requireNotNull(songs.playlistSongPlayback("A", emptySet(), rows[1].occurrence)).second
+        assertEquals(1, index)
+        val items = rows.map { item(it.song.id) }
+        val queue = positionedQueueRemainder(items, index, null)
+        assertEquals(listOf("A"), queue.before.map { it.mediaId })
+        assertEquals(listOf("B"), queue.after.map { it.mediaId })
+        assertTrue(positionedQueueRemainder(items, index, 2).before.isEmpty())
+    }
+
     @Test
     fun `finite queue includes the selected late row and keeps the remaining order`() {
         val songs = listOf("A", "B", "C", "D", "E").map(::item)

@@ -80,11 +80,11 @@ internal fun LazyListScope.onlinePlaylistTrackRows(
     swipeRightAction: () -> PlaylistSwipeAction,
     isLiked: (String) -> Boolean?,
     inPlaylist: (String) -> Boolean?,
-    onClick: (Song, Innertube.SongItem) -> Unit,
+    onClick: (Song, Innertube.SongItem, Int) -> Unit,
 ) {
     items(
         items = trackRows,
-        key = { it.source.key(Innertube.SongItem::key) },
+        key = PlaylistDisplayRow::key,
         contentType = { "song" },
     ) { row ->
         row.source.recommendation?.let { recommendation ->
@@ -113,7 +113,7 @@ internal fun LazyListScope.onlinePlaylistTrackRows(
             inPlaylist = inPlaylist(ytSong.key),
             itemSelector = itemSelector,
             navController = navController,
-            onClick = { onClick(song, ytSong) },
+            onClick = { onClick(song, ytSong, row.occurrence) },
         )
     }
 }

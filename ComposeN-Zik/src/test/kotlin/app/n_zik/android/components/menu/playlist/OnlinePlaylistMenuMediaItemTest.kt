@@ -2,11 +2,9 @@ package app.n_zik.android.components.menu.playlist
 
 import android.app.Application
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.models.Song
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.requests.PlaylistPage
+import io.mockk.coEvery
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -16,10 +14,54 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.models.Song
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.YtMusic
+import app.n_zik.innertube.models.NavigationEndpoint
+import app.n_zik.innertube.requests.PlaylistContinuationPage
+import app.n_zik.innertube.requests.PlaylistPage
+
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class OnlinePlaylistMenuMediaItemTest {
+    @Test
+    fun `generated mixes stop after five continuations while finite lists reach the end`() = runTest {
+        fun track(number: Int) = Innertube.SongItem(
+            info = Innertube.Info("Track $number", NavigationEndpoint.Endpoint.Watch(videoId = "abcdefghij$number")),
+            authors = emptyList(), album = null, durationText = "1:23", thumbnail = null,
+        )
+        val firstPage = PlaylistPage(
+            playlist = Innertube.PlaylistItem(
+                info = null, channel = null, songCount = null, isEditable = false, thumbnail = null,
+            ),
+            description = null, songs = listOf(track(0)), songsContinuation = "1", continuation = null,
+        )
+        val tokens = mutableListOf<Int>()
+        mockkObject(YtMusic)
+        try {
+            coEvery { YtMusic.getPlaylist(any(), false) } returns Result.success(firstPage)
+            coEvery { YtMusic.getPlaylistContinuation(any()) } coAnswers {
+                val number = firstArg<String>().toInt()
+                tokens.add(number)
+                val next = if (number < 6) (number + 1).toString() else null
+                Result.success(PlaylistContinuationPage(listOf(track(number)), next))
+            }
+            val mix = requireNotNull(loadOnlinePlaylistContent("VLRDmix"))
+            assertEquals((1..5).toList(), tokens)
+            assertNull(mix.songs)
+            assertEquals((0..5).map { track(it).key }, mix.availableSongs?.map { it.id })
+
+            tokens.clear()
+            val finite = requireNotNull(loadOnlinePlaylistContent("VLPLfinite"))
+            assertEquals((1..6).toList(), tokens)
+            assertEquals((0..6).map { track(it).key }, finite.songs?.map { it.id })
+        } finally {
+            unmockkObject(YtMusic)
+        }
+    }
+
     @Test
     fun `shuffle excludes explicit source songs and locally marked titles before creating media items`() = runTest {
         val clean = Song("clean", "Source title", durationText = null, thumbnailUrl = null)

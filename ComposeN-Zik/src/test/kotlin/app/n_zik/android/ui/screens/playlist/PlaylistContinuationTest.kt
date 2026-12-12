@@ -82,7 +82,7 @@ class PlaylistContinuationTest {
             Result.success(PlaylistContinuationPage(listOf(song("B"), song("C")), null))
         }, completedTokens = completedTokens)
 
-        assertEquals(listOf("A", "B", "C"), complete.songs.map { it.key })
+        assertEquals(listOf("A", "B", "B", "C"), complete.songs.map { it.key })
         assertNull(complete.songsContinuation)
     }
 
@@ -320,9 +320,25 @@ class PlaylistContinuationTest {
         assertEquals(listOf("A", "web-only", "music-only", "B", "last"), recovered.songs.map { it.key })
         assertEquals(true, recovered.songs.first().explicit)
         assertEquals(setOf("web-only", "last"), recovered.songsRatingUnknownIds)
-        assertEquals(7, recovered.loadedEntries)
+        assertEquals(6, recovered.loadedEntries)
         assertEquals(false, recovered.hasCompleteTracks)
         assertNull(recovered.toOnlinePlaylistMenuContent().songs)
+    }
+
+    @Test
+    fun `public fallback preserves repeated occurrences and rejects reordered anchors`() {
+        val music = firstPage().copy(
+            songs = listOf(song("A").copy(explicit = true), song("B")), loadedEntries = 2,
+            declaredSongCount = 3, songsContinuation = null,
+        )
+        val web = PublicPlaylistProgress(listOf(song("A"), song("A"), song("B")), 3, null, null, emptySet())
+        val merged = music.useCompatiblePublicTracks(web)
+        assertEquals(listOf("A", "A", "B"), merged.songs.map { it.key })
+        assertEquals(listOf(true, true, false), merged.songs.map { it.explicit })
+        assertEquals(3, merged.loadedEntries)
+        assertEquals(true, merged.hasCompleteTracks)
+        assertEquals(music, music.useCompatiblePublicTracks(web.copy(songs = web.songs.reversed())))
+        assertEquals(music, music.useCompatiblePublicTracks(web.copy(continuation = "pending")))
     }
 
     private fun firstPage() = PlaylistPage(

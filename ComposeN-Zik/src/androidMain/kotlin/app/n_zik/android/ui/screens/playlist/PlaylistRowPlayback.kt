@@ -11,7 +11,9 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.player.playCollectionSelection
+import app.n_zik.android.utils.cleaned
+import app.n_zik.android.utils.player.playPreparedCollection
+import app.n_zik.android.utils.player.positionedQueueRemainder
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.PlaylistPage
 
@@ -33,12 +35,14 @@ internal suspend fun PlaylistPage?.playlistQueueRows(
 @UnstableApi
 internal suspend fun Player.playPlaylistRow(
     selected: Innertube.SongItem,
+    occurrence: Int,
     remainder: suspend () -> Pair<List<Innertube.SongItem>, CollectionSmartShuffle>,
     maxQueueSize: Int?,
     canApply: () -> Boolean,
-) = playCollectionSelection(selected.asMediaItem, maxQueueSize, canApply) {
+) = playPreparedCollection(selected.asMediaItem, canApply) { startedId ->
     val (tracks, smartShuffle) = remainder()
-    val items = tracks.map { it.asMediaItem }
-    val index = items.indexOfFirst { it.mediaId == selected.key }
-    smartShuffle.mixPlayback(items, index).first
+    val index = tracks.playlistSongPlayback(selected.key, emptySet(), occurrence)?.second ?: -1
+    val (items, position) = smartShuffle.mixPlayback(tracks.map { it.asMediaItem }, index)
+    val rows = items.map { it.cleaned }
+    positionedQueueRemainder(rows, position.takeIf { rows.getOrNull(it)?.mediaId == startedId } ?: -1, maxQueueSize)
 }

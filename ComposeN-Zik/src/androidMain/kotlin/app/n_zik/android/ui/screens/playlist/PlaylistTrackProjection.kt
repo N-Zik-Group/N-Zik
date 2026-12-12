@@ -11,7 +11,13 @@ import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.innertube.Innertube
 
-internal data class PlaylistDisplayRow(val source: CollectionTrackRow<Innertube.SongItem>, val song: Song)
+internal data class PlaylistDisplayRow(
+    val source: CollectionTrackRow<Innertube.SongItem>,
+    val song: Song,
+    val occurrence: Int,
+) {
+    val key: String get() = source.key { "playlist-track:$occurrence:${it.key}" }
+}
 
 internal fun playlistDisplayRows(
     filteredSongs: List<Innertube.SongItem>,
@@ -23,9 +29,13 @@ internal fun playlistDisplayRows(
     val matchingRecommendations = if (query.isBlank()) recommendations else recommendations.filter {
         displaySong(it).matchesCollectionSearch(query)
     }
+    val counts = mutableMapOf<String, Int>()
     return collectionTrackRows(filteredSongs, matchingRecommendations).map { row ->
         val incoming = row.recommendation ?: requireNotNull(row.original).value.asSong
-        PlaylistDisplayRow(row, displaySong(incoming))
+        val occurrence = row.original?.value?.key?.let { id ->
+            counts.getOrDefault(id, 0).also { counts[id] = it + 1 }
+        } ?: 0
+        PlaylistDisplayRow(row, displaySong(incoming), occurrence)
     }
 }
 
@@ -66,8 +76,10 @@ internal fun List<Innertube.SongItem>?.applyFilter(
 internal fun List<Innertube.SongItem>.playlistSongPlayback(
     clickedKey: String,
     dislikedSongs: Collection<String>,
+    occurrence: Int = 0,
 ): Pair<List<Innertube.SongItem>, Int>? {
-    val playableSongs = filter { it.key !in dislikedSongs }
-    val index = playableSongs.indexOfFirst { it.key == clickedKey }
+    val playableSongs = if (dislikedSongs.isEmpty()) this else filter { it.key !in dislikedSongs }
+    var remaining = occurrence
+    val index = playableSongs.indexOfFirst { it.key == clickedKey && remaining-- == 0 }
     return if (index >= 0) playableSongs to index else null
 }

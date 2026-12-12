@@ -82,7 +82,7 @@ internal fun OnlinePlaylistTrackList(
     onDownload: (Innertube.SongItem) -> Unit,
     isLiked: (String) -> Boolean?,
     inPlaylist: (String) -> Boolean?,
-    onTrackClick: (Song, Innertube.SongItem) -> Unit,
+    onTrackClick: (Song, Innertube.SongItem, Int) -> Unit,
     shuffleEnabled: Boolean,
     shuffleSelection: () -> Unit,
     header: @Composable () -> Unit,

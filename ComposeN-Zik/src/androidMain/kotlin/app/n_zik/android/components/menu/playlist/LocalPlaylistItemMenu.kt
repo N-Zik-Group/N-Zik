@@ -36,7 +36,7 @@ import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.podcastPage
+import app.n_zik.innertube.requests.podcastHeader
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.tab.toolbar.Button
@@ -245,7 +245,7 @@ class LocalPlaylistItemMenu private constructor(
                 val table = Database.playlistTable
                 val source = id.removePrefix(MODIFIED_PREFIX)
                 val owner = if (playlistLinkKind(id) == PlaylistLinkKind.YouTubePodcast) {
-                    Innertube.podcastPage(source).getOrNull()?.owner
+                    Innertube.podcastHeader(source)?.getOrNull()?.owner
                 } else {
                     YtMusic.getPlaylist(source).getOrNull()?.playlist?.channel
                 }

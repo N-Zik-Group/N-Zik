@@ -24,6 +24,8 @@ import app.n_zik.android.core.database.isPodcastBrowseId
 import app.n_zik.android.components.playlist.PodcastContinuationFailure
 import app.n_zik.android.components.playlist.PodcastPageCheckpoint
 import app.n_zik.android.components.playlist.loadCompletePodcastPage
+import app.n_zik.android.ui.screens.playlist.MIX_CONTINUATION_BATCH_SIZE
+import app.n_zik.android.ui.screens.playlist.isYouTubeMix
 import app.n_zik.android.ui.screens.playlist.PlaylistContinuationStop
 import app.n_zik.android.ui.screens.playlist.PublicPlaylistProgress
 import app.n_zik.android.ui.screens.playlist.hasCompleteTracks
@@ -136,6 +138,7 @@ private suspend fun loadOnlinePlaylistTracks(
     var stop: PlaylistContinuationStop? = null
     val primary = if (firstPage.songsContinuation == null) firstPage else loadPlaylistContinuations(
         firstPage,
+        maxPages = if (isYouTubeMix(browseId)) MIX_CONTINUATION_BATCH_SIZE else null,
         completedTokens = completed,
         onIncomplete = { stop = it },
         requestAllowed = fetchAllowed,
