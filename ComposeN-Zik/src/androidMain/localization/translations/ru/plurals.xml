@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="player_queue_added_next_track_count">
+        <item quantity="one">%1$d track added to play next</item>
+        <item quantity="few">%1$d tracks added to play next</item>
+        <item quantity="many">%1$d tracks added to play next</item>
+        <item quantity="other">%1$d tracks added to play next</item>
+    </plurals>
+    <plurals name="player_queue_added_track_count">
+        <item quantity="one">%1$d трек добавлен в очередь</item>
+        <item quantity="few">%1$d tracks added to queue</item>
+        <item quantity="many">%1$d tracks added to queue</item>
+        <item quantity="other">%1$d tracks added to queue</item>
+    </plurals>
     <plurals name="artist_play_songs_queued">
         <item quantity="one">Воспроизведение с %1$d песней в очереди.</item>
         <item quantity="few">Воспроизведение с %1$d песнями в очереди.</item>
@@ -241,11 +253,35 @@
         <item quantity="many">Восстановленные %1$d профили: перезапустите приложение</item>
         <item quantity="other">Восстановленные %1$d профили: перезапустите приложение</item>
     </plurals>
+    <plurals name="album_load_incomplete">
+        <item quantity="one">%1$d трек доступен. Альбом не может быть загружен полностью.</item>
+        <item quantity="few">%1$d tracks available. The album could not be loaded in full.</item>
+        <item quantity="many">%1$d tracks available. The album could not be loaded in full.</item>
+        <item quantity="other">%1$d tracks available. The album could not be loaded in full.</item>
+    </plurals>
     <plurals name="album_loading_song_count">
         <item quantity="one">Загрузка %1$d песни…</item>
         <item quantity="few">Загрузка %1$d песен…</item>
         <item quantity="many">Загрузка %1$d песен…</item>
         <item quantity="other">Загрузка %1$d песен…</item>
+    </plurals>
+    <plurals name="playlist_loading_alternative_count">
+        <item quantity="one">Проверка прочитанного второго источника… %1$d трека</item>
+        <item quantity="few">Проверка второго источника… %1$d треков прочитано</item>
+        <item quantity="many">Проверка второго источника… %1$d треков прочитано</item>
+        <item quantity="other">Проверка второго источника… %1$d треков прочитано</item>
+    </plurals>
+    <plurals name="playlist_loading_count">
+        <item quantity="one">Получена дорожка… %1$d</item>
+        <item quantity="few">Загрузка… %1$d треков получено</item>
+        <item quantity="many">Загрузка… %1$d треков получено</item>
+        <item quantity="other">Загрузка… %1$d треков получено</item>
+    </plurals>
+    <plurals name="catalogue_loading_count">
+        <item quantity="one">Получена загрузка… %1$d</item>
+        <item quantity="few">Загрузка… %1$d товаров получено</item>
+        <item quantity="many">Загрузка… %1$d товаров получено</item>
+        <item quantity="other">Загрузка… %1$d товаров получено</item>
     </plurals>
     <plurals name="artist_deduplication_result_count">
         <item quantity="one">Объединенный %1$d художник с нужным художником</item>
