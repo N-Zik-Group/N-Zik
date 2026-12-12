@@ -259,6 +259,10 @@
     <string name="playlist_delete_multiple_dialog_title">Видалити списки відтворення</string>
     <string name="playlist_delete_selected_confirmation_count_format">Ви впевнені, що хочете видалити ці плейлісти %d</string>
     <string name="playlist_error_action_on_all_disliked_songs">Неможливо виконати цю дію, коли усі пісні не сподобалися</string>
+    <string name="playlist_observed_count">%1$d завантажений · %2$d показаний</string>
+    <string name="playlist_declared_and_observed_count">%1$d reported · %2$d loaded · %3$d shown</string>
+    <string name="playlist_source_incomplete">Можна завантажити лише частину цього плейліста.</string>
+    <string name="playlist_source_shortfall">Провайдер повернув менше записів, ніж доповідав.</string>
     <string name="playlist_error_action_on_disliked_song">Неможливо виконати цю дію з піснями, що не сподобалися.</string>
     <string name="playlist_import_default_name">Імпортовано список відтворення</string>
     <string name="playlist_import_youtube_incomplete">YouTube не повернув повний список відтворення. Спробуйте ще раз.</string>
@@ -301,6 +305,7 @@
     <string name="playlist_youtube_song_limit_message">YouTube плейлисти обмежені 5000 піснями</string>
     <string name="playlist_youtube_title">YouTube Плейліст</string>
     <!-- Podcast -->
+    <string name="podcast_episodes_incomplete">Можна завантажити лише частину цього подкасту.</string>
     <string name="podcast_episodes_title">Епізоди</string>
     <string name="podcast_title">Подкасти</string>
     <!-- Radio -->
@@ -314,6 +319,7 @@
     <string name="radio_discovery_enabled_message">Режим пошуку увімкнено (фільтри відомих пісень і додавання нових відкриттів)</string>
     <string name="radio_discovery_requires_radio_or_autofill_message">Увімкніть радіо або для автозаповнення щоб використовувати Discover</string>
     <string name="radio_fetch_empty_queue_preserved_message">Радіо: немає завантажених пісень (збереження черги)</string>
+    <string name="radio_queue_incomplete">Радіо не вдалося завантажити повну чергу.</string>
     <string name="radio_stopped_message">Радіо зупинено (повернутися до нормального)</string>
     <!-- Recognition -->
     <string name="recognition_action_more_details">Детальніше</string>
