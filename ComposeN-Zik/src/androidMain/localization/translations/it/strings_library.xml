@@ -259,6 +259,10 @@
     <string name="playlist_delete_multiple_dialog_title">Elimina scalette</string>
     <string name="playlist_delete_selected_confirmation_count_format">Sei sicuro di voler eliminare queste playlist %d?</string>
     <string name="playlist_error_action_on_all_disliked_songs">Impossibile eseguire questa azione quando tutti i brani non sono piaciuti</string>
+    <string name="playlist_observed_count">%1$d caricato · %2$d mostrato</string>
+    <string name="playlist_declared_and_observed_count">%1$d segnalato · %2$d caricato · %3$d mostrato</string>
+    <string name="playlist_source_incomplete">Solo una parte di questa playlist potrebbe essere caricata.</string>
+    <string name="playlist_source_shortfall">Il provider ha restituito meno voci di quelle segnalate.</string>
     <string name="playlist_error_action_on_disliked_song">Impossibile eseguire questa azione con i brani non piaciuti</string>
     <string name="playlist_import_default_name">Scaletta Importata</string>
     <string name="playlist_import_youtube_incomplete">YouTube non ha restituito la playlist completa. Riprova.</string>
@@ -301,6 +305,7 @@
     <string name="playlist_youtube_song_limit_message">Le playlist di YouTube sono limitate a 5000 brani</string>
     <string name="playlist_youtube_title">Playlist YouTube</string>
     <!-- Podcast -->
+    <string name="podcast_episodes_incomplete">Solo una parte di questo podcast potrebbe essere caricata.</string>
     <string name="podcast_episodes_title">Episodi</string>
     <string name="podcast_title">Podcast</string>
     <!-- Radio -->
@@ -314,6 +319,7 @@
     <string name="radio_discovery_enabled_message">Modalità di rilevazione ON (Filtra canzoni conosciute e aggiungi nuove scoperte)</string>
     <string name="radio_discovery_requires_radio_or_autofill_message">Attiva Radio o Auto-fill per utilizzare Discover</string>
     <string name="radio_fetch_empty_queue_preserved_message">Radio: nessun brano caricato (Accoda mantenuta)</string>
+    <string name="radio_queue_incomplete">Radio non può caricare la coda completa.</string>
     <string name="radio_stopped_message">Radio fermato (Return alla normalità)</string>
     <!-- Recognition -->
     <string name="recognition_action_more_details">Maggiori dettagli</string>
