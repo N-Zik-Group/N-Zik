@@ -22,17 +22,6 @@ import app.n_zik.innertube.utils.InnertubeLogger
 /** One timed line on the clip clock. */
 data class ClipCue(val startMs: Long, val durationMs: Long, val text: String)
 
-/** A public top-level comment. */
-data class ClipComment(val id: String, val author: String, val text: String, val avatarUrl: String? = null)
-
-/** Continuations belong to one public video only. */
-class ClipComments(
-    val videoId: String,
-    val entries: List<ClipComment>,
-    val continuation: String?,
-    val disabled: Boolean,
-)
-
 private suspend fun <T> Innertube.readClip(videoId: String, read: suspend InnerTube.() -> T): T {
     require(videoId.matches(Regex("[A-Za-z0-9_-]{11}")))
     val guest = extractionTransport().innerTube.createIsolatedSession(includeAccount = false)
@@ -43,21 +32,21 @@ private suspend fun <T> Innertube.readClip(videoId: String, read: suspend InnerT
     }
 }
 
-private suspend fun HttpResponse.clipJson(): JsonObject {
+internal suspend fun HttpResponse.clipJson(): JsonObject {
     check(status.isSuccess()) { "Clip request failed" }
     return bodyAsJsonObjectLimited(4 * 1024 * 1024)
 }
 
-private fun JsonElement?.field(vararg path: String): JsonElement? =
+internal fun JsonElement?.field(vararg path: String): JsonElement? =
     path.fold(this) { current, key -> (current as? JsonObject)?.get(key) }
 
-private fun JsonElement?.string(vararg path: String): String? =
+internal fun JsonElement?.string(vararg path: String): String? =
     (field(*path) as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank)
 
-private fun JsonElement?.items(vararg path: String): List<JsonElement> =
+internal fun JsonElement?.items(vararg path: String): List<JsonElement> =
     (field(*path) as? JsonArray).orEmpty()
 
-private fun JsonElement?.label(): String? = string("simpleText")
+internal fun JsonElement?.label(): String? = string("simpleText")
     ?: items("runs").joinToString("") { it.string("text").orEmpty() }.takeIf(String::isNotBlank)
 
 data class ClipCaptionTrack(val id: String, val label: String, val code: String)
@@ -156,87 +145,3 @@ internal fun parseTimedText(json: JsonElement): List<ClipCue> =
         }.trim()
         if (text.isEmpty() || text.length > 16_384) null else ClipCue(start, duration, text)
     }.sortedBy(ClipCue::startMs).toList()
-
-/** Reads the discussion continuation, never a recommendation or reply continuation. */
-suspend fun <T> Innertube.readDiscussion(videoId: String, block: suspend ClipDiscussion.() -> T): T =
-    readClip(videoId) { ClipDiscussion(this, videoId).block() }
-
-/** Keeps continuation and visitor identity inside one anonymous session. */
-class ClipDiscussion internal constructor(private val guest: InnerTube, private val videoId: String) {
-    /** Loads the first page or continues the current thread. */
-    suspend fun load(previous: ClipComments?): ClipComments = with(guest) {
-        require(previous == null || previous.videoId == videoId && previous.continuation != null)
-        val token = if (previous != null) previous.continuation else {
-            val watch = next(YouTubeClient.WEB, videoId = videoId).clipJson()
-            watch.string("responseContext", "visitorData")?.let { visitorData = it }
-            check(watch.string("currentVideoEndpoint", "watchEndpoint", "videoId")?.let { it == videoId } != false)
-            val first = parseClipWatch(videoId, watch)
-            first.continuation ?: return@with first
-        }
-        val page = next(YouTubeClient.WEB, continuation = token).clipJson()
-        page.string("responseContext", "visitorData")?.let { visitorData = it }
-        parseClipComments(videoId, page)
-    }
-}
-
-internal fun parseClipWatch(videoId: String, watch: JsonObject): ClipComments {
-    val section = watch.items("contents", "twoColumnWatchNextResults", "results", "results", "contents")
-        .mapNotNull { it.field("itemSectionRenderer") }
-        .firstOrNull {
-            it.string("sectionIdentifier") == "comment-item-section" || it.string("targetId") == "comments-section"
-        }
-    val contents = checkNotNull(section.field("contents") as? JsonArray) { "Missing comments section" }
-    return commentPage(videoId, contents, emptyList())
-}
-
-private fun List<JsonElement>.nextToken(): String? = firstNotNullOfOrNull {
-    it.string("continuationItemRenderer", "continuationEndpoint", "continuationCommand", "token")
-}?.takeIf { it.length <= 16_384 }
-
-internal fun parseClipComments(videoId: String, page: JsonObject): ClipComments {
-    val sections = (page.items("onResponseReceivedEndpoints") + page.items("onResponseReceivedActions"))
-        .mapNotNull { action ->
-            val update = action.field("reloadContinuationItemsCommand") ?: action.field("appendContinuationItemsAction")
-            if (update.string("targetId")?.let { it != "comments-section" } == true) return@mapNotNull null
-            update.field("continuationItems") as? JsonArray
-        }
-    check(sections.isNotEmpty()) { "Missing comments continuation" }
-    val items = sections.flatten()
-    val entities = page.items("frameworkUpdates", "entityBatchUpdate", "mutations")
-        .mapNotNull { it.field("payload", "commentEntityPayload") }
-        .associateBy { it.string("properties", "commentId") }
-    val entries = items.mapNotNull { item ->
-        val thread = item.field("commentThreadRenderer") ?: return@mapNotNull null
-        val old = thread.field("comment", "commentRenderer")
-        val id = thread.string("commentViewModel", "commentViewModel", "commentId")
-            ?: old.string("commentId") ?: return@mapNotNull null
-        val entity = entities[id]
-        val author = entity.string("author", "displayName") ?: old.field("authorText").label()
-        val text = entity.string("properties", "content", "content")
-            ?: old.field("contentText").label() ?: return@mapNotNull null
-        val avatar = sequenceOf(
-            entity.string("author", "avatarThumbnailUrl"),
-            entity.items("author", "avatar", "image", "sources").lastOrNull().string("url"),
-            old.items("authorThumbnail", "thumbnails").lastOrNull().string("url"),
-        ).filterNotNull().firstOrNull { it.startsWith("https://") }
-        ClipComment(id, author.orEmpty().take(256), text.take(16_384), avatar)
-    }.distinctBy(ClipComment::id)
-    check(entries.isNotEmpty() || items.none { it.field("commentThreadRenderer") != null })
-    return commentPage(videoId, items, entries)
-}
-
-private fun commentPage(videoId: String, items: List<JsonElement>, entries: List<ClipComment>): ClipComments {
-    val token = items.nextToken()
-    if (items.isEmpty() || entries.isNotEmpty() || token != null) {
-        return ClipComments(videoId, entries, token, false)
-    }
-    val message = items.firstNotNullOfOrNull { it.field("messageRenderer", "text").label() }
-        ?.trim()?.trimEnd('.')?.lowercase()
-    val disabled = when (message) {
-        "comments are turned off", "comments have been disabled for this video",
-        "les commentaires sont désactivés", "les commentaires ont été désactivés pour cette vidéo" -> true
-        "no comments", "no comments yet", "aucun commentaire", "aucun commentaire pour le moment" -> false
-        else -> error("Unrecognized comments response")
-    }
-    return ClipComments(videoId, entries, null, disabled)
-}

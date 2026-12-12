@@ -78,6 +78,7 @@ import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
+import app.n_zik.android.ui.screens.player.components.ClipCommentsPanel
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.ARTIST_LINKED_NAMES_EXTRA
 import app.n_zik.android.utils.artistLinksWithStoredFallback
@@ -177,7 +178,6 @@ fun VideoOrSongInfoScreen(
 
     val menuState = LocalMenuState.current
     val guestLocked = rememberListenTogetherGuestLock()
-    val playAction = onPlay.takeUnless { guestLocked }
     var info by remember(videoId, songArtist, source) { mutableStateOf<VideoOrSongInfo?>(null) }
     var isLoading by remember(videoId, songArtist, source) { mutableStateOf(true) }
     var finalArtists by remember(videoId, songArtist, source) { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
@@ -256,8 +256,9 @@ fun VideoOrSongInfoScreen(
                             shimmer = shimmer,
                             label = stringResource(R.string.metadata_info_title_label),
                             value = displayTitle,
-                            showArrow = playAction != null,
-                            onClick = playAction,
+                            showArrow = onPlay != null && !guestLocked,
+                            enabled = !guestLocked,
+                            onClick = onPlay,
                         )
 
                         artists.forEach { (artistId, artistName) ->
@@ -319,7 +320,6 @@ fun VideoOrSongInfoScreen(
             }
 
             InformationMenuBand(film = informationMenuBodyColor(), modifier = Modifier.weight(1f)) {
-                // Only remote tracks require an online metadata lookup.
                 if (!shimmer && info == null && !local) {
                     OfflineContent(
                         modifier = Modifier
@@ -355,6 +355,18 @@ fun VideoOrSongInfoScreen(
                                 StatItem(label = stringResource(R.string.metadata_video_likes_label), value = info?.like, shimmer = shimmer)
                                 StatItem(label = stringResource(R.string.metadata_video_dislikes_label), value = info?.dislike, shimmer = shimmer)
                             }
+                        }
+                    }
+
+                    info?.commentCount?.takeIf { !local && videoId.matches(Regex("[A-Za-z0-9_-]{11}")) }?.let { count ->
+                        item(key = "comments", contentType = "comments") {
+                            InfoRow(
+                                shimmer = shimmer,
+                                label = stringResource(R.string.clip_comments),
+                                value = count,
+                                showArrow = true,
+                                onClick = { menuState.display { ClipCommentsPanel(videoId) } },
+                            )
                         }
                     }
 
@@ -398,6 +410,7 @@ private fun InfoRow(
     label: String,
     value: String,
     showArrow: Boolean,
+    enabled: Boolean = true,
     onClick: (() -> Unit)? = null
 ) {
     val displayValue = cleanPrefix(value).takeIf(String::isNotBlank)
@@ -405,7 +418,7 @@ private fun InfoRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(uiRoundnessShape())
-            .then(if (!shimmer && showArrow && onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(if (!shimmer && onClick != null && (showArrow || !enabled)) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
             .padding(vertical = 4.dp, horizontal = 4.dp)
     ) {
         if (shimmer) {

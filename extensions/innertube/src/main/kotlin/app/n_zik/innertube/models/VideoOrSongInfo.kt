@@ -1,5 +1,6 @@
 package app.n_zik.innertube.models
 
+/** Public details from the watch page. */
 data class VideoOrSongInfo(
     val videoId: String,
     val title: String? = null,
@@ -12,4 +13,5 @@ data class VideoOrSongInfo(
     val viewCount: String? = null,
     val like: String? = null,
     val dislike: String? = null,
+    val commentCount: String? = null,
 )

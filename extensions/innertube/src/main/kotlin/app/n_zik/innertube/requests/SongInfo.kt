@@ -1,25 +1,25 @@
 package app.n_zik.innertube.requests
 
+import com.metrolist.innertubex.models.YouTubeClient
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
-import io.ktor.serialization.kotlinx.json.json
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.innertubeBody
-import com.metrolist.innertubex.models.YouTubeClient
 import io.ktor.http.isSuccess
-import app.n_zik.innertube.models.VideoOrSongInfo
-import app.n_zik.innertube.utils.InnertubeLogger
-import app.n_zik.innertube.utils.runCatchingNonCancellable
+import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import okhttp3.Protocol
 import okhttp3.Response
 
-// ─── ReturnYouTubeDislike API ────────────────────────────────────────────────
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.innertubeBody
+import app.n_zik.innertube.models.VideoOrSongInfo
+import app.n_zik.innertube.utils.InnertubeLogger
+import app.n_zik.innertube.utils.runCatchingNonCancellable
 
 @Serializable
 data class ReturnYouTubeDislikeResponse(
@@ -27,8 +27,6 @@ data class ReturnYouTubeDislikeResponse(
     val likes: Int? = null,
     val dislikes: Int? = null,
 )
-
-// ─── YouTube /next response models (ported from riplay-main YouTubeDataPage) ─
 
 @Serializable
 internal data class YouTubeNextResponse(
@@ -52,6 +50,7 @@ internal data class YouTubeNextResponse(
                 ) {
                     @Serializable
                     data class ContentItem(
+                        val itemSectionRenderer: JsonObject? = null,
                         @SerialName("videoPrimaryInfoRenderer") val videoPrimaryInfoRenderer: VideoPrimaryInfoRenderer? = null,
                         @SerialName("videoSecondaryInfoRenderer") val videoSecondaryInfoRenderer: VideoSecondaryInfoRenderer? = null,
                     ) {
@@ -134,7 +133,6 @@ internal data class YouTubeNextResponse(
                                         )
                                     }
 
-                                    // subscriberCountText uses simpleText (not runs) - per riplay-main
                                     @Serializable
                                     data class SubscriberCountText(@SerialName("simpleText") val simpleText: String? = null)
                                 }
@@ -159,8 +157,6 @@ private val dislikeApiClient by lazy {
         }
         engine {
             config {
-                // Root-level offline gate (app-wired): short-circuits before the logging
-                // interceptor so a blocked request produces exactly one log line.
                 addInterceptor { chain ->
                     val gate = Innertube.offlineGate
                     if (gate != null && !gate()) {
@@ -191,8 +187,7 @@ private val dislikeApiClient by lazy {
     }
 }
 
-// ─── SongInfo request ────────────────────────────────────────────────────────
-
+/** Reads public video details and optional community ratings. */
 suspend fun Innertube.songInfo(videoId: String): Result<VideoOrSongInfo>? = runCatchingNonCancellable {
     val guest = extractionTransport().innerTube.createIsolatedSession(includeAccount = false)
     val response = try {
@@ -227,7 +222,6 @@ internal fun parseSongInfo(
         authorThumbnail = videoSecondary?.owner?.videoOwnerRenderer?.thumbnail?.thumbnails
             ?.find { it.height == 48 }?.url?.replace("s48", "s960"),
         description = videoSecondary?.attributedDescription?.content,
-        // subscriberCountText uses simpleText in YouTube WEB responses (per riplay-main)
         subscribers = videoSecondary?.owner?.videoOwnerRenderer?.subscriberCountText?.simpleText
             ?.split(" ")?.firstOrNull(),
         uploadDate = videoPrimary?.dateText?.simpleText,
@@ -236,5 +230,10 @@ internal fun parseSongInfo(
             ?: videoPrimary?.viewCount?.videoViewCountRenderer?.viewCount?.simpleText,
         like = dislikeResponse?.likes?.toString(),
         dislike = dislikeResponse?.dislikes?.toString(),
+        commentCount = contentList?.firstNotNullOfOrNull { item ->
+            item?.itemSectionRenderer.items("contents").firstNotNullOfOrNull {
+                it.field("commentsEntryPointHeaderRenderer", "commentCount").label()?.take(64)
+            }
+        },
     )
 }

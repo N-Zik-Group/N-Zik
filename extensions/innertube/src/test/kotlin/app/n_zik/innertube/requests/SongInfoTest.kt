@@ -1,8 +1,5 @@
 package app.n_zik.innertube.requests
 
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.innerTubeX
-import app.n_zik.innertube.innertubeResponseJson
 import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.models.YouTubeClient
 import io.ktor.client.statement.HttpResponse
@@ -16,6 +13,10 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.innerTubeX
+import app.n_zik.innertube.innertubeResponseJson
 
 class SongInfoTest {
     @Test
@@ -43,6 +44,9 @@ class SongInfoTest {
         val web: YouTubeNextResponse = innertubeResponseJson.decodeFromString(
             """{
                 "contents": {"twoColumnWatchNextResults": {"results": {"results": {"contents": [
+                    {"itemSectionRenderer":{"contents":[
+                        {"commentsEntryPointHeaderRenderer":{"commentCount":{"simpleText":"112"}}}
+                    ]}},
                     {"videoPrimaryInfoRenderer": {
                         "title": {"runs": [{"text": "Track"}]},
                         "dateText": {"simpleText": "Dec 1, 2026"},
@@ -62,6 +66,7 @@ class SongInfoTest {
 
         val fromWeb = parseSongInfo("abcdefghijk", web, dislikeResponse = null)
         assertEquals("Track", fromWeb.title)
+        assertEquals("112", fromWeb.commentCount)
         assertEquals("Artist", fromWeb.author)
         assertEquals("UCartist", fromWeb.authorId)
         assertEquals("Description", fromWeb.description)

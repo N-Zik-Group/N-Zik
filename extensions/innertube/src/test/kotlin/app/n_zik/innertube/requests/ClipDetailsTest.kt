@@ -140,4 +140,133 @@ class ClipDetailsTest {
         ))
         assertEquals(listOf(ClipCue(100, 200, "Hello there")), cues)
     }
+
+    private fun discussionPage(token: String?) = Json.parseToJsonElement(
+        when (token) {
+            null -> """
+                {"contents":{"twoColumnWatchNextResults":{"results":{"results":{"contents":[
+                  {"itemSectionRenderer":{"targetId":"comments-section","contents":[
+                    {"continuationItemRenderer":{"continuationEndpoint":{"continuationCommand":{"token":"first"}}}}
+                  ]}}
+                ]}}}}}
+            """
+            "first" -> """
+                {"onResponseReceivedEndpoints":[
+                  {"reloadContinuationItemsCommand":{"targetId":"comments-header","continuationItems":[
+                    {"commentsHeaderRenderer":{"createRenderer":{"commentSimpleboxRenderer":{"submitButton":{
+                      "buttonRenderer":{"serviceEndpoint":{"createCommentEndpoint":{"createCommentParams":"create"}}}
+                    }}}}}
+                  ]}},
+                  {"reloadContinuationItemsCommand":{"targetId":"comments-section","continuationItems":[
+                    {"commentThreadRenderer":{
+                      "comment":{"commentRenderer":{"commentId":"root","contentText":{"simpleText":"Hello"},
+                        "actionButtons":{"commentActionButtonsRenderer":{
+                          "replyButton":{"buttonRenderer":{"serviceEndpoint":{"createCommentReplyEndpoint":{"createReplyParams":"reply"}}}},
+                          "likeButton":{"toggleButtonRenderer":{"defaultServiceEndpoint":{"performCommentActionEndpoint":{"action":"like"}}}}
+                        }}
+                      }},
+                      "replies":{"commentRepliesRenderer":{"contents":[
+                        {"continuationItemRenderer":{"continuationEndpoint":{"continuationCommand":{"token":"children"}}}}
+                      ]}}
+                    }}
+                  ]}}
+                ]}
+            """
+            "children" -> """
+                {"onResponseReceivedActions":[
+                  {"appendContinuationItemsAction":{"targetId":"comment-replies-item-root","continuationItems":[
+                    {"commentRenderer":{"commentId":"child","contentText":{"simpleText":"World"}}},
+                    {"continuationItemRenderer":{"button":{"buttonRenderer":{"command":{"continuationCommand":{"token":"children"}}}}}}
+                  ]}}
+                ]}
+            """
+            else -> error("Unexpected request")
+        },
+    ).jsonObject
+
+    @Test
+    fun `guest replies stop on repeated continuations and reject the wrong parent`() = runTest {
+        val calls = mutableListOf<String?>()
+        val guest = ClipDiscussion("abcdefghijk", { token -> discussionPage(token).also { calls += token } }, null)
+        val root = guest.load().entries.single()
+        assertFalse(guest.canPost)
+        assertTrue(runCatching { guest.send(CommentAction.LIKE, root) }.isFailure)
+        assertTrue(guest.hasMore("root"))
+        assertTrue(runCatching { guest.load("other") }.isFailure)
+        assertThrows(IllegalStateException::class.java) {
+            parseClipComments("abcdefghijk", discussionPage("children"), "other")
+        }
+        val child = guest.load("root").entries.single()
+        assertEquals("child", child.id)
+        assertTrue(child.actions.isEmpty())
+        assertFalse(guest.hasMore("root"))
+        assertTrue(runCatching { guest.load("root") }.isFailure)
+        assertEquals(listOf(null, "first", "children"), calls)
+    }
+
+    @Test
+    fun `comment commands use the video and scoped tokens once`() = runTest {
+        for ((kind, target) in mapOf(
+            CommentAction.POST to "abcdefghijk",
+            CommentAction.REPLY to "reply",
+            CommentAction.LIKE to "like",
+        )) {
+            var calls = 0
+            val discussion = ClipDiscussion("abcdefghijk", { discussionPage(it) }) { operation, id, text ->
+                calls++
+                assertEquals(kind, operation)
+                assertEquals(target, id)
+                assertEquals("body", text)
+                Json.parseToJsonElement(when (kind) {
+                    CommentAction.POST -> """{"actions":[{"createCommentAction":{}}]}"""
+                    CommentAction.REPLY -> """{"actions":[{"createCommentReplyAction":{}}]}"""
+                    else -> """{"actionResults":[{"status":"STATUS_SUCCEEDED"}]}"""
+                }).jsonObject
+            }
+            val root = discussion.load().entries.single()
+            assertTrue(runCatching { discussion.send(CommentAction.DISLIKE, root) }.isFailure)
+            assertTrue(runCatching { discussion.send(CommentAction.LIKE, root.copy()) }.isFailure)
+            val entry = root.takeUnless { kind == CommentAction.POST }
+            discussion.send(kind, entry, " body ")
+            assertTrue(runCatching { discussion.send(kind, entry, "body") }.isFailure)
+            assertEquals(1, calls)
+        }
+    }
+
+    @Test
+    fun `missing or failed action result blocks another request until refresh`() = runTest {
+        for (result in listOf("{}", """{"actionResults":[{"status":"STATUS_FAILED"}]}""", null)) {
+            var calls = 0
+            val discussion = ClipDiscussion("abcdefghijk", { discussionPage(it) }) { _, _, _ ->
+                calls++
+                Json.parseToJsonElement(result ?: error("Disconnected")).jsonObject
+            }
+            val root = discussion.load().entries.single()
+            repeat(2) { assertTrue(runCatching { discussion.send(CommentAction.LIKE, root) }.isFailure) }
+            assertEquals(1, calls)
+        }
+    }
+
+    @Test
+    fun `toolbar capabilities stay bound to the displayed comment and respect its active state`() {
+        val page = Json.parseToJsonElement("""
+            {"onResponseReceivedEndpoints":[{"reloadContinuationItemsCommand":{"targetId":"comments-section","continuationItems":[
+                {"commentThreadRenderer":{"commentViewModel":{"commentViewModel":{
+                    "commentId":"root","toolbarSurfaceKey":"buttons","toolbarStateKey":"state"
+                }}}}
+            ]}}],"frameworkUpdates":{"entityBatchUpdate":{"mutations":[
+                {"payload":{"commentEntityPayload":{"properties":{"commentId":"root","content":{"content":"Hello"}}}}},
+                {"payload":{"engagementToolbarSurfaceEntityPayload":{"key":"buttons",
+                    "likeCommand":{"innertubeCommand":{"performCommentActionEndpoint":{"action":"like"}}},
+                    "unlikeCommand":{"innertubeCommand":{"performCommentActionEndpoint":{"action":"remove"}}}
+                }}},
+                {"payload":{"engagementToolbarStateEntityPayload":{"key":"state","likeState":"TOOLBAR_LIKE_STATE_LIKED"}}},
+                {"payload":{"engagementToolbarSurfaceEntityPayload":{"key":"another",
+                    "dislikeCommand":{"innertubeCommand":{"performCommentActionEndpoint":{"action":"other"}}}
+                }}}
+            ]}}}
+        """).jsonObject
+        val root = parseClipComments("abcdefghijk", page).entries.single()
+        assertEquals(mapOf(CommentAction.UNLIKE to "remove"), root.tokens)
+    }
 }
