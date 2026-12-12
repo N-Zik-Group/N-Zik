@@ -259,6 +259,10 @@
     <string name="playlist_delete_multiple_dialog_title">プレイリストを削除</string>
     <string name="playlist_delete_selected_confirmation_count_format">この %d プレイリストを削除してもよろしいですか？</string>
     <string name="playlist_error_action_on_all_disliked_songs">すべての曲が嫌われている場合、このアクションを実行できません</string>
+    <string name="playlist_observed_count">%1$d が読み込まれました・ %2$d が表示されました</string>
+    <string name="playlist_declared_and_observed_count">%1$d reported · %2$d loaded · %3$d shown</string>
+    <string name="playlist_source_incomplete">このプレイリストの一部だけが読み込めます。</string>
+    <string name="playlist_source_shortfall">プロバイダは報告よりも少ないエントリを返しました。</string>
     <string name="playlist_error_action_on_disliked_song">嫌いな曲ではこのアクションを実行できません</string>
     <string name="playlist_import_default_name">インポートされたプレイリスト</string>
     <string name="playlist_import_youtube_incomplete">YouTube は完全なプレイリストを返しませんでした。もう一度やり直してください。</string>
@@ -301,6 +305,7 @@
     <string name="playlist_youtube_song_limit_message">Youtube プレイリストは5000曲まで制限されています</string>
     <string name="playlist_youtube_title">YouTube プレイリスト</string>
     <!-- Podcast -->
+    <string name="podcast_episodes_incomplete">このポッドキャストの一部だけが読み込めます。</string>
     <string name="podcast_episodes_title">エピソード</string>
     <string name="podcast_title">ポッドキャスト</string>
     <!-- Radio -->
@@ -314,6 +319,7 @@
     <string name="radio_discovery_enabled_message">ディスカバーモードON (既知の曲をフィルターして新たな発見を追加)</string>
     <string name="radio_discovery_requires_radio_or_autofill_message">Discoverを使用するには無線または自動入力をオンにしてください</string>
     <string name="radio_fetch_empty_queue_preserved_message">ラジオ: 曲がロードされていません（キューが保存されています）</string>
+    <string name="radio_queue_incomplete">Radioはキュー全体を読み込めませんでした。</string>
     <string name="radio_stopped_message">無線通信が停止しました(正常に戻ります)</string>
     <!-- Recognition -->
     <string name="recognition_action_more_details">詳細情報</string>
