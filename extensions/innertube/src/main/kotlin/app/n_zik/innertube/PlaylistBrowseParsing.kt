@@ -108,9 +108,10 @@ internal object PlaylistBrowseParsing {
     }
 
     private fun getPlaylistPreviousMode(playlistId: String, response: BrowseResponse): PlaylistPage {
-        val header = response.header?.musicDetailHeaderRenderer ?:
-            response.header?.musicEditablePlaylistDetailHeaderRenderer?.header?.musicDetailHeaderRenderer
-
+        val header = requireNotNull(
+            response.header?.musicDetailHeaderRenderer
+                ?: response.header?.musicEditablePlaylistDetailHeaderRenderer?.header?.musicDetailHeaderRenderer,
+        )
 
         val editable = response.header?.musicEditablePlaylistDetailHeaderRenderer != null
 
@@ -124,33 +125,23 @@ internal object PlaylistBrowseParsing {
         return PlaylistPage(
             playlist = Innertube.PlaylistItem(
                 info = Innertube.Info(
-                    name = header?.title?.runs?.firstOrNull()?.text!!,
+                    name = requireNotNull(header.title.runs.firstOrNull()?.text),
                     endpoint = NavigationEndpoint.Endpoint.Browse(
                         browseId = playlistId,
                     )
                 ),
-                songCount = 0, //header.secondSubtitle.runs?.firstOrNull()?.text,
+                songCount = 0,
                 thumbnail = header.thumbnail.croppedSquareThumbnailRenderer?.thumbnail?.thumbnails?.getBestQuality(),
                 channel = playlistChannel(header.subtitle),
                 isEditable = editable,
-//                playEndpoint = response.contents?.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
-//                    ?.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()
-//                    ?.musicPlaylistShelfRenderer?.contents?.firstOrNull()?.musicResponsiveListItemRenderer
-//                    ?.overlay?.musicItemThumbnailOverlayRenderer?.content?.musicPlayButtonRenderer?.playNavigationEndpoint?.watchEndpoint,
-//                shuffleEndpoint = header.menu.menuRenderer.topLevelButtons?.firstOrNull()?.buttonRenderer?.navigationEndpoint?.watchPlaylistEndpoint!!,
-//                radioEndpoint = header.menu.menuRenderer.items?.find {
-//                    it.menuNavigationItemRenderer?.icon?.iconType == "MIX"
-//                }?.menuNavigationItemRenderer?.navigationEndpoint?.watchPlaylistEndpoint!!,
-
             ),
-            description = response.contents?.twoColumnBrowseResultsRenderer?.tabs?.firstOrNull()
-                ?.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()?.musicResponsiveHeaderRenderer
-                ?.description?.musicDescriptionShelfRenderer?.description?.text,
+            description = header.description?.text,
             songs = songs,
             songsContinuation = songsContinuation,
             continuation = playlistSectionContinuation(playlistId, section, shelf),
             isEditable = editable,
             explicitlyEmpty = shelfContents.isEmpty(),
+            declaredSongCount = declaredPlaylistEntries(header.secondSubtitle),
         )
     }
 
@@ -161,6 +152,7 @@ internal object PlaylistBrowseParsing {
                 ?.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()
                 ?.musicEditablePlaylistDetailHeaderRenderer?.header?.musicResponsiveHeaderRenderer
 
+        requireNotNull(header) { "Missing playlist header" }
         val isEditable = response.contents?.twoColumnBrowseResultsRenderer?.tabs?.firstOrNull()
             ?.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()
             ?.musicEditablePlaylistDetailHeaderRenderer != null
@@ -180,33 +172,23 @@ internal object PlaylistBrowseParsing {
         return PlaylistPage(
             playlist = Innertube.PlaylistItem(
                 info = Innertube.Info(
-                    name = header?.title?.runs?.firstOrNull()?.text!!,
+                    name = requireNotNull(header.title.runs.firstOrNull()?.text),
                     endpoint = NavigationEndpoint.Endpoint.Browse(
                         browseId = playlistId,
                     )
                 ),
-                songCount = 0,//header.secondSubtitle?.runs?.firstOrNull()?.text,
+                songCount = 0,
                 thumbnail = response.background?.musicThumbnailRenderer?.thumbnail?.thumbnails?.getBestQuality(),
                 channel = playlistChannel(header),
                 isEditable = isEditable,
-//                playEndpoint = header.buttons.getOrNull(1)?.musicPlayButtonRenderer
-//                    ?.playNavigationEndpoint?.watchEndpoint,
-//                shuffleEndpoint = header.buttons.getOrNull(2)?.menuRenderer?.items?.find {
-//                    it.menuNavigationItemRenderer?.icon?.iconType == "MUSIC_SHUFFLE"
-//                }?.menuNavigationItemRenderer?.navigationEndpoint?.watchPlaylistEndpoint,
-//                radioEndpoint = header.buttons.getOrNull(2)?.menuRenderer?.items?.find {
-//                    it.menuNavigationItemRenderer?.icon?.iconType == "MIX"
-//                }?.menuNavigationItemRenderer?.navigationEndpoint?.watchPlaylistEndpoint,
             ),
-            description = response.contents?.twoColumnBrowseResultsRenderer?.tabs?.firstOrNull()
-                ?.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()?.musicResponsiveHeaderRenderer
-                ?.description?.musicDescriptionShelfRenderer?.description?.text,
+            description = header.description?.musicDescriptionShelfRenderer?.description?.text,
             songs = playlistSongItems(shelfContents),
             songsContinuation = songsContinuation,
             continuation = playlistSectionContinuation(playlistId, section, playlistShelf),
             isEditable = isEditable,
             explicitlyEmpty = shelfContents.isEmpty(),
-            declaredSongCount = declaredPlaylistEntries(header?.secondSubtitle),
+            declaredSongCount = declaredPlaylistEntries(header.secondSubtitle),
         )
     }
 

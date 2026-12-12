@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
+import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.models.CreatePlaylistResponse
 import app.n_zik.innertube.requests.PlaylistPage
 import app.n_zik.innertube.utils.InnertubeLogger
@@ -59,18 +60,36 @@ internal object YouTubePublicationCommands {
     suspend fun changePlaylist(source: InnerTube, playlistId: String, like: Boolean): Result<Unit> =
         runCatching { Innertube.changeFavoritePlaylist(source, playlistId, like) }
 
-    suspend fun readComplete(source: InnerTube, playlistId: String): PlaylistPage {
+    suspend fun openEditor(action: YouTubeAction, playlistId: String): YouTubePlaylistEditor {
+        val id = requireNotNull(publicYouTubePlaylistId(playlistId))
+        val page = action.execute { source -> readComplete(source, id, action::isCurrent) }
+        return YouTubePlaylistEditor(action, id, page)
+    }
+
+    suspend fun readComplete(
+        source: InnerTube,
+        playlistId: String,
+        current: () -> Boolean = { true },
+    ): PlaylistPage {
+        check(current())
         val browseId = if (playlistId.startsWith("VL")) playlistId else "VL$playlistId"
-        val page = PlaylistBrowseParsing.parsePlaylistFirstPage(
-            browseId,
-            source.browse(YouTubeClient.WEB_REMIX, browseId = browseId, setLogin = true).innertubeBody(),
-        )
+        val response = source.browse(YouTubeClient.WEB_REMIX, browseId = browseId, setLogin = true)
+            .requireSuccess("playlist").innertubeBody<BrowseResponse>()
+        val section = response.contents?.twoColumnBrowseResultsRenderer?.secondaryContents?.sectionListRenderer
+            ?: response.contents?.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
+                ?.tabRenderer?.content?.sectionListRenderer
+        val shelf = section?.contents?.firstNotNullOfOrNull { it.musicPlaylistShelfRenderer }
+        shelf?.playlistId?.let { check(it.removePrefix("VL") == browseId.removePrefix("VL")) }
+        val page = PlaylistBrowseParsing.parsePlaylistFirstPage(browseId, response)
         val songs = page.collectPlaylistSongs(maxPages = 1000) { token ->
+            check(current())
             PlaylistBrowseParsing.parsePlaylistContinuation(
-                source.browse(YouTubeClient.WEB_REMIX, continuation = token, setLogin = true).innertubeBody(),
+                source.browse(YouTubeClient.WEB_REMIX, continuation = token, setLogin = true)
+                    .requireSuccess("playlistContinuation").innertubeBody(),
             )
         }
-        return page.copy(songs = songs, songsContinuation = null, continuation = null)
+        check(current())
+        return page.copy(songs = songs, loadedEntries = songs.size, songsContinuation = null, continuation = null)
     }
 
     suspend fun create(source: InnerTube, title: String): Result<String> = runCatching {
@@ -94,7 +113,11 @@ internal object YouTubePublicationCommands {
         ).body())
     }
 
-    private fun validatePlaylistEdit(response: JsonObject) {
+    internal fun validatePlaylistEdit(response: JsonObject, cover: Boolean = false) {
+        if (cover && "status" !in response && listOf("newHeader", "header").any {
+                (response[it] as? JsonObject)?.isNotEmpty() == true
+            }
+        ) return
         check(response["status"]?.jsonPrimitive?.contentOrNull == "STATUS_SUCCEEDED") {
             "YouTube did not confirm the playlist edit"
         }

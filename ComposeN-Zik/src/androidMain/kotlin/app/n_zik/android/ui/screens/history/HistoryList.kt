@@ -1,13 +1,5 @@
 package app.n_zik.android.ui.screens.history
 
-import app.n_zik.android.components.ui.UiRetryButton
-import app.n_zik.android.utils.player.playNextFromSwipe
-
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
-import app.n_zik.android.components.navigation.TopOverlayContentPadding
-import app.n_zik.android.components.navigation.LocalSideRailContentInsets
-import androidx.compose.ui.unit.Dp
-
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -28,11 +20,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import app.n_zik.android.components.Sort
-import app.n_zik.android.components.glass.GlassToolbarRow
-import app.n_zik.android.utils.Preference
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -44,72 +36,78 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastDistinctBy
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
-import app.n_zik.android.R
-import app.n_zik.android.core.database.Database
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import timber.log.Timber
+
 import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.enums.HistoryType
+import app.n_zik.android.components.Sort
+import app.n_zik.android.components.glass.GlassToolbarRow
+import app.n_zik.android.components.menu.song.SongItemMenu
+import app.n_zik.android.components.navigation.LocalSideRailContentInsets
+import app.n_zik.android.components.navigation.TopOverlayContentPadding
+import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.rememberSongRowArtistCredits
+import app.n_zik.android.components.rememberSongRowMetadata
+import app.n_zik.android.components.search.SearchEmptyFeedback
+import app.n_zik.android.components.search.SearchEmptySpace
+import app.n_zik.android.components.search.SearchHistorySection
+import app.n_zik.android.components.search.SearchHistoryStore
+import app.n_zik.android.components.search.SearchResultsViewport
+import app.n_zik.android.components.search.filterSearchHistory
+import app.n_zik.android.components.search.matchesCollectionSearch
+import app.n_zik.android.components.search.rememberSearchHistory
+import app.n_zik.android.components.settings.common.rememberSettingsSearchFocus
+import app.n_zik.android.components.settings.common.settingsSearchDescription
+import app.n_zik.android.components.song.resolveSongDisplayMetadata
+import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.ui.UiRetryButton
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.LikeStateManager
+import app.n_zik.android.core.database.PlaylistStateManager
+import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.ondevice.deviceLibraryEnabled
+import app.n_zik.android.core.ondevice.observeDeviceLibrary
+import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.HistorySortOrder
+import app.n_zik.android.enums.HistoryType
+import app.n_zik.android.enums.PlaylistSwipeAction
+import app.n_zik.android.typography
 import app.n_zik.android.ui.components.ButtonsRow
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.HeaderWithIcon
+import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
-import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.player.enqueueFromSwipe
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.forcePlay
+import app.n_zik.android.utils.historySortMenuOrderKey
 import app.n_zik.android.utils.historyTypeKey
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.pauseSearchHistoryKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.semiBold
-import app.n_zik.android.core.ondevice.deviceLibraryEnabled
-import app.n_zik.android.core.ondevice.observeDeviceLibrary
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.components.tab.Search
-import app.n_zik.android.components.search.filterSearchHistory
-import app.n_zik.android.components.rememberSongRowMetadata
-import app.n_zik.android.components.search.SearchEmptyFeedback
-import app.n_zik.android.components.song.resolveSongDisplayMetadata
-import app.n_zik.android.components.search.matchesCollectionSearch
-import app.n_zik.android.components.search.SearchEmptySpace
-import app.n_zik.android.components.search.SearchResultsViewport
-import app.n_zik.android.components.search.SearchHistorySection
-import app.n_zik.android.components.search.SearchHistoryStore
-import app.n_zik.android.components.search.rememberSearchHistory
-import app.n_zik.android.components.settings.common.rememberSettingsSearchFocus
-import app.n_zik.android.components.settings.common.settingsSearchDescription
-import app.n_zik.android.LocalDownloadStatesMap
-import app.n_zik.android.components.rememberSongRowArtistCredits
-import app.n_zik.android.components.menu.song.SongItemMenu
-import app.n_zik.android.enums.DownloadedStateMedia
-import app.n_zik.android.enums.PlaylistSwipeAction
+import app.n_zik.android.utils.player.enqueueFromSwipe
+import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.utils.playlistSwipeLeftActionKey
 import app.n_zik.android.utils.playlistSwipeRightActionKey
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.n_zik.android.download.utils.MyDownloadHelper
-import androidx.media3.exoplayer.offline.Download
-import app.n_zik.android.core.database.LikeStateManager
-import app.n_zik.android.core.database.PlaylistStateManager
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.utils.historySortMenuOrderKey
-import androidx.compose.foundation.text.BasicText
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.typography
-import timber.log.Timber
+import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.semiBold
 
 @kotlin.OptIn(ExperimentalTextApi::class)
 @OptIn(UnstableApi::class)
@@ -127,22 +125,15 @@ fun HistoryList(
     val lazyListState = rememberLazyListState()
 
     val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
-    val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
 
     val search = Search(lazyListState, initialVisible = true)
 
-    // Same focus behavior as the settings pages: the chips collapse and the
-    // content fades so the bar rises to the title's level; the search history
-    // section keeps its full opacity so past queries stay tappable
     val searchFocus = rememberSettingsSearchFocus(search.isFocused, search.inputValue.isBlank())
 
-    // Saved searches: this screen's own store (not shared with the search
-    // tabs), paused by the "pause search history" setting
     val isHistoryPaused by rememberPreference(pauseSearchHistoryKey, false)
     val savedSearches = rememberSearchHistory(SearchHistoryStore.PAGE_HISTORY, isHistoryPaused)
     val historyMatches = filterSearchHistory(savedSearches.value, search.inputValue)
 
-    // Record only an explicit search submission.
     fun recordHistoryQuery(input: String = search.inputValue) {
         val query = input.trim()
         if (query.isEmpty() || isHistoryPaused) return
@@ -150,7 +141,6 @@ fun HistoryList(
             SearchHistoryStore.record(context.preferences, SearchHistoryStore.PAGE_HISTORY, query)
     }
 
-    // Keep the history item reachable when the results list was scrolled.
     LaunchedEffect(search.isFocused) {
         if (search.isFocused) {
             lazyListState.scrollToItem(0, 0)
@@ -206,20 +196,22 @@ fun HistoryList(
     }
     val onlineHistorySections = remember(historyPage, parentalControlEnabled) {
         historyPage?.sections.orEmpty().map { section ->
-            section.title to section.songs.map { it.asMediaItem }.filter { mediaItem ->
+            section.title to section.events.map { OnlineHistoryRow(it, it.song.asMediaItem) }.filter { row ->
+                val mediaItem = row.mediaItem
                 mediaItem.mediaId.isNotEmpty() &&
                     (!parentalControlEnabled || mediaItem.mediaMetadata.title?.startsWith(EXPLICIT_PREFIX, true) != true)
             }
         }
     }
     val onlineHistoryIds = remember(onlineHistorySections) {
-        onlineHistorySections.flatMap { (_, songs) -> songs.map { it.mediaId } }.distinct()
+        onlineHistorySections.flatMap { (_, songs) -> songs.map { it.mediaItem.mediaId } }.distinct()
     }
     val storedOnlineHistorySongs by rememberSongRowMetadata(onlineHistoryIds)
     val onlineHistoryCredits by rememberSongRowArtistCredits(onlineHistoryIds)
     val filteredHistorySections = remember(onlineHistorySections, storedOnlineHistorySongs, query) {
         onlineHistorySections.map { (title, songs) ->
-            title to songs.filter { mediaItem ->
+            title to songs.filter { row ->
+                val mediaItem = row.mediaItem
                 query.isBlank() || resolveSongDisplayMetadata(
                     mediaItem.asSong, storedOnlineHistorySongs[mediaItem.mediaId],
                 ).matchesCollectionSearch(query)
@@ -240,8 +232,6 @@ fun HistoryList(
             .padding(TopOverlayContentPadding(topContentInsetProvider))
     ) {
         Column(Modifier.padding(LocalSideRailContentInsets.current.asPaddingValues())) {
-            // Collapses while the bar is focused so the bar rises to the very
-            // top, like the settings pages (settingsSearchTitle behavior)
             AnimatedVisibility(
                 visible = searchFocus.titleVisible,
                 enter = expandVertically(tween(250)) + fadeIn(tween(250)),
@@ -257,9 +247,6 @@ fun HistoryList(
                 )
             }
 
-            // Collapses while the bar is focused, letting the bar rise to the
-            // title's level (settingsSearchDescription behavior). 16dp keeps the
-            // chip row aligned with the search bar's edges (same on the home tabs)
             settingsSearchDescription(searchFocus) {
                 Row(
                     modifier = Modifier
@@ -325,8 +312,13 @@ fun HistoryList(
                 verticalArrangement = Arrangement.Center,
             ) {
                 BasicText(
-                    text = stringResource(if (historyType == HistoryType.YTMHistory && !isOnline)
-                        R.string.common_load_failed_no_connection else R.string.common_load_failed),
+                    text = stringResource(when {
+                        historyType != HistoryType.YTMHistory -> R.string.common_load_failed
+                        !isOnline -> R.string.common_load_failed_no_connection
+                        youtubeHistory.removalFailed -> R.string.history_youtube_remove_failed
+                        historyPage?.complete == false -> R.string.history_youtube_incomplete
+                        else -> R.string.common_load_failed
+                    }),
                     style = typography().m.semiBold.copy(color = colorPalette().textSecondary),
                     modifier = Modifier.padding(bottom = 12.dp),
                 )
@@ -342,10 +334,6 @@ fun HistoryList(
             loading = isLoading || loadFailed
         )
 
-        // Wiped with a plain alpha while the bar is focused with a blank
-        // query, like the settings pages; the wipe is applied per content
-        // block so the search history section in the list keeps its full
-        // opacity
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -392,7 +380,6 @@ fun HistoryList(
                     }
                 }
 
-                // Hoisted swipe action preferences
                 val playlistSwipeLeftAction by rememberPreference(playlistSwipeLeftActionKey, PlaylistSwipeAction.Favourite)
                 val playlistSwipeRightAction by rememberPreference(playlistSwipeRightActionKey, PlaylistSwipeAction.PlayNext)
 
@@ -404,15 +391,6 @@ fun HistoryList(
                         .background(colorPalette().background0)
                         .fillMaxSize()
                 ) {
-                    // Search history (this screen's own store): tapping a row
-                    // applies it as the query, the trash deletes one entry
-                    // (long press: all of them). Pops in as soon as the bar is
-                    // focused (same moment as the bar itself, like the other
-                    // screens): the block slides down out of the bar's bottom
-                    // edge (the expanding top-anchored clip masks anything
-                    // above the bar), so it reads as emerging from the bar
-                    // while the content below is pushed down; the exit shrinks
-                    // back into the bar; the page content wipe never touches it
                     item(key = "search_history") { savedSearchSection() }
                     if (showRetry) item(key = "history_error") {
                         failureContent(Modifier.fillMaxWidth().padding(vertical = 12.dp))
@@ -448,6 +426,7 @@ fun HistoryList(
                     if (historyType == HistoryType.YTMHistory) {
                         onlineHistoryRows(
                             sections = filteredHistorySections,
+                            history = youtubeHistory,
                             forceShimmer = forceShimmer,
                             contentAlpha = { searchFocus.contentAlpha },
                             navController = navController,

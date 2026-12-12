@@ -1,6 +1,7 @@
 package app.n_zik.innertube
 
 import com.metrolist.innertubex.InnerTube
+import com.metrolist.innertubex.models.YouTubeClient
 import kotlinx.coroutines.CancellationException
 
 import app.n_zik.innertube.clients.YouTubeLocale
@@ -22,11 +23,16 @@ import app.n_zik.innertube.requests.HomePage
 import app.n_zik.innertube.requests.NewReleaseAlbumPage
 import app.n_zik.innertube.requests.PlaylistContinuationPage
 import app.n_zik.innertube.requests.PlaylistPage
+import app.n_zik.innertube.requests.collectHistory
 import app.n_zik.innertube.utils.InnertubeLogger
 
 object YtMusic {
 
     const val PLAYLIST_SIZE_LIMIT = 5000
+
+    /** Reads the complete server order for a deliberate edit, independently of automatic sync. */
+    suspend fun openPlaylistEditor(action: YouTubeAction, playlistId: String): YouTubePlaylistEditor =
+        YouTubePublicationCommands.openEditor(action, playlistId)
 
     suspend fun createPlaylist(title: String) =
         YouTubePublicationCommands.createPlaylist(title)
@@ -153,24 +159,22 @@ object YtMusic {
     suspend fun getQuickPicks(setLogin: Boolean = false): Result<List<Innertube.SongItem>> =
         getHomeFirstPage(setLogin).map { it.quickPicks }
 
-    suspend fun getHistory(setLogin: Boolean = false): Result<HistoryPage> = runCatching {
-
-        val response = Innertube.browse(browseId = "FEmusic_history", setLogin = setLogin)
-            .innertubeBody<BrowseResponse>()
-
-        InnertubeLogger.d("YtMusic", "getHistory() response sections: ${response.contents?.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
-            ?.tabRenderer?.content?.sectionListRenderer?.contents}")
-
-        HistoryPage(
-            sections = response.contents?.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
-                ?.tabRenderer?.content?.sectionListRenderer?.contents
-                ?.mapNotNull {
-                    it.musicShelfRenderer?.let { musicShelfRenderer ->
-                        HistoryPage.fromMusicShelfRenderer(musicShelfRenderer)
-                    }
-                }
-        )
-
+    /** Loads the listening history under the original channel and current history consent. */
+    suspend fun getHistory(action: YouTubeAction, allowed: () -> Boolean): HistoryPage {
+        val history = action.restricted(allowed)
+        return history.execute { client ->
+            collectHistory(
+                current = history::isCurrent,
+                remove = { token -> history.submitHistoryFeedback(token, allowed) },
+            ) { continuation ->
+                client.browse(
+                    YouTubeClient.WEB_REMIX,
+                    browseId = "FEmusic_history".takeIf { continuation == null },
+                    continuation = continuation,
+                    setLogin = true,
+                ).checkedYouTubeResult("history")
+            }
+        }
     }
 
     /** Loads the artist overview using the requested login mode. */

@@ -7,13 +7,17 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
 
+import app.n_zik.android.R
+import app.n_zik.android.colorPalette
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
+import app.n_zik.android.components.ui.HeaderIconAction
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.models.Info
@@ -21,11 +25,15 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
 import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.utils.asSong
+import app.n_zik.innertube.requests.HistoryPage
+
+internal class OnlineHistoryRow(val event: HistoryPage.Event, val mediaItem: MediaItem)
 
 @kotlin.OptIn(ExperimentalFoundationApi::class)
 @androidx.annotation.OptIn(UnstableApi::class)
 internal fun LazyListScope.onlineHistoryRows(
-    sections: List<Pair<String, List<MediaItem>>>,
+    sections: List<Pair<String, List<OnlineHistoryRow>>>,
+    history: YouTubeHistoryState,
     forceShimmer: Boolean,
     contentAlpha: () -> Float,
     navController: NavController,
@@ -54,8 +62,10 @@ internal fun LazyListScope.onlineHistoryRows(
 
         items(
             items = sectionSongs,
-            key = { it.mediaId }
-        ) { mediaItem ->
+            key = { "youtube-history-${it.event.position}" },
+            contentType = { "youtube-history" },
+        ) { row ->
+            val mediaItem = row.mediaItem
             if (forceShimmer) {
                 val song = mediaItem.asSong
                 SongItemPlaceholder(title = song.title, artist = song.cleanArtistsText())
@@ -91,7 +101,17 @@ internal fun LazyListScope.onlineHistoryRows(
                         isLiked = likeStatesMap()[mediaItem.asSong.id],
                         inPlaylist = playlistStatesMap()[mediaItem.asSong.id],
                         navController = navController,
-                        modifier = Modifier,
+                        trailingContent = {
+                            if (history.page?.canRemove(row.event) == true && !history.didRefreshFail) {
+                                HeaderIconAction(
+                                    onClick = { history.requestRemoval(row.event, sectionTitle) },
+                                    icon = R.drawable.trash,
+                                    color = colorPalette().textSecondary,
+                                    enabled = !history.isLoading,
+                                    contentDescription = stringResource(R.string.history_youtube_remove),
+                                )
+                            }
+                        },
 
                         onClick = {
                             recordQuery()

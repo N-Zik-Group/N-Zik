@@ -3,25 +3,33 @@ package app.n_zik.android.ui.screens.history
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.common.ConfirmationDialog
+import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
-import app.n_zik.android.components.ui.screens.home.quickpicks.QuickPicksAccountIdentity
-import app.n_zik.android.components.ui.screens.home.quickpicks.currentQuickPicksAccountIdentity
-import app.n_zik.android.compose.persist.persist
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.core.youtube.rememberYouTubeAction
 import app.n_zik.android.enums.HistoryType
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.pauseListenHistoryKey
+import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.syncImportHistoryKey
 import app.n_zik.android.utils.useLoginForBrowseKey
+import app.n_zik.innertube.YouTubeAction
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.HistoryPage
 
@@ -30,61 +38,111 @@ internal data class YouTubeHistoryState(
     val page: HistoryPage?,
     val isLoading: Boolean,
     val didRefreshFail: Boolean,
+    val removalFailed: Boolean,
     val retry: () -> Unit,
+    val requestRemoval: (HistoryPage.Event, String) -> Unit,
 )
 
 @Composable
 internal fun rememberYouTubeHistory(selectedHistoryType: HistoryType): YouTubeHistoryState {
-    val context = LocalContext.current
     val syncImportHistory by rememberPreference(syncImportHistoryKey, false)
-    val useLoginForBrowse by rememberPreference(useLoginForBrowseKey, true)
-    val sessionGeneration = encryptedPreferencesUpdateTrigger
-    val profileId = getActiveProfile(context)
-    val onlineHistoryOwner = remember(profileId, sessionGeneration, useLoginForBrowse, syncImportHistory) {
-        if (syncImportHistory && isYouTubeSyncEnabled()) {
-            YouTubeHistoryOwner(profileId, currentQuickPicksAccountIdentity())
-        } else null
+    val browse by rememberPreference(useLoginForBrowseKey, true)
+    val paused by rememberPreference(pauseListenHistoryKey, false)
+    val action = if (syncImportHistory && browse && !paused) rememberYouTubeAction() else null
+    val owner = action?.takeIf { isYouTubeSyncEnabled() }
+    return key(owner, selectedHistoryType) {
+        if (owner == null || selectedHistoryType != HistoryType.YTMHistory) {
+            YouTubeHistoryState(owner != null, null, false, false, false, {}, { _, _ -> })
+        } else activeYouTubeHistory(owner)
     }
-    val historyType = if (onlineHistoryOwner == null) HistoryType.History else selectedHistoryType
+}
 
-    var isLoading by remember(onlineHistoryOwner) { mutableStateOf(false) }
-    var didRefreshFail by remember(onlineHistoryOwner) { mutableStateOf(false) }
-    var retryCount by remember { mutableIntStateOf(0) }
+private class PendingRemoval(val event: HistoryPage.Event, val period: String)
 
-    var cachedHistory by persist<CachedYouTubeHistory>("home/history/accountPage")
-    val historyPage = cachedHistory?.takeIf { it.owner == onlineHistoryOwner }?.page
-    LaunchedEffect(historyType, onlineHistoryOwner, sessionGeneration, retryCount) {
-        val owner = onlineHistoryOwner ?: return@LaunchedEffect
-        if (historyType != HistoryType.YTMHistory) return@LaunchedEffect
+@Composable
+private fun activeYouTubeHistory(owner: YouTubeAction): YouTubeHistoryState {
+    val context = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    var page by remember { mutableStateOf<HistoryPage?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var refreshFailed by remember { mutableStateOf(false) }
+    var removalFailed by remember { mutableStateOf(false) }
+    var revision by remember { mutableIntStateOf(0) }
+    var pending by remember { mutableStateOf<PendingRemoval?>(null) }
+    fun allowed() = context.preferences.getBoolean(syncImportHistoryKey, false) &&
+        !context.preferences.getBoolean(pauseListenHistoryKey, false) && isYouTubeSyncEnabled()
 
-        fun ownerStillCurrent(): Boolean =
-            owner.profileId == getActiveProfile(context) && owner.account == currentQuickPicksAccountIdentity() &&
-                isYouTubeSyncEnabled()
-
-        isLoading = true
+    LaunchedEffect(revision) {
+        loading = true
         try {
-            val result = withContext(NzikDispatchers.DATA) {
-                if (!ownerStillCurrent()) return@withContext null
-                YtMusic.getHistory(setLogin = true)
-            } ?: return@LaunchedEffect
-            (result.exceptionOrNull() as? CancellationException)?.let { throw it }
-            if (sessionGeneration != encryptedPreferencesUpdateTrigger || !ownerStillCurrent()) return@LaunchedEffect
-            result.getOrNull()?.let { cachedHistory = CachedYouTubeHistory(owner, it) }
-            didRefreshFail = result.isFailure
+            val result = withContext(NzikDispatchers.DATA) { YtMusic.getHistory(owner, ::allowed) }
+            if (!owner.isCurrent() || !allowed()) return@LaunchedEffect
+            page = result
+            refreshFailed = !result.complete
+            removalFailed = false
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            Timber.tag("YouTubeHistory").w("History read failed (%s)", failure.javaClass.simpleName)
+            refreshFailed = true
         } finally {
-            isLoading = false
+            loading = false
         }
     }
 
+    DialogPresence(target = pending) { selection ->
+        ConfirmationDialog(
+            title = stringResource(R.string.history_youtube_remove),
+            text = stringResource(
+                R.string.history_youtube_confirm,
+                selection.event.song.title.orEmpty(), selection.period, owner.channel,
+            ),
+            onDismiss = { pending = null },
+            confirmText = stringResource(R.string.common_action_remove),
+            confirmEnabled = !loading && pending === selection,
+            onConfirm = {
+                val snapshot = page
+                if (snapshot != null && pending === selection && !loading && snapshot.canRemove(selection.event)) {
+                    loading = true
+                    pending = null
+                    scope.launch {
+                        try {
+                            withContext(NzikDispatchers.DATA) { snapshot.removeConfirmed(selection.event) }
+                            if (owner.isCurrent() && allowed()) {
+                                page = null
+                                Toaster.done()
+                                revision++
+                            } else loading = false
+                        } catch (cancelled: CancellationException) {
+                            loading = false
+                            throw cancelled
+                        } catch (failure: Exception) {
+                            Timber.tag("YouTubeHistory").w("Removal not confirmed (%s)", failure.javaClass.simpleName)
+                            removalFailed = true
+                            loading = false
+                        }
+                    }
+                }
+            },
+        )
+    }
+
     return YouTubeHistoryState(
-        isAvailable = onlineHistoryOwner != null,
-        page = historyPage,
-        isLoading = isLoading,
-        didRefreshFail = didRefreshFail,
-        retry = { retryCount++ },
+        isAvailable = true,
+        page = page,
+        isLoading = loading,
+        didRefreshFail = refreshFailed || removalFailed,
+        removalFailed = removalFailed,
+        retry = {
+            if (!loading && pending == null) {
+                loading = true
+                revision++
+            }
+        },
+        requestRemoval = { event, period ->
+            if (!loading && !refreshFailed && !removalFailed && page?.canRemove(event) == true) {
+                pending = PendingRemoval(event, period)
+            }
+        },
     )
 }
-
-private data class YouTubeHistoryOwner(val profileId: String, val account: QuickPicksAccountIdentity)
-
-private data class CachedYouTubeHistory(val owner: YouTubeHistoryOwner, val page: HistoryPage)
