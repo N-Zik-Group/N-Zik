@@ -230,6 +230,24 @@ Updater, build and diagnostics:
   - Retain the existing network client for unchanged configuration. Sample unchanged storage totals at longer intervals and resume promptly on changes.
 
 Fixed:
+- fix(youtube): verify session expiry and preserve account preferences
+  - Keep Browse disabled across reconnects and confirm sign-out on the active account before expiring its session.
+  - Respect paused history and the selected channel for delegated requests.
+- fix(innertube): follow catalogue pages and validate collection responses
+  - Follow pending artist and discovery cursors across empty pages. Keep podcast details available when only the header is needed.
+  - Validate playlist identity and carry the declared album track count through retries.
+- fix(discovery): scope catalogue results and follow Android Auto continuations
+  - Apply the selected charts region and discard stale mood and release results after account changes.
+  - Look for Quick Picks on later Home pages and distinguish artist sections with matching names in Android Auto.
+- fix(library): reject incomplete album and playlist sources
+  - Preserve existing album links when a response is empty or incomplete. Avoid downloading or playing a preview as a complete collection.
+- fix(playlists): preserve repeated tracks and selected occurrences
+  - Match fallback entries in order and start playback at the selected occurrence. Keep dynamic mixes bounded.
+- fix(lyrics): fetch synced lyrics by video ID without title tags
+  - Allow the YouTube provider to use the video ID when text metadata is missing.
+- fix(video): preserve manual quality and use profile transport
+  - Apply the selected quality cap before restoring the clip and reject unrelated video matches.
+  - Route direct media requests through the active profile and protect request headers across redirects.
 - fix(youtube): keep account-specific results with their original session
   - Check the active profile and channel before manual requests. Discard stale Home, Related and Android Auto results after a session change.
   - Keep Browse and Search preferences independent. Leave automatic YouTube Music synchronization disabled by default.
