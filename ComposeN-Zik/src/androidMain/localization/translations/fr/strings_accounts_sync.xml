@@ -27,7 +27,7 @@
     <string name="account_youtube_login_enabled_description">Autorisez la connexion à votre compte YouTube pour bénéficier d\'une navigation personnalisée et de la synchronisation.</string>
     <!-- Account Youtube -->
     <string name="account_youtube_checking_login">Vérification de votre connexion à YouTube Music…</string>
-    <string name="account_youtube_choose_channel">Choisissez une chaîne YouTube Music</string>
+    <string name="account_youtube_choose_channel">Choisir une chaîne YouTube Music</string>
     <string name="account_youtube_add_google_account">Ajouter un compte Google</string>
     <string name="account_youtube_google_account">Compte Google</string>
     <string name="account_youtube_google_select">Choisir un compte</string>
@@ -61,7 +61,7 @@
     <string name="discord_advanced_image_text">Texte de l\'image</string>
     <string name="discord_advanced_logo_text">Texte du logo</string>
     <string name="discord_advanced_mode">Présence avancée</string>
-    <string name="discord_advanced_mode_description">Personnaliser l\'activité, les modèles et la présence en pause</string>
+    <string name="discord_advanced_mode_description">Personnalisez l\'activité, les modèles et la présence en pause</string>
     <string name="discord_advanced_name">Nom de l\'activité</string>
     <string name="discord_advanced_pause">Modèle de ligne en pause</string>
     <string name="discord_advanced_pause_auto_clear">Effacement automatique après une pause</string>
@@ -70,15 +70,15 @@
     <string name="discord_advanced_refresh_interval">Intervalle de rafraîchissement</string>
     <string name="discord_advanced_refresh_interval_description">Fréquence de rafraîchissement de la présence pendant la lecture (2 à 60 s, valeur par défaut : 5 s). Plus la valeur est faible, plus la barre de progression est fluide.</string>
     <string name="discord_advanced_show_artwork">Afficher la pochette d\'album</string>
-    <string name="discord_advanced_show_artwork_description">Afficher la pochette de l\'album à gauche de la fiche</string>
+    <string name="discord_advanced_show_artwork_description">Affichez la pochette de l\'album à gauche de la fiche</string>
     <string name="discord_advanced_show_details">Afficher la ligne de détails</string>
-    <string name="discord_advanced_show_details_description">Afficher la ligne de titre ({song.name} par défaut)</string>
+    <string name="discord_advanced_show_details_description">Affichez la ligne de titre ({song.name} par défaut)</string>
     <string name="discord_advanced_show_small_image">Afficher le logo de l\'application</string>
-    <string name="discord_advanced_show_small_image_description">Afficher le petit logo N-Zik avec la version de l\'application</string>
+    <string name="discord_advanced_show_small_image_description">Affichez le petit logo N-Zik avec la version de l\'application</string>
     <string name="discord_advanced_show_state">Afficher la limite d\'état</string>
-    <string name="discord_advanced_show_state_description">Afficher la deuxième ligne ({artist.name} par défaut)</string>
+    <string name="discord_advanced_show_state_description">Affichez la deuxième ligne ({artist.name} par défaut)</string>
     <string name="discord_advanced_show_timestamps">Afficher la barre de progression</string>
-    <string name="discord_advanced_show_timestamps_description">Afficher la barre de progression de la lecture avec les horodatages</string>
+    <string name="discord_advanced_show_timestamps_description">Affichez la barre de progression de la lecture avec les horodatages</string>
     <string name="discord_advanced_state">Modèle d\'état</string>
     <string name="discord_artwork_tooltip_description">Configurez l\'info-bulle qui s\'affiche au-dessus de la grande image d\'illustration sur Discord.</string>
     <string name="discord_beta_warning">Ceci est toujours en bêta et peut contenir des bugs et des plantages</string>
@@ -96,7 +96,7 @@
     <string name="discord_login_description">Connectez-vous à votre compte Discord ou déconnectez-vous de la session en cours.</string>
     <string name="discord_logo_tooltip_description">Définissez l\'infobulle affichée sur le petit logo de Discord.</string>
     <string name="discord_pause_presence">Afficher la présence en pause</string>
-    <string name="discord_pause_presence_description">Afficher l\'état « en pause » (⏸︎) lorsque la musique est en pause</string>
+    <string name="discord_pause_presence_description">Affichez l\'état « en pause » (⏸︎) lorsque la musique est en pause</string>
     <string name="discord_pause_template_description">Définir le texte d\'activité affiché lorsque la lecture est en pause.</string>
     <string name="discord_presence_button_get_nzik">Télécharger N-Zik</string>
     <string name="discord_presence_button_listen_ytmusic">Écoutez YouTube Music</string>
@@ -191,13 +191,13 @@
     <string name="profile_rename">Renommer</string>
     <string name="profile_restart_required">N-Zik va se fermer. Rouvrez-le pour utiliser le profil sélectionné.</string>
     <string name="profile_share_downloads">Partager les téléchargements</string>
-    <string name="profile_share_downloads_description">Utiliser le dossier « téléchargements » et l\'index du profil de base à la place de ceux de ce profil. Cette modification s\'applique au prochain redémarrage de l\'application ; les données déjà enregistrées dans le dossier de ce profil y restent.</string>
+    <string name="profile_share_downloads_description">Utilisez le dossier « Téléchargements » et l\'index du profil de base à la place de ceux de ce profil. Cette modification s\'applique au prochain redémarrage de l\'application ; les données déjà enregistrées dans le dossier de ce profil y restent.</string>
     <string name="profile_share_images">Partager des images</string>
-    <string name="profile_share_images_description">Utiliser les dossiers de cache d\'images et de couvertures personnalisées du profil de base à la place de ceux de ce profil. Cette modification s\'applique au prochain redémarrage de l\'application ; les données déjà enregistrées dans le dossier propre à ce profil y restent.</string>
+    <string name="profile_share_images_description">Utilisez les dossiers de cache d\'images et de couvertures personnalisées du profil de base à la place de ceux de ce profil. Cette modification s\'applique au prochain redémarrage de l\'application ; les données déjà enregistrées dans le dossier propre à ce profil y restent.</string>
     <string name="profile_share_media_cache">Partager le cache multimédia</string>
-    <string name="profile_share_media_cache_description">Utiliser le dossier de cache de streaming et l\'index du profil de base à la place de ceux de ce profil. Cette modification s\'applique au prochain redémarrage de l\'application ; les données déjà enregistrées dans le dossier propre à ce profil y restent.</string>
+    <string name="profile_share_media_cache_description">Utilisez le dossier de cache de streaming et l\'index du profil de base à la place de ceux de ce profil. Cette modification s\'applique au prochain redémarrage de l\'application ; les données déjà enregistrées dans le dossier propre à ce profil y restent.</string>
     <string name="profile_share_waveforms">Partager les formes d\'onde</string>
-    <string name="profile_share_waveforms_description">Utiliser le dossier « formes d\'onde » du profil de base à la place de celui de ce profil. Cette modification s\'appliquera au prochain redémarrage de l\'application ; les données déjà enregistrées dans le dossier de ce profil y resteront.</string>
+    <string name="profile_share_waveforms_description">Utilisez le dossier « Formes d\'onde » du profil de base à la place de celui de ce profil. Cette modification s\'appliquera au prochain redémarrage de l\'application ; les données déjà enregistrées dans le dossier de ce profil y resteront.</string>
     <string name="profile_switch_dialog_title">Changer de profil</string>
     <string name="profile_title">Profils</string>
     <!-- Sync -->
@@ -226,7 +226,7 @@
     <string name="sync_import_episodes_description">Importer des épisodes enregistrés pour plus tard depuis YouTube Music</string>
     <string name="sync_import_from_youtube">Importer depuis YouTube</string>
     <string name="sync_import_history">Importer l\'historique d\'écoute</string>
-    <string name="sync_import_history_description">Afficher l\'historique d\'écoute de YouTube Music dans l\'onglet « Historique »</string>
+    <string name="sync_import_history_description">Affichez l\'historique d\'écoute de YouTube Music dans l\'onglet « Historique »</string>
     <string name="sync_import_library_songs">Importer des morceaux de la bibliothèque</string>
     <string name="sync_import_library_songs_description">Importez les titres ajoutés à votre bibliothèque YouTube Music</string>
     <string name="sync_import_uploaded_albums">Importer les albums mis en ligne</string>
@@ -252,7 +252,7 @@
     <string name="sync_push_artist_follow">Ajouter l\'artiste à vos abonnements sur YouTube</string>
     <string name="sync_push_artist_follow_description">Synchroniser les abonnements aux artistes sur YouTube lorsque l\'option est activée dans l\'application</string>
     <string name="sync_push_episode">Envoyer les épisodes vers YouTube</string>
-    <string name="sync_push_episode_description">Ajouter des épisodes enregistrés localement à YouTube Music</string>
+    <string name="sync_push_episode_description">Ajoutez des épisodes enregistrés localement à YouTube Music</string>
     <string name="sync_saved_episodes_playlist_missing">Aucune playlist d\'épisodes enregistrés n\'a été trouvée dans ce profil</string>
     <string name="sync_push_history">Importer l\'historique de lecture sur YouTube</string>
     <string name="sync_push_history_description">Envoyer l\'historique d\'écoute à YouTube Music lors de la lecture de morceaux</string>
@@ -263,9 +263,9 @@
     <string name="sync_push_to_youtube">Publier sur YouTube</string>
     <string name="sync_result_completed">Terminé à %1$ds</string>
     <string name="sync_show_details">Afficher les détails de la synchronisation</string>
-    <string name="sync_show_details_description">Afficher une notification pour chaque importation lors de la synchronisation immédiate</string>
+    <string name="sync_show_details_description">Affichez une notification pour chaque importation lors de la synchronisation immédiate</string>
     <string name="sync_status_detail">Détails de l\'état de la synchronisation</string>
-    <string name="sync_status_detail_description">Afficher l\'état de chaque opération de synchronisation</string>
+    <string name="sync_status_detail_description">Affichez l\'état de chaque opération de synchronisation</string>
     <string name="sync_status_last">Dernière synchronisation : il y a %1$d minutes</string>
     <string name="sync_status_idle">Inactif</string>
     <string name="sync_status_never">Jamais synchronisé</string>
