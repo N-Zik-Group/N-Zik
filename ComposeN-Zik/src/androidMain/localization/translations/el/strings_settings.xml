@@ -631,4 +631,16 @@
     <string name="settings_local_music_summary_description">Δείτε την ανίχνευση μουσικής και φακέλων για αυτό το προφίλ.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
     <string name="settings_local_music_start_folder_path_example">Μουσική/Ζωντανή</string>
+    <string name="video_quality">Ποιότητα βίντεο</string>
+    <string name="video_quality_description">Αυτόματη χρήση χαμηλής ποιότητας σε μετρημένα δίκτυα και επιτρέπει στην πηγή να επιλέξει διαφορετικά. Επιλέξτε μια ανάλυση για να ορίσετε ένα όριο.</string>
+    <string name="video_subtitles">Υπότιτλοι βίντεο</string>
+    <string name="video_subtitles_enabled">Εμφάνιση υποτίτλων βίντεο</string>
+    <string name="video_subtitles_enabled_description">Αυτόματη εμφάνιση υποτίτλων όταν ένα μουσικό βίντεο τους έχει.</string>
+    <string name="video_subtitle_language">Προτιμώμενη γλώσσα υποτίτλων</string>
+    <string name="video_subtitle_language_description">Χρησιμοποιήστε αυτή τη γλώσσα όταν το βίντεο έχει ένα αντίστοιχο κομμάτι υπότιτλων.</string>
+    <string name="video_subtitle_auto">Αυτόματο</string>
+    <string name="video_subtitle_size">Μέγεθος κειμένου υποτίτλων</string>
+    <string name="video_subtitle_size_description">Προσαρμόστε το μέγεθος των υποτίτλων στα μουσικά βίντεο.</string>
+    <string name="video_subtitle_background">Υπότιτλος φόντου</string>
+    <string name="video_subtitle_background_description">Προσθέστε ένα σκοτεινό φόντο πίσω από υπότιτλους για καλύτερη αντίθεση.</string>
 </resources>
