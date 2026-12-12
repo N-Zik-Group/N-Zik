@@ -631,4 +631,16 @@
     <string name="settings_local_music_summary_description">شاهد الموسيقى والمجلدات المكتشفة لهذا الملف الشخصي.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
     <string name="settings_local_music_start_folder_path_example">الموسيقى/الفتحة</string>
+    <string name="video_quality">جودة الفيديو</string>
+    <string name="video_quality_description">يستخدم تلقائياً جودة منخفضة على شبكات القياس ويسمح للمصدر باختيار خلاف ذلك. حدد دقة لتعيين حد.</string>
+    <string name="video_subtitles">ترجمات الفيديو</string>
+    <string name="video_subtitles_enabled">إظهار ترجمات الفيديو</string>
+    <string name="video_subtitles_enabled_description">إظهار الترجمات تلقائيًا عند وجود فيديو موسيقي لديهم.</string>
+    <string name="video_subtitle_language">لغة الترجمة المفضلة</string>
+    <string name="video_subtitle_language_description">استخدم هذه اللغة عندما يكون للفيديو مسار ترجمة مطابق.</string>
+    <string name="video_subtitle_auto">تلقائي</string>
+    <string name="video_subtitle_size">حجم نص الترجمة</string>
+    <string name="video_subtitle_size_description">ضبط حجم الترجمة في مقاطع الفيديو الموسيقية.</string>
+    <string name="video_subtitle_background">خلفية الترجمة</string>
+    <string name="video_subtitle_background_description">أضف خلفية مظلمة خلف ترجمات لتباين أفضل.</string>
 </resources>
