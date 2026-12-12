@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -112,12 +113,16 @@ fun MoodList(
 
     val browseId = mood.browseId ?: defaultBrowseId
     val params = mood.params
-    var moodPage by persist<Result<BrowseResult>>("moods/$browseId${params?.let { "/$it" } ?: ""}")
+    val generation = Innertube.browseSessionGeneration.collectAsStateWithLifecycle(context = NzikDispatchers.DATA).value
+    var moodPage by key(generation, browseId, params) {
+        persist<Result<BrowseResult>>("moods/$browseId${params?.let { "/$it" } ?: ""}/$generation")
+    }
 
-    LaunchedEffect(browseId, params) {
+    LaunchedEffect(generation, browseId, params) {
         val result = withContext(NzikDispatchers.DATA) {
             Innertube.browseCategory(browseId = browseId, params = params)
         } ?: return@LaunchedEffect
+        if (generation != Innertube.browseSessionGeneration.value) return@LaunchedEffect
         moodPage = retainLastDiscoveryResult(moodPage, result)
     }
 

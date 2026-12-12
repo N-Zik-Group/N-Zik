@@ -110,6 +110,15 @@ class ArtistDetailOfflineTest {
     }
 
     @Test
+    fun `homonymous artist destinations retain separate IDs when reordered`() {
+        val sections = listOf("first", "second").map { params ->
+            ArtistSection("Albums", emptyList(), NavigationEndpoint.Endpoint.Browse(browseId = "UC", params = params))
+        }
+        assertTrue(sections.sectionId(0) != sections.sectionId(1))
+        assertEquals(sections.sectionId(1), sections.reversed().sectionId(0))
+    }
+
+    @Test
     fun `unavailable album and playlist sections do not substitute library songs`() = runTest {
         val page = mockk<ArtistPage>()
         every { page.sections } returns listOf(

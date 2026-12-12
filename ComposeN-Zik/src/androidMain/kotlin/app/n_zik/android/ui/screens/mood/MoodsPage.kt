@@ -19,16 +19,18 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import app.n_zik.android.R
 import app.n_zik.android.compose.persist.persist
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.discoverPage
+import app.n_zik.innertube.requests.moodCatalogue
 import app.n_zik.android.colorPalette
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.toUiMood
@@ -49,9 +51,13 @@ fun MoodsPage(
     navController: NavController
 ) {
 
-    var discoverPage by persist<Result<Innertube.DiscoverPage>>("moods/discovery/pageResult")
-    LaunchedEffect(Unit) {
-        val result = withContext(NzikDispatchers.DATA) { Innertube.discoverPage() }
+    val generation = Innertube.browseSessionGeneration.collectAsStateWithLifecycle(context = NzikDispatchers.DATA).value
+    var discoverPage by key(generation) {
+        persist<Result<Innertube.DiscoverPage>>("moods/discovery/pageResult/$generation")
+    }
+    LaunchedEffect(generation) {
+        val result = withContext(NzikDispatchers.DATA) { Innertube.moodCatalogue() }
+        if (generation != Innertube.browseSessionGeneration.value) return@LaunchedEffect
         discoverPage = retainLastDiscoveryResult(discoverPage, result)
     }
     val thumbnailSizeDp = Dimensions.thumbnails.album + 24.dp

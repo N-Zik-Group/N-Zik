@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -40,7 +41,7 @@ import app.n_zik.android.components.OfflineContent
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.compose.persist.persist
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.discoverPage
+import app.n_zik.innertube.requests.newReleaseCatalogue
 import app.n_zik.android.colorPalette
 import app.n_zik.android.core.database.BookmarkStateManager
 import app.n_zik.android.enums.NavRoutes
@@ -68,12 +69,16 @@ import kotlinx.coroutines.withContext
 fun NewAlbums(
     navController: NavController
 ) {
-    var discoverPage by persist<Result<Innertube.DiscoverPage>>("newreleases/albums/pageResult")
+    val generation = Innertube.browseSessionGeneration.collectAsStateWithLifecycle(context = NzikDispatchers.DATA).value
+    var discoverPage by key(generation) {
+        persist<Result<Innertube.DiscoverPage>>("newreleases/albums/pageResult/$generation")
+    }
     val isOnline by NetworkQualityHelper.isNetworkAvailableComposable(LocalContext.current)
-    LaunchedEffect(isOnline) {
+    LaunchedEffect(generation, isOnline) {
         if (isOnline) {
             if (discoverPage?.isFailure == true) discoverPage = null
-            val result = withContext(NzikDispatchers.DATA) { Innertube.discoverPage() }
+            val result = withContext(NzikDispatchers.DATA) { Innertube.newReleaseCatalogue() }
+            if (generation != Innertube.browseSessionGeneration.value) return@LaunchedEffect
             discoverPage = retainLastDiscoveryResult(discoverPage, result)
         }
     }

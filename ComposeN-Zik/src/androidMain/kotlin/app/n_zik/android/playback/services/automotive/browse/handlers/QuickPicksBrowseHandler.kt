@@ -135,7 +135,7 @@ class QuickPicksBrowseHandler : BrowseHandler {
             val ytmDeferred = if (current() && useLogin) {
                 async {
                     fetchSection("ytm quick picks", ::current) {
-                        YtMusic.getQuickPicks(setLogin = true).getOrThrow().map { it.asSong }
+                        YtMusic.getQuickPicks(setLogin = true, canContinue = ::current).getOrThrow().map { it.asSong }
                     } ?: emptyList()
                 }
             } else null

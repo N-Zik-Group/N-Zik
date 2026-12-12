@@ -3,7 +3,6 @@ package app.n_zik.android.themed.n_zik.screen.artist
 import app.n_zik.innertube.models.SectionListRenderer
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 class ArtistPlaylistContinuationTest {
@@ -18,7 +17,18 @@ class ArtistPlaylistContinuationTest {
             }""",
         )
 
-        assertEquals("outer", artistPlaylistContinuation(section, section.contents.orEmpty().single()))
+        assertEquals(listOf("outer"), artistPlaylistContinuations(section, section.contents.orEmpty().single()))
+    }
+
+    @Test
+    fun `one grid keeps the distinct outer continuation after its own cursors`() {
+        val section: SectionListRenderer = json.decodeFromString(
+            """{"contents":[{"gridRenderer":{"items":[],"continuations":[
+                {"nextContinuationData":{"continuation":"grid"}}
+            ]}}],"continuations":[{"nextContinuationData":{"continuation":"grid"}},
+                {"nextContinuationData":{"continuation":"outer"}}]}""",
+        )
+        assertEquals(listOf("grid", "outer"), artistPlaylistContinuations(section, section.contents.orEmpty().single()))
     }
 
     @Test
@@ -36,7 +46,7 @@ class ArtistPlaylistContinuationTest {
         )
         val contents = section.contents.orEmpty()
 
-        assertEquals("grid", artistPlaylistContinuation(section, contents.first()))
-        assertNull(artistPlaylistContinuation(section, contents.last()))
+        assertEquals(listOf("grid"), artistPlaylistContinuations(section, contents.first()))
+        assertEquals(emptyList<String>(), artistPlaylistContinuations(section, contents.last()))
     }
 }

@@ -254,7 +254,8 @@ private suspend fun parseArtistPlaylistsPage(
 
         else -> error("Unrecognized artist playlist section")
     }
-    return ArtistItemsPage("", fetched, artistPlaylistContinuation(section, sectionContent))
+    val tokens = artistPlaylistContinuations(section, sectionContent)
+    return ArtistItemsPage("", fetched, tokens.firstOrNull(), siblings = tokens.drop(1))
 }
 
 private fun BrowseResponse.artistPlaylistSection(
@@ -280,24 +281,27 @@ private fun BrowseResponse.artistPlaylistSection(
     }
 }
 
-internal fun artistPlaylistContinuation(
+internal fun artistPlaylistContinuations(
     section: SectionListRenderer,
     content: SectionListRenderer.Content,
-): String? {
+): List<String> {
     val grid = content.gridRenderer
     val shelf = content.musicShelfRenderer
     val playlistShelf = content.musicPlaylistShelfRenderer
-    val token = when {
-        grid != null -> grid.nextPageToken()
-        shelf != null -> ArtistItemsPage.fromMusicShelfRenderer(shelf).continuation
-        playlistShelf != null -> playlistShelf.continuations?.getContinuation()
-            ?: playlistShelf.contents.orEmpty().asReversed().getContinuation()
-        else -> null
+    val tokens = when {
+        grid != null -> grid.nextPageTokens()
+        shelf != null -> listOfNotNull(ArtistItemsPage.fromMusicShelfRenderer(shelf).continuation)
+        playlistShelf != null -> listOfNotNull(
+            playlistShelf.continuations?.getContinuation() ?: playlistShelf.contents.orEmpty().asReversed().getContinuation(),
+        )
+        else -> emptyList()
     }
-    if (token != null) return token
+    if (grid == null && tokens.isNotEmpty()) return tokens
     val catalogueCount = section.contents.orEmpty().count {
         it.gridRenderer != null || it.musicShelfRenderer != null || it.musicPlaylistShelfRenderer != null ||
             it.musicCarouselShelfRenderer != null
     }
-    return if (catalogueCount == 1) section.continuations?.getContinuation() else null
+    if (catalogueCount != 1) return tokens
+    val outer = section.continuations.orEmpty().mapNotNull { it.nextContinuationData?.continuation?.takeIf(String::isNotBlank) }
+    return (tokens + outer).distinct()
 }

@@ -91,13 +91,14 @@ class ArtistDetailHandler : BrowseHandler {
                 if (!canLoad()) return emptyList()
                 if (artistPage == null) return localItems()
                 Timber.tag("ArtistDetailHandler").i("AA artist sections: count=${artistPage.sections.size}")
-                artistPage.sections.forEach { section ->
+                artistPage.sections.forEachIndexed { index, section ->
+                    val id = Uri.encode(artistPage.sections.sectionId(index))
                     val type = when {
-                        section.items.all { it is Innertube.SongItem } -> { sectionItems.add(browsableMediaItem("$parentId/${Uri.encode(section.title)}", section.title, null, drawableUri(context, R.drawable.musical_notes), MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)); "Songs" }
-                        section.items.all { it is Innertube.AlbumItem } -> { sectionItems.add(browsableMediaItem("$parentId/${Uri.encode(section.title)}", section.title, null, drawableUri(context, R.drawable.album), MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS)); "Albums" }
-                        section.items.all { it is Innertube.VideoItem } -> { sectionItems.add(browsableMediaItem("$parentId/${Uri.encode(section.title)}", section.title, null, drawableUri(context, R.drawable.video), MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)); "Videos" }
-                        section.items.all { it is Innertube.PlaylistItem } -> { sectionItems.add(browsableMediaItem("$parentId/${Uri.encode(section.title)}", section.title, null, drawableUri(context, R.drawable.playlist), MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS)); "Playlists" }
-                        section.items.all { it is Innertube.ArtistItem } -> { sectionItems.add(browsableMediaItem("$parentId/${Uri.encode(section.title)}", section.title, null, drawableUri(context, R.drawable.people), MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS)); "Artists" }
+                        section.items.all { it is Innertube.SongItem } -> { sectionItems.add(browsableMediaItem("$parentId/$id", section.title, null, drawableUri(context, R.drawable.musical_notes), MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)); "Songs" }
+                        section.items.all { it is Innertube.AlbumItem } -> { sectionItems.add(browsableMediaItem("$parentId/$id", section.title, null, drawableUri(context, R.drawable.album), MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS)); "Albums" }
+                        section.items.all { it is Innertube.VideoItem } -> { sectionItems.add(browsableMediaItem("$parentId/$id", section.title, null, drawableUri(context, R.drawable.video), MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)); "Videos" }
+                        section.items.all { it is Innertube.PlaylistItem } -> { sectionItems.add(browsableMediaItem("$parentId/$id", section.title, null, drawableUri(context, R.drawable.playlist), MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS)); "Playlists" }
+                        section.items.all { it is Innertube.ArtistItem } -> { sectionItems.add(browsableMediaItem("$parentId/$id", section.title, null, drawableUri(context, R.drawable.people), MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS)); "Artists" }
                         else -> "UNMATCHED"
                     }
                     Timber.tag("ArtistDetailHandler").i("AA section: title=\"${section.title}\" items=${section.items.size} firstType=${section.items.firstOrNull()?.let { it::class.simpleName }} type=$type more=${section.moreEndpoint != null}")
@@ -183,7 +184,9 @@ class ArtistDetailHandler : BrowseHandler {
         canLoad: () -> Boolean,
     ): SectionPage? {
         val section = checkpoint?.section
-            ?: loadArtistPage(artistId)?.sections?.firstOrNull { it.title == sectionTitle }
+            ?: loadArtistPage(artistId)?.sections?.let { rows ->
+                rows.indices.singleOrNull { rows.sectionId(it) == sectionTitle }?.let(rows::get)
+            }
             ?: return null
         currentCoroutineContext().ensureActive()
         if (!canLoad()) return null
@@ -206,4 +209,15 @@ class ArtistDetailHandler : BrowseHandler {
         return item.buildUpon().setMediaMetadata(item.mediaMetadata.buildUpon()
             .setMediaType(MediaMetadata.MEDIA_TYPE_VIDEO).setExtras(extras).build()).build()
     }
+}
+
+internal fun List<ArtistSection>.sectionId(index: Int): String {
+    val section = this[index]
+    if (count { it.title == section.title } == 1) return section.title
+    val endpoint = section.moreEndpoint
+    val destination = listOf(section.title, endpoint?.browseId, endpoint?.params)
+    val duplicate = take(index).count {
+        listOf(it.title, it.moreEndpoint?.browseId, it.moreEndpoint?.params) == destination
+    }
+    return "section:$duplicate:" + destination.joinToString("") { "${it?.length ?: -1}:$it" }
 }

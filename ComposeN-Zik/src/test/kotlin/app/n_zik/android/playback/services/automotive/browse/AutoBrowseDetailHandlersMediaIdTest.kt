@@ -200,7 +200,7 @@ class AutoBrowseDetailHandlersMediaIdTest {
             store(local, complete)
             assertEquals(listOf("second"), ids(local))
             store(remote, complete.copy(songs = emptyList()))
-            assertEquals(emptyList<String>(), ids(remote))
+            assertEquals(listOf("second", "first", "new"), ids(remote))
             assertEquals(listOf("manual", "stale", "second", "first", "new"), ids(edited))
         }
     }

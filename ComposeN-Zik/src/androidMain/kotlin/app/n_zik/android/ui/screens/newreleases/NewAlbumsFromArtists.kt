@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -39,6 +40,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.android.R
 import app.n_zik.android.compose.persist.persist
+import app.n_zik.android.ui.screens.mood.retainLastDiscoveryResult
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.discoverPageNewAlbums
 import app.n_zik.android.core.database.BookmarkStateManager
@@ -72,12 +74,17 @@ import kotlinx.coroutines.withContext
 fun NewAlbumsFromArtists(
     navController: NavController
 ) {
-    var discoverPage by persist<Result<Innertube.DiscoverPageAlbums>>("newreleases/albumsFromArtists/pageResult")
+    val generation = Innertube.browseSessionGeneration.collectAsStateWithLifecycle(context = NzikDispatchers.DATA).value
+    var discoverPage by key(generation) {
+        persist<Result<Innertube.DiscoverPageAlbums>>("newreleases/albumsFromArtists/pageResult/$generation")
+    }
     val isOnline by NetworkQualityHelper.isNetworkAvailableComposable(LocalContext.current)
-    LaunchedEffect(isOnline) {
+    LaunchedEffect(generation, isOnline) {
         if (isOnline) {
             if (discoverPage?.isFailure == true) discoverPage = null
-            discoverPage = withContext(NzikDispatchers.DATA) { Innertube.discoverPageNewAlbums() }
+            val result = withContext(NzikDispatchers.DATA) { Innertube.discoverPageNewAlbums() }
+            if (generation != Innertube.browseSessionGeneration.value) return@LaunchedEffect
+            discoverPage = retainLastDiscoveryResult(discoverPage, result)
         }
     }
     val forceShimmer = forceLoadingShimmerPreview()
