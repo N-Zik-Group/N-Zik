@@ -56,7 +56,7 @@
     <string name="home_sort_most_played_song_label">Par les titres les plus joués</string>
     <string name="home_sort_random_label">En mode aléatoire</string>
     <string name="home_tabs_settings">Page d\'accueil</string>
-    <string name="home_tabs_settings_description">Réorganiser et afficher/masquer les onglets</string>
+    <string name="home_tabs_settings_description">Réorganisez et affichez/masquez les onglets</string>
     <string name="home_title">Accueil</string>
     <string name="home_youtube_login_description">Connectez-vous à votre compte YTM pour voir plus de contenu</string>
     <!-- Home Easter Egg -->
@@ -368,7 +368,7 @@
     <string name="recommendations_reset_content_description">Actualisez la section « Sélection Rapide » avec de nouvelles recommandations. Votre historique d\'écoute est conservé.</string>
     <string name="recommendations_section_other_youtube_title">Autres rubriques</string>
     <string name="recommendations_smart_shuffle_add_failed">Smart Shuffle n\'a pas pu ajouter de titres.</string>
-    <string name="recommendations_section_visibility_description">Désactiver si vous ne souhaitez pas voir</string>
+    <string name="recommendations_section_visibility_description">Désactivez si vous ne souhaitez pas voir</string>
     <string name="recommendations_show_section_label">Afficher</string>
     <string name="recommendations_smart_song_count_description">Définissez le nombre de recommandations intelligentes, ou laissez l\'application l\'ajuster automatiquement.</string>
     <string name="recommendations_title">Sélection Rapide</string>
@@ -404,6 +404,11 @@
     <string name="search_queries">" requêtes de recherche"</string>
     <string name="search_results_for">Résultats de la recherche pour :</string>
     <string name="search_history_clear_all_button">Tout effacer</string>
+    <string name="search_youtube_history_title">Historique de recherche YouTube · %1$s</string>
+    <string name="search_youtube_history_clear">Effacer l\'historique de recherche YouTube</string>
+    <string name="search_youtube_history_remove_confirm">Supprimer «%1$s» de l\'historique de recherche YouTube de %2$s? Les recherches locales resteront sur cet appareil.</string>
+    <string name="search_youtube_history_clear_confirm">Supprimer toutes les recherches sur YouTube pour %1$s, y compris les recherches plus anciennes ? Les recherches locales resteront sur cet appareil.</string>
+    <string name="search_youtube_history_uncertain">Certaines recherches sur YouTube peuvent toujours être présentes. Rechargez l’historique avant de réessayer.</string>
     <string name="search_saved_history_title">Recherches sauvegardées</string>
     <string name="search_suggestions_empty_message">Aucune suggestion</string>
     <string name="search_suggestions_title">Suggestions</string>
@@ -489,4 +494,34 @@
     <string name="search_home_library_action">Rechercher dans la bibliothèque</string>
     <string name="song_matching_result_title_and_artist">%1$s - %2$s</string>
     <string name="playlist_empty_no_songs">Aucun titre</string>
+    <string name="playlist_youtube_edit">Gérer sur YouTube</string>
+    <string name="playlist_youtube_description">Modifier la description</string>
+    <string name="playlist_youtube_cover">Choisir la couverture (JPEG ou PNG, jusqu\'à 5 Mo)</string>
+    <string name="playlist_youtube_cover_apply">Définir l\'image sélectionnée comme la couverture de %1$s sur YouTube comme %2$s?</string>
+    <string name="playlist_youtube_cover_remove">Retirer la couverture</string>
+    <string name="playlist_youtube_cover_confirm">Retirer la couverture de %1$s sur YouTube en tant que %2$s?</string>
+    <string name="playlist_youtube_description_confirm">Effacer la description de %1$s sur YouTube en %2$s?</string>
+    <string name="playlist_youtube_move">Déplacer une chanson</string>
+    <string name="playlist_youtube_from">Position actuelle (1 à %1$d)</string>
+    <string name="playlist_youtube_to">Nouvelle position (1 à %1$d)</string>
+    <string name="playlist_youtube_copy">Ajouter à une autre playlist YouTube</string>
+    <string name="playlist_youtube_destination">Lien ou ID de la liste de lecture de destination</string>
+    <string name="playlist_youtube_check">Vérifier la destination</string>
+    <string name="playlist_youtube_copy_confirm">Ajouter toutes les chansons de %1$s à %2$s (%3$d chansons ) en %4$s?</string>
+    <string name="playlist_youtube_read_error">Impossible de charger la liste de lecture. Vérifiez le lien, votre connexion et les autorisations de votre compte.</string>
+    <string name="playlist_youtube_edit_error">L\'édition n\'a pas pu être confirmée. Rafraîchissez et vérifiez la playlist avant de réessayer.</string>
+    <string name="playlist_youtube_refresh">Rafraîchir la playlist</string>
+    <string name="playlist_youtube_changed">YouTube a confirmé l\'édition. Rafraîchissez pour voir la dernière liste de lecture.</string>
+    <string name="library_yt_uploads">Téléversements de musique YouTube</string>
+    <string name="library_yt_upload">Charger un fichier audio</string>
+    <string name="library_yt_uploads_empty">Aucune musique téléchargée sur ce canal.</string>
+    <string name="library_yt_delete">Supprimer %1$s de %2$s sur YouTube Music? Les fichiers locaux seront conservés.</string>
+    <string name="library_yt_failed">Impossible de confirmer le changement. Rafraîchissez avant de réessayer.</string>
+    <string name="library_yt_read_failed">Impossible de charger les téléchargements. Vérifiez votre connexion et votre compte.</string>
+    <string name="library_yt_refresh">Rafraîchir depuis YouTube</string>
+    <string name="library_yt_rate">Noter sur YouTube</string>
+    <string name="library_yt_like">J\'aime</string>
+    <string name="library_yt_neutral">Supprimer l\'évaluation</string>
+    <string name="library_yt_dislike">Je n\'aime pas</string>
+    <string name="library_yt_updated">YouTube a confirmé le changement.</string>
 </resources>
