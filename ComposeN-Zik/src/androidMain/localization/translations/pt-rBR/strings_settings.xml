@@ -631,4 +631,16 @@
     <string name="settings_local_music_summary_description">Veja as músicas e pastas detectadas para este perfil.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
     <string name="settings_local_music_start_folder_path_example">Música/Vivo</string>
+    <string name="video_quality">Qualidade do vídeo</string>
+    <string name="video_quality_description">Auto usa baixa qualidade em redes limitadas e permite que a fonte escolha o contrário. Selecione uma resolução para definir um limite.</string>
+    <string name="video_subtitles">Legendas de vídeo</string>
+    <string name="video_subtitles_enabled">Mostrar legendas de vídeo</string>
+    <string name="video_subtitles_enabled_description">Mostrar legendas automaticamente quando um vídeo tiver.</string>
+    <string name="video_subtitle_language">Idioma preferido das legendas</string>
+    <string name="video_subtitle_language_description">Use este idioma quando o vídeo tiver uma faixa de legenda correspondente.</string>
+    <string name="video_subtitle_auto">Automático</string>
+    <string name="video_subtitle_size">Tamanho do texto da legenda</string>
+    <string name="video_subtitle_size_description">Ajuste o tamanho das legendas para vídeos de música.</string>
+    <string name="video_subtitle_background">Fundo da legenda</string>
+    <string name="video_subtitle_background_description">Adicione um fundo escuro atrás de legendas para melhor contraste.</string>
 </resources>
