@@ -259,6 +259,10 @@
     <string name="playlist_delete_multiple_dialog_title">Usuń listy odtwarzania</string>
     <string name="playlist_delete_selected_confirmation_count_format">Czy na pewno chcesz usunąć te %d playlisty?</string>
     <string name="playlist_error_action_on_all_disliked_songs">Nie można wykonać tej akcji, gdy wszystkie piosenki są polubione</string>
+    <string name="playlist_observed_count">%1$d loaded · %2$d shown</string>
+    <string name="playlist_declared_and_observed_count">%1$d reported · %2$d loaded · %3$d shown</string>
+    <string name="playlist_source_incomplete">Tylko część tej listy odtwarzania może zostać załadowana.</string>
+    <string name="playlist_source_shortfall">Dostawca zwrócił mniej wpisów niż zgłoszony.</string>
     <string name="playlist_error_action_on_disliked_song">Nie można wykonać tej akcji przy użyciu nielubionych piosenek</string>
     <string name="playlist_import_default_name">Zaimportowano playlistę</string>
     <string name="playlist_import_youtube_incomplete">YouTube nie zwrócił pełnej listy odtwarzania. Spróbuj ponownie.</string>
@@ -301,6 +305,7 @@
     <string name="playlist_youtube_song_limit_message">Listy odtwarzania Youtube są ograniczone do 5000 utworów</string>
     <string name="playlist_youtube_title">Lista odtwarzania YouTube</string>
     <!-- Podcast -->
+    <string name="podcast_episodes_incomplete">Tylko część tego podcastu mogła zostać załadowana.</string>
     <string name="podcast_episodes_title">Odcinki</string>
     <string name="podcast_title">Podcasty</string>
     <!-- Radio -->
@@ -314,6 +319,7 @@
     <string name="radio_discovery_enabled_message">Tryb odkrywania włączony (nieznane piosenki i dodaj nowe odkrycia)</string>
     <string name="radio_discovery_requires_radio_or_autofill_message">Włącz radio lub autouzupełnianie aby użyć Odkrycia</string>
     <string name="radio_fetch_empty_queue_preserved_message">Radio: brak wczytanych utworów (kolejka zachowana)</string>
+    <string name="radio_queue_incomplete">Nie można załadować całej kolejki.</string>
     <string name="radio_stopped_message">Radiostacja zatrzymana (Return to normal)</string>
     <!-- Recognition -->
     <string name="recognition_action_more_details">Więcej informacji</string>
