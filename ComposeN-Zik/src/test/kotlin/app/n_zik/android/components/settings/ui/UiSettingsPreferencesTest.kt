@@ -152,8 +152,8 @@ class UiSettingsPreferencesTest {
         assertEquals(mapOf("UiType" to "ViMusic"), store("preferences_untouched").all)
         assertEquals(mapOf("unrelated" to "global", "historySortMenuOrder" to "history-sentinel",
             "hist_sort_DATE_visible" to false, "hometab_songs_enabled" to false), store("preferences").all)
-        assertEquals("[\"DATE\",\"ALPHABETICAL\",\"ARTIST\"]", context.preferences.getString("historySortMenuOrder", null))
-        listOf("DATE", "ALPHABETICAL", "ARTIST").forEach { id ->
+        assertEquals("[\"DATE\",\"ALPHABETICAL\",\"ARTIST\",\"OnDevice\"]", context.preferences.getString("historySortMenuOrder", null))
+        listOf("DATE", "ALPHABETICAL", "ARTIST", "OnDevice").forEach { id ->
             assertTrue(context.preferences.getBoolean("hist_sort_${id}_visible", false))
         }
         assertTrue(context.preferences.getBoolean("hometab_songs_enabled", false))
@@ -248,7 +248,7 @@ class UiSettingsPreferencesTest {
 
     @Test fun `target inventory covers ten cards and stable unique setting and action identities`() {
         assertEquals(listOf("interface", "floating-dock", "theme", "font", "swipe", "home-tabs", "burger", "toolbars", "sort-menus", "reset"), UiSettingTargets.cards.map { it.id.removePrefix("ui.card.") })
-        assertEquals(listOf(15, 1, 24, 3, 7, 0, 0, 0, 0, 0), UiSettingTargets.cards.map { it.preferenceKeys.size })
+        assertEquals(listOf(16, 1, 24, 3, 7, 0, 0, 0, 0, 0), UiSettingTargets.cards.map { it.preferenceKeys.size })
         assertEquals(listOf(1, 1, 2, 0, 0, 5, 1, 10, 6, 1), UiSettingTargets.cards.map { it.actions.size })
         assertEquals(UiSettingTargets.ids.size, UiSettingTargets.ids.toSet().size)
         assertTrue(UiSettingTargets.ids.none { it.contains(' ') })

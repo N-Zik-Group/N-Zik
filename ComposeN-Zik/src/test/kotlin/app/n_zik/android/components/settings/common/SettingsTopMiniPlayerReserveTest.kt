@@ -48,14 +48,15 @@ import app.n_zik.android.utils.navigationBarPositionKey
 import app.n_zik.android.utils.playerPositionKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.LocalTopBarOffset
 import app.n_zik.android.components.navigation.LocalSideRailContentInsets
 import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.GlassAreaMode
 import app.n_zik.android.components.glass.GlassStore
 import app.n_zik.android.components.glass.glassEnabledKey
-import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.ThemePreviewScene
+import app.n_zik.android.components.settings.appearance.preview.ThemePreviewSession
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Before
@@ -203,12 +204,11 @@ class SettingsTopMiniPlayerReserveTest {
         context.preferences.edit().putString(playerPositionKey, position.name).commit()
         val player = mockk<Player>(relaxed = true)
         every { player.currentMediaItem } returns if (hasMedia) MediaItem.Builder().setMediaId("settings-mini").build() else null
-        val binder = mockk<PlayerServiceModern.Binder>(relaxed = true)
-        every { binder.player } returns player
+        val preview = ThemePreviewSession(ThemePreviewScene.NAVIGATION, player)
         compose.setContent {
             CompositionLocalProvider(
                 LocalPlayerAwareWindowInsets provides WindowInsets(0, 0, 0, 0),
-                LocalPlayerServiceBinder provides binder,
+                LocalThemePreview provides preview,
                 LocalTopBarOffset provides offset,
                 LocalSideRailContentInsets provides WindowInsets(left = sideRailLeft),
             ) {

@@ -1,11 +1,8 @@
 package app.n_zik.android.legacyoffmain.ui.screens.settings
 
-import androidx.compose.foundation.layout.WindowInsets
-
-import app.n_zik.android.LocalPlayerAwareWindowInsets
-
 import android.app.Application
 import android.content.Context
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
@@ -13,49 +10,41 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.components.settings.ai.AIRecommendationSettings
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.R
-import app.n_zik.android.Dependencies
-import app.n_zik.android.MainApplication
-import app.n_zik.android.utils.DataStoreUtils
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
+import androidx.test.core.app.ApplicationProvider
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.mockkStatic
 import io.mockk.runs
+import io.mockk.unmockkStatic
 import io.mockk.verify
 import org.junit.After
-import org.junit.Before
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * Wiring test for the Rewind master switch through the real legacy
- * [AIRecommendationSettings] screen (spec-customizable-burger-menu manual testing): the
- * master is the total switch, so flipping it off must persist the master key AND the two
- * playlist creation gates off (and the symmetric on case re-enables all three). Also pins
- * the burger Statistics deep link's "Open" row: it navigates to the full Statistics
- * screen through the real screen.
- *
- * JUnit 4 + [RobolectricTestRunner] through the project's junit-vintage-engine on the JUnit 5
- * platform (`createComposeRule()` only works with JUnit 4), with the plain [Application] so
- * the app's heavy init is skipped (same harness as `RewindSettingsCardLayoutTest`). The
- * screen is a non-lazy verticalScroll Column, so the off-screen Statistics card composes
- * and `performScrollTo` / `performClick` reach it without a viewport pass.
- */
+import app.n_zik.android.Dependencies
+import app.n_zik.android.LocalPlayerAwareWindowInsets
+import app.n_zik.android.MainApplication
+import app.n_zik.android.R
+import app.n_zik.android.components.settings.ai.AIRecommendationSettings
+import app.n_zik.android.core.rewind.scheduleRewindWork
+import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.typographyOf
+import app.n_zik.android.utils.DataStoreUtils
+
+/** Checks independent playlist choices and the Statistics destination on the legacy screen. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")
 class RewindMasterToggleSettingsTest {
@@ -82,10 +71,17 @@ class RewindMasterToggleSettingsTest {
         every { mainApplication.applicationContext } returns context
         Dependencies.init(mainApplication)
         resetRewindKeys()
+        mockkStatic("app.n_zik.android.core.rewind.RewindWorkSchedulingKt")
+        every { scheduleRewindWork(any(), any()) } just runs
     }
 
     @After
-    fun resetRewindKeys() {
+    fun tearDown() {
+        unmockkStatic("app.n_zik.android.core.rewind.RewindWorkSchedulingKt")
+        resetRewindKeys()
+    }
+
+    private fun resetRewindKeys() {
         DataStoreUtils.saveBoolean(context, DataStoreUtils.KEY_REWIND_ENABLED, true)
         DataStoreUtils.saveBoolean(context, DataStoreUtils.KEY_REWIND_MONTHLY_PLAYLIST_ENABLED, true)
         DataStoreUtils.saveBoolean(context, DataStoreUtils.KEY_REWIND_YEARLY_PLAYLIST_ENABLED, true)

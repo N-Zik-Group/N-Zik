@@ -13,8 +13,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -22,7 +24,9 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.isEditable
@@ -34,6 +38,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.performTouchInput
@@ -367,7 +372,7 @@ internal class DataSettingsStorageScenarios(
         composeRule.onNodeWithTag("data.storage.used").assert(hasText(Formatter.formatShortFileSize(context, 5)))
         composeRule.onNodeWithTag("data.storage.nzik-section").assert(hasText("Principal", substring = true))
         composeRule.onNodeWithContentDescription(context.getString(R.string.storage_breakdown_info_title))
-            .performScrollTo().performClick()
+            .performScrollTo().assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitUntil(10_000) {
             Shadows.shadowOf(Looper.getMainLooper()).idle()
             composeRule.onAllNodes(hasText(context.getString(R.string.storage_info_network))).fetchSemanticsNodes().isNotEmpty()
@@ -396,7 +401,7 @@ internal class DataSettingsStorageScenarios(
         val imagesTag = "data.storage.category.images"
         val images = composeRule.onNodeWithTag(imagesTag).fetchSemanticsNode().boundsInRoot.center
         val download = Offset(bar.left + bar.width * .35f, bar.center.y)
-        val root = composeRule.onRoot()
+        val root = composeRule.onNode(isRoot() and hasAnyDescendant(hasTestTag("data.storage.chart.bar")))
 
         root.performTouchInput { down(download); advanceEventTime(1_000); moveTo(download) }
         composeRule.onNodeWithTag("data.storage.category.downloads").assertIsSelected()

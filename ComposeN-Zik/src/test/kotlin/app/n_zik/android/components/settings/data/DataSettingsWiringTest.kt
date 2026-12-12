@@ -10,6 +10,7 @@ import android.os.Looper
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsEnabled
@@ -28,6 +29,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
@@ -272,8 +274,14 @@ class DataSettingsWiringTest {
                 Shadows.shadowOf(Looper.getMainLooper()).idle()
                 runCatching { clearAction.assertIsEnabled() }.isSuccess
             }
-            clearAction.performScrollTo().performClick()
-            composeRule.onNodeWithText(context.getString(R.string.common_action_clear)).performClick()
+            clearAction.performScrollTo().assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
+            val confirmation = hasText(context.getString(R.string.common_action_clear)) and hasClickAction() and
+                hasAnyAncestor(hasTestTag("dialogFrameFooter"))
+            composeRule.waitUntil(5_000) {
+                Shadows.shadowOf(Looper.getMainLooper()).idle()
+                composeRule.onAllNodes(confirmation).fetchSemanticsNodes().size == 1
+            }
+            composeRule.onNode(confirmation).assertIsDisplayed().performClick()
 
             coVerify(exactly = 1) { Database.awaitWriteBatch<Unit>(any(), any()) }
             verify(exactly = 0) { Toaster.done() }

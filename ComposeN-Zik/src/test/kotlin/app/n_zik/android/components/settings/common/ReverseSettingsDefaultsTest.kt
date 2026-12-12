@@ -159,7 +159,7 @@ class ReverseSettingsDefaultsTest {
         }
     }
 
-    @Test fun `data restores all page enablement choices while preserving their recorded query arrays`() {
+    @Test fun `privacy restores all page enablement choices while preserving their recorded query arrays`() {
         val fresh = SearchHistoryStore.pages.associateWith { SearchHistoryStore.isEnabled(prefs, it) }
         SearchHistoryStore.pages.forEach { page ->
             prefs.edit().putBoolean(SearchHistoryStore.enabledKey(page), false)
@@ -167,8 +167,12 @@ class ReverseSettingsDefaultsTest {
             store("preferences_other-reset").edit().putBoolean(SearchHistoryStore.enabledKey(page), false).commit()
         }
         val untouched = store("preferences_other-reset").all.toMap()
+        assertTrue(applyDataDefaults(context))
+        SearchHistoryStore.pages.forEach { page ->
+            assertFalse(page, SearchHistoryStore.isEnabled(prefs, page))
+        }
         repeat(2) {
-            applyDataDefaults(context)
+            applyPrivacyDefaults(prefs)
             SearchHistoryStore.pages.forEach { page ->
                 assertEquals(page, fresh[page], SearchHistoryStore.isEnabled(prefs, page))
                 assertEquals(listOf("saved $page"), SearchHistoryStore.all(prefs, page))

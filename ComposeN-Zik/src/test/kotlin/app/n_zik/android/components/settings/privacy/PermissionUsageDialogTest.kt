@@ -128,7 +128,10 @@ class PermissionUsageDialogTest {
         composeRule.onNode(hasText(context.getString(R.string.common_action_clear)) and hasAnyAncestor(confirmation)).performClick()
         pumpUntil("confirmed clear processed") { PermissionUsageJournal.read(context.preferences).isEmpty() }
         pumpUntil("accepted confirmation dismissed") { composeRule.onAllNodes(isDialog()).fetchSemanticsNodes().size == 1 }
-        composeRule.onNodeWithText(context.getString(R.string.common_action_close)).performClick()
+        // Clearing the list resizes the dialog while the test clock is paused.
+        composeRule.onNodeWithText(context.getString(R.string.common_action_close))
+            .assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.OnClick) { it() }
         pumpUntil("dialog dismissed") { composeRule.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
         assertTrue("clear must not resume paused recording", context.preferences.getBoolean(PermissionUsageJournal.PAUSED_KEY, false))
     }

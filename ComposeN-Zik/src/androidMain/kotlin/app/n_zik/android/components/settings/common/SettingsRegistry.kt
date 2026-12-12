@@ -269,6 +269,7 @@ fun searchSettingsPageItems(context: Context, query: String): List<SettingsPageI
     return settingsSearchDestinations.mapNotNull { item ->
         if (item == SettingsUpdateItem) {
             val updateTitle = normalizedSettingsText(context.getString(item.labelRes))
+            if (needle == updateTitle) return@mapNotNull item
             val updaterQuery = needle.removePrefix("$updateTitle ").removeSuffix(" $updateTitle")
             val changelogLabel = normalizedSettingsText(context.getString(R.string.updates_changelog_search_label))
             val releaseNotesHeading = normalizedSettingsText(context.getString(R.string.updates_changelog_title, ""))

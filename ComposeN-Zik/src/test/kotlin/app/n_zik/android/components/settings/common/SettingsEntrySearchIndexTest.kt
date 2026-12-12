@@ -18,7 +18,9 @@ import app.n_zik.android.enums.Languages
 import app.n_zik.android.extensions.contributors.countDevelopers
 import app.n_zik.android.extensions.contributors.countTranslators
 import app.n_zik.android.utils.isAtLeastAndroid12
+import java.io.File
 import java.util.Locale
+import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
@@ -224,12 +226,13 @@ class SettingsEntrySearchIndexTest {
         Shadows.shadowOf(packageManager).setSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE, true)
         val locales = Languages.entries.filterNot { it == Languages.System }.map { Locale.forLanguageTag(it.code) }
         val fallbackLocale = Locale.forLanguageTag("qaa")
-        val source = localizedContext(Locale.ENGLISH)
-        (locales + fallbackLocale).forEach { locale ->
+        // The unqualified resources and Crowdin's values-en are separate catalogs.
+        val source = defaultLabels()
+        (listOf(fallbackLocale) + locales).forEach { locale ->
             val context = localizedContext(locale)
             OrganizedSettingsCategories.forEach { category ->
                 val label = context.getString(category.labelRes)
-                if (locale == fallbackLocale) assertEquals(source.getString(category.labelRes), label)
+                if (locale == fallbackLocale) assertEquals(source.getValue(context.resources.getResourceEntryName(category.labelRes)), label)
                 assertTrue("$locale: category ${category.id} ($label)", category in searchSettingsCategories(context, label))
             }
             OrganizedSettingsCards.forEach { card ->
@@ -249,7 +252,7 @@ class SettingsEntrySearchIndexTest {
             AllSettingsEntryTargets.forEach visibleTargets@{ target ->
                 if (target.id == inactiveSwipe.target) return@visibleTargets
                 val label = context.getString(target.labelRes)
-                if (locale == fallbackLocale) assertEquals(source.getString(target.labelRes), label)
+                if (locale == fallbackLocale) assertEquals(source.getValue(context.resources.getResourceEntryName(target.labelRes)), label)
                 assertTrue("$locale: entry ${target.id} ($label)", target in searchSettingsEntries(context, label))
             }
         }
@@ -387,6 +390,19 @@ class SettingsEntrySearchIndexTest {
             val target = searchSettingsEntries(context, query).single { it.id == id }
             assertEquals("data", target.parentCard().categoryId())
             assertTrue(target.destinationRoute(context).startsWith("settingsCategory/data?target=$id&"))
+        }
+    }
+
+    private fun defaultLabels(): Map<String, String> = buildMap {
+        val parser = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+        val source = File("src/androidMain/localization/source")
+        for (file in source.listFiles().orEmpty().filter { it.extension == "xml" }) {
+            val strings = parser.parse(file).getElementsByTagName("string")
+            repeat(strings.length) { index ->
+                val node = strings.item(index)
+                put(node.attributes.getNamedItem("name").nodeValue,
+                    node.textContent.replace("\\'", "'").replace("\\n", "\n").replace("\\\"", "\""))
+            }
         }
     }
 

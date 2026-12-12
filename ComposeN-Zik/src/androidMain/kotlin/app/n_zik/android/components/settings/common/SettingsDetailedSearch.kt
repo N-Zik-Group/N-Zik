@@ -213,8 +213,12 @@ internal class SettingsEntrySearchIndex(
                 entry,
                 labels,
                 labels.map { it.split(' ').toSet() },
-                (entry.keywordRes + listOfNotNull(descriptions[entry.id]) + storageCleanupSearchLabels(entry.id))
-                    .map(::normalizedResource),
+                buildList {
+                    (entry.keywordRes + listOfNotNull(descriptions[entry.id]) + storageCleanupSearchLabels(entry.id))
+                        .mapTo(this, ::normalizedResource)
+                    // Some translations spell out the feature instead of keeping its acronym.
+                    if (entry.id == "general.picture_in_picture.open") add("pip")
+                },
                 indexedChoices.distinct(),
                 scopes,
                 scopes.map { it.split(' ').toSet() },

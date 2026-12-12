@@ -1,5 +1,7 @@
 package app.n_zik.android.components.settings.data
 
+import java.io.File
+import java.nio.file.Files
 import java.util.UUID
 
 import androidx.compose.foundation.layout.Column
@@ -19,6 +21,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import io.mockk.every
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -38,6 +43,31 @@ internal class DataSettingsCleanupScenarios(
     private val context: Context,
     private val appearance: Appearance,
 ) {
+
+    private fun withDiagnosticIdentity(log: File, exercise: () -> Unit) {
+        if (File.separatorChar != '\\') return exercise()
+
+        // Windows fileKey() is null. A second name tracks the original file across appends and replacements.
+        val reference = Files.createLink(context.filesDir.resolve(UUID.randomUUID().toString()).toPath(), log.toPath())
+        try {
+            mockkStatic(::captureFiles)
+            try {
+                every { captureFiles(any(), any(), CleanupAction.DIAGNOSTIC_LOGS, any(), any()) } answers {
+                    callOriginal()?.map { root ->
+                        root.copy(files = root.files.map { file ->
+                            val path = root.directory.resolve(file.name)
+                            if (path != log) file else file.copy(inode = if (Files.isSameFile(reference, path.toPath())) 1L else 2L)
+                        })
+                    }
+                }
+                exercise()
+            } finally {
+                unmockkStatic(::captureFiles)
+            }
+        } finally {
+            Files.deleteIfExists(reference)
+        }
+    }
 
     private fun openCleanupReview(option: Int) {
         composeRule.onNodeWithTag("data.storage.cleanup.all").performScrollTo().performClick()
@@ -66,19 +96,21 @@ internal class DataSettingsCleanupScenarios(
         }
 
         try {
-            openCleanupReview(R.string.storage_cleanup_option_diagnostic_logs)
-            composeRule.waitUntil(10_000) {
-                Shadows.shadowOf(Looper.getMainLooper()).idle()
-                composeRule.onAllNodes(hasTestTag("data.storage.cleanup.confirmation")).fetchSemanticsNodes().isNotEmpty()
+            withDiagnosticIdentity(confirmedLog) {
+                openCleanupReview(R.string.storage_cleanup_option_diagnostic_logs)
+                composeRule.waitUntil(10_000) {
+                    Shadows.shadowOf(Looper.getMainLooper()).idle()
+                    composeRule.onAllNodes(hasTestTag("data.storage.cleanup.confirmation")).fetchSemanticsNodes().isNotEmpty()
+                }
+                confirmedLog.appendText("\nlog written while confirming")
+                composeRule.onNodeWithText(context.getString(R.string.common_action_clear)).assertIsEnabled().performClick()
+                composeRule.waitUntil(10_000) {
+                    Shadows.shadowOf(Looper.getMainLooper()).idle()
+                    storageCleanupRevision.value == beforeCleanup + 1
+                }
+                assertFalse(confirmedLog.exists())
+                assertEquals("historical diagnostics", protectedLog.readText())
             }
-            confirmedLog.appendText("\nlog written while confirming")
-            composeRule.onNodeWithText(context.getString(R.string.common_action_clear)).assertIsEnabled().performClick()
-            composeRule.waitUntil(10_000) {
-                Shadows.shadowOf(Looper.getMainLooper()).idle()
-                storageCleanupRevision.value == beforeCleanup + 1
-            }
-            assertFalse(confirmedLog.exists())
-            assertEquals("historical diagnostics", protectedLog.readText())
         } finally {
             confirmedLog.delete()
             protectedLog.delete()
@@ -182,40 +214,42 @@ internal class DataSettingsCleanupScenarios(
         }
 
         try {
-            openCleanupReview(R.string.storage_cleanup_option_diagnostic_logs)
-            composeRule.waitUntil(10_000) {
-                Shadows.shadowOf(Looper.getMainLooper()).idle()
-                composeRule.onAllNodes(hasTestTag("data.storage.cleanup.confirmation")).fetchSemanticsNodes().isNotEmpty()
-            }
-            synchronized(diagnosticFileMutationLock) {
-                check(log.renameTo(original))
-                log.writeText("replacement")
-                composeRule.onNodeWithText(context.getString(R.string.common_action_clear)).performClick()
+            withDiagnosticIdentity(log) {
+                openCleanupReview(R.string.storage_cleanup_option_diagnostic_logs)
+                composeRule.waitUntil(10_000) {
+                    Shadows.shadowOf(Looper.getMainLooper()).idle()
+                    composeRule.onAllNodes(hasTestTag("data.storage.cleanup.confirmation")).fetchSemanticsNodes().isNotEmpty()
+                }
+                synchronized(diagnosticFileMutationLock) {
+                    check(log.renameTo(original))
+                    log.writeText("replacement")
+                    composeRule.onNodeWithText(context.getString(R.string.common_action_clear)).performClick()
+                    composeRule.runOnIdle { visible.value = false }
+                    composeRule.onNodeWithTag("data.storage.cleanup.all").assertDoesNotExist()
+                }
+                composeRule.waitUntil(10_000) {
+                    Shadows.shadowOf(Looper.getMainLooper()).idle()
+                    storageCleanupRevision.value == beforeCleanup + 1
+                }
+                assertEquals("replacement", log.readText())
+                composeRule.runOnIdle { visible.value = true }
+                val result = context.getString(R.string.storage_cleanup_result_counts, 0, 1, 0)
+                composeRule.waitUntil(10_000) {
+                    composeRule.onAllNodes(hasText(result)).fetchSemanticsNodes().isNotEmpty()
+                }
+                val detail = context.getString(
+                    R.string.storage_cleanup_target_detail,
+                    profile.label,
+                    context.getString(R.string.storage_cleanup_option_diagnostic_logs),
+                    context.getString(R.string.storage_cleanup_unverified),
+                )
+                composeRule.onNodeWithText(detail).assertExists()
+                composeRule.onNodeWithText(context.getString(R.string.common_action_close)).performClick()
                 composeRule.runOnIdle { visible.value = false }
                 composeRule.onNodeWithTag("data.storage.cleanup.all").assertDoesNotExist()
+                composeRule.runOnIdle { visible.value = true }
+                composeRule.onNodeWithText(result).assertDoesNotExist()
             }
-            composeRule.waitUntil(10_000) {
-                Shadows.shadowOf(Looper.getMainLooper()).idle()
-                storageCleanupRevision.value == beforeCleanup + 1
-            }
-            assertEquals("replacement", log.readText())
-            composeRule.runOnIdle { visible.value = true }
-            val result = context.getString(R.string.storage_cleanup_result_counts, 0, 1, 0)
-            composeRule.waitUntil(10_000) {
-                composeRule.onAllNodes(hasText(result)).fetchSemanticsNodes().isNotEmpty()
-            }
-            val detail = context.getString(
-                R.string.storage_cleanup_target_detail,
-                profile.label,
-                context.getString(R.string.storage_cleanup_option_diagnostic_logs),
-                context.getString(R.string.storage_cleanup_unverified),
-            )
-            composeRule.onNodeWithText(detail).assertExists()
-            composeRule.onNodeWithText(context.getString(R.string.common_action_close)).performClick()
-            composeRule.runOnIdle { visible.value = false }
-            composeRule.onNodeWithTag("data.storage.cleanup.all").assertDoesNotExist()
-            composeRule.runOnIdle { visible.value = true }
-            composeRule.onNodeWithText(result).assertDoesNotExist()
         } finally {
             original.delete()
             log.delete()
