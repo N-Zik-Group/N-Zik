@@ -1,18 +1,19 @@
 package app.n_zik.innertube.utils
 
+import java.security.MessageDigest
+
 import io.ktor.utils.io.CancellationException
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.YtMusic
-import app.n_zik.innertube.models.SectionListRenderer
-import app.n_zik.innertube.requests.ArtistItemsPage
-import app.n_zik.innertube.requests.ArtistItemsContinuationPage
-import app.n_zik.innertube.requests.PlaylistPage
-import app.n_zik.innertube.requests.PlaylistContinuationPage
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
-import java.security.MessageDigest
 
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.models.SectionListRenderer
+import app.n_zik.innertube.requests.ArtistItemsContinuationPage
+import app.n_zik.innertube.requests.ArtistItemsPage
+import app.n_zik.innertube.requests.PlaylistContinuationPage
+import app.n_zik.innertube.requests.PlaylistPage
+import app.n_zik.innertube.YtMusic
 
 internal fun PlaylistPage.firstSongContinuation(): String? {
     val tokens = listOfNotNull(songsContinuation, continuation).distinct()
@@ -20,28 +21,45 @@ internal fun PlaylistPage.firstSongContinuation(): String? {
     return tokens.singleOrNull()
 }
 
-/** Follows all advertised song pages, or fails without returning an incomplete list. */
+/** Membership changes require a known identity for every raw entry, including repeats. */
+fun PlaylistPage.hasCompleteMembership(): Boolean =
+    songsContinuation == null && continuation == null && guestBrowseLocale == null &&
+        loadedEntries == songs.size && (declaredSongCount == null || declaredSongCount == loadedEntries) &&
+        (songs.isNotEmpty() || explicitlyEmpty)
+
+/** Follows all advertised song pages, preserving the original order and occurrences. */
 suspend fun PlaylistPage.collectPlaylistSongs(
     maxPages: Int,
     loadNext: suspend (String) -> PlaylistContinuationPage,
-): List<Innertube.SongItem> {
+): List<Innertube.SongItem> = collectPlaylistSnapshot(maxPages, loadNext).songs
+
+internal suspend fun PlaylistPage.collectPlaylistSnapshot(
+    maxPages: Int,
+    loadNext: suspend (String) -> PlaylistContinuationPage,
+): PlaylistPage {
     require(guestBrowseLocale == null) { "Guest mix tracks cannot be used as a complete playlist snapshot" }
+    require(loadedEntries >= songs.size) { "Invalid playlist entry count" }
+    var entries = loadedEntries
     val result = songs.toMutableList()
     val seen = mutableSetOf<String>()
     var token = firstSongContinuation()
     while (token != null) {
         require(token.isNotBlank() && seen.size < maxPages && seen.add(token)) { "Invalid playlist pagination" }
         val next = loadNext(token)
+        require(next.loadedEntries in next.songs.size..(Int.MAX_VALUE - entries)) { "Invalid playlist entry count" }
+        entries += next.loadedEntries
         result.addAll(next.songs)
         token = next.continuation
     }
-    return result
+    val snapshot = copy(songs = result, loadedEntries = entries, songsContinuation = null, continuation = null)
+    require(snapshot.hasCompleteMembership()) { "Incomplete playlist membership" }
+    return snapshot
 }
 
 @JvmName("getPlaylistCompleted")
 suspend fun Result<PlaylistPage>.completed(): Result<PlaylistPage> = runCatching {
     val page = getOrThrow()
-    val songs = page.collectPlaylistSongs(maxPages = 1000) { token ->
+    page.collectPlaylistSnapshot(maxPages = 1000) { token ->
         var fetched = YtMusic.getPlaylistContinuation(token, browseRequest = page.browseRequest)
         repeat(2) { attempt ->
             fetched.exceptionOrNull()?.let { failure ->
@@ -52,7 +70,6 @@ suspend fun Result<PlaylistPage>.completed(): Result<PlaylistPage> = runCatching
         }
         fetched.getOrThrow()
     }
-    page.copy(songs = songs, songsContinuation = null, continuation = null)
 }.onFailure { if (it is CancellationException) throw it }
 
 @JvmName("getArtistItemsPageCompleted")

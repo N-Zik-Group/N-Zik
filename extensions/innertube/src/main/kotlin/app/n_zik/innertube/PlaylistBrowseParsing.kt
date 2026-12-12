@@ -11,8 +11,8 @@ import app.n_zik.innertube.models.Runs
 import app.n_zik.innertube.models.SectionListRenderer
 import app.n_zik.innertube.requests.PlaylistContinuationPage
 import app.n_zik.innertube.requests.PlaylistPage
-import app.n_zik.innertube.utils.InnertubeLogger
 import app.n_zik.innertube.utils.firstSongContinuation
+import app.n_zik.innertube.utils.InnertubeLogger
 
 internal object PlaylistBrowseParsing {
     private val playlistHeaderSeparator = Regex("\\s*[·•]\\s*")
@@ -117,7 +117,7 @@ internal object PlaylistBrowseParsing {
 
         val section = response.contents?.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
             ?.tabRenderer?.content?.sectionListRenderer
-        val shelf = requireNotNull(section?.contents?.firstOrNull()?.musicPlaylistShelfRenderer)
+        val shelf = requireNotNull(section?.contents?.mapNotNull { it.musicPlaylistShelfRenderer }?.singleOrNull())
         val shelfContents = requireNotNull(shelf.contents)
         val songs = playlistSongItems(shelfContents)
         val songsContinuation = playlistContinuationToken(shelf.continuations, shelfContents)
@@ -161,7 +161,11 @@ internal object PlaylistBrowseParsing {
 
         val section = response.contents?.twoColumnBrowseResultsRenderer?.secondaryContents?.sectionListRenderer
         val sections = section?.contents.orEmpty()
+        require(sections.count { it.musicPlaylistShelfRenderer != null } <= 1) { "Ambiguous playlist shelves" }
         val playlistShelf = sections.firstNotNullOfOrNull { it.musicPlaylistShelfRenderer }
+        require(playlistShelf != null || sections.count { it.musicShelfRenderer != null } <= 1) {
+            "Ambiguous track shelves"
+        }
         val genericShelf = if (playlistShelf == null) sections.firstNotNullOfOrNull { it.musicShelfRenderer } else null
         val shelfContents = requireNotNull(playlistShelf?.contents ?: genericShelf?.contents) { "Missing playlist track shelf" }
         val songsContinuation = playlistContinuationToken(
@@ -197,6 +201,9 @@ internal object PlaylistBrowseParsing {
         val section = continuationContents?.sectionListContinuation
         val playlistShelf = continuationContents?.musicPlaylistShelfContinuation
         val musicShelf = continuationContents?.musicShelfContinuation
+        require(section?.contents.orEmpty().all {
+            (it.musicPlaylistShelfRenderer?.contents != null) xor (it.musicShelfRenderer?.contents != null)
+        }) { "Unrecognized playlist continuation shelf" }
         val nestedShelfContinuations = section?.contents.orEmpty().mapNotNull { content ->
             playlistContinuationToken(
                 content.musicPlaylistShelfRenderer?.continuations ?: content.musicShelfRenderer?.continuations,
@@ -213,9 +220,13 @@ internal object PlaylistBrowseParsing {
 
         val songs = playlistSongItems(allShelfContents).toMutableList()
 
-        val appendBatches = (response.onResponseReceivedActions.orEmpty() + response.onResponseReceivedCommands.orEmpty())
-            .mapNotNull { it.appendContinuationItemsAction?.continuationItems }
-            .distinct()
+        fun List<BrowseResponse.OnResponseReceivedAction>?.batches() = orEmpty().mapNotNull { action ->
+            action.appendContinuationItemsAction?.let { requireNotNull(it.continuationItems) { "Missing playlist append rows" } }
+        }
+        val actions = response.onResponseReceivedActions.batches()
+        val commands = response.onResponseReceivedCommands.batches()
+        // The same append sequence can be mirrored in both envelopes. Repeated entries inside one are meaningful.
+        val appendBatches = if (actions == commands) actions else actions + commands
         val appendedItems = appendBatches.flatten()
         require(appendedItems.all { it.musicResponsiveListItemRenderer != null || it.continuationItemRenderer != null }) {
             "Unrecognized playlist continuation row"

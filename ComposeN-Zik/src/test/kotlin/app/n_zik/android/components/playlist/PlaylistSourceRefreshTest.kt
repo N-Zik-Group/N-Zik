@@ -1,14 +1,6 @@
 package app.n_zik.android.components.playlist
 
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.async
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-
 import android.app.Application
-import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -16,48 +8,55 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
+import io.mockk.Runs
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
+import org.junit.Test
 import org.robolectric.annotation.Config
+import org.robolectric.RobolectricTestRunner
 
-import app.n_zik.android.R
 import app.n_zik.android.components.image.PosixAtomicFileShadow
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
-import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.canEditStoredPlaylistMembership
+import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.editStoredPlaylistMembership
+import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.PlaylistSongSortBy
-import app.n_zik.android.intents.RewindPlaylistNotificationTarget
 import app.n_zik.android.intents.resolveRewindPlaylistNotification
+import app.n_zik.android.intents.RewindPlaylistNotificationTarget
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.SyncDetailCapture
-import app.n_zik.android.utils.SyncStatusDetail
+import app.n_zik.android.R
 import app.n_zik.android.utils.isNetworkConnected
-import app.n_zik.android.utils.playlist.PlaylistRefreshPreferences
 import app.n_zik.android.utils.playlist.importSongsToPlaylist
+import app.n_zik.android.utils.playlist.PlaylistRefreshPreferences
 import app.n_zik.android.utils.playlistYouTubeAccount
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.publishIfPlaylistStillLocal
 import app.n_zik.android.utils.pushYTMSavedEpisodes
+import app.n_zik.android.utils.SyncDetailCapture
 import app.n_zik.android.utils.syncPushPlaylistKey
+import app.n_zik.android.utils.SyncStatusDetail
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.YouTubeSession
-import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.PlaylistContinuationPage
 import app.n_zik.innertube.requests.PlaylistPage
+import app.n_zik.innertube.YouTubeSession
+import app.n_zik.innertube.YtMusic
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, shadows = [PosixAtomicFileShadow::class])
@@ -374,6 +373,20 @@ class PlaylistSourceRefreshTest {
 
     @Test fun `an inherited stale occurrence fails safely until the source is refreshed`() =
         rejectsStaleOccurrence()
+
+    // Room fixture runs in a synchronous JUnit test.
+    @Test fun `truncated snapshots cannot replace stored associations on either refresh path`() = runBlocking {
+        val row = saved(editable = false).copy(isYoutubePlaylist = true)
+        db.playlistTable.update(row)
+        val owner = requireNotNull(ProfileWorkOwner.capture(context))
+        val fixture = PlaylistSourceTrackFixtures
+        Database.mapIgnore(row, fixture.media("keep"))
+        val page = fixture.remotePage(*Array(50) { fixture.remoteSong("track-$it") }).copy(declaredSongCount = 100)
+        assertNull(collectPlaylistSourcePages(page) { error("No cursor") })
+        assertFalse(refreshYouTubePlaylistMirror(context, owner, "PLsource", "account", requested = row,
+            load = { page }) { _, _ -> error("Incomplete snapshot reached publication") })
+        assertEquals(listOf("keep"), ids(row))
+    }
 
     @Test fun `only a verified empty source may remove the last remote song`() = runBlocking {
         val row = saved(editable = false).copy(isYoutubePlaylist = true)

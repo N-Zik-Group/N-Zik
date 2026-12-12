@@ -1,16 +1,12 @@
 package app.n_zik.innertube
 
-import app.n_zik.innertube.clients.YouTubeLocale
-import app.n_zik.innertube.models.BrowseResponse
-import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.requests.PlaylistContinuationPage
-import app.n_zik.innertube.utils.collectPlaylistSongs
 import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.models.YouTubeClient
-import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.HttpClient
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.serialization.kotlinx.json.json
+import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -23,10 +19,36 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
+import app.n_zik.innertube.clients.YouTubeLocale
+import app.n_zik.innertube.models.BrowseResponse
+import app.n_zik.innertube.models.NavigationEndpoint
+import app.n_zik.innertube.requests.PlaylistContinuationPage
+import app.n_zik.innertube.requests.PlaylistPage
+import app.n_zik.innertube.utils.collectPlaylistSnapshot
+import app.n_zik.innertube.utils.collectPlaylistSongs
+
 class YtMusicPlaylistContinuationTest {
     private val json = Json {
         explicitNulls = false
         ignoreUnknownKeys = true
+    }
+
+    @Test
+    fun `snapshot counts repeated occurrences across pages and rejects unidentified gaps`() = runTest {
+        fun song(id: String) = Innertube.SongItem(
+            Innertube.Info(id, NavigationEndpoint.Endpoint.Watch(videoId = id)), null, null, null, null,
+        )
+        val first = PlaylistPage(mockk(), null, listOf(song("a")), "more", null)
+        val next = PlaylistContinuationPage(listOf(song("b"), song("a")), null)
+        for (total in listOf(null, 3)) {
+            val page = first.copy(declaredSongCount = total).collectPlaylistSnapshot(1) { next }
+            assertEquals(3, page.loadedEntries)
+            assertEquals(listOf("a", "b", "a"), page.songs.map { it.key })
+        }
+        val missing = runCatching { first.copy(declaredSongCount = 4).collectPlaylistSnapshot(1) { next } }
+        assertInstanceOf(IllegalArgumentException::class.java, missing.exceptionOrNull())
+        val unknown = runCatching { first.collectPlaylistSnapshot(1) { next.copy(loadedEntries = 3) } }
+        assertInstanceOf(IllegalArgumentException::class.java, unknown.exceptionOrNull())
     }
 
     private fun albumShelf(contents: String) = json.decodeFromString<BrowseResponse>(
@@ -372,6 +394,37 @@ class YtMusicPlaylistContinuationTest {
             assertEquals(listOf("testVideoId"), page.songs.map(Innertube.SongItem::key))
             assertEquals("next", page.continuation)
         }
+    }
+
+    @Test
+    fun `identical batches in a single envelope are separate occurrences`() {
+        val batch = """{"appendContinuationItemsAction":{"continuationItems":[
+            {"musicResponsiveListItemRenderer":{"flexColumns":[],"playlistItemData":{"videoId":"same"}}}
+        ]}}"""
+        val response = json.decodeFromString<BrowseResponse>("""{"onResponseReceivedActions":[$batch,$batch]}""")
+        val page = YtMusic.parsePlaylistContinuation(response)
+        assertEquals(listOf("same", "same"), page.songs.map { it.key })
+        assertEquals(2, page.loadedEntries)
+    }
+
+    @Test
+    fun `an unrecognized shelf cannot be hidden beside a valid terminal shelf`() {
+        val response = json.decodeFromString<BrowseResponse>(
+            """{"continuationContents":{"sectionListContinuation":{
+                "contents":[{"musicPlaylistShelfRenderer":{"contents":[]}},{}]
+            }}}""",
+        )
+        assertThrows(IllegalArgumentException::class.java) { YtMusic.parsePlaylistContinuation(response) }
+    }
+
+    @Test
+    fun `missing append rows fail even beside a valid terminal batch`() {
+        val response = json.decodeFromString<BrowseResponse>(
+            """{"onResponseReceivedActions":[{"appendContinuationItemsAction":{"continuationItems":[
+                {"musicResponsiveListItemRenderer":{"flexColumns":[],"playlistItemData":{"videoId":"track"}}}
+            ]}}],"onResponseReceivedCommands":[{"appendContinuationItemsAction":{}}]}""",
+        )
+        assertThrows(IllegalArgumentException::class.java) { YtMusic.parsePlaylistContinuation(response) }
     }
 
     @Test

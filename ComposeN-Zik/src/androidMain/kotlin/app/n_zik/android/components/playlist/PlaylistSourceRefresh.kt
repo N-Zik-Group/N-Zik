@@ -1,49 +1,52 @@
 package app.n_zik.android.components.playlist
 
+import java.security.MessageDigest
+
 import android.content.Context
 import androidx.media3.common.MediaItem
-import java.security.MessageDigest
-import app.n_zik.android.MODIFIED_PREFIX
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import timber.log.Timber
+
 import app.n_zik.android.appContext
+import app.n_zik.android.core.database.canRefreshPlaylist
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.isPodcastBrowseId
+import app.n_zik.android.core.database.isReadOnlyPlaylistSource
+import app.n_zik.android.core.database.PlaylistSourceState
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.utils.playlistYouTubeAccount
-import app.n_zik.android.utils.youtubePlaylistPushId
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.SongPlaylistMap
+import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.R
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asPodcastMediaItem
 import app.n_zik.android.utils.asSong
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.R
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.PlaylistSourceState
-import app.n_zik.android.core.database.canRefreshPlaylist
-import app.n_zik.android.core.database.isPodcastBrowseId
-import app.n_zik.android.core.database.isReadOnlyPlaylistSource
-import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.YtMusic
-import app.n_zik.innertube.YouTubeSession
+import app.n_zik.android.utils.playlistYouTubeAccount
+import app.n_zik.android.utils.youtubePlaylistPushId
 import app.n_zik.innertube.hasYouTubeAuthCookie
+import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.normalizeYouTubeDataSyncId
 import app.n_zik.innertube.requests.PlaylistContinuationPage
 import app.n_zik.innertube.requests.PlaylistPage
 import app.n_zik.innertube.utils.collectPlaylistSongs
 import app.n_zik.innertube.utils.completed
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
-import timber.log.Timber
+import app.n_zik.innertube.utils.hasCompleteMembership
+import app.n_zik.innertube.YouTubeSession
+import app.n_zik.innertube.YtMusic
 
 /** Fetches the complete source before permitting any local membership changes. */
 internal suspend fun loadPlaylistSource(browseId: String): List<MediaItem>? = readPlaylistSource(browseId)?.items
@@ -126,6 +129,7 @@ internal suspend fun refreshPlaylistSource(
     if (!refreshAllowed() || !canRefreshPlaylist(playlist)) return@withContext false
     val context = appContext()
     val owner = ProfileWorkOwner.capture(context) ?: return@withContext false
+    val generation = Innertube.browseSessionGeneration.value
     val account = playlistYouTubeAccount()
     playlistSourceLock(owner, playlist.id).withLock {
         if (account != playlistYouTubeAccount() || !refreshAllowed() || !ProfileWorkOwner.isBound(context, owner)) return@withLock false
@@ -134,7 +138,8 @@ internal suspend fun refreshPlaylistSource(
             state.mirrorAccountKey != verifiedPlaylistMirrorAccountKey(account)
         ) return@withLock false
         publishPlaylistSource(context, owner, playlist, browseId, requestAllowed = {
-            refreshAllowed() && ProfileWorkOwner.isBound(context, owner) && account == playlistYouTubeAccount()
+            generation == Innertube.browseSessionGeneration.value && refreshAllowed() &&
+                ProfileWorkOwner.isBound(context, owner) && account == playlistYouTubeAccount()
         }, load)
     }
 }
@@ -151,7 +156,8 @@ private suspend fun publishPlaylistSource(
     val loaded = if (load == null) readPlaylistSource(browseId) else load(browseId)?.let { PlaylistSourceRead(it) }
     caller.ensureActive()
     if (loaded == null) return false
-    val source = loaded.items.filterNot(MediaItem::isLocal)
+    val source = loaded.items
+    if (source.any(MediaItem::isLocal)) return false
     if ((source.isEmpty() && !loaded.explicitlyEmpty) || source.any { it.mediaId.isBlank() }) return false
     return publishCompletePlaylistSource(context, owner, playlist, source, requestAllowed = {
         caller.isActive && requestAllowed()
@@ -241,8 +247,9 @@ internal suspend fun syncYouTubePlaylistMirror(
     update: (Playlist, PlaylistPage) -> Playlist,
 ): PlaylistMirrorSyncResult = youtubePlaylistMirrorLock.withLock {
     if (!ProfileWorkOwner.isBound(context, owner) || !accountStillCurrent()) return@withLock PlaylistMirrorSyncResult.Failed
+    val generation = Innertube.browseSessionGeneration.value
     val account = playlistYouTubeAccount()
-    fun ownsSession() = ProfileWorkOwner.isBound(context, owner) &&
+    fun ownsSession() = generation == Innertube.browseSessionGeneration.value && ProfileWorkOwner.isBound(context, owner) &&
         playlistYouTubeAccount() == account && accountStillCurrent()
     val remoteId = browseId.removePrefix("VL")
     val mirror = mirrorAccountKey?.let { PlaylistMirrorIdentity(it, remoteId) }
@@ -269,7 +276,7 @@ internal suspend fun syncYouTubePlaylistMirror(
         }
         val page = load(browseId)
         caller.ensureActive()
-        if (page.songsContinuation != null || page.continuation != null) return PlaylistMirrorSyncResult.Failed
+        if (!page.hasCompleteMembership()) return PlaylistMirrorSyncResult.Failed
         val items = page.songs.map(Innertube.SongItem::asMediaItem)
         if ((items.isEmpty() && !page.explicitlyEmpty) || items.any { it.mediaId.isBlank() || it.isLocal }) {
             return PlaylistMirrorSyncResult.Failed
