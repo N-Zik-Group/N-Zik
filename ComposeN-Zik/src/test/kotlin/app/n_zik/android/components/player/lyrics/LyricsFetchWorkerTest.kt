@@ -2,12 +2,6 @@ package app.n_zik.android.components.player.lyrics
 
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
-import kotlinx.coroutines.asCoroutineDispatcher
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.runTest
 
 import androidx.media3.common.C
 import com.metrolist.music.betterlyrics.BetterLyrics
@@ -17,6 +11,12 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -53,6 +53,46 @@ class LyricsFetchWorkerTest {
         assertEquals(61_250L, line.timeMs)
         assertEquals("First line", line.text)
         assertEquals(0, fixture.innertubeLyricsCalls)
+    }
+
+    @Test
+    fun `Auto uses only timed YouTube Music without a title and retries metadata after a miss`() = runTest {
+        fixture.setupMocks()
+        LyricsFetchWorkerRequestFixture.resetGlobals()
+        val id = "abcdefghijk"
+        val calls = mutableListOf<String>()
+        fixture.timedLyrics = {
+            calls.add(it)
+            null
+        }
+        val worker = fixture.worker(testScheduler)
+        fixture.fetch(worker, LyricsType.Auto, mediaId = id, title = null) { error("No duration needed") }
+        assertEquals(listOf(id), calls)
+        assertEquals(0, fixture.innertubeLyricsCalls)
+        assertEquals(0, fixture.lrcLibSearchCalls)
+        fixture.lrcLibResponse = { Result.success(LrcLib.LyricsVariants(LrcLib.Lyrics("[00:01.00]Line"), null)) }
+        fixture.fetch(worker, LyricsType.Auto, mediaId = id)
+        assertEquals(1, fixture.lrcLibSearchCalls)
+        assertEquals(LyricsType.Synced.name, fixture.upserts.single().type)
+    }
+
+    @Test
+    fun `titleless Sync requires an enabled provider and a valid ID`() = runTest {
+        fixture.setupMocks()
+        LyricsFetchWorkerRequestFixture.resetGlobals()
+        val id = "abcdefghijk"
+        val calls = mutableListOf<String>()
+        fixture.timedLyrics = {
+            calls.add(it)
+            "[00:01.00]Line"
+        }
+        val worker = fixture.worker(testScheduler)
+        fixture.fetch(worker, LyricsType.Synced, setOf(LyricsProvider.LrcLib), mediaId = id, title = null)
+        fixture.fetch(worker, LyricsType.Synced, mediaId = "local", title = null)
+        assertTrue(calls.isEmpty())
+        fixture.fetch(worker, LyricsType.Synced, mediaId = id, title = " ") { error("No duration needed") }
+        assertEquals(listOf(id), calls)
+        assertEquals(LyricsType.Synced.name, fixture.upserts.single().type)
     }
 
     private val lyricsFetchWorkerCacheScenarios by lazy {

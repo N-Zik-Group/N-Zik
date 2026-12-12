@@ -1,25 +1,14 @@
 package app.n_zik.android.components.player.lyrics
 
+import kotlin.time.Duration.Companion.milliseconds
+
 import android.content.Context
 import android.database.sqlite.SQLiteConstraintException
 import android.widget.Toast
 import androidx.media3.common.C
 import androidx.media3.common.MediaMetadata
-import app.n_zik.android.cleanPrefix
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.R
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.enums.lyrics.LyricsType
-import app.n_zik.android.models.Lyrics
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import com.metrolist.music.betterlyrics.BetterLyrics
 import com.metrolist.music.betterlyrics.TTMLParser
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.lyrics
-import app.n_zik.innertube.requests.timedLyrics
-import app.n_zik.android.playback.services.isCanonicalRemotePlaybackKey
-import app.n_zik.kugou.KuGou
-import app.n_zik.lrclib.LrcLib
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.TimeoutCancellationException
@@ -30,7 +19,20 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
-import kotlin.time.Duration.Companion.milliseconds
+
+import app.n_zik.android.R
+import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.enums.lyrics.LyricsType
+import app.n_zik.android.models.Lyrics
+import app.n_zik.android.playback.services.isCanonicalRemotePlaybackKey
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.requests.lyrics
+import app.n_zik.innertube.requests.timedLyrics
+import app.n_zik.kugou.KuGou
+import app.n_zik.lrclib.LrcLib
 
 private const val TAG = "LyricsFetcher"
 private const val DURATION_WAIT_MILLIS = 5_000L
@@ -97,6 +99,8 @@ class LyricsFetchWorker(
     ) = withContext(dataDispatcher) {
         // Room emissions from our own writes must not retry a stale row during this collection.
         val attempted = mutableSetOf<Lookup>()
+        val hasTitle = !title.isNullOrBlank()
+        val timedById = LyricsProvider.YouTubeMusic in enabledProviders && mediaId.isCanonicalRemotePlaybackKey()
         var pendingAutoRetry = forceAutoRetry
         Database.lyricsTable.findAllBySongId(mediaId).collect { allLyrics ->
             val needs = LyricsDecisionMaker.evaluateFetchNeeds(
@@ -108,18 +112,22 @@ class LyricsFetchWorker(
                 globalLastUnSyncedAttemptMediaId = globalLastUnSyncedAttemptMediaId,
                 now = System.currentTimeMillis(),
                 forceAutoRetry = pendingAutoRetry,
-                hasTrackTitle = title != null,
+                hasTrackTitle = hasTitle,
+                canFetchTimedById = timedById,
             )
             val cached = needs.currentLyrics
             val lookups = lookupsFor(lyricsType, needs).filter { lookup ->
                 lookup.provider in enabledProviders && lookup !in attempted &&
-                    (lookup != Lookup.YouTubeMusicSynced || mediaId.isCanonicalRemotePlaybackKey()) &&
-                    (title != null || lookup == Lookup.YouTubeUnsynced)
+                    when (lookup) {
+                        Lookup.YouTubeMusicSynced -> timedById
+                        Lookup.YouTubeUnsynced -> true
+                        else -> hasTitle
+                    }
             }
             withContext(uiDispatcher) {
                 onLyricsUpdated(cached)
                 onFetchingStateChanged(lookups.isNotEmpty())
-                if (lookups.isEmpty() && cached == null && title != null) {
+                if (lookups.isEmpty() && cached == null && hasTitle) {
                     onErrorUpdated(true)
                     onCheckedLrcUpdated(true)
                     onCheckedKugouUpdated(true)
@@ -162,7 +170,9 @@ class LyricsFetchWorker(
                         lyrics?.type == LyricsType.Synced.name && !needs.needSyncedFetch &&
                         allLyrics.any { it.type == LyricsType.Synced.name && !it.data.isNullOrBlank() }
                     found = lyrics != null && (keepCachedSync || saveLyricsSafe(lyrics))
-                    if (found || lookups.getOrNull(index + 1)?.type != lookup.type) {
+                    // An ID-only miss must leave metadata-based providers eligible once the title arrives.
+                    val finishedFormat = lookups.getOrNull(index + 1)?.type != lookup.type
+                    if (found || finishedFormat && (hasTitle || lookup != Lookup.YouTubeMusicSynced)) {
                         markAttempted(mediaId, lookup.type)
                     }
                     withContext(uiDispatcher) {

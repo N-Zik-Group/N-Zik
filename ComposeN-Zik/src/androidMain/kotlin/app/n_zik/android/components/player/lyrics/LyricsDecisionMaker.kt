@@ -15,7 +15,7 @@ data class FetchNeeds(
 
 object LyricsDecisionMaker {
 
-    /** Fetched lyrics are re-verified only after this window (30 days, constant by design — not a setting). */
+    /** Refresh window for fetched lyrics. */
     const val REFRESH_TTL_MILLIS: Long = 30L * 24L * 60L * 60L * 1000L
 
     fun evaluateFetchNeeds(
@@ -28,6 +28,7 @@ object LyricsDecisionMaker {
         now: Long,
         forceAutoRetry: Boolean = false,
         hasTrackTitle: Boolean = true,
+        canFetchTimedById: Boolean = false,
     ): FetchNeeds {
         val karaoke = allLyrics.find { it.type == LyricsType.Karaoke.name && !it.data.isNullOrBlank() }
         val synced = allLyrics.find { it.type == LyricsType.Synced.name && !it.data.isNullOrBlank() }
@@ -45,14 +46,16 @@ object LyricsDecisionMaker {
             LyricsType.Unsynced -> unsynced
         }
 
-        if (!hasTrackTitle && lyricsType != LyricsType.Unsynced) {
-            // A fresh plain result would otherwise suppress the later timed searches in Auto.
-            return FetchNeeds(currentLyrics, false, false, false)
-        }
+        val allowTimed = hasTrackTitle || canFetchTimedById
 
         if (lyricsType == LyricsType.Auto) {
             if (currentLyrics == null || forceAutoRetry) {
-                return FetchNeeds(currentLyrics, karaokeNotAttempted, syncedNotAttempted, unsyncedNotAttempted)
+                return FetchNeeds(
+                    currentLyrics,
+                    hasTrackTitle && karaokeNotAttempted,
+                    allowTimed && syncedNotAttempted,
+                    hasTrackTitle && unsyncedNotAttempted,
+                )
             }
             val refresh = !currentLyrics.isEdited && isTtlExpired(currentLyrics.lastFetchedAt, now)
             val searchHigherFormats = !currentLyrics.isEdited
@@ -60,15 +63,15 @@ object LyricsDecisionMaker {
             val isPlain = currentLyrics.type == LyricsType.Unsynced.name
             return FetchNeeds(
                 currentLyrics = currentLyrics,
-                needKaraokeFetch = karaokeNotAttempted && (if (isKaraoke) refresh else searchHigherFormats),
-                needSyncedFetch = syncedNotAttempted && (if (isPlain) searchHigherFormats else
+                needKaraokeFetch = hasTrackTitle && karaokeNotAttempted && (if (isKaraoke) refresh else searchHigherFormats),
+                needSyncedFetch = allowTimed && syncedNotAttempted && (if (isPlain) searchHigherFormats else
                     refresh && currentLyrics.type == LyricsType.Synced.name),
-                needUnsyncedFetch = refresh && unsyncedNotAttempted && isPlain,
+                needUnsyncedFetch = hasTrackTitle && refresh && unsyncedNotAttempted && isPlain,
             )
         }
 
         // Manual modes look up their requested format even if displaying a fallback.
-        val needKaraokeFetch = (lyricsType == LyricsType.Karaoke || lyricsType == LyricsType.Synced) &&
+        val needKaraokeFetch = hasTrackTitle && (lyricsType == LyricsType.Karaoke || lyricsType == LyricsType.Synced) &&
             fetchNeededFor(
                 row = karaoke,
                 dedupOk = karaokeNotAttempted,
@@ -78,7 +81,7 @@ object LyricsDecisionMaker {
                 forceRetry = forceAutoRetry,
             )
 
-        val needSyncedFetch = lyricsType == LyricsType.Synced &&
+        val needSyncedFetch = allowTimed && lyricsType == LyricsType.Synced &&
             fetchNeededFor(
                 row = synced,
                 dedupOk = syncedNotAttempted,
@@ -106,17 +109,7 @@ object LyricsDecisionMaker {
         )
     }
 
-    /**
-     * Unified per-row decision for one active check.
-     *
-     * - row absent / data empty: fetch if dedup allows; [absentRowCondition] carries the
-     *   Karaoke hunt gate in Synced mode (off when the displayed row already has word timings)
-     * - row edited by the user (non-empty): never fetched (gh-765)
-     * - row with word timings: re-fetched only after [REFRESH_TTL_MILLIS]; a `null`
-     *   [Lyrics.lastFetchedAt] (row stored before the column existed) counts as expired
-     * - row without word timings: Karaoke/Synced keep the dedup-based "hunt a better version"
-     *   behaviour; Unsynced is re-fetched after the TTL
-     */
+    // Manual edits take precedence over retries and the refresh window.
     private fun fetchNeededFor(
         row: Lyrics?,
         dedupOk: Boolean,

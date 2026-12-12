@@ -1,10 +1,5 @@
 package app.n_zik.android.components.player.lyrics
 
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestCoroutineScheduler
-
 import android.content.Context
 import androidx.media3.common.MediaMetadata
 import com.metrolist.music.betterlyrics.BetterLyrics
@@ -12,6 +7,10 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 
 import app.n_zik.android.core.database.AlbumTable
 import app.n_zik.android.core.database.Database
@@ -106,6 +105,7 @@ internal class LyricsWorkerTestFixture {
         enabledProviders: Set<LyricsProvider> = LyricsProvider.entries.toSet(),
         forceAutoRetry: Boolean = false,
         mediaId: String = "song1",
+        title: String? = "Test Title",
         durationProvider: () -> Long = { 213_000L }
     ) {
         worker.fetch(
@@ -113,7 +113,7 @@ internal class LyricsWorkerTestFixture {
             mediaId = mediaId,
             lyricsType = lyricsType,
             artistName = "Test Artist",
-            title = "Test Title",
+            title = title,
             mediaMetadata = metadata,
             durationProvider = durationProvider,
             playerEnableLyricsPopupMessage = false,
