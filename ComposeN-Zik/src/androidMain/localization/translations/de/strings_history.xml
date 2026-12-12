@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_youtube_remove">Aus dem YouTube-Listenverlauf entfernen</string>
+    <string name="history_youtube_confirm">Entferne dieses Spiel von %1$s (%2$s) aus dem YouTube-Verlauf von %3$s? Dein lokaler Verlauf bleibt unverändert.</string>
+    <string name="history_youtube_incomplete">Nur ein Teil Ihres YouTube-Verlaufs geladen. Aktualisieren, um den Rest zu sehen.</string>
+    <string name="history_youtube_remove_failed">YouTube hat die Entfernung nicht bestätigt. Aktualisieren Sie den Verlauf bevor Sie es erneut versuchen.</string>
+</resources>
