@@ -631,4 +631,16 @@
     <string name="settings_local_music_summary_description">Vedi la musica e le cartelle rilevate per questo profilo.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
     <string name="settings_local_music_start_folder_path_example">Musica/Live</string>
+    <string name="video_quality">Qualità video</string>
+    <string name="video_quality_description">Auto utilizza una bassa qualità su reti misurate e permette alla sorgente di scegliere altrimenti. Selezionare una risoluzione per impostare un limite.</string>
+    <string name="video_subtitles">Sottotitoli video</string>
+    <string name="video_subtitles_enabled">Mostra sottotitoli video</string>
+    <string name="video_subtitles_enabled_description">Mostra automaticamente i sottotitoli quando un video musicale li possiede.</string>
+    <string name="video_subtitle_language">Lingua dei sottotitoli preferita</string>
+    <string name="video_subtitle_language_description">Usa questa lingua quando il video ha una traccia dei sottotitoli corrispondente.</string>
+    <string name="video_subtitle_auto">Automatica</string>
+    <string name="video_subtitle_size">Dimensione testo sottotitoli</string>
+    <string name="video_subtitle_size_description">Regola la dimensione dei sottotitoli sui video musicali.</string>
+    <string name="video_subtitle_background">Sfondo sottotitoli</string>
+    <string name="video_subtitle_background_description">Aggiungi uno sfondo scuro dietro i sottotitoli per un migliore contrasto.</string>
 </resources>
