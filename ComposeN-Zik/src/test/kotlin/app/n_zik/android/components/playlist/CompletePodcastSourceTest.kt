@@ -1,6 +1,6 @@
 package app.n_zik.android.components.playlist
 
-import app.n_zik.innertube.models.v0624.podcasts.BrowsePodcastsResponse0624
+import app.n_zik.innertube.models.podcasts.BrowsePodcastsResponse
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -25,10 +25,10 @@ class CompletePodcastSourceTest {
         token: String? = "next",
         playedText: String? = null,
         creator: String = """{"text":"Host"}""",
-    ) = json.decodeFromString<BrowsePodcastsResponse0624>(
+    ) = json.decodeFromString<BrowsePodcastsResponse>(
         """{"contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{"contents":[{"musicResponsiveHeaderRenderer":{"title":{"runs":[{"text":"Podcast"}]},"straplineTextOne":{"runs":[${creator}]},"description":{"musicDescriptionShelfRenderer":{"description":{"runs":[{"text":"A podcast"}]}}}}}]}}}}],"secondaryContents":{"sectionListRenderer":{"contents":[{"musicShelfRenderer":{"contents":[${episode("first", playedText)}]${continuations(token)}}}]}}}}}"""
     )
-    private fun next(token: String? = null, playedText: String? = null) = json.decodeFromString<BrowsePodcastsResponse0624>(
+    private fun next(token: String? = null, playedText: String? = null) = json.decodeFromString<BrowsePodcastsResponse>(
         """{"continuationContents":{"musicShelfContinuation":{"contents":[${episode("second", playedText)}]${continuations(token)}}}}"""
     )
 
@@ -102,7 +102,7 @@ class CompletePodcastSourceTest {
                 when (continuation) {
                     null -> initial()
                     "next" -> next("last")
-                    else -> BrowsePodcastsResponse0624()
+                    else -> BrowsePodcastsResponse()
                 }
             }
         }
@@ -128,7 +128,7 @@ class CompletePodcastSourceTest {
         assertEquals(listOf("first", "second"), failure.availableEpisodes.map { it.videoId })
         val resumed = loadCompletePodcastPage(id, checkpoint = requireNotNull(failure.checkpoint)) { browseId, cursor ->
             attempts += browseId to cursor
-            json.decodeFromString<BrowsePodcastsResponse0624>(
+            json.decodeFromString<BrowsePodcastsResponse>(
                 """{"continuationContents":{"musicShelfContinuation":{"contents":[${episode("third")}]}}}""",
             )
         }
@@ -166,10 +166,10 @@ class CompletePodcastSourceTest {
 
     @Test fun `inline and section continuations reach a terminal episode page`() = runBlocking {
         val inline = """{"continuationItemRenderer":{"continuationEndpoint":{"continuationCommand":{"token":"last"}}}}"""
-        val append = json.decodeFromString<BrowsePodcastsResponse0624>(
+        val append = json.decodeFromString<BrowsePodcastsResponse>(
             """{"onResponseReceivedCommands":[{"appendContinuationItemsAction":{"continuationItems":[${episode("second")},$inline]}}]}"""
         )
-        val terminal = json.decodeFromString<BrowsePodcastsResponse0624>(
+        val terminal = json.decodeFromString<BrowsePodcastsResponse>(
             """{"continuationContents":{"sectionListContinuation":{"contents":[{"musicShelfRenderer":{"contents":[${episode("third")}]}}]}}}"""
         )
         val episodes = loadCompletePodcastEpisodes(id) { _, token ->
@@ -207,7 +207,7 @@ class CompletePodcastSourceTest {
         }
         assertTrue(cancelled.exceptionOrNull() is CancellationException)
         assertTrue(runCatching {
-            loadCompletePodcastEpisodes(id) { _, _ -> BrowsePodcastsResponse0624() }
+            loadCompletePodcastEpisodes(id) { _, _ -> BrowsePodcastsResponse() }
         }.isFailure)
     }
 }

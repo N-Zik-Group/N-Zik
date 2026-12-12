@@ -1,7 +1,7 @@
 package app.n_zik.android.components.playlist
 
-import app.n_zik.innertube.models.v0624.podcasts.BrowsePodcastsResponse0624
-import app.n_zik.innertube.models.v0624.podcasts.IconType
+import app.n_zik.innertube.models.podcasts.BrowsePodcastsResponse
+import app.n_zik.innertube.models.podcasts.IconType
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -52,7 +52,7 @@ class PodcastBrowseDecodingTest {
         for (icon in listOf("KEEP", "FUTURE_PODCAST_ICON")) {
             val raw = initial(icon)
             assertTrue(runCatching {
-                Json { ignoreUnknownKeys = true }.decodeFromString<BrowsePodcastsResponse0624>(raw)
+                Json { ignoreUnknownKeys = true }.decodeFromString<BrowsePodcastsResponse>(raw)
             }.isFailure)
             val first = decodePodcastBrowseResponse(raw)
             val toggle = first.contents?.twoColumnBrowseResultsRenderer?.tabs?.single()

@@ -1,4 +1,4 @@
-package app.n_zik.innertube.models.v0624.podcasts
+package app.n_zik.innertube.models.podcasts
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

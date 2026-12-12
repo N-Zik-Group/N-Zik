@@ -6,9 +6,9 @@ import app.n_zik.innertube.capturePodcastBrowseRequest
 import app.n_zik.innertube.podcastBrowseBody
 import app.n_zik.innertube.models.BrowseResponse.ContinuationItemRenderer
 import app.n_zik.innertube.models.Thumbnail
-import app.n_zik.innertube.models.v0624.podcasts.BrowsePodcastsResponse0624
-import app.n_zik.innertube.models.v0624.podcasts.Continuation
-import app.n_zik.innertube.models.v0624.podcasts.MusicShelfRendererContent
+import app.n_zik.innertube.models.podcasts.BrowsePodcastsResponse
+import app.n_zik.innertube.models.podcasts.Continuation
+import app.n_zik.innertube.models.podcasts.MusicShelfRendererContent
 import app.n_zik.innertube.requests.parsePodcastData
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -24,8 +24,8 @@ private val podcastResponseJson = Json {
 }
 
 /** Decodes optional upstream enum additions without weakening complete-page validation. */
-internal fun decodePodcastBrowseResponse(body: String): BrowsePodcastsResponse0624 =
-    podcastResponseJson.decodeFromString<BrowsePodcastsResponse0624>(body)
+internal fun decodePodcastBrowseResponse(body: String): BrowsePodcastsResponse =
+    podcastResponseJson.decodeFromString<BrowsePodcastsResponse>(body)
 
 private fun continuationToken(
     entries: List<Continuation>,
@@ -54,7 +54,7 @@ private data class PodcastEpisodePage(
     fun nextToken(): String? = continuationToken(continuations, rows.mapNotNull { it.continuationItemRenderer })
 }
 
-private fun BrowsePodcastsResponse0624.episodeContinuationPage(): PodcastEpisodePage {
+private fun BrowsePodcastsResponse.episodeContinuationPage(): PodcastEpisodePage {
     val continuation = continuationContents
     val shelf = continuation?.musicShelfContinuation ?: continuation?.musicPlaylistShelfContinuation
     if (shelf != null) {
@@ -110,7 +110,7 @@ private fun List<Innertube.Podcast.EpisodeItem>.validatedEpisodes(): List<Innert
 /** Loads every podcast shelf page or fails before the caller can replace saved membership. */
 internal suspend fun loadCompletePodcastEpisodes(
     browseId: String,
-    browse: (suspend (String?, String?) -> BrowsePodcastsResponse0624)? = null,
+    browse: (suspend (String?, String?) -> BrowsePodcastsResponse)? = null,
 ): List<Innertube.Podcast.EpisodeItem> = loadCompletePodcastPage(browseId, browse = browse).listEpisode
 
 /** Shares complete-snapshot validation between online browsing, imports and saved feeds. */
@@ -119,7 +119,7 @@ internal suspend fun loadCompletePodcastPage(
     onEpisodeCount: ((Int) -> Unit)? = null,
     requestAllowed: () -> Boolean = { true },
     checkpoint: PodcastPageCheckpoint? = null,
-    browse: (suspend (String?, String?) -> BrowsePodcastsResponse0624)? = null,
+    browse: (suspend (String?, String?) -> BrowsePodcastsResponse)? = null,
 ): Innertube.Podcast {
     require(browseId.startsWith("MPSP")) { "Not a podcast browse endpoint" }
     val generation = Innertube.browseSessionGeneration.value
@@ -134,7 +134,7 @@ internal suspend fun loadCompletePodcastPage(
     }
     checkScope()
     val browseRequest = if (browse == null) retained?.browseRequest ?: Innertube.capturePodcastBrowseRequest() else null
-    suspend fun request(id: String?, token: String?): BrowsePodcastsResponse0624 {
+    suspend fun request(id: String?, token: String?): BrowsePodcastsResponse {
         checkScope()
         val response = browse?.invoke(id, token)
             ?: decodePodcastBrowseResponse(Innertube.podcastBrowseBody(checkNotNull(browseRequest), id, token))
@@ -176,7 +176,7 @@ internal suspend fun loadCompletePodcastPage(
     return start.page.copy(listEpisode = episodes)
 }
 
-private fun BrowsePodcastsResponse0624.initialPodcastCheckpoint(browseId: String): PodcastPageCheckpoint {
+private fun BrowsePodcastsResponse.initialPodcastCheckpoint(browseId: String): PodcastPageCheckpoint {
     val renderer = requireNotNull(contents?.twoColumnBrowseResultsRenderer)
     val header = requireNotNull(renderer.tabs?.firstOrNull()?.tabRenderer?.content?.sectionListRenderer
         ?.contents?.firstOrNull()?.musicResponsiveHeaderRenderer) { "Missing podcast header" }

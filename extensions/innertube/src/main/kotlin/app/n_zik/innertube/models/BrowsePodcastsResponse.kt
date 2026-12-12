@@ -1,11 +1,11 @@
-package app.n_zik.innertube.models.v0624.podcasts
+package app.n_zik.innertube.models.podcasts
 
 import app.n_zik.innertube.models.BrowseResponse.ContinuationItemRenderer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class BrowsePodcastsResponse0624 (
+data class BrowsePodcastsResponse (
     val contents: Contents? = null,
     val continuationContents: ContinuationContents? = null,
     val trackingParams: String? = null,

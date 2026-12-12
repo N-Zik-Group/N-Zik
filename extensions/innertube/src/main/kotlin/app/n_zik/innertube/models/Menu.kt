@@ -1,6 +1,6 @@
 package app.n_zik.innertube.models
 
-import app.n_zik.innertube.models.v0624.charts.DefaultServiceEndpoint
+import app.n_zik.innertube.models.charts.DefaultServiceEndpoint
 import kotlinx.serialization.Serializable
 
 @Serializable

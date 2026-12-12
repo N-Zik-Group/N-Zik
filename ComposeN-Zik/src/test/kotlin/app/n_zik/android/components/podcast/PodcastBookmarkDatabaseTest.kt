@@ -28,7 +28,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
-import app.n_zik.innertube.models.v0624.podcasts.BrowsePodcastsResponse0624
+import app.n_zik.innertube.models.podcasts.BrowsePodcastsResponse
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -192,7 +192,7 @@ class PodcastBookmarkDatabaseTest {
         val saved = requireNotNull(Database.playlistTable.findByBrowseId(podcastId).first())
         val malformed = runCatching {
             refreshPodcastPlaylist(saved.id, podcastId) { id ->
-                loadCompletePodcastEpisodes(id) { _, _ -> BrowsePodcastsResponse0624() }
+                loadCompletePodcastEpisodes(id) { _, _ -> BrowsePodcastsResponse() }
                     .map { it.asPodcastMediaItem(id) }
             }
         }

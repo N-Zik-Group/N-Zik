@@ -7,8 +7,8 @@ import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-import app.n_zik.innertube.models.v0624.charts.DefaultServiceEndpoint
-import app.n_zik.innertube.models.v0624.charts.Style
+import app.n_zik.innertube.models.charts.DefaultServiceEndpoint
+import app.n_zik.innertube.models.charts.Style
 
 @OptIn(ExperimentalSerializationApi::class)
 class MenuModalSerializationTest {
@@ -62,7 +62,7 @@ class MenuModalSerializationTest {
         val descriptors = mutableMapOf<String, List<String>>()
         fun visit(descriptor: SerialDescriptor) {
             val name = descriptor.serialName.removeSuffix("?")
-            val prefix = "app.n_zik.innertube.models.v0624.charts."
+            val prefix = "app.n_zik.innertube.models.charts."
             if (!name.startsWith(prefix) || name.removePrefix(prefix) in descriptors) return
             descriptors[name.removePrefix(prefix)] = List(descriptor.elementsCount, descriptor::getElementName)
             if (descriptor.kind == SerialKind.ENUM) return

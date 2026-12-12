@@ -5,14 +5,14 @@ import app.n_zik.innertube.capturePodcastBrowseRequest
 import app.n_zik.innertube.innertubeResponseJson
 import app.n_zik.innertube.podcastBrowseBody
 import app.n_zik.innertube.models.Thumbnail
-import app.n_zik.innertube.models.v0624.podcasts.BrowsePodcastsResponse0624
-import app.n_zik.innertube.models.v0624.podcasts.MusicShelfContinuation
-import app.n_zik.innertube.models.v0624.podcasts.MusicShelfRendererContent
+import app.n_zik.innertube.models.podcasts.BrowsePodcastsResponse
+import app.n_zik.innertube.models.podcasts.MusicShelfContinuation
+import app.n_zik.innertube.models.podcasts.MusicShelfRendererContent
 
 
 suspend fun Innertube.podcastPage(browseId: String) = runCatching {
     val request = capturePodcastBrowseRequest()
-    val response = innertubeResponseJson.decodeFromString<BrowsePodcastsResponse0624>(podcastBrowseBody(request, browseId))
+    val response = innertubeResponseJson.decodeFromString<BrowsePodcastsResponse>(podcastBrowseBody(request, browseId))
 
     val listEpisode = arrayListOf<Innertube.Podcast.EpisodeItem>()
     val thumbnail =
@@ -69,7 +69,7 @@ suspend fun Innertube.podcastPage(browseId: String) = runCatching {
             ?.continuation
 
     while (continueParam != null) {
-        val continueData = innertubeResponseJson.decodeFromString<BrowsePodcastsResponse0624>(
+        val continueData = innertubeResponseJson.decodeFromString<BrowsePodcastsResponse>(
             podcastBrowseBody(request, continuation = continueParam)
         )
 
