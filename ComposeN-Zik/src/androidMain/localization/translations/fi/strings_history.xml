@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_youtube_remove">Poista YouTuben kuunteluhistoriasta</string>
+    <string name="history_youtube_confirm">Poista tämä peli %1$s (%2$s) YouTube-historiasta %3$s? Paikallinen historiasi pysyy muuttumattomana.</string>
+    <string name="history_youtube_incomplete">Vain osa YouTube-historiastasi on ladattu. Päivitä nähdäksesi muut.</string>
+    <string name="history_youtube_remove_failed">YouTube ei vahvistanut poistoa. Päivitä historia ennen kuin yrität uudelleen.</string>
+</resources>
