@@ -631,4 +631,16 @@
     <string name="settings_local_music_summary_description">See detected music and folders for this profile.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
     <string name="settings_local_music_start_folder_path_example">Music/Live</string>
+    <string name="video_quality">Video quality</string>
+    <string name="video_quality_description">Auto uses low quality on metered networks and lets the source choose otherwise. Select a resolution to set a limit.</string>
+    <string name="video_subtitles">Video subtitles</string>
+    <string name="video_subtitles_enabled">Show video subtitles</string>
+    <string name="video_subtitles_enabled_description">Show subtitles automatically when a music video has them.</string>
+    <string name="video_subtitle_language">Preferred subtitle language</string>
+    <string name="video_subtitle_language_description">Use this language when the video has a matching subtitle track.</string>
+    <string name="video_subtitle_auto">Outomaties</string>
+    <string name="video_subtitle_size">Subtitle text size</string>
+    <string name="video_subtitle_size_description">Adjust the size of subtitles on music videos.</string>
+    <string name="video_subtitle_background">Subtitle background</string>
+    <string name="video_subtitle_background_description">Add a dark background behind subtitles for better contrast.</string>
 </resources>
