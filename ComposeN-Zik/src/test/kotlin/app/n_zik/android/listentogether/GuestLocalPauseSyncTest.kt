@@ -83,6 +83,9 @@ class GuestLocalPauseSyncTest {
     private fun bridgeServiceField(): java.lang.reflect.Field =
         ListenTogetherPlayerBridge::class.java.getDeclaredField("service").apply { isAccessible = true }
 
+    private fun guestPlayback(manager: ListenTogetherManager): ListenTogetherGuestPlayback =
+        readPrivate(manager, "guestPlayback") as ListenTogetherGuestPlayback
+
     private fun readPrivate(obj: Any, name: String): Any? {
         val field = obj::class.java.getDeclaredField(name).apply { isAccessible = true }
         return field.get(obj)
@@ -156,10 +159,10 @@ class GuestLocalPauseSyncTest {
         manager.guestPlayPause(false) // the guest paused locally
 
         // The guest is buffering the host's new track (CHANGE_TRACK path).
-        setPrivate(manager, "bufferingTrackId", TRACK_ID)
-        invokePrivate(manager, "handleSyncState", hostPlayingState(), false)
+        setPrivate(guestPlayback(manager), "bufferingTrackId", TRACK_ID)
+        invokePrivate(guestPlayback(manager), "handleSyncState", hostPlayingState(), false)
 
-        val pending = readPrivate(manager, "pendingSyncState")
+        val pending = readPrivate(guestPlayback(manager), "pendingSyncState")
         assertNotNull("a pending sync state must have been stored", pending)
         assertFalse(
             "the host's isPlaying=true must not replace the pending state of a locally-paused guest",
@@ -174,10 +177,10 @@ class GuestLocalPauseSyncTest {
 
         val manager = newManager()
 
-        setPrivate(manager, "bufferingTrackId", TRACK_ID)
-        invokePrivate(manager, "handleSyncState", hostPlayingState(), false)
+        setPrivate(guestPlayback(manager), "bufferingTrackId", TRACK_ID)
+        invokePrivate(guestPlayback(manager), "handleSyncState", hostPlayingState(), false)
 
-        val pending = readPrivate(manager, "pendingSyncState")
+        val pending = readPrivate(guestPlayback(manager), "pendingSyncState")
         assertNotNull("a pending sync state must have been stored", pending)
         assertTrue("a non-paused guest must keep the host's playing state", (pending as SyncStatePayload).isPlaying)
     }
@@ -191,17 +194,17 @@ class GuestLocalPauseSyncTest {
 
         // The guest is buffering the host's new track (CHANGE_TRACK path); the host is playing,
         // so the pending sync state is captured with isPlaying = true.
-        setPrivate(manager, "bufferingTrackId", TRACK_ID)
-        invokePrivate(manager, "handleSyncState", hostPlayingState(), false)
-        val pending = readPrivate(manager, "pendingSyncState") as SyncStatePayload
+        setPrivate(guestPlayback(manager), "bufferingTrackId", TRACK_ID)
+        invokePrivate(guestPlayback(manager), "handleSyncState", hostPlayingState(), false)
+        val pending = readPrivate(guestPlayback(manager), "pendingSyncState") as SyncStatePayload
         assertTrue("the pending state must capture the host's playing state", pending.isPlaying)
 
         // The guest pauses AFTER the pending state was captured (the buffer-wait window).
         manager.guestPlayPause(false)
 
         // The buffer completes -> the pending sync is applied.
-        setPrivate(manager, "bufferCompleteReceivedForTrack", TRACK_ID)
-        invokePrivate(manager, "applyPendingSyncIfReady")
+        setPrivate(guestPlayback(manager), "bufferCompleteReceivedForTrack", TRACK_ID)
+        guestPlayback(manager).applyPendingSyncIfReady()
 
         verify(exactly = 0) { mockPlayer.play() }
     }
@@ -213,11 +216,11 @@ class GuestLocalPauseSyncTest {
 
         val manager = newManager()
 
-        setPrivate(manager, "bufferingTrackId", TRACK_ID)
-        invokePrivate(manager, "handleSyncState", hostPlayingState(), false)
+        setPrivate(guestPlayback(manager), "bufferingTrackId", TRACK_ID)
+        invokePrivate(guestPlayback(manager), "handleSyncState", hostPlayingState(), false)
 
-        setPrivate(manager, "bufferCompleteReceivedForTrack", TRACK_ID)
-        invokePrivate(manager, "applyPendingSyncIfReady")
+        setPrivate(guestPlayback(manager), "bufferCompleteReceivedForTrack", TRACK_ID)
+        guestPlayback(manager).applyPendingSyncIfReady()
 
         verify(exactly = 1) { mockPlayer.play() }
     }
@@ -241,10 +244,8 @@ class GuestLocalPauseSyncTest {
         every { mockPlayer.currentPosition } returns 0L
         every { client.positionAtServerTime(any(), any(), any()) } returns 100_000L
 
-        invokePrivate(
-            manager,
-            "handlePlaybackSync",
-            PlaybackActionPayload(action = PlaybackActions.PLAY, trackId = TRACK_ID, position = 5000L, serverTime = 1234L),
+        guestPlayback(manager).handlePlaybackSync(
+            PlaybackActionPayload(action = PlaybackActions.PLAY, trackId = TRACK_ID, position = 5000L, serverTime = 1234L),
         )
 
         // The host's PLAY (skip / resume / heartbeat) syncs the position but must NOT resume
@@ -262,12 +263,12 @@ class GuestLocalPauseSyncTest {
         manager.guestPlayPause(false) // the guest paused locally
 
         // Manual sync / reconnect: the host state says "playing", the guest must stay paused:
-        invokeApplyPlaybackState(manager, track(), true, 5000L, emptyList(), 0L, false)
+        guestPlayback(manager).applyPlaybackState(track(), true, 5000L, emptyList(), 0L, false)
         shadowOf(Looper.getMainLooper()).idle()
 
         verify { mockPlayer.pause() }
         verify(exactly = 0) { mockPlayer.play() }
-        val pending = readPrivate(manager, "pendingSyncState") as SyncStatePayload
+        val pending = readPrivate(guestPlayback(manager), "pendingSyncState") as SyncStatePayload
         assertFalse(
             "a locally-paused guest must stay paused in the pending sync state",
             pending.isPlaying,
@@ -317,14 +318,12 @@ class GuestLocalPauseSyncTest {
         val manager = newManager()
 
         // Stale pre-clean sync state (the host was mid-track-change when it cleaned):
-        setPrivate(manager, "pendingSyncState", hostPlayingState())
-        setPrivate(manager, "bufferingTrackId", TRACK_ID)
-        setPrivate(manager, "bufferCompleteReceivedForTrack", TRACK_ID)
-
-        invokePrivate(
-            manager,
-            "handlePlaybackSync",
-            PlaybackActionPayload(action = PlaybackActions.SYNC_QUEUE, queue = emptyList()),
+        setPrivate(guestPlayback(manager), "pendingSyncState", hostPlayingState())
+        setPrivate(guestPlayback(manager), "bufferingTrackId", TRACK_ID)
+        setPrivate(guestPlayback(manager), "bufferCompleteReceivedForTrack", TRACK_ID)
+
+        guestPlayback(manager).handlePlaybackSync(
+            PlaybackActionPayload(action = PlaybackActions.SYNC_QUEUE, queue = emptyList()),
         )
 
         // The host's clean is mirrored on the guest's player:
@@ -332,9 +331,9 @@ class GuestLocalPauseSyncTest {
         verify { mockPlayer.pause() }
         // and the sync state machine is reset (a stale pending sync / buffer-complete flag
         // would let applyPendingSyncIfReady fire early on a same-track restart):
-        assertNull(readPrivate(manager, "pendingSyncState"))
-        assertNull(readPrivate(manager, "bufferingTrackId"))
-        assertNull(readPrivate(manager, "bufferCompleteReceivedForTrack"))
+        assertNull(readPrivate(guestPlayback(manager), "pendingSyncState"))
+        assertNull(readPrivate(guestPlayback(manager), "bufferingTrackId"))
+        assertNull(readPrivate(guestPlayback(manager), "bufferCompleteReceivedForTrack"))
     }
 
     @Test
@@ -345,9 +344,7 @@ class GuestLocalPauseSyncTest {
         every { mockPlayer.currentPosition } returns position
         every { mockPlayer.isPlaying } returns false
 
-        invokePrivate(
-            newManager(),
-            "handlePlaybackSync",
+        guestPlayback(newManager()).handlePlaybackSync(
             PlaybackActionPayload(action = PlaybackActions.SYNC_QUEUE, queue = listOf(firstTrack, track()), revision = 0L),
         )
 
@@ -363,29 +360,6 @@ class GuestLocalPauseSyncTest {
 
     private fun track(): TrackInfo =
         TrackInfo(id = TRACK_ID, title = "title", artist = "artist", duration = 0L)
-
-    /** Reflection call for the private [applyPlaybackState] — [invokePrivate]'s mapping can't express its exact JVM signature: `effectiveAtServerTime: Long?` erases to the boxed `java.lang.Long` (`Long::class.javaObjectType` — note `Long::class.java` yields the primitive `long` in Kotlin), and a null can't be passed through `vararg args: Any` anyway. */
-    private fun invokeApplyPlaybackState(
-        manager: Any,
-        currentTrack: TrackInfo,
-        isPlaying: Boolean,
-        position: Long,
-        queue: List<TrackInfo>,
-        effectiveAtServerTime: Long?,
-        bypassBuffer: Boolean,
-    ) {
-        val method =
-            manager::class.java.getDeclaredMethod(
-                "applyPlaybackState",
-                TrackInfo::class.java,
-                Boolean::class.javaPrimitiveType,
-                Long::class.javaPrimitiveType,
-                List::class.java,
-                Long::class.javaObjectType,
-                Boolean::class.javaPrimitiveType,
-            ).apply { isAccessible = true }
-        method.invoke(manager, currentTrack, isPlaying, position, queue, effectiveAtServerTime, bypassBuffer)
-    }
 
     companion object {
         private const val TRACK_ID = "track-1"

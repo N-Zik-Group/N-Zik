@@ -2,16 +2,10 @@
 @file:JvmMultifileClass
 
 // Ported from Metrolist (GPL-3.0, https://github.com/MetrolistGroup/Metrolist).
-// The guestNeedsTrackReconcile predicate rejects null targets before guarded assertions.
 package app.n_zik.android.listentogether
 
 import android.content.Context
-import androidx.media3.common.Player
-import androidx.media3.common.util.UnstableApi
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.launch
 import timber.log.Timber
 
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -63,47 +57,6 @@ class ListenTogetherManager(
     /** Persists whether guests should apply the host volume. */
     fun setSyncHostVolumeEnabled(enabled: Boolean) = hostVolume.setEnabled(enabled)
 
-    // Whether we're currently syncing (to prevent feedback loops)
-    @Volatile
-    private var isSyncing = false
-
-    /**
-     * The guest's local play/pause choice — `true` when the guest chose PAUSE (their own tap),
-     * fed exclusively by the guarded facade ([ListenTogetherGuestGuardPlayer.onGuestPlayPause] →
-     * [guestPlayPause]): host sync and service internals mutate the raw player directly and
-     * never set this flag (spec-listen-together-guest-lock-hardening, "pause is kept across
-     * host skips"). While set, host PLAY / track changes sync the guest's position but must
-     * not resume the guest; the flag clears when the guest presses play or the room ends.
-     */
-    @Volatile
-    private var guestLocalPause = false
-
-    // Track ID being buffered
-    private var bufferingTrackId: String? = null
-
-    // Track active sync job to cancel it if a better update arrives
-    private var activeSyncJob: Job? = null
-    private val driftCorrection = ListenTogetherDriftCorrection(
-        scope = scope,
-        client = client,
-        isHost = { isHost },
-        localTrackId = ::localTrackId,
-    )
-
-    private var lastAppliedRevision = 0L
-    private val guestQueue = ListenTogetherGuestQueue(scope, TAG)
-    private var applyNextHostSnapshot = false
-
-    // Generation ID for track changes - incremented on each new track change
-    // Used to prevent old coroutines from overwriting newer track loads
-    private var currentTrackGeneration: Int = 0
-
-    // Pending sync to apply after buffering completes for guest
-    private var pendingSyncState: SyncStatePayload? = null
-
-    // Track if a buffer-complete arrived before the pending sync was ready
-    private var bufferCompleteReceivedForTrack: String? = null
-
     // Expose client state
     val connectionState: StateFlow<ConnectionState> = client.connectionState
     val roomState: StateFlow<RoomState?> = client.roomState
@@ -119,16 +72,12 @@ class ListenTogetherManager(
     val isHost: Boolean get() = client.isHost
     val hasPersistedSession: Boolean get() = client.hasPersistedSession
 
-    /** Local player track id (video-id normalized), or null when nothing is loaded. */
-    private fun localTrackId(): String? =
-        ListenTogetherPlayerBridge.player?.currentMediaItem?.mediaId
-            ?.let { id -> id.split("/").lastOrNull() ?: id }
-
+    private val guestPlayback = ListenTogetherGuestPlayback(scope, client, roomState, syncHostVolumeEnabled)
     private val hostPlayback = ListenTogetherHostPlayback(
         scope = scope,
         client = client,
-        isSyncing = { isSyncing },
-        localTrackId = ::localTrackId,
+        isSyncing = { guestPlayback.isSyncing },
+        localTrackId = ::listenTogetherLocalTrackId,
         syncHostVolumeEnabled = { syncHostVolumeEnabled.value },
     )
     private val roomObservers = ListenTogetherRoomObservers(
@@ -136,7 +85,7 @@ class ListenTogetherManager(
         client = client,
         hostPlayback = hostPlayback,
         onEvent = ::handleEvent,
-        clearGuestLocalPause = { guestLocalPause = false },
+        clearGuestLocalPause = guestPlayback::clearLocalPause,
     )
     private val roomFeedback = ListenTogetherRoomFeedback(
         hostPlayback = hostPlayback,
@@ -144,7 +93,7 @@ class ListenTogetherManager(
         isInRoom = { isInRoom },
         userId = { userId.value },
         cleanup = ::cleanup,
-        applyReconnectSnapshot = { state -> applyJoinedRoomState(state, bypassBuffer = true) },
+        applyReconnectSnapshot = { state -> guestPlayback.applyJoinedRoomState(state, bypassBuffer = true) },
     )
 
     /**
@@ -174,7 +123,7 @@ class ListenTogetherManager(
 
             is ListenTogetherEvent.JoinApproved -> {
                 Timber.tag(TAG).d("Join approved for room: ${event.roomCode}")
-                applyJoinedRoomState(event.state, bypassBuffer = false)
+                guestPlayback.applyJoinedRoomState(event.state, bypassBuffer = false)
             }
 
             is ListenTogetherEvent.PlaybackSync -> {
@@ -186,7 +135,7 @@ class ListenTogetherManager(
                         actionType == PlaybackActions.QUEUE_REMOVE ||
                         actionType == PlaybackActions.QUEUE_CLEAR
                 if (!isHost || isQueueOp) {
-                    handlePlaybackSync(event.action)
+                    guestPlayback.handlePlaybackSync(event.action)
                 }
             }
 
@@ -200,10 +149,7 @@ class ListenTogetherManager(
 
             is ListenTogetherEvent.BufferComplete -> {
                 Timber.tag(TAG).d("BufferComplete for track: ${event.trackId}")
-                if (!isHost && bufferingTrackId == event.trackId) {
-                    bufferCompleteReceivedForTrack = event.trackId
-                    applyPendingSyncIfReady()
-                }
+                guestPlayback.onBufferComplete(event.trackId)
             }
 
             is ListenTogetherEvent.SyncStateReceived -> {
@@ -213,11 +159,7 @@ class ListenTogetherManager(
                     ).d(
                         "SyncStateReceived: playing=${event.state.isPlaying}, pos=${event.state.position}, track=${event.state.currentTrackOrNull?.id}",
                     )
-                if (!isHost || applyNextHostSnapshot) {
-                    val forceFullState = applyNextHostSnapshot
-                    applyNextHostSnapshot = false
-                    handleSyncState(event.state, forceFullState)
-                }
+                guestPlayback.onSyncStateReceived(event.state)
             }
 
             else -> roomFeedback.handle(event)
@@ -226,697 +168,15 @@ class ListenTogetherManager(
 
     private fun cleanup() {
         listenTogetherGuestLock.value = false
-        guestLocalPause = false
+        guestPlayback.clearLocalPause()
         hostPlayback.unregisterListener()
         hostPlayback.stopQueueSyncObservation()
         hostPlayback.stopHeartbeat()
-        driftCorrection.cancel()
+        guestPlayback.cancelDriftCorrection()
         hostPlayback.resetPublishedTrack()
-        bufferingTrackId = null
-        isSyncing = false
-        bufferCompleteReceivedForTrack = null
+        guestPlayback.resetBuffering()
         roomObservers.resetRole()
-        lastAppliedRevision = 0L
-        applyNextHostSnapshot = false
-        guestQueue.invalidate()
-        ++currentTrackGeneration // Increment to invalidate any pending track-change coroutines
-    }
-
-    private fun applyHostVolumeIfNeeded(volume: Float?) {
-        if (!syncHostVolumeEnabled.value || isHost || !isInRoom) return
-        val target = volume?.coerceIn(0f, 1f) ?: return
-        // N-Zik has no service-level volume flow; set it directly on the ExoPlayer.
-        ListenTogetherPlayerBridge.player?.volume = target
-    }
-
-    @UnstableApi
-    private fun applyCanonicalUpcomingQueue(
-        queue: List<TrackInfo>,
-    ) {
-        guestQueue.applyCanonicalUpcomingQueue(queue, roomState, ::localTrackId) { state, currentTrack ->
-            applyPlaybackState(
-                currentTrack = currentTrack,
-                isPlaying = state.isPlaying,
-                position = state.position,
-                queue = queue,
-                effectiveAtServerTime = state.lastUpdate,
-                bypassBuffer = true,
-            )
-        }
-    }
-
-    private fun applyPendingSyncIfReady() {
-        val pending = pendingSyncState ?: return
-        val pendingTrackId = pending.currentTrackOrNull?.id ?: bufferingTrackId ?: return
-        val completeForTrack = bufferCompleteReceivedForTrack
-
-        if (completeForTrack != pendingTrackId) return
-
-        val player = ListenTogetherPlayerBridge.player ?: return
-
-        Timber.tag(TAG).d("Applying pending sync: track=$pendingTrackId, pos=${pending.position}, play=${pending.isPlaying}")
-        isSyncing = true
-
-        val targetPos =
-            client.positionAtServerTime(
-                pending.position,
-                pending.lastUpdate.takeIf { it > 0L },
-                pending.isPlaying,
-            )
-        val posDiff = kotlin.math.abs(player.currentPosition - targetPos)
-        // A local guest pause that landed after the pending state was captured (during the
-        // buffer wait) must not be resurrected by the stale host isPlaying — the local pause
-//
-        // survives the buffer completion (audit finding, spec-listen-together-guest-lock-hardening).
-        val willPlay = pending.isPlaying && !guestLocalPause
-
-        if (posDiff > SOFT_SYNC_THRESHOLD_MS) {
-            Timber
-                .tag(
-                    TAG,
-                ).d("Applying pending sync: seeking ${player.currentPosition} -> $targetPos (diff ${posDiff}ms)")
-            ListenTogetherPlayerBridge.seekTo(targetPos)
-        }
-
-        // Apply play/pause state only if it needs to change
-        if (willPlay && !player.playWhenReady) {
-            Timber.tag(TAG).d("Applying pending sync: starting playback")
-            ListenTogetherPlayerBridge.play()
-        } else if (!willPlay && player.playWhenReady) {
-            Timber.tag(TAG).d("Applying pending sync: pausing playback")
-            ListenTogetherPlayerBridge.pause()
-        }
-        if (willPlay) {
-            driftCorrection.start(pendingTrackId, pending.position, pending.lastUpdate.takeIf { it > 0L })
-        } else {
-            driftCorrection.cancel()
-        }
-
-        scope.launch {
-            delay(200)
-            isSyncing = false
-        }
-
-        bufferingTrackId = null
-        pendingSyncState = null
-        bufferCompleteReceivedForTrack = null
-    }
-
-    /**
-     * Reload guest playback from [roomState] when it matches [expectedTrackId], else ask the server.
-     */
-    private fun reconcileGuestToHostTrack(
-        expectedTrackId: String,
-        wantPlaying: Boolean,
-        positionMs: Long,
-    ) {
-        val snapshot = roomState.value
-        val serverTrack = snapshot?.currentTrackOrNull
-        val queue = snapshot?.queue?.takeIf { it.isNotEmpty() }
-        if (serverTrack?.id == expectedTrackId) {
-            Timber
-                .tag(TAG)
-                .w("Guest: wrong local track — reloading ${serverTrack.title} from room state")
-            applyPlaybackState(
-                currentTrack = serverTrack,
-                isPlaying = wantPlaying,
-                position = positionMs,
-                queue = queue,
-                bypassBuffer = true,
-            )
-        } else {
-            Timber
-                .tag(TAG)
-                .w(
-                    "Guest: track mismatch (PLAY/PAUSE expected id=$expectedTrackId, room has ${serverTrack?.id}) — requestSync",
-                )
-            client.requestSync()
-        }
-    }
-
-    @UnstableApi
-    private fun handlePlaybackSync(action: PlaybackActionPayload) {
-        if (action.revision > 0L && action.revision < lastAppliedRevision) {
-            Timber.tag(TAG).d("Ignoring stale playback revision ${action.revision} < $lastAppliedRevision")
-            return
-        }
-        lastAppliedRevision = maxOf(lastAppliedRevision, action.revision)
-        val player = ListenTogetherPlayerBridge.player
-        if (player == null) {
-            Timber.tag(TAG).w("Cannot sync playback - no player")
-            return
-        }
-        val actionPosition = action.positionOrNull
-        val actionTrackId = action.trackIdOrNull
-        val actionTrackInfo = action.trackInfoOrNull
-        val actionServerTime = action.serverTimeOrNull
-
-        Timber.tag(TAG).d("Handling playback sync: ${action.action}, position: $actionPosition")
-
-        isSyncing = true
-
-        try {
-            when (action.action) {
-                PlaybackActions.PLAY -> {
-                    val basePos = actionPosition ?: 0L
-                    val adjustedPos = client.positionAtServerTime(basePos, actionServerTime, isPlaying = true)
-
-                    Timber.tag(TAG).d("Guest: PLAY at position $adjustedPos, currently playing=${player.playWhenReady}")
-
-                    val playTarget = actionTrackId
-                    if (bufferingTrackId != null &&
-                        playTarget != null &&
-                        playTarget != bufferingTrackId
-                    ) {
-                        Timber
-                            .tag(TAG)
-                            .w("Guest: PLAY targets $playTarget but was buffering $bufferingTrackId — switching")
-                        pendingSyncState = null
-                        bufferCompleteReceivedForTrack = null
-                        bufferingTrackId = null
-                        reconcileGuestToHostTrack(
-                            playTarget,
-                            // Locally-paused guest: load the host track but stay paused (the guest's
-                            // play tap will resync + resume).
-                            wantPlaying = !guestLocalPause,
-                            positionMs = adjustedPos,
-                        )
-                        return
-                    }
-
-                    if (bufferingTrackId != null) {
-                        pendingSyncState = pendingBufferSnapshot(
-                            previous = pendingSyncState,
-                            currentTrack = { roomState.value?.currentTrackOrNull },
-                            isPlaying = !guestLocalPause,
-                            position = basePos,
-                            serverTime = actionServerTime,
-                            revision = action.revision,
-                        )
-                        applyPendingSyncIfReady()
-                        return
-                    }
-
-                    if (guestNeedsTrackReconcile(playTarget, localTrackId())) {
-                        reconcileGuestToHostTrack(
-                            playTarget!!,
-                            wantPlaying = !guestLocalPause,
-                            positionMs = adjustedPos,
-                        )
-                        return
-                    }
-
-                    val posDiff = kotlin.math.abs(player.currentPosition - adjustedPos)
-                    val alreadyPlaying = player.playWhenReady
-                    if (alreadyPlaying) {
-                        // PLAY is also the host heartbeat, so ordinary drift must not interrupt playback.
-                        if (shouldSeekDuringActivePlayback(posDiff, player.playbackState == Player.STATE_READY)) {
-                            driftCorrection.cancel()
-                            Timber.tag(TAG).d("Guest: hard sync ${player.currentPosition} -> $adjustedPos (diff ${posDiff}ms)")
-                            ListenTogetherPlayerBridge.seekTo(adjustedPos)
-                        }
-                    } else {
-                        driftCorrection.cancel()
-                        if (posDiff > SOFT_SYNC_THRESHOLD_MS) {
-                            ListenTogetherPlayerBridge.seekTo(adjustedPos)
-                        }
-                        if (guestLocalPause) {
-                            // Locally-paused guest: the host's PLAY (skip / resume / heartbeat) must
-                            // not resume them — the position is synced above so the guest's play
-//
-                            // tap resumes at the host position (spec-listen-together-guest-lock-hardening).
-                            Timber.tag(TAG).d("Guest: keeping local pause across host PLAY (position synced only)")
-                        } else {
-                            ListenTogetherPlayerBridge.play()
-                        }
-                    }
-                }
-
-                PlaybackActions.PAUSE -> {
-                    val pos = actionPosition ?: 0L
-                    driftCorrection.cancel()
-
-                    Timber.tag(TAG).d("Guest: PAUSE at position $pos, currently playing=${player.playWhenReady}")
-
-                    val pauseTarget = actionTrackId
-                    if (bufferingTrackId != null &&
-                        pauseTarget != null &&
-                        pauseTarget != bufferingTrackId
-                    ) {
-                        pendingSyncState = null
-                        bufferCompleteReceivedForTrack = null
-                        bufferingTrackId = null
-                        reconcileGuestToHostTrack(pauseTarget, wantPlaying = false, positionMs = pos)
-                        return
-                    }
-
-                    if (bufferingTrackId != null) {
-                        pendingSyncState = pendingBufferSnapshot(
-                            previous = pendingSyncState,
-                            currentTrack = { roomState.value?.currentTrackOrNull },
-                            isPlaying = false,
-                            position = pos,
-                            serverTime = actionServerTime,
-                            revision = action.revision,
-                        )
-                        applyPendingSyncIfReady()
-                        return
-                    }
-
-                    if (guestNeedsTrackReconcile(pauseTarget, localTrackId())) {
-                        reconcileGuestToHostTrack(pauseTarget!!, wantPlaying = false, positionMs = pos)
-                        return
-                    }
-
-                    val posDiff = kotlin.math.abs(player.currentPosition - pos)
-                    if (player.playWhenReady) {
-                        Timber.tag(TAG).d("Guest: Pausing playback")
-                        ListenTogetherPlayerBridge.pause()
-                    }
-
-                    if (posDiff > SOFT_SYNC_THRESHOLD_MS) {
-                        Timber.tag(TAG).d("Guest: PAUSE seeking ${player.currentPosition} -> $pos (diff ${posDiff}ms)")
-                        ListenTogetherPlayerBridge.seekTo(pos)
-                    }
-                }
-
-                PlaybackActions.SEEK -> {
-                    val pos = actionPosition ?: 0L
-                    val playing = roomState.value?.isPlaying == true
-                    val adjustedPos = client.positionAtServerTime(pos, actionServerTime, playing)
-
-                    val seekTarget = actionTrackId
-                    if (bufferingTrackId != null && (seekTarget == null || seekTarget == bufferingTrackId)) {
-                        pendingSyncState = pendingBufferSnapshot(
-                            previous = pendingSyncState,
-                            currentTrack = { roomState.value?.currentTrackOrNull },
-                            isPlaying = playing && !guestLocalPause,
-                            position = pos,
-                            serverTime = actionServerTime,
-                            revision = action.revision,
-                            preservePendingPlaying = true,
-                        )
-                        return
-                    }
-                    if (guestNeedsTrackReconcile(seekTarget, localTrackId())) {
-                        if (seekTarget != null) {
-                            reconcileGuestToHostTrack(
-                                seekTarget,
-                                wantPlaying = player.playWhenReady,
-                                positionMs = adjustedPos,
-                            )
-                        } else {
-                            client.requestSync()
-                        }
-                        return
-                    }
-
-                    driftCorrection.cancel()
-                    if (kotlin.math.abs(player.currentPosition - adjustedPos) > SOFT_SYNC_THRESHOLD_MS) {
-                        ListenTogetherPlayerBridge.seekTo(adjustedPos)
-                    }
-                    if (playing) {
-                        driftCorrection.start(seekTarget, pos, actionServerTime)
-                    }
-                }
-
-                PlaybackActions.CHANGE_TRACK -> {
-                    driftCorrection.cancel()
-                    actionTrackInfo?.let { track ->
-                        Timber.tag(TAG).d("Guest: CHANGE_TRACK to ${track.title}, queue size=${action.queue?.size}")
-
-                        // If we have a queue, use it! This is the "smart" sync path.
-                        if (action.revision > 0L || !action.queue.isNullOrEmpty()) {
-                            applyPlaybackState(
-                                currentTrack = track,
-                                isPlaying = false, // Will be updated by subsequent PLAY or pending sync
-                                position = 0,
-                                queue = action.queue.orEmpty(),
-                            )
-                        } else {
-                            // Fallback (no queue provided): load the single track
-                            bufferingTrackId = track.id
-                            syncToTrack(track, false, 0)
-                        }
-                    }
-                }
-
-                PlaybackActions.SKIP_NEXT -> {
-                    Timber.tag(TAG).d("Guest: SKIP_NEXT")
-                    ListenTogetherPlayerBridge.seekToNext()
-                }
-
-                PlaybackActions.SKIP_PREV -> {
-                    Timber.tag(TAG).d("Guest: SKIP_PREV")
-                    ListenTogetherPlayerBridge.seekToPrevious()
-                }
-
-                PlaybackActions.QUEUE_ADD,
-                PlaybackActions.QUEUE_REMOVE,
-                PlaybackActions.QUEUE_CLEAR -> guestQueue.applyGuestQueueAction(
-                    action, actionTrackInfo, actionTrackId, ::applyCanonicalUpcomingQueue,
-                )
-
-                PlaybackActions.SET_VOLUME -> {
-                    applyHostVolumeIfNeeded(action.volumeOrNull)
-                }
-
-                PlaybackActions.SYNC_QUEUE -> {
-                    guestQueue.invalidate()
-                    val queue = action.queue
-                    if (queue != null) {
-                        Timber.tag(TAG).d("Guest: SYNC_QUEUE size=${queue.size}")
-                        if (queue.isEmpty()) {
-                            // The host cleaned its player (mini-player dismiss): mirror the clean on
-                            // the guest — clear the queue and pause, so the guest's mini-player
-//
-                            // disappears too (spec-listen-together-guest-lock-hardening).
-                            Timber.tag(TAG).d("Guest: SYNC_QUEUE empty — host cleaned the player, clearing + pausing")
-                            activeSyncJob?.cancel()
-                            // Reset the sync state machine exactly like cleanup() and every other
-                            // transition (review finding): without this, a stale pending sync /
-//
-                            // buffer-complete flag would let applyPendingSyncIfReady fire early
-                            // with the pre-clean position if the host restarts the same track.
-                            pendingSyncState = null
-                            bufferingTrackId = null
-                            bufferCompleteReceivedForTrack = null
-                            driftCorrection.cancel()
-                            ListenTogetherPlayerBridge.allowInternalSync = true
-                            try {
-                                ListenTogetherPlayerBridge.clearMediaItemsForSync()
-                                ListenTogetherPlayerBridge.pause()
-                            } finally {
-                                ListenTogetherPlayerBridge.allowInternalSync = false
-                            }
-                            return
-                        }
-                        if (action.revision > 0L) {
-                            applyCanonicalUpcomingQueue(queue)
-                            return
-                        }
-                        // Cancel any pending "smart" sync in favor of this authoritative queue
-                        activeSyncJob?.cancel()
-
-                        guestQueue.replaceLegacy(queue, ::localTrackId, roomState)
-                    }
-                }
-            }
-        } finally {
-            // Minimal delay to prevent feedback loops
-            scope.launch {
-                delay(200)
-                isSyncing = false
-            }
-        }
-    }
-
-    private fun applyJoinedRoomState(state: RoomState, bypassBuffer: Boolean) {
-        lastAppliedRevision = state.revision
-        applyPlaybackState(
-            currentTrack = state.currentTrackOrNull,
-            isPlaying = state.isPlaying,
-            position = state.position,
-            queue = state.queue,
-            effectiveAtServerTime = state.lastUpdate,
-            bypassBuffer = bypassBuffer,
-        )
-        applyHostVolumeIfNeeded(state.volume)
-    }
-
-    private fun handleSyncState(
-        state: SyncStatePayload,
-        forceFullState: Boolean = false,
-    ) {
-        if (state.revision > 0L && state.revision < lastAppliedRevision) {
-            Timber.tag(TAG).d("Ignoring stale sync revision ${state.revision} < $lastAppliedRevision")
-            return
-        }
-        lastAppliedRevision = maxOf(lastAppliedRevision, state.revision)
-        val currentTrack = state.currentTrackOrNull
-        Timber.tag(TAG).d("handleSyncState: playing=${state.isPlaying}, pos=${state.position}, track=${currentTrack?.id}")
-        if (!forceFullState && currentTrack != null && bufferingTrackId == currentTrack.id) {
-            // A locally-paused guest must not be resumed by the host's streaming state while
-            // the new track is still buffering: the raw host `isPlaying` would otherwise
-//
-            // replace the pending state and `applyPendingSyncIfReady` would play once the
-            // buffer completes (user report: "il change de buffer pour charger, mais du coup
-//
-            // il repart en lecture"). The play/pause decision stays overridden until the
-            // guest presses play (spec-listen-together-guest-lock-hardening).
-            pendingSyncState = state.copy(isPlaying = state.isPlaying && !guestLocalPause)
-            applyPendingSyncIfReady()
-            applyHostVolumeIfNeeded(state.volume)
-            return
-        }
-        val localTrackId = localTrackId()
-        if (!forceFullState && currentTrack != null && localTrackId == currentTrack.id && bufferingTrackId == null) {
-            handlePlaybackSync(state.toPlaybackAction(currentTrack.id))
-            applyHostVolumeIfNeeded(state.volume)
-            return
-        }
-        applyPlaybackState(
-            currentTrack = currentTrack,
-            isPlaying = state.isPlaying,
-            position = state.position,
-            queue = state.queue,
-            effectiveAtServerTime = state.lastUpdate,
-            bypassBuffer = true, // Manual sync: bypass buffer
-        )
-        applyHostVolumeIfNeeded(state.volume)
-    }
-
-    @UnstableApi
-    private fun applyPlaybackState(
-        currentTrack: TrackInfo?,
-        isPlaying: Boolean,
-        position: Long,
-        queue: List<TrackInfo>?,
-        effectiveAtServerTime: Long? = null,
-        bypassBuffer: Boolean = false,
-    ) {
-        guestQueue.invalidate()
-        if (ListenTogetherPlayerBridge.player == null) {
-            Timber.tag(TAG).w("Cannot apply playback state - no player")
-            return
-        }
-        driftCorrection.cancel()
-        // A locally-paused guest (their own pause tap, tracked in [guestLocalPause]) must stay
-        // paused even when the server state says the host is playing: the position is still
-//
-        // synced, but the guest is never resumed until they press play themselves
-        // (spec-listen-together-guest-lock-hardening). The host's real state still drives the
-//
-        // position projection below — only the play/pause decision is overridden.
-        val effectivePlaying = isPlaying && !guestLocalPause
-        val initialPosition = client.positionAtServerTime(position, effectiveAtServerTime, isPlaying)
-
-        Timber
-            .tag(
-                TAG,
-            ).d("Applying playback state: track=${currentTrack?.id}, pos=$position, queue=${queue?.size}, bypassBuffer=$bypassBuffer")
-
-        // Cancel any pending sync job
-        activeSyncJob?.cancel()
-
-        // If no track, just pause and clear/set queue
-        if (currentTrack == null) {
-            Timber.tag(TAG).d("No track in state, pausing")
-            val generation = ++currentTrackGeneration
-            scope.launch {
-                // Verify we're still on the same track generation (no newer track change arrived)
-                if (currentTrackGeneration != generation) {
-                    Timber.tag(TAG).d("Skipping stale track generation: $generation vs current $currentTrackGeneration")
-                    return@launch
-                }
-
-                if (ListenTogetherPlayerBridge.player == null) return@launch
-                isSyncing = true
-                ListenTogetherPlayerBridge.allowInternalSync = true
-                try {
-                    val mediaItems = queue?.takeIf { it.isNotEmpty() }?.map { ListenTogetherPlayerBridge.trackToMediaItem(it) }
-                    if (mediaItems != null) {
-                        ListenTogetherPlayerBridge.setMediaItemsForSync(mediaItems)
-                    } else {
-                        ListenTogetherPlayerBridge.clearMediaItemsForSync()
-                    }
-                    ListenTogetherPlayerBridge.pause()
-                } finally {
-                    ListenTogetherPlayerBridge.allowInternalSync = false
-                    isSyncing = false
-                }
-            }
-            return
-        }
-
-        bufferingTrackId = currentTrack.id
-        val generation = ++currentTrackGeneration
-
-        scope.launch {
-            // Verify we're still on the same track generation (no newer track change arrived)
-            if (currentTrackGeneration != generation) {
-                Timber
-                    .tag(
-                        TAG,
-                    ).d("Skipping stale track generation: $generation vs current $currentTrackGeneration (track ${currentTrack.id})")
-                return@launch
-            }
-
-            if (ListenTogetherPlayerBridge.player == null) return@launch
-            isSyncing = true
-            ListenTogetherPlayerBridge.allowInternalSync = true
-
-            try {
-                // Re-verify generation before applying media items (critical section)
-                if (currentTrackGeneration != generation) {
-                    Timber.tag(TAG).d("Stale generation detected before setMediaItems: $generation vs $currentTrackGeneration")
-                    return@launch
-                }
-
-                // Apply queue/media
-                val mediaItems =
-                    canonicalPlaybackQueue(currentTrack, queue.orEmpty())
-                        .map { ListenTogetherPlayerBridge.trackToMediaItem(it) }
-                ListenTogetherPlayerBridge.setMediaItemsForSync(mediaItems, 0, initialPosition)
-
-                ListenTogetherPlayerBridge.seekTo(initialPosition)
-
-                if (bypassBuffer) {
-                    // Manual sync/reconnect: apply play/pause immediately, no buffer protocol
-                    Timber.tag(TAG).d("Bypass buffer: immediately applying play=$isPlaying at pos=$position")
-
-                    // Bounded readiness wait — play/pause is applied either way
-                    // (ExoPlayer queues playWhenReady until the stream is ready);
-//
-                    // dropping the play on a not-ready outcome left guests stuck
-                    // paused after a reconnect when the stream took longer than
-//
-                    // the budget to load (user report).
-                    val readyWait = runBypassReadyWait(
-                        isReady = { ListenTogetherPlayerBridge.player?.playbackState == Player.STATE_READY },
-                    )
-                    if (readyWait.ready) {
-                        Timber.tag(TAG).d("Player ready after ${readyWait.waitedMs}ms, seeking to corrected position")
-                    } else {
-                        Timber
-                            .tag(
-                                TAG,
-                            ).w("Player not ready after ${readyWait.waitedMs}ms during bypass sync — play/pause will be queued until the stream is ready")
-                    }
-                    val readyPosition = client.positionAtServerTime(position, effectiveAtServerTime, isPlaying)
-                    Timber.tag(TAG).d("Bypass: seeking to $readyPosition")
-                    ListenTogetherPlayerBridge.seekTo(readyPosition)
-                    if (effectivePlaying) {
-                        ListenTogetherPlayerBridge.play()
-                        driftCorrection.start(currentTrack.id, position, effectiveAtServerTime)
-                        Timber.tag(TAG).d("Bypass: PLAY issued")
-                    } else {
-                        ListenTogetherPlayerBridge.pause()
-                        Timber.tag(TAG).d("Bypass: PAUSE issued (guestLocalPause=$guestLocalPause)")
-                    }
-
-                    // Clear sync state
-                    pendingSyncState = null
-                    bufferingTrackId = null
-                    bufferCompleteReceivedForTrack = null
-                } else {
-                    // Normal sync: pause, store pending, send buffer_ready.
-                    // effectivePlaying keeps a locally-paused guest paused after the buffer
-//
-                    // completes even when the host is playing.
-                    ListenTogetherPlayerBridge.pause()
-                    pendingSyncState =
-                        SyncStatePayload(
-                            currentTrack = currentTrack,
-                            isPlaying = effectivePlaying,
-                            position = position,
-                            lastUpdate = effectiveAtServerTime ?: 0L,
-                        )
-                    applyPendingSyncIfReady()
-                    client.sendBufferReady(currentTrack.id)
-                }
-            } catch (e: Exception) {
-                Timber.tag(TAG).e(e, "Error applying playback state")
-            } finally {
-                ListenTogetherPlayerBridge.allowInternalSync = false
-                delay(200)
-                isSyncing = false
-            }
-        }
-    }
-
-    /** Prepares the fallback guest [androidx.media3.common.MediaItem], waits for STATE_READY, then pauses and stores pending sync before signaling readiness. */
-    @UnstableApi
-    private fun syncToTrack(
-        track: TrackInfo,
-        shouldPlay: Boolean,
-        position: Long,
-    ) {
-        Timber.tag(TAG).d("syncToTrack: ${track.title}, play: $shouldPlay, pos: $position")
-
-        // Track which buffer-complete we expect for this load
-        bufferingTrackId = track.id
-        val generation = currentTrackGeneration
-
-        activeSyncJob?.cancel()
-        activeSyncJob =
-            scope.launch {
-                try {
-                    // Check if a newer track change arrived - skip this load if stale
-                    if (currentTrackGeneration != generation) {
-                        Timber
-                            .tag(
-                                TAG,
-                            ).d("Skipping stale syncToTrack for ${track.id} (generation $generation vs $currentTrackGeneration)")
-                        isSyncing = false
-                        return@launch
-                    }
-
-                    if (ListenTogetherPlayerBridge.player == null) {
-                        isSyncing = false
-                        return@launch
-                    }
-                    isSyncing = true
-                    ListenTogetherPlayerBridge.allowInternalSync = true
-                    try {
-                        val preparation = prepareGuestTrack(track, TAG) { currentTrackGeneration == generation }
-                        if (preparation == GuestTrackPreparation.Abandoned) return@launch
-
-                        // Do NOT seek here; defer the exact seek until after the server signals buffer-complete
-                        // Ensure paused state before signaling ready
-                        ListenTogetherPlayerBridge.pause()
-
-                        // Store pending sync (guest will apply seek + play/pause after BufferComplete)
-                        pendingSyncState =
-                            SyncStatePayload(
-                                currentTrack = track,
-                                isPlaying = shouldPlay,
-                                position = position,
-                                lastUpdate = 0L,
-                            )
-
-                        // Apply immediately if buffer-complete already arrived
-                        applyPendingSyncIfReady()
-
-                        // Signal we're ready to play
-                        client.sendBufferReady(track.id)
-                        Timber
-                            .tag(
-                                TAG,
-                            ).d("Sent buffer ready for ${track.id}, pending sync stored: pos=$position, play=$shouldPlay")
-
-                        // Minimal delay before accepting sync commands
-                        delay(100)
-                    } finally {
-                        ListenTogetherPlayerBridge.allowInternalSync = false
-                        isSyncing = false
-                    }
-                } catch (e: Exception) {
-                    Timber.tag(TAG).e(e, "Error syncing to track")
-                    ListenTogetherPlayerBridge.allowInternalSync = false
-                    isSyncing = false
-                }
-            }
+        guestPlayback.resetRoomSync()
     }
 
     // Public API for host actions
@@ -1010,22 +270,10 @@ class ListenTogetherManager(
      * track changes do not resume the guest until they press play again
      * (spec-listen-together-guest-lock-hardening).
      */
-    fun guestPlayPause(playWhenReady: Boolean) {
-        if (isHost || !isInRoom) return
-        guestLocalPause = !playWhenReady
-        Timber.tag(TAG).d("Guest play/pause intent: playWhenReady=$playWhenReady, guestLocalPause=$guestLocalPause")
-        if (playWhenReady) requestSync()
-    }
+    fun guestPlayPause(playWhenReady: Boolean) = guestPlayback.recordLocalPlayPause(playWhenReady)
 
     /** Request sync state from server (for guests to re-sync); call this when a guest presses play/pause to sync with host. */
-    fun requestSync() {
-        if (!isInRoom || isHost) {
-            Timber.tag(TAG).d("requestSync: not applicable (isInRoom=$isInRoom, isHost=$isHost)")
-            return
-        }
-        Timber.tag(TAG).d("Requesting sync from server")
-        client.requestSync()
-    }
+    fun requestSync() = guestPlayback.requestSync()
 
     /**
      * Clear logs
