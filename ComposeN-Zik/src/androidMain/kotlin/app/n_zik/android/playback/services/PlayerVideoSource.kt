@@ -21,30 +21,62 @@ import app.n_zik.innertube.Innertube
 @OptIn(ExperimentalSabrApi::class)
 internal sealed interface PlayerVideoSource {
     val mimeType: String?
+    val owner: PlaybackTransportSession
+    val selectedHeight: Int?
+    val availableHeights: List<Int>
 
     class Direct(
         val uri: Uri,
         val headers: Map<String, String>,
         override val mimeType: String?,
-    ) : PlayerVideoSource
+        override val owner: PlaybackTransportSession,
+        override val selectedHeight: Int?,
+        heights: List<Int>,
+    ) : PlayerVideoSource {
+        override val availableHeights = videoHeights(heights, selectedHeight)
+    }
 
     class Sabr(
         val bootstrap: SabrBootstrap,
         val contentLength: Long?,
-        val owner: PlaybackTransportSession,
+        override val owner: PlaybackTransportSession,
         override val mimeType: String?,
-    ) : PlayerVideoSource
+    ) : PlayerVideoSource {
+        override val selectedHeight get() = bootstrap.selectedVideoHeight
+        override val availableHeights get() = videoHeights(bootstrap.videoVariants.map { it.height }, selectedHeight)
+
+        fun atHeight(height: Int): Sabr? {
+            val variant = bootstrap.videoVariants.firstOrNull { it.height == height } ?: return null
+            return Sabr(bootstrap.withVideoVariant(variant), variant.contentLengthBytes, owner, variant.mimeType)
+        }
+    }
 }
+
+/** Auto mirrors audio streaming. A manual selection wins even on a metered network. */
+internal fun videoQualityForNetwork(quality: Int, metered: Boolean): Int =
+    if (quality == 0 && metered) 144 else quality
+
+internal fun videoHeightLimit(maxHeight: Int): Int = when {
+    maxHeight == 0 -> Int.MAX_VALUE
+    maxHeight > 0 -> maxHeight
+    else -> 720
+}
+
+private fun videoHeights(heights: List<Int>, selected: Int?): List<Int> =
+    (heights + listOfNotNull(selected)).filter { it > 0 }.distinct().sortedDescending()
 
 @OptIn(ExperimentalSabrApi::class)
 internal fun playerVideoSource(stream: ExtractedStream, owner: PlaybackTransportSession): PlayerVideoSource? {
     if (owner != capturePlaybackTransportSession()) return null
     stream.sabrVideoBootstrap?.let { bootstrap ->
+        if (bootstrap.videoId != stream.videoId) return null
         return PlayerVideoSource.Sabr(bootstrap, stream.videoContentLengthBytes, owner, stream.videoMimeType)
     }
     if (stream.sabrBootstrap != null) return null
     val uri = stream.videoUrl?.toUri()?.takeIf { it.scheme == "https" && !it.host.isNullOrBlank() } ?: return null
-    return PlayerVideoSource.Direct(uri, stream.headers, stream.videoMimeType)
+    return PlayerVideoSource.Direct(
+        uri, stream.headers, stream.videoMimeType, owner, stream.videoHeight, stream.availableVideoHeights,
+    )
 }
 
 /** Builds a video-only source for the player's independent Media3 instance. */
@@ -66,6 +98,7 @@ internal fun createPlayerVideoMediaSource(source: PlayerVideoSource): MediaSourc
             val factory = DataSource.Factory {
                 SabrPlaybackDataSource(
                     contentLength = source.contentLength,
+                    video = true,
                     durationMs = source.bootstrap.durationMs,
                     chunksAt = { startMs ->
                         SabrVideoStream(

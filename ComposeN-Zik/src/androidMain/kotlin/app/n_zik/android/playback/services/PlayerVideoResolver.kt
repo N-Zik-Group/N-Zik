@@ -10,6 +10,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.durationTextToMillis
@@ -36,10 +37,39 @@ private val artistTitleSeparator = Regex("""\s+[-–—]\s+|\s*:\s*""")
 
 /** A clip selected independently of the audio transport. */
 internal class PlayerVideoStream(
+    val videoId: String,
     val source: PlayerVideoSource,
+    private val isExplicit: Boolean,
     val durationMs: Long?,
     private val positionMap: MusicVideoPositionMap? = null,
 ) {
+    val availableHeights = source.availableHeights
+    val selectedHeight = source.selectedHeight
+
+    /** Keeps the original counterpart and time map, even if a new signed URL is required. */
+    suspend fun withQuality(maxHeight: Int): PlayerVideoStream? = withContext(NzikDispatchers.DATA) {
+        if (source.owner != capturePlaybackTransportSession()) return@withContext null
+        val limit = videoHeightLimit(maxHeight)
+        // Match the extractor when even the smallest rendition exceeds the preference.
+        val height = availableHeights.firstOrNull { it <= limit }
+            ?: availableHeights.lastOrNull() ?: return@withContext null
+        if (height == selectedHeight) return@withContext this@PlayerVideoStream
+
+        val replacement = when (source) {
+            is PlayerVideoSource.Sabr -> source.atHeight(height)
+            is PlayerVideoSource.Direct -> tryVideoLookup("video quality") {
+                val stream = InnerTubeXPlayer.extractPlayerVideo(videoId, isExplicit, maxHeight)
+                    ?: return@tryVideoLookup null
+                if (stream.videoId != videoId) return@tryVideoLookup null
+                playerVideoSource(stream, source.owner)?.takeIf { it.selectedHeight == height }
+            }
+        } ?: return@withContext null
+        PlayerVideoStream(videoId, replacement, isExplicit, durationMs, positionMap)
+    }
+
+    fun positionForVideo(videoPositionMs: Long): Long =
+        positionMap?.unmapPosition(videoPositionMs) ?: videoPositionMs.coerceAtLeast(0)
+
     fun positionForAudio(audioPositionMs: Long): Long {
         val audioPosition = audioPositionMs.coerceAtLeast(0)
         val position = positionMap?.mapPosition(audioPosition) ?: audioPosition
@@ -54,6 +84,7 @@ internal fun canResolvePlayerVideo(mediaItem: MediaItem): Boolean =
 internal suspend fun resolvePlayerVideo(
     mediaItem: MediaItem,
     audioDurationMs: Long = C.TIME_UNSET,
+    maxHeight: Int,
 ): PlayerVideoStream? = withContext(NzikDispatchers.DATA) {
     if (!canResolvePlayerVideo(mediaItem)) return@withContext null
 
@@ -62,7 +93,7 @@ internal suspend fun resolvePlayerVideo(
         val knownDuration = audioDurationMs.takeIf { it > 0 }
             ?: metadata.extras?.getString("durationText")?.let(::durationTextToMillis)
             ?: 0L
-        resolvePlayableVideo(mediaItem, knownDuration)
+        resolvePlayableVideo(mediaItem, knownDuration, maxHeight)
     } catch (error: CancellationException) {
         throw error
     } catch (error: Exception) {
@@ -72,7 +103,7 @@ internal suspend fun resolvePlayerVideo(
     }
 }
 
-private suspend fun resolvePlayableVideo(mediaItem: MediaItem, audioDurationMs: Long): PlayerVideoStream? {
+private suspend fun resolvePlayableVideo(mediaItem: MediaItem, audioDurationMs: Long, maxHeight: Int): PlayerVideoStream? {
     val sourceId = mediaItem.mediaId
     val attemptedIds = mutableSetOf<String>()
     val owner = capturePlaybackTransportSession()
@@ -83,8 +114,9 @@ private suspend fun resolvePlayableVideo(mediaItem: MediaItem, audioDurationMs: 
     ): PlayerVideoStream? {
         if (!attemptedIds.add(videoId)) return null
         val stream = tryVideoLookup("video stream") {
-            InnerTubeXPlayer.extractPlayerVideo(videoId, mediaItem.isExplicit)
+            InnerTubeXPlayer.extractPlayerVideo(videoId, mediaItem.isExplicit, maxHeight)
         } ?: return null
+        if (stream.videoId != videoId) return null
         val source = playerVideoSource(stream, owner) ?: run {
             Timber.tag(TAG).d("Video extraction returned no supported source")
             return null
@@ -93,7 +125,7 @@ private suspend fun resolvePlayableVideo(mediaItem: MediaItem, audioDurationMs: 
         if (checkDuration && durationMs != null && abs(audioDurationMs - durationMs) > counterpartDurationTolerance(audioDurationMs)) {
             return null
         }
-        return PlayerVideoStream(source, durationMs, positionMap)
+        return PlayerVideoStream(videoId, source, mediaItem.isExplicit, durationMs, positionMap)
     }
 
     val cachedVideoType = playbackDataCache[sourceId]?.videoDetails?.musicVideoType

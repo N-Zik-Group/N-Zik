@@ -1,14 +1,11 @@
 package app.n_zik.android.playback.services
 
 import java.io.IOException
+import kotlin.time.Clock
 
 import android.content.Context
 import android.net.ConnectivityManager
-import app.n_zik.android.core.security.potoken.PoTokenGenerator
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.PlayerResponse
-import app.n_zik.innertube.models.Thumbnail
-import app.n_zik.innertube.models.Thumbnails
+import com.metrolist.innertubex.InnerTubeLogEvent
 import com.metrolist.innertubex.InnerTubeLogLevel
 import com.metrolist.innertubex.InnerTubeLogger
 import com.metrolist.innertubex.cipher.PlayerConfigRepository
@@ -22,6 +19,7 @@ import com.metrolist.innertubex.extraction.PoTokenResult
 import com.metrolist.innertubex.extraction.StreamResolveException
 import com.metrolist.innertubex.extraction.TokenProvider
 import com.metrolist.innertubex.extraction.TokenProviderCapabilities
+import com.metrolist.innertubex.extraction.YtConfigParser
 import com.metrolist.innertubex.extraction.YtConfigParserImpl
 import com.metrolist.innertubex.extraction.generateClientPlaybackNonce
 import com.metrolist.innertubex.extraction.strategy.PlaybackClientCatalog
@@ -39,11 +37,14 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okio.ByteString.Companion.decodeBase64
 import timber.log.Timber
-import kotlin.time.Clock
 
-/**
- * The sole stream extraction entry point for N-Zik.
- */
+import app.n_zik.android.core.security.potoken.PoTokenGenerator
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.models.PlayerResponse
+import app.n_zik.innertube.models.Thumbnail
+import app.n_zik.innertube.models.Thumbnails
+
+/** The sole stream extraction entry point for N-Zik. */
 object InnerTubeXPlayer {
     private const val TAG = "InnerTubeXPlayer"
     private const val DEFAULT_STREAM_TTL_SECONDS = 5 * 60
@@ -64,13 +65,14 @@ object InnerTubeXPlayer {
     suspend fun prewarm() = bundle().extractor.prewarm()
 
     /** Resolves video independently of the current audio source. */
-    internal suspend fun extractPlayerVideo(videoId: String, isExplicit: Boolean): ExtractedStream? =
+    internal suspend fun extractPlayerVideo(videoId: String, isExplicit: Boolean, maxHeight: Int): ExtractedStream? =
         bundle().extractor.extract(
             videoId = videoId,
             hints = ContentHints(
                 isExplicit = isExplicit,
                 wantVideo = true,
-                maxVideoHeight = 720,
+                // A null hint would impose the SDK default of 2160p even in Auto mode.
+                maxVideoHeight = videoHeightLimit(maxHeight),
             ).withStreamCapabilities(allowHls = false, allowSabr = true, allowBoundedRange = false),
         )
 
@@ -219,7 +221,7 @@ object InnerTubeXPlayer {
                 throw error
             } catch (error: Exception) {
                 logger.log(
-                    com.metrolist.innertubex.InnerTubeLogEvent(
+                    InnerTubeLogEvent(
                         level = InnerTubeLogLevel.WARN,
                         tag = TAG,
                         message = "old cipher disposal failed",
@@ -440,13 +442,9 @@ object InnerTubeXPlayer {
     }
 }
 
-/**
- * Wraps a [YtConfigParser] with embedded-config fallback resilience.
- * If the normal watch-page config fetch fails, falls back to the anonymous embedded player endpoint.
- * Matches Metrolist's behavior.
- */
-internal fun com.metrolist.innertubex.extraction.YtConfigParser.withEmbeddedConfigFallback(): com.metrolist.innertubex.extraction.YtConfigParser =
-    object : com.metrolist.innertubex.extraction.YtConfigParser by this {
+/** Retries failed watch-page configuration via the anonymous embedded endpoint. */
+internal fun YtConfigParser.withEmbeddedConfigFallback(): YtConfigParser =
+    object : YtConfigParser by this {
         override suspend fun fetchConfig(
             videoId: String,
             useLoginCookies: Boolean,

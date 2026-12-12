@@ -3,8 +3,12 @@ package app.n_zik.android.playback.services
 import com.metrolist.innertubex.extraction.ExtractedStream
 import com.metrolist.innertubex.sabr.ExperimentalSabrApi
 import com.metrolist.innertubex.sabr.SabrBootstrap
+import com.metrolist.innertubex.sabr.SabrFormatId
+import com.metrolist.innertubex.sabr.SabrVideoVariant
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
@@ -12,9 +16,83 @@ import org.junit.jupiter.api.Test
 @OptIn(ExperimentalSabrApi::class)
 class PlayerVideoSourceTest {
     @Test
+    fun `automatic quality saves data on metered networks without overriding manual choices`() {
+        assertEquals(144, videoQualityForNetwork(0, true))
+        assertEquals(Int.MAX_VALUE, videoHeightLimit(videoQualityForNetwork(0, false)))
+        assertEquals(1080, videoQualityForNetwork(1080, true))
+        assertEquals(360, videoQualityForNetwork(360, false))
+    }
+
+    @Test
+    fun `direct choices use only advertised and currently selected heights`() = runTest {
+        val owner = capturePlaybackTransportSession()
+        val source = PlayerVideoSource.Direct(
+            mockk(), emptyMap(), "video/mp4", owner, 480, listOf(360, 1080, 360, 0, -1),
+        )
+        val clip = PlayerVideoStream("abcdefghijk", source, false, 50_000L)
+        assertEquals(listOf(1080, 480, 360), clip.availableHeights)
+        assertSame(clip, clip.withQuality(720))
+        val only = PlayerVideoSource.Direct(mockk(), emptyMap(), "video/mp4", owner, 480, emptyList())
+        val single = PlayerVideoStream("abcdefghijk", only, false, 50_000L)
+        assertSame(single, single.withQuality(144))
+        assertEquals(720, videoHeightLimit(-1))
+    }
+
+    @Test
+    fun `SABR Auto switches within the video session and keeps the original audio format and clock`() = runTest {
+        val low = SabrVideoVariant(SabrFormatId(136, 1L), 1280, 720, 1_000, "video/mp4", 100L)
+        val high = SabrVideoVariant(SabrFormatId(272, 2L), 7680, 4320, 5_000, "video/webm", 500L)
+        val bootstrap = SabrBootstrap(
+            videoId = "abcdefghijk",
+            serverAbrStreamingUrl = "https://example.invalid/stream",
+            videoPlaybackUstreamerConfig = byteArrayOf(1),
+            clientName = 1,
+            clientVersion = "1",
+            audioFormat = SabrFormatId(140, 3L),
+            discardVideoFormat = low.format,
+            discardVideoHeight = low.height,
+            durationMs = 50_000L,
+            contentLengthBytes = 90L,
+            mimeType = "audio/mp4",
+            videoVariants = listOf(low, high),
+        ).withVideoVariant(low)
+        val owner = capturePlaybackTransportSession()
+        val source = PlayerVideoSource.Sabr(bootstrap, low.contentLengthBytes, owner, low.mimeType)
+        val clip = PlayerVideoStream(bootstrap.videoId, source, false, bootstrap.durationMs)
+        assertEquals(listOf(4320, 720), clip.availableHeights)
+        val replacement = checkNotNull(clip.withQuality(0))
+        val selected = replacement.source as PlayerVideoSource.Sabr
+        assertSame(owner, selected.owner)
+        assertEquals(bootstrap.audioFormat, selected.bootstrap.audioFormat)
+        assertEquals(high.format, selected.bootstrap.selectedVideoFormat)
+        assertEquals(high.contentLengthBytes, selected.contentLength)
+        assertEquals(high.mimeType, selected.mimeType)
+        assertEquals(clip.videoId, replacement.videoId)
+        assertEquals(50_000L, replacement.positionForAudio(60_000))
+        assertEquals(0L, replacement.positionForVideo(-1))
+        assertEquals(720, replacement.withQuality(1080)?.selectedHeight)
+        assertEquals(720, replacement.withQuality(144)?.selectedHeight)
+        assertEquals(720, clip.selectedHeight)
+    }
+
+    @Test
+    fun `old sessions cannot request a new video URL`() = runTest {
+        val current = capturePlaybackTransportSession()
+        val stale = current.copy(accountGeneration = current.accountGeneration - 1)
+        val source = PlayerVideoSource.Direct(mockk(), emptyMap(), "video/mp4", stale, 360, listOf(360, 720))
+        val clip = PlayerVideoStream("abcdefghijk", source, false, null)
+        assertNull(clip.withQuality(720))
+    }
+
+    @Test
     fun `resolve clip even when its only transport is SABR`() {
-        val bootstrap = mockk<SabrBootstrap>()
+        val bootstrap = mockk<SabrBootstrap> {
+            every { videoId } returns "abcdefghijk"
+            every { selectedVideoHeight } returns 720
+            every { videoVariants } returns emptyList()
+        }
         val stream = mockk<ExtractedStream> {
+            every { videoId } returns "abcdefghijk"
             every { sabrVideoBootstrap } returns bootstrap
             every { videoContentLengthBytes } returns 100L
             every { videoMimeType } returns "video/mp4"
@@ -23,6 +101,10 @@ class PlayerVideoSourceTest {
         val source = playerVideoSource(stream, capturePlaybackTransportSession()) as PlayerVideoSource.Sabr
 
         assertSame(bootstrap, source.bootstrap)
+        assertEquals(listOf(720), source.availableHeights)
+
+        every { bootstrap.videoId } returns "abcdefghijl"
+        assertNull(playerVideoSource(stream, capturePlaybackTransportSession()))
     }
 
     @Test

@@ -51,6 +51,7 @@ internal class SabrPlaybackDataSource(
     private val readTimeoutMs: Long = 15_000L,
     private val beginCapture: () -> SabrDurableCapture? = { null },
     private val onCaptureComplete: (VerifiedSabrAudio, () -> Unit) -> Unit = { _, _ -> },
+    private val video: Boolean = false,
     private val seekTimeMs: (position: Long) -> Long? = { null },
 ) : BaseDataSource(true) {
     private val contentLength = contentLength?.takeIf { it > 0L }
@@ -239,10 +240,11 @@ internal class SabrPlaybackDataSource(
         private fun validateRange(chunk: SabrChunk) {
             val start = chunk.startRange
             val size = chunk.data.size
-            if (start < 0L || size > MAX_CHUNK_BYTES || start > Long.MAX_VALUE - size ||
-                contentLength?.let { chunk.endRangeExclusive > it } == true
-            ) {
-                throw IOException("SABR chunk exceeds the audio range")
+            val limit = if (video) MAX_VIDEO_CHUNK_BYTES else MAX_CHUNK_BYTES
+            if (size > limit) throw IOException("SABR chunk size $size exceeds $limit bytes")
+            if (start < 0L || start > Long.MAX_VALUE - size) throw IOException("Invalid SABR byte offset")
+            if (contentLength != null && chunk.endRangeExclusive > contentLength) {
+                throw IOException("SABR chunk exceeds the declared content length")
             }
         }
 
@@ -327,6 +329,8 @@ internal class SabrPlaybackDataSource(
     internal companion object {
         private const val CAPTURE_END_TIMEOUT_MS = 5_000L
         const val MAX_CHUNK_BYTES = 8 * 1024 * 1024
+        // InnertubeX joins multiple UMP parts into one video segment before delivery.
+        private const val MAX_VIDEO_CHUNK_BYTES = 16 * 1024 * 1024
         const val MAX_SEEK_POINTS = 256
         const val SEEK_PREROLL_MS = 1_000L
         const val END_TOLERANCE_MS = 3_000L
