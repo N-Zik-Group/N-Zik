@@ -1,21 +1,23 @@
 package app.n_zik.android.components.playlist
 
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.PlaylistBrowseRequest
-import app.n_zik.innertube.capturePodcastBrowseRequest
-import app.n_zik.innertube.podcastBrowseBody
-import app.n_zik.innertube.models.BrowseResponse.ContinuationItemRenderer
-import app.n_zik.innertube.models.Thumbnail
-import app.n_zik.innertube.models.podcasts.BrowsePodcastsResponse
-import app.n_zik.innertube.models.podcasts.Continuation
-import app.n_zik.innertube.models.podcasts.MusicShelfRendererContent
-import app.n_zik.innertube.requests.parsePodcastData
 import java.io.IOException
+
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.Json
+
+import app.n_zik.innertube.capturePodcastBrowseRequest
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.models.podcasts.BrowsePodcastsResponse
+import app.n_zik.innertube.models.podcasts.Continuation
+import app.n_zik.innertube.models.podcasts.MusicShelfRendererContent
+import app.n_zik.innertube.models.podcasts.SecondaryContentsSectionListRenderer
+import app.n_zik.innertube.models.Thumbnail
+import app.n_zik.innertube.PlaylistBrowseRequest
+import app.n_zik.innertube.podcastBrowseBody
+import app.n_zik.innertube.requests.parsePodcastData
 
 // Podcast menu decorations evolve independently of the shelf data used below.
 private val podcastResponseJson = Json {
@@ -27,19 +29,6 @@ private val podcastResponseJson = Json {
 internal fun decodePodcastBrowseResponse(body: String): BrowsePodcastsResponse =
     podcastResponseJson.decodeFromString<BrowsePodcastsResponse>(body)
 
-private fun continuationToken(
-    entries: List<Continuation>,
-    inline: List<ContinuationItemRenderer>,
-): String? {
-    val tokens = (
-        entries.map { it.nextContinuationData?.continuation } +
-            inline.map { it.continuationEndpoint?.continuationCommand?.token }
-    ).distinct()
-    require(tokens.none { it.isNullOrBlank() }) { "Missing podcast continuation token" }
-    require(tokens.size <= 1) { "Ambiguous podcast continuation" }
-    return tokens.singleOrNull()
-}
-
 private fun List<MusicShelfRendererContent>.episodes(author: String?): List<Innertube.Podcast.EpisodeItem> {
     require(all { it.musicMultiRowListItemRenderer != null || it.continuationItemRenderer != null }) {
         "Unknown podcast episode row"
@@ -47,49 +36,78 @@ private fun List<MusicShelfRendererContent>.episodes(author: String?): List<Inne
     return parsePodcastData(filter { it.musicMultiRowListItemRenderer != null }, author).validatedEpisodes()
 }
 
-private data class PodcastEpisodePage(
-    val rows: List<MusicShelfRendererContent>,
-    val continuations: List<Continuation> = emptyList(),
-) {
-    fun nextToken(): String? = continuationToken(continuations, rows.mapNotNull { it.continuationItemRenderer })
+internal data class PodcastBranch(
+    val episodes: List<Innertube.Podcast.EpisodeItem>,
+    val tokens: List<String>,
+    val malformed: Boolean = false,
+)
+
+private fun podcastBranch(
+    author: String?,
+    rows: List<MusicShelfRendererContent>,
+    continuations: List<Continuation> = emptyList(),
+): PodcastBranch {
+    val inline = rows.mapNotNull { it.continuationItemRenderer }
+    val candidates = inline.mapNotNull { it.continuationEndpoint?.continuationCommand?.token } +
+        continuations.mapNotNull { it.nextContinuationData?.continuation }
+    val tokens = candidates.filter(String::isNotBlank).distinct()
+    val malformed = tokens.isEmpty() && (inline.isNotEmpty() || continuations.isNotEmpty())
+    return PodcastBranch(rows.episodes(author), tokens, malformed)
 }
 
-private fun BrowsePodcastsResponse.episodeContinuationPage(): PodcastEpisodePage {
+private fun List<PodcastBranch>.distinctTokens(): List<PodcastBranch> {
+    val unique = mutableSetOf<String>()
+    return map { it.copy(tokens = it.tokens.filter(unique::add)) }
+}
+
+private fun SecondaryContentsSectionListRenderer.branches(author: String?): List<PodcastBranch> {
+    return requireNotNull(contents).map { row ->
+        val shelf = row.musicShelfRenderer
+        val rows = shelf?.contents
+        if (shelf == null || rows == null) PodcastBranch(emptyList(), emptyList(), malformed = true)
+        else podcastBranch(author, rows, shelf.continuations.orEmpty())
+    } + podcastBranch(author, emptyList(), continuations.orEmpty())
+}
+
+private fun BrowsePodcastsResponse.episodeBranches(author: String?): List<PodcastBranch> {
     val continuation = continuationContents
-    val shelf = continuation?.musicShelfContinuation ?: continuation?.musicPlaylistShelfContinuation
-    if (shelf != null) {
-        return PodcastEpisodePage(
-            requireNotNull(shelf.contents).map {
-                MusicShelfRendererContent(it.musicMultiRowListItemRenderer, it.continuationItemRenderer)
-            },
-            shelf.continuations.orEmpty(),
-        )
-    }
-
+    val shelves = listOfNotNull(continuation?.musicShelfContinuation, continuation?.musicPlaylistShelfContinuation)
     val section = continuation?.sectionListContinuation
-    if (section != null) {
-        val contents = requireNotNull(section.contents)
-        val shelves = contents.mapNotNull { it.musicShelfRenderer }
-        require(shelves.size == 1 || contents.isEmpty()) {
-            "Missing podcast continuation shelf"
-        }
-        return PodcastEpisodePage(
-            shelves.flatMap { requireNotNull(it.contents) },
-            section.continuations.orEmpty() + shelves.flatMap { it.continuations.orEmpty() },
-        )
+    if (shelves.isNotEmpty() || section != null) {
+        return shelves.distinct().map { shelf ->
+            podcastBranch(
+                author,
+                requireNotNull(shelf.contents).map {
+                    MusicShelfRendererContent(it.musicMultiRowListItemRenderer, it.continuationItemRenderer)
+                },
+                shelf.continuations.orEmpty(),
+            )
+        } + section?.branches(author).orEmpty()
     }
-
     val actions = (onResponseReceivedActions.orEmpty() + onResponseReceivedCommands.orEmpty())
-        .mapNotNull { it.appendContinuationItemsAction }
-        .distinct()
+        .mapNotNull { it.appendContinuationItemsAction }.distinct()
     require(actions.isNotEmpty()) { "Missing podcast continuation shelf" }
-    return PodcastEpisodePage(actions.flatMap { requireNotNull(it.continuationItems) })
+    return actions.map { podcastBranch(author, requireNotNull(it.continuationItems)) }
+}
+
+// Drain only the validated prefix. A later shelf belongs after every child of the preceding shelf.
+private fun ArrayDeque<PodcastBranch>.drainPrefix(episodes: MutableList<Innertube.Podcast.EpisodeItem>) {
+    while (isNotEmpty()) {
+        val branch = first()
+        episodes += branch.episodes
+        require(!branch.malformed) { "Invalid podcast shelf or continuation" }
+        removeFirst()
+        if (branch.tokens.isNotEmpty()) {
+            addFirst(branch.copy(episodes = emptyList()))
+            break
+        }
+    }
 }
 
 internal data class PodcastPageCheckpoint(
     val browseId: String,
     val page: Innertube.Podcast,
-    val nextToken: String?,
+    val pending: List<PodcastBranch>,
     val completedTokens: Set<String> = emptySet(),
     val browseGeneration: Long? = null,
     val browseRequest: PlaylistBrowseRequest? = null,
@@ -143,23 +161,24 @@ internal suspend fun loadCompletePodcastPage(
     val start = retained ?: request(browseId, null).initialPodcastCheckpoint(browseId)
     val episodes = start.page.listEpisode.toMutableList()
     val seen = start.completedTokens.toMutableSet()
-    var next = start.nextToken
+    val pending = ArrayDeque(start.pending)
     try {
+        pending.drainPrefix(episodes)
         onEpisodeCount?.invoke(episodes.size)
-        while (next != null) {
-            val token = next
+        while (pending.isNotEmpty()) {
+            val token = pending.first().tokens.first()
             require(token !in seen) { "Repeated podcast continuation" }
             val continuation = try {
                 request(null, token)
             } catch (_: IOException) {
                 delay(1_000)
                 request(null, token)
-            }.episodeContinuationPage()
-            val pageEpisodes = continuation.rows.episodes(start.page.author)
-            val continuationToken = continuation.nextToken()
-            episodes += pageEpisodes
+            }.episodeBranches(start.page.author).distinctTokens()
+            val siblings = pending.removeFirst().tokens.drop(1)
+            if (siblings.isNotEmpty()) pending.addFirst(PodcastBranch(emptyList(), siblings))
+            continuation.asReversed().forEach { pending.addFirst(it) }
             seen += token
-            next = continuationToken
+            pending.drainPrefix(episodes)
             onEpisodeCount?.invoke(episodes.size)
         }
     } catch (cancelled: CancellationException) {
@@ -167,8 +186,8 @@ internal suspend fun loadCompletePodcastPage(
     } catch (error: Exception) {
         checkScope()
         val partialPage = start.page.copy(listEpisode = episodes.toList())
-        val resume = next?.takeUnless { it in seen }?.let { token ->
-            PodcastPageCheckpoint(browseId, partialPage, token, seen.toSet(), generation, browseRequest)
+        val resume = pending.takeIf { it.firstOrNull()?.tokens?.firstOrNull()?.let { token -> token !in seen } == true }?.let {
+            PodcastPageCheckpoint(browseId, partialPage, it.toList(), seen.toSet(), generation, browseRequest)
         }
         throw PodcastContinuationFailure(partialPage.listEpisode, error, partialPage, resume)
     }
@@ -187,10 +206,8 @@ private fun BrowsePodcastsResponse.initialPodcastCheckpoint(browseId: String): P
     val authorBrowseId = creator?.navigationEndpoint?.browseEndpoint?.browseID
         ?.takeIf { it.startsWith("UC") && it.length > 2 }
     val section = requireNotNull(renderer.secondaryContents?.sectionListRenderer)
-    val shelf = requireNotNull(section.contents.orEmpty().firstNotNullOfOrNull { it.musicShelfRenderer }) {
-        "Missing podcast shelf"
-    }
-    val initial = PodcastEpisodePage(requireNotNull(shelf.contents), shelf.continuations.orEmpty())
+    require(!section.contents.isNullOrEmpty()) { "Missing podcast shelf" }
+    val pending = ArrayDeque(section.branches(author).distinctTokens())
     val page = Innertube.Podcast(
         title = title,
         author = author,
@@ -202,12 +219,7 @@ private fun BrowsePodcastsResponse.initialPodcastCheckpoint(browseId: String): P
         },
         description = header.description?.musicDescriptionShelfRenderer?.description?.runs
             ?.joinToString("") { it.text.orEmpty() }.orEmpty(),
-        listEpisode = initial.rows.episodes(author),
+        listEpisode = emptyList(),
     )
-    val next = try {
-        initial.nextToken() ?: continuationToken(section.continuations.orEmpty(), emptyList())
-    } catch (error: IllegalArgumentException) {
-        throw PodcastContinuationFailure(page.listEpisode, error, partialPage = page)
-    }
-    return PodcastPageCheckpoint(browseId, page, next)
+    return PodcastPageCheckpoint(browseId, page, pending.toList())
 }

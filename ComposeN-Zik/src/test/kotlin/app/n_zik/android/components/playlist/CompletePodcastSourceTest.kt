@@ -1,6 +1,5 @@
 package app.n_zik.android.components.playlist
 
-import app.n_zik.innertube.models.podcasts.BrowsePodcastsResponse
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -8,6 +7,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+
+import app.n_zik.innertube.models.podcasts.BrowsePodcastsResponse
 
 // Synchronous JUnit methods bridge the suspend network coordinator without a real transport.
 class CompletePodcastSourceTest {
@@ -25,8 +26,9 @@ class CompletePodcastSourceTest {
         token: String? = "next",
         playedText: String? = null,
         creator: String = """{"text":"Host"}""",
+        extraShelves: String = "",
     ) = json.decodeFromString<BrowsePodcastsResponse>(
-        """{"contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{"contents":[{"musicResponsiveHeaderRenderer":{"title":{"runs":[{"text":"Podcast"}]},"straplineTextOne":{"runs":[${creator}]},"description":{"musicDescriptionShelfRenderer":{"description":{"runs":[{"text":"A podcast"}]}}}}}]}}}}],"secondaryContents":{"sectionListRenderer":{"contents":[{"musicShelfRenderer":{"contents":[${episode("first", playedText)}]${continuations(token)}}}]}}}}}"""
+        """{"contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{"contents":[{"musicResponsiveHeaderRenderer":{"title":{"runs":[{"text":"Podcast"}]},"straplineTextOne":{"runs":[${creator}]},"description":{"musicDescriptionShelfRenderer":{"description":{"runs":[{"text":"A podcast"}]}}}}}]}}}}],"secondaryContents":{"sectionListRenderer":{"contents":[{"musicShelfRenderer":{"contents":[${episode("first", playedText)}]${continuations(token)}}}$extraShelves]}}}}}"""
     )
     private fun next(token: String? = null, playedText: String? = null) = json.decodeFromString<BrowsePodcastsResponse>(
         """{"continuationContents":{"musicShelfContinuation":{"contents":[${episode("second", playedText)}]${continuations(token)}}}}"""
@@ -94,6 +96,22 @@ class CompletePodcastSourceTest {
         }
         assertEquals(listOf(1, 2), counts)
         assertEquals(listOf("first", "second"), page.listEpisode.map { it.videoId })
+    }
+
+    // JUnit checks both partial snapshots from the suspend loader.
+    @Test fun `broken first cursor or unknown second shelf preserves the validated initial episodes`() = runBlocking {
+        for (page in listOf(initial(" "), initial(null, extraShelves = ",{}"))) {
+            val failure = runCatching {
+                loadCompletePodcastPage(id) { _, token ->
+                    assertNull(token)
+                    page
+                }
+            }.exceptionOrNull() as PodcastContinuationFailure
+            assertEquals(listOf("first"), failure.availableEpisodes.map { it.videoId })
+            assertEquals("Podcast", failure.partialPage?.title)
+            assertEquals(failure.availableEpisodes, failure.partialPage?.listEpisode)
+            assertNull(failure.checkpoint)
+        }
     }
 
     @Test fun `missing continuation shelf only exposes the validated prefix on failure`() = runBlocking {
@@ -181,6 +199,34 @@ class CompletePodcastSourceTest {
             }
         }
         assertEquals(listOf("first", "second", "third"), episodes.map { it.videoId })
+    }
+
+    // The JUnit fixture drives the suspended checkpoint and retry in one synchronous test.
+    @Test fun `retry retains sibling shelves and the section cursor in episode order`() = runBlocking {
+        val section = json.decodeFromString<BrowsePodcastsResponse>(
+            """{"continuationContents":{"sectionListContinuation":{"contents":[
+                {"musicShelfRenderer":{"contents":[${episode("second")}],
+                    "continuations":[{},{"nextContinuationData":{"continuation":"a"}}]}},
+                {"musicShelfRenderer":{"contents":[${episode("fourth")}]${continuations("b")}}}]
+                ,"continuations":[{"nextContinuationData":{"continuation":"a"}},
+                    {"nextContinuationData":{"continuation":"section"}}]}}}""",
+        )
+        val failure = runCatching {
+            loadCompletePodcastPage(id) { _, token ->
+                when (token) {
+                    null -> initial()
+                    "next" -> section
+                    else -> error("Interrupted")
+                }
+            }
+        }.exceptionOrNull() as PodcastContinuationFailure
+        assertEquals(listOf("first", "second"), failure.availableEpisodes.map { it.videoId })
+        val resumed = loadCompletePodcastPage(id, checkpoint = requireNotNull(failure.checkpoint)) { _, token ->
+            json.decodeFromString<BrowsePodcastsResponse>(
+                """{"continuationContents":{"musicShelfContinuation":{"contents":[${episode(requireNotNull(token))}]}}}""",
+            )
+        }
+        assertEquals(listOf("first", "second", "a", "fourth", "b", "section"), resumed.listEpisode.map { it.videoId })
     }
 
     @Test fun `podcast follows distinct tokens past the old page limit`() = runBlocking {
