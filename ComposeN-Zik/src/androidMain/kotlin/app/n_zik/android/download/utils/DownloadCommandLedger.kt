@@ -1,0 +1,275 @@
+package app.n_zik.android.download.utils
+
+import java.io.Closeable
+import java.util.UUID
+
+import android.content.Context
+import androidx.media3.datasource.cache.Cache
+import androidx.media3.exoplayer.offline.Download
+import androidx.media3.exoplayer.offline.DownloadManager
+import androidx.media3.exoplayer.offline.DownloadRequest
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
+
+import app.n_zik.android.download.services.ProfileDownloadCommands
+import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.playback.services.StreamingCacheReaders
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+
+/** Owns command reservations under the helper monitor and queues commands per profile and track. */
+internal class DownloadCommandLedger(
+    private val helper: MyDownloadHelper,
+    private val coroutineScope: CoroutineScope,
+) {
+    private class DownloadCommandLock {
+        val mutex = Mutex()
+        var users = 0
+    }
+
+    private val downloadCommandLocks = mutableMapOf<Pair<ProfileDownloadCommands, String>, DownloadCommandLock>()
+    private val pendingDownloadAdds = mutableMapOf<Pair<ProfileDownloadCommands, String>, String>()
+
+    private data class RestartReservation(val token: String, val lease: Closeable)
+    private val restartReservations = mutableMapOf<String, RestartReservation>()
+
+    private val pendingQualityReplacements = mutableMapOf<Pair<ProfileDownloadCommands, String>, String>()
+
+    private data class PendingRemoval(
+        val token: String,
+        val supersededAdd: String?,
+        val indexedAdd: String?,
+    ) {
+        // A staged add may have been promoted by Media3 before the remove command reaches it.
+        fun acknowledges(addToken: String?): Boolean = addToken == indexedAdd || addToken == supersededAdd
+    }
+
+    private val pendingDownloadRemovals = mutableMapOf<Pair<ProfileDownloadCommands, String>, PendingRemoval>()
+
+    fun reserveNotificationCancellation(
+        owner: ProfileDownloadCommands,
+        request: DownloadRequest,
+        cache: Cache,
+    ): Closeable? = synchronized(helper) {
+        val id = request.id
+        val commandKey = owner to id
+        if (commandKey in pendingDownloadAdds || commandKey in pendingDownloadRemovals) return@synchronized null
+        val restart = restartReservations[id]
+        if (restart != null && restart.token == downloadAddToken(request.data).orEmpty()) {
+            // The restart's worker still holds these keys. Transfer its lease to the cancellation.
+            restartReservations.remove(id)
+            return@synchronized restart.lease
+        }
+        StreamingCacheReaders.reserveIdle(cache, setOf(id, request.progressiveCacheKey))
+    }
+
+    /** Runs commands for the same profile and track in arrival order, with independent tracks using separate locks. */
+    suspend fun <T> withDownloadCommand(
+        owner: ProfileDownloadCommands,
+        mediaId: String,
+        command: suspend () -> T,
+    ): T {
+        val key = owner to mediaId
+        val lock = synchronized(downloadCommandLocks) {
+            downloadCommandLocks.getOrPut(key, ::DownloadCommandLock).also { it.users++ }
+        }
+        try {
+            return lock.mutex.withLock {
+                withContext(NzikDispatchers.DATA) {
+                    // The public entry points enter the queue undispatched from their callers.
+                    yield()
+                    command()
+                }
+            }
+        } finally {
+            synchronized(downloadCommandLocks) {
+                if (--lock.users == 0) downloadCommandLocks.remove(key)
+            }
+        }
+    }
+
+    fun activeCommandIds(): Set<String> = synchronized(helper) {
+        (pendingDownloadAdds.keys + pendingQualityReplacements.keys + pendingDownloadRemovals.keys)
+            .mapTo(mutableSetOf()) { it.second }
+    }
+
+    fun acknowledgeDownload(owner: ProfileDownloadCommands, download: Download, removed: Boolean): Unit = synchronized(helper) {
+        val key = owner to download.request.id
+        val token = downloadAddToken(download.request.data)
+        if (removed) {
+            if (pendingDownloadRemovals[key]?.acknowledges(token) == true) pendingDownloadRemovals.remove(key)
+            if (token != null) pendingDownloadAdds.remove(key, token)
+        } else if (download.state != Download.STATE_REMOVING && token != null &&
+            pendingDownloadAdds[key] == token
+        ) {
+            pendingDownloadAdds.remove(key)
+            if (pendingDownloadRemovals[key]?.acknowledges(token) != true) pendingDownloadRemovals.remove(key)
+        }
+    }
+
+    fun hasPendingAddOrRemoval(owner: ProfileDownloadCommands, id: String): Boolean = synchronized(helper) {
+        val key = owner to id
+        key in pendingDownloadAdds || key in pendingDownloadRemovals
+    }
+
+    fun isDownloadRemovalPending(owner: ProfileDownloadCommands, id: String): Boolean = synchronized(helper) {
+        (owner to id) in pendingDownloadRemovals
+    }
+
+    fun isDownloadAlreadyRequested(owner: ProfileDownloadCommands, mediaId: String): Boolean = synchronized(helper) {
+        val key = owner to mediaId
+        // Media3 may still show the previous request while a removal is queued.
+        val pendingRemoval = pendingDownloadRemovals[key]
+        val pendingAdd = pendingDownloadAdds[key]
+        (pendingAdd != null && pendingAdd != pendingRemoval?.supersededAdd) ||
+            (pendingRemoval == null && !canAutoDownloadInState(helper.downloads.value[mediaId]?.state))
+    }
+
+    fun reserveDownloadAdd(
+        owner: ProfileDownloadCommands,
+        mediaId: String,
+        token: String,
+        skipExisting: Boolean,
+    ): Boolean = synchronized(helper) {
+        if (skipExisting && isDownloadAlreadyRequested(owner, mediaId)) return@synchronized false
+        pendingDownloadAdds[owner to mediaId] = token
+        true
+    }
+
+    /** Restarts failed or incompatible requests by sending REMOVE before Media3 receives ADD. */
+    fun prepareManualDownload(
+        owner: ProfileDownloadCommands,
+        request: DownloadRequest,
+        manager: DownloadManager,
+    ): DownloadRequest? = synchronized(helper) {
+        val token = downloadAddToken(request.data)
+        if (token != null && pendingDownloadAdds[owner to request.id] != token) return@synchronized null
+        val previous = helper.downloads.value[request.id]
+        val removalPending = pendingDownloadRemovals[owner to request.id] != null
+        if (previous == null || removalPending) {
+            if (removalPending && previous != null) {
+                val cache = helper.boundDownloadCache() ?: return@synchronized null
+                if (!cache.markDownloadRetired(previous.request.cacheKey)) return@synchronized null
+            }
+            return@synchronized request.withCacheKey(downloadAttemptCacheKey(request.id, token ?: UUID.randomUUID().toString()))
+        }
+        if (!canStartManualDownload(previous.state)) return@synchronized null
+
+        val previousKey = previous.request.cacheKey
+        val cache = helper.boundDownloadCache() ?: return@synchronized null
+        val spansPresent = cache.getCachedSpans(previousKey).isNotEmpty()
+        val knownRepresentation = cache.getContentMetadata(previousKey)
+            .get(DOWNLOAD_REPRESENTATION_KEY, null as String?) != null
+        val restart = previous.state == Download.STATE_FAILED ||
+            spansPresent && (!knownRepresentation ||
+                downloadRequestEffectiveQuality(previous.request.data) != downloadRequestEffectiveQuality(request.data))
+        val next = request.withCacheKey(previousKey)
+        if (!restart) return@synchronized next
+
+        val lease = StreamingCacheReaders.reserveIdle(cache, setOf(request.id, previousKey)) ?: return@synchronized null
+        restartReservations[request.id] = RestartReservation(token.orEmpty(), lease)
+        try {
+            helper.songUrlCache.invalidate(request.id)
+            manager.removeDownload(request.id)
+        } catch (error: RuntimeException) {
+            restartReservations.remove(request.id)?.lease?.close()
+            throw error
+        }
+        next
+    }
+
+    fun releaseRestartReservation(download: Download, removed: Boolean = false): Unit = synchronized(helper) {
+        val id = download.request.id
+        val reservation = restartReservations[id] ?: return@synchronized
+        val token = downloadAddToken(download.request.data).orEmpty()
+        if (removed || token == reservation.token &&
+            download.state != Download.STATE_RESTARTING && download.state != Download.STATE_REMOVING
+        ) restartReservations.remove(id)?.lease?.close()
+    }
+
+    fun reserveQualityReplacement(owner: ProfileDownloadCommands, request: DownloadRequest): Boolean = synchronized(helper) {
+        val token = downloadAddToken(request.data) ?: return@synchronized false
+        val key = owner to request.id
+        if (key in pendingDownloadAdds || key in pendingDownloadRemovals ||
+            key in pendingQualityReplacements || !helper.isSongDownloaded(request.id)
+        ) return@synchronized false
+        pendingDownloadAdds[key] = token
+        pendingQualityReplacements[key] = token
+        true
+    }
+
+    /** Consumes the authorization once, even if Android subsequently redelivers the intent. */
+    fun admitQualityReplacement(owner: ProfileDownloadCommands, request: DownloadRequest): Boolean = synchronized(helper) {
+        val token = downloadAddToken(request.data) ?: return@synchronized false
+        val key = owner to request.id
+        if (pendingDownloadAdds[key] != token || key in pendingDownloadRemovals || !helper.isSongDownloaded(request.id)) {
+            return@synchronized false
+        }
+        pendingQualityReplacements.remove(key, token)
+    }
+
+    fun releaseRejectedQualityReplacement(request: DownloadRequest): Boolean = synchronized(helper) {
+        val token = downloadAddToken(request.data) ?: return@synchronized false
+        val key = pendingQualityReplacements.entries.firstOrNull { it.key.second == request.id && it.value == token }?.key
+            ?: return@synchronized false
+        pendingQualityReplacements.remove(key)
+        pendingDownloadAdds.remove(key, token)
+        true
+    }
+
+    fun releaseDownloadAdd(request: DownloadRequest): Unit = synchronized(helper) {
+        val token = downloadAddToken(request.data) ?: return@synchronized
+        pendingDownloadAdds.entries.removeAll { it.key.second == request.id && it.value == token }
+    }
+
+    /** Orders independent service removal actions with helper commands for the same song. */
+    fun queueRawDownloadRemoval(context: Context, mediaId: String, owner: ProfileDownloadCommands) {
+        coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            withDownloadCommand(owner, mediaId) {
+                withContext(NzikDispatchers.UI) {
+                    if (owner != ProfileDownloadCommands.capture(context) || !helper.isBoundDownloadOwner(owner)) return@withContext
+                    if (removalIntersectsCleanup(mediaId)) return@withContext
+                    val manager = helper.getDownloadManager(context)
+                    synchronized(helper) {
+                        val key = owner to mediaId
+                        val removal = makePendingRemoval(owner, mediaId)
+                        helper.cancelQualityReplacements(manager, mediaId)
+                        manager.removeDownload(mediaId)
+                        if (removal != null) pendingDownloadRemovals.putIfAbsent(key, removal)
+                    }
+                }
+            }
+        }
+    }
+
+    fun removalIntersectsCleanup(mediaId: String): Boolean {
+        val cache = helper.boundDownloadCache() ?: return false
+        if (helper.isNotificationCancellationPending(mediaId)) return false
+        val cacheKey = helper.downloads.value[mediaId]?.request?.cacheKey
+        return StreamingCacheReaders.isReserved(cache, mediaId) ||
+            cacheKey != null && StreamingCacheReaders.isReserved(cache, cacheKey)
+    }
+
+    fun removeDownloadInternal(context: Context, mediaId: String, owner: ProfileDownloadCommands): Unit = synchronized(helper) {
+        val removal = makePendingRemoval(owner, mediaId)
+        owner.sendRemove(context, mediaId, removal?.token ?: UUID.randomUUID().toString()).getOrThrow()
+        if (removal != null) pendingDownloadRemovals[owner to mediaId] = removal
+    }
+
+    private fun makePendingRemoval(owner: ProfileDownloadCommands, mediaId: String): PendingRemoval? {
+        val key = owner to mediaId
+        val pendingAdd = pendingDownloadAdds[key]
+        val indexedDownload = helper.downloads.value[mediaId]
+        return if (pendingAdd != null || indexedDownload != null) {
+            PendingRemoval(UUID.randomUUID().toString(), pendingAdd, indexedDownload?.request?.data?.let(::downloadAddToken))
+        } else null
+    }
+
+    fun releaseDownloadRemoval(mediaId: String, token: String): Unit = synchronized(helper) {
+        pendingDownloadRemovals.entries.removeAll { it.key.second == mediaId && it.value.token == token }
+    }
+}

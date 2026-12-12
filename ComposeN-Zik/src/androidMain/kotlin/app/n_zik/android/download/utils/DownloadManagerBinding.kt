@@ -1,0 +1,443 @@
+package app.n_zik.android.download.utils
+
+import java.util.concurrent.ConcurrentHashMap
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.os.Handler
+import androidx.media3.database.DatabaseProvider
+import androidx.media3.datasource.cache.Cache
+import androidx.media3.exoplayer.offline.DefaultDownloadIndex
+import androidx.media3.exoplayer.offline.Download
+import androidx.media3.exoplayer.offline.DownloadManager
+import androidx.media3.exoplayer.offline.DownloadRequest
+import androidx.media3.exoplayer.scheduler.Requirements
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.asExecutor
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import timber.log.Timber
+
+import app.n_zik.android.core.profiles.LegacyMediaAccess
+import app.n_zik.android.core.profiles.ProfileDataItem
+import app.n_zik.android.core.profiles.cacheDatabaseProvider
+import app.n_zik.android.download.services.ProfileDownloadCommands
+import app.n_zik.android.enums.DownloadQualityFormat
+import app.n_zik.android.enums.downloadQualityFormatKey
+import app.n_zik.android.playback.services.DownloadStreamFormat
+import app.n_zik.android.playback.services.isCurrentPlaybackCacheKey
+import app.n_zik.android.playback.services.playbackDownloadLength
+import app.n_zik.android.playback.services.streamUrlCache
+import app.n_zik.android.playback.services.upsertSongFormat
+import app.n_zik.android.playback.services.upsertSongInfo
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.getEnum
+import app.n_zik.android.utils.preferences
+
+/** Binds the process download index and Media3 callbacks under the helper's initialization monitor. */
+internal class DownloadManagerBinding(
+    private val helper: MyDownloadHelper,
+    private val coroutineScope: CoroutineScope,
+    private val ledger: DownloadCommandLedger,
+    private val progressTracker: DownloadProgressTracker,
+) {
+    private val retiredCacheCleanup = DownloadRetiredCacheCleanup(coroutineScope)
+
+    private val resolvedDownloadFormats = ConcurrentHashMap<DownloadRequest, DownloadStreamFormat>()
+
+    private lateinit var databaseProvider: DatabaseProvider
+
+    private lateinit var downloadManager: DownloadManager
+    private lateinit var attemptIndex: DownloadAttemptIndex
+    private lateinit var notificationCancellation: DownloadNotificationCancellation
+    private val startupManager = MutableStateFlow<DownloadManager?>(null)
+    @Volatile private var downloadManagerOwner: ProfileDownloadCommands? = null
+
+    /** Non-null while the download-quality preferences listener is registered (registration guard). */
+    private var downloadQualityPreferenceListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
+
+    fun getDownloads() {
+        val result = mutableMapOf<String, Download>()
+        downloadManager.downloadIndex.getDownloads().use { cursor ->
+            while (cursor.moveToNext()) {
+                val download = cursor.download
+                if (download.request.replacementSongId() == null && download.state != Download.STATE_REMOVING) {
+                    result[download.request.id] = download.forDownloadQueue()
+                }
+            }
+        }
+        helper.downloads.value = result
+    }
+
+    fun getDownloadManager(context: Context): DownloadManager {
+        ensureDownloadManagerInitialized(context)
+        return downloadManager
+    }
+
+    fun initDownloadCache(context: Context, space: DownloadCacheSpace): Cache =
+        createDownloadCache(context, space, ::getDatabaseProvider)
+
+    private fun ensureDownloadManagerInitialized(context: Context) {
+        helper.downloadQualityFormat =
+            context.preferences.getEnum(downloadQualityFormatKey, DownloadQualityFormat.Auto)
+
+        registerDownloadQualityPreferenceListener(context)
+
+        if (!::downloadManager.isInitialized) {
+            val active = getActiveProfile(context)
+            val protected = LegacyMediaAccess.isProtected(context, active, ProfileDataItem.DOWNLOADS)
+            val commandOwner = ProfileDownloadCommands.capture(context)
+            downloadManagerOwner = commandOwner
+            val cache = helper.getDownloadCache(context)
+            val executor = NzikDispatchers.DATA.asExecutor()
+            val provider = getDatabaseProvider(context, LegacyMediaAccess.downloadIndex(context, active, downloadIndexDbName(context)))
+            notificationCancellation = DownloadNotificationCancellation.forOwner(context, commandOwner, protected)
+            val isOwnerCurrent = notificationCancellation.isOwnerCurrent
+            attemptIndex = DownloadAttemptIndex(
+                DefaultDownloadIndex(provider), provider, cache, notificationCancellation, isOwnerCurrent,
+            )
+            val progressTicker = DownloadProgressTicker()
+            downloadManager = DownloadManager(
+                context,
+                attemptIndex,
+                createProfileDownloaderFactory(
+                    context = context,
+                    cache = cache,
+                    executor = executor,
+                    commandOwner = commandOwner,
+                    isOwnerCurrent = isOwnerCurrent,
+                    fallbackQuality = { helper.downloadQualityFormat },
+                    wasRestored = { attemptIndex.wasRestored(it) },
+                    resolvedDownloadFormats = resolvedDownloadFormats,
+                ),
+            ).apply {
+                maxParallelDownloads = 3
+                minRetryCount = 2
+                requirements = Requirements(Requirements.NETWORK)
+
+                val wasPaused = ProfileDownloadCommands.capture(context)?.isPaused(context) == true
+                if (wasPaused || protected) {
+                    pauseDownloads()
+                }
+
+                addListener(notificationCancellation)
+                addListener(
+                    object : DownloadManager.Listener {
+
+                        override fun onDownloadChanged(
+                            downloadManager: DownloadManager,
+                            download: Download,
+                            finalException: Exception?
+                        ) = run {
+                            val replacementId = download.request.replacementSongId()
+                            if (replacementId != null) {
+                                onReplacementChanged(context, downloadManager, download, replacementId, commandOwner, cache)
+                                return@run
+                            }
+                            // Invalidate in-flight online resolutions before exposing the offline completion.
+                            if (download.state == Download.STATE_COMPLETED) {
+                                streamUrlCache.invalidate(download.request.id)
+                            }
+                            helper.syncDownloads(download, commandOwner)
+                            if (download.state == Download.STATE_DOWNLOADING) {
+                                progressTicker.onTransferStarted()
+                            }
+                            ledger.releaseRestartReservation(download)
+                            when (download.state) {
+                                Download.STATE_COMPLETED -> publishDownloadFormat(context, download, commandOwner)
+                                Download.STATE_FAILED -> resolvedDownloadFormats.remove(download.request)
+                            }
+                        }
+
+                        override fun onDownloadRemoved(
+                            downloadManager: DownloadManager,
+                            download: Download
+                        ) = run {
+                            resolvedDownloadFormats.remove(download.request)
+                            val replacementId = download.request.replacementSongId()
+                            if (replacementId != null) {
+                                attemptIndex.finish(download.request.id)
+                                ledger.releaseDownloadAdd(download.request.copyWithId(replacementId))
+                                return@run
+                            }
+                            helper.syncDownloads(download, commandOwner, removed = true)
+                            ledger.releaseRestartReservation(download, removed = true)
+                            progressTracker.remove(download.request.id)
+                        }
+                    }
+                )
+            }
+
+            val manager = downloadManager
+            coroutineScope.launch {
+                progressTracker.track(manager, progressTicker)
+            }
+            try {
+                helper.getDownloads()
+                // File checks cost one stat per span and must stay off Media3's application looper.
+                if (!protected) coroutineScope.launch {
+                    val manager = downloadManager
+                    val verified = revalidateCompletedDownloads(context, manager, isOwnerCurrent)
+                    if (commandOwner != null) {
+                        for ((download, length) in verified) {
+                            scheduleCachedCleanup(context, download, commandOwner)
+                            try {
+                                recoverCompletedDownloadFormat(cache, manager.downloadIndex, download, length) {
+                                    isOwnerCurrent() && !ledger.isDownloadRemovalPending(commandOwner, download.request.id)
+                                }
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (error: Exception) {
+                                Timber.tag("MyDownloadHelper").w(error, "Unable to repair completed download metadata")
+                            }
+                        }
+                    }
+                }
+            } catch (error: Exception) {
+                Timber.tag("MyDownloadHelper").w(error, "Unable to seed the download library from the index")
+            }
+            Handler(manager.applicationLooper).post {
+                manager.whenInitialized {
+                    // A cleanup callback cannot arrive for rejected rows removed directly from the index.
+                    val pending = manager.currentDownloads.asSequence()
+                        .filter { it.request.replacementSongId() == null && it.state != Download.STATE_REMOVING }
+                        .associate { it.request.id to it.forDownloadQueue() }
+                    helper.downloads.update { rows -> rows.filterValues { it.isTerminalState } + pending }
+                    startupManager.value = manager
+                    if (!protected && commandOwner != null) coroutineScope.launch {
+                        recoverAbandonedDownloads(
+                            context, commandOwner, manager.downloadIndex, cache, coroutineScope, ::isCurrentPlaybackCacheKey,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun isBoundDownloadOwner(owner: ProfileDownloadCommands): Boolean = downloadManagerOwner == owner
+
+    fun ownsPlaybackFormatPublication(
+        songId: String,
+        expected: Download?,
+        allowUninitializedIndex: Boolean = false,
+    ): Boolean {
+        val index = startupManager.value?.downloadIndex
+            ?: return allowUninitializedIndex && expected == null && helper.downloads.value[songId]?.state != Download.STATE_COMPLETED
+        val current = index.getDownload(songId)
+        if (expected == null) return current?.state != Download.STATE_COMPLETED
+        return current?.state == Download.STATE_COMPLETED && !current.hasNotificationCancellation() &&
+            current.request == expected.request && current.startTimeMs == expected.startTimeMs &&
+            current.updateTimeMs == expected.updateTimeMs && current.contentLength == expected.contentLength
+    }
+
+    fun isNotificationCancellationPending(id: String): Boolean =
+        ::notificationCancellation.isInitialized && notificationCancellation.isPending(id)
+
+    fun cancelNotificationDownloads(context: Context, owner: ProfileDownloadCommands, cancelCopies: () -> Unit) {
+        coordinateDownloadNotificationCancellation(
+            isBoundOwner = { isBoundDownloadOwner(owner) },
+            cancelCopies = cancelCopies,
+            getManager = { helper.getDownloadManager(context) },
+            boundCache = helper::boundDownloadCache,
+            publishedDownloads = { helper.downloads.value.values },
+            cancellation = { notificationCancellation },
+            reserve = { request, cache -> ledger.reserveNotificationCancellation(owner, request, cache) },
+        )
+    }
+
+    suspend fun restoreDownloadsOnForeground(context: Context) =
+        helper.restoreDownloadsOnForeground(context, startupManager)
+
+    /** Checks completed spans and SABR digests off the application looper at startup. */
+    fun revalidateCompletedDownloads(
+        context: Context,
+        downloadManager: DownloadManager,
+        isOwnerCurrent: () -> Boolean,
+    ): Map<Download, Long> {
+        val cache = helper.downloadCache
+        val completed = helper.downloads.value.values.filter { it.state == Download.STATE_COMPLETED }
+        val (verified, unreadable) = DownloadValidator.verifyCompletedDownloads(cache, completed, isOwnerCurrent)
+            ?: return emptyMap()
+        val stale = synchronized(helper) {
+            if (!isOwnerCurrent()) return emptyMap()
+            val activeCommands = ledger.activeCommandIds()
+            val candidates = completed.filter { attempt ->
+                attempt !in verified && attempt !in unreadable && helper.downloads.value[attempt.request.id] === attempt &&
+                    attempt.request.id !in activeCommands
+            }
+            if (candidates.isNotEmpty()) {
+                val attemptsById = candidates.associateBy { it.request.id }
+                helper.downloads.update { map -> map.filterNot { (id, current) -> attemptsById[id] === current } }
+                candidates.forEach { downloadManager.removeDownload(it.request.id) }
+            }
+            candidates
+        }
+        val staleCount = recordDownloadRevalidation(context, stale)
+        if (staleCount > 0) helper.pendingStaleStartupCount.value = staleCount
+        return verified
+    }
+
+    fun syncDownloads(
+        download: Download,
+        owner: ProfileDownloadCommands?,
+        removed: Boolean,
+    ) {
+        helper.downloads.update { map ->
+            map.toMutableMap().apply {
+                if (removed || download.state == Download.STATE_REMOVING) {
+                    remove(download.request.id)
+                } else {
+                    set(download.request.id, download.forDownloadQueue())
+                }
+            }
+        }
+        if (owner != null) ledger.acknowledgeDownload(owner, download, removed)
+        // Keep restored index rows out of this session's list.
+        helper.sessionDownloads.update { map ->
+            map.toMutableMap().apply {
+                if (removed || download.state == Download.STATE_REMOVING) {
+                    remove(download.request.id)
+                } else {
+                    set(download.request.id, download)
+                }
+            }
+        }
+        if (download.state == Download.STATE_COMPLETED || download.state == Download.STATE_FAILED) {
+            progressTracker.remove(download.request.id)
+        }
+    }
+
+    /** Uses the shared Media3 index unless the profile has a separate download directory. */
+    private fun downloadIndexDbName(context: Context): String = helper.downloadCacheLocation(context).indexDbName
+
+    private fun getDatabaseProvider(context: Context, dbName: String): DatabaseProvider {
+        if (!::databaseProvider.isInitialized) databaseProvider =
+            cacheDatabaseProvider(context, dbName)
+        return databaseProvider
+    }
+
+    fun publishOfflineCopy(
+        download: Download,
+        isOwnerCurrent: () -> Boolean,
+        previousFailure: Download?,
+        claimPublication: () -> Boolean,
+    ): Boolean = attemptIndex.publishOfflineCopy(download, isOwnerCurrent, previousFailure, claimPublication)
+
+    fun publishDownloadFormat(
+        context: Context,
+        download: Download,
+        owner: ProfileDownloadCommands?,
+        sourceRequest: DownloadRequest = download.request,
+        isCurrentIndexRow: () -> Boolean = { true },
+    ) {
+        if (owner != null) scheduleCachedCleanup(context, download, owner)
+        val id = download.request.id
+        val resolved = resolvedDownloadFormats.remove(sourceRequest)
+        val cache = helper.downloadCache
+        fun isPublished(): Boolean = helper.downloads.value[id]?.let {
+            it.state == Download.STATE_COMPLETED && it.request == download.request
+        } == true && owner != null && owner == ProfileDownloadCommands.capture(context) && isCurrentIndexRow()
+        val quality = downloadRequestQuality(download.request.data)?.name
+        coroutineScope.launch(NzikDispatchers.PLAYBACK) {
+            if (!isPublished()) return@launch
+            val length = cache.playbackDownloadLength(download) ?: return@launch
+            if (resolved != null) upsertSongInfo(id)
+            if (!publishCachedDownloadFormat(cache, download, resolved?.playbackUrl, ::isPublished) &&
+                resolved != null && resolved.representation == null
+            ) {
+                upsertSongFormat(
+                    id, resolved.format.copy(contentLength = length), resolved.perceptualLoudnessDb,
+                    resolved.playbackUrl, resolved.loudnessDb, downloadQuality = quality, isCurrent = ::isPublished,
+                )
+            }
+        }
+    }
+
+    private fun scheduleCachedCleanup(context: Context, download: Download, owner: ProfileDownloadCommands) {
+        val id = download.request.id
+        if (!isCanonicalDownloadId(id)) return
+        retiredCacheCleanup.schedule(download.request) {
+            retireRedundantStreamingCopy(
+                cache = helper.downloadCache,
+                context = context,
+                download = download,
+                owner = owner,
+                isRemovalPending = { ledger.isDownloadRemovalPending(owner, id) },
+                publishedDownload = { helper.downloads.value[id] },
+                indexedDownload = { attemptIndex.getDownload(id) },
+                withCommand = { command -> ledger.withDownloadCommand(owner, id, command) },
+            )
+        }
+    }
+
+    fun stageQualityReplacement(
+        context: Context,
+        owner: ProfileDownloadCommands,
+        request: DownloadRequest,
+    ): DownloadRequest? {
+        val previous = helper.downloads.value[request.id]?.takeIf { it.state == Download.STATE_COMPLETED } ?: return null
+        if (!ledger.admitQualityReplacement(owner, request)) return null
+        val stage = request.stageReplacement()
+        attemptIndex.admit(stage, previous.request) { owner == ProfileDownloadCommands.capture(context) }
+        return stage
+    }
+
+    /** Cancels any uncommitted replacement before removing the logical download. */
+    fun cancelQualityReplacements(manager: DownloadManager, id: String) {
+        notificationCancellation.markExplicitRemoval(id)
+        for (stage in attemptIndex.cancelStagesFor(id)) {
+            notificationCancellation.markExplicitRemoval(stage)
+            manager.removeDownload(stage)
+        }
+    }
+
+    private fun onReplacementChanged(
+        context: Context,
+        manager: DownloadManager,
+        download: Download,
+        songId: String,
+        owner: ProfileDownloadCommands?,
+        cache: Cache,
+    ) {
+        if (!download.isTerminalState) return
+        val stageId = download.request.id
+        val promotion = attemptIndex.finish(stageId)
+        if (promotion == null) {
+            resolvedDownloadFormats.remove(download.request)
+            ledger.releaseDownloadAdd(download.request.copyWithId(songId))
+            manager.removeDownload(stageId)
+            return
+        }
+        streamUrlCache.invalidate(songId)
+        helper.syncDownloads(promotion.download, owner)
+        publishDownloadFormat(context, promotion.download, owner, download.request)
+        if (owner != null) coroutineScope.launch {
+            removeRetiredDownloadKey(
+                context, owner, manager.downloadIndex, cache, promotion.previousCacheKey, ::isCurrentPlaybackCacheKey,
+            )
+        }
+    }
+
+    /** Keeps future requests and the URL cache in sync with download quality changes. */
+    private fun registerDownloadQualityPreferenceListener(context: Context) {
+        if (downloadQualityPreferenceListener != null) return
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == downloadQualityFormatKey) {
+                helper.downloadQualityFormat =
+                    context.preferences.getEnum(downloadQualityFormatKey, DownloadQualityFormat.Auto)
+                // URLs cached at the previous download quality are not reusable at the new one
+                helper.songUrlCache.clear()
+                Timber.tag("MyDownloadHelper").d("Download quality changed to ${helper.downloadQualityFormat}")
+            }
+        }
+        context.preferences.registerOnSharedPreferenceChangeListener(listener)
+        downloadQualityPreferenceListener = listener
+    }
+}
+
+private val canonicalVideoId = Regex("[A-Za-z0-9_-]{11}")
+
+internal fun isCanonicalDownloadId(id: String): Boolean = id.matches(canonicalVideoId)

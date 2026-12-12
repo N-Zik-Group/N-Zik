@@ -22,6 +22,7 @@ import io.mockk.just
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -35,19 +36,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 
-/**
- * S2 (Phase 1 download fix): the pre-playback self-heal seam [selfHealStaleDownloadEntry] —
- * an indexed entry whose span files were wiped gets removed from the index, the re-download
- * toast is shown, and the healed track (mediaId + title, blank title falls back to the
- * mediaId) is persisted for the Maintenance sheet; a track with intact files is left
- * untouched and persists nothing.
- *
- * JUnit 4 + [RobolectricTestRunner] (executed through junit-vintage-engine on the JUnit
- * 5 platform), mirroring [StaleDownloadEntryTest]: a real [SimpleCache] backs
- * [isStaleDownloadEntry], the [MyDownloadHelper.downloads] map carries the "downloaded"
- * claim, and the index removal + toast are stubbed at the object level with concrete
- * arguments (the Toaster vararg overload does not match via anyVararg).
- */
+/** Exercises pre-playback stale download repair against real cache spans. */
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -66,9 +55,7 @@ class PlayerServiceModernSelfHealTest {
         unmockkObject(MyDownloadHelper)
         unmockkObject(Toaster)
         if (::cache.isInitialized) cache.release()
-        MyDownloadHelper.downloads.value = emptyMap()
-        // The healed track is persisted by the self-heal — clear the key so the static
-        // never leaks into the next test class of the same JVM fork
+        // Isolate the persisted repair record from other tests.
         context.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
             .edit()
             .remove(MaintenanceStateStore.KEY_DOWNLOAD_SELF_HEAL)
@@ -100,8 +87,11 @@ class PlayerServiceModernSelfHealTest {
         return file
     }
 
-    private fun stubIndexRemoval() {
+    private fun stubDownloadIndex(id: String) {
+        val downloads = MutableStateFlow(mapOf(id to download(id)))
         mockkObject(MyDownloadHelper)
+        // The JVM getter and the index-seeding method share a name.
+        every { MyDownloadHelper.downloads } returns downloads
         every { MyDownloadHelper.removeDownload(any(), any()) } just Runs
     }
 
@@ -110,9 +100,7 @@ class PlayerServiceModernSelfHealTest {
         val file = setupCacheWithSpan("ABXtWqmArUU")
         // The OS/OEM wipe: the span file is gone, the index still reports it
         assertTrue(file.delete())
-        MyDownloadHelper.downloadCache = cache
-        MyDownloadHelper.downloads.value = mapOf("ABXtWqmArUU" to download("ABXtWqmArUU"))
-        stubIndexRemoval()
+        stubDownloadIndex("ABXtWqmArUU")
         mockkObject(Toaster)
         every { Toaster.w(R.string.downloads_stale_removed, "Artist X - Song A", duration = Toast.LENGTH_LONG) } just Runs
 
@@ -130,9 +118,7 @@ class PlayerServiceModernSelfHealTest {
     @Test
     fun `an intact entry is left untouched and persists nothing`() {
         setupCacheWithSpan("na47wMFfQCo")
-        MyDownloadHelper.downloadCache = cache
-        MyDownloadHelper.downloads.value = mapOf("na47wMFfQCo" to download("na47wMFfQCo"))
-        stubIndexRemoval()
+        stubDownloadIndex("na47wMFfQCo")
         mockkObject(Toaster)
 
         val healed = selfHealStaleDownloadEntry(context, mediaItem("na47wMFfQCo", "Artist Y - Song B"), cache)
@@ -146,9 +132,7 @@ class PlayerServiceModernSelfHealTest {
     fun `a missing title falls back to the mediaId`() {
         val file = setupCacheWithSpan("Zk9qWbR7xMk")
         assertTrue(file.delete())
-        MyDownloadHelper.downloadCache = cache
-        MyDownloadHelper.downloads.value = mapOf("Zk9qWbR7xMk" to download("Zk9qWbR7xMk"))
-        stubIndexRemoval()
+        stubDownloadIndex("Zk9qWbR7xMk")
         mockkObject(Toaster)
         every { Toaster.w(R.string.downloads_stale_removed, "", duration = Toast.LENGTH_LONG) } just Runs
 
