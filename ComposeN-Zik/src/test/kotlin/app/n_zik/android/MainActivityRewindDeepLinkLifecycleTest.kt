@@ -173,7 +173,7 @@ class MainActivityRewindDeepLinkLifecycleTest {
             .buildActivity(MainActivity::class.java, playlistIntent(42L))
             .create()
             .get()
-        assertEquals(42L, activity.rewindPlaylistTarget)
+        assertEquals(42L, activity.rewindPlaylistTarget?.notificationPlaylistId)
         assertEquals(
             42L,
             DataStoreUtils.getLong(activity, DataStoreUtils.KEY_REWIND_PLAYLIST_LAST_CONSUMED, 0L)
@@ -198,7 +198,7 @@ class MainActivityRewindDeepLinkLifecycleTest {
         val controller = Robolectric.buildActivity(MainActivity::class.java).create()
         controller.newIntent(playlistIntent(42L))
         val activity = controller.get()
-        assertEquals(42L, activity.rewindPlaylistTarget)
+        assertEquals(42L, activity.rewindPlaylistTarget?.notificationPlaylistId)
         assertEquals(
             42L,
             DataStoreUtils.getLong(activity, DataStoreUtils.KEY_REWIND_PLAYLIST_LAST_CONSUMED, 0L)

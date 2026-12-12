@@ -17,6 +17,10 @@ import androidx.lifecycle.lifecycleScope
 import com.kieronquinn.monetcompat.core.MonetCompat
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.download.utils.showStaleDownloadStartupWarning
+import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
+import timber.log.Timber
 
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
@@ -96,4 +100,32 @@ internal fun ComponentActivity.initializeLibraryWindow(): MonetCompat {
 
     MonetCompat.setup(this)
     return MonetCompat.getInstance()
+}
+
+internal class MainActivityStaleDownloadWarning(private val activity: ComponentActivity) {
+    private var hasWindowFocus = false
+
+    fun observe() {
+        activity.lifecycleScope.launch {
+            MyDownloadHelper.pendingStaleStartupCount.collect { count ->
+                if (count > 0) consume()
+            }
+        }
+    }
+
+    fun onWindowFocusChanged(hasFocus: Boolean, libraryUiStarted: Boolean) {
+        hasWindowFocus = hasFocus
+        Timber.tag(PLAYBACK_DIAG_TAG).i(
+            "UI_WINDOW_FOCUS hasFocus=%b lifecycle=%s", hasFocus, activity.lifecycle.currentState
+        )
+        if (hasFocus && libraryUiStarted) consume()
+    }
+
+    fun consume() {
+        val count = MyDownloadHelper.pendingStaleStartupCount.value
+        if (count > 0 && hasWindowFocus) {
+            MyDownloadHelper.pendingStaleStartupCount.value = 0
+            showStaleDownloadStartupWarning(activity.resources, count)
+        }
+    }
 }

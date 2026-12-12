@@ -1,7 +1,5 @@
 package app.n_zik.android
 
-import kotlin.system.exitProcess
-
 import android.Manifest
 import android.app.ActivityManager
 import android.content.ComponentName
@@ -11,7 +9,6 @@ import app.n_zik.android.playback.utils.playPreviousIfAvailable
 import app.n_zik.android.utils.useVolumeKeysToChangeSongKey
 import android.content.Intent
 import android.content.res.Configuration
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -30,12 +27,10 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.ExperimentalTextApi
-import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withStarted
@@ -45,7 +40,6 @@ import com.kieronquinn.monetcompat.core.MonetActivityAccessException
 import com.kieronquinn.monetcompat.core.MonetCompat
 import com.kieronquinn.monetcompat.interfaces.MonetColorsChangedListener
 import dev.kdrag0n.monet.theme.ColorScheme
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -59,45 +53,25 @@ import app.n_zik.android.components.theme.ActivitySystemBars
 import app.n_zik.android.components.theme.SystemBarAppearance
 import app.n_zik.android.components.theme.configuredApplicationAppearance
 import app.n_zik.android.components.ui.app.MainActivityContent
-import app.n_zik.android.components.ui.screens.home.initialShortcutAction
 import app.n_zik.android.components.ui.screens.rescue.LibraryStartupScreen
 import app.n_zik.android.compose.persist.PersistMap
 import app.n_zik.android.compose.persist.PersistMapOwner
 import app.n_zik.android.core.backup.BackupManager
 import app.n_zik.android.core.backup.LibraryStartupState
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.profiles.executeRegisteredProfileSwitch
 import app.n_zik.android.core.network.client.applyProfileProxy
 import app.n_zik.android.download.services.withProfileDownloadCommandOwner
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.download.utils.showStaleDownloadStartupWarning
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.enums.OnboardingStep
 import app.n_zik.android.enums.PendingMiniPlayerAction
-import app.n_zik.android.intents.consumeColdProfileShortcut
-import app.n_zik.android.intents.consumeWarmProfileShortcut
-import app.n_zik.android.intents.DeferredLibraryIntents
-import app.n_zik.android.intents.DeliverLibraryUri
-import app.n_zik.android.intents.DrainDeferredLibraryIntents
-import app.n_zik.android.intents.PendingLibraryNavigation
-import app.n_zik.android.intents.readSavedLibraryNavigation
-import app.n_zik.android.intents.writeSavedLibraryNavigation
+import app.n_zik.android.intents.MainActivityLibraryIntentCoordinator
 import app.n_zik.android.intents.RewindPlaylistNotificationTarget
-import app.n_zik.android.intents.consumeOpenPlayerExtras
-import app.n_zik.android.intents.consumeRewindReminderIntent
-import app.n_zik.android.intents.initialLibraryUri
-import app.n_zik.android.intents.isSelfConsumedShortcutAction
-import app.n_zik.android.intents.openPlayerTokenFromIntent
-import app.n_zik.android.listentogether.inviteAwareShortcutAction
-import app.n_zik.android.intents.openLibraryUri
-import app.n_zik.android.listentogether.listenTogetherInviteUri
-import app.n_zik.android.listentogether.parseListenTogetherInvite
-import app.n_zik.android.listentogether.saveListenTogetherInvite
 import app.n_zik.android.playback.services.ActiveStreamingCleanup
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.startup.MainActivityStaleDownloadWarning
 import app.n_zik.android.startup.SettingsPlayerRestart
 import app.n_zik.android.startup.initializeLibraryWindow
-import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
 import app.n_zik.android.privacy.PermissionFeature
 import app.n_zik.android.privacy.PermissionUsageJournal
 import app.n_zik.android.startup.initializeLaunchPreferences
@@ -132,59 +106,36 @@ class MainActivity :
         private set
 
     internal val binder: PlayerServiceModern.Binder? get() = playerBinding.binder
-    private var intentUriData by mutableStateOf<Uri?>(null)
+    private val libraryIntents = MainActivityLibraryIntentCoordinator(this)
+    private val staleDownloadWarning = MainActivityStaleDownloadWarning(this)
 
-    // Observable so a shortcut tap while the app is already running (delivered via onNewIntent,
-    // which never re-triggers onCreate) still recomposes the tab-navigation check below --
-    // reading `intent.action` directly only ever saw the launch-time intent.
-    // Not re-seeded from the launch intent when the activity is recreated (theme change, settings
-    // import): the shortcut was already consumed and would otherwise pop the back stack to home.
-    // Internal (not private) so the Robolectric lifecycle tests can assert the self-consumed
-    // exclusion: a profile tap (or the debug updater backdoor) must never feed this state
-    // (it would pop the back stack to home).
-    internal var shortcutIntentAction by mutableStateOf<String?>(null)
+    internal var shortcutIntentAction: String?
+        get() = libraryIntents.shortcutIntentAction
+        set(value) { libraryIntents.shortcutIntentAction = value }
 
-    // Finished month (or finished year, month = 0 yearly sentinel) carried by a rewind
-    // reminder's content intent. Set on cold start (onCreate) and warm start (onNewIntent),
-    // consumed once by the navigation effect that opens the deck on that month — or the
-    // yearly deck on that year. Internal (not private) so the Robolectric lifecycle tests
-    // can assert the consumed target (spec GH-275 follow-up).
-    internal var rewindDeckTarget by mutableStateOf<Pair<Int, Int>?>(null)
+    internal var rewindDeckTarget: Pair<Int, Int>?
+        get() = libraryIntents.rewindDeckTarget
+        set(value) { libraryIntents.rewindDeckTarget = value }
 
-    // Database id of the 'Rewind — <period>' playlist carried by a playlist-ready
-    // notification's content intent (spec GH-275 follow-up). Set on cold start (onCreate)
-    // and warm start (onNewIntent), consumed once by the navigation effect that opens the
-    // playlist directly. Internal for the same reason as [rewindDeckTarget].
-    internal var rewindPlaylistTarget by mutableStateOf<RewindPlaylistNotificationTarget?>(null)
+    internal var rewindPlaylistTarget: RewindPlaylistNotificationTarget?
+        get() = libraryIntents.rewindPlaylistTarget
+        set(value) { libraryIntents.rewindPlaylistTarget = value }
 
-    // Generic « Profiles » launcher shortcut (spec-profile-shortcuts): set on cold start
-    // (onCreate) and warm start (onNewIntent) when the intent action is [action_profiles],
-    // consumed once by the navigation effect that opens the profiles page. Internal for the
-    // same reason as [rewindDeckTarget].
-    internal var openProfilesShortcut by mutableStateOf(false)
+    internal var openProfilesShortcut: Boolean
+        get() = libraryIntents.openProfilesShortcut
+        set(value) { libraryIntents.openProfilesShortcut = value }
 
-    // Debug-only backdoor (see [action_debug_open_updater]): the OTA updater screen has no
-    // entry point in debug builds, so a debug build accepts the intent action and opens the
-    // route directly. Set on cold start (onCreate) and warm start (onNewIntent), consumed
-    // once by the navigation effect that opens the updater route.
-    internal var openUpdaterShortcut by mutableStateOf(false)
+    internal var openUpdaterShortcut: Boolean
+        get() = libraryIntents.openUpdaterShortcut
+        set(value) { libraryIntents.openUpdaterShortcut = value }
 
-    // "Now playing" notification tap — COLD start (spec-notification-click-opens-player):
-    // the tap token HELD in memory (Long?) when the launch intent carries one — no persistent
-    // marker. Validated at deployment time by a live comparison against the current service's
-    // token (via the Binder): equal → legitimate tap (always deploys the full player, the
-    // keepPlayerMinimized setting is NOT consulted, decision 2026-10-03); different → stale
-    // (process-death re-send, the service restarted and minted a new token) → discarded, no
-    // deployment. A valid token with no media yet is HELD and re-checked on every
-    // playerUpdateTrigger. Internal for the same reason as [rewindDeckTarget].
-    internal var openPlayerColdToken by mutableStateOf<Long?>(null)
+    internal var openPlayerColdToken: Long?
+        get() = libraryIntents.openPlayerColdToken
+        set(value) { libraryIntents.openPlayerColdToken = value }
 
-    // "Now playing" notification tap — WARM start (spec-notification-click-opens-player):
-    // set on warm start (onNewIntent) when the new intent carries a fresh open-player
-    // token, consumed once by the deployment effect that presents the mini-player (if the
-    // sheet is dismissed) then deploys the full player. Internal for the same reason as
-    // [rewindDeckTarget].
-    internal var openPlayerFromNotificationWarm by mutableStateOf(false)
+    internal var openPlayerFromNotificationWarm: Boolean
+        get() = libraryIntents.openPlayerFromNotificationWarm
+        set(value) { libraryIntents.openPlayerFromNotificationWarm = value }
 
     internal var onboardingStep by mutableStateOf<OnboardingStep?>(null)
         private set
@@ -224,12 +175,7 @@ class MainActivity :
     internal val settingsPlayerRestartInProgress: Boolean
         get() = settingsPlayerRestart.inProgress
 
-    private val deferredLaunchIntents = DeferredLibraryIntents()
-    private var waitingColdLaunch = false
-    private var awaitingDeferredNavigation = false
-    internal var libraryIntentDelivery by mutableStateOf(0L)
-        private set
-    private var savedLibraryNavigation: Bundle? = null
+    internal val libraryIntentDelivery: Long get() = libraryIntents.libraryIntentDelivery
 
     override fun onStart() {
         super.onStart()
@@ -254,50 +200,10 @@ class MainActivity :
         settingsPlayerRestart.restart(service, afterPlaybackStops, afterServiceDestruction, onComplete)
     }
 
-    internal fun consumeRewindDeepLinks(intent: Intent?) {
-        consumeRewindReminderIntent(
-            intent,
-            onDeck = { rewindDeckTarget = it },
-            onPlaylist = { rewindPlaylistTarget = it },
-        )
-    }
+    internal fun consumeRewindDeepLinks(intent: Intent?) = libraryIntents.consumeRewindDeepLinks(intent)
 
-    /**
-     * Consumes the "now playing" notification tap carried by [intent]
-     * (spec-notification-click-opens-player): a positive token arms the matching one-shot
-     * state — [openPlayerColdToken] (held in memory) on cold start,
-     * [openPlayerFromNotificationWarm] on warm start — then strips the extra off the intent
-     * the activity keeps.
-     *
-     * There is NO persistent marker here: the token is static for the service's lifetime, so
-     * a "last consumed" marker would reject a legitimate second cold tap (the activity is
-     * destroyed while the foreground service survives — recents swipe, memory pressure).
-     * Staleness is instead rejected at deployment time by a live comparison of the held token
-     * against the CURRENT service's token (via the Binder): a process-death task-record
-     * re-delivery carries the OLD token, while the restarted service minted a new one →
-     * mismatch → discarded, no deployment. A warm tap needs no comparison at all: it is a
-     * fresh fire of the PendingIntent, and any re-delivery was already stripped off the
-     * kept intent.
-     *
-     * Runs synchronously in onCreate (app off, [cold] = true) and onNewIntent (app on,
-     * [cold] = false) — the extra is consumed the moment the intent arrives. Internal (not
-     * private) so the Robolectric lifecycle tests can exercise the exact consumption
-     * contract both launch paths share.
-     */
-    internal fun consumeOpenPlayerDeepLink(intent: Intent?, cold: Boolean) {
-        val token = openPlayerTokenFromIntent(intent)
-        if (token != null) {
-            if (cold) {
-                openPlayerColdToken = token
-            } else {
-                openPlayerFromNotificationWarm = true
-            }
-            Timber.tag("MainActivity").i("Notification tap: open-player token $token consumed (${if (cold) "cold" else "warm"})")
-        }
-        // The strip is unconditional (not gated on a successful parse): a rejected token
-        // must not keep its extra alive in the kept intent for a later re-delivery.
-        consumeOpenPlayerExtras(intent)
-    }
+    internal fun consumeOpenPlayerDeepLink(intent: Intent?, cold: Boolean) =
+        libraryIntents.consumeOpenPlayerDeepLink(intent, cold)
 
     override fun startService(service: Intent): ComponentName? =
         super.startService(withProfileDownloadCommandOwner(service))
@@ -306,17 +212,10 @@ class MainActivity :
         super.startForegroundService(withProfileDownloadCommandOwner(service))
 
     /** Selects the tapped profile before storage binds, or runs the normal profile handoff. */
-    internal fun consumeProfileShortcut(intent: Intent?, handoff: (String) -> Unit = ::handoffProfileShortcut) =
-        consumeColdProfileShortcut(this, intent, handoff)
+    internal fun consumeProfileShortcut(intent: Intent?, handoff: (String) -> Unit = libraryIntents::handoffProfileShortcut) =
+        libraryIntents.consumeProfileShortcut(intent, handoff)
 
-    internal fun consumeProfileShortcutWarm(intent: Intent?) =
-        consumeWarmProfileShortcut(this, intent, ::handoffProfileShortcut)
-
-    private fun handoffProfileShortcut(profileId: String) {
-        if (!executeRegisteredProfileSwitch(profileId, this)) return
-        Timber.tag("MainActivity").i("Profile shortcut: switched to $profileId, exiting the process")
-        exitProcess(0)
-    }
+    internal fun consumeProfileShortcutWarm(intent: Intent?) = libraryIntents.consumeProfileShortcutWarm(intent)
 
     @ExperimentalTextApi
     @UnstableApi
@@ -325,21 +224,13 @@ class MainActivity :
         super.onCreate(savedInstanceState)
         forceLoadingShimmer = BuildConfig.DEBUG && intent.getBooleanExtra("nzik_debug_force_shimmer", false)
         val startup = (application as? MainApplication)?.libraryStartup
-        val savedNavigation = readSavedLibraryNavigation(savedInstanceState)
-        savedNavigation.deferredLaunchIntents.forEach(deferredLaunchIntents::offer)
-        waitingColdLaunch = savedNavigation.waitingColdLaunch
-        awaitingDeferredNavigation = savedNavigation.awaitingDeferredNavigation
-        libraryIntentDelivery = savedNavigation.libraryIntentDelivery
-        savedLibraryNavigation = savedNavigation.navigation
+        libraryIntents.restore(savedInstanceState)
         if (startup == null || startup.state.value == LibraryStartupState.Ready) {
             startLibraryUi(savedInstanceState)
             return
         }
 
-        if (savedInstanceState == null) {
-            waitingColdLaunch = true
-        }
-        awaitingDeferredNavigation = true
+        libraryIntents.awaitStartup(savedInstanceState)
         setInterfaceContent {
             val state by startup.state.collectAsStateWithLifecycle()
             CompositionLocalProvider(LocalAppearance provides configuredAppearance(isSystemInDarkTheme())) {
@@ -351,7 +242,7 @@ class MainActivity :
             lifecycle.withStarted {
                 startLibraryUi(savedInstanceState)
                 bindLibraryUi()
-                consumePendingStaleStartupWarning()
+                staleDownloadWarning.consume()
             }
         }
     }
@@ -359,55 +250,20 @@ class MainActivity :
     @OptIn(ExperimentalTextApi::class, UnstableApi::class, ExperimentalComposeUiApi::class)
     private fun startLibraryUi(savedInstanceState: Bundle?) {
         libraryUiStarted = true
-        val isRestoredInstance = savedInstanceState != null && !waitingColdLaunch
-        val restoredNavigation = savedLibraryNavigation
-            ?.takeIf { isRestoredInstance }?.let(PendingLibraryNavigation::fromBundle)
-        savedLibraryNavigation = null
-        intentUriData = restoredNavigation?.uri ?: if (restoredNavigation == null) {
-            initialLibraryUri(intent, savedInstanceState, waitingColdLaunch)
-        } else null
+        val isRestoredInstance = libraryIntents.isRestoredInstance(savedInstanceState)
+        val restoredNavigation = libraryIntents.prepareColdNavigation(savedInstanceState, isRestoredInstance)
         _monet = initializeLibraryWindow()
         monet.setDefaultPalette()
         monet.addMonetColorsChangedListener(listener = this, notifySelf = false)
         monet.updateMonetColors()
 
-        // Consume the direct shortcut before creating profile-bound activity content.
-        consumeProfileShortcut(intent)
-        // Gated on isRestoredInstance (like [shortcutIntentAction] below): a recreated/restored
-        // activity is handed the kept launch intent again, whose action_profiles cannot be
-        // stripped (it is the action, not an extra) — re-deriving the flag would re-open the
-        // profiles page on every rotation / theme change / process-death restore.
-        openProfilesShortcut = restoredNavigation?.openProfiles ?: (!isRestoredInstance && intent.action == action_profiles)
-        // Debug-only updater backdoor: same restored-instance gating as [openProfilesShortcut]
-        // (a re-created activity re-receives the kept launch intent).
-        openUpdaterShortcut = restoredNavigation?.openUpdater
-            ?: (!isRestoredInstance && intent.opensUpdater())
-        if (restoredNavigation != null) {
-            shortcutIntentAction = restoredNavigation.shortcut
-            rewindDeckTarget = restoredNavigation.rewindDeck
-            rewindPlaylistTarget = restoredNavigation.rewindPlaylist
-            openPlayerColdToken = restoredNavigation.coldPlayerToken
-            openPlayerFromNotificationWarm = restoredNavigation.openWarmPlayer
-            if (restoredNavigation.hasPending) awaitingDeferredNavigation = true
-        }
+        libraryIntents.restoreColdTargets(intent, restoredNavigation, isRestoredInstance)
 
         monet.invokeOnReady {
             if (!isDestroyed) startApp(isRestoredInstance)
         }
 
-        // Rewind notification deep links (deck / playlist): consume the launch intent's
-        // targets synchronously — app OFF path. A task restored after a process death
-        // re-sends its original launch intent here; the persistent last-consumed markers
-        // reject an already-consumed target while a fresh tap still opens (spec GH-275
-        // follow-up). The app ON path is onNewIntent, which shares the same contract.
-        if (restoredNavigation == null) consumeRewindDeepLinks(intent)
-        // "Now playing" notification tap (spec-notification-click-opens-player): consume the
-        // launch intent's open-player token synchronously — app OFF path. A positive token is
-        // held in memory ([openPlayerColdToken]) and validated at deployment time by a live
-        // comparison against the current service's token (staleness is the service's live
-        // token — there is no persistent marker); the extra is stripped off the kept intent
-        // either way.
-        if (restoredNavigation == null) consumeOpenPlayerDeepLink(intent, cold = true)
+        libraryIntents.consumeColdDeepLinks(intent, restoredNavigation)
 
         checkIfAppIsRunningInBackground()
         // Verify the backup location once startup has recovered the library.
@@ -444,12 +300,7 @@ class MainActivity :
         initializeLaunchPreferences()
         registerStartupCookieWarning()
 
-        // The download manager may report stale downloads after the first window focus.
-        lifecycleScope.launch {
-            MyDownloadHelper.pendingStaleStartupCount.collect { count ->
-                if (count > 0) consumePendingStaleStartupWarning()
-            }
-        }
+        staleDownloadWarning.observe()
 
         observeWindowPreferences()
 
@@ -457,11 +308,7 @@ class MainActivity :
 
         Timber.tag("MainActivity").d("onCreate launchedFromNotification: $launchedFromNotification intent ${intent.action}")
 
-        // Activity-consumed actions must stay out of the Home shortcut path, which pops the stack.
-        if (!isRestoredInstance) {
-            shortcutIntentAction = initialShortcutAction(inviteAwareShortcutAction(intent), isRestoredInstance)
-                ?.takeUnless { isSelfConsumedShortcutAction(it) }
-        }
+        libraryIntents.prepareInitialShortcut(intent, isRestoredInstance)
         onboardingStep = readOnboardingStep()
 
         applyProfileProxy(this)
@@ -471,34 +318,7 @@ class MainActivity :
 
     @Composable
     internal fun DeliverPendingLibraryNavigation(navController: NavController, onRouteChanged: () -> Unit) {
-    DrainDeferredLibraryIntents(
-        lifecycle = lifecycle,
-        navController = navController,
-        navigationReady = onboardingStep == null,
-        queue = deferredLaunchIntents,
-        awaitRestoredNavigation = {
-            if (awaitingDeferredNavigation) {
-                snapshotFlow(::libraryIntentConsumersIdle).first { it }
-                awaitingDeferredNavigation = false
-            }
-        },
-        consumersIdle = ::libraryIntentConsumersIdle,
-        dispatch = ::consumeNewLibraryIntent,
-    )
-    DeliverLibraryUri(
-        lifecycle = lifecycle,
-        navController = navController,
-        uri = intentUriData,
-        delivery = libraryIntentDelivery,
-        navigationReady = onboardingStep == null,
-        isStillPending = { uri, delivery -> intentUriData == uri && libraryIntentDelivery == delivery },
-        open = {
-            val oldRoute = navController.currentBackStackEntry?.id
-            openLibraryUri(navController, it) { binder }
-            if (navController.currentBackStackEntry?.id != oldRoute) onRouteChanged()
-        },
-        onDelivered = { intentUriData = null },
-    )
+        libraryIntents.DeliverPendingNavigation(navController, onRouteChanged)
     }
 
     override fun onResume() {
@@ -517,25 +337,7 @@ class MainActivity :
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        saveListenTogetherInvite(outState, intentUriData)
-        val navigation = if (libraryUiStarted) {
-            PendingLibraryNavigation(
-                uri = intentUriData,
-                shortcut = shortcutIntentAction,
-                rewindDeck = rewindDeckTarget,
-                rewindPlaylist = rewindPlaylistTarget,
-                coldPlayerToken = openPlayerColdToken,
-                openWarmPlayer = openPlayerFromNotificationWarm,
-                openProfiles = openProfilesShortcut,
-                openUpdater = openUpdaterShortcut,
-            ).toBundle()
-        } else savedLibraryNavigation
-        writeSavedLibraryNavigation(
-            outState, navigation, deferredLaunchIntents,
-            waitingColdLaunch = if (libraryUiStarted) null else waitingColdLaunch,
-            awaitingDeferredNavigation = awaitingDeferredNavigation,
-            libraryIntentDelivery = libraryIntentDelivery,
-        )
+        libraryIntents.save(outState, libraryUiStarted)
         super.onSaveInstanceState(outState)
     }
 
@@ -548,79 +350,12 @@ class MainActivity :
                 intent.extras?.keySet() == setOf("nzik_debug_force_shimmer")
             ) return
         }
-        if (!libraryUiStarted || awaitingDeferredNavigation || !libraryIntentConsumersIdle() || deferredLaunchIntents.hasPending) {
-            deferredLaunchIntents.offer(intent)
-            return
-        }
-        consumeNewLibraryIntent(intent)
+        libraryIntents.receiveWarmIntent(intent, libraryUiStarted)
     }
-
-    private fun Intent.opensUpdater(): Boolean =
-        (BuildConfig.DEBUG && action == action_debug_open_updater) ||
-            (BuildConfig.IS_AUTOUPDATE && action == app.n_zik.android.updater.services.UpdateDownloadManager.OPEN_DOWNLOADED_UPDATE_ACTION)
-
-    private fun libraryIntentConsumersIdle(): Boolean =
-        intentUriData == null && shortcutIntentAction == null &&
-            rewindDeckTarget == null && rewindPlaylistTarget == null &&
-            !openProfilesShortcut && !openUpdaterShortcut && !openPlayerFromNotificationWarm
-
-    @OptIn(UnstableApi::class)
-    private fun consumeNewLibraryIntent(intent: Intent) {
-        // Identical consecutive payloads still need a fresh effect, even if Compose coalesces the clear.
-        libraryIntentDelivery++
-        intentUriData = listenTogetherInviteUri(intent)
-            ?: (intent.data ?: intent.getStringExtra(Intent.EXTRA_TEXT)?.toUri())
-                ?.takeUnless { parseListenTogetherInvite(it) != null }
-        // The profile-shortcut actions have their own consumption (spec-profile-shortcuts) and
-        // must not ride the home-tab shortcut state (which would pop the back stack to home).
-        shortcutIntentAction = inviteAwareShortcutAction(intent)?.takeUnless { isSelfConsumedShortcutAction(it) }
-        // Generic « Profiles » shortcut (warm): record the navigation target without
-        // clobbering a pending one (the navigation effect consumes it, gated on onboarding).
-        openProfilesShortcut = openProfilesShortcut || (intent.action == action_profiles)
-        // Debug-only updater backdoor (warm, app ON path).
-        openUpdaterShortcut = openUpdaterShortcut ||
-            intent.opensUpdater()
-        // Direct profile shortcut (warm, app ON path): a different valid profile runs the full
-        // CAP-3 switch + process exit; the same/unknown one is a bare consumption — the extras
-        // are stripped before the intent is kept, so the next singleTask re-delivery decodes to
-        // nothing (same contract as onCreate and the rewind deep links).
-        consumeProfileShortcutWarm(intent)
-        // Rewind notification deep links (deck / playlist): consume the fresh intent's
-        // targets BEFORE keeping it as the current intent — app ON path, same contract as
-        // onCreate (spec GH-275 follow-up): an unconsumed target opens, an already-consumed
-        // one (task record re-send / singleTask relaunch) is rejected, and the extras are
-        // stripped so the kept intent decodes to nothing on the next re-delivery.
-        consumeRewindDeepLinks(intent)
-        // "Now playing" notification tap (spec-notification-click-opens-player): consume
-        // the fresh intent's open-player token BEFORE keeping it as the current intent —
-        // app ON path, same contract as onCreate: a positive token arms the warm
-        // deployment flag (always fresh — a warm tap is a fresh fire of the PendingIntent,
-        // no live comparison needed), and the extra is stripped either way.
-        consumeOpenPlayerDeepLink(intent, cold = false)
-        setIntent(intent)
-    }
-
-    // S1 (Phase 1 download fix, 2026-10-22): the stale-download startup warning is consumed
-    // on the first window focus (see consumePendingStaleStartupWarning).
-    private var hasWindowFocus = false
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        hasWindowFocus = hasFocus
-        // Issue #881 (gh-881), Phase 3.1: correlates window focus with the lifecycle state —
-        // a focused window whose lifecycle is below STARTED keeps Compose's frame clock paused.
-        Timber.tag(PLAYBACK_DIAG_TAG).i(
-            "UI_WINDOW_FOCUS hasFocus=%b lifecycle=%s", hasFocus, lifecycle.currentState
-        )
-        if (hasFocus && libraryUiStarted) consumePendingStaleStartupWarning()
-    }
-
-    private fun consumePendingStaleStartupWarning() {
-        val count = MyDownloadHelper.pendingStaleStartupCount.value
-        if (count > 0 && hasWindowFocus) {
-            MyDownloadHelper.pendingStaleStartupCount.value = 0
-            showStaleDownloadStartupWarning(resources, count)
-        }
+        staleDownloadWarning.onWindowFocusChanged(hasFocus, libraryUiStarted)
     }
 
     private fun unbindLibraryUi() = playerBinding.unbind()
@@ -720,7 +455,6 @@ class MainActivity :
         const val EXTRA_OPEN_PLAYER_TOKEN = "openPlayerToken"
     }
 
-
     override fun onMonetColorsChanged(
         monet: MonetCompat,
         monetColors: ColorScheme,
@@ -735,9 +469,7 @@ class MainActivity :
         }
     }
 
-
 }
-
 
 // Player rendering observes this flag to resume decorations when the activity returns.
 var appRunningInBackground: Boolean by mutableStateOf(false)

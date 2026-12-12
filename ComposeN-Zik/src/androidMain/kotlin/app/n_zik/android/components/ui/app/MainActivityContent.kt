@@ -8,7 +8,6 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
@@ -18,12 +17,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LocalRippleConfiguration
-import androidx.compose.material3.RippleConfiguration
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,15 +40,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import timber.log.Timber
 
-import app.n_zik.android.LocalBottomBarOffset
-import app.n_zik.android.LocalDownloadHelper
-import app.n_zik.android.LocalIsShowingLyrics
-import app.n_zik.android.LocalIsShowingVisualizer
-import app.n_zik.android.LocalPendingMiniPlayerAction
-import app.n_zik.android.LocalPlayerAwareWindowInsets
-import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.LocalPlayerSheetState
-import app.n_zik.android.LocalTopBarOffset
 import app.n_zik.android.MainActivity
 import app.n_zik.android.MainActivity.Companion.action_albums
 import app.n_zik.android.MainActivity.Companion.action_library
@@ -64,20 +49,9 @@ import app.n_zik.android.MainActivity.Companion.actions_artists
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.GlassMenuHostState
-import app.n_zik.android.components.glass.GlassModalContent
-import app.n_zik.android.components.glass.GlassRenderer
-import app.n_zik.android.components.glass.GlassRippleProvider
-import app.n_zik.android.components.glass.GlassSceneContent
-import app.n_zik.android.components.glass.LocalGlassMenuHost
-import app.n_zik.android.components.glass.glassRenderer
-import app.n_zik.android.components.glass.LocalPlayerArtworkObservation
-import app.n_zik.android.components.settings.common.LocalSettingsFooterHeight
-import app.n_zik.android.components.settings.common.LocalSettingsPlayerRestart
-import app.n_zik.android.components.settings.common.LocalSettingsPlayerRestartState
 import app.n_zik.android.components.settings.common.SettingsPlayerRestartState
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.usesGlassMaterial
-import app.n_zik.android.components.navigation.dock.LocalFloatingDock
 import app.n_zik.android.components.navigation.dock.rememberBottomNavigationImeLift
 import app.n_zik.android.components.navigation.nav.GlassNavigationBarHeight
 import app.n_zik.android.components.navigation.sideNavigationOwnsHeader
@@ -88,9 +62,7 @@ import app.n_zik.android.components.theme.ambientArtworkPaint
 import app.n_zik.android.components.theme.appearanceBackground
 import app.n_zik.android.components.theme.dynamicThemeRespectBrightnessKey
 import app.n_zik.android.components.theme.startupAppearance
-import app.n_zik.android.components.ui.screens.home.LocalHomeTopMiniPlayerAnchor
 import app.n_zik.android.components.ui.screens.home.OPEN_SEARCH_SHORTCUT
-import app.n_zik.android.compose.persist.LocalPersistMap
 import app.n_zik.android.core.navigation.MiniPlayerQueueInterceptor
 import app.n_zik.android.core.navigation.rememberScaffoldScrollConnection
 import app.n_zik.android.core.network.OfflineMode
@@ -100,13 +72,6 @@ import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.enums.HomeScreenTabs
 import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.core.navigation.LocalPlaylistPickerNavigation
-import app.n_zik.android.components.menu.playlist.LocalLibraryPlaylistImport
-import app.n_zik.android.components.menu.playlist.LocalPlaylistAddChoice
-import app.n_zik.android.components.menu.playlist.PlaylistActionsRequest
-import app.n_zik.android.components.menu.playlist.rememberLibraryPlaylistImportMenu
-import app.n_zik.android.components.menu.video.VideoItemMenu
-import app.n_zik.android.core.navigation.navigateToPickedPlaylist
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.enums.PendingMiniPlayerAction
 import app.n_zik.android.enums.PlayerPosition
@@ -116,22 +81,14 @@ import app.n_zik.android.extensions.pip.supportsPictureInPicture
 import app.n_zik.android.utils.enablePictureInPictureAutoKey
 import app.n_zik.android.utils.enablePictureInPictureKey
 import app.n_zik.android.playback.services.diagnostics.UiFrameClockDiagnostics
-import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.LocalShimmerClock
-import app.n_zik.android.ui.components.LocalShimmerPalette
 import app.n_zik.android.ui.components.rememberShimmerClock
 import app.n_zik.android.ui.saveable.TolerantAppearanceStateSaver
 import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
-import app.n_zik.android.ui.screens.player.components.LocalPlayerMusicVideo
-import app.n_zik.android.ui.screens.player.components.ManualVideoSearchSheet
 import app.n_zik.android.ui.screens.player.rememberPlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.utils.InitDownloader
-import app.n_zik.android.utils.LocalMonetCompat
-import app.n_zik.android.utils.LocalPlaybackPositionClock
 import app.n_zik.android.utils.animatedGradientKey
 import app.n_zik.android.utils.audioQualityFormatKey
 import app.n_zik.android.utils.colorPaletteModeKey
@@ -408,130 +365,45 @@ internal fun MainActivity.MainActivityContent(launchedFromNotification: Boolean)
             restoreHiddenBars = ::restoreHiddenBars,
         )
 
-                val offlineMode by OfflineMode.rememberEnabled()
-                MainActivityVideoScene(binder, pipState, playerSheetState, offlineMode) { videoSession, positionClock ->
-                    val playlistActions = remember { mutableStateOf<PlaylistActionsRequest?>(null) }
-                    CompositionLocalProvider(LocalGlassMenuHost provides glassMenuHost) {
-                    val queueSmartShuffle = app.n_zik.android.components.ui.screens.player.rememberQueueSmartShuffle(binder)
-                    val importMenu = rememberLibraryPlaylistImportMenu(offlineMode)
-                    CompositionLocalProvider(
-                    LocalMenuState provides menuState,
-                    LocalLibraryPlaylistImport provides importMenu,
-                    app.n_zik.android.components.ui.screens.player.LocalQueueSmartShuffle provides queueSmartShuffle,
-                    LocalPlaylistAddChoice provides { playlistActions.value = it },
-                    LocalIndication provides ripple(bounded = true),
-                    app.n_zik.android.components.glass.LocalGlassPlayerOverlayActive provides
-                        (!playerSheetState.isDismissed && !playerSheetState.isCollapsed),
-                    LocalRippleConfiguration provides LocalAppearance.current.colorPalette.text.let { color ->
-                        remember(color) { RippleConfiguration(color = color) }
-                    },
-                    LocalShimmerClock provides shimmerClock,
-                    LocalShimmerPalette provides LocalAppearance.current.colorPalette,
-                    LocalPlayerServiceBinder provides binder,
-                    LocalSettingsPlayerRestart provides restartSettingsPlayer,
-                    LocalSettingsPlayerRestartState provides settingsPlayerRestartState,
-                    LocalPlaybackPositionClock provides positionClock,
-                    LocalPlayerArtworkObservation provides playerArtwork,
-                    LocalPlayerMusicVideo provides videoSession.takeUnless { pipState.value },
-                    LocalFloatingDock provides pageDock,
-                    app.n_zik.android.components.navigation.LocalSideRailScrollOrigin provides scaffoldScroll.sideRailScrollOrigin,
-                    LocalHomeTopMiniPlayerAnchor provides topMiniPlayer.homeAnchor,
-                    app.n_zik.android.components.ui.screens.home.LocalHomeHeaderMotionRegistry provides scaffoldScroll.homeHeaderMotionRegistry,
-                    LocalPlayerAwareWindowInsets provides playerAwareWindowInsets,
-                    LocalSettingsFooterHeight provides reportSettingsFooterHeight,
-                    LocalDownloadHelper provides downloadHelper,
-                    LocalPlayerSheetState provides playerSheetState,
-                    LocalMonetCompat provides monet,
-                    LocalPersistMap provides persistMap,
-                    LocalPendingMiniPlayerAction provides pendingMiniPlayerAction,
-                    app.n_zik.android.core.navigation.LocalMiniPlayerQueueRequest provides
-                        { showQueueOverlay = true },
-                    LocalPlaylistPickerNavigation provides { id, onDevice ->
-                        navigateToPickedPlaylist(navController, id, onDevice)
-                    },
-                    LocalIsShowingLyrics provides isShowingLyrics,
-                    LocalIsShowingVisualizer provides isShowingVisualizer,
-                    LocalTopBarOffset provides topBarOffsetState,
-                    LocalBottomBarOffset provides bottomBarOffsetState,
-                    app.n_zik.android.core.navigation.LocalRevealScaffold provides scaffoldScroll.revealOnNavigation
-                    //LocalInternetConnected provides internetConnected
-                ) {
-                    GlassRippleProvider {
-                    val sceneGlassSettings = rememberGlassSettings()
-                    var toastNeedsLiveBackdrop by remember { mutableStateOf(false) }
-                    var miniQueueMounted by remember { mutableStateOf(false) }
-                    val miniQueueVisible = showQueueOverlay || miniQueueMounted
-                    val sheetPlayer = binder?.player
-                    val currentMediaId = sheetPlayer?.currentMediaItemIdAsState(key1 = sheetPlayer)?.value
-                    GlassSceneContent(glassMenuHost,
-                        enabled = sceneGlassSettings.enabled && glassRenderer(sceneGlassSettings) != GlassRenderer.Tint,
-                        needsLiveBackdrop = toastNeedsLiveBackdrop || miniQueueVisible,
-                        refreshKey = listOf(
-                            currentMediaId, appearance.colorPalette,
-                            navController.currentBackStackEntryAsState().value?.id,
-                            playerSheetState.isDismissed, playerSheetState.isCollapsed,
-                            playerSheetState.isExpanded,
-                            isShowingLyrics.value, isShowingVisualizer.value,
-                        ),
-                        modifier = Modifier.appearanceBackground()) {
-                    GlassModalContent(glassMenuHost,
-                        focusSessionKey = navController.currentBackStackEntryAsState().value?.id) {
-                        MainActivityPlayerQueueScene(
-                            miniQueueVisible = miniQueueVisible,
-                            showQueueOverlay = { showQueueOverlay },
-                            onClearQueueOverlay = { showQueueOverlay = false },
-                            onQueueVisibilityChanged = { miniQueueMounted = it },
-                            sheetPlayer = sheetPlayer,
-                            currentMediaId = currentMediaId,
-                            playerSheetState = playerSheetState,
-                            currentRoute = currentRoute,
-                            playerLayout = playerLayout,
-                            floatingDock = floatingDock,
-                            topDock = topDock,
-                            isTopPlayer = isTopPlayer,
-                            isLandscape = isLandscape,
-                            bottomDp = bottomDp,
-                            navBarBottomPad = navBarBottomPad,
-                            dockPresence = dockPresence,
-                            density = density,
-                            bottomNavigationImeLift = bottomNavigationImeLift,
-                            playerTopPadding = topMiniPlayer.topPadding,
-                            playerPlacementKey = playerPlacementKey,
-                            bottomBarOffsetState = bottomBarOffsetState,
-                            navController = navController,
-                            coroutineScope = coroutineScope,
-                            hasNavBar = hasNavBar,
-                            hasSideNavBarVisible = hasSideNavBarVisible,
-                            openTabFromShortcut = openTabFromShortcut,
-                        )
+        val offlineMode by OfflineMode.rememberEnabled()
+        MainActivityScene(
+            offlineMode, menuState, glassMenuHost, navController, playerSheetState, playerAwareWindowInsets,
+            windowsInsets, appearance, playerArtwork, shimmerClock, scaffoldScroll, topMiniPlayer, pageDock,
+            restartSettingsPlayer, settingsPlayerRestartState, reportSettingsFooterHeight, pendingMiniPlayerAction,
+            isShowingLyrics, isShowingVisualizer, topBarOffsetState, bottomBarOffsetState,
+            showQueueOverlay = { showQueueOverlay },
+            openQueueOverlay = { showQueueOverlay = true },
+        ) { miniQueueVisible, onQueueVisibilityChanged, sheetPlayer, currentMediaId ->
+            MainActivityPlayerQueueScene(
+                miniQueueVisible = miniQueueVisible,
+                showQueueOverlay = { showQueueOverlay },
+                onClearQueueOverlay = { showQueueOverlay = false },
+                onQueueVisibilityChanged = onQueueVisibilityChanged,
+                sheetPlayer = sheetPlayer,
+                currentMediaId = currentMediaId,
+                playerSheetState = playerSheetState,
+                currentRoute = currentRoute,
+                playerLayout = playerLayout,
+                floatingDock = floatingDock,
+                topDock = topDock,
+                isTopPlayer = isTopPlayer,
+                isLandscape = isLandscape,
+                bottomDp = bottomDp,
+                navBarBottomPad = navBarBottomPad,
+                dockPresence = dockPresence,
+                density = density,
+                bottomNavigationImeLift = bottomNavigationImeLift,
+                playerTopPadding = topMiniPlayer.topPadding,
+                playerPlacementKey = playerPlacementKey,
+                bottomBarOffsetState = bottomBarOffsetState,
+                navController = navController,
+                coroutineScope = coroutineScope,
+                hasNavBar = hasNavBar,
+                hasSideNavBarVisible = hasSideNavBarVisible,
+                openTabFromShortcut = openTabFromShortcut,
+            )
+        }
 
-                    ManualVideoSearchSheet(
-                        query = videoSession.manualSearchQuery.takeUnless { pipState.value },
-                        onDismiss = { videoSession.manualSearchQuery = null },
-                        onVideoMenu = { video ->
-                            menuState.display {
-                                VideoItemMenu(navController = navController, mediaItem = video).MenuComponent()
-                            }
-                        },
-                    )
-
-                    val menuSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
-                    AppAppearanceMenu(menuState, menuSheetState)
-                    AppPlaylistActionsHost(menuState, playlistActions, importMenu)
-
-                    }
-                    }
-                    AppGlassOverlayScene(
-                        host = glassMenuHost,
-                        toastNeedsLiveBackdrop = toastNeedsLiveBackdrop,
-                        onToastPresenceChanged = { toastNeedsLiveBackdrop = it },
-                        windowsInsets = windowsInsets,
-                    )
-                    }
-                    }
-                    }
-
-                }
         // Issue #881 (gh-881): tolerant saver - this slot lives in the BoxWithConstraints
         // sub-composition, the exact spot where the 15:23:55 CCE crashed (spec M5).
         val isPlayerInitializedState = rememberSaveable(saver = TolerantBoolStateSaver("main.isPlayerInitialized")) { mutableStateOf(false) }
