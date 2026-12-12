@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_youtube_remove">Remover do histórico de músicas do YouTube</string>
+    <string name="history_youtube_confirm">Remover esta partida de %1$s (%2$s) do histórico do YouTube de %3$s? Seu histórico local permanecerá inalterado.</string>
+    <string name="history_youtube_incomplete">Somente parte de seu histórico do YouTube carregado. Atualize para ver o resto.</string>
+    <string name="history_youtube_remove_failed">O YouTube não confirmou a remoção. Atualize o histórico antes de tentar novamente.</string>
+</resources>
