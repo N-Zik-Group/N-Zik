@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_youtube_remove">Ta bort från YouTube lyssningshistorik</string>
+    <string name="history_youtube_confirm">Ta bort detta spel av %1$s (%2$s) från YouTube historia %3$s? Din lokala historia kommer att förbli oförändrad.</string>
+    <string name="history_youtube_incomplete">Endast en del av din YouTube-historik laddad. Uppdatera för att se resten.</string>
+    <string name="history_youtube_remove_failed">YouTube bekräftade inte borttagning. Uppdatera historiken innan du försöker igen.</string>
+</resources>
