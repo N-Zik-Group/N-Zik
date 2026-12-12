@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="player_queue_added_next_track_count">
+        <item quantity="one">%1$d track toegevoegd om volgende af te spelen</item>
+        <item quantity="other">%1$d nummers toegevoegd om volgende af te spelen</item>
+    </plurals>
+    <plurals name="player_queue_added_track_count">
+        <item quantity="one">%1$d track toegevoegd aan de wachtrij</item>
+        <item quantity="other">%1$d nummers toegevoegd aan de wachtrij</item>
+    </plurals>
     <plurals name="artist_play_songs_queued">
         <item quantity="one">Afspelen gestart met %1$d nummer in de wachtrij.</item>
         <item quantity="other">Afspelen gestart met %1$d nummers in de wachtrij.</item>
@@ -161,9 +169,25 @@
         <item quantity="one">Hersteld %1$d profiel: herstart de app</item>
         <item quantity="other">Hersteld %1$d profielen: herstart de app</item>
     </plurals>
+    <plurals name="album_load_incomplete">
+        <item quantity="one">%1$d track beschikbaar. Het album kan niet volledig worden geladen.</item>
+        <item quantity="other">%1$d tracks beschikbaar. Het album kan niet volledig worden geladen.</item>
+    </plurals>
     <plurals name="album_loading_song_count">
         <item quantity="one">Laden van %1$d nummer…</item>
         <item quantity="other">Laden van %1$d nummers…</item>
+    </plurals>
+    <plurals name="playlist_loading_alternative_count">
+        <item quantity="one">Controleer tweede bron… %1$d track gelezen</item>
+        <item quantity="other">Controleer tweede bron… %1$d gelezen nummers</item>
+    </plurals>
+    <plurals name="playlist_loading_count">
+        <item quantity="one">Laden… %1$d track ontvangen</item>
+        <item quantity="other">Laden van… %1$d ontvangen tracks</item>
+    </plurals>
+    <plurals name="catalogue_loading_count">
+        <item quantity="one">Laden… %1$d item ontvangen</item>
+        <item quantity="other">Laden van… %1$d items ontvangen</item>
     </plurals>
     <plurals name="artist_deduplication_result_count">
         <item quantity="one">Samengevoegd %1$d dubbele artiest met de rechter artiest</item>
