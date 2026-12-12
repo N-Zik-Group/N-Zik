@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="player_queue_added_next_track_count">
+        <item quantity="one">%1$d utwór dodany do odtwarzania następnego</item>
+        <item quantity="few">%1$d utwory dodane do odtwarzania następnego</item>
+        <item quantity="many">%1$d utwory dodane do odtwarzania następnego</item>
+        <item quantity="other">%1$d utwory dodane do odtwarzania następnego</item>
+    </plurals>
+    <plurals name="player_queue_added_track_count">
+        <item quantity="one">%1$d utwór dodany do kolejki</item>
+        <item quantity="few">%1$d utwory dodane do kolejki</item>
+        <item quantity="many">%1$d utwory dodane do kolejki</item>
+        <item quantity="other">%1$d utwory dodane do kolejki</item>
+    </plurals>
     <plurals name="artist_play_songs_queued">
         <item quantity="one">Rozpoczęto odtwarzanie z utworem %1$d w kolejce.</item>
         <item quantity="few">Rozpoczęto odtwarzanie z utworami %1$d w kolejce.</item>
@@ -241,11 +253,35 @@
         <item quantity="many">Przywrócony profil %1$d : uruchom ponownie aplikację</item>
         <item quantity="other">Przywrócony profil %1$d : uruchom ponownie aplikację</item>
     </plurals>
+    <plurals name="album_load_incomplete">
+        <item quantity="one">%1$d dostępny utwór. album nie może być załadowany w całości.</item>
+        <item quantity="few">%1$d dostępnych utworów. albumu nie można załadować w całości.</item>
+        <item quantity="many">%1$d dostępnych utworów. albumu nie można załadować w całości.</item>
+        <item quantity="other">%1$d dostępnych utworów. albumu nie można załadować w całości.</item>
+    </plurals>
     <plurals name="album_loading_song_count">
         <item quantity="one">Ładowanie %1$d piosenki…</item>
         <item quantity="few">Ładowanie %1$d utworów…</item>
         <item quantity="many">Ładowanie %1$d utworów…</item>
         <item quantity="other">Ładowanie %1$d utworów…</item>
+    </plurals>
+    <plurals name="playlist_loading_alternative_count">
+        <item quantity="one">Sprawdzanie drugiego źródła… %1$d przeczytano utwór</item>
+        <item quantity="few">Sprawdzanie drugiego źródła… %1$d przeczytanych utworów</item>
+        <item quantity="many">Sprawdzanie drugiego źródła… %1$d przeczytanych utworów</item>
+        <item quantity="other">Sprawdzanie drugiego źródła… %1$d przeczytanych utworów</item>
+    </plurals>
+    <plurals name="playlist_loading_count">
+        <item quantity="one">Ładowanie… %1$d utworu otrzymanego</item>
+        <item quantity="few">Ładowanie… %1$d otrzymanych utworów</item>
+        <item quantity="many">Ładowanie… %1$d otrzymanych utworów</item>
+        <item quantity="other">Ładowanie… %1$d otrzymanych utworów</item>
+    </plurals>
+    <plurals name="catalogue_loading_count">
+        <item quantity="one">Ładowanie… %1$d przedmiotu otrzymanego</item>
+        <item quantity="few">Ładowanie… %1$d otrzymanych elementów</item>
+        <item quantity="many">Ładowanie… %1$d otrzymanych elementów</item>
+        <item quantity="other">Ładowanie… %1$d otrzymanych elementów</item>
     </plurals>
     <plurals name="artist_deduplication_result_count">
         <item quantity="one">Scalono %1$d duplikatów artysty z prawym artystą</item>
