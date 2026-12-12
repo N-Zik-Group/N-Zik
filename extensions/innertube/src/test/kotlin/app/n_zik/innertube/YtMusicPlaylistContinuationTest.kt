@@ -8,7 +8,6 @@ import app.n_zik.innertube.utils.collectPlaylistSongs
 import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.models.YouTubeClient
 import io.ktor.client.HttpClient
-import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.serialization.kotlinx.json.json
@@ -53,7 +52,7 @@ class YtMusicPlaylistContinuationTest {
     }
 
     @Test
-    fun `album pagination preserves loaded rows and distinguishes terminal failure cycle and limit`() = runTest {
+    fun `album pagination preserves loaded rows and distinguishes terminal failure and cycle`() = runTest {
         val start = albumShelf("""{"musicPlaylistShelfRenderer":{"contents":[],
             "continuations":[{"nextContinuationData":{"continuation":"1"}}]}}""")
         val song = Innertube.SongItem(
@@ -77,9 +76,11 @@ class YtMusicPlaylistContinuationTest {
             page(if (++requests == 2) null else token)
         }
         assertEquals(false, repeated.complete)
-        val capped = YtMusic.collectAlbumTracks("PLone", start) { page((it.toInt() + 1).toString()) }
-        assertEquals(false, capped.complete)
-        assertEquals(50, capped.songs.size)
+        val longAlbum = YtMusic.collectAlbumTracks("PLone", start) { current ->
+            page((current.toInt() + 1).takeIf { it <= 62 }?.toString())
+        }
+        assertEquals(true, longAlbum.complete)
+        assertEquals(62, longAlbum.songs.size)
     }
 
     @Test
@@ -129,7 +130,6 @@ class YtMusicPlaylistContinuationTest {
     @Test
     fun `web remix browse sends the continuation query and reads appended tracks`() = runTest {
         val token = "next+A/B=="
-        val firstBrowse = """{"responseContext":{},"trackingParams":"metadata"}"""
         val continuationBrowse = """{"onResponseReceivedActions":[{"appendContinuationItemsAction":{
             "continuationItems":[
                 {"musicResponsiveListItemRenderer":{"flexColumns":[],"playlistItemData":{"videoId":"testVideoId"}}},
@@ -137,26 +137,23 @@ class YtMusicPlaylistContinuationTest {
             ]
         }}]}"""
         HttpClient(OkHttp) {
-            install(WebRemixBrowseContinuation)
             install(ContentNegotiation) { json(json) }
             engine {
                 config {
+                    addInterceptor(WebRemixBrowseContinuation)
                     addInterceptor { chain ->
                         val request = chain.request()
                         assertEquals("music.youtube.com", request.url.host)
                         assertEquals("/youtubei/v1/browse", request.url.encodedPath)
-                        val response = if (request.url.queryParameter("continuation") == token) {
-                            continuationBrowse
-                        } else {
-                            firstBrowse
-                        }
+                        assertEquals(YouTubeClient.WEB_REMIX.clientId, request.header("X-YouTube-Client-Name"))
+                        assertEquals(token, request.url.queryParameter("continuation"))
                         Response.Builder()
                             .request(request)
                             .protocol(Protocol.HTTP_1_1)
                             .code(200)
                             .message("OK")
                             .header("Content-Type", "application/json")
-                            .body(response.toResponseBody("application/json".toMediaType()))
+                            .body(continuationBrowse.toResponseBody("application/json".toMediaType()))
                             .build()
                     }
                 }
@@ -164,7 +161,7 @@ class YtMusicPlaylistContinuationTest {
         }.use { transport ->
             val source = InnerTube(transport)
             try {
-                val response = source.browse(YouTubeClient.WEB_REMIX, continuation = token).body<BrowseResponse>()
+                val response = source.browse(YouTubeClient.WEB_REMIX, continuation = token).innertubeBody<BrowseResponse>()
                 val page = YtMusic.parsePlaylistContinuation(response)
 
                 assertEquals(listOf("testVideoId"), page.songs.map(Innertube.SongItem::key))
@@ -361,6 +358,20 @@ class YtMusicPlaylistContinuationTest {
 
         assertEquals(emptyList<Innertube.SongItem>(), page.songs)
         assertEquals("next-append", page.continuation)
+    }
+
+    @Test
+    fun `command append continues a playlist and mirrored action batches are read once`() {
+        val append = """{"appendContinuationItemsAction":{"continuationItems":[
+            {"musicResponsiveListItemRenderer":{"flexColumns":[],"playlistItemData":{"videoId":"testVideoId"}}},
+            {"continuationItemRenderer":{"continuationEndpoint":{"continuationCommand":{"token":"next"}}}}
+        ]}}"""
+        val commands = """"onResponseReceivedCommands":[$append]"""
+        for (payload in listOf("{$commands}", """{$commands,"onResponseReceivedActions":[$append]}""")) {
+            val page = YtMusic.parsePlaylistContinuation(json.decodeFromString<BrowseResponse>(payload))
+            assertEquals(listOf("testVideoId"), page.songs.map(Innertube.SongItem::key))
+            assertEquals("next", page.continuation)
+        }
     }
 
     @Test

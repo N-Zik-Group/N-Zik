@@ -8,7 +8,9 @@ import app.n_zik.innertube.requests.ArtistItemsPage
 import app.n_zik.innertube.requests.ArtistItemsContinuationPage
 import app.n_zik.innertube.requests.PlaylistPage
 import app.n_zik.innertube.requests.PlaylistContinuationPage
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import java.security.MessageDigest
 
 
@@ -40,12 +42,12 @@ suspend fun PlaylistPage.collectPlaylistSongs(
 suspend fun Result<PlaylistPage>.completed(): Result<PlaylistPage> = runCatching {
     val page = getOrThrow()
     val songs = page.collectPlaylistSongs(maxPages = 1000) { token ->
-        var fetched = YtMusic.getPlaylistContinuation(token)
+        var fetched = YtMusic.getPlaylistContinuation(token, browseRequest = page.browseRequest)
         repeat(2) { attempt ->
             fetched.exceptionOrNull()?.let { failure ->
                 if (failure is CancellationException) throw failure
                 delay(1000L * (attempt + 1))
-                fetched = YtMusic.getPlaylistContinuation(token)
+                fetched = YtMusic.getPlaylistContinuation(token, browseRequest = page.browseRequest)
             }
         }
         fetched.getOrThrow()
@@ -54,49 +56,43 @@ suspend fun Result<PlaylistPage>.completed(): Result<PlaylistPage> = runCatching
 }.onFailure { if (it is CancellationException) throw it }
 
 @JvmName("getArtistItemsPageCompleted")
-suspend fun Result<ArtistItemsPage>.completed(canContinue: () -> Boolean = { true }): Result<ArtistItemsPage> = runCatching {
-    val page = getOrThrow()
-    var items = page.items
-    var continuation = page.continuation
-    val seenContinuations = mutableSetOf<String>()
-    var requestCount = 0
-    val maxRequests = 50
+suspend fun Result<ArtistItemsPage>.completed(
+    canContinue: () -> Boolean = { true },
+): Result<ArtistItemsPage> = runCatching {
+    getOrThrow().collectArtistItems(canContinue) { YtMusic.getArtistItemsContinuation(it) }
+}.onFailure { if (it is CancellationException) throw it }
 
-    suspend fun next(token: String): ArtistItemsContinuationPage? {
+internal suspend fun ArtistItemsPage.collectArtistItems(
+    canContinue: () -> Boolean,
+    request: suspend (String) -> Result<ArtistItemsContinuationPage?>,
+): ArtistItemsPage {
+    val loaded = items.toMutableList()
+    var token = continuation
+    val seen = continuationHistory()
+    suspend fun next(continuation: String): ArtistItemsContinuationPage? {
+        currentCoroutineContext().ensureActive()
         if (!canContinue()) throw CancellationException("Artist browse access changed")
-        return YtMusic.getArtistItemsContinuation(token).getOrElse {
+        return request(continuation).getOrElse {
             if (it is CancellationException) throw it
             null
         }
     }
 
-    while (continuation != null && requestCount < maxRequests) {
-        if (continuation in seenContinuations) break
-        seenContinuations.add(continuation)
-        requestCount++
-
-        var continuationPage = next(continuation)
-        if (continuationPage == null) {
-            // Retry up to2 more times with delay
-            for (attempt in 1..2) {
-                kotlinx.coroutines.delay(1000L * attempt)
-                continuationPage = next(continuation)
-                if (continuationPage != null) break
-            }
+    while (token != null && token.isNotBlank() && token !in seen) {
+        var page = next(token)
+        for (attempt in 1..2) {
+            if (page != null) break
+            delay(1_000L * attempt)
+            page = next(token)
         }
-
-        if (continuationPage != null) {
-            items += continuationPage.items
-            continuation = continuationPage.continuation
-        } else {
-            continuation = null
-        }
+        if (page == null) break
+        currentCoroutineContext().ensureActive()
+        if (!canContinue()) throw CancellationException("Artist browse access changed")
+        loaded += page.items
+        seen += token
+        token = page.continuation
     }
-    ArtistItemsPage(
-        title = page.title,
-        items = items,
-        continuation = page.continuation
-    )
+    return copy(items = loaded, continuation = token, completedContinuations = seen)
 }
 
 internal fun SectionListRenderer.findSectionByTitle(text: String): SectionListRenderer.Content? {
@@ -143,6 +139,7 @@ internal inline fun <T> runCatchingCancellable(block: () -> T) =
 
 infix operator fun <T : Innertube.Item> Innertube.ItemsPage<T>?.plus(other: Innertube.ItemsPage<T>) =
     other.copy(
+        title = other.title?.takeIf { it.isNotBlank() } ?: this?.title,
         items = (this?.items?.plus(other.items ?: emptyList()) ?: other.items)
             ?.distinctBy { if (it.key.isEmpty()) System.identityHashCode(it).toString() else it.key }
     )

@@ -1,18 +1,22 @@
 package app.n_zik.innertube.requests
 
-import io.ktor.client.call.body
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.Innertube.getBestQuality
+import app.n_zik.innertube.PlaylistBrowseParsing
+import app.n_zik.innertube.PlaylistBrowseRequest
+import app.n_zik.innertube.browsePlaylist
+import app.n_zik.innertube.capturePlaylistBrowseRequest
 import app.n_zik.innertube.clients.YouTubeLocale
 import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.models.MusicCarouselShelfRenderer
 import app.n_zik.innertube.models.MusicResponsiveListItemRenderer
 import app.n_zik.innertube.models.MusicShelfRenderer
 import app.n_zik.innertube.models.NavigationEndpoint
+import app.n_zik.innertube.models.SectionListRenderer
 import app.n_zik.innertube.models.oddElements
 import app.n_zik.innertube.utils.from
 import app.n_zik.innertube.utils.runCatchingCancellable
-import app.n_zik.innertube.utils.runCatchingNonCancellable
+import kotlinx.coroutines.CancellationException
 
 
 data class PlaylistPage(
@@ -24,6 +28,11 @@ data class PlaylistPage(
     val isEditable: Boolean? = false,
     val explicitlyEmpty: Boolean = false,
     val guestBrowseLocale: YouTubeLocale? = null,
+    val declaredSongCount: Int? = null,
+    val loadedEntries: Int = songs.size,
+    val publicFallbackEligible: Boolean = false,
+    val songsRatingUnknownIds: Set<String> = emptySet(),
+    val browseRequest: PlaylistBrowseRequest? = null,
 ) {
     companion object {
         fun fromMusicResponsiveListItemRenderer(renderer: MusicResponsiveListItemRenderer): Innertube.SongItem {
@@ -62,25 +71,26 @@ data class PlaylistPage(
     }
 }
 
-suspend fun Innertube.playlistPage(browseId: String, params: String? = null) = runCatchingCancellable {
-    val response = browse(browseId = browseId, params = params, setLogin = true).body<BrowseResponse>()
+suspend fun Innertube.playlistPage(
+    browseId: String,
+    params: String? = null,
+    browseRequest: PlaylistBrowseRequest? = null,
+) = runCatchingCancellable {
+    val request = browseRequest ?: capturePlaylistBrowseRequest()
+    val response = browsePlaylist(request, browseId = browseId, params = params)
+    parsePlaylistOrAlbumPage(browseId, response).copy(browseRequest = request)
+}
 
-
-    if (response.contents?.twoColumnBrowseResultsRenderer == null) {
+internal fun parsePlaylistOrAlbumPage(browseId: String, response: BrowseResponse): Innertube.PlaylistOrAlbumPage {
+    return if (response.contents?.twoColumnBrowseResultsRenderer == null) {
         /* OLD */
         val header = response
             .header
             ?.musicDetailHeaderRenderer
 
-        val contents = response
-            .contents
-            ?.singleColumnBrowseResultsRenderer
-            ?.tabs
-            ?.firstOrNull()
-            ?.tabRenderer
-            ?.content
-            ?.sectionListRenderer
-            ?.contents
+        val section = response.contents?.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
+            ?.tabRenderer?.content?.sectionListRenderer
+        val contents = section?.contents
 
 
         val musicCarouselShelfRenderer = contents
@@ -115,15 +125,7 @@ suspend fun Innertube.playlistPage(browseId: String, params: String? = null) = r
                 .microformat
                 ?.microformatDataRenderer
                 ?.urlCanonical,
-            songsPage = Innertube.ItemsPage(
-                items = response.contents?.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
-                    ?.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()
-                    ?.musicPlaylistShelfRenderer?.contents?.mapNotNull {
-                        it.musicResponsiveListItemRenderer?.let { it1 -> Innertube.SongItem.from(it1) }
-                    },
-                continuation = response.continuationContents?.musicPlaylistShelfContinuation?.continuations
-                    ?.firstOrNull()?.nextContinuationData?.continuation
-            ),
+            songsPage = parsePlaylistOrAlbumTrackPage(browseId, section),
             otherVersions = musicCarouselShelfRenderer
                 ?.contents
                 ?.mapNotNull(MusicCarouselShelfRenderer.Content::musicTwoRowItemRenderer)
@@ -146,12 +148,8 @@ suspend fun Innertube.playlistPage(browseId: String, params: String? = null) = r
             ?.firstOrNull()
             ?.musicResponsiveHeaderRenderer
 
-        val contents = response
-            .contents
-            .twoColumnBrowseResultsRenderer
-            .secondaryContents
-            ?.sectionListRenderer
-            ?.contents
+        val section = response.contents.twoColumnBrowseResultsRenderer.secondaryContents?.sectionListRenderer
+        val contents = section?.contents
 
 
         val musicCarouselShelfRenderer = contents
@@ -183,15 +181,7 @@ suspend fun Innertube.playlistPage(browseId: String, params: String? = null) = r
                 .microformat
                 ?.microformatDataRenderer
                 ?.urlCanonical,
-            songsPage = Innertube.ItemsPage(
-                items = response.contents.twoColumnBrowseResultsRenderer.secondaryContents?.sectionListRenderer
-                ?.contents?.firstOrNull()?.musicPlaylistShelfRenderer?.contents?.mapNotNull {
-                    it.musicResponsiveListItemRenderer?.let { it1 -> Innertube.SongItem.from(it1) }
-                },
-                continuation = response.contents.twoColumnBrowseResultsRenderer.secondaryContents?.sectionListRenderer
-                    ?.continuations?.firstOrNull()?.nextContinuationData?.continuation
-
-            ),
+            songsPage = parsePlaylistOrAlbumTrackPage(browseId, section),
             otherVersions = musicCarouselShelfRenderer
                 ?.contents
                 ?.mapNotNull(MusicCarouselShelfRenderer.Content::musicTwoRowItemRenderer)
@@ -204,14 +194,40 @@ suspend fun Innertube.playlistPage(browseId: String, params: String? = null) = r
 
 }
 
-suspend fun Innertube.playlistPageContinuation(continuation: String) = runCatchingNonCancellable {
-    val response = browse(continuation = continuation).body<BrowseResponse>()
+private fun parsePlaylistOrAlbumTrackPage(
+    browseId: String,
+    section: SectionListRenderer?,
+): Innertube.ItemsPage<Innertube.SongItem> {
+    val shelves = section?.contents.orEmpty()
+    val playlistShelf = shelves.firstNotNullOfOrNull { it.musicPlaylistShelfRenderer }
+    val albumShelf = if (playlistShelf == null) shelves.firstNotNullOfOrNull { it.musicShelfRenderer } else null
+    val rows = playlistShelf?.contents ?: albumShelf?.contents
+    val shelfToken = PlaylistBrowseParsing.playlistContinuationToken(
+        playlistShelf?.continuations ?: albumShelf?.continuations,
+        rows,
+    )
+    val sectionToken = PlaylistBrowseParsing.playlistSectionContinuation(browseId, section, playlistShelf)
+    require(shelfToken == null || sectionToken == null || shelfToken == sectionToken) {
+        "Conflicting album track continuation tokens"
+    }
+    return Innertube.ItemsPage(
+        items = rows?.mapNotNull { it.musicResponsiveListItemRenderer?.let { row -> Innertube.SongItem.from(row) } },
+        continuation = shelfToken ?: sectionToken,
+    )
+}
+
+suspend fun Innertube.playlistPageContinuation(
+    continuation: String,
+    browseRequest: PlaylistBrowseRequest? = null,
+) = runCatching {
+    val request = browseRequest ?: capturePlaylistBrowseRequest()
+    val response = browsePlaylist(request, continuation = continuation)
 
     response
         .continuationContents
         ?.musicShelfContinuation
         ?.toSongsPage()
-}
+}.onFailure { if (it is CancellationException) throw it }
 
 private fun MusicShelfRenderer?.toSongsPage() = Innertube.ItemsPage(
     items = this

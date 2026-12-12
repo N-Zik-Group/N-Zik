@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.innertubeBody
 import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.utils.from
 
@@ -46,9 +47,9 @@ suspend fun Innertube.musicVideoCounterpart(videoId: String, params: String? = n
 
 /** Reads the direct album shelf, which can contain video releases missing from its playlist. */
 suspend fun Innertube.albumVideoItems(albumId: String): List<Innertube.SongItem> {
-    val response = browse(browseId = albumId, setLogin = true)
+    val response = browse(browseId = albumId)
     if (!response.status.isSuccess()) return emptyList()
-    val sections = response.body<BrowseResponse>().contents?.twoColumnBrowseResultsRenderer
+    val sections = response.innertubeBody<BrowseResponse>().contents?.twoColumnBrowseResultsRenderer
         ?.secondaryContents?.sectionListRenderer?.contents.orEmpty()
     val shelf = sections.firstNotNullOfOrNull { it.musicShelfRenderer?.contents ?: it.musicPlaylistShelfRenderer?.contents }
     return shelf.orEmpty().mapNotNull { entry ->

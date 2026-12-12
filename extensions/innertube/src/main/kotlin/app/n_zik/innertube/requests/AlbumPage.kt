@@ -13,6 +13,13 @@ import app.n_zik.innertube.utils.InnertubeLogger
 import app.n_zik.innertube.utils.PageHelper
 
 
+class AlbumTrackCheckpoint internal constructor(
+    internal val token: String,
+    internal val completedTokens: Set<String>,
+    internal val sourceRecognized: Boolean,
+    internal val generation: Long?,
+)
+
 data class AlbumPage(
     val album: Innertube.AlbumItem,
     val songs: List<Innertube.SongItem>,
@@ -20,16 +27,23 @@ data class AlbumPage(
     val url: String?,
     val description: String?,
     val songsComplete: Boolean = false,
+    val trackCheckpoint: AlbumTrackCheckpoint? = null,
 ) {
     companion object {
         fun getPlaylistId(response: BrowseResponse): String? {
-            var playlistId = response.microformat?.microformatDataRenderer?.urlCanonical?.substringAfterLast('=')
-            if (playlistId == null)
-            {
-                playlistId = response.header?.musicDetailHeaderRenderer?.menu?.menuRenderer?.topLevelButtons?.firstOrNull()
-                    ?.buttonRenderer?.navigationEndpoint?.watchPlaylistEndpoint?.playlistId
+            val canonical = response.microformat?.microformatDataRenderer?.urlCanonical
+            val canonicalId = canonical?.let { runCatching { Url(it).parameters["list"] }.getOrNull() }
+            val playButtons = getHeader(response)?.buttons.orEmpty().mapNotNull {
+                it.musicPlayButtonRenderer?.playNavigationEndpoint
             }
-            return playlistId
+            val legacyId = response.header?.musicDetailHeaderRenderer?.menu?.menuRenderer?.topLevelButtons
+                ?.firstNotNullOfOrNull { it.buttonRenderer?.navigationEndpoint?.watchPlaylistEndpoint?.playlistId }
+            return sequenceOf(
+                canonicalId,
+                playButtons.firstNotNullOfOrNull { it.watchPlaylistEndpoint?.playlistId },
+                playButtons.firstNotNullOfOrNull { it.watchEndpoint?.playlistId?.takeIf { id -> id.startsWith("OLAK") } },
+                legacyId,
+            ).filterNotNull().firstOrNull(String::isNotBlank)?.removePrefix("VL")
         }
 
         fun getTitle(response: BrowseResponse): String? {
@@ -63,7 +77,7 @@ data class AlbumPage(
         }
 
         fun getSong(renderer: MusicResponsiveListItemRenderer, album: Innertube.AlbumItem? = null): Innertube.SongItem {
-            InnertubeLogger.d("AlbumPage", "getSong ${renderer.flexColumns.get(1).musicResponsiveListItemFlexColumnRenderer?.text?.runs}")
+            InnertubeLogger.d("AlbumPage", "getSong ${renderer.flexColumns.getOrNull(1)?.musicResponsiveListItemFlexColumnRenderer?.text?.runs}")
             return Innertube.SongItem(
                 info = Info(
                     name = PageHelper.extractRuns(renderer.flexColumns, "MUSIC_VIDEO")
@@ -99,7 +113,7 @@ data class AlbumPage(
                     ?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.firstOrNull()
                     ?.text,
                 thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails?.getBestQuality()
-                    ?: album?.thumbnail!!,
+                    ?: album?.thumbnail,
                 explicit = renderer.badges?.find {
                     it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
                 } != null
@@ -111,7 +125,7 @@ data class AlbumPage(
 
 suspend fun Innertube.albumPage(browseId: String, params: String? = null) = playlistPage(browseId = browseId, params = params)?.map { album ->
     album.url?.let { Url(it).parameters["list"] }?.let { playlistId ->
-        playlistPage(browseId = "VL$playlistId")?.getOrNull()?.let { playlist ->
+        playlistPage(browseId = "VL$playlistId", browseRequest = album.browseRequest)?.getOrNull()?.let { playlist ->
             album.copy(songsPage = playlist.songsPage)
         }
     } ?: album

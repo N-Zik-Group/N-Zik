@@ -12,6 +12,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
@@ -21,32 +23,33 @@ class YtMusicHomeFirstPageTest {
 
     @BeforeEach
     fun mockRequests() {
-        mockkObject(Innertube)
+        mockkObject(Innertube.browseExecution)
     }
 
     @AfterEach
     fun restoreRequests() {
-        unmockkObject(Innertube)
+        unmockkObject(Innertube.browseExecution)
     }
 
     @Test
     fun `matching Home first page is reused while continuations and later attempts load independently`() = runTest {
-        coEvery { Innertube.homeBrowseScope(true) } returns scope
-        coEvery { Innertube.browseHome(scope, null) } returns firstPage
-        coEvery { Innertube.browseHome(scope, "next-page") } returns continuation
+        coEvery { Innertube.browseExecution.homeBrowseScope(true) } returns scope
+        coEvery { Innertube.browseExecution.browseHome(scope, null) } returns firstPage
+        coEvery { Innertube.browseExecution.browseHome(scope, "next-page") } returns continuation
 
         val firstPage = YtMusic.getHomeFirstPage(setLogin = true).getOrThrow()
         assertEquals(listOf("recommended-song"), firstPage.quickPicks.map { it.key })
-        coVerify(exactly = 0) { Innertube.browseHome(scope, "next-page") }
+        coVerify(exactly = 0) { Innertube.browseExecution.browseHome(scope, "next-page") }
 
         val home = YtMusic.getHomePage(setLogin = true, firstPage = firstPage).getOrThrow()
         assertEquals(listOf("Quick picks", "More music"), home.sections.map { it.title })
-        coVerify(exactly = 1) { Innertube.browseHome(scope, null) }
-        coVerify(exactly = 1) { Innertube.browseHome(scope, "next-page") }
+        assertTrue(home.isComplete)
+        coVerify(exactly = 1) { Innertube.browseExecution.browseHome(scope, null) }
+        coVerify(exactly = 1) { Innertube.browseExecution.browseHome(scope, "next-page") }
 
         YtMusic.getHomePage(setLogin = true).getOrThrow()
-        coVerify(exactly = 2) { Innertube.browseHome(scope, null) }
-        coVerify(exactly = 2) { Innertube.browseHome(scope, "next-page") }
+        coVerify(exactly = 2) { Innertube.browseExecution.browseHome(scope, null) }
+        coVerify(exactly = 2) { Innertube.browseExecution.browseHome(scope, "next-page") }
     }
 
     @Test
@@ -60,36 +63,51 @@ class YtMusicHomeFirstPageTest {
                 ),
             ),
         )
-        coEvery { Innertube.homeBrowseScope(true) } returns scope
-        coEvery { Innertube.browseHome(scope, null) } returns firstPage
-        coEvery { Innertube.browseHome(scope, "next-page") } returns repeatedPage andThenThrows
+        coEvery { Innertube.browseExecution.homeBrowseScope(true) } returns scope
+        coEvery { Innertube.browseExecution.browseHome(scope, null) } returns firstPage
+        coEvery { Innertube.browseExecution.browseHome(scope, "next-page") } returns repeatedPage andThenThrows
             IllegalStateException("Home requested the repeated continuation again")
 
         val home = YtMusic.getHomePage(setLogin = true).getOrThrow()
 
         assertEquals(listOf("Quick picks", "More music"), home.sections.map { it.title })
-        coVerify(exactly = 1) { Innertube.browseHome(scope, "next-page") }
+        assertFalse(home.isComplete)
+        coVerify(exactly = 1) { Innertube.browseExecution.browseHome(scope, "next-page") }
+    }
+
+    @Test
+    fun `Home keeps its first page and signals an unrecognized continuation`() = runTest {
+        coEvery { Innertube.browseExecution.homeBrowseScope(true) } returns scope
+        coEvery { Innertube.browseExecution.browseHome(scope, null) } returns firstPage
+        coEvery { Innertube.browseExecution.browseHome(scope, "next-page") } returns continuation.copy(
+            continuationContents = null,
+        )
+
+        val home = YtMusic.getHomePage(setLogin = true).getOrThrow()
+
+        assertEquals(listOf("Quick picks"), home.sections.map { it.title })
+        assertFalse(home.isComplete)
     }
 
     @Test
     fun `account or request auth changes require a new Home first page`() = runTest {
         val switched = scope.copy(session = scope.session.copy(authUser = "1"))
         val guest = switched.copy(setLogin = false)
-        coEvery { Innertube.homeBrowseScope(true) } returnsMany listOf(scope, switched)
-        coEvery { Innertube.homeBrowseScope(false) } returns guest
-        coEvery { Innertube.browseHome(scope, null) } returns firstPage
-        coEvery { Innertube.browseHome(switched, null) } returns firstPage
-        coEvery { Innertube.browseHome(guest, null) } returns firstPage
-        coEvery { Innertube.browseHome(switched, "next-page") } returns continuation
-        coEvery { Innertube.browseHome(guest, "next-page") } returns continuation
+        coEvery { Innertube.browseExecution.homeBrowseScope(true) } returnsMany listOf(scope, switched)
+        coEvery { Innertube.browseExecution.homeBrowseScope(false) } returns guest
+        coEvery { Innertube.browseExecution.browseHome(scope, null) } returns firstPage
+        coEvery { Innertube.browseExecution.browseHome(switched, null) } returns firstPage
+        coEvery { Innertube.browseExecution.browseHome(guest, null) } returns firstPage
+        coEvery { Innertube.browseExecution.browseHome(switched, "next-page") } returns continuation
+        coEvery { Innertube.browseExecution.browseHome(guest, "next-page") } returns continuation
 
         val firstPage = YtMusic.getHomeFirstPage(setLogin = true).getOrThrow()
         YtMusic.getHomePage(setLogin = true, firstPage = firstPage).getOrThrow()
         YtMusic.getHomePage(setLogin = false, firstPage = firstPage).getOrThrow()
 
-        coVerify(exactly = 1) { Innertube.browseHome(switched, null) }
-        coVerify(exactly = 1) { Innertube.browseHome(guest, null) }
-        coVerify(exactly = 0) { Innertube.browseHome(scope, "next-page") }
+        coVerify(exactly = 1) { Innertube.browseExecution.browseHome(switched, null) }
+        coVerify(exactly = 1) { Innertube.browseExecution.browseHome(guest, null) }
+        coVerify(exactly = 0) { Innertube.browseExecution.browseHome(scope, "next-page") }
     }
 
     private val firstPage: BrowseResponse = json.decodeFromString(

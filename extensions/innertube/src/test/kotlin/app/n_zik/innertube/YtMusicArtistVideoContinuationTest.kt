@@ -18,6 +18,7 @@ class YtMusicArtistVideoContinuationTest {
         ]"""
         val responses = listOf(
             """{"onResponseReceivedActions":[{"appendContinuationItemsAction":{"continuationItems":$rows}}]}""",
+            """{"onResponseReceivedCommands":[{"appendContinuationItemsAction":{"continuationItems":$rows}}]}""",
             """{"continuationContents":{"gridContinuation":{"items":$rows}}}""",
         )
         for (response in responses) {

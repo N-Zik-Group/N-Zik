@@ -1,35 +1,63 @@
 package app.n_zik.innertube.requests
 
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.PlaylistBrowseParsing
 import app.n_zik.innertube.models.MusicResponsiveListItemRenderer
-import app.n_zik.innertube.models.MusicTwoRowItemRenderer
-import app.n_zik.innertube.models.getContinuation
-import app.n_zik.innertube.utils.from
 import app.n_zik.innertube.models.MusicShelfRenderer
+import app.n_zik.innertube.models.MusicTwoRowItemRenderer
+import app.n_zik.innertube.utils.from
 
 data class ArtistItemsPage(
     val title: String,
     val items: List<Innertube.Item>,
     val continuation: String?,
+    private val completedContinuations: Set<String> = emptySet(),
 ) {
+    val canResume: Boolean get() = !continuation.isNullOrBlank() && continuation !in completedContinuations
+
+    internal fun continuationHistory(): MutableSet<String> = completedContinuations.toMutableSet()
+
     companion object {
         fun fromMusicResponsiveListItemRenderer(renderer: MusicResponsiveListItemRenderer): Innertube.SongItem? =
             parseArtistSong(renderer)
 
+        internal fun fromMusicResponsiveArtistItem(renderer: MusicResponsiveListItemRenderer): Innertube.Item? {
+            val endpoint = renderer.navigationEndpoint?.browseEndpoint ?: return fromMusicResponsiveListItemRenderer(renderer)
+            val browseId = endpoint.browseId?.takeIf(String::isNotBlank)
+                ?: return fromMusicResponsiveListItemRenderer(renderer)
+            val title = renderer.flexColumns.firstOrNull()?.musicResponsiveListItemFlexColumnRenderer?.text?.runs
+                ?.firstOrNull()?.text
+            val thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails?.lastOrNull()
+            return when {
+                endpoint.type == "MUSIC_PAGE_TYPE_ALBUM" || browseId.startsWith("MPRE") -> Innertube.AlbumItem(
+                    info = Innertube.Info(title, endpoint),
+                    authors = null,
+                    year = null,
+                    thumbnail = thumbnail,
+                )
+                endpoint.type == "MUSIC_PAGE_TYPE_PLAYLIST" || browseId.startsWith("VL") -> Innertube.PlaylistItem(
+                    info = Innertube.Info(title, endpoint),
+                    songCount = null,
+                    thumbnail = thumbnail,
+                    channel = null,
+                    isEditable = false,
+                )
+                else -> fromMusicResponsiveListItemRenderer(renderer)
+            }
+        }
+
         fun fromMusicTwoRowItemRenderer(renderer: MusicTwoRowItemRenderer): Innertube.Item? {
             return when {
-                renderer.isAlbum -> Innertube.AlbumItem(
-                    info = Innertube.Info(
-                        renderer.title?.runs?.firstOrNull()?.text,
-                        renderer.navigationEndpoint?.browseEndpoint
-                    ),
-                    authors = null,
-                    year = renderer.subtitle?.runs?.lastOrNull()?.text,
-                    thumbnail = renderer.thumbnailRenderer?.musicThumbnailRenderer?.thumbnail?.thumbnails?.lastOrNull(),
-//                    explicit = renderer.subtitleBadges?.find {
-//                        it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
-//                    } != null
-                )
+                renderer.isAlbum || renderer.navigationEndpoint?.browseEndpoint?.browseId?.startsWith("MPRE") == true ->
+                    Innertube.AlbumItem(
+                        info = Innertube.Info(
+                            renderer.title?.runs?.firstOrNull()?.text,
+                            renderer.navigationEndpoint?.browseEndpoint
+                        ),
+                        authors = null,
+                        year = renderer.subtitle?.runs?.lastOrNull()?.text,
+                        thumbnail = renderer.thumbnailRenderer?.musicThumbnailRenderer?.thumbnail?.thumbnails?.lastOrNull(),
+                    )
                 // Video
                 renderer.isSong -> {
                     val subtitleParts = renderer.subtitle?.splitBySeparator() ?: emptyList()
@@ -116,14 +144,12 @@ data class ArtistItemsPage(
             return ArtistItemsPage(
                 title = renderer.title?.runs?.firstOrNull()?.text ?: headerTitle.orEmpty(),
                 items = renderer.contents?.mapNotNull { content ->
-                    val songItem = content.musicResponsiveListItemRenderer?.let { fromMusicResponsiveListItemRenderer(it) }
-                    if (songItem != null && songItem.album == null) {
-                        Innertube.VideoItem.from(content) ?: songItem
-                    } else {
-                        songItem ?: Innertube.VideoItem.from(content)
-                    }
+                    val item = content.musicResponsiveListItemRenderer?.let(::fromMusicResponsiveArtistItem)
+                    if (item == null || item is Innertube.SongItem && item.album == null) {
+                        Innertube.VideoItem.from(content) ?: item
+                    } else item
                 }.orEmpty(),
-                continuation = renderer.continuations?.getContinuation()
+                continuation = PlaylistBrowseParsing.playlistContinuationToken(renderer.continuations, renderer.contents)
             )
         }
     }

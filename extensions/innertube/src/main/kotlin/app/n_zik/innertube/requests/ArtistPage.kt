@@ -1,18 +1,42 @@
 package app.n_zik.innertube.requests
 
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.PlaylistBrowseParsing
 import app.n_zik.innertube.models.MusicCarouselShelfRenderer
 import app.n_zik.innertube.models.MusicResponsiveListItemRenderer
 import app.n_zik.innertube.models.MusicShelfRenderer
 import app.n_zik.innertube.models.MusicTwoRowItemRenderer
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.models.SectionListRenderer
+import app.n_zik.innertube.utils.completed
 
 data class ArtistSection(
     val title: String,
     val items: List<Innertube.Item>,
     val moreEndpoint: NavigationEndpoint.Endpoint.Browse?,
-)
+    val continuation: String? = null,
+    internal val completedContinuations: Set<String> = emptySet(),
+) {
+    /** Whether the inline catalogue can continue from its current cursor. */
+    val canResumeInlineItems: Boolean
+        get() = !continuation.isNullOrBlank() && moreEndpoint?.browseId.isNullOrBlank() &&
+            continuation !in completedContinuations
+}
+
+suspend fun ArtistSection.completeInlineItems(
+    canContinue: () -> Boolean,
+    load: suspend (ArtistItemsPage) -> ArtistItemsPage = { source ->
+        Result.success(source).completed(canContinue).getOrThrow()
+    },
+): ArtistSection {
+    if (!canResumeInlineItems) return this
+    val page = load(ArtistItemsPage(title, items, continuation, completedContinuations))
+    return copy(
+        items = page.items.distinctBy { it::class to it.key },
+        continuation = page.continuation,
+        completedContinuations = page.continuationHistory(),
+    )
+}
 
 data class ArtistPage(
     val artist: Innertube.ArtistItem,
@@ -51,16 +75,18 @@ data class ArtistPage(
         }
 
         private fun fromMusicShelfRenderer(renderer: MusicShelfRenderer): ArtistSection? {
+            val continuation = runCatching {
+                PlaylistBrowseParsing.playlistContinuationToken(renderer.continuations, renderer.contents)
+            }.getOrNull()
+            val items = renderer.contents.orEmpty().mapNotNull { item ->
+                item.musicResponsiveListItemRenderer?.let(::fromMusicResponsiveListItemRenderer)
+            }
+            if (items.isEmpty() && continuation == null) return null
             return ArtistSection(
                 title = renderer.title?.runs?.firstOrNull()?.text ?: "",
-                items = renderer.contents?.mapNotNull {
-                    it.musicResponsiveListItemRenderer?.let { it1 ->
-                        fromMusicResponsiveListItemRenderer(
-                            it1
-                        )
-                    }
-                }?.ifEmpty { null } ?: return null,
-                moreEndpoint = renderer.title?.runs?.firstOrNull()?.navigationEndpoint?.browseEndpoint
+                items = items,
+                moreEndpoint = renderer.title?.runs?.firstOrNull()?.navigationEndpoint?.browseEndpoint,
+                continuation = continuation,
             )
         }
 

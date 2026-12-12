@@ -1,7 +1,7 @@
 package app.n_zik.innertube.requests
 
-import io.ktor.client.call.body
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.innertubeBody
 import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.models.MusicCarouselShelfRenderer
 import app.n_zik.innertube.models.MusicShelfRenderer
@@ -12,7 +12,7 @@ import app.n_zik.innertube.utils.runCatchingNonCancellable
 
 suspend fun Innertube.artistPage(browseId: String): Result<Innertube.ArtistInfoPage>? =
     runCatchingNonCancellable {
-        val response = browse(browseId = browseId).body<BrowseResponse>()
+        val response = browse(browseId = browseId).innertubeBody<BrowseResponse>()
 
         fun findSectionByTitle(text: String): SectionListRenderer.Content? {
             return response

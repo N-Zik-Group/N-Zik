@@ -1,5 +1,6 @@
 package app.n_zik.innertube.models.v0624.podcasts
 
+import app.n_zik.innertube.models.BrowseResponse.ContinuationItemRenderer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -8,7 +9,9 @@ data class BrowsePodcastsResponse0624 (
     val contents: Contents? = null,
     val continuationContents: ContinuationContents? = null,
     val trackingParams: String? = null,
-    val background: ThumbnailClass? = null
+    val background: ThumbnailClass? = null,
+    val onResponseReceivedActions: List<PodcastContinuationAction>? = null,
+    val onResponseReceivedCommands: List<PodcastContinuationAction>? = null,
 )
 
 @Serializable
@@ -68,6 +71,7 @@ data class SecondaryContentsSectionListRenderer (
     val contents: List<PurpleContent>? = null,
     val trackingParams: String? = null,
     val header: Header? = null,
+    val continuations: List<Continuation>? = null,
 )
 
 @Serializable
@@ -85,7 +89,8 @@ data class MusicShelfRenderer (
 
 @Serializable
 data class MusicShelfRendererContent (
-    val musicMultiRowListItemRenderer: MusicMultiRowListItemRenderer? = null
+    val musicMultiRowListItemRenderer: MusicMultiRowListItemRenderer? = null,
+    val continuationItemRenderer: ContinuationItemRenderer? = null,
 )
 
 @Serializable
@@ -445,7 +450,19 @@ class Subtitle()
 
 @Serializable
 data class ContinuationContents (
-    val musicShelfContinuation: MusicShelfContinuation? = null
+    val musicShelfContinuation: MusicShelfContinuation? = null,
+    val musicPlaylistShelfContinuation: MusicShelfContinuation? = null,
+    val sectionListContinuation: SecondaryContentsSectionListRenderer? = null,
+)
+
+@Serializable
+data class PodcastContinuationAction(
+    val appendContinuationItemsAction: PodcastContinuationItems? = null,
+)
+
+@Serializable
+data class PodcastContinuationItems(
+    val continuationItems: List<MusicShelfRendererContent>? = null,
 )
 
 @Serializable
@@ -457,6 +474,7 @@ data class MusicShelfContinuation (
 ) {
     @Serializable
     data class Content(
-        val musicMultiRowListItemRenderer: MusicMultiRowListItemRenderer? = null
+        val musicMultiRowListItemRenderer: MusicMultiRowListItemRenderer? = null,
+        val continuationItemRenderer: ContinuationItemRenderer? = null,
     )
 }

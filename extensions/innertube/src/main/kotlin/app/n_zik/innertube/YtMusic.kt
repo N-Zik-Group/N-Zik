@@ -1,7 +1,6 @@
 package app.n_zik.innertube
 
 import com.metrolist.innertubex.InnerTube
-import io.ktor.client.call.body
 import kotlinx.coroutines.CancellationException
 
 import app.n_zik.innertube.clients.YouTubeLocale
@@ -14,6 +13,7 @@ import app.n_zik.innertube.models.SectionListRenderer
 import app.n_zik.innertube.models.getContinuation
 import app.n_zik.innertube.models.oddElements
 import app.n_zik.innertube.requests.AlbumPage
+import app.n_zik.innertube.requests.AlbumTrackCheckpoint
 import app.n_zik.innertube.requests.ArtistItemsContinuationPage
 import app.n_zik.innertube.requests.ArtistItemsPage
 import app.n_zik.innertube.requests.ArtistPage
@@ -117,7 +117,7 @@ object YtMusic {
         mapNotNull { it.musicCarouselShelfRenderer }.mapNotNull(HomePage.Section::fromMusicCarouselShelfRenderer)
 
     private suspend fun fetchHomeFirstPage(scope: HomeBrowseScope): HomeFirstPage {
-        val renderer = Innertube.browseHome(scope).contents?.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
+        val renderer = Innertube.browseExecution.browseHome(scope).contents?.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
             ?.tabRenderer?.content?.sectionListRenderer
         return HomeFirstPage(
             scope = scope,
@@ -128,19 +128,24 @@ object YtMusic {
     }
 
     suspend fun getHomeFirstPage(setLogin: Boolean = false): Result<HomeFirstPage> = runCatching {
-        fetchHomeFirstPage(Innertube.homeBrowseScope(setLogin))
+        fetchHomeFirstPage(Innertube.browseExecution.homeBrowseScope(setLogin))
     }
 
     suspend fun getHomePage(setLogin: Boolean = false, firstPage: HomeFirstPage? = null): Result<HomePage> = runCatching {
-        val scope = Innertube.homeBrowseScope(setLogin)
+        val scope = Innertube.browseExecution.homeBrowseScope(setLogin)
         val page = firstPage?.takeIf { it.scope == scope && it.sections != null } ?: fetchHomeFirstPage(scope)
         val sections = checkNotNull(page.sections) { "YouTube Home sections are missing" }.toMutableList()
         val seenContinuations = mutableSetOf<String>()
         var continuation = page.continuation
-        while (continuation != null && seenContinuations.add(continuation)) {
-            val next = Innertube.browseHome(scope, continuation).continuationContents?.sectionListContinuation
-            continuation = next?.continuations?.getContinuation()
-            sections += next?.contents?.homeSections().orEmpty()
+        while (continuation != null) {
+            if (!seenContinuations.add(continuation)) {
+                return@runCatching HomePage(sections, page.chips, isComplete = false)
+            }
+            val next = Innertube.browseExecution.browseHome(scope, continuation).continuationContents?.sectionListContinuation
+                ?: return@runCatching HomePage(sections, page.chips, isComplete = false)
+            val contents = next.contents ?: return@runCatching HomePage(sections, page.chips, isComplete = false)
+            continuation = next.continuations?.getContinuation()
+            sections += contents.homeSections()
         }
         HomePage(sections = sections, chips = page.chips)
     }
@@ -151,7 +156,7 @@ object YtMusic {
     suspend fun getHistory(setLogin: Boolean = false): Result<HistoryPage> = runCatching {
 
         val response = Innertube.browse(browseId = "FEmusic_history", setLogin = setLogin)
-            .body<BrowseResponse>()
+            .innertubeBody<BrowseResponse>()
 
         InnertubeLogger.d("YtMusic", "getHistory() response sections: ${response.contents?.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
             ?.tabRenderer?.content?.sectionListRenderer?.contents}")
@@ -176,25 +181,42 @@ object YtMusic {
     suspend fun getArtistItemsPage(endpoint: BrowseEndpoint): Result<ArtistItemsPage> =
         ArtistBrowse.getArtistItemsPage(endpoint)
 
+    /** Loads a custom artist section parser under the same browse scope as its continuation. */
+    suspend fun loadArtistCatalogue(
+        load: suspend (suspend (String?, String?) -> BrowseResponse) -> ArtistItemsPage,
+    ): ArtistItemsPage = ArtistBrowse.loadArtistCatalogue(load)
+
+    /** Checks whether the artist catalogue can still use a cursor retained by the caller. */
+    fun isArtistItemsCursorCurrent(continuation: String): Boolean = ArtistBrowse.isCursorCurrent(continuation)
+
     suspend fun getPlaylist(
         playlistId: String,
         allowGuestMixFallback: Boolean = false,
+        forceAccount: Boolean = false,
+        browseParams: String? = null,
     ): Result<PlaylistPage> = runCatching {
-        val playlistIdChecked = if (playlistId.startsWith("VL")) playlistId else "VL$playlistId"
+        val explicitEndpoint = browseParams?.takeUnless { it.isBlank() || it == "null" }
+        val playlistIdChecked = if (explicitEndpoint != null || playlistId.startsWith("VL")) playlistId else "VL$playlistId"
         InnertubeLogger.d("YtMusic", "getPlaylist playlistId: $playlistId Checked: $playlistIdChecked")
-        val response = Innertube.browse(
-            browseId = playlistIdChecked,
-            setLogin = true
-        ).body<BrowseResponse>()
+        val request = Innertube.capturePlaylistBrowseRequest(forceAccount)
+        val response = Innertube.browsePlaylist(request, browseId = playlistIdChecked, params = explicitEndpoint)
 
 
-        if (allowGuestMixFallback) {
+        val page = if (allowGuestMixFallback && !forceAccount) {
             parsePlaylistForViewing(playlistIdChecked, response, Innertube.locale) { locale ->
-                Innertube.browseGuestMix(locale, browseId = playlistIdChecked)
+                request.checkCurrent()
+                Innertube.browseGuestMix(locale, browseId = playlistIdChecked).also { request.checkCurrent() }
             }
         } else {
-            parsePlaylistFirstPage(playlistIdChecked, response)
+            val trackShelf = if (explicitEndpoint != null && !playlistIdChecked.startsWith("VL")) {
+                PlaylistBrowseParsing.parseTrackShelf(playlistIdChecked, explicitEndpoint, response)
+            } else null
+            trackShelf ?: parsePlaylistFirstPage(playlistIdChecked, response)
         }
+        page.copy(
+            publicFallbackEligible = request.guest && publicYouTubePlaylistId(playlistIdChecked) != null,
+            browseRequest = request,
+        )
     }.onFailure {
         InnertubeLogger.e("YtMusic", "getPlaylist error", it)
     }
@@ -236,11 +258,17 @@ object YtMusic {
     internal fun playlistChannel(header: MusicResponsiveHeaderRenderer): Innertube.Info<NavigationEndpoint.Endpoint.Browse>? =
         PlaylistBrowseParsing.playlistChannel(header)
 
-    suspend fun getPlaylistContinuation(continuation: String, guestBrowseLocale: YouTubeLocale? = null) = runCatching {
+    suspend fun getPlaylistContinuation(
+        continuation: String,
+        guestBrowseLocale: YouTubeLocale? = null,
+        browseRequest: PlaylistBrowseRequest? = null,
+    ) = runCatching {
+        val request = browseRequest ?: Innertube.capturePlaylistBrowseRequest()
         val response = if (guestBrowseLocale == null) {
-            Innertube.browse(continuation = continuation, setLogin = true).body<BrowseResponse>()
+            Innertube.browsePlaylist(request, continuation = continuation)
         } else {
-            Innertube.browseGuestMix(guestBrowseLocale, continuation = continuation)
+            request.checkCurrent()
+            Innertube.browseGuestMix(guestBrowseLocale, continuation = continuation).also { request.checkCurrent() }
         }
 
         InnertubeLogger.d("YtMusic", "getPlaylistContinuation fetching next page")
@@ -259,9 +287,17 @@ object YtMusic {
     internal fun parseArtistItemsContinuation(response: BrowseResponse): ArtistItemsContinuationPage? =
         ArtistBrowse.parseArtistItemsContinuation(response)
 
-    suspend fun getAlbum(browseId: String, withSongs: Boolean = true, onProgress: ((loaded: Int) -> Unit)? = null): Result<AlbumPage> = runCatching {
-        val response = Innertube.browse(browseId = browseId).body<BrowseResponse>()
-        val playlistId = response.microformat?.microformatDataRenderer?.urlCanonical?.substringAfterLast('=')
+    suspend fun getAlbum(
+        browseId: String,
+        withSongs: Boolean = true,
+        onProgress: ((loaded: Int) -> Unit)? = null,
+        canContinue: () -> Boolean = { true },
+    ): Result<AlbumPage> = runCatching {
+        val generation = Innertube.browseSessionGeneration.value
+        val ownsBrowse = { canContinue() && Innertube.browseSessionGeneration.value == generation }
+        if (!ownsBrowse()) throw CancellationException("Album browse access changed")
+        val response = Innertube.browse(browseId = browseId).innertubeBody<BrowseResponse>()
+        val playlistId = AlbumPage.getPlaylistId(response)
             ?: throw IllegalStateException("AlbumPage: playlistId not found for browseId=$browseId")
 
         val headerContent = response.contents?.twoColumnBrowseResultsRenderer?.tabs?.firstOrNull()
@@ -269,7 +305,9 @@ object YtMusic {
             ?.musicResponsiveHeaderRenderer
             ?: throw IllegalStateException("AlbumPage: header not found for browseId=$browseId")
 
-        val tracks = if (withSongs) fetchAlbumTracks(playlistId, onProgress) else null
+        if (!ownsBrowse()) throw CancellationException("Album browse access changed")
+        val tracks = if (withSongs) fetchAlbumTracks(playlistId, generation, ownsBrowse, onProgress) else null
+        if (!ownsBrowse()) throw CancellationException("Album browse access changed")
         AlbumPage(
             album = Innertube.AlbumItem(
                 playlistId = playlistId,
@@ -292,6 +330,7 @@ object YtMusic {
             ),
             songs = tracks?.songs.orEmpty(),
             songsComplete = tracks?.complete == true,
+            trackCheckpoint = tracks?.checkpoint,
             otherVersions = response.contents?.twoColumnBrowseResultsRenderer?.secondaryContents?.sectionListRenderer?.contents?.getOrNull(
                 1
             )?.musicCarouselShelfRenderer?.contents
@@ -313,12 +352,28 @@ object YtMusic {
         )
     }
 
-    internal data class AlbumTracks(val songs: List<Innertube.SongItem>, val complete: Boolean)
+    suspend fun resumeAlbumTracks(
+        page: AlbumPage,
+        onProgress: ((Int) -> Unit)? = null,
+        canContinue: () -> Boolean = { true },
+    ): Result<AlbumPage> = runCatching {
+        val checkpoint = requireNotNull(page.trackCheckpoint)
+        val ownsBrowse = { canContinue() && checkpoint.generation == Innertube.browseSessionGeneration.value }
+        if (!ownsBrowse()) throw CancellationException("Album browse access changed")
+        val result = continueAlbumTrackPages(page.songs, checkpoint, onProgress, ownsBrowse, ::requestAlbumTrackPage)
+        page.copy(songs = result.songs, songsComplete = result.complete, trackCheckpoint = result.checkpoint)
+    }
+
+    internal data class AlbumTracks(
+        val songs: List<Innertube.SongItem>,
+        val complete: Boolean,
+        val checkpoint: AlbumTrackCheckpoint? = null,
+    )
 
     internal suspend fun collectAlbumTracks(
         playlistId: String,
         response: BrowseResponse,
         onProgress: ((Int) -> Unit)? = null,
         nextPage: suspend (String) -> Result<PlaylistContinuationPage>,
-    ): AlbumTracks = readAlbumTrackPages(playlistId, response, onProgress, nextPage)
+    ): AlbumTracks = readAlbumTrackPages(playlistId, response, onProgress, nextPage = nextPage)
 }

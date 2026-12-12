@@ -12,7 +12,8 @@ data class BrowseResponse(
     val microformat: Microformat?,
     val responseContext: ResponseContext?,
     val background: ThumbnailRenderer?,
-    val onResponseReceivedActions: List<OnResponseReceivedAction>?
+    val onResponseReceivedActions: List<OnResponseReceivedAction>?,
+    val onResponseReceivedCommands: List<OnResponseReceivedAction>? = null,
 ) {
     @Serializable
     data class OnResponseReceivedAction (

@@ -15,11 +15,52 @@ import app.n_zik.innertube.utils.InnertubeLogger
 import app.n_zik.innertube.utils.firstSongContinuation
 
 internal object PlaylistBrowseParsing {
+    private val playlistHeaderSeparator = Regex("\\s*[·•]\\s*")
+    private val groupedCount = Regex("^([\\p{Nd}]+(?:[\\p{Zs},.][\\p{Nd}]{3})*)\\p{Zs}+\\p{L}.*$")
+
+    /** The three header fields are views, entries and duration. Compact counts stay unknown. */
+    internal fun declaredPlaylistEntries(subtitle: Runs?): Int? {
+        val fields = subtitle?.runs?.joinToString("") { it.text.orEmpty() }
+            ?.split(playlistHeaderSeparator).orEmpty()
+        if (fields.size != 3) return null
+        val count = groupedCount.matchEntire(fields[1].trim())?.groupValues?.get(1) ?: return null
+        return count.filter(Char::isDigit).mapNotNull { it.digitToIntOrNull() }.joinToString("").toIntOrNull()
+    }
+
     internal fun parsePlaylistFirstPage(playlistId: String, response: BrowseResponse): PlaylistPage {
         val page = if (response.header != null) getPlaylistPreviousMode(playlistId, response)
         else getPlaylistNewMode(playlistId, response)
         val continuation = page.firstSongContinuation()
         return page.copy(songsContinuation = continuation, continuation = null, explicitlyEmpty = page.explicitlyEmpty && continuation == null)
+    }
+
+    internal fun parseTrackShelf(browseId: String, params: String, response: BrowseResponse): PlaylistPage? {
+        val section = response.contents?.singleColumnBrowseResultsRenderer?.tabs.orEmpty()
+            .firstNotNullOfOrNull { tab ->
+                tab.tabRenderer?.content?.sectionListRenderer?.takeIf { list ->
+                    list.contents.orEmpty().any { it.musicShelfRenderer != null }
+                }
+            } ?: return null
+        val shelf = section.contents.orEmpty().firstNotNullOf { it.musicShelfRenderer }
+        val contents = shelf.contents ?: return null
+        val songs = playlistSongItems(contents)
+        val title = shelf.title?.runs?.firstOrNull()?.text
+            ?: response.header?.musicHeaderRenderer?.title?.runs?.firstOrNull()?.text
+        return PlaylistPage(
+            playlist = Innertube.PlaylistItem(
+                info = Innertube.Info(title, NavigationEndpoint.Endpoint.Browse(browseId = browseId, params = params)),
+                channel = null,
+                songCount = songs.size,
+                isEditable = false,
+                thumbnail = null,
+            ),
+            description = null,
+            songs = songs,
+            songsContinuation = playlistContinuationToken(shelf.continuations, contents)
+                ?: playlistContinuationToken(section.continuations),
+            continuation = null,
+            explicitlyEmpty = contents.isEmpty(),
+        )
     }
 
     fun playlistContinuationToken(
@@ -165,6 +206,7 @@ internal object PlaylistBrowseParsing {
             continuation = playlistSectionContinuation(playlistId, section, playlistShelf),
             isEditable = isEditable,
             explicitlyEmpty = shelfContents.isEmpty(),
+            declaredSongCount = declaredPlaylistEntries(header?.secondSubtitle),
         )
     }
 
@@ -189,8 +231,9 @@ internal object PlaylistBrowseParsing {
 
         val songs = playlistSongItems(allShelfContents).toMutableList()
 
-        val appendBatches = response.onResponseReceivedActions.orEmpty()
+        val appendBatches = (response.onResponseReceivedActions.orEmpty() + response.onResponseReceivedCommands.orEmpty())
             .mapNotNull { it.appendContinuationItemsAction?.continuationItems }
+            .distinct()
         val appendedItems = appendBatches.flatten()
         require(appendedItems.all { it.musicResponsiveListItemRenderer != null || it.continuationItemRenderer != null }) {
             "Unrecognized playlist continuation row"
