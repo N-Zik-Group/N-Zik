@@ -1,12 +1,11 @@
 package app.n_zik.android.playback.services.automotive.browse.handlers
 
-import app.n_zik.android.playback.services.automotive.session.retainScannedAutoSongs
-
 import kotlin.time.Duration.Companion.days
 
 import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -30,6 +29,7 @@ import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
+import app.n_zik.android.playback.services.automotive.session.retainScannedAutoSongs
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.getEnum
@@ -55,12 +55,22 @@ class QuickPicksBrowseHandler : BrowseHandler {
     }
 
     // Bound each provider attempt so a slow car network cannot stall discovery.
-    private suspend fun <T> fetchSection( label: String, attemptTimeout: Long = 5_000, block: suspend () -> T ): T? {
-        val first = withTimeoutOrNull(attemptTimeout) { runCatching { block() }.getOrNull() }
-        if (first != null) return first
-        Timber.tag("QuickPicksBrowseHandler").w("$label empty or timed out after ${attemptTimeout}ms — retrying once")
+    private suspend fun <T> fetchSection(label: String, current: () -> Boolean, block: suspend () -> T): T? {
+        suspend fun attempt() = withTimeoutOrNull(5_000) {
+            if (!current()) return@withTimeoutOrNull null
+            try {
+                block().takeIf { current() }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Timber.tag("QuickPicksBrowseHandler").w("%s failed (%s)", label, failure.javaClass.simpleName)
+                null
+            }
+        }
+        val first = attempt()
+        if (first != null || !current()) return first
         delay(1_000)
-        return withTimeoutOrNull(attemptTimeout) { runCatching { block() }.getOrNull() }
+        return attempt()
     }
 
     override suspend fun getChildren(
@@ -71,7 +81,9 @@ class QuickPicksBrowseHandler : BrowseHandler {
         binder: PlayerServiceModern.Binder?
     ): List<MediaItem> {
         val access = AutoAccessPolicy(context, database, downloadHelper, binder)
-        if (!access.online) return emptyList()
+        val generation = Innertube.browseSessionGeneration.value
+        fun current() = generation == Innertube.browseSessionGeneration.value && access.online
+        if (!current()) return emptyList()
         val luckyItem = MediaItem.Builder()
             .setMediaId(AutoSessionConstants.ID_LUCKY_SHUFFLE)
             .setMediaMetadata(
@@ -85,14 +97,12 @@ class QuickPicksBrowseHandler : BrowseHandler {
             )
             .build()
 
-        // Same settings the in-app row reads
         val prefs = appContext().preferences
         val playEventType = prefs.getEnum(playEventsTypeKey, PlayEventsType.MostPlayed)
         val parentalControl = AutoParentalControl(context)
         val localCount = prefs.getEnum("LocalRecommandationsNumber", LocalRecommandationsNumber.SixQ).value
         val useLogin = isYouTubeLoggedIn() && Innertube.useLoginForBrowse
 
-        // 1. Local trending — same queries, filters and count as the app
         val trendingList = when (playEventType) {
             PlayEventsType.MostPlayed ->
                 database.eventTable.findSongsMostPlayedBetween( from = ALL_TIME_FROM_MS, limit = localCount ).first()
@@ -122,24 +132,25 @@ class QuickPicksBrowseHandler : BrowseHandler {
 
         // Resolve both online sources before publishing a single browse snapshot.
         val (ytmQuickPicks, relatedSongs) = coroutineScope {
-            val ytmDeferred = if (access.online && useLogin) {
+            val ytmDeferred = if (current() && useLogin) {
                 async {
-                    fetchSection("ytm quick picks") {
-                        if (!access.online) emptyList() else YtMusic.getQuickPicks(setLogin = true).getOrNull()?.map { it.asSong } ?: emptyList()
+                    fetchSection("ytm quick picks", ::current) {
+                        YtMusic.getQuickPicks(setLogin = true).getOrThrow().map { it.asSong }
                     } ?: emptyList()
                 }
             } else null
             val relatedDeferred = async {
-                fetchSection("related page") {
-                    if (!access.online) emptyList() else Innertube.relatedPage(
+                fetchSection("related page", ::current) {
+                    Innertube.relatedPage(
                         videoId = trendingList.firstOrNull { !it.isLocal }?.id ?: DEFAULT_RELATED_SEED,
                         setLogin = useLogin
-                    )?.getOrNull()?.songs ?: emptyList()
+                    )?.getOrThrow()?.songs.orEmpty()
                 } ?: emptyList()
             }
             ytmDeferred?.await().orEmpty() to relatedDeferred.await()
         }
 
+        if (!current()) return emptyList()
         val suggestions = (ytmQuickPicks + relatedSongs.map { it.asSong })
             .filter { parentalControl.allowsTitle(it.title) }
         val candidateList = fillQuickPicksRecommendationSlots(
@@ -158,9 +169,9 @@ class QuickPicksBrowseHandler : BrowseHandler {
                 "related: ${relatedSongs.size}, total: ${candidateList.size}, personalized: $useLogin"
         )
 
-        if (!access.online) return emptyList()
+        if (!current()) return emptyList()
         val items = candidateList.map { song -> CancellableAutoMediaItemMapper.mapSongToMediaItem(song, parentId, loadArtwork = song.isLocal) }
-        if (!access.online) return emptyList()
+        if (!current()) return emptyList()
         return (listOf(luckyItem) + items).distinctBy { it.mediaId }
     }
 }

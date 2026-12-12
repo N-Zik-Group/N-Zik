@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
+import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -29,6 +30,25 @@ class AutoSelectionStoreTest {
     private fun action(shuffle: Boolean): MediaItem = MediaItem.Builder()
         .setMediaId(if (shuffle) AutoMediaIdContract.playlistShuffle("online") else AutoMediaIdContract.playlistPlayAll("online"))
         .setMediaMetadata(MediaMetadata.Builder().setIsPlayable(true).build()).build()
+
+    @Test
+    fun `a channel switch invalidates quick picks pages and actions but preserves local queues`() {
+        var generation = 1L
+        val store = AutoSelectionStore(profile = { "profile" }, browseGeneration = { generation })
+        val parent = AutoSessionConstants.ID_QUICK_PICKS
+        val shown = store.capture(parent, listOf(action(true), song("old")))
+        val local = store.capture("local", listOf(song("local"))).single()
+        assertTrue(store.retains(shown))
+        assertNotNull(store.resolveAction(shown.first().mediaId))
+        generation++
+        assertFalse(store.retains(shown))
+        assertNull(store.resolveAction(shown.first().mediaId))
+        assertNull(store.resolve(shown.last().mediaId))
+        assertNull(store.itemsForParent(parent))
+        assertTrue(store.capture(parent, listOf(song("late")), expectedGeneration = 1L).isEmpty())
+        assertNotNull(store.resolve(local.mediaId))
+        assertTrue(store.retains(store.capture(parent, listOf(song("current")))))
+    }
 
     @Test
     fun `repeated online songs keep occurrence metadata and validate index with song id`() {

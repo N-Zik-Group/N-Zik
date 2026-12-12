@@ -130,7 +130,15 @@ class SessionMediaItemMapperMetadataFallbackTest {
         assertFalse(taggedExtras?.getBoolean(SessionMetadataFallbacks.LOCAL_TITLE_FALLBACK_EXTRA) == true)
         assertFalse(taggedExtras?.getBoolean(SessionMetadataFallbacks.LOCAL_ARTIST_FALLBACK_EXTRA) == true)
         val taggedRow = PlaybackTrackRow(tagged, emptyList(), emptyList())
-        val refreshed = generated.withCurrentTrackIdentity(taggedRow) { null }
+        // An unmarked replacement preserves a provisional explicit flag until explicitly cleared.
+        val flagged = generated.withCurrentTrackIdentity(taggedRow) { null }
+        assertEquals(titleLabel, flagged.mediaMetadata.playbackTitleTag)
+        assertEquals("e:$titleLabel", flagged.asSong.title)
+        assertEquals(artistLabel, flagged.asSong.artistsText)
+        val unmarked = SessionMediaItemMapper.mapSongToMediaItem(
+            missing.copy(title = MediaStore.UNKNOWN_STRING), isFromPersistentQueue = true, loadArtwork = false,
+        )
+        val refreshed = unmarked.withCurrentTrackIdentity(taggedRow) { null }
         assertEquals(titleLabel, refreshed.asSong.title)
         assertEquals(artistLabel, refreshed.asSong.artistsText)
     }

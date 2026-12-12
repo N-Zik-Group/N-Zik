@@ -178,12 +178,13 @@ internal fun AutoOfflineNavigationTest.firstInflightParent() {
 
 internal fun AutoOfflineNavigationTest.publishedRowsAfterAccessChange() {
     artistsWithEmptySources()
-    val treeField = AutoSessionCallback::class.java.getDeclaredField("autoBrowseTree").apply { isAccessible = true }
-    val tree = treeField.get(callback) as AutoBrowseTree
+    val requests = AutoSessionCallback::class.java.getDeclaredField("browseRequests")
+        .apply { isAccessible = true }.get(callback) as AutoSessionBrowseRequests
+    val treeField = AutoSessionBrowseRequests::class.java.getDeclaredField("autoBrowseTree").apply { isAccessible = true }
+    val tree = treeField.get(requests) as AutoBrowseTree
     val gatedTree = mockk<AutoBrowseTree>()
     every { gatedTree.savedPlaylistRevision(PlayerServiceModern.ARTIST) } returns null
-    every { gatedTree.invalidateAccess() } answers { tree.invalidateAccess() }
-    every { gatedTree.refreshArtwork() } answers { tree.refreshArtwork() }
+    every { gatedTree.searchOwnerForParent(PlayerServiceModern.ARTIST) } returns tree.searchOwnerForParent(PlayerServiceModern.ARTIST)
     every { gatedTree.selectionStore } returns tree.selectionStore
     val entered = CountDownLatch(1)
     val release = CompletableDeferred<Unit>()
@@ -196,7 +197,7 @@ internal fun AutoOfflineNavigationTest.publishedRowsAfterAccessChange() {
         release.await()
         loaded
     }
-    treeField.set(callback, gatedTree)
+    treeField.set(requests, gatedTree)
     val pending = callback.onGetChildren(session, controller, PlayerServiceModern.ARTIST, 0, 20, null)
     try {
         assertTrue("Real tree did not publish its nonempty result", entered.await(15, TimeUnit.SECONDS))
@@ -213,6 +214,6 @@ internal fun AutoOfflineNavigationTest.publishedRowsAfterAccessChange() {
     } finally {
         release.complete(Unit)
         pending.cancel(true)
-        treeField.set(callback, tree)
+        treeField.set(requests, tree)
     }
 }

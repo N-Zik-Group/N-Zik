@@ -58,7 +58,7 @@ internal suspend fun loadAutoCollectionQueue(
     return when (base) {
         AutoSessionConstants.ID_ALBUMS_LIBRARY, AutoSessionConstants.ID_ALBUMS_FAVORITES,
         AutoSessionConstants.ID_ALBUMS_DISLIKED -> {
-            val albums = loadAutoHomeAlbums(context, database, category).associateBy(Album::id)
+            val albums = loadAutoHomeAlbums(context, database, category, queueAction = true).associateBy(Album::id)
             loadHomeLibraryGroupItems(
                 albums.keys.toList(), database.songAlbumMapTable::songsForHomeAlbums, ::isDeviceAlbumId,
                 loadDeviceGroups = { context.scanDeviceLibrary().albumSongIds },

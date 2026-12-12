@@ -1,21 +1,36 @@
 package app.n_zik.android.playback.services.automotive.models
 
 import java.util.UUID
+
 import androidx.media3.common.MediaItem
-import app.n_zik.android.utils.getActiveProfile
+
 import app.n_zik.android.appContext
 import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
+import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.innertube.Innertube
 
 /** Binds playback to the immutable list that the controller actually browsed. */
 class AutoSelectionStore(
     private val profile: () -> String = { getActiveProfile(appContext()) },
     private val maxEntries: Int = 32,
     private val maxRetainedItems: Int = 50_000,
+    private val browseGeneration: () -> Long = { Innertube.browseSessionGeneration.value },
 ) {
     /** Canonical playback items and the exact selected index. */
     data class Selection(val items: List<MediaItem>, val startIndex: Int, val parentId: String)
 
-    private data class Snapshot(val parent: String, val items: List<MediaItem>, val profile: String)
+    private data class Snapshot(
+        val parent: String,
+        val items: List<MediaItem>,
+        val profile: String,
+        val generation: Long?,
+    )
+
+    internal fun quickPicksGeneration(parentId: String): Long? =
+        if (parentId == AutoSessionConstants.ID_QUICK_PICKS) browseGeneration() else null
+
+    private fun Snapshot.current() = profile == activeProfile && generation == quickPicksGeneration(parent)
 
     private val entries = LinkedHashMap<String, Snapshot>()
     private var activeProfile: String? = null
@@ -27,7 +42,13 @@ class AutoSelectionStore(
 
     /** Retains the complete displayed queue and assigns scoped selection IDs. */
     @Synchronized
-    fun capture(parentId: String, items: List<MediaItem>, expectedProfile: String? = null): List<MediaItem> {
+    fun capture(
+        parentId: String,
+        items: List<MediaItem>,
+        expectedProfile: String? = null,
+        expectedGeneration: Long? = quickPicksGeneration(parentId),
+    ): List<MediaItem> {
+        if (expectedGeneration != quickPicksGeneration(parentId)) return emptyList()
         val capturedProfile = checkProfile()
         if (expectedProfile != null && expectedProfile != capturedProfile) return emptyList()
         val playable = items.filter { it.mediaMetadata.isPlayable == true && !AutoMediaIdContract.isQueueAction(it.mediaId) }
@@ -38,7 +59,7 @@ class AutoSelectionStore(
             ).build()
         }
         val token = UUID.randomUUID().toString()
-        entries[token] = Snapshot(parentId, canonical, capturedProfile)
+        entries[token] = Snapshot(parentId, canonical, capturedProfile, expectedGeneration)
         retainedItemCount += canonical.size
         // Browse has already materialized this queue. Keep one oversized newest snapshot intact,
         // rather than silently truncate it; total items stay within max(budget, newest size).
@@ -68,7 +89,7 @@ class AutoSelectionStore(
     fun resolve(mediaId: String): Selection? {
         checkProfile()
         val id = AutoMediaIdContract.parseSelection(mediaId) ?: return null
-        val snapshot = entries[id.token]?.takeIf { it.profile == activeProfile } ?: return null
+        val snapshot = entries[id.token]?.takeIf { it.current() } ?: return null
         if (snapshot.items.getOrNull(id.index)?.mediaId != id.songId) return null
         return Selection(snapshot.items, id.index, snapshot.parent)
     }
@@ -78,7 +99,7 @@ class AutoSelectionStore(
     fun resolveAction(mediaId: String): Selection? {
         checkProfile()
         val id = AutoMediaIdContract.parseScopedAction(mediaId) ?: return null
-        val snapshot = entries[id.token]?.takeIf { it.profile == activeProfile } ?: return null
+        val snapshot = entries[id.token]?.takeIf { it.current() } ?: return null
         return Selection(snapshot.items, 0, snapshot.parent)
     }
 
@@ -89,7 +110,7 @@ class AutoSelectionStore(
         return items.all { item ->
             val token = AutoMediaIdContract.parseSelection(item.mediaId)?.token
                 ?: AutoMediaIdContract.parseScopedAction(item.mediaId)?.token
-            token == null || entries.containsKey(token)
+            token == null || entries[token]?.current() == true
         }
     }
 
@@ -97,7 +118,7 @@ class AutoSelectionStore(
     @Synchronized
     fun itemsForParent(parentId: String): List<MediaItem>? {
         checkProfile()
-        return entries.values.lastOrNull { it.parent == parentId }?.items
+        return entries.values.lastOrNull { it.parent == parentId && it.current() }?.items
     }
 
     /** Invalidates all selections when their owning session ends. */

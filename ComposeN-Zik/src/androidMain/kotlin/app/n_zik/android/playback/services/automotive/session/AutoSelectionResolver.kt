@@ -59,6 +59,7 @@ internal class AutoSelectionResolver(
         startIndex: Int,
         startPositionMs: Long,
     ): MediaSession.MediaItemsWithStartPosition {
+        val generation = Innertube.browseSessionGeneration.value
         val requestedIndex = if (startIndex == -1) 0 else startIndex
         val selectedId = mediaItems.getOrNull(requestedIndex)?.mediaId
             ?: return MediaSession.MediaItemsWithStartPosition(emptyList(), 0, startPositionMs)
@@ -177,8 +178,7 @@ internal class AutoSelectionResolver(
         val excludedIds = DislikedExclusion.excludedSongIds(context, database)
         if (selectedId == AutoSessionConstants.ID_LUCKY_SHUFFLE || selectedId == AutoSessionConstants.ID_LUCKY_SHUFFLE.replace("_SHUFFLE", "_PLAY_ALL")) {
             val parentalControl = AutoParentalControl(context)
-            val quickPicks = QuickPicksRepository.trendingList.value +
-                QuickPicksRepository.relatedPage.value?.songs.orEmpty().map { it.asSong }
+            val quickPicks = QuickPicksRepository.currentSongs(accessPolicy().online)
             val allowed = retainScannedAutoSongs(context, quickPicks).distinctBy { it.id }.filter {
                 !it.isUnmatchedPlaylistImport() && parentalControl.allowsTitle(it.title)
             }
@@ -189,6 +189,7 @@ internal class AutoSelectionResolver(
             }
             val ordered = if (AutoMediaIdContract.isShuffle(selectedId)) songs.shuffled() else songs
             val items = ordered.map { CancellableAutoMediaItemMapper.mapSongToMediaItem(it, loadArtwork = it.isLocal) }
+            if (generation != Innertube.browseSessionGeneration.value) return MediaSession.MediaItemsWithStartPosition(emptyList(), 0, 0)
             return MediaSession.MediaItemsWithStartPosition(items, 0, 0)
         }
         if (collectionCategory == null && AutoMediaIdContract.isQueueAction(selectedId) && !selectedId.contains('/')) {
@@ -206,7 +207,7 @@ internal class AutoSelectionResolver(
                 AutoSessionConstants.ID_SONGS_TOP,
                 AutoSessionConstants.ID_SONGS_HISTORY,
                 AutoSessionConstants.ID_SONGS_DISLIKED -> loadAutoHomeSongs(
-                    context, database, downloadHelper, currentBinder(), category, excludedIds,
+                    context, database, downloadHelper, currentBinder(), category, excludedIds, queueAction = true,
                 )
                 else -> null
             }
@@ -252,10 +253,10 @@ internal class AutoSelectionResolver(
                     songId = paths[1]
                     val trending = database.eventTable.findSongsMostPlayedBetween(from = 0, limit = 500).first()
                     val relatedSeed = trending.firstOrNull { !it.isLocal }
-                    val relatedSongs = if (accessPolicy().online && relatedSeed != null) {
+                    val relatedSongs = if (generation == Innertube.browseSessionGeneration.value && accessPolicy().online && relatedSeed != null) {
                         Innertube.relatedPage(videoId = relatedSeed.id, setLogin = isYouTubeLoggedIn() && Innertube.useLoginForBrowse)?.getOrNull()?.songs?.map { it.asSong } ?: emptyList()
                     } else emptyList()
-                    val ytmQuickPicks = if (accessPolicy().online && isYouTubeLoggedIn() && Innertube.useLoginForBrowse) {
+                    val ytmQuickPicks = if (generation == Innertube.browseSessionGeneration.value && accessPolicy().online && isYouTubeLoggedIn() && Innertube.useLoginForBrowse) {
                         YtMusic.getQuickPicks(setLogin = true).getOrNull()?.map { it.asSong } ?: emptyList()
                     } else emptyList()
                     Timber.tag("AutoSessionCallback").d("Quick picks play list loaded -> trending: ${trending.size}, related: ${relatedSongs.size}, ytb: ${ytmQuickPicks.size}")
@@ -342,6 +343,9 @@ internal class AutoSelectionResolver(
             val item = CancellableAutoMediaItemMapper.mapSongToMediaItem(song, loadArtwork = song.isLocal)
             if (albumId != null) item.withPlaybackAlbum(albumId, albumTitle) else item.withPodcastSourceFallback(playlistSource)
         }
+        if (autoOriginParent(selectedId.substringBefore('/')) == ID_QUICK_PICKS &&
+            generation != Innertube.browseSessionGeneration.value
+        ) return MediaSession.MediaItemsWithStartPosition(emptyList(), 0, 0)
         return MediaSession.MediaItemsWithStartPosition(queue, startIdx, startPositionMs)
     }
 

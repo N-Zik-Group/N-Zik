@@ -5,6 +5,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.session.MediaSession
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -16,8 +17,11 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 
+import app.n_zik.android.components.ui.screens.home.onDevice.getProfileLocalSongs
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.utils.getLocalSongs
+import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
+import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
+import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.models.Album
@@ -133,56 +137,49 @@ internal class AutoSelectionExclusionScenarios(
         runBlocking {
             upsertSongWithLikedAt("dl-ok", null)
             upsertSongWithLikedAt("dl-dis", -1L)
+            upsertSongWithLikedAt("dl-pending", null)
         }
-        // The real `var downloads` is set directly (and restored below) instead
-        // of stubbing through `mockkObject`: the object's inline
+        val downloads = mockk<MyDownloadHelper>(relaxed = true)
+        every { downloads.downloads } returns MutableStateFlow(
+            mapOf(
+                "dl-ok" to fakeDownload("dl-ok", Download.STATE_COMPLETED),
+                "dl-dis" to fakeDownload("dl-dis", Download.STATE_COMPLETED),
+                "dl-pending" to fakeDownload("dl-pending", Download.STATE_QUEUED),
+            )
+        )
+        val selection = AutoSelectionExclusionScenarios(context, AutoSessionCallback(context, Database, downloads))
+        val result = selection.setMediaItems(AutoSessionConstants.ID_SONGS_DOWNLOADED_SHUFFLE)
+        assertEquals(setOf("dl-ok"), result.mediaItems.map { it.mediaId }.toSet())
 
-        // instrumentation can be left stale by other test classes in the same
-        // JVM, and a direct set/restore is immune to it.
-        val originalDownloads = MyDownloadHelper.downloads
+        context.preferences.edit().putString(excludeDislikedSongsKey, DislikeMode.Disabled.name).apply()
         try {
-            // Both downloads are COMPLETED: only the dislike flag separates them.
-            MyDownloadHelper.downloads = MutableStateFlow(mapOf("dl-ok" to fakeDownload("dl-ok", Download.STATE_COMPLETED), "dl-dis" to fakeDownload("dl-dis", Download.STATE_COMPLETED)))
-            val result = setMediaItems(AutoSessionConstants.ID_SONGS_DOWNLOADED_SHUFFLE)
-            assertEquals(setOf("dl-ok"), result.mediaItems.map { it.mediaId }.toSet())
-
-            // Phone settings: "exclude disliked" off -> the queue mirrors the unfiltered list.
-            context.preferences.edit().putString(excludeDislikedSongsKey, DislikeMode.Disabled.name).apply()
-            try {
-                val disabled = setMediaItems(AutoSessionConstants.ID_SONGS_DOWNLOADED_SHUFFLE)
-                assertEquals(setOf("dl-ok", "dl-dis"), disabled.mediaItems.map { it.mediaId }.toSet())
-            } finally {
-                context.preferences.edit().remove(excludeDislikedSongsKey).apply()
-            }
+            val disabled = selection.setMediaItems(AutoSessionConstants.ID_SONGS_DOWNLOADED_SHUFFLE)
+            assertEquals(setOf("dl-ok", "dl-dis"), disabled.mediaItems.map { it.mediaId }.toSet())
         } finally {
-            MyDownloadHelper.downloads = originalDownloads
+            context.preferences.edit().remove(excludeDislikedSongsKey).apply()
         }
     }
 
     // The synchronous scenario waits for suspend Room and session work before checking device eligibility.
     fun currentDeviceEligibility() = runBlocking<Unit> {
-        // The on-device queue comes from context.getLocalSongs (a real MediaStore
-        // query), stub the file facade so no query actually runs. Local song ids
-
-        // must carry a numeric MediaStore row id (asMediaItem parses it).
         val songOk = Song(id = "local:5", title = "Local OK", durationText = null, thumbnailUrl = null, likedAt = null, totalPlayTimeMs = 1000)
         val songDis = Song(id = "local:6", title = "Local DIS", durationText = null, thumbnailUrl = null, likedAt = -1L, totalPlayTimeMs = 1000)
-        // The exclusion set is built from the DB, so the disliked row must exist
-        // there even though the queue itself comes from the stubbed facade.
-        // Finish seeding the suspend Room rows before evaluating the stubbed device queue.
-        runBlocking {
-            onDatabase {
-                Database.songTable.upsert(songOk)
-                Database.songTable.upsert(songDis)
-            }
+        onDatabase {
+            Database.songTable.upsert(songOk)
+            Database.songTable.upsert(songDis)
         }
-        mockkStatic("app.n_zik.android.core.utils.OnDeviceMediaKt")
+        val deviceLibrary = "app.n_zik.android.core.ondevice.DeviceLibraryKt"
+        val localSongs = "app.n_zik.android.components.ui.screens.home.onDevice.ProfileLocalSongsKt"
+        mockkStatic(deviceLibrary, localSongs)
         try {
-            every { any<Context>().getLocalSongs(any(), any()) } returns flowOf(mapOf(songOk to "/storage/emulated/0/Music/ok.mp3", songDis to "/storage/emulated/0/Music/dis.mp3"))
+            every { any<Context>().isDeviceLibraryEnabled(any()) } returns true
+            coEvery { any<Context>().scanDeviceLibrary(false) } returns DeviceLibrarySnapshot(songIds = setOf(songOk.id, songDis.id))
+            every { any<Context>().getProfileLocalSongs(any(), any(), any()) } returns flowOf(
+                mapOf(songOk to "/storage/emulated/0/Music/ok.mp3", songDis to "/storage/emulated/0/Music/dis.mp3")
+            )
             val result = setMediaItems(AutoSessionConstants.ID_SONGS_ONDEVICE_SHUFFLE)
             assertEquals(setOf("local:5"), result.mediaItems.map { it.mediaId }.toSet())
 
-            // Phone settings: "exclude disliked" off -> the queue mirrors the unfiltered list.
             context.preferences.edit().putString(excludeDislikedSongsKey, DislikeMode.Disabled.name).apply()
             try {
                 val disabled = setMediaItems(AutoSessionConstants.ID_SONGS_ONDEVICE_SHUFFLE)
@@ -191,7 +188,7 @@ internal class AutoSelectionExclusionScenarios(
                 context.preferences.edit().remove(excludeDislikedSongsKey).apply()
             }
         } finally {
-            unmockkStatic("app.n_zik.android.core.utils.OnDeviceMediaKt")
+            unmockkStatic(deviceLibrary, localSongs)
         }
     }
 
@@ -234,8 +231,7 @@ internal class AutoSelectionExclusionScenarios(
         }
         mockkObject(QuickPicksRepository)
         try {
-            every { QuickPicksRepository.trendingList } returns MutableStateFlow<List<Song>>(emptyList())
-            every { QuickPicksRepository.relatedPage } returns MutableStateFlow(null)
+            every { QuickPicksRepository.currentSongs(any()) } returns emptyList()
             val result = setMediaItems(ID_LUCKY_SHUFFLE)
             assertEquals(setOf("lib-1"), result.mediaItems.map { it.mediaId }.toSet())
         } finally {

@@ -24,7 +24,6 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -78,11 +77,6 @@ class AutoSessionCallbackSelectionTest {
         Dependencies.init(mainApplication)
         context = app
         runBlocking { onDatabase { DatabaseInitializer.Instance.clearAllTables() } }
-        // The real singleton object: the `downloaded shuffle` test sets its
-        // `downloads` property directly (set + restore, no `mockkObject`) —
-
-        // the object's inline instrumentation can be left stale by other
-        // classes in the same JVM, and a direct set/restore is immune.
         callback = AutoSessionCallback(context, Database, MyDownloadHelper)
         AutoSearchState.clear()
     }
@@ -204,8 +198,7 @@ class AutoSessionCallbackSelectionTest {
         }
         mockkObject(QuickPicksRepository)
         try {
-            every { QuickPicksRepository.trendingList } returns MutableStateFlow<List<Song>>(emptyList())
-            every { QuickPicksRepository.relatedPage } returns MutableStateFlow(null)
+            every { QuickPicksRepository.currentSongs(any()) } returns emptyList()
             val result = setMediaItems(ID_LUCKY_SHUFFLE)
             assertEquals(setOf("lib-1", "lib-2"), result.mediaItems.map { it.mediaId }.toSet())
         } finally {

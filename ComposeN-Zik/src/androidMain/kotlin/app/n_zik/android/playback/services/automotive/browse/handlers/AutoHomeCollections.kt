@@ -106,6 +106,7 @@ internal suspend fun loadAutoHomeAlbums(
     context: Context,
     database: Database,
     category: String,
+    queueAction: Boolean = false,
 ): List<Album> {
     val prefs = context.preferences
     val base = autoOriginParent(category)
@@ -141,9 +142,12 @@ internal suspend fun loadAutoHomeAlbums(
         AutoSessionConstants.ID_ALBUMS_DISLIKED -> database.albumTable.sortDisliked(databaseSort, databaseOrder).first()
         else -> emptyList()
     }
+    val includeDisliked = base == AutoSessionConstants.ID_ALBUMS_DISLIKED ||
+        (queueAction && base == AutoSessionConstants.ID_ALBUMS_LIBRARY &&
+            !prefs.getEnum(excludeDislikedAlbumsKey, DislikeMode.Enabled).isEnabled)
     val visible = albums.filter { album ->
         (!isDeviceAlbumId(album.id) || album.id in localIds) &&
-            (base == AutoSessionConstants.ID_ALBUMS_DISLIKED || album.dislikedAt == null) &&
+            (includeDisliked || album.dislikedAt == null) &&
             source.matchesOrigin(album.isYoutubeAlbum)
     }
     return if (groupByDevice) visible.groupByDeviceAvailability(order) { it.id in localIds } else visible

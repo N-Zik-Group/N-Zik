@@ -176,6 +176,18 @@ class QuickPicksBrowseHandlerTest {
     }
 
     @Test
+    fun `a failed related result retries once and a successful empty page stops immediately`() {
+        coEvery { Innertube.relatedPage(any(), any()) } returnsMany listOf(
+            relatedPageResult(Result.failure(IllegalStateException("temporary failure"))),
+            relatedPageResult(Result.success(Innertube.RelatedPage(songs = emptyList()))),
+        )
+        assertEquals(listOf(AutoSessionConstants.ID_LUCKY_SHUFFLE), fetchIds())
+        coVerify(exactly = 2) { Innertube.relatedPage(any(), any()) }
+        assertEquals(listOf(AutoSessionConstants.ID_LUCKY_SHUFFLE), fetchIds())
+        coVerify(exactly = 3) { Innertube.relatedPage(any(), any()) }
+    }
+
+    @Test
     fun `lastPlayed uses the last-played query and pins its first song`() {
         context.preferences.edit { putString(playEventsTypeKey, PlayEventsType.LastPlayed.name) }
         every { eventTable.findSongsLastPlayed(any()) } returns flowOf(listOf(song("recent"), song("older")))

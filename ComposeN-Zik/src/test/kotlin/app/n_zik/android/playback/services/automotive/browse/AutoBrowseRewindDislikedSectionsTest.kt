@@ -17,6 +17,7 @@ import app.n_zik.android.utils.showMonthlyPlaylistsKey
 import app.n_zik.android.utils.showYtPlaylistsKey
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
+import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.ondevice.DEVICE_LIBRARY_ENABLED_KEY
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.utils.getActiveProfile
@@ -35,6 +36,8 @@ import app.n_zik.android.playback.services.automotive.session.AutoSessionConstan
 import app.n_zik.android.core.utils.getLocalSongs
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.flow.flowOf
@@ -88,6 +91,8 @@ class AutoBrowseRewindDislikedSectionsTest {
         context = app
         mockkStatic("app.n_zik.android.components.settings.accounts.AccountsSettingsKt")
         every { isYouTubeSyncEnabled() } returns false
+        mockkObject(NetworkQualityHelper)
+        every { NetworkQualityHelper.isNetworkConnected(any()) } returns true
         val devicePrefs = profileDataPrefs(context, getActiveProfile(context))
         originalDeviceLibraryEnabled = if (devicePrefs.contains(DEVICE_LIBRARY_ENABLED_KEY))
             devicePrefs.getBoolean(DEVICE_LIBRARY_ENABLED_KEY, false) else null
@@ -104,6 +109,7 @@ class AutoBrowseRewindDislikedSectionsTest {
 
     @After
     fun tearDown() {
+        unmockkObject(NetworkQualityHelper)
         unmockkStatic("app.n_zik.android.components.settings.accounts.AccountsSettingsKt")
         profileDataPrefs(context, getActiveProfile(context)).edit().apply {
             originalDeviceLibraryEnabled?.let { putBoolean(DEVICE_LIBRARY_ENABLED_KEY, it) }

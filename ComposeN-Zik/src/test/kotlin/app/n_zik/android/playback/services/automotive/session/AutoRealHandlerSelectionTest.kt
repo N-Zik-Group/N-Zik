@@ -395,8 +395,7 @@ class AutoRealHandlerSelectionTest {
         val clean = Song.makePlaceholder("clean-pick").copy(title = "Clean")
         val unresolved = Song.makePlaceholder("spotify:track:unmatched").copy(totalPlayTimeMs = 1L)
         val trending = MutableStateFlow(listOf(explicit, unresolved, clean))
-        every { QuickPicksRepository.trendingList } returns trending
-        every { QuickPicksRepository.relatedPage } returns MutableStateFlow(null)
+        every { QuickPicksRepository.currentSongs(any()) } answers { trending.value }
         context.preferences.edit().putBoolean(parentalControlEnabledKey, true).commit()
         // Synchronous JUnit setup must dispatch Room writes off its main thread.
         runBlocking { withContext(NzikDispatchers.DATA) {

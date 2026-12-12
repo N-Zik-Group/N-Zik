@@ -161,7 +161,10 @@ class AutoBrowseTree(
                 if (!ownsPublication(requestProfile, generation)) return emptyList()
                 if (searchOwner != searchOwnerForParent(actualParentId)) return emptyList()
                 if (revision != null && revision != playlistRevision) return emptyList()
-                val captured = selectionStore.capture(captureParent, loaded, expectedProfile = requestProfile)
+                val captured = selectionStore.capture(
+                    captureParent, loaded, expectedProfile = requestProfile,
+                    expectedGeneration = if (captureParent == AutoSessionConstants.ID_QUICK_PICKS) searchOwner?.toLongOrNull() else null,
+                )
                 if (!publishCached(requestProfile, generation, actualParentId, captured, revision, searchOwner)) return emptyList()
                 captured
             }
@@ -211,7 +214,8 @@ class AutoBrowseTree(
         searchHandler.handles(AutoMediaIdContract.parsePage(parentId)?.parentId ?: parentId)
 
     internal fun searchOwnerForParent(parentId: String): String? =
-        if (isSearchParent(parentId)) searchHandler.searchOwner(context) else null
+        if (isSearchParent(parentId)) searchHandler.searchOwner(context)
+        else selectionStore.quickPicksGeneration(AutoMediaIdContract.parsePage(parentId)?.parentId ?: parentId)?.toString()
 
     /** Releases page captures when their controller disconnects. */
     fun releaseBrowser(browser: Any) = synchronized(publicationLock) {

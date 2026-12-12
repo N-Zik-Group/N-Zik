@@ -111,7 +111,7 @@ internal class AutoSessionBrowseRequests(
             val favoritesOwner = browseVisits.favoritesOwner(actualParentId, requestProfile, firstPage = page == 0 && pageId == null)
             savedPlaylistObserver.recordBrowse(requestProfile, actualParentId)
             repeat(2) { attempt ->
-                if (getActiveProfile(context) != requestProfile) {
+                if (getActiveProfile(context) != requestProfile || searchOwner != autoBrowseTree.searchOwnerForParent(actualParentId)) {
                     return@future LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
                 }
                 val retained = if (page > 0) autoBrowseTree.retainedChildren(parentId, browser) else null

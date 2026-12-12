@@ -183,7 +183,7 @@ private fun autoSongCategoryVisible(context: Context, id: String): Boolean {
     }
 }
 
-/** Browse, counts and playback resolve the same category, including its playback exclusions. */
+/** Library and download actions use playback exclusions even when the phone hides disliked rows. */
 internal suspend fun loadAutoHomeSongs(
     context: Context,
     database: Database,
@@ -191,6 +191,7 @@ internal suspend fun loadAutoHomeSongs(
     binder: PlayerServiceModern.Binder?,
     parentId: String,
     excludedIds: Set<String>,
+    queueAction: Boolean = false,
 ): List<Song> {
     val prefs = context.preferences
     val category = autoOriginParent(parentId)
@@ -248,12 +249,15 @@ internal suspend fun loadAutoHomeSongs(
         else -> return emptyList()
     }
     val disliked = category == AutoSessionConstants.ID_SONGS_DISLIKED
+    val usePlaybackExclusions = category == AutoSessionConstants.ID_SONGS_ONDEVICE ||
+        (queueAction && (category == AutoSessionConstants.ID_SONGS_ALL ||
+            category == AutoSessionConstants.ID_SONGS_DOWNLOADED))
     val source = explicitOrigin ?: FilterBy.All
     val parentalControl = prefs.getBoolean(parentalControlEnabledKey, false)
     val filtered = songs.filter {
         val eligible = when {
             disliked -> it.likedAt == -1L
-            category == AutoSessionConstants.ID_SONGS_ONDEVICE -> it.id !in excludedIds
+            usePlaybackExclusions -> it.id !in excludedIds
             else -> it.likedAt != -1L && it.id !in excludedIds
         }
         val localAllowed = !it.isLocal || category == AutoSessionConstants.ID_SONGS_ONDEVICE || it.id in localIds

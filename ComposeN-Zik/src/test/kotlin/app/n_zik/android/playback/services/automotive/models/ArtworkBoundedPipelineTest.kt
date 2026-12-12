@@ -35,6 +35,7 @@ import org.junit.Assert.assertTrue
 import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
 import app.n_zik.android.utils.activeProfileKey
 import app.n_zik.android.utils.profilePreferences
 import java.util.concurrent.Executors
@@ -259,10 +260,14 @@ class ArtworkBoundedPipelineTest {
         context()
         val app = RuntimeEnvironment.getApplication()
         val file = File.createTempFile("cover-concurrent", ".png")
+        val registry = app.filesDir.resolve(PROFILE_NAMES_FILE_NAME)
+        val previousRegistry = registry.takeIf { it.exists() }?.readBytes()
+        val previousProfile = app.profilePreferences.getString(activeProfileKey, null)
         val pool = Executors.newFixedThreadPool(4)
         try {
             write(file, Color.RED)
             val song = Song("local:125", "title", "artist", "1:20", file.toURI().toASCIIString())
+            registry.writeText("profileA\nprofileB")
             app.profilePreferences.edit().putString(activeProfileKey, "profileA").commit()
             val before = ArtworkBitmapDecoder.decodeCount.get()
             val futures = (1..8).map { pool.submit<ByteArray> {
@@ -272,11 +277,13 @@ class ArtworkBoundedPipelineTest {
             futures.forEach { assertArrayEquals(first, it.get()) }
             assertEquals(before + 1, ArtworkBitmapDecoder.decodeCount.get())
             app.profilePreferences.edit().putString(activeProfileKey, "profileB").commit()
-            SessionMediaItemMapper.mapSongToMediaItem(song, loadArtwork = true)
+            val second = SessionMediaItemMapper.mapSongToMediaItem(song, loadArtwork = true)
+            assertArrayEquals(first, second.mediaMetadata.artworkData)
             assertEquals(before + 2, ArtworkBitmapDecoder.decodeCount.get())
         } finally {
             pool.shutdownNow()
-            app.profilePreferences.edit().remove(activeProfileKey).commit()
+            app.profilePreferences.edit().putString(activeProfileKey, previousProfile).commit()
+            if (previousRegistry == null) registry.delete() else registry.writeBytes(previousRegistry)
             file.delete()
         }
     }
