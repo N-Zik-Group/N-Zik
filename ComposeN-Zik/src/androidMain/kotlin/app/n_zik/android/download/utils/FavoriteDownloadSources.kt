@@ -62,7 +62,12 @@ internal fun enqueueBookmarkedAlbumTracks(
     val owner = favoriteDownloadOwner(context, autoDownloadSongWhenAlbumBookmarkedKey) ?: return
     scope.launch {
         if (owner != ProfileDownloadCommands.capture(context)) return@launch
-        selectBookmarkedAlbumTracks(albumId, previousAlbumFetch).forEach { enqueue(it, owner) }
+        val items = selectBookmarkedAlbumTracks(albumId, previousAlbumFetch) {
+            owner == ProfileDownloadCommands.capture(context)
+        }
+        if (owner != ProfileDownloadCommands.capture(context)) return@launch
+        if (items.isEmpty()) Toaster.e(R.string.downloads_failed)
+        items.forEach { enqueue(it, owner) }
     }
 }
 
@@ -99,14 +104,15 @@ internal fun isFavoriteAutoDownloadEnabled(preferences: SharedPreferences, categ
 internal suspend fun selectBookmarkedAlbumTracks(
     albumId: String,
     previousAlbumFetch: Long?,
+    canContinue: () -> Boolean = { true },
 ): List<MediaItem> {
     val cached = Database.songAlbumMapTable.allSongsOfDirect(albumId).map { it.asMediaItem }
     val hasFullCache = cached.isNotEmpty() && previousAlbumFetch != null
     val mediaItems = if (hasFullCache) cached else {
-        YtMusic.getAlbum(albumId.removePrefix(MODIFIED_PREFIX)).onFailure { error ->
+        YtMusic.getAlbum(albumId.removePrefix(MODIFIED_PREFIX), canContinue = canContinue).onFailure { error ->
             if (error is CancellationException) throw error
             Timber.tag("MyDownloadHelper").w(error, "Unable to load tracks for bookmarked album")
-        }.getOrNull()?.songs?.map { it.asMediaItem } ?: cached
+        }.getOrNull()?.takeIf { it.songsComplete }?.songs.orEmpty().map { it.asMediaItem }
     }
     return mediaItems.distinctBy(MediaItem::mediaId)
 }

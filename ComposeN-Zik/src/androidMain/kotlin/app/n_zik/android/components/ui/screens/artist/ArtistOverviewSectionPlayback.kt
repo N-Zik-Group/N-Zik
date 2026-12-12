@@ -3,6 +3,9 @@ package app.n_zik.android.components.ui.screens.artist
 import androidx.compose.ui.util.fastAll
 import androidx.media3.common.MediaItem
 import app.n_zik.android.models.Song
+import app.n_zik.android.ui.screens.playlist.MIX_CONTINUATION_BATCH_SIZE
+import app.n_zik.android.ui.screens.playlist.hasCompleteTracks
+import app.n_zik.android.ui.screens.playlist.isYouTubeMix
 import app.n_zik.android.ui.screens.playlist.loadPlaylistContinuations
 import app.n_zik.android.ui.screens.playlist.loadPlaylistFirstPage
 import app.n_zik.android.ui.screens.playlist.loadPublicPlaylistFallback
@@ -27,10 +30,14 @@ internal suspend fun loadArtistSectionPlaybackItems(
             if (it is CancellationException) throw it
             return emptyList()
         }
-        val primary = loadPlaylistContinuations(firstPage, requestAllowed = ownsBrowse)
+        val mix = isYouTubeMix(id)
+        val primary = loadPlaylistContinuations(
+            firstPage, maxPages = if (mix) MIX_CONTINUATION_BATCH_SIZE else null, requestAllowed = ownsBrowse,
+        )
         val page = if (primary.shouldTryPublicFallback) loadPublicPlaylistFallback(
             id, primary, requestAllowed = ownsBrowse,
         ) else primary
+        if (!mix && !page.hasCompleteTracks) return emptyList()
         return page.songs.filter { !parentalControlEnabled() || !it.explicit && it.key !in page.songsRatingUnknownIds }
             .map { it.asMediaItem }
     }
@@ -38,18 +45,24 @@ internal suspend fun loadArtistSectionPlaybackItems(
     matchingSongs?.mapTo(allMediaItems, Song::asMediaItem)
     val moreBrowseId = section.moreEndpoint?.browseId
     if (matchingSongs == null && moreBrowseId != null && section.items.fastAll { it is Innertube.SongItem }) {
-        allMediaItems.addAll(playlistTracks(moreBrowseId, section.moreEndpoint?.params))
+        return playlistTracks(moreBrowseId, section.moreEndpoint?.params)
     }
-    if (allMediaItems.isEmpty() || matchingSongs != null) {
-        playableItems.forEach { item ->
-            when (item) {
-                is Innertube.SongItem -> item.asSong?.asMediaItem?.let { allMediaItems.add(it) }
-                is Innertube.VideoItem -> allMediaItems.add(item.asMediaItem)
-                is Innertube.AlbumItem -> YtMusic.getAlbum(item.key).getOrNull()?.songs?.map { it.asMediaItem }?.let { allMediaItems.addAll(it) }
-                is Innertube.PlaylistItem -> allMediaItems.addAll(playlistTracks(item.key))
-                else -> {}
+    playableItems.forEach { item ->
+        when (item) {
+            is Innertube.SongItem -> item.asSong?.asMediaItem?.let { allMediaItems.add(it) }
+            is Innertube.VideoItem -> allMediaItems.add(item.asMediaItem)
+            is Innertube.AlbumItem -> {
+                val album = YtMusic.getAlbum(item.key, canContinue = ownsBrowse).getOrElse {
+                    if (it is CancellationException) throw it
+                    return@forEach
+                }
+                if (album.songsComplete) album.songs.filter { !parentalControlEnabled() || !it.explicit }
+                    .mapTo(allMediaItems) { it.asMediaItem }
             }
+            is Innertube.PlaylistItem -> allMediaItems.addAll(playlistTracks(item.key))
+            else -> {}
         }
     }
+    if (!ownsBrowse()) throw CancellationException("Artist browse access changed")
     return allMediaItems
 }

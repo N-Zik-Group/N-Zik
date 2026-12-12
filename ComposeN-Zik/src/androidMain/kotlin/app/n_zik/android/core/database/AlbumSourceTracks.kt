@@ -16,7 +16,7 @@ internal suspend fun Database.storeAlbumSourceTracks(albumId: String, page: Albu
 /** Updates links after the caller has stored the tracks with its own metadata policy. */
 internal suspend fun Database.storeAlbumSourceMembership(albumId: String, songIds: List<String>, complete: Boolean) {
     if (albumId.startsWith("LOCAL_ALBUM_")) return
-    val replaceOrder = complete && !isUserEditedPlaybackAlbumId(albumId)
+    val replaceOrder = complete && songIds.isNotEmpty() && songIds.none(String::isBlank) && !isUserEditedPlaybackAlbumId(albumId)
     val mappings = mutableListOf<SongAlbumMap>()
     songIds.forEachIndexed { position, id ->
         if (id.isNotBlank() && findEditedAlbumLink(id, albumId) == null) {
