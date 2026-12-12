@@ -16,7 +16,6 @@ import app.n_zik.innertube.models.ArtistConjunctions
 import app.n_zik.innertube.models.NavigationEndpoint
 import kotlinx.coroutines.runBlocking
 import org.junit.After
-import java.util.concurrent.Executor
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -42,7 +41,6 @@ class DatabaseUpsertChannelIdentityTest {
     private val songTable = mockk<SongTable>(relaxed = true)
     private val artistTable = mockk<ArtistTable>(relaxed = true)
     private val mapTable = mockk<SongArtistMapTable>(relaxed = true)
-    private val internal = mockk<DatabaseInitializer>(relaxed = true)
 
     private val conjunctionsBackup = ArtistConjunctions.conjunctions
 
@@ -70,18 +68,10 @@ class DatabaseUpsertChannelIdentityTest {
         every { Database.songTable } returns songTable
         every { Database.artistTable } returns artistTable
         every { Database.songArtistMapTable } returns mapTable
-        // The upsert wraps its writes in a Room transaction: keep the lazy
-        // Room database out of the JVM by stubbing the initializer instance
-
-        // (relaxed -> begin/end transaction are no-ops, the block still runs).
-        mockkObject(DatabaseInitializer.Companion)
-        every { DatabaseInitializer.Instance } returns internal
-        // Room 2.8 withTransaction runs its block on the database's
-        // transactionExecutor (startTransactionCoroutine). The relaxed mock
-
-        // would return a fake Executor that swallows the runnable, leaving
-        // the upsert suspended forever; run the transaction inline instead.
-        every { internal.transactionExecutor } returns Executor { it.run() }
+        // Exercise the upsert against the mocked DAOs without entering Room's coroutine machinery.
+        coEvery { Database.transaction(any()) } coAnswers {
+            firstArg<suspend Database.() -> Unit>().invoke(Database)
+        }
         // Deterministic regardless of the locale wiring done at app startup
         ArtistConjunctions.conjunctions = listOf("and")
         coEvery { artistTable.findByIdDirect(any()) } returns null
@@ -194,15 +184,15 @@ class DatabaseUpsertChannelIdentityTest {
     }
 
     @Test
-    fun entryWithoutBrowseIdKeepsNameOnlyPath() {
+    fun entryWithoutBrowseIdKeepsTextWithoutLinkingAHomonym() {
         coEvery { artistTable.allByNameIgnoreCase("LocalArtist") } returns listOf(Artist(id = "LOCAL_1", name = "LocalArtist"))
         val item = songItem(listOf(author("LocalArtist", null)))
 
         runBlocking { Database.upsert(item) }
 
-        // incomplete author list -> add-only: no delete, no online search per part
+        // A matching name alone cannot establish channel identity.
         coVerify(exactly = 0) { mapTable.deleteBySongId(any()) }
-        coVerify(exactly = 1) { mapTable.insertIgnore(SongArtistMap("ORxckE7oN6g", "LOCAL_1")) }
+        coVerify(exactly = 0) { mapTable.insertIgnore(any<SongArtistMap>()) }
 
         val song = slot<Song>()
         coVerify(exactly = 1) { songTable.upsert(capture(song)) }

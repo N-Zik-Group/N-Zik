@@ -7,7 +7,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelected
@@ -75,7 +74,7 @@ class PlaylistInsertionDialogTest {
         settleComposition()
         val beginning = context.getString(R.string.playlist_insertion_beginning)
         val end = context.getString(R.string.playlist_insertion_end)
-        composeRule.onNode(isSelected() and hasAnySibling(hasText(end)), useUnmergedTree = true).assertExists()
+        composeRule.onNode(isSelected() and hasText(end)).assertExists()
         composeRule.onNodeWithText(beginning).performClick()
         settleComposition()
         composeRule.onAllNodes(isDialog()).assertCountEquals(0)
@@ -84,12 +83,12 @@ class PlaylistInsertionDialogTest {
         assertEquals("Title", context.preferences.getString("PlaylistSongsSortBy_901", null))
         composeRule.onNodeWithText("Open insertion").performClick()
         settleComposition()
-        composeRule.onNode(isSelected() and hasAnySibling(hasText(beginning)), useUnmergedTree = true).assertExists()
+        composeRule.onNode(isSelected() and hasText(beginning)).assertExists()
         composeRule.onNodeWithText(end).performClick()
         settleComposition()
         assertEquals(PlaylistInsertionPosition.End, preferences.get(playlist.id))
         composeRule.onNodeWithText("Open insertion").performClick()
         settleComposition()
-        composeRule.onNode(isSelected() and hasAnySibling(hasText(end)), useUnmergedTree = true).assertExists()
+        composeRule.onNode(isSelected() and hasText(end)).assertExists()
     }
 }

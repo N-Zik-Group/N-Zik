@@ -1,23 +1,8 @@
 package app.n_zik.android.components.dialog.song
 
 import android.content.Context
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.models.Artist
-import app.n_zik.android.models.Song
-import app.n_zik.android.models.SongArtistMap
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.R
-import app.n_zik.android.appContext
-import app.n_zik.android.utils.ToastRelay
-import app.n_zik.android.core.database.ArtistTable
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.core.database.FormatTable
-import app.n_zik.android.core.database.SongArtistMapTable
-import app.n_zik.android.core.database.SongTable
-import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
-import app.n_zik.android.playback.services.PlayerServiceModern
 import androidx.media3.datasource.cache.Cache
+import io.mockk.Ordering
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -25,15 +10,9 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
-import io.mockk.Ordering
 import io.mockk.runs
 import io.mockk.unmockkAll
 import io.mockk.verify
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.ArtistConjunctions
-import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.models.Thumbnail
-import app.n_zik.innertube.requests.song
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -48,22 +27,33 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.util.concurrent.Executor
+
+import app.n_zik.android.R
+import app.n_zik.android.appContext
+import app.n_zik.android.core.database.ArtistTable
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.FormatTable
+import app.n_zik.android.core.database.LyricsTable
+import app.n_zik.android.core.database.SongAlbumMapTable
+import app.n_zik.android.core.database.SongArtistMapTable
+import app.n_zik.android.core.database.SongTable
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
+import app.n_zik.android.models.Artist
+import app.n_zik.android.models.Song
+import app.n_zik.android.models.SongArtistMap
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.utils.ToastRelay
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.models.ArtistConjunctions
+import app.n_zik.innertube.models.NavigationEndpoint
+import app.n_zik.innertube.models.Thumbnail
+import app.n_zik.innertube.requests.song
 
 /**
- * Composition tests for [runSongUpdateBatch] - the Home Songs toolbar batch
- * « Update » action (local filtering, sequential YTM fetch with rate-limiting,
- * reuse of the per-song [runSongUpdateCore], progress callback after every
- * processed song, cooperative cancel, single summary toast instead of the
- * per-song done toasts).
- *
- * Pattern follows [RunSongUpdateTest]: [Database] is object-mocked with stubbed
- * tables, the lazy Room initializer is kept out of the JVM, and
- * [Database.asyncTransaction] runs its block inline on a stubbed transaction
- * executor. [runBlocking] is used because [runSongUpdateBatch] is suspend and
- * the JVM test has no dispatcher to await on. The random 1-5 s fetch gap
- * between YTM fetches is injected as 0 in every test - rate-limiting is the
- * behavior under test only in production.
+ * Exercises batch order, progress and cancellation with inline writes and no provider delay.
+ * JUnit runs setup and assertions synchronously, so runBlocking waits for each suspend operation.
  */
 class RunSongUpdateBatchTest {
 
@@ -71,7 +61,8 @@ class RunSongUpdateBatchTest {
     private val artistTable = mockk<ArtistTable>(relaxed = true)
     private val mapTable = mockk<SongArtistMapTable>(relaxed = true)
     private val formatTable = mockk<FormatTable>(relaxed = true)
-    private val internal = mockk<DatabaseInitializer>(relaxed = true)
+    private val albumMapTable = mockk<SongAlbumMapTable>(relaxed = true)
+    private val lyricsTable = mockk<LyricsTable>(relaxed = true)
 
     private val cache = mockk<Cache>(relaxed = true)
     private val downloadCache = mockk<Cache>(relaxed = true)
@@ -141,7 +132,7 @@ class RunSongUpdateBatchTest {
         }
     )
 
-    /** MockK's suspend-mocking support unwraps any `returns` value that is itself a `kotlin.Result` one level, which collides with `Innertube.song`'s `Result<SongItem?>?`-typed return; wrapping the intended value in one extra `Result.success(...)` layer absorbs that single unwrap (same trick as RunSongUpdateTest). */
+    /** MockK unwraps one Result layer on suspend returns. */
     @Suppress("UNCHECKED_CAST")
     private fun fetchResult(value: Result<Innertube.SongItem?>): Result<Innertube.SongItem?>? =
         Result.success(value) as Result<Innertube.SongItem?>?
@@ -157,11 +148,18 @@ class RunSongUpdateBatchTest {
         every { Database.songArtistMapTable } returns mapTable
         every { Database.formatTable } returns formatTable
 
-        // asyncTransaction runs its block on the Room transactionExecutor: keep
-        // the real (lazy) Room database out of the JVM and run the block inline.
-        mockkObject(DatabaseInitializer.Companion)
-        every { DatabaseInitializer.Instance } returns internal
-        every { internal.transactionExecutor } returns Executor { it.run() }
+        every { Database.songAlbumMapTable } returns albumMapTable
+        every { Database.lyricsTable } returns lyricsTable
+        coEvery { albumMapTable.findAlbumsOfDirect(any()) } returns emptyList()
+        coEvery { mapTable.findArtistsOfDirect(any()) } returns emptyList()
+
+        // Keep the process-wide write queue and Room out of the batch coordination tests.
+        coEvery { Database.awaitWriteBatch<Any?>(any(), any()) } coAnswers {
+            secondArg<suspend Database.() -> Any?>().invoke(Database)
+        }
+        coEvery { Database.transaction(any()) } coAnswers {
+            firstArg<suspend Database.() -> Unit>().invoke(Database)
+        }
 
         // Innertube.song is a top-level suspend extension (requests/Queue.kt).
         mockkStatic("app.n_zik.innertube.requests.QueueKt")

@@ -3,7 +3,8 @@ package app.n_zik.android.components.maintenance
 import android.app.Application
 import app.n_zik.android.components.ui.screens.rewind.RewindReminderWorker
 import app.n_zik.android.components.ui.screens.rewind.RewindYearlyReminderWorker
-import app.n_zik.android.core.backup.BackupManager
+import app.n_zik.android.core.backup.AutoBackupScheduler
+import app.n_zik.android.core.rewind.RewindPlaylistSchedule
 import app.n_zik.android.core.rewind.RewindMonthlyPlaylistWorker
 import app.n_zik.android.core.rewind.RewindPostImportRegenerationWorker
 import app.n_zik.android.core.rewind.RewindYearlyPlaylistWorker
@@ -15,8 +16,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Pins [MAINTENANCE_JOB_NAMES] (the sheet's scheduled-jobs row) to the ACTUAL
- * `WORK_NAME` constant of each of the seven workers, read by reflection (precedent:
+ * Pins [MAINTENANCE_JOB_NAMES] (the sheet's scheduled-jobs row) to the scheduled
+ * work name of each of the seven workers, read by reflection (precedent:
  * [app.n_zik.android.core.rewind.RewindPlaylistWorkersTest]). If a worker renames its
  * unique-work name — or a new worker is added to the boot/refresh set — this test
  * fails until [MAINTENANCE_JOB_NAMES] is updated, so the sheet can never silently stop
@@ -31,7 +32,7 @@ class MaintenanceJobNamesTest {
 
     /** The seven workers the sheet reports, each next to the class declaring its WORK_NAME. */
     private val expectedJobNames = linkedMapOf(
-        "AutoBackupWorker" to BackupManager::class.java,
+        "AutoBackupWorker" to AutoBackupScheduler::class.java,
         "MbBackfillWorker" to MbBackfillWorker::class.java,
         "RewindMonthlyPlaylistWorker" to RewindMonthlyPlaylistWorker::class.java,
         "RewindYearlyPlaylistWorker" to RewindYearlyPlaylistWorker::class.java,
@@ -41,12 +42,22 @@ class MaintenanceJobNamesTest {
     )
 
     /**
-     * Reads the `WORK_NAME` constant of [clazz] by reflection. A `private const val` in a
+     * Reads the schedule name or the `WORK_NAME` constant of [clazz] by reflection. A `private const val` in a
      * companion object compiles to a `private static final` field on the OUTER class
      * (an object's const val lives on the object class itself); the companion is only
      * probed as a fallback.
      */
     private fun workNameOf(clazz: Class<*>): String {
+        val schedule = when (clazz) {
+            RewindMonthlyPlaylistWorker::class.java -> RewindPlaylistSchedule.Monthly
+            RewindYearlyPlaylistWorker::class.java -> RewindPlaylistSchedule.Yearly
+            else -> null
+        }
+        if (schedule != null) {
+            val name = RewindPlaylistSchedule::class.java.getDeclaredField("legacyName")
+            name.isAccessible = true
+            return name.get(schedule) as String
+        }
         val field = runCatching { clazz.getDeclaredField("WORK_NAME") }.getOrElse {
             val companion = clazz.declaredClasses.firstOrNull { it.simpleName == "Companion" }
                 ?: error("No WORK_NAME constant found on ${clazz.name}")

@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.coil.ProfileArtworkCache
 import app.n_zik.android.core.profiles.coversDir
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
 import io.mockk.every
@@ -132,7 +133,8 @@ class SongUpdateCoverResetTest {
         val loader = io.mockk.mockk<coil3.ImageLoader>(relaxed = true)
         val diskCache = io.mockk.mockk<coil3.disk.DiskCache>()
         every { ImageCacheFactory.LOADER } returns loader
-        every { ImageCacheFactory.DISK_CACHE } returns diskCache
+        mockkObject(ProfileArtworkCache)
+        every { ProfileArtworkCache.DISK_CACHE } returns diskCache
         every { ImageCacheFactory.refreshArtworkSourcesOrThrow(any(), any()) } answers { callOriginal() }
         every { diskCache.remove(any()) } throws failure
         try {
@@ -154,7 +156,8 @@ class SongUpdateCoverResetTest {
         val before = ImageCacheFactory.artworkColorSource(url, "active")
         val oldKey = ImageCacheFactory.generateCacheKeySync(variant, quality)
         every { ImageCacheFactory.LOADER } returns loader
-        every { ImageCacheFactory.DISK_CACHE } returns diskCache
+        mockkObject(ProfileArtworkCache)
+        every { ProfileArtworkCache.DISK_CACHE } returns diskCache
         every { ImageCacheFactory.refreshArtworkSourcesOrThrow(any(), any()) } answers { callOriginal() }
         every { diskCache.remove(any()) } answers {
             org.junit.Assert.assertEquals(before, ImageCacheFactory.artworkColorSource(url, "active"))

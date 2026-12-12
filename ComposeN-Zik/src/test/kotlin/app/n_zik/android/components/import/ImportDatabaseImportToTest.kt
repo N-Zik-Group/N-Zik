@@ -1,17 +1,17 @@
 package app.n_zik.android.components.import
 
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.IOException
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
 import android.app.Application
 import android.content.ContentResolver
 import android.content.Context
-import android.content.SharedPreferences
 import android.graphics.Color
 import android.net.Uri
-import app.n_zik.android.components.image.ownedCoverMutationMutex
-import app.n_zik.android.core.backup.backupJpeg
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.backup.openBackupFixture
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.rewind.RewindPostImportRegenerationWorker
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
@@ -23,8 +23,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
-// runBlocking (not a test dispatcher): importTo is a plain suspend flow and the tests
-// only assert on files and the stubbed Database / worker entry points.
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
@@ -44,22 +42,15 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
-import java.io.IOException
-import java.io.File
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
-/**
- * Tests the per-profile database replacement behind every database import
- * ([ImportDatabase.importTo]): the imported bytes land in the target profile's own
- * data file (`data_<id>.db`) — never the base `data.db` — and only that profile's
- * `-wal`/`-shm` side files are removed. The live-database side effects (checkpoint +
- * close + the post-import rewind regeneration) run only when the target is the
- * active profile; an import into any other profile must not touch the running
- * database at all.
- */
+import app.n_zik.android.components.image.ownedCoverMutationMutex
+import app.n_zik.android.core.backup.backupJpeg
+import app.n_zik.android.core.backup.openBackupFixture
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.rewind.RewindPostImportRegenerationWorker
+
+/** Verifies isolated profile replacement and the active database shutdown order. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class ImportDatabaseImportToTest {
@@ -69,7 +60,6 @@ class ImportDatabaseImportToTest {
     private lateinit var files: File
     private lateinit var context: Context
     private lateinit var resolver: ContentResolver
-    private lateinit var profilePrefs: SharedPreferences
     private lateinit var uri: Uri
 
     private lateinit var importedBytes: ByteArray
@@ -95,11 +85,10 @@ class ImportDatabaseImportToTest {
         every { resolver.openInputStream(uri) } answers {
             ByteArrayInputStream(importedBytes)
         }
-        // The base profile is the active one.
-        profilePrefs = mockk()
-        every { profilePrefs.getString(any(), any()) } answers { secondArg<String?>() }
-        every { profilePrefs.getBoolean(any(), any()) } answers { secondArg<Boolean>() }
-        every { context.getSharedPreferences("profile_preferences", Context.MODE_PRIVATE) } returns profilePrefs
+        // Restoring displaced playlists also clears their per-profile preferences.
+        every { context.getSharedPreferences(any<String>(), Context.MODE_PRIVATE) } answers {
+            application.getSharedPreferences(firstArg<String>(), Context.MODE_PRIVATE)
+        }
 
         mockkObject(Database)
         every { Database.checkpoint() } returns 0
@@ -125,6 +114,7 @@ class ImportDatabaseImportToTest {
         return f
     }
 
+    // JUnit waits synchronously for suspend imports before checking files and database calls.
     @Test
     fun anInactiveProfileImportReplacesOnlyThatProfilesFiles() = runBlocking {
         val baseDb = dbPath("data.db")

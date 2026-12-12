@@ -4,10 +4,20 @@ import android.app.Application
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.test.core.app.ApplicationProvider
+import io.mockk.every
+import io.mockk.mockkObject
+import io.mockk.mockkStatic
+import io.mockk.unmockkObject
+import io.mockk.unmockkStatic
+import app.n_zik.android.appContext
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
@@ -61,7 +71,11 @@ class MetadataDisplayNamesTest {
     @Test
     fun `artist browse search prefill hides the internal name marker`() {
         val artist = Artist("artist-id", name = "modified:Artist: collective")
-        show { ChangeArtistBrowseIdDialog { artist }.DialogBody() }
+        show {
+            val dialog = ChangeArtistBrowseIdDialog { artist }
+            LaunchedEffect(Unit) { dialog.onShortClick() }
+            if (dialog.isActive) dialog.DialogBody()
+        }
         compose.onNodeWithText("Artist: collective").assertIsDisplayed()
         compose.onNodeWithText("modified:", substring = true).assertDoesNotExist()
         assertEquals("modified:Artist: collective", artist.name)
@@ -70,7 +84,11 @@ class MetadataDisplayNamesTest {
     @Test
     fun `album browse search prefill hides the internal title marker`() {
         val album = Album("album-id", title = "modified:Album: live")
-        show { ChangeAlbumBrowseIdDialog { album }.DialogBody() }
+        show {
+            val dialog = ChangeAlbumBrowseIdDialog { album }
+            LaunchedEffect(Unit) { dialog.onShortClick() }
+            if (dialog.isActive) dialog.DialogBody()
+        }
         compose.onNodeWithText("Album: live").assertIsDisplayed()
         compose.onNodeWithText("modified:", substring = true).assertDoesNotExist()
         assertEquals("modified:Album: live", album.title)
@@ -79,9 +97,25 @@ class MetadataDisplayNamesTest {
     @Test
     fun `playlist browse search prefill hides stacked internal markers`() {
         val playlist = Playlist(1, "pinned:modified:Playlist: live")
-        show { ChangePlaylistBrowseIdDialog { playlist }.DialogBody() }
-        compose.onNodeWithText("Playlist: live").assertIsDisplayed()
-        compose.onNodeWithText("modified:", substring = true).assertDoesNotExist()
-        assertEquals("pinned:modified:Playlist: live", playlist.name)
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val owner = ProfileStorageIdentity("profile", "generation")
+        mockkStatic(::appContext)
+        mockkObject(ProfileWorkOwner)
+        try {
+            every { appContext() } returns context
+            every { ProfileWorkOwner.capture(context) } returns owner
+            every { ProfileWorkOwner.isBound(context, owner) } returns true
+            show {
+                val dialog = ChangePlaylistBrowseIdDialog { playlist }
+                LaunchedEffect(Unit) { dialog.onShortClick() }
+                if (dialog.isActive) dialog.DialogBody()
+            }
+            compose.onNodeWithText("Playlist: live").assertIsDisplayed()
+            compose.onNodeWithText("modified:", substring = true).assertDoesNotExist()
+            assertEquals("pinned:modified:Playlist: live", playlist.name)
+        } finally {
+            unmockkObject(ProfileWorkOwner)
+            unmockkStatic(::appContext)
+        }
     }
 }

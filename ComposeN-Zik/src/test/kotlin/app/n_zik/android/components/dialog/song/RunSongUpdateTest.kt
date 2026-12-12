@@ -1,8 +1,5 @@
 package app.n_zik.android.components.dialog.song
 
-import java.util.concurrent.Executor
-import kotlinx.coroutines.runBlocking
-
 import android.content.Context
 import androidx.media3.datasource.cache.Cache
 import io.mockk.coEvery
@@ -16,6 +13,7 @@ import io.mockk.runs
 import io.mockk.slot
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -112,11 +110,22 @@ class RunSongUpdateTest {
         every { Database.albumTable } returns albumTable
         every { Database.lyricsTable } returns lyricsTable
 
-        // asyncTransaction runs its block on the Room transactionExecutor: keep
-        // the real (lazy) Room database out of the JVM and run the block inline.
-        mockkObject(DatabaseInitializer.Companion)
-        every { DatabaseInitializer.Instance } returns internal
-        every { internal.transactionExecutor } returns Executor { it.run() }
+        coEvery { albumMapTable.findAlbumsOfDirect(any()) } returns emptyList()
+        coEvery { mapTable.findArtistsOfDirect(any()) } returns emptyList()
+
+        // Avoid the process-wide write queue and Room dispatcher while retaining commit and rollback observations.
+        coEvery { Database.awaitWriteBatch<Any?>(any(), any()) } coAnswers {
+            secondArg<suspend Database.() -> Any?>().invoke(Database)
+        }
+        coEvery { Database.transaction(any()) } coAnswers {
+            internal.beginTransaction()
+            try {
+                firstArg<suspend Database.() -> Unit>().invoke(Database)
+                internal.setTransactionSuccessful()
+            } finally {
+                internal.endTransaction()
+            }
+        }
 
         // Innertube.song is a top-level suspend extension (requests/Queue.kt).
         mockkStatic("app.n_zik.innertube.requests.QueueKt")

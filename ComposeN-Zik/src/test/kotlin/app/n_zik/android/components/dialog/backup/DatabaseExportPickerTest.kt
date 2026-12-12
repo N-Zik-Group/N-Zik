@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
@@ -67,7 +68,10 @@ class DatabaseExportPickerTest {
                     launch.requestCode, Activity.RESULT_OK, Intent().setData(Uri.fromFile(output)),
                 ))
             }
-            composeRule.waitUntil(10_000) { !stage.exists() && outputAtReceipt.get() != null }
+            composeRule.waitUntil(10_000) {
+                Shadows.shadowOf(Looper.getMainLooper()).idle()
+                !stage.exists() && outputAtReceipt.get() != null
+            }
             assertArrayEquals(payload, output.readBytes())
             assertArrayEquals(payload, outputAtReceipt.get())
         } finally {

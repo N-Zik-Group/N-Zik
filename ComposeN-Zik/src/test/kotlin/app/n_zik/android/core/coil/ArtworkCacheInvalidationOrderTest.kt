@@ -39,7 +39,8 @@ class ArtworkCacheInvalidationOrderTest {
         every { loader.memoryCache } returns memory
         mockkObject(ImageCacheFactory)
         every { ImageCacheFactory.LOADER } returns loader
-        every { ImageCacheFactory.DISK_CACHE } returns disk
+        mockkObject(ProfileArtworkCache)
+        every { ProfileArtworkCache.DISK_CACHE } returns disk
     }
 
     @After fun releaseMocks() { unmockkAll() }
