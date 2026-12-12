@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_youtube_remove">Rimuovi dalla cronologia dell\'ascolto di YouTube</string>
+    <string name="history_youtube_confirm">Rimuovere questo gioco di %1$s (%2$s) dalla cronologia di YouTube di %3$s? La tua cronologia locale rimarrà invariata.</string>
+    <string name="history_youtube_incomplete">Solo una parte della cronologia di YouTube caricata. Aggiorna per vedere il resto.</string>
+    <string name="history_youtube_remove_failed">YouTube non ha confermato la rimozione. Aggiorna la cronologia prima di riprovare.</string>
+</resources>
