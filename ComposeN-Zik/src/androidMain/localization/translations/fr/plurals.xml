@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="player_queue_added_next_track_count">
+        <item quantity="one">%1$d titre ajouté à la lecture suivante</item>
+        <item quantity="other">%1$d titres ajoutés à la lecture suivante</item>
+    </plurals>
+    <plurals name="player_queue_added_track_count">
+        <item quantity="one">%1$d titre ajouté à la file d\'attente</item>
+        <item quantity="other">%1$d titres ajoutés à la file d\'attente</item>
+    </plurals>
     <plurals name="artist_play_songs_queued">
         <item quantity="one">La lecture a commencé avec %1$d titre dans la file d\'attente.</item>
         <item quantity="other">La lecture a commencé avec %1$d titres dans la file d\'attente.</item>
@@ -161,9 +169,25 @@
         <item quantity="one">Profil %1$d restauré : relancez l\'application</item>
         <item quantity="other">Restauration de %1$d profils : relancez l\'application</item>
     </plurals>
+    <plurals name="album_load_incomplete">
+        <item quantity="one">%1$d titre disponible. L\'album n\'a pas pu être chargé dans son intégralité.</item>
+        <item quantity="other">%1$d titres disponibles. L\'album n\'a pas pu être chargé dans son intégralité.</item>
+    </plurals>
     <plurals name="album_loading_song_count">
         <item quantity="one">Chargement de %1$d titre…</item>
         <item quantity="other">Chargement de %1$d titres…</item>
+    </plurals>
+    <plurals name="playlist_loading_alternative_count">
+        <item quantity="one">Vérification de la deuxième source… %1$d titre lu</item>
+        <item quantity="other">Vérification de la deuxième source… %1$d titres lus</item>
+    </plurals>
+    <plurals name="playlist_loading_count">
+        <item quantity="one">Chargement… %1$d titre reçu</item>
+        <item quantity="other">Chargement… %1$d titres reçus</item>
+    </plurals>
+    <plurals name="catalogue_loading_count">
+        <item quantity="one">Chargement… %1$d élément reçu</item>
+        <item quantity="other">Chargement… %1$d éléments reçus</item>
     </plurals>
     <plurals name="artist_deduplication_result_count">
         <item quantity="one">Fusion de %1$d artiste en double avec le bon artiste</item>
