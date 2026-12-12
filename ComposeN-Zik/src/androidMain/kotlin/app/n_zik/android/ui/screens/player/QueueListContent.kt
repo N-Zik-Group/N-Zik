@@ -209,7 +209,7 @@ internal fun QueueListContent(
                         val mediaItem = playerMenuMediaItem(window.mediaItem, song)
                         SwipeableQueueItem(
                             mediaItem = mediaItem,
-                            backgroundColor = itemBackground,
+                            restingBackgroundColor = itemBackground,
                             skipLikeQuery = true,
                             downloadStateParam = downloadState(song.id),
                             downloadedStateMediaParam = downloadedStateMedia(song.id),

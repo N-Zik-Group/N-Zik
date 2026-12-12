@@ -6,14 +6,18 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
 import app.n_zik.android.appContext
+import app.n_zik.android.cleanPrefix
 import timber.log.Timber
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.utils.addNext
+import app.n_zik.android.utils.enqueue
+import app.n_zik.android.utils.excludeMediaItem
 import app.n_zik.android.utils.excludeMediaItems
 import app.n_zik.android.utils.cleaned
 import app.n_zik.android.utils.launchForcePlayAtIndex
+import app.n_zik.android.utils.ToastRelay
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CancellationException
@@ -36,12 +40,16 @@ internal suspend fun queueMediaItemsOffMain(
     feedback: Boolean = true,
     currentPlayer: () -> Player?,
 ): Boolean = withFilteredQueueItems(mediaItems, context, currentPlayer) { player, filteredMediaItems ->
-    val applied = if (playNext) {
+    val edit = if (playNext) {
         player.addNext(filteredMediaItems, context = null)
-        true
+        QueueEditResult(filteredMediaItems)
     } else player.enqueueFilteredAndAwait(filteredMediaItems, currentPlayer)
-    if (feedback) reportQueueEdit(applied, playNext)
-    applied
+    if (feedback) reportQueueEdit(playNext, edit)
+    edit != null
+}
+
+internal data class QueueEditResult(val count: Int, val singleItem: MediaItem?) {
+    constructor(items: List<MediaItem>) : this(items.size, items.singleOrNull())
 }
 
 internal suspend fun withFilteredQueueItems(
@@ -65,18 +73,21 @@ internal suspend fun withFilteredQueueItems(
 }
 
 @UnstableApi
-internal suspend fun Player.enqueueFilteredAndAwait(items: List<MediaItem>, currentPlayer: () -> Player?): Boolean {
+internal suspend fun Player.enqueueFilteredAndAwait(items: List<MediaItem>, currentPlayer: () -> Player?): QueueEditResult? {
     if (playbackState != Player.STATE_IDLE && playbackState != Player.STATE_ENDED) {
         addMediaItems(mediaItemCount, items.map(MediaItem::cleaned))
-        return true
+        return QueueEditResult(items)
     }
-    val applied = CompletableDeferred<Boolean>()
+    val applied = CompletableDeferred<QueueEditResult?>()
     val publication = launchForcePlayAtIndex(
         items, 0,
         canApplyQueue = { currentPlayer() === this && !listenTogetherGuestLock.value },
-        onQueueApplied = { applied.complete(true) },
-    ) ?: return false
-    publication.invokeOnCompletion { applied.complete(false) }
+        onQueueApplied = {
+            val count = mediaItemCount
+            applied.complete(QueueEditResult(count, if (count == 1) getMediaItemAt(0) else null))
+        },
+    ) ?: return null
+    publication.invokeOnCompletion { applied.complete(null) }
     return try {
         applied.await()
     } catch (cancelled: CancellationException) {
@@ -86,17 +97,46 @@ internal suspend fun Player.enqueueFilteredAndAwait(items: List<MediaItem>, curr
 }
 
 @UnstableApi
-internal fun Player?.playNextFromSwipe(item: MediaItem) {
+internal fun Player?.playNextFromSwipe(item: MediaItem) = queueItemFromSwipe(item, playNext = true)
+
+@UnstableApi
+internal fun Player?.enqueueFromSwipe(item: MediaItem, context: Context? = null) =
+    queueItemFromSwipe(item, playNext = false, context = context)
+
+@UnstableApi
+private fun Player?.queueItemFromSwipe(item: MediaItem, playNext: Boolean, context: Context? = null) {
     if (listenTogetherGuestLock.value) {
-        ListenTogetherGuestGuardPlayer.reportUiBlockedOp(appContext())
+        ListenTogetherGuestGuardPlayer.reportUiBlockedOp(context ?: appContext())
         return
     }
-    val applied = if (this == null) false else runCatching { addNext(item) }
-        .onFailure { Timber.tag("SwipePlayNext").e(it, "Could not queue item") }.isSuccess
-    reportQueueEdit(applied, playNext = true)
+    if (this == null) {
+        reportQueueEdit(playNext)
+        return
+    }
+    if (context != null && excludeMediaItem(item, context)) return
+    val edit = runCatching {
+        if (playNext) addNext(item) else enqueue(item)
+        QueueEditResult(1, item)
+    }.onFailure { Timber.tag("SwipeQueueEdit").e(it, "Could not queue item") }.getOrNull()
+    reportQueueEdit(playNext, edit)
 }
 
-internal fun reportQueueEdit(applied: Boolean, playNext: Boolean) {
-    if (!applied) Toaster.e(R.string.common_error_title)
-    else Toaster.s(if (playNext) R.string.player_queue_added_next_message else R.string.player_queue_added_message)
+internal fun reportQueueEdit(playNext: Boolean, edit: QueueEditResult? = null) {
+    if (edit == null || edit.count <= 0) {
+        Toaster.e(R.string.common_error_title)
+        return
+    }
+    val legacy = if (playNext) R.string.player_queue_added_next_message else R.string.player_queue_added_message
+    val title = edit.singleItem?.mediaMetadata?.title?.toString()?.let(::cleanPrefix)?.trim()
+    when {
+        !title.isNullOrEmpty() -> ToastRelay.successWithResourceIdentity(
+            if (playNext) R.string.player_queue_added_next_title_format else R.string.player_queue_added_title_format,
+            legacy, title,
+        )
+        edit.count > 1 -> ToastRelay.successWithPlural(
+            if (playNext) R.plurals.player_queue_added_next_track_count else R.plurals.player_queue_added_track_count,
+            legacy, edit.count, relayCount = false,
+        )
+        else -> Toaster.s(legacy)
+    }
 }

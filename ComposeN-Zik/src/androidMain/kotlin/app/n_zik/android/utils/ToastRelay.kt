@@ -64,13 +64,32 @@ object ToastRelay {
         }
     }
 
-    /** Formats the local plural and keeps the previously published toast key and count. */
-    internal fun successWithPlural(@PluralsRes pluralId: Int, @StringRes legacyId: Int, count: Int) {
+    /** Formats the local plural and retains the previously published toast identity. */
+    internal fun successWithPlural(
+        @PluralsRes pluralId: Int,
+        @StringRes legacyId: Int,
+        count: Int,
+        relayCount: Boolean = true,
+    ) {
         val resources = appTextResources()
         val message = resources.getQuantityString(pluralId, count, count)
+        successWithResourceIdentity(message, legacyId, if (relayCount) arrayOf(count) else emptyArray(), resources)
+    }
+
+    internal fun successWithResourceIdentity(@StringRes localizedId: Int, @StringRes legacyId: Int, text: String) {
+        val resources = appTextResources()
+        successWithResourceIdentity(resources.getString(localizedId, text), legacyId, emptyArray(), resources)
+    }
+
+    private fun successWithResourceIdentity(
+        message: String,
+        @StringRes legacyId: Int,
+        formatArgs: Array<out Any?>,
+        resources: Resources,
+    ) {
         pendingResource.remove()
         try {
-            rememberResource(legacyId, arrayOf(count), resources)
+            rememberResource(legacyId, formatArgs, resources)
             Toaster.s(message)
         } finally {
             pendingResource.remove()

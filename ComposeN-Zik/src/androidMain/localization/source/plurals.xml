@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="player_queue_added_next_track_count">
+        <item quantity="one">%1$d track added to play next</item>
+        <item quantity="other">%1$d tracks added to play next</item>
+    </plurals>
+    <plurals name="player_queue_added_track_count">
+        <item quantity="one">%1$d track added to queue</item>
+        <item quantity="other">%1$d tracks added to queue</item>
+    </plurals>
     <plurals name="artist_play_songs_queued">
         <item quantity="one">Started playback with %1$d song in the queue.</item>
         <item quantity="other">Started playback with %1$d songs in the queue.</item>
@@ -162,9 +170,25 @@
         <item quantity="one">Restored %1$d profile: relaunch the app</item>
         <item quantity="other">Restored %1$d profiles: relaunch the app</item>
     </plurals>
+    <plurals name="album_load_incomplete">
+        <item quantity="one">%1$d track available. The album could not be loaded in full.</item>
+        <item quantity="other">%1$d tracks available. The album could not be loaded in full.</item>
+    </plurals>
     <plurals name="album_loading_song_count">
         <item quantity="one">Loading %1$d song…</item>
         <item quantity="other">Loading %1$d songs…</item>
+    </plurals>
+    <plurals name="playlist_loading_alternative_count">
+        <item quantity="one">Checking second source… %1$d track read</item>
+        <item quantity="other">Checking second source… %1$d tracks read</item>
+    </plurals>
+    <plurals name="playlist_loading_count">
+        <item quantity="one">Loading… %1$d track received</item>
+        <item quantity="other">Loading… %1$d tracks received</item>
+    </plurals>
+    <plurals name="catalogue_loading_count">
+        <item quantity="one">Loading… %1$d item received</item>
+        <item quantity="other">Loading… %1$d items received</item>
     </plurals>
     <plurals name="artist_deduplication_result_count">
         <item quantity="one">Merged %1$d duplicate artist with the right artist</item>

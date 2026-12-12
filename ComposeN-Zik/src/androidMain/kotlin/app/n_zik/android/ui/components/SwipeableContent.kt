@@ -11,6 +11,8 @@ import androidx.compose.runtime.rememberUpdatedState
 
 import androidx.annotation.OptIn
 import android.content.Context
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,8 +45,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalViewConfiguration
-import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
@@ -71,6 +71,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import app.n_zik.android.core.sync.YouTubeSync
 import app.n_zik.android.R
+import app.n_zik.android.components.player.WithDoubledTouchSlop
 import androidx.compose.ui.platform.LocalDensity
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.utils.excludeDislikedSongsKey
@@ -85,6 +86,7 @@ fun SwipeableContent(
     onSwipeToRight: () -> Unit,
     modifier: Modifier = Modifier,
     backgroundColor: Color = colorPalette().background1,
+    restingBackgroundColor: Color = backgroundColor,
     content: @Composable () -> Unit
 ) {
     val hapticFeedback = LocalHapticFeedback.current
@@ -119,11 +121,7 @@ fun SwipeableContent(
     }
     val isSwipeToActionEnabled by rememberPreference(isSwipeToActionEnabledKey, true)
 
-    val current = LocalViewConfiguration.current
-    CompositionLocalProvider(LocalViewConfiguration provides object : ViewConfiguration by current{
-        override val touchSlop: Float
-            get() = current.touchSlop * 2f
-    }) {
+    WithDoubledTouchSlop {
         SwipeToDismissBox(
             gesturesEnabled = isSwipeToActionEnabled,
             enableDismissFromStartToEnd = swipeToRightIcon != null,
@@ -133,13 +131,19 @@ fun SwipeableContent(
                 .clip(shape),
             state = dismissState,
             backgroundContent = {
-                val offset = try { dismissState.requireOffset() } catch (e: Exception) { 0f }
+                val offset = runCatching { dismissState.requireOffset() }.getOrDefault(0f)
+                val revealAlpha by animateFloatAsState(
+                    targetValue = if (moving && actionGate.gestureActive) 1f else 0f,
+                    animationSpec = tween(140),
+                    label = "swipe background",
+                )
                 Row(
-                    modifier = Modifier
-                        .fillMaxSize()
+                    modifier = Modifier.fillMaxSize()
                         .glassSwipeActionBackground(
                             backgroundColor, revealShape,
-                            isRevealed = offset.isFinite() && offset != 0f,
+                            isRevealed = revealAlpha > 0f,
+                            baseColor = restingBackgroundColor,
+                            revealOpacity = revealAlpha,
                         )
                         .padding(horizontal = 16.dp),
                     horizontalArrangement = when {
@@ -186,7 +190,7 @@ fun SwipeableQueueItem(
     onRemoveFromQueue: (() -> Unit) = {},
     onEnqueue: (() -> Unit) = {},
     modifier: Modifier = Modifier,
-    backgroundColor: Color = colorPalette().background0,
+    restingBackgroundColor: Color = colorPalette().background0,
     skipLikeQuery: Boolean = false,
     likeState: Boolean? = null,
     downloadStateParam: Int? = null,
@@ -266,7 +270,7 @@ fun SwipeableQueueItem(
         onSwipeToLeft = swipeLeftCallback,
         onSwipeToRight = swipeRighCallback,
         modifier = modifier,
-        backgroundColor = backgroundColor
+        restingBackgroundColor = restingBackgroundColor,
     ) {
         content()
     }
@@ -353,7 +357,8 @@ fun SwipeablePlaylistItem(
             showDisliked
         ),
         onSwipeToLeft = swipeLeftCallback,
-        onSwipeToRight = swipeRighCallback
+        onSwipeToRight = swipeRighCallback,
+        restingBackgroundColor = colorPalette().background0,
     ) {
         content()
     }

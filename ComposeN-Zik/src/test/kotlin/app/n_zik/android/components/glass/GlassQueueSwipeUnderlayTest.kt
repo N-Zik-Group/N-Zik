@@ -94,7 +94,8 @@ class GlassQueueSwipeUnderlayTest {
                 LocalGlassBackdrop provides playerSource,
             ) {
                 Column {
-                    GlassQueuePanel(Modifier.size(360.dp, 80.dp), settings) {
+                    // The backdrop supplies sample pixels; the visible panel needs the same player fill.
+                    GlassQueuePanel(Modifier.size(360.dp, 80.dp).background(Color.Red), settings) {
                         val base = rememberQueueRowGlassBackdrop(Color.Transparent, settings)
                         val registry = LocalQueueRowScene.current
                         SideEffect { scene = registry; underlay = base }
@@ -134,7 +135,7 @@ class GlassQueueSwipeUnderlayTest {
             moveTo(Offset(width * .4f + 40f, center.y), delayMillis = 32)
             moveTo(Offset(width * .4f + 50f, center.y), delayMillis = 32)
         }
-        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(180)
         compose.waitForIdle()
         val moved = compose.onNodeWithTag("queue.swipe.row").fetchSemanticsNode().boundsInRoot
         val offset = moved.left - initial.left

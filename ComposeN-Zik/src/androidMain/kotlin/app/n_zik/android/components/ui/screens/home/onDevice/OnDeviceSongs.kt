@@ -61,7 +61,7 @@ import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_SONGS_SORT_BY
 import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_SONGS_SORT_ORDER
 import app.n_zik.android.utils.homeSongsOnDeviceSortMenuOrderKey
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.enqueue
+import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.forcePlayAtIndex
 import app.n_zik.android.utils.isAtLeastAndroid13
@@ -427,7 +427,7 @@ fun OnDeviceSong(
                     mediaItem = mediaItem,
                     onPlayNext = { binder?.player.playNextFromSwipe( mediaItem ) },
                     onEnqueue = {
-                        binder?.player?.enqueue(mediaItem)
+                        binder?.player?.enqueueFromSwipe(mediaItem)
                     },
                     downloadStateParam = Download.STATE_STOPPED,
                     downloadedStateMediaParam = DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,

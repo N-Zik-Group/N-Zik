@@ -64,7 +64,7 @@ import app.n_zik.android.utils.MaxTopPlaylistItemsKey
 import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.smartShuffleRecommendationIds
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.enqueue
+import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.excludeSongsWithDurationLimitKey
 import app.n_zik.android.utils.forcePlayAtIndex
 import app.n_zik.android.utils.homeSongsAllSortMenuOrderKey
@@ -437,7 +437,7 @@ fun HomeSongs(
                         onDownload = { mediaItem -> startPlaylistRowDownload(context, mediaItem) },
                         onEnqueue = { mediaItem ->
                             if (song.isUnmatched) Toaster.w(R.string.player_matching_required_message)
-                            else binder?.player?.enqueue(mediaItem)
+                            else binder?.player?.enqueueFromSwipe(mediaItem)
                         },
                         onClick = {
                             search.hideIfEmpty()

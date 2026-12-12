@@ -62,7 +62,7 @@ import app.n_zik.android.ui.components.themed.HeaderWithIcon
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.enqueue
+import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.forcePlay
 import app.n_zik.android.utils.historyTypeKey
 import app.n_zik.android.utils.parentalControlEnabledKey
@@ -439,7 +439,7 @@ fun HistoryList(
                             swipeLeftAction = { playlistSwipeLeftAction },
                             swipeRightAction = { playlistSwipeRightAction },
                             onPlayNext = { binder?.player.playNextFromSwipe(it) },
-                            onEnqueue = { binder?.player?.enqueue(it) },
+                            onEnqueue = { binder?.player?.enqueueFromSwipe(it) },
                             onPlay = { song ->
                                 recordHistoryQuery()
                                 binder?.player?.forcePlay(song.asMediaItem)
@@ -462,7 +462,7 @@ fun HistoryList(
                             swipeLeftAction = { playlistSwipeLeftAction },
                             swipeRightAction = { playlistSwipeRightAction },
                             onPlayNext = { binder?.player.playNextFromSwipe(it) },
-                            onEnqueue = { binder?.player?.enqueue(it) },
+                            onEnqueue = { binder?.player?.enqueueFromSwipe(it) },
                             onPlay = { binder?.player?.forcePlay(it) },
                             recordQuery = { recordHistoryQuery() },
                             showSongMenu = { song, mediaItem ->

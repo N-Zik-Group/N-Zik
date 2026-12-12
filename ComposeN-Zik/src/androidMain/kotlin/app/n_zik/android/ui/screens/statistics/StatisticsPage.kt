@@ -85,7 +85,7 @@ import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.showStatsListeningTimeKey
 import app.n_zik.android.utils.statisticsCategoryKey
 import kotlinx.coroutines.flow.map
-import app.n_zik.android.utils.enqueue
+import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.thumbnailShape
 import app.n_zik.android.artistThumbnailShape
 import app.n_zik.android.utils.parentalControlEnabledKey
@@ -244,7 +244,7 @@ fun StatisticsPage(
                         SwipeablePlaylistItem(
                             mediaItem = songs[it].asMediaItem,
                             onPlayNext = { binder?.player.playNextFromSwipe(songs[it].asMediaItem) },
-                            onEnqueue = { binder?.player?.enqueue(songs[it].asMediaItem) }
+                            onEnqueue = { binder?.player?.enqueueFromSwipe(songs[it].asMediaItem) }
                         ) {
                             SongItem(
                                 song = songs[it],

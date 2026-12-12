@@ -87,7 +87,7 @@ import app.n_zik.android.core.utils.Toaster
 
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
-import app.n_zik.android.utils.enqueue
+import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.forcePlay
 import app.n_zik.android.utils.startPlaylistRowDownload
 import app.n_zik.android.enums.DownloadedStateMedia
@@ -334,7 +334,7 @@ fun MoodList(
                                             mediaItem = childItem.asMediaItem,
                                             onPlayNext = { binder?.player.playNextFromSwipe(childItem.asMediaItem) },
                                             onDownload = { startPlaylistRowDownload(context, childItem.asMediaItem) },
-                                            onEnqueue = { binder?.player?.enqueue(childItem.asMediaItem) },
+                                            onEnqueue = { binder?.player?.enqueueFromSwipe(childItem.asMediaItem) },
                                             downloadStateParam = downloadsMapState[childItem.key]?.state ?: Download.STATE_STOPPED,
                                             downloadedStateMediaParam = downloadStatesMap[childItem.key] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,
                                             swipeLeftActionParam = playlistSwipeLeftAction,
@@ -374,7 +374,7 @@ fun MoodList(
                                             mediaItem = childItem.asMediaItem,
                                             onPlayNext = { binder?.player.playNextFromSwipe(childItem.asMediaItem) },
                                             onDownload = { Toaster.w(R.string.search_video_download_unsupported_message) },
-                                            onEnqueue = { binder?.player?.enqueue(childItem.asMediaItem) },
+                                            onEnqueue = { binder?.player?.enqueueFromSwipe(childItem.asMediaItem) },
                                             downloadStateParam = downloadsMapState[childItem.key]?.state ?: Download.STATE_STOPPED,
                                             downloadedStateMediaParam = downloadStatesMap[childItem.key] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,
                                             swipeLeftActionParam = playlistSwipeLeftAction,

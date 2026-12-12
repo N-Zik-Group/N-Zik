@@ -3,11 +3,13 @@ package app.n_zik.android.components.glass
 import android.app.Application
 import android.content.Context
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -15,6 +17,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -34,6 +38,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertSame
 import org.junit.Rule
 import org.junit.Test
 import org.junit.After
@@ -175,6 +180,7 @@ class GlassSwipeActionBackgroundTest {
                     down(Offset(if (direction > 0f) width * .1f else width * .9f, center.y))
                     moveBy(Offset(width * .2f * direction, 0f), 300)
                 }
+                compose.mainClock.advanceTimeBy(180)
                 val revealed = row.captureToImage().toPixelMap()
                 if (glass) assertNotEquals(Color.Green, revealed[revealed.width / 2, revealed.height / 2])
                 else assertEquals(Color.Green, revealed[revealed.width / 2, revealed.height / 2])
@@ -200,6 +206,36 @@ class GlassSwipeActionBackgroundTest {
         }
         compose.waitForIdle()
         assertEquals("Glass must preserve the native swipe callback sequence", nativeCallbacks, exercise(glass = true))
+    }
+
+    @Test fun `a changing swipe surface preserves an active row press`() {
+        val background = mutableStateOf(Color.Green)
+        var configuration: ViewConfiguration? = null
+        var taps = 0
+        compose.setContent {
+            Appearance {
+                SwipeableContent(
+                    swipeToRightIcon = R.drawable.close,
+                    onSwipeToLeft = {},
+                    onSwipeToRight = {},
+                    backgroundColor = background.value,
+                ) {
+                    val current = LocalViewConfiguration.current
+                    SideEffect { configuration = current }
+                    Box(
+                        Modifier.size(280.dp, 64.dp).testTag("interactive-track")
+                            .combinedClickable(onClick = { taps++ }, onLongClick = {}),
+                    )
+                }
+            }
+        }
+        val before = compose.runOnIdle { checkNotNull(configuration) }
+        val track = compose.onNodeWithTag("interactive-track")
+        track.performTouchInput { down(center) }
+        compose.runOnIdle { background.value = Color.Blue }
+        compose.runOnIdle { assertSame(before, configuration) }
+        track.performTouchInput { up() }
+        compose.runOnIdle { assertEquals(1, taps) }
     }
 
     @Composable private fun Appearance(content: @Composable () -> Unit) {

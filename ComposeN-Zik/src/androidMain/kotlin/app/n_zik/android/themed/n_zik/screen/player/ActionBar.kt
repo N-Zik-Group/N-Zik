@@ -83,7 +83,7 @@ import app.n_zik.android.components.player.opposingTextOutlineColor
 import app.n_zik.android.utils.DisposableListener
 import app.n_zik.android.utils.SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT
 import app.n_zik.android.utils.actionspacedevenlyKey
-import app.n_zik.android.utils.addNext
+import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.utils.blackgradientKey
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.disableScrollingTextKey
@@ -103,7 +103,6 @@ import app.n_zik.android.utils.textoutlineKey
 import app.n_zik.android.utils.transparentBackgroundPlayerActionBarKey
 import kotlinx.coroutines.launch
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.utils.Toaster
 
 internal class PagerViewPort(
     private val showSongsState: MutableState<SongsNumber>,
@@ -273,14 +272,7 @@ fun BoxScope.ActionBar(
                                         player.playAtIndex(index)
                                     },
                                     onLongClick = {
-                                        if ( index < mediaItems.size ) {
-                                            // Guest lock: addNext is a queue op — the central guard
-                                            // blocks it (and toasts); the fake "added next" toast
-
-                                            // must not fire for a blocked attempt.
-                                            player.addNext( mediaItemAtIndex )
-                                            if ( !ltGuestLocked ) Toaster.s( R.string.player_queue_added_next_message )
-                                        }
+                                        if (index < mediaItems.size) player.playNextFromSwipe(mediaItemAtIndex)
                                     }
                                 )
                         ) {

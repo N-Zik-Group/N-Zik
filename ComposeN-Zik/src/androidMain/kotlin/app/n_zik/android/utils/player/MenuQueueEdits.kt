@@ -37,7 +37,7 @@ internal class MenuQueueEdits(
         suspend fun playNext(mediaItem: MediaItem, context: Context): Boolean =
             withFilteredQueueItems(listOf(mediaItem), context, currentPlayer) { player, items ->
                 player.addNext(items.single())
-                reportQueueEdit(applied = true, playNext = true)
+                reportQueueEdit(playNext = true, edit = QueueEditResult(items))
                 true
             }
 
@@ -46,12 +46,12 @@ internal class MenuQueueEdits(
             context: Context,
             playNext: Boolean,
         ): Boolean = withFilteredQueueItems(mediaItems, context, currentPlayer) { player, items ->
-            val applied = if (playNext) {
+            val edit = if (playNext) {
                 player.addNextFromMenu(items, setShuffleOrder)
-                true
+                QueueEditResult(items)
             } else player.enqueueFilteredAndAwait(items, currentPlayer)
-            reportQueueEdit(applied, playNext)
-            applied
+            reportQueueEdit(playNext, edit)
+            edit != null
         }
     }
 }

@@ -53,7 +53,7 @@ import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.enqueue
+import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.forcePlayAtIndex
 import app.n_zik.android.utils.rememberPreference
 import kotlinx.coroutines.launch
@@ -366,7 +366,7 @@ fun ArtistLocalSongs(
                             binder?.player.playNextFromSwipe(song.asMediaItem)
                         },
                         onEnqueue = {
-                            binder?.player?.enqueue(song.asMediaItem)
+                            binder?.player?.enqueueFromSwipe(song.asMediaItem)
                         },
                         downloadStateParam = downloadsMapState[song.id]?.state ?: Download.STATE_STOPPED,
                         downloadedStateMediaParam = downloadStatesMap[song.id] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,

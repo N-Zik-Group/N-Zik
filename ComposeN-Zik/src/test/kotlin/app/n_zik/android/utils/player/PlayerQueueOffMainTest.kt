@@ -3,12 +3,17 @@ package app.n_zik.android.utils.player
 import android.content.Context
 import app.n_zik.android.R
 import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.ToastRelay
 import io.mockk.mockkObject
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import java.util.concurrent.atomic.AtomicReference
 import app.n_zik.android.utils.addNext
+import app.n_zik.android.utils.enqueue
+import app.n_zik.android.utils.excludeMediaItem
 import app.n_zik.android.utils.excludeMediaItems
+import app.n_zik.android.utils.launchForcePlayAtIndex
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
@@ -16,6 +21,7 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -43,7 +49,8 @@ import org.junit.jupiter.api.Test
  */
 class PlayerQueueOffMainTest {
 
-    private fun mediaItem(id: String) = MediaItem.Builder().setMediaId(id).build()
+    private fun mediaItem(id: String, title: String? = null) = MediaItem.Builder().setMediaId(id)
+        .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build()).build()
 
     @BeforeEach
     fun setup() {
@@ -58,18 +65,55 @@ class PlayerQueueOffMainTest {
     @Test
     fun `play next swipe reports the completed edit and missing player`() {
         mockkObject(Toaster)
-        every { Toaster.s(R.string.player_queue_added_next_message) } just Runs
+        mockkObject(ToastRelay)
+        every {
+            ToastRelay.successWithResourceIdentity(
+                R.string.player_queue_added_next_title_format, R.string.player_queue_added_next_message, "Next Song",
+            )
+        } just Runs
         every { Toaster.e(R.string.common_error_title) } just Runs
         val player = mockk<Player>()
-        val item = mediaItem("next")
+        val item = mediaItem("next", "Next Song")
         every { player.addNext(item, null) } just Runs
 
         player.playNextFromSwipe(item)
         (null as Player?).playNextFromSwipe(item)
 
         verify(exactly = 1) { player.addNext(item, null) }
-        verify(exactly = 1) { Toaster.s(R.string.player_queue_added_next_message) }
+        verify(exactly = 1) {
+            ToastRelay.successWithResourceIdentity(
+                R.string.player_queue_added_next_title_format, R.string.player_queue_added_next_message, "Next Song",
+            )
+        }
         verify(exactly = 1) { Toaster.e(R.string.common_error_title) }
+    }
+
+    @Test
+    fun `enqueue swipe honours exclusions and names the queued song`() {
+        mockkObject(ToastRelay)
+        val player = mockk<Player>()
+        val context = mockk<Context>()
+        val item = mediaItem("queued", "Queued Song")
+        val excluded = mediaItem("excluded", "Excluded Song")
+        every { player.excludeMediaItem(item, context) } returns false
+        every { player.excludeMediaItem(excluded, context) } returns true
+        every { player.enqueue(item, null) } just Runs
+        every {
+            ToastRelay.successWithResourceIdentity(
+                R.string.player_queue_added_title_format, R.string.player_queue_added_message, "Queued Song",
+            )
+        } just Runs
+
+        player.enqueueFromSwipe(item, context)
+        player.enqueueFromSwipe(excluded, context)
+
+        verify(exactly = 1) { player.enqueue(item, null) }
+        verify(exactly = 0) { player.enqueue(excluded, null) }
+        verify(exactly = 1) {
+            ToastRelay.successWithResourceIdentity(
+                R.string.player_queue_added_title_format, R.string.player_queue_added_message, "Queued Song",
+            )
+        }
     }
 
     @Test
@@ -84,23 +128,66 @@ class PlayerQueueOffMainTest {
         player.addNextOffMain(original, context, feedback = false)
 
         verify(exactly = 1) { player.excludeMediaItems(original, context, reportAllExcluded = true) }
-        verify(exactly = 1) { player.addNext(filtered, null) }
-        verify(exactly = 0) { player.addNext(original, context) }
+        verify(exactly = 1) { player.addNext(match<List<MediaItem>> { it === filtered }, null) }
+        verify(exactly = 0) { player.addNext(match<List<MediaItem>> { it === original }, context) }
     }
 
     @Test
     fun `enqueueOffMain appends only the filtered list`() = runBlocking {
+        mockkObject(ToastRelay)
+        every {
+            ToastRelay.successWithResourceIdentity(
+                R.string.player_queue_added_title_format, R.string.player_queue_added_message, "Queued Song",
+            )
+        } just Runs
         val player = mockk<Player>(relaxed = true)
         val context = mockk<Context>()
-        val original = listOf(mediaItem("a"), mediaItem("b"))
-        val filtered = listOf(mediaItem("b"))
+        val original = listOf(mediaItem("a"), mediaItem("b", "Queued Song"))
+        val filtered = original.takeLast(1)
         every { player.excludeMediaItems(original, context, reportAllExcluded = true) } returns filtered
         every { player.playbackState } returns Player.STATE_READY
 
-        player.enqueueOffMain(original, context, feedback = false)
+        assertTrue(player.enqueueOffMain(original, context))
 
         verify(exactly = 1) { player.excludeMediaItems(original, context, reportAllExcluded = true) }
         verify(exactly = 1) { player.addMediaItems(0, match { it.map(MediaItem::mediaId) == listOf("b") }) }
+        verify(exactly = 1) {
+            ToastRelay.successWithResourceIdentity(
+                R.string.player_queue_added_title_format, R.string.player_queue_added_message, "Queued Song",
+            )
+        }
+    }
+
+    @Test
+    fun `play next reports filtered count and idle enqueue reports published deduplicated count`() = runBlocking {
+        mockkObject(ToastRelay)
+        every { ToastRelay.successWithPlural(any(), any(), any(), relayCount = false) } just Runs
+        val player = mockk<Player>(relaxed = true)
+        val context = mockk<Context>()
+        val selected = listOf(mediaItem("a"), mediaItem("a"), mediaItem("b"), mediaItem("excluded"))
+        val filtered = selected.dropLast(1)
+        every { player.excludeMediaItems(selected, context, reportAllExcluded = true) } returns filtered
+        every { player.playbackState } returns Player.STATE_IDLE
+        every { player.launchForcePlayAtIndex(filtered, 0, any(), any()) } answers {
+            every { player.mediaItemCount } returns 2
+            lastArg<() -> Unit>()()
+            CompletableDeferred(Unit)
+        }
+
+        assertTrue(player.addNextOffMain(selected, context))
+        assertTrue(player.enqueueOffMain(selected, context))
+
+        verify(exactly = 1) {
+            ToastRelay.successWithPlural(
+                R.plurals.player_queue_added_next_track_count, R.string.player_queue_added_next_message, 3,
+                relayCount = false,
+            )
+        }
+        verify(exactly = 1) {
+            ToastRelay.successWithPlural(
+                R.plurals.player_queue_added_track_count, R.string.player_queue_added_message, 2, relayCount = false,
+            )
+        }
     }
 
     @Test

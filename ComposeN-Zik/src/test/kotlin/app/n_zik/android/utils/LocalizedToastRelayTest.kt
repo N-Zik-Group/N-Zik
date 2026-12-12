@@ -18,6 +18,36 @@ import org.robolectric.annotation.Config
 @Config(sdk = [33], qualifiers = "en")
 class LocalizedToastRelayTest {
     @Test
+    fun `queue successes relay richer messages with the original keys and arguments`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val application = mockk<MainApplication>()
+        every { application.applicationContext } returns context
+        Dependencies.init(application)
+        val received = mutableListOf<ToastRelay.Relayed>()
+        val listener = ToastRelay.Listener { received += it }
+        ToastRelay.addListener(listener)
+        try {
+            ToastRelay.successWithResourceIdentity(
+                R.string.player_queue_added_next_title_format, R.string.player_queue_added_next_message, "Test Track",
+            )
+            ToastRelay.successWithPlural(
+                R.plurals.player_queue_added_track_count, R.string.player_queue_added_message, 2, relayCount = false,
+            )
+        } finally {
+            ToastRelay.removeListener(listener)
+        }
+        assertEquals(
+            listOf(
+                ToastRelay.Relayed("addednext", emptyList(), ToastRelay.Kind.SUCCESS, "Test Track added to play next"),
+                ToastRelay.Relayed(
+                    "player_queue_added_message", emptyList(), ToastRelay.Kind.SUCCESS, "2 tracks added to queue",
+                ),
+            ),
+            received,
+        )
+    }
+
+    @Test
     @Config(sdk = [32])
     fun `background resource toasts use the saved app language before Android 13`() {
         val context = ApplicationProvider.getApplicationContext<Context>()

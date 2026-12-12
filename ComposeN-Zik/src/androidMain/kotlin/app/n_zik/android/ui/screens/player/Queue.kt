@@ -86,9 +86,10 @@ import app.n_zik.android.utils.autoLoadSongsInQueueKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.currentMediaItemIdAsState
 import app.n_zik.android.utils.currentWindow
-import app.n_zik.android.utils.enqueue
+import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.normalizedSongId
 import app.n_zik.android.utils.player.reportQueueEdit
+import app.n_zik.android.utils.player.QueueEditResult
 import app.n_zik.android.utils.queueSwipeLeftActionKey
 import app.n_zik.android.utils.queueSwipeRightActionKey
 import app.n_zik.android.utils.queueTypeKey
@@ -295,11 +296,12 @@ fun Queue(
                 } else if (index !in 0 until player.mediaItemCount ||
                     currentIndex !in 0 until player.mediaItemCount || index == currentIndex
                 ) {
-                    reportQueueEdit(applied = false, playNext = true)
+                    reportQueueEdit(playNext = true)
                 } else {
+                    val item = player.getMediaItemAt(index)
                     val targetIndex = if (index < currentIndex) currentIndex else currentIndex + 1
                     if (index != targetIndex) player.moveMediaItem(index, targetIndex)
-                    reportQueueEdit(applied = true, playNext = true)
+                    reportQueueEdit(playNext = true, edit = QueueEditResult(1, item))
                 }
             },
             download = { startPlaylistRowDownload(context, it) },
@@ -317,7 +319,7 @@ fun Queue(
                 }
             },
             enqueue = { mediaItem ->
-                if (!listenTogetherGuestLock) player.enqueue(mediaItem, context)
+                if (!listenTogetherGuestLock) player.enqueueFromSwipe(mediaItem, context)
             },
             play = play@{ uid ->
                 val index = currentQueueIndex(uid)
