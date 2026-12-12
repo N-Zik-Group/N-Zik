@@ -259,6 +259,10 @@
     <string name="playlist_delete_multiple_dialog_title">حذف قوائم التشغيل</string>
     <string name="playlist_delete_selected_confirmation_count_format">هل أنت متأكد من أنك تريد حذف قائمة التشغيل %d هذه؟</string>
     <string name="playlist_error_action_on_all_disliked_songs">لا يمكن تنفيذ هذا الإجراء عندما تكون جميع الأغاني غير معجوبة</string>
+    <string name="playlist_observed_count">%1$d تم تحميله · %2$d يظهر</string>
+    <string name="playlist_declared_and_observed_count">%1$d أبلغ · %2$d تم تحميلها · %3$d</string>
+    <string name="playlist_source_incomplete">يمكن تحميل جزء فقط من قائمة التشغيل هذه.</string>
+    <string name="playlist_source_shortfall">قام المزود بإرجاع عدد من المدخلات أقل مما تم الإبلاغ عنه.</string>
     <string name="playlist_error_action_on_disliked_song">لا يمكن تنفيذ هذا الإجراء مع الأغاني الغير معجوبة</string>
     <string name="playlist_import_default_name">قائمة التشغيل المستوردة</string>
     <string name="playlist_import_youtube_incomplete">لم يعد اليوتيوب قائمة التشغيل الكاملة. حاول مرة أخرى.</string>
@@ -301,6 +305,7 @@
     <string name="playlist_youtube_song_limit_message">قوائم تشغيل Youtube محدودة بـ 5000 أغنية</string>
     <string name="playlist_youtube_title">قائمة تشغيل اليوتيوب</string>
     <!-- Podcast -->
+    <string name="podcast_episodes_incomplete">يمكن تحميل جزء فقط من هذا البودلد.</string>
     <string name="podcast_episodes_title">الحلقات</string>
     <string name="podcast_title">Podcasts</string>
     <!-- Radio -->
@@ -314,6 +319,7 @@
     <string name="radio_discovery_enabled_message">اكتشف وضع يعمل (الأغاني المعروفة وإضافة اكتشافات جديدة)</string>
     <string name="radio_discovery_requires_radio_or_autofill_message">قم بتشغيل الراديو أو التعبئة التلقائية لاستخدام اكتشف</string>
     <string name="radio_fetch_empty_queue_preserved_message">الراديو: لا توجد أغاني محملة (قائمة الانتظار)</string>
+    <string name="radio_queue_incomplete">لم يتمكن الراديو من تحميل قائمة الانتظار الكاملة.</string>
     <string name="radio_stopped_message">توقف الراديو (العودة إلى الوضع الطبيعي)</string>
     <!-- Recognition -->
     <string name="recognition_action_more_details">المزيد من التفاصيل</string>
