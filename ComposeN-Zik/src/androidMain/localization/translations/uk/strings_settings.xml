@@ -631,4 +631,16 @@
     <string name="settings_local_music_summary_description">Перегляньте виявлену музику та теки для цього профілю.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
     <string name="settings_local_music_start_folder_path_example">Музика/жити</string>
+    <string name="video_quality">Якість відео</string>
+    <string name="video_quality_description">Автоматичне використання низької якості у мережах з платним трафіком та дозволяє використовувати режим \"інакше\". Виберіть роздільну здатність для встановлення ліміту.</string>
+    <string name="video_subtitles">Відео субтитри</string>
+    <string name="video_subtitles_enabled">Показати відео субтитри</string>
+    <string name="video_subtitles_enabled_description">Показувати субтитри автоматично, коли є в них кліп.</string>
+    <string name="video_subtitle_language">Бажана мова субтитрів</string>
+    <string name="video_subtitle_language_description">Використовуйте цю мову, коли у відео є відповідний рядок субтитрів.</string>
+    <string name="video_subtitle_auto">Автоматично</string>
+    <string name="video_subtitle_size">Розмір тексту субтитрів</string>
+    <string name="video_subtitle_size_description">Регулювання розміру субтитрів на відео музики.</string>
+    <string name="video_subtitle_background">Тло субтитрів</string>
+    <string name="video_subtitle_background_description">Додати темний фон за субтитрами для кращого контрасту.</string>
 </resources>
