@@ -15,7 +15,6 @@
     <string name="audio_output_this_phone_label">Αυτό το τηλέφωνο</string>
     <string name="audio_output_title">Έξοδος ήχου</string>
     <string name="audio_output_wired_headphones_label">Ενσύρματα ακουστικά</string>
-    <string name="audio_quality_auto_effective_fmt">Αυτόματο (%1$s)</string>
     <string name="audio_quality_auto_fmt">Αυτόματα (Ανιχνεύθηκε: %1$s)</string>
     <string name="audio_quality_automatic">Αυτόματο</string>
     <string name="audio_quality_format">Ποιότητα Ήχου</string>
@@ -122,6 +121,7 @@
     <string name="lyrics_not_available">Δεν υπάρχουν διαθέσιμοι στίχοι. Παρακαλώ δοκιμάστε ξανά ή εισαγάγετε τους χειροκίνητα.</string>
     <string name="lyrics_offset">Μετατόπιση Στίχων</string>
     <string name="lyrics_popup_messages_description">Εμφάνιση αναδυόμενων μηνυμάτων σχετικά με τους στίχους στον παίκτη.</string>
+    <string name="lyrics_provider_youtube_music_synced_label">%1$s (συγχρονισμένο)</string>
     <string name="lyrics_provider_settings_title">Πάροχοι στίχων</string>
     <string name="lyrics_provider_minimum_one">Διατηρήστε τουλάχιστον έναν πάροχο ενεργοποιημένο ανά λειτουργία.</string>
     <string name="lyrics_provider_format_word_timed">Λέξη προς λέξη</string>
@@ -304,6 +304,8 @@
     <string name="player_queue_action_remove">Αφαίρεση από τη λίστα αναπαραγωγής</string>
     <string name="player_queue_added_next_message">Προστέθηκε για να παίξει το επόμενο</string>
     <string name="player_queue_added_message">Προστέθηκε στην ουρά</string>
+    <string name="player_queue_added_next_title_format">Το %1$s προστέθηκε για να παίξει το επόμενο</string>
+    <string name="player_queue_added_title_format">Το %1$s προστέθηκε στην ουρά</string>
     <string name="player_queue_clear_confirmation">Θέλετε πραγματικά να καθαρίσετε την ουρά?</string>
     <string name="player_queue_deleted_item_format">%1$s deleted</string>
     <string name="player_queue_duration_visible_description">Εμφάνιση της συνδυασμένης διάρκειας των κομματιών στην ουρά αναπαραγωγής.</string>
@@ -396,6 +398,10 @@
     <string name="visualizer_animation_crazy_bars">Crazy Bars</string>
     <string name="visualizer_animation_crazy_points">Crazy Points</string>
     <string name="visualizer_artwork_visible_description">Κρατήστε το εξώφυλλο άλμπουμ ορατό με την οπτικοποίηση του ήχου.</string>
+    <string name="video_auto_hide_buttons_title">Αυτόματη απόκρυψη πλήκτρων βίντεο</string>
+    <string name="video_auto_hide_buttons_description">Απόκρυψη στοιχείων ελέγχου βίντεο μετά από μερικά δευτερόλεπτα αδράνειας.</string>
+    <string name="lyrics_auto_hide_buttons_title">Αυτόματη απόκρυψη κουμπιών στίχων</string>
+    <string name="lyrics_auto_hide_buttons_description">Απόκρυψη στοιχείων ελέγχου στίχων μετά από μερικά δευτερόλεπτα αδράνειας.</string>
     <string name="visualizer_auto_hide_buttons_description">Εμφάνιση των στοιχείων ελέγχου για την οπτικοποίηση του ήχου στην αναπαραγωγή.</string>
     <string name="visualizer_auto_hide_buttons_title">Αυτόματη απόκρυψη κουμπιών οπτικοποίησης</string>
     <string name="visualizer_bar">Γραμμή απεικόνισης</string>
@@ -440,4 +446,18 @@
     <string name="audio_output_devices_unavailable">Αδυναμία φόρτωσης συσκευών ήχου.</string>
     <string name="visualizer_position_format">%1$d/%2$d</string>
     <string name="player_video_unavailable_search_hint">Δεν ήταν δυνατή η εύρεση βίντεο. Κρατήστε πατημένο το κουμπί βίντεο για χειροκίνητη αναζήτηση.</string>
+    <string name="clip_menu">Επιλογές βίντεο</string>
+    <string name="clip_resolution">Βίντεο %1$d × %2$d</string>
+    <string name="clip_caption_track">Γλώσσα υποτίτλων</string>
+    <string name="clip_subtitles">Υπότιτλοι</string>
+    <string name="clip_transcript">Απομαγνητοφώνηση</string>
+    <string name="clip_comments">Σχόλια</string>
+    <string name="clip_comments_disabled">Τα σχόλια είναι απενεργοποιημένα για αυτό το βίντεο.</string>
+    <string name="clip_comments_empty">Δεν υπάρχουν διαθέσιμα σχόλια</string>
+    <string name="clip_comments_more">Φόρτωση περισσότερων σχολίων</string>
+    <string name="clip_no_captions">Δεν υπάρχουν διαθέσιμες λεζάντες</string>
+    <string name="clip_quality">Ποιότητα βίντεο</string>
+    <string name="clip_quality_height">%1$dp</string>
+    <string name="clip_quality_error">Αδύνατη η αλλαγή ποιότητας</string>
+    <string name="clip_quality_empty">Δεν υπάρχουν διαθέσιμες άλλες μορφές</string>
 </resources>
