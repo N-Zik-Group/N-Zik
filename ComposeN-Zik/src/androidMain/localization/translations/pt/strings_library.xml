@@ -259,6 +259,10 @@
     <string name="playlist_delete_multiple_dialog_title">Excluir playlists</string>
     <string name="playlist_delete_selected_confirmation_count_format">Tem certeza que deseja excluir estas playlists do %d?</string>
     <string name="playlist_error_action_on_all_disliked_songs">Não é possível executar esta ação quando todas as músicas estiverem Descurtidas ou Não combinadas</string>
+    <string name="playlist_observed_count">%1$d carregado · %2$d mostrado</string>
+    <string name="playlist_declared_and_observed_count">%1$d reportado · %2$d carregado · %3$d mostrado</string>
+    <string name="playlist_source_incomplete">Apenas parte desta playlist pode ser carregada.</string>
+    <string name="playlist_source_shortfall">O provedor retornou menos entradas do que reportado.</string>
     <string name="playlist_error_action_on_disliked_song">Não é possível executar esta ação com as Músicas Descurtidas</string>
     <string name="playlist_import_default_name">Playlist importada</string>
     <string name="playlist_import_youtube_incomplete">O YouTube não retornou a lista de reprodução completa. Tente novamente.</string>
@@ -301,6 +305,7 @@
     <string name="playlist_youtube_song_limit_message">Playlists do YouTube são limitadas a 5000 músicas</string>
     <string name="playlist_youtube_title">Playlist do YouTube</string>
     <!-- Podcast -->
+    <string name="podcast_episodes_incomplete">Apenas parte deste podcast pode ser carregado.</string>
     <string name="podcast_episodes_title">Episódios</string>
     <string name="podcast_title">Programas de áudio</string>
     <!-- Radio -->
@@ -314,6 +319,7 @@
     <string name="radio_discovery_enabled_message">Modo Descobrir LIGADO (Filtros músicas conhecidas e adicionar novas descobertas)</string>
     <string name="radio_discovery_requires_radio_or_autofill_message">Ative o Rádio ou Auto-preenchimento para usar Descobrir</string>
     <string name="radio_fetch_empty_queue_preserved_message">Rádio: nenhuma música carregada (Filue kept)</string>
+    <string name="radio_queue_incomplete">O rádio não pôde carregar a fila completa.</string>
     <string name="radio_stopped_message">Rádio parado (Retorne ao Norte)</string>
     <!-- Recognition -->
     <string name="recognition_action_more_details">Mais detalhes</string>
