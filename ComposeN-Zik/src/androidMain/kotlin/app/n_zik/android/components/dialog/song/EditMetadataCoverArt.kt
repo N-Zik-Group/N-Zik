@@ -1,7 +1,6 @@
 package app.n_zik.android.components.dialog.song
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,9 +24,9 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.GlassDialogOutlinedButton as OutlinedButton
 import app.n_zik.android.components.glass.glassDialogButtonBackground
 import app.n_zik.android.components.glass.glassDialogButtonBorder
-import app.n_zik.android.components.glass.glassImageRim
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.surfaceColor
+import app.n_zik.android.thumbnailShape
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.shimmerEffect
 
@@ -48,26 +46,21 @@ internal fun EditMetadataCoverArt(
             .background(surfaceColor(colorPalette().background1))
             .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
+        val coverShape = thumbnailShape()
+        val coverModifier = Modifier.size(56.dp).clip(coverShape)
         if (coverBytes != null) {
             ImageCacheFactory.LocalAsyncImage(
                 model = coverBytes,
                 contentDescription = stringResource(R.string.metadata_cover_art),
                 contentScale = ContentScale.Crop,
                 fallback = null,
-                shape = null,
-                modifier = Modifier.size(56.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .glassImageRim(RoundedCornerShape(8.dp)),
+                shape = coverShape,
+                modifier = coverModifier,
             )
         } else if (loading) {
-            Spacer(Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)).shimmerEffect())
+            Spacer(coverModifier.shimmerEffect())
         } else {
-            Canvas(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(surfaceColor(colorPalette().background2))
-            ) {}
+            Spacer(coverModifier.background(surfaceColor(colorPalette().background2)))
         }
 
         OutlinedButton(

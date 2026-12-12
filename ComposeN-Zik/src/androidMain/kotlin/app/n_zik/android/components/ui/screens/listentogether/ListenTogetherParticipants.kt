@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
+import app.n_zik.android.artistThumbnailShape
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.components.menu.menuHeaderBackLeading
 import app.n_zik.android.colorPalette
@@ -108,13 +109,18 @@ internal fun UserAvatar(
         Box(
             contentAlignment = Alignment.Center,
         ) {
-            ProfileAvatarFrame(size = 56.dp, area = GlassArea.SettingsCards, shape = CircleShape,
-                modifier = Modifier.testTag("listen.avatar.face.${user.userId}")) {
+            val avatarShape = artistThumbnailShape()
+            ProfileAvatarFrame(
+                size = 56.dp,
+                area = GlassArea.SettingsCards,
+                shape = avatarShape,
+                modifier = Modifier.testTag("listen.avatar.face.${user.userId}"),
+            ) {
                 Box(
                     modifier =
                         Modifier
                             .size(56.dp)
-                            .clip(CircleShape)
+                            .clip(avatarShape)
                             .background(
                                 when {
                                     user.isHost -> palette.accent

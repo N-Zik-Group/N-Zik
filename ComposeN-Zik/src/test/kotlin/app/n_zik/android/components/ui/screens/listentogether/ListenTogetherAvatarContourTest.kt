@@ -54,16 +54,39 @@ import org.robolectric.annotation.GraphicsMode
 class ListenTogetherAvatarContourTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test
+    fun `participant face follows changes to the artist shape independently of cover and UI shapes`() {
+        val artistShape = mutableStateOf(CircleShape)
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalAppearance provides Appearance(
+                    DefaultDarkColorPalette, Typography.fallback, CircleShape, CircleShape, artistShape.value,
+                ),
+                LocalGlassPreviewSettings provides GlassSettings(enabled = false),
+            ) {
+                Box(Modifier.background(Color.Black)) {
+                    UserAvatar(UserInfo("host", "Test", true), isCurrentUser = false, isClickable = false) {}
+                }
+            }
+        }
+        val face = compose.onNodeWithTag("listen.avatar.face.host", useUnmergedTree = true)
+        val circle = face.captureToImage().toPixelMap()
+        compose.runOnIdle { artistShape.value = RoundedCornerShape(0.dp) }
+        val square = face.captureToImage().toPixelMap()
+        assertEquals(Color.Black, circle[2, 2])
+        assertEquals(square[square.width / 2, 2], square[2, 2])
+        assertNotEquals(circle[2, 2], square[2, 2])
+    }
+
     @Test fun `all participant avatar contours fit the exact circular face beneath unchanged host and current user badges`() {
         val mode = mutableStateOf(GlassAreaMode.Disabled)
         val master = mutableStateOf(true)
         val roles = listOf("host", "current", "guest")
         val page = Color.Black
         compose.setContent {
-            // Deliberately square artist preference: ListenTogether's existing faces remain circles.
             val shape = RoundedCornerShape(0.dp)
             CompositionLocalProvider(LocalAppearance provides Appearance(DefaultDarkColorPalette,
-                Typography.fallback, shape, shape, shape),
+                Typography.fallback, shape, shape, CircleShape),
                 LocalGlassPreviewSettings provides GlassSettings(enabled = master.value, quality = GlassQuality.Performance,
                     rim = 1f, areaModes = mapOf(GlassArea.SettingsCards to mode.value))) {
                 Row {

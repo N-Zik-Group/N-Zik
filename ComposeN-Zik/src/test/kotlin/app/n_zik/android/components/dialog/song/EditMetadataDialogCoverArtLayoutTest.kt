@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
@@ -23,6 +25,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.Dependencies
@@ -117,6 +120,23 @@ class EditMetadataDialogCoverArtLayoutTest {
         uiRoundnessShape = CircleShape,
         artistThumbnailShape = CircleShape,
     )
+
+    @Test
+    fun `empty editor cover uses the configured thumbnail shape`() {
+        val outlineSize = AtomicReference<Size>()
+        val coverShape = object : Shape {
+            override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density) =
+                CircleShape.createOutline(size, layoutDirection, density).also { outlineSize.set(size) }
+        }
+        composeRule.setContent {
+            CompositionLocalProvider(LocalAppearance provides appearance.copy(thumbnailShape = coverShape)) {
+                EditMetadataCoverArt(coverBytes = null, enabled = true, loading = false, onChangeCover = {})
+            }
+        }
+        composeRule.waitForIdle()
+        val side = with(composeRule.density) { 56.dp.roundToPx().toFloat() }
+        assertEquals(Size(side, side), outlineSize.get())
+    }
 
     @Test
     fun `large cover decodes off main at thumbnail size beside a readable narrow editor action`() {
