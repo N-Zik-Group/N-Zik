@@ -106,9 +106,10 @@ import app.n_zik.android.utils.contentTranslationLanguage
 import app.n_zik.android.utils.contentTranslationTarget
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.forcePlayAtIndex
+import app.n_zik.android.utils.player.launchMobileCollectionPlayback
 import app.n_zik.android.utils.otherLanguageAppAlbumKey
 import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.utils.player.queueMediaItemsOffMain
 import app.n_zik.android.utils.playlistSwipeLeftActionKey
@@ -142,6 +143,7 @@ fun AlbumDetails(
     onSettingsClick: () -> Unit,
     songsLoading: Boolean = false,
     songsLoadFailed: Boolean = false,
+    onRetrySongs: () -> Unit = {},
     expectsTracks: Boolean = false,
     albumArtistId: String? = null,
 ) {
@@ -175,7 +177,7 @@ fun AlbumDetails(
         if (songsPublished) hasPublishedSongs = true
     }
     // Room may publish the first tracks after the fetch completes.
-    val initialSongsLoading = rawItems == null ||
+    val initialSongsLoading = rawItems == null || songsLoading ||
         (!songsPublished && !hasPublishedSongs && (songsLoading || expectsTracks))
 
     val itemSelector = ItemSelector<Song>()
@@ -319,7 +321,7 @@ fun AlbumDetails(
             contentAlignment = Alignment.Center
         ) {
             if (items.isEmpty() && !initialSongsLoading) {
-                AlbumSongsPageStatus(loadedSongsCount, forceSongPlaceholders, songsLoadFailed)
+                AlbumSongsPageStatus(loadedSongsCount, forceSongPlaceholders, songsLoadFailed, onRetrySongs)
             } else {
                 val playlistStatesMap by remember(albumSongIds) {
                     if (preview != null) kotlinx.coroutines.flow.flowOf(emptyMap()) else PlaylistStateManager.getPlaylistStates(albumSongIds)
@@ -358,21 +360,21 @@ fun AlbumDetails(
                                 album?.title ?: "...",
                                 thumbnailPainter,
                                 disableScrollingText,
+                                subtitle = {
+                                    AlbumTrackSummary(
+                                        items = items,
+                                        smartShuffle = smartShuffle,
+                                        initialSongsLoading = initialSongsLoading,
+                                        loadedSongsCount = loadedSongsCount,
+                                        forceSongPlaceholders = forceSongPlaceholders,
+                                        disableScrollingText = disableScrollingText,
+                                    )
+                                },
                                 isLoading = initialSongsLoading,
                                 fullWidthTitleShimmer = true,
                             ) {
                                 CollectionArtworkShareButton(album?.shareUrl)
                             }
-                        }
-
-                        item("album_details") {
-                            AlbumTrackSummary(
-                                items = items,
-                                smartShuffle = smartShuffle,
-                                initialSongsLoading = initialSongsLoading,
-                                loadedSongsCount = loadedSongsCount,
-                                forceSongPlaceholders = forceSongPlaceholders,
-                            )
                         }
 
                         item("action_buttons") {
@@ -433,6 +435,8 @@ fun AlbumDetails(
                             )
                         }
 
+                        if (songsLoadFailed) albumIncompleteStatus(items.size, onRetrySongs)
+
                         albumTrackRows(
                             showTitle = query.isBlank() || visibleTracks.isNotEmpty() || initialSongsLoading,
                             initialSongsLoading = initialSongsLoading,
@@ -454,10 +458,11 @@ fun AlbumDetails(
                             swipeLeftAction = { playlistSwipeLeftAction },
                             swipeRightAction = { playlistSwipeRightAction },
                             onPlayNext = { binder?.player.playNextFromSwipe(it) },
-                            onPlay = { visibleIndex ->
-                                binder?.stopRadio()
-                                val (tracks, start) = smartShuffle.mixPlayback(visibleSongs.map(::albumMediaItem), visibleIndex)
-                                if (start >= 0) binder?.player?.forcePlayAtIndex(tracks, start)
+                            onEnqueue = { binder?.player.enqueueFromSwipe(it, appContext()) },
+                            onPlay = { index ->
+                                coroutineScope.launchMobileCollectionPlayback(
+                                    appContext(), { currentBinder }, visibleSongs, index, ::albumMediaItem,
+                                ) { items, selected -> smartShuffle.mixPlayback(items, selected).first }
                             },
                         )
 

@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -17,6 +18,7 @@ import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.ui.CollectionRecommendationSong
 import app.n_zik.android.components.ui.CollectionSmartShuffle
 import app.n_zik.android.components.ui.CollectionTrackRow
+import app.n_zik.android.components.ui.screens.CollectionRetryStatus
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.models.Song
@@ -48,6 +50,7 @@ internal fun LazyListScope.albumTrackRows(
     swipeLeftAction: () -> PlaylistSwipeAction,
     swipeRightAction: () -> PlaylistSwipeAction,
     onPlayNext: (MediaItem) -> Unit,
+    onEnqueue: (MediaItem) -> Unit,
     onPlay: (Int) -> Unit,
 ) {
     if (showTitle) item("songsTitle") {
@@ -83,6 +86,7 @@ internal fun LazyListScope.albumTrackRows(
             onPlayNext = {
                 onPlayNext(albumMediaItem(song))
             },
+            onEnqueue = { onEnqueue(albumMediaItem(song)) },
             downloadStateParam = downloadState(song.id),
             downloadedStateMediaParam = downloadedState(song.id),
             swipeLeftActionParam = swipeLeftAction(),
@@ -106,4 +110,13 @@ internal fun LazyListScope.albumTrackRows(
         }
     }
 
+}
+
+internal fun LazyListScope.albumIncompleteStatus(availableTracks: Int, onRetry: () -> Unit) {
+    item("album_load_incomplete") {
+        CollectionRetryStatus(
+            message = pluralStringResource(R.plurals.album_load_incomplete, availableTracks, availableTracks),
+            onRetry = onRetry,
+        )
+    }
 }

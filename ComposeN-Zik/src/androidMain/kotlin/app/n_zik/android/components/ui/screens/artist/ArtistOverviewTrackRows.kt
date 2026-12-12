@@ -1,14 +1,12 @@
 package app.n_zik.android.components.ui.screens.artist
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.Modifier
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import app.n_zik.android.colorPalette
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.ui.CollectionRecommendationSong
@@ -32,6 +30,7 @@ internal fun LazyListScope.artistOverviewTrackRows(
     playlistState: (String) -> Boolean?,
     playbackTracks: () -> List<MediaItem>,
     onPlayNext: (Song) -> Unit,
+    onEnqueue: (Song) -> Unit,
     onTrackClick: (Int) -> Unit,
 ) {
     itemsIndexed(
@@ -54,7 +53,8 @@ internal fun LazyListScope.artistOverviewTrackRows(
         SwipeablePlaylistItem(
             mediaItem = song.asMediaItem,
             modifier = Modifier.animateItem(),
-            onPlayNext = { onPlayNext(song) }
+            onPlayNext = { onPlayNext(song) },
+            onEnqueue = { onEnqueue(song) },
         ) {
             SongItem(
                 song = song,
@@ -64,7 +64,6 @@ internal fun LazyListScope.artistOverviewTrackRows(
                 itemSelector = itemSelector,
                 navController = navController,
                 showThumbnail = true,
-                modifier = Modifier.background(colorPalette().background0),
                 onClick = { onTrackClick(index) }
             )
         }

@@ -1,11 +1,13 @@
 // Adapted from RiPlay (GPL-3.0, license checked at upstream revision f69d6760bd09b29e18591cdc1339d3dd8b6bdf55).
 package app.n_zik.android.components.ui.screens.artist
 
+import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.player.playNextFromSwipe
 import java.util.Locale
 
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -13,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -31,6 +32,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
@@ -41,7 +43,6 @@ import dev.rebelonion.translator.Translator
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.MODIFIED_PREFIX
@@ -49,7 +50,6 @@ import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.artistThumbnailShape
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.artist.FollowButton
 import app.n_zik.android.components.artist.artistStatisticsText
 import app.n_zik.android.components.dialog.common.DialogPresence
@@ -66,14 +66,11 @@ import app.n_zik.android.components.settings.appearance.preview.LocalThemePrevie
 import app.n_zik.android.components.shuffleButtonIconRes
 import app.n_zik.android.components.tab.shuffleMenuQueueApplied
 import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.components.tab.Locator
 import app.n_zik.android.components.tab.Radio
 import app.n_zik.android.components.ui.CollectionFavoritesKind
 import app.n_zik.android.components.ui.rememberCollectionFavoritesButton
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.rememberSongRowMetadata
-import app.n_zik.android.components.song.resolveSongDisplayMetadata
-import app.n_zik.android.components.search.matchesCollectionSearch
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.ui.screens.CollectionArtworkHeader
 import app.n_zik.android.components.ui.screens.CollectionArtworkShareButton
@@ -102,7 +99,6 @@ import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.px
 import app.n_zik.android.utils.ExternalUris
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.contentTranslationChoices
 import app.n_zik.android.utils.contentTranslationLanguage
 import app.n_zik.android.utils.contentTranslationTarget
@@ -111,12 +107,11 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.components.ui.CollectionSmartShuffleCount
 import app.n_zik.android.components.ui.trackRows
-import app.n_zik.android.components.ui.collectionTrackRows
 import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
 import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.formatAsDuration
 import androidx.compose.ui.res.pluralStringResource
-import app.n_zik.android.utils.forcePlayAtIndex
+import app.n_zik.android.utils.player.launchMobileCollectionPlayback
 import app.n_zik.android.utils.otherLanguageAppArtistKey
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.rememberPreference
@@ -139,6 +134,7 @@ internal fun ArtistOverview(
     onMbPausedSecondsChange: (Long) -> Unit = {},
     contentPadding: PaddingValues = rememberPageChromeContentPadding(PaddingValues(bottom = Dimensions.bottomSpacer)),
     lazyListState: LazyListState = rememberLazyListState(),
+    onRetryInlineSections: () -> Unit = {},
 ) {
     artistPage ?: return
     val forceShimmer = forceLoadingShimmerPreview()
@@ -161,42 +157,13 @@ internal fun ArtistOverview(
     var isGlobalLoading by remember { mutableStateOf(false) }
     var sectionLoadingId by remember { mutableStateOf<String?>(null) }
 
-    val songsBySection = remember(artistPage, parentalControlEnabled) {
-        artistPage.sections
-            .associateWith { section ->
-                section.items.filterIsInstance<Innertube.SongItem>().map { it.asSong }
-                    .filter { !parentalControlEnabled || !it.title.startsWith(EXPLICIT_PREFIX, true) }
-            }
-    }
+    val songsBySection = rememberArtistOverviewSongs(artistPage, parentalControlEnabled)
     val songIds = remember(songsBySection) { songsBySection.values.flatten().map(Song::id).distinct() }
     val storedSongs by rememberSongRowMetadata(songIds)
     val search = Search.detail()
     val query = search.filterQuery
-    val visibleSongEntriesBySection = remember(songsBySection, storedSongs, query) {
-        songsBySection.mapValues { (_, songs) ->
-            songs.mapIndexedNotNull { index, item ->
-                val song = resolveSongDisplayMetadata(item, storedSongs[item.id])
-                IndexedValue(index, song).takeIf { query.isBlank() || song.matchesCollectionSearch(query) }
-            }
-        }
-    }
-    val visibleSongsBySection = remember(visibleSongEntriesBySection) {
-        visibleSongEntriesBySection.mapValues { (_, songs) -> songs.map { it.value } }
-    }
-    val visibleSongs = remember(visibleSongsBySection) {
-        visibleSongsBySection.values.flatten().distinctBy(Song::id)
-    }
-    val visibleItemsBySection = remember(artistPage.sections, query) {
-        artistPage.sections.associateWith { section ->
-            section.items.filter { it !is Innertube.SongItem && it.matchesCollectionSearch(query) }
-        }
-    }
-    val visibleSections = remember(artistPage.sections, visibleItemsBySection, visibleSongsBySection, query) {
-        if (query.isBlank()) artistPage.sections else artistPage.sections.filter { section ->
-            visibleSongsBySection[section].orEmpty().isNotEmpty() ||
-                visibleItemsBySection[section].orEmpty().isNotEmpty()
-        }
-    }
+    val (visibleSongEntriesBySection, visibleSongsBySection, visibleSongs, visibleItemsBySection, visibleSections) =
+        rememberArtistOverviewTrackProjection(artistPage, songsBySection, storedSongs, query)
     SearchEmptyFeedback(query, visibleSections.isEmpty(), loading = forceShimmer)
     val itemSelector = ItemSelector<Song>()
     val scope = rememberCoroutineScope()
@@ -214,30 +181,10 @@ internal fun ArtistOverview(
         enabled = !isPreview && !forceShimmer,
         actionEnabled = !itemSelector.isActive,
     )
-    val sectionTrackRows = remember(visibleSections, visibleSongEntriesBySection, smartShuffle.recommendations, query) {
-        val recommendationSection = visibleSections.firstOrNull { visibleSongEntriesBySection[it].orEmpty().isNotEmpty() }
-        visibleSections.associateWith { section ->
-            val original = visibleSongEntriesBySection[section].orEmpty()
-            if (section == recommendationSection) smartShuffle.trackRows(original, query)
-            else collectionTrackRows(original, emptyList())
-        }
-    }
-    val locator = Locator.forList(lazyListState) { mediaId ->
-        if (mediaId == null) -1 else artistOverviewSongListIndex(
-            mediaId = mediaId,
-            hasInformation = query.isBlank(),
-            sections = visibleSections.map { section ->
-                val rows = visibleItemsBySection.getValue(section)
-                val carouselCount = listOf(
-                    rows.any { it is Innertube.AlbumItem },
-                    rows.any { it is Innertube.ArtistItem },
-                    rows.any { it is Innertube.PlaylistItem },
-                    rows.any { it is Innertube.VideoItem },
-                ).count { it }
-                sectionTrackRows.getValue(section).mapNotNull { it.recommendation?.id ?: it.original?.value?.value?.id } to carouselCount
-            },
-        )
-    }
+    val sectionTrackRows = rememberArtistOverviewTrackRows(
+        visibleSections, visibleSongEntriesBySection, smartShuffle, query,
+    )
+    val locator = artistOverviewLocator(lazyListState, query, visibleSections, visibleItemsBySection, sectionTrackRows)
     val followAction: @Composable () -> Unit = {
         ArtistOverviewFollowAction(isPreview, followButton, toolbarEnabled)
     }
@@ -391,7 +338,14 @@ internal fun ArtistOverview(
                             if (statsText.isNotBlank()) {
                                 if (forceShimmer) {
                                     MeasuredMetadataPlaceholder(statsText, typography().s, maxLines = 1)
-                                } else BasicText(statsText, style = typography().s.copy(colorPalette().textSecondary))
+                                } else BasicText(
+                                    statsText,
+                                    style = typography().s.copy(colorPalette().textSecondary),
+                                    maxLines = 1,
+                                    overflow = if (disableScrollingText) TextOverflow.Ellipsis else TextOverflow.Clip,
+                                    modifier = if (disableScrollingText) Modifier
+                                        else Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                                )
                             }
                         },
                     ) {
@@ -483,6 +437,7 @@ internal fun ArtistOverview(
                         mixForShuffle = smartShuffle::mix,
                         navController = navController,
                         onSectionLoadingIdChange = { sectionLoadingId = it },
+                        onRetryInlineSection = onRetryInlineSections,
                     )
 
                     artistOverviewTrackRows(
@@ -496,12 +451,12 @@ internal fun ArtistOverview(
                         playlistState = { playlistStatesMap[it] },
                         playbackTracks = { sectionSongs.map(Song::asMediaItem) },
                         onPlayNext = { song -> binder?.player.playNextFromSwipe(song.asMediaItem) },
-                        onTrackClick = { index ->
-                            if (!itemSelector.isActive) {
-                                binder?.stopRadio()
-                                val (tracks, start) = smartShuffle.mixPlayback(sectionSongs.map(Song::asMediaItem), index)
-                                binder?.player?.forcePlayAtIndex(tracks, start)
-                            }
+                        onEnqueue = { song -> binder?.player.enqueueFromSwipe(song.asMediaItem, appContext()) },
+                        onTrackClick = play@{ index ->
+                            if (itemSelector.isActive) return@play
+                            scope.launchMobileCollectionPlayback(
+                                appContext(), { currentBinder }, sectionSongs, index, Song::asMediaItem,
+                            ) { items, selected -> smartShuffle.mixPlayback(items, selected).first }
                         },
                     )
 

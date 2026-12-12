@@ -27,6 +27,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.albumPage
 import kotlinx.coroutines.withContext
 
@@ -268,7 +269,11 @@ class OnlineAlbumItemMenu private constructor(
                     displayYear = result.year.takeIf { !it.isNullOrBlank() } ?: displayYear
                     displayThumbnailUrl = result.thumbnail?.url.takeIf { !it.isNullOrBlank() } ?: displayThumbnailUrl
                     val tracks = result.songsPage?.let { page ->
-                        if (page.continuation == null) page else loadPlaylistTrackContinuations(page)
+                        if (page.continuation == null) page else loadPlaylistTrackContinuations(
+                            page, requestNextPage = { token ->
+                                YtMusic.getPlaylistContinuation(token, browseRequest = result.browseRequest)
+                            },
+                        )
                     }
                     val sourceItems = tracks?.items.orEmpty()
                     val loadedSongs = sourceItems.map { it.asSong }

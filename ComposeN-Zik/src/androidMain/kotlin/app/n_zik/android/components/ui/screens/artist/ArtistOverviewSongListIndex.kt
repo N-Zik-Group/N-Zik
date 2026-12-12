@@ -1,5 +1,13 @@
 package app.n_zik.android.components.ui.screens.artist
 
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
+import app.n_zik.android.components.tab.Locator
+import app.n_zik.android.models.Song
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.requests.ArtistSection
+import app.n_zik.android.components.ui.CollectionTrackRow
+
 internal fun artistOverviewSongListIndex(
     mediaId: String,
     hasInformation: Boolean,
@@ -14,3 +22,29 @@ internal fun artistOverviewSongListIndex(
     }
     return -1
 }
+
+
+@Composable
+internal fun artistOverviewLocator(
+    lazyListState: LazyListState,
+    query: String,
+    visibleSections: List<ArtistSection>,
+    visibleItemsBySection: Map<ArtistSection, List<Innertube.Item>>,
+    sectionTrackRows: Map<ArtistSection, List<CollectionTrackRow<IndexedValue<Song>>>>,
+) =
+    Locator.forList(lazyListState) { mediaId ->
+        if (mediaId == null) -1 else artistOverviewSongListIndex(
+            mediaId = mediaId,
+            hasInformation = query.isBlank(),
+            sections = visibleSections.map { section ->
+                val rows = visibleItemsBySection.getValue(section)
+                val carouselCount = listOf(
+                    rows.any { it is Innertube.AlbumItem },
+                    rows.any { it is Innertube.ArtistItem },
+                    rows.any { it is Innertube.PlaylistItem },
+                    rows.any { it is Innertube.VideoItem },
+                ).count { it }
+                sectionTrackRows.getValue(section).mapNotNull { it.recommendation?.id ?: it.original?.value?.value?.id } to carouselCount
+            },
+        )
+    }

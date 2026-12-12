@@ -1,0 +1,94 @@
+package app.n_zik.android.components.ui.screens.artist
+
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.components.SongItem
+import app.n_zik.android.components.song.resolveSongDisplayMetadata
+import app.n_zik.android.components.search.matchesCollectionSearch
+import app.n_zik.android.models.Song
+import app.n_zik.android.utils.asSong
+import app.n_zik.android.components.ui.trackRows
+import app.n_zik.android.components.ui.collectionTrackRows
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.requests.ArtistPage
+import app.n_zik.innertube.requests.ArtistSection
+import app.n_zik.android.components.ui.CollectionSmartShuffle
+import app.n_zik.android.components.ui.CollectionTrackRow
+
+internal data class ArtistOverviewTrackProjection(
+    val visibleSongEntriesBySection: Map<ArtistSection, List<IndexedValue<Song>>>,
+    val visibleSongsBySection: Map<ArtistSection, List<Song>>,
+    val visibleSongs: List<Song>,
+    val visibleItemsBySection: Map<ArtistSection, List<Innertube.Item>>,
+    val visibleSections: List<ArtistSection>,
+)
+
+@Composable
+internal fun rememberArtistOverviewSongs(
+    artistPage: ArtistPage,
+    parentalControlEnabled: Boolean,
+): Map<ArtistSection, List<Song>> =
+    remember(artistPage, parentalControlEnabled) {
+        artistPage.sections
+            .associateWith { section ->
+                section.items.filterIsInstance<Innertube.SongItem>().map { it.asSong }
+                    .filter { !parentalControlEnabled || !it.title.startsWith(EXPLICIT_PREFIX, true) }
+            }
+    }
+
+@Composable
+internal fun rememberArtistOverviewTrackProjection(
+    artistPage: ArtistPage,
+    songsBySection: Map<ArtistSection, List<Song>>,
+    storedSongs: Map<String, Song>,
+    query: String,
+): ArtistOverviewTrackProjection {
+    val visibleSongEntriesBySection = remember(songsBySection, storedSongs, query) {
+        songsBySection.mapValues { (_, songs) ->
+            songs.mapIndexedNotNull { index, item ->
+                val song = resolveSongDisplayMetadata(item, storedSongs[item.id])
+                IndexedValue(index, song).takeIf { query.isBlank() || song.matchesCollectionSearch(query) }
+            }
+        }
+    }
+    val visibleSongsBySection = remember(visibleSongEntriesBySection) {
+        visibleSongEntriesBySection.mapValues { (_, songs) -> songs.map { it.value } }
+    }
+    val visibleSongs = remember(visibleSongsBySection) {
+        visibleSongsBySection.values.flatten().distinctBy(Song::id)
+    }
+    val visibleItemsBySection = remember(artistPage.sections, query) {
+        artistPage.sections.associateWith { section ->
+            section.items.filter { it !is Innertube.SongItem && it.matchesCollectionSearch(query) }
+        }
+    }
+    val visibleSections = remember(artistPage.sections, visibleItemsBySection, visibleSongsBySection, query) {
+        if (query.isBlank()) artistPage.sections else artistPage.sections.filter { section ->
+            visibleSongsBySection[section].orEmpty().isNotEmpty() ||
+                visibleItemsBySection[section].orEmpty().isNotEmpty()
+        }
+    }
+    return ArtistOverviewTrackProjection(
+        visibleSongEntriesBySection, visibleSongsBySection, visibleSongs, visibleItemsBySection, visibleSections,
+    )
+}
+
+@Composable
+internal fun rememberArtistOverviewTrackRows(
+    visibleSections: List<ArtistSection>,
+    visibleSongEntriesBySection: Map<ArtistSection, List<IndexedValue<Song>>>,
+    smartShuffle: CollectionSmartShuffle,
+    query: String,
+): Map<ArtistSection, List<CollectionTrackRow<IndexedValue<Song>>>> =
+    remember(visibleSections, visibleSongEntriesBySection, smartShuffle.recommendations, query) {
+        val recommendationSection = visibleSections.firstOrNull { visibleSongEntriesBySection[it].orEmpty().isNotEmpty() }
+        visibleSections.associateWith { section ->
+            val original = visibleSongEntriesBySection[section].orEmpty()
+            if (section == recommendationSection) smartShuffle.trackRows(original, query)
+            else collectionTrackRows(original, emptyList())
+        }
+    }

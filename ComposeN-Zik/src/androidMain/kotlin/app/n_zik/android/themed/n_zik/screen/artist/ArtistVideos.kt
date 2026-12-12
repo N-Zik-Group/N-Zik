@@ -14,6 +14,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -37,11 +38,12 @@ import app.n_zik.android.ui.items.VideoItem
 import app.n_zik.android.ui.items.VideoItemPlaceholder
 import app.n_zik.android.components.menu.video.VideoItemMenu
 import app.n_zik.android.ui.screens.searchresult.ItemsPage
+import app.n_zik.android.ui.screens.searchresult.rememberItemsPageScope
 
 import app.n_zik.android.core.database.artistEntryNames
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.enqueue
+import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.forcePlay
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.compose.persist.persist
@@ -68,7 +70,11 @@ fun ArtistVideos(
     val thumbnailHeightDp = 72.dp
     val thumbnailWidthDp = 128.dp
 
-    val itemsPage by persist<Innertube.ItemsPage<Innertube.Item>?>("artist/$browseId/videos")
+    val pageTag = "artist/$browseId/videos/$params"
+    val pageScope = rememberItemsPageScope(isSearch = false)
+    val itemsPage by key(pageScope, pageTag) {
+        persist<Innertube.ItemsPage<Innertube.Item>?>(pageScope.cacheTag(pageTag))
+    }
 
     Skeleton(
         navController = navController,
@@ -78,7 +84,8 @@ fun ArtistVideos(
     ) {
         ItemsPage(
             contentPadding = rememberPageChromeContentPadding(PaddingValues(bottom = Dimensions.bottomSpacer)),
-            tag = "artist/$browseId/videos",
+            tag = pageTag,
+            collectAllPages = true,
             headerContent = {
                 Title(
                     title = itemsPage?.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.search_videos_title),
@@ -100,7 +107,7 @@ fun ArtistVideos(
                             // Downloading videos not supported
                         },
                         onEnqueue = {
-                            binder?.player?.enqueue(mediaItem)
+                            binder?.player?.enqueueFromSwipe(mediaItem)
                         }
                     ) {
                         VideoItem(
@@ -149,11 +156,9 @@ fun ArtistVideos(
                         Innertube.ItemsPage(it.items, it.continuation, it.title)
                     }
                 } else {
-                    YtMusic.getArtistItemsContinuation(continuation).map { continuationPage ->
-                        Innertube.ItemsPage(
-                            continuationPage?.items,
-                            continuationPage?.continuation
-                        )
+                    YtMusic.getArtistItemsContinuation(continuation).mapCatching { continuationPage ->
+                        val page = checkNotNull(continuationPage) { "Unrecognized artist video continuation" }
+                        Innertube.ItemsPage(page.items, page.continuation)
                     }
                 }
             },

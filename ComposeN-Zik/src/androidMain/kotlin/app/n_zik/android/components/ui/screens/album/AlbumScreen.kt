@@ -69,6 +69,7 @@ import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.settings.ui.ordered
 import app.n_zik.android.components.ui.CollectionButtonToolbar
 import app.n_zik.android.components.ui.screens.CollectionPageStatus
+import app.n_zik.android.components.ui.screens.CollectionRetryStatus
 import app.n_zik.android.compose.persist.PersistMapCleanup
 import app.n_zik.android.compose.persist.persist
 import app.n_zik.android.compose.persist.persistList
@@ -79,6 +80,7 @@ import app.n_zik.android.core.database.storeAlbumSourceTracks
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.core.utils.PropUtils
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.PlayerPosition
@@ -92,8 +94,10 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.playerPositionKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.transitionEffectKey
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
+import app.n_zik.innertube.requests.AlbumPage
 
 @Composable
 internal fun OnlineAlbumToolbar(
@@ -114,7 +118,7 @@ internal fun OnlineAlbumToolbar(
 }
 
 @Composable
-internal fun AlbumSongsPageStatus(loadedSongsCount: Int, loading: Boolean, loadFailed: Boolean) {
+internal fun AlbumSongsPageStatus(loadedSongsCount: Int, loading: Boolean, loadFailed: Boolean, onRetry: () -> Unit) {
     CollectionPageStatus {
         if (loading) {
             Column(Modifier.align(Alignment.TopCenter), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -130,17 +134,25 @@ internal fun AlbumSongsPageStatus(loadedSongsCount: Int, loading: Boolean, loadF
         } else {
             val isOnline by NetworkQualityHelper.isNetworkAvailableComposable(LocalContext.current)
             val offlineMode by OfflineMode.rememberEnabled()
-            BasicText(
-                text = stringResource(when {
-                    !loadFailed -> R.string.common_empty_items
-                    offlineMode || !isOnline -> R.string.common_load_failed_no_connection
-                    else -> R.string.common_load_failed
-                }),
-                style = typography().s.copy(color = colorPalette().textSecondary),
+            val message = when {
+                !loadFailed -> R.string.common_empty_items
+                offlineMode || !isOnline -> R.string.common_load_failed_no_connection
+                else -> R.string.common_load_failed
+            }
+            CollectionRetryStatus(
+                message = stringResource(message),
+                onRetry = onRetry.takeIf { loadFailed },
             )
         }
     }
 }
+
+internal fun albumTrackLoadFailed(
+    loading: Boolean,
+    result: Result<AlbumPage>?,
+    cachedCompleteAt: Long?,
+): Boolean = !loading && cachedCompleteAt == null && result != null &&
+    result.getOrNull()?.songsComplete != true
 
 @OptIn(UnstableApi::class, ExperimentalAnimationApi::class, ExperimentalFoundationApi::class)
 @ExperimentalTextApi
@@ -175,17 +187,25 @@ fun AlbumScreen(
     var alternatives by persistList<Innertube.AlbumItem>("album/$browseId/alternatives")
     var description by rememberSaveable { mutableStateOf("") }
     var albumArtistId by rememberSaveable(browseId) { mutableStateOf<String?>(null) }
-    var loadedSongsCount by remember(browseId) { mutableIntStateOf(0) }
-    var songLoadResult by remember(browseId, preview) { mutableStateOf<Result<Boolean>?>(null) }
-    LaunchedEffect(browseId, preview) {
+    val browseGeneration by Innertube.browseSessionGeneration.collectAsStateWithLifecycle()
+    var loadedSongsCount by remember(browseId, browseGeneration) { mutableIntStateOf(0) }
+    var songLoadResult by remember(browseId, preview, browseGeneration) { mutableStateOf<Result<AlbumPage>?>(null) }
+    var retryTracks by remember(browseId, browseGeneration) { mutableIntStateOf(0) }
+    var tracksLoading by remember(browseId, preview, browseGeneration) { mutableStateOf(preview == null) }
+    LaunchedEffect(browseId, preview, browseGeneration, retryTracks) {
         if (preview != null) return@LaunchedEffect
         val cleanedBrowseId = browseId.removePrefix(MODIFIED_PREFIX)
-        val owner = ProfileWorkOwner.capture(appContext())
+        val app = appContext()
+        val initialGeneration = browseGeneration
+        val profile = getActiveProfile(app)
+        val ownsBrowse = { getActiveProfile(app) == profile && Innertube.browseSessionGeneration.value == initialGeneration }
+        val owner = withContext(NzikDispatchers.DATA) { ProfileWorkOwner.capture(app) }
+        val previous = songLoadResult?.getOrNull()?.takeIf { it.trackCheckpoint != null }
+        val progress: (Int) -> Unit = { count -> launch(NzikDispatchers.UI) { loadedSongsCount = count } }
 
         songLoadResult = withContext(NzikDispatchers.DATA) {
-            YtMusic.getAlbum(cleanedBrowseId, true, onProgress = { count ->
-                launch(NzikDispatchers.UI) { loadedSongsCount = count }
-            })
+            if (previous != null) YtMusic.resumeAlbumTracks(previous, progress, ownsBrowse)
+            else YtMusic.getAlbum(cleanedBrowseId, onProgress = progress, canContinue = ownsBrowse)
         }
             .mapCatching { online ->
                 val onlineAlbum = online.album
@@ -194,8 +214,9 @@ fun AlbumScreen(
 
                 Database.awaitWriteBatch {
                     transaction {
-                        if (owner == null || !ProfileWorkOwner.isBound(appContext(), owner)) return@transaction
+                        if (owner == null || !ownsBrowse() || !ProfileWorkOwner.isBound(app, owner)) return@transaction
                         val now = System.currentTimeMillis()
+                        val current = albumTable.findByIdDirect(browseId)
                         val inserted = albumTable.insertMetadata(
                             id = browseId,
                             title = onlineAlbum.title,
@@ -209,7 +230,6 @@ fun AlbumScreen(
                             lastFetch = now.takeIf { online.songsComplete }
                         )
                         if (inserted == -1L) {
-                            val current = albumTable.findByIdDirect(browseId)
                             albumTable.updateMetadata(
                                 id = browseId,
                                 title = PropUtils.retainIfModified(current?.title, onlineAlbum.title),
@@ -223,7 +243,9 @@ fun AlbumScreen(
                             )
                         }
 
-                        storeAlbumSourceTracks(browseId, online)
+                        if (online.songsComplete || current?.lastFetch == null) {
+                            storeAlbumSourceTracks(browseId, online)
+                        }
 
                         // Store the YouTube description so the Insights page can reuse it
                         // as a bio fallback without refetching the album page.
@@ -238,15 +260,17 @@ fun AlbumScreen(
                     }
                 }
 
+                if (!ownsBrowse()) throw CancellationException("Album browse access changed")
                 albumArtistId = canonicalArtistId
                 alternatives = online.otherVersions
                 description = online.description ?: ""
-                online.songs.isNotEmpty()
+                online
             }
             .onFailure { error ->
                 if (error is CancellationException) throw error
                 Timber.tag("AlbumScreen").w(error, "Unable to load album tracks")
             }
+        tracksLoading = false
     }
 
     LaunchedEffect(album?.id) {
@@ -362,9 +386,15 @@ fun AlbumScreen(
                         description = description,
                         loadedSongsCount = loadedSongsCount,
                         albumArtistId = albumArtistId,
-                        songsLoading = preview == null && songLoadResult == null,
-                        songsLoadFailed = songLoadResult?.isFailure == true,
-                        expectsTracks = songLoadResult?.getOrNull() == true,
+                        songsLoading = tracksLoading,
+                        songsLoadFailed = albumTrackLoadFailed(tracksLoading, songLoadResult, album?.lastFetch),
+                        onRetrySongs = {
+                            tracksLoading = true
+                            retryTracks++
+                        },
+                        expectsTracks = songLoadResult?.getOrNull()?.let { page ->
+                            page.songs.isNotEmpty() && (page.songsComplete || album?.lastFetch == null)
+                        } == true,
                         mbSyncing = mbSyncing,
                         onMbSyncingChange = { mbSyncing = it },
                         mbPausedSeconds = mbPausedSeconds,

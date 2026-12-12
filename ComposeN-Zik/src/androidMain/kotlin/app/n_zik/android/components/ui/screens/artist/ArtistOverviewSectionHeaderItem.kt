@@ -1,15 +1,20 @@
 package app.n_zik.android.components.ui.screens.artist
 
+import android.net.Uri
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.util.fastAll
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import kotlinx.coroutines.CoroutineScope
 
+import app.n_zik.android.R
 import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.ui.screens.CollectionRetryStatus
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
@@ -30,6 +35,7 @@ internal fun LazyListScope.artistOverviewSectionHeaderItem(
     mixForShuffle: (List<MediaItem>) -> List<MediaItem>,
     navController: NavController,
     onSectionLoadingIdChange: (String?) -> Unit,
+    onRetryInlineSection: () -> Unit,
 ) {
     val matchingSongs = if (query.isNotBlank() || itemSelector.isActive) {
         itemSelector.actionTargets(sectionSongs, Song::id, Song::id, selectionOrder = true)
@@ -40,6 +46,7 @@ internal fun LazyListScope.artistOverviewSectionHeaderItem(
         else -> sectionItems
     }
     item(key = "artist-section:${section.title}") {
+        val context = LocalContext.current
         val sectionId = section.title
         val canPlaySection = !matchingSongs.isNullOrEmpty() || playableItems.any {
             it !is Innertube.ArtistItem
@@ -52,18 +59,19 @@ internal fun LazyListScope.artistOverviewSectionHeaderItem(
             isSectionLoading = canPlaySection && sectionLoadingId() == sectionId,
             playbackEnabled = binder != null,
             onShuffle = {
-                launchArtistSectionPlayback(scope, section, matchingSongs, playableItems, binder, mixForShuffle) {
+                launchArtistSectionPlayback(scope, section, matchingSongs, playableItems, binder, context, mixForShuffle) {
                     onSectionLoadingIdChange(if (it) sectionId else null)
                 }
             },
             onPlay = {
-                launchArtistSectionPlayback(scope, section, matchingSongs, playableItems, binder) {
+                launchArtistSectionPlayback(scope, section, matchingSongs, playableItems, binder, context) {
                     onSectionLoadingIdChange(if (it) sectionId else null)
                 }
             },
             onMore = browseId?.let {
                 onMore@ {
-                    val path = "$it?params=${section.moreEndpoint?.params}"
+                    val params = section.moreEndpoint?.params?.takeIf(String::isNotBlank)
+                    val path = params?.let { value -> "$it?params=${Uri.encode(value)}" } ?: it
 
                     val route: NavRoutes = if (section.items.fastAll { it is Innertube.SongItem })
                         NavRoutes.playlist
@@ -80,5 +88,11 @@ internal fun LazyListScope.artistOverviewSectionHeaderItem(
                 }
             },
         )
+        if (query.isBlank() && section.continuation != null && section.moreEndpoint?.browseId.isNullOrBlank()) {
+            CollectionRetryStatus(
+                message = stringResource(R.string.common_load_failed),
+                onRetry = onRetryInlineSection.takeIf { section.canResumeInlineItems },
+            )
+        }
     }
 }

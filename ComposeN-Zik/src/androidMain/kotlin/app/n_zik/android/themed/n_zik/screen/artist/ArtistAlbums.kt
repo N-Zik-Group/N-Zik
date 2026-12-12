@@ -19,20 +19,21 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import app.n_zik.android.ui.screens.searchresult.rememberItemsPageScope
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import app.n_zik.android.R
-import io.ktor.client.call.body
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.BrowseResponse
-import app.n_zik.innertube.models.GridRenderer
-import app.n_zik.innertube.utils.from
+import app.n_zik.innertube.YtMusic
+import app.n_zik.innertube.models.BrowseEndpoint
+import app.n_zik.innertube.requests.ArtistItemsPage
+import app.n_zik.innertube.utils.completed
 import app.n_zik.android.colorPalette
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.components.navigation.Skeleton
@@ -45,8 +46,7 @@ import app.n_zik.android.ui.styling.px
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import kotlinx.coroutines.launch
-import app.n_zik.android.core.utils.Toaster
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -56,7 +56,6 @@ import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.components.AppPullToRefreshBox
 import app.n_zik.android.typography
 import app.n_zik.android.utils.secondary
-import kotlinx.coroutines.CancellationException
 
 @ExperimentalMaterial3Api
 @Composable
@@ -67,54 +66,35 @@ fun ArtistAlbums(
     miniplayer: @Composable () -> Unit
 ) {
     val lazyGridState = rememberLazyGridState()
+    val context = LocalContext.current
+    val browseScope = rememberItemsPageScope(isSearch = false)
     val menuState = LocalMenuState.current
     val hapticFeedback = LocalHapticFeedback.current
 
     val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
 
-    var isLoading by remember { mutableStateOf(true) }
-    var loadFailed by remember { mutableStateOf(false) }
-    var isRefreshing by remember { mutableStateOf(false) }
+    var isLoading by remember(browseId, params, browseScope) { mutableStateOf(true) }
+    var loadFailed by remember(browseId, params, browseScope) { mutableStateOf(false) }
+    var isRefreshing by remember(browseId, params, browseScope) { mutableStateOf(false) }
+    var refreshRequest by remember(browseId, params, browseScope) { mutableStateOf(0) }
     val thumbnailSizeDp = Dimensions.thumbnails.album + 24.dp
     val thumbnailSizePx = thumbnailSizeDp.px
 
-    val albums = remember { mutableStateListOf<Innertube.AlbumItem>() }
-    suspend fun fetchAlbums() {
-        val response = runCatching {
-            Innertube.browse( browseId = browseId.removePrefix(MODIFIED_PREFIX), params = params ).body<BrowseResponse>()
-        }
-
-        loadFailed = response.isFailure
-        response.fold(
-            onSuccess = { browseResponse ->
-                browseResponse.contents
-                              ?.singleColumnBrowseResultsRenderer
-                              ?.tabs
-                              ?.firstOrNull()
-                              ?.tabRenderer
-                              ?.content
-                              ?.sectionListRenderer
-                              ?.contents
-                              ?.firstOrNull()
-                              ?.gridRenderer
-                              ?.items
-                              ?.mapNotNull( GridRenderer.Item::musicTwoRowItemRenderer )
-                              ?.mapNotNull( Innertube.AlbumItem::from )
-                              ?.also {  albumItem ->
-                                  val listingAlbums = albums.toSet()
-                                  albums.addAll( albumItem.filterNot { it in listingAlbums } )
-                              }
-            },
-            onFailure = {
-                if (it is CancellationException) throw it
-                Toaster.e(R.string.album_lookup_failed)
+    var page by remember(browseId, params, browseScope) { mutableStateOf<ArtistItemsPage?>(null) }
+    LaunchedEffect(browseId, params, refreshRequest, browseScope) {
+        try {
+            val pending = page?.takeIf { it.continuation?.let(YtMusic::isArtistItemsCursorCurrent) == true }
+            val result = withContext(NzikDispatchers.DATA) {
+                val first = pending?.let { Result.success(it) }
+                    ?: YtMusic.getArtistItemsPage(BrowseEndpoint(browseId.removePrefix(MODIFIED_PREFIX), params))
+                first.completed { browseScope.isCurrent(context) }.getOrNull()
             }
-        )
-        isLoading = false
-    }
-    LaunchedEffect( Unit ) {
-        fetchAlbums()
-        isRefreshing = false
+            loadFailed = result == null || result.continuation != null
+            if (result != null) page = result
+        } finally {
+            isLoading = false
+            isRefreshing = false
+        }
     }
 
     val forceShimmer = forceLoadingShimmerPreview()
@@ -128,10 +108,7 @@ fun ArtistAlbums(
                 isRefreshing = isRefreshing,
                 onRefresh = {
                     isRefreshing = true
-                    NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                        fetchAlbums()
-                        isRefreshing = false
-                    }
+                    refreshRequest++
                 }
             ) {
                 LazyVerticalGrid(
@@ -140,9 +117,11 @@ fun ArtistAlbums(
                     contentPadding = rememberPageChromeContentPadding(PaddingValues(bottom = Dimensions.bottomSpacer)),
                     modifier = Modifier.background(colorPalette().background0)
                 ) {
-                    val visibleAlbums = albums.distinctBy(Innertube.AlbumItem::key)
-                    if (isLoading || forceShimmer && visibleAlbums.isNotEmpty()) {
-                        albumGridPlaceholders(visibleAlbums.takeUnless { isLoading }, thumbnailSizeDp)
+                    val visibleAlbums = page?.items.orEmpty().filterIsInstance<Innertube.AlbumItem>()
+                        .distinctBy(Innertube.AlbumItem::key)
+                    val isLoadingCatalogue = isLoading || isRefreshing
+                    if (isLoadingCatalogue || forceShimmer && visibleAlbums.isNotEmpty()) {
+                        albumGridPlaceholders(visibleAlbums.takeUnless { isLoadingCatalogue }, thumbnailSizeDp)
                     } else if (visibleAlbums.isEmpty()) {
                         item(key = "status", span = { GridItemSpan(maxLineSpan) }) {
                             BasicText(
@@ -151,7 +130,8 @@ fun ArtistAlbums(
                                 modifier = Modifier.padding(16.dp),
                             )
                         }
-                    } else items(
+                    }
+                    if (!isLoadingCatalogue && !forceShimmer && visibleAlbums.isNotEmpty()) items(
                         items = visibleAlbums,
                         key = Innertube.AlbumItem::key
                     ) {
@@ -176,6 +156,15 @@ fun ArtistAlbums(
                             ),
                             disableScrollingText = disableScrollingText
                         )
+                    }
+                    if (!isLoadingCatalogue && loadFailed && visibleAlbums.isNotEmpty()) {
+                        item(key = "more_status", span = { GridItemSpan(maxLineSpan) }) {
+                            BasicText(
+                                text = stringResource(R.string.common_load_failed),
+                                style = typography().s.secondary,
+                                modifier = Modifier.padding(16.dp),
+                            )
+                        }
                     }
                 }
             }

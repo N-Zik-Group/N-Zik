@@ -1,6 +1,7 @@
 // Adapted from RiPlay (GPL-3.0, license checked at upstream revision f69d6760bd09b29e18591cdc1339d3dd8b6bdf55).
 package app.n_zik.android.components.ui.screens.album
 
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
@@ -30,6 +32,7 @@ internal fun AlbumTrackSummary(
     initialSongsLoading: Boolean,
     loadedSongsCount: Int,
     forceSongPlaceholders: Boolean,
+    disableScrollingText: Boolean,
 ) {
     Row(
         horizontalArrangement = Arrangement.Center,
@@ -53,7 +56,13 @@ internal fun AlbumTrackSummary(
             maxLines = 1,
         )
         else if (forceSongPlaceholders) MeasuredMetadataPlaceholder(summary, style, maxLines = 1)
-        else BasicText(summary, style = style, maxLines = 1)
+        else BasicText(
+            summary,
+            style = style,
+            maxLines = 1,
+            overflow = if (disableScrollingText) TextOverflow.Ellipsis else TextOverflow.Clip,
+            modifier = if (disableScrollingText) Modifier else Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+        )
         CollectionSmartShuffleCount(
             smartShuffle.active, smartShuffle.loading, smartShuffle.extraCount,
             startPadding = 12.dp,

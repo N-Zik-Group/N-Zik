@@ -1,9 +1,11 @@
 // Adapted from RiPlay (GPL-3.0, license checked at upstream revision f69d6760bd09b29e18591cdc1339d3dd8b6bdf55).
 package app.n_zik.android.components.ui.screens.artist
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import app.n_zik.innertube.requests.completeInlineItems
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -11,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
@@ -61,6 +61,9 @@ import app.n_zik.android.components.settings.ui.visibleActions
 import app.n_zik.android.components.ui.screens.CollectionArtworkHeader
 import app.n_zik.android.components.ui.screens.CollectionArtworkShareButton
 import app.n_zik.android.components.ui.screens.CollectionPageStatus
+import app.n_zik.android.ui.screens.searchresult.ItemsPageScope
+import app.n_zik.android.ui.screens.searchresult.rememberItemsPageScope
+import app.n_zik.android.components.ui.screens.CollectionRetryStatus
 import app.n_zik.android.components.ui.screens.DynamicOrientationLayout
 import app.n_zik.android.compose.persist.PersistMapCleanup
 import app.n_zik.android.core.coil.ImageCacheFactory
@@ -136,7 +139,8 @@ fun ArtistScreen(
     val previewPage = remember(preview, browseId) {
         preview?.let { themePreviewArtistPage(browseId) }
     }
-    val artistPage = fetchedPage ?: previewPage
+    val browseScope = rememberItemsPageScope(isSearch = false)
+    val artistPage = fetchedPage?.takeIf { retained.browseOwner == browseScope } ?: previewPage
 
     val context = LocalContext.current
     val isOnline by NetworkQualityHelper.isNetworkAvailableComposable(context)
@@ -149,20 +153,32 @@ fun ArtistScreen(
     var artistFetchInProgress by retained.fetching
     var artistFetchFailed by retained.failed
 
-    fun fetchArtistPage() {
-        if (artistFetchInProgress) return
+    fun fetchArtistPage(resume: Boolean = false) {
+        if (artistFetchInProgress && retained.fetchOwner == browseScope) return
+        val ownsBrowse = { browseScope.isCurrent(context) }
+        val previous = fetchedPage?.takeIf { resume && retained.browseOwner == browseScope }
+        retained.fetchJob?.cancel()
+        retained.fetchOwner = browseScope
         artistFetchInProgress = true
         artistFetchFailed = false
-        retained.viewModelScope.launch {
+        retained.fetchJob = retained.viewModelScope.launch {
             try {
                 withContext(NzikDispatchers.DATA) {
-                    YtMusic.getArtistPage(browseId.removePrefix(MODIFIED_PREFIX))
+                    val source = previous?.let { Result.success(it) }
+                        ?: YtMusic.getArtistPage(browseId.removePrefix(MODIFIED_PREFIX))
+                    source.mapCatching { page ->
+                        if (!ownsBrowse()) throw CancellationException("Artist browse access changed")
+                        page.copy(sections = page.sections.map { it.completeInlineItems(ownsBrowse) })
+                    }
                 }
                     .onSuccess { online ->
+                        if (!ownsBrowse()) return@onSuccess
+                        retained.browseOwner = browseScope
                         fetchedPage = online
 
                         Database.asyncTransaction {
                             transaction {
+                                if (!ownsBrowse()) return@transaction
                                 val now = System.currentTimeMillis()
                                 val inserted = artistTable.insertMetadata(
                                     id = browseId,
@@ -208,22 +224,27 @@ fun ArtistScreen(
                             .map { it.key }
                             .distinct()
 
-                        if (itemsToFetch.isNotEmpty()) {
-                            Innertube.queue(videoIds = itemsToFetch)?.onSuccess { queueItems ->
-                                val durationsMap = queueItems?.associate { it.key to it.durationText } ?: emptyMap()
-                                fetchedPage = fetchedPage?.withUpdatedVideoDurations(durationsMap)
+                        if (itemsToFetch.isNotEmpty()) retained.viewModelScope.launch {
+                            val queueItems = withContext(NzikDispatchers.DATA) {
+                                Innertube.queue(videoIds = itemsToFetch)?.getOrNull()
+                            } ?: return@launch
+                            if (ownsBrowse() && fetchedPage === online) {
+                                fetchedPage = online.withUpdatedVideoDurations(queueItems.associate { it.key to it.durationText })
                             }
                         }
                     }
-                    .onFailure { artistFetchFailed = true }
+                    .onFailure { error ->
+                        if (error is CancellationException) throw error
+                        artistFetchFailed = true
+                    }
             } finally {
-                artistFetchInProgress = false
+                if (retained.fetchOwner == browseScope) artistFetchInProgress = false
             }
         }
     }
 
-    LaunchedEffect(offlineMode, isOnline) {
-        if (preview == null && !offlineMode && isOnline && fetchedPage == null) fetchArtistPage()
+    LaunchedEffect(offlineMode, isOnline, browseScope) {
+        if (preview == null && !offlineMode && isOnline && artistPage == null) fetchArtistPage()
     }
 
     LaunchedEffect(localArtist?.id) {
@@ -272,22 +293,21 @@ fun ArtistScreen(
             val listState = rememberLazyListState()
             when (artistScreenTabIndex(offlineMode, currentTabIndex)) {
                 0 -> {
-                    if (artistPage != null && (localArtistResolved || preview != null)) {
+                    if (artistPage != null && !artistFetchInProgress && (localArtistResolved || preview != null)) {
                         ArtistOverview(
                             navController, localArtist, artistPage, thumbnailPainter,
                             mbSyncing, { mbSyncing = it },
-                            mbPausedSeconds, { mbPausedSeconds = it }, contentPadding, listState
+                            mbPausedSeconds, { mbPausedSeconds = it }, contentPadding, listState,
+                            onRetryInlineSections = { fetchArtistPage(resume = true) },
                         )
                     } else if (artistPage == null && !isOnline) {
                         CollectionPageStatus(contentPadding) { OfflineContent() }
-                    } else if (artistPage == null && artistFetchFailed) {
+                    } else if (artistPage == null && artistFetchFailed && retained.fetchOwner == browseScope) {
                         CollectionPageStatus(contentPadding) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(stringResource(R.string.common_load_failed))
-                                TextButton(onClick = ::fetchArtistPage) {
-                                    Text(stringResource(R.string.common_action_retry))
-                                }
-                            }
+                            CollectionRetryStatus(
+                                message = stringResource(R.string.common_load_failed),
+                                onRetry = { fetchArtistPage() },
+                            )
                         }
                     } else {
                         ArtistLoadingContent(localArtist?.name, thumbnailPainter, contentPadding, listState,
@@ -314,6 +334,9 @@ private class ArtistScreenData : ViewModel() {
     val localArtist = mutableStateOf<Artist?>(null)
     val localArtistResolved = mutableStateOf(false)
     val artistPage = mutableStateOf<ArtistPage?>(null)
+    var browseOwner: ItemsPageScope? = null
+    var fetchOwner: ItemsPageScope? = null
+    var fetchJob: Job? = null
     val songs = mutableStateOf<List<Song>?>(null)
     val fetching = mutableStateOf(false)
     val failed = mutableStateOf(false)
