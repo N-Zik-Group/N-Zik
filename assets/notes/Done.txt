@@ -68,6 +68,9 @@ Appearance, artwork and themes:
   - Reuse the 20 dp, borderless song download control. Verify that disk theme stays downloaded after Back and Android Home and that its creator card shows the same state.
 
 Lyrics:
+- feat(lyrics): offer synchronized YouTube Music lyrics as a separate provider
+  - Let Auto and Synced select YouTube Music independently of the plain YouTube provider. Preserve saved provider choices and the existing karaoke sources.
+  - Fetch line timings by video ID in LyricsFetchWorker, keep timing boundaries in LyricsFileCodec and discard results from a previous browse session.
 - feat(lyrics): offer saved drafts after Android restores the editor
   - Offer to resume or discard a draft for its original song and profile. Clear it after saving or cancelling.
 
@@ -189,6 +192,9 @@ Navigation, notifications and startup:
   - Reuse widget layouts and images during progress updates, preserve the native chronometer where appropriate, and distinguish liked, neutral, and disliked states.
 
 Providers, extensions and network:
+- chore(innertube): update InnertubeX to v0.14.0
+  - Decode provider responses through innertubeBody and preserve the originating browse context across collection pages.
+  - Respect separate account choices for browsing and searching. Restart manual video search when its account scope changes.
 - perf(network): reuse the initial connectivity read during composition
   - Remember the first synchronous connectivity result per context while the shared observer delivers live updates.
   - Verify that an unrelated recomposition does not repeat the main-thread connectivity lookup.
@@ -212,6 +218,12 @@ Fixed:
   - Advance the three library pins to their published main commits for the same roadmap migration.
 
 Player, queue and audio:
+- fix(video): play direct and SABR video sources alongside the current audio
+  - Resolve the music video counterpart or manual selection through PlayerVideoResolver. Reject stale sessions before consuming video chunks.
+  - Keep Stats for Nerds inside the video viewport and support a long press on the embedded video.
+- fix(queue): start the selected track before filling the queue
+  - Wait for the collection selection to finish before starting automatic radio. Keep the queue limit, drain buffered suggestions first and stop repeated cursors.
+  - Report the accepted title or count after Play next and Enqueue, including swipe actions. Restore touch handling on local playlist rows and share the swipe background with Queue.
 - fix(player): keep the mini queue and action bar readable during motion
   - Give the preview and toolbar one outline, reserve room for portrait and landscape controls, and allow Glass buttons to extend while their motion settles.
   - Match the Normal and Glass toolbar heights. Keep full-size actions available in the horizontally scrollable row. Keep status visible on repeat and discovery controls without a redundant toast.
@@ -543,6 +555,9 @@ Downloads, cache and storage:
   - Scope image, network, diagnostics, and waveform cleanup to the confirmed targets, and refresh the reported totals.
 
 Library, collections and playlists:
+- fix(catalogue): keep incomplete collections distinct from complete results
+  - Retain loading placeholders and progress while album, artist, playlist and podcast pages arrive. Offer retry after interrupted loading and distinguish reported, loaded and visible counts.
+  - Preserve continuation checkpoints and reject missing library pages or repeated tokens before applying imports. Keep the existing YouTube Music sync gates.
 - fix(library): clear confirmed streaming cache from Cached
   - Enable Smart trash for the current profile when only partial audio remains or a search hides all Cached songs. Keep explicit selection scoped to selected tracks.
   - Reuse the confirmed Storage target and player guards. Preserve downloaded audio and streaming spans added after confirmation.
@@ -1650,6 +1665,9 @@ Navigation, notifications and startup:
   - Reuse the shared card and align profile sources, avatar and photo action.
 
 Android Auto, Bridge and connected services:
+- fix(auto): keep catalogue results and queue edits scoped to the current request
+  - Resume interrupted catalogue pages and keep incomplete detail results out of playback queues.
+  - Invalidate stale search results when account preferences change. Apply the configured queue limit to Android Auto without restricting unrelated controllers.
 - fix(auto): apply playback exclusions to on-device groups
   - Use the dislike and duration filters when constructing on-device Play All and Shuffle actions.
 - fix(auto): follow mobile library preferences and playlist playback (b4cc161a10)
