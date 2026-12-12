@@ -259,6 +259,10 @@
     <string name="playlist_delete_multiple_dialog_title">Afspeellijsten verwijderen</string>
     <string name="playlist_delete_selected_confirmation_count_format">Weet je zeker dat je deze %d afspeellijsten wilt verwijderen?</string>
     <string name="playlist_error_action_on_all_disliked_songs">Kan deze actie niet uitvoeren als alle nummers niet leuk zijn</string>
+    <string name="playlist_observed_count">%1$d geladen · %2$d weergegeven</string>
+    <string name="playlist_declared_and_observed_count">%1$d heeft gemeld · %2$d geladen · %3$d getoond</string>
+    <string name="playlist_source_incomplete">Alleen een deel van deze afspeellijst kon worden geladen.</string>
+    <string name="playlist_source_shortfall">De provider gaf minder items terug dan gemeld.</string>
     <string name="playlist_error_action_on_disliked_song">Kan deze actie niet uitvoeren met de niet-leuke nummers</string>
     <string name="playlist_import_default_name">Geïmporteerde afspeellijst</string>
     <string name="playlist_import_youtube_incomplete">YouTube heeft de volledige afspeellijst niet geretourneerd. Probeer het opnieuw.</string>
@@ -301,6 +305,7 @@
     <string name="playlist_youtube_song_limit_message">Youtube afspeellijsten zijn beperkt tot 5000 nummers</string>
     <string name="playlist_youtube_title">YouTube afspeellijst</string>
     <!-- Podcast -->
+    <string name="podcast_episodes_incomplete">Alleen een deel van deze podcast kon geladen worden.</string>
     <string name="podcast_episodes_title">Afleveringen</string>
     <string name="podcast_title">Podcasts</string>
     <!-- Radio -->
@@ -314,6 +319,7 @@
     <string name="radio_discovery_enabled_message">Ontdek modus aan (Filters bekende nummers en voeg nieuwe ontdekkingen toe)</string>
     <string name="radio_discovery_requires_radio_or_autofill_message">Schakel Radio of Auto-fill in om Discover te gebruiken</string>
     <string name="radio_fetch_empty_queue_preserved_message">Radio: geen nummers geladen (wachtrij)</string>
+    <string name="radio_queue_incomplete">Radio kon de volledige wachtrij niet laden.</string>
     <string name="radio_stopped_message">Radio gestopt (Keer terug naar normaal)</string>
     <!-- Recognition -->
     <string name="recognition_action_more_details">Meer details</string>
