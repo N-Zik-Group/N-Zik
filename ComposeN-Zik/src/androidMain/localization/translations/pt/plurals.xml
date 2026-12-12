@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="player_queue_added_next_track_count">
+        <item quantity="one">%1$d faixa adicionada para reproduzir a seguir</item>
+        <item quantity="other">%1$d faixas adicionadas para reproduzir a seguir</item>
+    </plurals>
+    <plurals name="player_queue_added_track_count">
+        <item quantity="one">%1$d faixa adicionada à fila</item>
+        <item quantity="other">%1$d faixas adicionadas à fila</item>
+    </plurals>
     <plurals name="artist_play_songs_queued">
         <item quantity="one">Iniciou a reprodução com música %1$d na fila.</item>
         <item quantity="other">Reprodução com músicas %1$d na fila.</item>
@@ -161,9 +169,25 @@
         <item quantity="one">Perfil %1$d restaurado: reinicie o app</item>
         <item quantity="other">Perfis %1$d restaurados: reinicie o aplicativo</item>
     </plurals>
+    <plurals name="album_load_incomplete">
+        <item quantity="one">%1$d faixa disponível. O álbum não pôde ser carregado completamente.</item>
+        <item quantity="other">%1$d faixas disponíveis. O álbum não pôde ser carregado completamente.</item>
+    </plurals>
     <plurals name="album_loading_song_count">
         <item quantity="one">Carregando música %1$d…</item>
         <item quantity="other">Carregando músicas %1$d…</item>
+    </plurals>
+    <plurals name="playlist_loading_alternative_count">
+        <item quantity="one">Verificando a segunda fonte… %1$d faixa lida</item>
+        <item quantity="other">Verificando a segunda fonte… %1$d faixas lidas</item>
+    </plurals>
+    <plurals name="playlist_loading_count">
+        <item quantity="one">Carregando faixa… %1$d recebida</item>
+        <item quantity="other">Carregando faixas… %1$d recebidas</item>
+    </plurals>
+    <plurals name="catalogue_loading_count">
+        <item quantity="one">Carregando item… %1$d recebido</item>
+        <item quantity="other">Carregando itens… %1$d recebidos</item>
     </plurals>
     <plurals name="artist_deduplication_result_count">
         <item quantity="one">Artista mesclado %1$d duplicado com o artista certo</item>
