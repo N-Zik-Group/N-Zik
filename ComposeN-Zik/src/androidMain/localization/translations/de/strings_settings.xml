@@ -631,4 +631,16 @@
     <string name="settings_local_music_summary_description">Sehen Sie sich Musik und Ordner für dieses Profil an.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
     <string name="settings_local_music_start_folder_path_example">Musik/Live</string>
+    <string name="video_quality">Videoqualität</string>
+    <string name="video_quality_description">Automatisch verwendet eine niedrige Qualität in gemessenen Netzen und lässt die Quelle anders wählen. Wählen Sie eine Auflösung um ein Limit festzulegen.</string>
+    <string name="video_subtitles">Video-Untertitel</string>
+    <string name="video_subtitles_enabled">Video-Untertitel anzeigen</string>
+    <string name="video_subtitles_enabled_description">Untertitel automatisch anzeigen, wenn ein Musikvideo diese hat.</string>
+    <string name="video_subtitle_language">Bevorzugte Untertitelsprache</string>
+    <string name="video_subtitle_language_description">Verwenden Sie diese Sprache, wenn das Video eine passende Untertitelspur hat.</string>
+    <string name="video_subtitle_auto">Automatisch</string>
+    <string name="video_subtitle_size">Untertitel-Textgröße</string>
+    <string name="video_subtitle_size_description">Passen Sie die Größe der Untertitel auf Musikvideos an.</string>
+    <string name="video_subtitle_background">Untertitel-Hintergrund</string>
+    <string name="video_subtitle_background_description">Fügen Sie einen dunklen Hintergrund hinter Untertiteln für einen besseren Kontrast.</string>
 </resources>
