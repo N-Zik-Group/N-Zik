@@ -259,6 +259,10 @@
     <string name="playlist_delete_multiple_dialog_title">Supprimer des playlists</string>
     <string name="playlist_delete_selected_confirmation_count_format">Êtes-vous sûr de vouloir supprimer ces %d playlists ?</string>
     <string name="playlist_error_action_on_all_disliked_songs">Impossible d\'effectuer cette action lorsque tous les titres sont soit détestés, soit sans correspondance</string>
+    <string name="playlist_observed_count">%1$d chargés · %2$d affichés</string>
+    <string name="playlist_declared_and_observed_count">%1$d signalés · %2$d chargés · %3$d affichés</string>
+    <string name="playlist_source_incomplete">Seule une partie de cette playlist a pu être chargée.</string>
+    <string name="playlist_source_shortfall">Le fournisseur a renvoyé moins d\'entrées que prévu.</string>
     <string name="playlist_error_action_on_disliked_song">Impossible d\'effectuer cette action lorsque tous les titres ne sont pas appréciés</string>
     <string name="playlist_import_default_name">Playlist importée</string>
     <string name="playlist_import_youtube_incomplete">YouTube n\'a pas renvoyé la playlist complète. Veuillez réessayer.</string>
@@ -301,6 +305,7 @@
     <string name="playlist_youtube_song_limit_message">Les playlists YouTube sont limitées à 5000 titres.</string>
     <string name="playlist_youtube_title">Playlist YouTube</string>
     <!-- Podcast -->
+    <string name="podcast_episodes_incomplete">Seule une partie de ce podcast a pu être chargée.</string>
     <string name="podcast_episodes_title">Épisodes</string>
     <string name="podcast_title">Podcasts</string>
     <!-- Radio -->
@@ -314,6 +319,7 @@
     <string name="radio_discovery_enabled_message">Mode « Découverte » activé (filtre les titres connus et ajoute de nouvelles découvertes)</string>
     <string name="radio_discovery_requires_radio_or_autofill_message">Activez la fonction « Radio » ou « Remplissage automatique » pour utiliser « Découverte »</string>
     <string name="radio_fetch_empty_queue_preserved_message">Radio : aucun morceau chargé (file d\'attente conservée)</string>
+    <string name="radio_queue_incomplete">La radio n\'a pas pu charger l\'intégralité de la file d\'attente.</string>
     <string name="radio_stopped_message">La radio s\'est arrêtée (Retour à la normale)</string>
     <!-- Recognition -->
     <string name="recognition_action_more_details">Plus d\'informations</string>
