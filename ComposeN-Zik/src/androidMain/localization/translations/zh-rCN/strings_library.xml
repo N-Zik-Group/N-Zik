@@ -259,6 +259,10 @@
     <string name="playlist_delete_multiple_dialog_title">删除播放列表</string>
     <string name="playlist_delete_selected_confirmation_count_format">您确定要删除这些 %d 播放列表吗？</string>
     <string name="playlist_error_action_on_all_disliked_songs">当所有歌曲都不喜欢时，无法执行此操作</string>
+    <string name="playlist_observed_count">%1$d 加载 · %2$d 显示</string>
+    <string name="playlist_declared_and_observed_count">%1$d 报告 · %2$d 加载 · 显示 %3$d</string>
+    <string name="playlist_source_incomplete">只能加载这个播放列表的一部分。</string>
+    <string name="playlist_source_shortfall">供应商返回的条目少于所报告的条目。</string>
     <string name="playlist_error_action_on_disliked_song">无法以不喜欢的歌曲执行此操作</string>
     <string name="playlist_import_default_name">已导入播放列表</string>
     <string name="playlist_import_youtube_incomplete">YouTube没有返回完整的播放列表。再试一次。</string>
@@ -301,6 +305,7 @@
     <string name="playlist_youtube_song_limit_message">YouTube 播放列表仅限5000首歌曲</string>
     <string name="playlist_youtube_title">YouTube 播放列表</string>
     <!-- Podcast -->
+    <string name="podcast_episodes_incomplete">只能加载部分播客。</string>
     <string name="podcast_episodes_title">单集</string>
     <string name="podcast_title">播客</string>
     <!-- Radio -->
@@ -314,6 +319,7 @@
     <string name="radio_discovery_enabled_message">发现模式开启(打开者已知歌曲并添加新发现)</string>
     <string name="radio_discovery_requires_radio_or_autofill_message">打开无线电或自动填充以使用发现</string>
     <string name="radio_fetch_empty_queue_preserved_message">电台：没有加载歌曲(队列保存)</string>
+    <string name="radio_queue_incomplete">无线电无法加载完整的队列。</string>
     <string name="radio_stopped_message">无线电已停止(返回正常)</string>
     <!-- Recognition -->
     <string name="recognition_action_more_details">更多详细信息</string>
