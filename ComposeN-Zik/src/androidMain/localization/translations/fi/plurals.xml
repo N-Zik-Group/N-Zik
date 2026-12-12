@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="player_queue_added_next_track_count">
+        <item quantity="one">%1$d kappale lisätty seuraavaan soittoon</item>
+        <item quantity="other">%1$d kappaletta lisätty seuraavaan soittoon</item>
+    </plurals>
+    <plurals name="player_queue_added_track_count">
+        <item quantity="one">%1$d kappale lisätty jonoon</item>
+        <item quantity="other">%1$d kappaletta lisätty jonoon</item>
+    </plurals>
     <plurals name="artist_play_songs_queued">
         <item quantity="one">Soitto aloitettiin jonossa olevan %1$d kappaleen avulla.</item>
         <item quantity="other">Soitto aloitettiin jonossa olevan %1$d kappaleen avulla.</item>
@@ -161,9 +169,25 @@
         <item quantity="one">Palautettu %1$d profiili: käynnistä sovellus uudelleen</item>
         <item quantity="other">Palautetut %1$d profiilit: käynnistä sovellus uudelleen</item>
     </plurals>
+    <plurals name="album_load_incomplete">
+        <item quantity="one">%1$d kappale saatavilla. Albumi ei voitu ladata kokonaisuudessaan.</item>
+        <item quantity="other">%1$d kappaletta saatavilla. Albumi ei voitu ladata kokonaan.</item>
+    </plurals>
     <plurals name="album_loading_song_count">
         <item quantity="one">Ladataan %1$d kappaletta…</item>
         <item quantity="other">Ladataan %1$d kappaletta…</item>
+    </plurals>
+    <plurals name="playlist_loading_alternative_count">
+        <item quantity="one">Checking second source… %1$d track read</item>
+        <item quantity="other">Checking second source… %1$d tracks read</item>
+    </plurals>
+    <plurals name="playlist_loading_count">
+        <item quantity="one">Ladataan… %1$d kappaletta vastaanotettu</item>
+        <item quantity="other">Loading… %1$d tracks received</item>
+    </plurals>
+    <plurals name="catalogue_loading_count">
+        <item quantity="one">Loading… %1$d item received</item>
+        <item quantity="other">Loading… %1$d items received</item>
     </plurals>
     <plurals name="artist_deduplication_result_count">
         <item quantity="one">Yhdistettiin %1$d artistia kaksoiskappaleeksi oikean artistin kanssa</item>
