@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="player_queue_added_next_track_count">
+        <item quantity="one">%1$d piesă adăugată pentru a juca următorul</item>
+        <item quantity="few">Melodii %1$d adăugate pentru a reda următorul</item>
+        <item quantity="other">Melodii %1$d adăugate pentru a reda următorul</item>
+    </plurals>
+    <plurals name="player_queue_added_track_count">
+        <item quantity="one">%1$d melodie adăugată la coadă</item>
+        <item quantity="few">Melodii %1$d adăugate la coadă</item>
+        <item quantity="other">Melodii %1$d adăugate la coadă</item>
+    </plurals>
     <plurals name="artist_play_songs_queued">
         <item quantity="one">A început redarea cu piesa %1$d în coadă.</item>
         <item quantity="few">A început redarea cu piesele %1$d în coadă.</item>
@@ -201,10 +211,30 @@
         <item quantity="few">Restaurat %1$d profiluri: relansați aplicația</item>
         <item quantity="other">Restaurat %1$d profiluri: relansați aplicația</item>
     </plurals>
+    <plurals name="album_load_incomplete">
+        <item quantity="one">%1$d piesă disponibilă. Albumul nu a putut fi încărcat în întregime.</item>
+        <item quantity="few">%1$d piese disponibile. Albumul nu a putut fi încărcat complet.</item>
+        <item quantity="other">%1$d piese disponibile. Albumul nu a putut fi încărcat complet.</item>
+    </plurals>
     <plurals name="album_loading_song_count">
         <item quantity="one">Se încarcă melodia %1$d…</item>
         <item quantity="few">Se încarcă melodiile %1$d…</item>
         <item quantity="other">Se încarcă melodiile %1$d…</item>
+    </plurals>
+    <plurals name="playlist_loading_alternative_count">
+        <item quantity="one">Verificarea celei de-a doua surse… %1$d melodie citită</item>
+        <item quantity="few">Se verifică a doua sursă… %1$d piese citite</item>
+        <item quantity="other">Se verifică a doua sursă… %1$d piese citite</item>
+    </plurals>
+    <plurals name="playlist_loading_count">
+        <item quantity="one">Se încarcă… %1$d piesa recepționată</item>
+        <item quantity="few">Se încarcă… %1$d piese primite</item>
+        <item quantity="other">Se încarcă… %1$d piese primite</item>
+    </plurals>
+    <plurals name="catalogue_loading_count">
+        <item quantity="one">Se încarcă… %1$d element primit</item>
+        <item quantity="few">Se încarcă… %1$d elemente primite</item>
+        <item quantity="other">Se încarcă… %1$d elemente primite</item>
     </plurals>
     <plurals name="artist_deduplication_result_count">
         <item quantity="one">A îmbinat %1$d duplicat artistul cu artistul drept</item>
