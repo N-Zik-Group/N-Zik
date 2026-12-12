@@ -259,6 +259,10 @@
     <string name="playlist_delete_multiple_dialog_title">Wiedergabelisten löschen</string>
     <string name="playlist_delete_selected_confirmation_count_format">Sind Sie sicher, dass Sie diese %d Wiedergabelisten löschen möchten?</string>
     <string name="playlist_error_action_on_all_disliked_songs">Diese Aktion kann nicht ausgeführt werden, wenn alle Lieder nicht gefällt werden</string>
+    <string name="playlist_observed_count">%1$d geladen · %2$d angezeigt</string>
+    <string name="playlist_declared_and_observed_count">%1$d berichtet · %2$d geladen · %3$d angezeigt</string>
+    <string name="playlist_source_incomplete">Nur ein Teil dieser Playlist konnte geladen werden.</string>
+    <string name="playlist_source_shortfall">Der Provider lieferte weniger Einträge als gemeldet.</string>
     <string name="playlist_error_action_on_disliked_song">Diese Aktion kann nicht mit den mit \"Mag ich nicht\" markierten Titeln durchgeführt werden</string>
     <string name="playlist_import_default_name">Importierte Playlist</string>
     <string name="playlist_import_youtube_incomplete">YouTube hat die komplette Wiedergabeliste nicht zurückgegeben. Versuchen Sie es erneut.</string>
@@ -301,6 +305,7 @@
     <string name="playlist_youtube_song_limit_message">YouTube Wiedergabelisten sind auf 5000 Titel begrenzt</string>
     <string name="playlist_youtube_title">YouTube-Playlist</string>
     <!-- Podcast -->
+    <string name="podcast_episodes_incomplete">Nur ein Teil dieses Podcasts konnte geladen werden.</string>
     <string name="podcast_episodes_title">Episoden</string>
     <string name="podcast_title">Podcasts</string>
     <!-- Radio -->
@@ -314,6 +319,7 @@
     <string name="radio_discovery_enabled_message">Entdeckungsmodus EIN (Filtert bekannte Songs und fügt neue Entdeckungen hinzu)</string>
     <string name="radio_discovery_requires_radio_or_autofill_message">Aktivieren Sie „Radio“ oder „Automatisches hinzufügen “, um „Entdecken “ zu nutzen</string>
     <string name="radio_fetch_empty_queue_preserved_message">Radio: keine geladenen Lieder (Warteschlange gespeichert)</string>
+    <string name="radio_queue_incomplete">Radio konnte die komplette Warteschlange nicht laden.</string>
     <string name="radio_stopped_message">Radio gestoppt (Zurück zur Normal)</string>
     <!-- Recognition -->
     <string name="recognition_action_more_details">Mehr Details</string>
