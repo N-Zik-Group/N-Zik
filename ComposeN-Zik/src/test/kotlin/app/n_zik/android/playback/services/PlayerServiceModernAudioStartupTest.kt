@@ -30,12 +30,10 @@ import io.mockk.mockk
 import io.mockk.mockkConstructor
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
-import io.mockk.spyk
 import io.mockk.unmockkAll
 import io.mockk.verify
 import io.mockk.verifyOrder
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -47,7 +45,6 @@ import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -67,7 +64,6 @@ import app.n_zik.android.core.backup.isLibraryReady
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.SyncDirection
 import app.n_zik.android.playback.services.diagnostics.DiagExoPlayer
-import app.n_zik.android.playback.services.automotive.session.AutoSessionCallback
 import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.utils.pauseListenHistoryKey
 import app.n_zik.android.utils.persistentQueueKey
@@ -92,21 +88,22 @@ class PlayerServiceModernAudioStartupTest {
         application = ApplicationProvider.getApplicationContext()
         mockkStatic("app.n_zik.android.GlobalVarsKt")
         every { appContext() } returns application
-        service = spyk(Robolectric.buildService(PlayerServiceModern::class.java).get(), recordPrivateCalls = true)
+        service = playbackServiceSpy()
         val audioManager = mockk<AudioManager> {
             every { generateAudioSessionId() } returns 41
         }
         every { service.getSystemService(AudioManager::class.java) } returns audioManager
         service.preferences.edit().clear().commit()
 
-        mockkStatic("app.n_zik.android.playback.services.PlayerServiceModernKt")
+        mockkStatic(::mediaCacheLocation)
         every { mediaCacheLocation(any()) } returns MediaCacheLocation(
             application.cacheDir.resolve("audio-startup"), "audio-startup", "audio-startup-index.db",
         )
 
         mockkObject(MyDownloadHelper)
         every { MyDownloadHelper.getDownloadCache(any()) } returns mockk<Cache>(relaxed = true)
-        every { service["createMediaSourceFactory"](any<PlaybackSourceSession>()) } returns mockk<DefaultMediaSourceFactory>(relaxed = true)
+        val recovery = service.recovery
+        every { recovery.createMediaSourceFactory(any()) } returns mockk<DefaultMediaSourceFactory>(relaxed = true)
         // Playback is deterministic; onCreate still constructs its real diagnostics facade.
         mockkConstructor(ExoPlayer.Builder::class)
         every { anyConstructed<ExoPlayer.Builder>().build() } returns rawPlayer
@@ -118,15 +115,18 @@ class PlayerServiceModernAudioStartupTest {
         every { rawPlayer.addAnalyticsListener(any()) } answers { analyticsListeners += firstArg<AnalyticsListener>(); Unit }
         // The next startup phase builds MediaSession/UI integration. Stop at that explicit
         // boundary; neither onCreate nor bindAudioEffectPlayer is stubbed or invoked reflectively.
-        every { service["createGuestGuardPlayer"](any<Player>()) } throws boundary
+        val players = service.players
+        every { players.createGuestGuardPlayer(any()) } throws boundary
     }
 
     @After
     fun tearDown() {
-        (field("coroutineScope").get(service) as CoroutineScope).cancel()
+        service.coroutineScope.cancel()
         service.preferences.unregisterOnSharedPreferenceChangeListener(service)
         service.profilePreferences.unregisterOnSharedPreferenceChangeListener(
-            field("sessionProfileListener").get(service) as SharedPreferences.OnSharedPreferenceChangeListener,
+            PlaybackServicePreferences::class.java.getDeclaredField("sessionProfileListener").apply {
+                isAccessible = true
+            }.get(service.preferencesOwner) as SharedPreferences.OnSharedPreferenceChangeListener,
         )
         runCatching { service.cache.release() }
         PlayerServiceModern.isRunning = false
@@ -174,7 +174,7 @@ class PlayerServiceModernAudioStartupTest {
             assertSame(session, service.onGetSession(controller))
             assertEquals(Player.Commands.EMPTY, session.player.availableCommands)
             assertEquals(Player.STATE_IDLE, session.player.playbackState)
-            val callback = field("mediaLibrarySessionCallback").get(service) as AutoSessionCallback
+            val callback = service.session.mediaLibrarySessionCallback
             val root = callback.onGetLibraryRoot(session, controller, null)
             assertTrue("Legacy connection must receive the root immediately", root.isDone)
             val rootId = requireNotNull(root.get().value).mediaId
@@ -219,7 +219,7 @@ class PlayerServiceModernAudioStartupTest {
             assertEquals(Player.STATE_IDLE, session.player.playbackState)
             assertTrue(!session.player.playWhenReady)
 
-            val callback = field("mediaLibrarySessionCallback").get(service) as AutoSessionCallback
+            val callback = service.session.mediaLibrarySessionCallback
             val resumption = callback.onPlaybackResumption(session, controller)
             assertTrue("Resumption must wait for library readiness", !resumption.isDone)
             verify(exactly = 0) { MyDownloadHelper.getDownloadCache(any()) }
@@ -236,8 +236,9 @@ class PlayerServiceModernAudioStartupTest {
         val gate = CompletableDeferred<Unit>()
         every { any<Context>().isLibraryReady() } answers { gate.isCompleted }
         coEvery { any<Context>().awaitLibraryReady() } coAnswers { gate.await() }
-        every { service["initializePlayback"]() } answers {
-            field("playbackInitializationStarted").setBoolean(service, true)
+        val lifecycle = service.playbackLifecycle
+        every { lifecycle.initializePlayback() } answers {
+            markPlaybackInitialized()
         }
         val play = Intent(Intent.ACTION_MEDIA_BUTTON)
         every { service["dispatchPlaybackStart"](play, 0, 1) } returns Service.START_STICKY
@@ -247,12 +248,12 @@ class PlayerServiceModernAudioStartupTest {
         mainLooper.idle()
         assertEquals(Service.START_STICKY, service.onStartCommand(play, 0, 1))
         assertEquals(DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID, shadowOf(service).lastForegroundNotificationId)
-        verify(exactly = 0) { service["initializePlayback"]() }
+        verify(exactly = 0) { lifecycle.initializePlayback() }
         verify(exactly = 0) { service["dispatchPlaybackStart"](play, 0, 1) }
 
         gate.complete(Unit)
         mainLooper.idle()
-        verify(exactly = 1) { service["initializePlayback"]() }
+        verify(exactly = 1) { lifecycle.initializePlayback() }
         verify(exactly = 1) { service["dispatchPlaybackStart"](play, 0, 1) }
 
         mainLooper.idleFor(29_999, TimeUnit.MILLISECONDS)
@@ -276,8 +277,9 @@ class PlayerServiceModernAudioStartupTest {
         }
         every { any<Context>().isLibraryReady() } answers { readiness.value == LibraryStartupState.Ready }
         coEvery { any<Context>().awaitLibraryReady() } coAnswers { gate.await() }
-        every { service["initializePlayback"]() } answers {
-            field("playbackInitializationStarted").setBoolean(service, true)
+        val lifecycle = service.playbackLifecycle
+        every { lifecycle.initializePlayback() } answers {
+            markPlaybackInitialized()
         }
         val firstPlay = Intent(Intent.ACTION_MEDIA_BUTTON)
         val secondPlay = Intent(Intent.ACTION_MEDIA_BUTTON)
@@ -319,7 +321,7 @@ class PlayerServiceModernAudioStartupTest {
     @Test
     fun `onCreate prefix installs primary listener which publishes real open and close broadcasts`() {
         // Suppress unrelated network/store background work in the real playback initialization.
-        (field("coroutineScope").get(service) as CoroutineScope).cancel()
+        service.coroutineScope.cancel()
         try {
             service.onCreate()
             fail("Expected the named boundary after primary audio initialization")
@@ -388,14 +390,14 @@ class PlayerServiceModernAudioStartupTest {
         })
     }
 
-    private fun field(name: String) = PlayerServiceModern::class.java.getDeclaredField(name).apply {
-        isAccessible = true
+    private fun markPlaybackInitialized() {
+        PlaybackServiceLifecycle::class.java.getDeclaredField("playbackInitializationStarted").apply {
+            isAccessible = true
+        }.setBoolean(service.playbackLifecycle, true)
     }
 
     private val audioEffects: PlaybackAudioEffects
-        get() = PlayerServiceModern::class.java.getDeclaredMethod("getAudioEffects").apply {
-            isAccessible = true
-        }.invoke(service) as PlaybackAudioEffects
+        get() = service.audioEffects
 
     private fun effectField(name: String) = PlaybackAudioEffects::class.java.getDeclaredField(name).apply {
         isAccessible = true

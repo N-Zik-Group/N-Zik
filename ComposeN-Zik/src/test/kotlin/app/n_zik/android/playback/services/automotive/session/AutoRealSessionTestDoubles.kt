@@ -47,10 +47,26 @@ internal object AutoRealSessionTestDoubles {
 
         var selection: ListenableFuture<MediaSession.MediaItemsWithStartPosition>? = null
         val resumptions = mutableListOf<ListenableFuture<MediaSession.MediaItemsWithStartPosition>>()
+        val queueChangeControllers = mutableListOf<String>()
+
+        override fun onPlayerInteractionFinished(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            playerCommands: Player.Commands,
+        ) {
+            if (playerCommands.contains(Player.COMMAND_CHANGE_MEDIA_ITEMS)) queueChangeControllers += controller.packageName
+        }
+
         override fun onSetMediaItems(session: MediaSession, controller: MediaSession.ControllerInfo,
             items: MutableList<MediaItem>, index: Int, positionMs: Long
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> =
             delegate.onSetMediaItems(session, controller, items, index, positionMs).also { selection = it }
+
+        override fun onAddMediaItems(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: MutableList<MediaItem>,
+        ): ListenableFuture<MutableList<MediaItem>> = delegate.onAddMediaItems(session, controller, mediaItems)
 
         override fun onPlaybackResumption(session: MediaSession, controller: MediaSession.ControllerInfo,
             isForPlayback: Boolean
@@ -89,6 +105,17 @@ internal object AutoRealSessionTestDoubles {
             state = state.buildUpon().setPlaylist(items.map { MediaItemData.Builder(Any()).setMediaItem(it).build() })
                 .setCurrentMediaItemIndex(if (index == C.INDEX_UNSET) 0 else index)
                 .setContentPositionMs(if (positionMs == C.TIME_UNSET) 0 else positionMs).build()
+            return Futures.immediateVoidFuture()
+        }
+
+        override fun handleAddMediaItems(index: Int, mediaItems: List<MediaItem>): ListenableFuture<*> {
+            val updated = state.playlist.toMutableList()
+            updated.addAll(index, mediaItems.map { MediaItemData.Builder(Any()).setMediaItem(it).build() })
+            val selected = state.currentMediaItemIndex
+            state = state.buildUpon().setPlaylist(updated)
+                .setCurrentMediaItemIndex(if (index <= selected) selected + mediaItems.size else selected)
+                .build()
+            queueIds = updated.map { it.mediaItem.mediaId }
             return Futures.immediateVoidFuture()
         }
 

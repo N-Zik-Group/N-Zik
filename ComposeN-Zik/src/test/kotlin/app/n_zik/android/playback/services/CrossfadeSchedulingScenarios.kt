@@ -12,7 +12,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 
-import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.field
 import app.n_zik.android.utils.crossfadeDurationKey
 import app.n_zik.android.utils.crossfadeEnabledKey
 import app.n_zik.android.utils.crossfadeGaplessKey
@@ -23,10 +22,10 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.retainsPreloadAtUpdate
     val incoming = this.Target("B", 42)
     val replacement = this.Target("B", 43).apply { state = Player.STATE_BUFFERING }
     configureScheduledCrossfade(outgoing, incoming)
-    every { service["createCrossfadeExoPlayer"]() } returnsMany listOf(incoming.player, replacement.player)
+    every { playbackPlayers.createCrossfadeExoPlayer() } returnsMany listOf(incoming.player, replacement.player)
 
     every { outgoing.player.currentPosition } returns 98_000L
-    invoke("scheduleCrossfade")
+    service.preparation.scheduleCrossfade()
     scheduler.runCurrent()
     outgoing.speed = PlaybackParameters(0.5f)
     service.onPlaybackParametersChanged(outgoing.speed)
@@ -39,7 +38,7 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.retainsPreloadAtUpdate
     every { outgoing.player.currentPosition } answers {
         positionAtChange + ((scheduler.currentTime - speedChangedAt) * outgoing.speed.speed).toLong()
     }
-    invoke("scheduleCrossfade")
+    service.preparation.scheduleCrossfade()
     scheduler.runCurrent()
     verify(exactly = 1) { incoming.player.prepare() }
     scheduler.advanceTimeBy(1_000)
@@ -51,13 +50,13 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.retainsPreloadAtUpdate
     scheduler.advanceTimeBy(749L)
     scheduler.runCurrent()
     assertSame(outgoing.player, service.player)
-    assertSame(incoming.player, field("secondaryPlayer").get(service))
+    assertSame(incoming.player, service.preparation.secondaryPlayer)
     verify(exactly = 0) { service.onMediaItemTransition(any(), any()) }
 
     scheduler.advanceTimeBy(1L)
     scheduler.runCurrent()
     assertSame(incoming.player, service.player)
-    assertNull(field("secondaryPlayer").get(service))
+    assertNull(service.preparation.secondaryPlayer)
     assertEquals(outgoing.speed, incoming.speed)
     scheduler.advanceTimeBy(4_000L)
     scheduler.runCurrent()
@@ -74,10 +73,10 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.releasesPreloadWithCha
     val preloaded = this.Target("B", 42)
     val replacement = this.Target("C", 43)
     configureScheduledCrossfade(outgoing, preloaded, replacement)
-    every { service["createCrossfadeExoPlayer"]() } returnsMany listOf(preloaded.player, replacement.player)
+    every { playbackPlayers.createCrossfadeExoPlayer() } returnsMany listOf(preloaded.player, replacement.player)
     every { outgoing.player.currentPosition } returns 95_000L
 
-    invoke("scheduleCrossfade")
+    service.preparation.scheduleCrossfade()
     scheduler.runCurrent()
     verify(exactly = 1) { preloaded.player.prepare() }
 
@@ -89,7 +88,7 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.releasesPreloadWithCha
     scheduler.runCurrent()
 
     assertSame(outgoing.player, service.player)
-    assertNull(field("secondaryPlayer").get(service))
+    assertNull(service.preparation.secondaryPlayer)
     verify(exactly = 1) { preloaded.player.release() }
     verify(exactly = 0) { replacement.player.prepare() }
 }
@@ -98,17 +97,17 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.releasesPendingPlayerW
     val outgoing = this.Target("A", 41)
     val incoming = this.Target("B", 42)
     configureScheduledCrossfade(outgoing, incoming)
-    every { service["createCrossfadeExoPlayer"]() } returns incoming.player
+    every { playbackPlayers.createCrossfadeExoPlayer() } returns incoming.player
     every { outgoing.player.currentPosition } answers { 95_000L + scheduler.currentTime }
 
-    invoke("scheduleCrossfade")
+    service.preparation.scheduleCrossfade()
     scheduler.runCurrent()
-    assertSame(incoming.player, field("secondaryPlayer").get(service))
+    assertSame(incoming.player, service.preparation.secondaryPlayer)
 
     val preferences = service.preferences
     preferences.edit().putBoolean(crossfadeEnabledKey, false).commit()
     service.onSharedPreferenceChanged(preferences, crossfadeEnabledKey)
-    assertNull(field("secondaryPlayer").get(service))
+    assertNull(service.preparation.secondaryPlayer)
     scheduler.advanceTimeBy(3_000L)
     scheduler.runCurrent()
 
@@ -123,12 +122,12 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.movesPendingTriggerWhe
     val outgoing = this.Target("A", 41)
     val incoming = this.Target("B", 42)
     configureScheduledCrossfade(outgoing, incoming)
-    every { service["createCrossfadeExoPlayer"]() } returns incoming.player
+    every { playbackPlayers.createCrossfadeExoPlayer() } returns incoming.player
     every { outgoing.player.currentPosition } answers { 95_000L + scheduler.currentTime }
 
-    invoke("scheduleCrossfade")
+    service.preparation.scheduleCrossfade()
     scheduler.runCurrent()
-    assertSame(incoming.player, field("secondaryPlayer").get(service))
+    assertSame(incoming.player, service.preparation.secondaryPlayer)
 
     val preferences = service.preferences
     preferences.edit().putInt(crossfadeDurationKey, 1_000).commit()
@@ -137,7 +136,7 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.movesPendingTriggerWhe
     scheduler.advanceTimeBy(2_000L)
     scheduler.runCurrent()
     assertSame(outgoing.player, service.player)
-    assertSame(incoming.player, field("secondaryPlayer").get(service))
+    assertSame(incoming.player, service.preparation.secondaryPlayer)
 
     scheduler.advanceTimeBy(2_000L)
     scheduler.runCurrent()
@@ -155,19 +154,19 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.checksGaplessBeforePre
     every { incoming.player.currentMediaItem } returns
         MediaItem.Builder().setMediaId("B").setMediaMetadata(sameAlbum).build()
     configureScheduledCrossfade(outgoing, incoming)
-    every { service["createCrossfadeExoPlayer"]() } returns incoming.player
+    every { playbackPlayers.createCrossfadeExoPlayer() } returns incoming.player
     every { outgoing.player.currentPosition } answers { 95_000L + scheduler.currentTime }
 
-    invoke("scheduleCrossfade")
+    service.preparation.scheduleCrossfade()
     scheduler.runCurrent()
-    assertSame(incoming.player, field("secondaryPlayer").get(service))
+    assertSame(incoming.player, service.preparation.secondaryPlayer)
     // This fixture calls preference callbacks explicitly. Leave the callback pending here.
     service.preferences.edit().putBoolean(crossfadeGaplessKey, true).commit()
     scheduler.advanceTimeBy(2_000L)
     scheduler.runCurrent()
 
     assertSame(outgoing.player, service.player)
-    assertNull(field("secondaryPlayer").get(service))
+    assertNull(service.preparation.secondaryPlayer)
     verify(exactly = 1) { incoming.player.release() }
     verify(exactly = 0) { service.onMediaItemTransition(any(), any()) }
 }
@@ -176,18 +175,18 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.keepsPrimaryPlayingWhe
     val outgoing = this.Target("A", 41)
     val incoming = this.Target("B", 42).apply { state = Player.STATE_BUFFERING }
     configureScheduledCrossfade(outgoing, incoming)
-    every { service["createCrossfadeExoPlayer"]() } returns incoming.player
+    every { playbackPlayers.createCrossfadeExoPlayer() } returns incoming.player
     every { outgoing.player.currentPosition } answers { 96_000L + scheduler.currentTime }
 
-    invoke("scheduleCrossfade")
+    service.preparation.scheduleCrossfade()
     scheduler.runCurrent()
     verify(exactly = 1) { incoming.player.prepare() }
     scheduler.advanceTimeBy(1_000L)
     scheduler.runCurrent()
 
     assertSame(outgoing.player, service.player)
-    assertNull(field("secondaryPlayer").get(service))
-    assertFalse(field("isCrossfading").getBoolean(service))
+    assertNull(service.preparation.secondaryPlayer)
+    assertFalse(service.crossfade.isCrossfading)
     assertTrue(outgoing.player.isPlaying)
     verify(exactly = 0) { outgoing.player.pauseAtEndOfMediaItems = true }
     verify(exactly = 1) { incoming.player.release() }

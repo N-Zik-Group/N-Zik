@@ -14,7 +14,6 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -48,7 +47,7 @@ internal fun AutoRealSessionQueueOwnershipTest.subscriptionRefresh() {
     callback.refreshArtwork(session)
     pumpUntil { childCounts.any { it.first == PlayerServiceModern.ARTIST } }
     val tree = browseTree()
-    val handler = mockk<BrowseHandler>()
+    val handler = mockk<BrowseHandler>(relaxUnitFun = true)
     every { handler.handles(any()) } returns true
     coEvery { handler.getChildren(any(), any(), any(), any(), any()) } returns
         (0 until 205).map { item("track-$it").buildUpon().setMediaMetadata(
@@ -98,7 +97,7 @@ internal fun AutoRealSessionQueueOwnershipTest.serviceArtworkRevision() {
     assertEquals(1, known[1].mediaMetadata.artworkUri?.pathSegments?.size)
     assertEquals("source", known[2].mediaMetadata.artworkUri?.pathSegments?.first())
     val untouched = row("untouched", Uri.parse("https://images.example.test/untouched.jpg"))
-    val handler = mockk<BrowseHandler>()
+    val handler = mockk<BrowseHandler>(relaxUnitFun = true)
     every { handler.handles(any()) } returns true
     coEvery { handler.getChildren(PlayerServiceModern.ARTIST, any(), any(), any(), any()) } returns known
     coEvery { handler.getChildren(PlayerServiceModern.ALBUM, any(), any(), any(), any()) } returns listOf(untouched)
@@ -120,14 +119,9 @@ internal fun AutoRealSessionQueueOwnershipTest.serviceArtworkRevision() {
     pumpUntil { second.isPlaying && second.mediaMetadata.artworkUri == oldSessionUri }
     val queueCalls = player.setCalls.toList()
     val service = Robolectric.buildService(PlayerServiceModern::class.java).get()
-    fun serviceField(name: String) = PlayerServiceModern::class.java.getDeclaredField(name).apply {
-        isAccessible = true
-    }
-    val originalCallback = serviceField("mediaLibrarySessionCallback").get(service) as AutoSessionCallback
-    originalCallback.release()
-    serviceField("mediaSession").set(service, session)
-    serviceField("mediaLibrarySessionCallback").set(service, callback)
-    val scope = serviceField("coroutineScope").get(service) as CoroutineScope
+    service.session.mediaLibrarySessionCallback.release()
+    service.session.mediaSession = session
+    service.session.mediaLibrarySessionCallback = callback
 
     try {
         service.observeSessionArtwork()
@@ -156,7 +150,7 @@ internal fun AutoRealSessionQueueOwnershipTest.serviceArtworkRevision() {
         val unchanged = tree.retainedChildren(PlayerServiceModern.ALBUM, browser)?.single()?.mediaMetadata?.artworkUri
         assertEquals(untouchedUri, unchanged)
     } finally {
-        scope.cancel()
+        service.coroutineScope.cancel()
     }
 }
 
@@ -227,7 +221,7 @@ internal fun AutoRealSessionQueueOwnershipTest.searchCategoryPages() {
 
 internal fun AutoRealSessionQueueOwnershipTest.standardPageCapture() {
     val tree = browseTree()
-    val handler = mockk<BrowseHandler>()
+    val handler = mockk<BrowseHandler>(relaxUnitFun = true)
     every { handler.handles(any()) } returns true
     var rows = (0 until 10).map { item("track-$it") }
     coEvery { handler.getChildren(any(), any(), any(), any(), any()) } answers { rows }
@@ -249,7 +243,7 @@ internal fun AutoRealSessionQueueOwnershipTest.standardPageCapture() {
 
 internal fun AutoRealSessionQueueOwnershipTest.independentPageCapture() {
     val tree = browseTree()
-    val handler = mockk<BrowseHandler>()
+    val handler = mockk<BrowseHandler>(relaxUnitFun = true)
     every { handler.handles(any()) } returns true
     var rows = (0 until 10).map { item("track-$it") }
     coEvery { handler.getChildren(any(), any(), any(), any(), any()) } answers { rows }
@@ -275,7 +269,7 @@ internal fun AutoRealSessionQueueOwnershipTest.independentPageCapture() {
 
 internal fun AutoRealSessionQueueOwnershipTest.expiredPageCapture() {
     val tree = browseTree()
-    val handler = mockk<BrowseHandler>()
+    val handler = mockk<BrowseHandler>(relaxUnitFun = true)
     every { handler.handles(any()) } returns true
     coEvery { handler.getChildren(any(), any(), any(), any(), any()) } returns
         (0 until 10).map { item("track-$it") }

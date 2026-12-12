@@ -18,7 +18,6 @@ import org.junit.Assert.assertSame
 
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.field
 import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.stubPreparedMarkerReads
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
@@ -35,7 +34,7 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.recreatesForbiddenRemo
         }
     }
     configureScheduledCrossfade(outgoing, allowed, blocked)
-    every { service["createCrossfadeExoPlayer"]() } returns allowed.player
+    every { playbackPlayers.createCrossfadeExoPlayer() } returns allowed.player
     every { allowed.player.currentTimeline } returns Timeline.EMPTY
     every { outgoing.player.currentPosition } answers { 95_000L + scheduler.currentTime }
 
@@ -61,21 +60,21 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.recreatesForbiddenRemo
     every { outgoing.player.addMediaItems(2, listOf(items.last())) } answers {
         currentTimeline = timeline("new-blocked-period")
     }
-    field("committedPlaybackMarkers").set(service, mapOf(
+    service.policy.committedPlaybackMarkers = mapOf(
         outgoing.id to CommittedExplicitMarker.Unmarked,
         allowed.id to CommittedExplicitMarker.Unmarked,
         blocked.id to CommittedExplicitMarker.Explicit,
-    ))
+    )
 
-    invoke("scheduleCrossfade")
+    service.preparation.scheduleCrossfade()
     scheduler.runCurrent()
-    assertSame(allowed.player, field("secondaryPlayer").get(service))
+    assertSame(allowed.player, service.preparation.secondaryPlayer)
 
     service.preferences.edit().putBoolean(parentalControlEnabledKey, true).commit()
     service.onSharedPreferenceChanged(service.preferences, parentalControlEnabledKey)
     verify(exactly = 1) { outgoing.player.removeMediaItems(2, 3) }
     verify(exactly = 1) { outgoing.player.addMediaItems(2, listOf(items.last())) }
-    assertSame(allowed.player, field("secondaryPlayer").get(service))
+    assertSame(allowed.player, service.preparation.secondaryPlayer)
 
     currentTimeline = timeline("new-blocked-period")
     service.onTimelineChanged(currentTimeline, Player.TIMELINE_CHANGE_REASON_SOURCE_UPDATE)
@@ -97,20 +96,20 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.refusesProvisionallyMa
         .build()
     every { incoming.player.currentMediaItem } returns marked
     configureScheduledCrossfade(outgoing, incoming)
-    every { service["createCrossfadeExoPlayer"]() } returns incoming.player
+    every { playbackPlayers.createCrossfadeExoPlayer() } returns incoming.player
     every { outgoing.player.currentPosition } answers { 95_000L + scheduler.currentTime }
-    field("committedPlaybackMarkers").set(service, mapOf(incoming.id to CommittedExplicitMarker.Unmarked))
+    service.policy.committedPlaybackMarkers = mapOf(incoming.id to CommittedExplicitMarker.Unmarked)
 
-    invoke("scheduleCrossfade")
+    service.preparation.scheduleCrossfade()
     scheduler.runCurrent()
-    assertSame(incoming.player, field("secondaryPlayer").get(service))
+    assertSame(incoming.player, service.preparation.secondaryPlayer)
 
     service.preferences.edit().putBoolean(parentalControlEnabledKey, true).commit()
     scheduler.advanceTimeBy(2_000L)
     scheduler.runCurrent()
 
     assertSame(outgoing.player, service.player)
-    assertNull(field("secondaryPlayer").get(service))
+    assertNull(service.preparation.secondaryPlayer)
     verify(exactly = 1) { incoming.player.release() }
     verify(exactly = 0) { incoming.player.play() }
 }
@@ -124,20 +123,20 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.refusesMarkerMissingFr
         .build()
     every { incoming.player.currentMediaItem } returns item
     configureScheduledCrossfade(outgoing, incoming)
-    every { service["createCrossfadeExoPlayer"]() } returns incoming.player
+    every { playbackPlayers.createCrossfadeExoPlayer() } returns incoming.player
     every { outgoing.player.currentPosition } answers { 95_000L + scheduler.currentTime }
     service.preferences.edit().putBoolean(parentalControlEnabledKey, true).commit()
-    field("committedPlaybackMarkers").set(service, mapOf(incoming.id to CommittedExplicitMarker.Unmarked))
+    service.policy.committedPlaybackMarkers = mapOf(incoming.id to CommittedExplicitMarker.Unmarked)
     stubPreparedMarkerReads(Song.makePlaceholder(incoming.id).copy(title = "modified:e:New mark"))
 
-    invoke("scheduleCrossfade")
+    service.preparation.scheduleCrossfade()
     scheduler.runCurrent()
-    assertSame(incoming.player, field("secondaryPlayer").get(service))
+    assertSame(incoming.player, service.preparation.secondaryPlayer)
     scheduler.advanceTimeBy(2_000L)
     scheduler.runCurrent()
 
     assertSame(outgoing.player, service.player)
-    assertNull(field("secondaryPlayer").get(service))
+    assertNull(service.preparation.secondaryPlayer)
     verify(exactly = 0) { incoming.player.play() }
 }
 
@@ -155,23 +154,23 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.releasesFailedPreload(
     stubPreparedMarkerReads()
     val songs = Database.songTable
     coEvery { songs.findByIdsDirect(listOf(failed.id)) } throws IllegalStateException("Room unavailable")
-    every { service["createCrossfadeExoPlayer"]() } returnsMany listOf(failed.player, replacement.player)
+    every { playbackPlayers.createCrossfadeExoPlayer() } returnsMany listOf(failed.player, replacement.player)
     var start = scheduler.currentTime
     every { outgoing.player.currentPosition } answers { 95_000L + scheduler.currentTime - start }
 
-    invoke("scheduleCrossfade")
+    service.preparation.scheduleCrossfade()
     scheduler.runCurrent()
     scheduler.advanceTimeBy(2_000L)
     scheduler.runCurrent()
 
     assertSame(outgoing.player, service.player)
-    assertNull(field("secondaryPlayer").get(service))
+    assertNull(service.preparation.secondaryPlayer)
     verify(exactly = 1) { failed.player.release() }
     verify(exactly = 0) { failed.player.play() }
 
     coEvery { songs.findByIdsDirect(listOf(failed.id)) } returns listOf(Song.makePlaceholder(failed.id).copy(title = "Allowed"))
     start = scheduler.currentTime
-    invoke("scheduleCrossfade")
+    service.preparation.scheduleCrossfade()
     scheduler.runCurrent()
     scheduler.advanceTimeBy(2_000L)
     scheduler.runCurrent()
@@ -196,25 +195,25 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.retainsReplacementAfte
     coEvery { songs.findByIdsDirect(listOf(retired.id)) } coAnswers {
         withContext(NonCancellable) { markers.await() }
     }
-    every { service["createCrossfadeExoPlayer"]() } returnsMany listOf(retired.player, replacement.player)
+    every { playbackPlayers.createCrossfadeExoPlayer() } returnsMany listOf(retired.player, replacement.player)
     var start = scheduler.currentTime
     every { outgoing.player.currentPosition } answers { 95_000L + scheduler.currentTime - start }
 
-    invoke("scheduleCrossfade")
+    service.preparation.scheduleCrossfade()
     scheduler.runCurrent()
     scheduler.advanceTimeBy(2_000L)
     scheduler.runCurrent()
-    assertSame(retired.player, field("secondaryPlayer").get(service))
+    assertSame(retired.player, service.preparation.secondaryPlayer)
 
     start = scheduler.currentTime
-    invoke("scheduleCrossfade")
+    service.preparation.scheduleCrossfade()
     scheduler.runCurrent()
     markers.completeExceptionally(IllegalStateException("Delayed Room failure"))
     scheduler.runCurrent()
 
     assertSame(outgoing.player, service.player)
-    assertSame(replacement.player, field("secondaryPlayer").get(service))
+    assertSame(replacement.player, service.preparation.secondaryPlayer)
     verify(exactly = 1) { retired.player.release() }
     verify(exactly = 0) { replacement.player.release() }
-    invoke("discardCrossfadePreparation")
+    service.preparation.discardCrossfadePreparation()
 }

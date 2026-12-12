@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Looper
 import androidx.media3.common.MediaItem
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -26,6 +27,26 @@ import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.models.Song
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.searchPage
+
+internal fun AutoRealSessionQueueOwnershipTest.startsCapturedQueueWithSelectedMetadataOnly() {
+    val songs = mockk<SongTable>()
+    every { Database.songTable } returns songs
+    every { songs.observePlaybackTracks(any()) } returns flowOf(emptyList())
+    coEvery { songs.findByIdsDirect(any()) } coAnswers {
+        firstArg<List<String>>().map { id -> Song(id, id, durationText = "3:35", thumbnailUrl = null) }
+    }
+    val ids = listOf("earlier-track", "selected-track", "later-track")
+    val rows = browseTree().selectionStore.capture("album/selected-metadata", ids.map(::item))
+
+    first.setMediaItem(rows[1], 765L)
+    pumpUntil { player.setCalls.size == 1 }
+    assertEquals(ids, (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId })
+    assertEquals(1, player.currentMediaItemIndex)
+    assertEquals(765L, player.currentPosition)
+    assertEquals(215_000L, player.currentMediaItem?.mediaMetadata?.durationMs)
+    coVerify(exactly = 1) { songs.findByIdsDirect(listOf("selected-track")) }
+    coVerify(exactly = 0) { songs.findByIdsDirect(match { it.size > 1 || it.singleOrNull() != "selected-track" }) }
+}
 
 internal fun AutoRealSessionQueueOwnershipTest.assertDurationLookupOwnership(invalidateAccess: Boolean) {
     val songs = mockk<SongTable>()
@@ -127,7 +148,10 @@ internal fun AutoRealSessionQueueOwnershipTest.rejectsSupersededVoiceMetadata(so
     assertEquals(1, player.setCalls.size)
 }
 
-internal fun AutoRealSessionQueueOwnershipTest.cancelsVoiceMetadataOnAccessInvalidation(sourceFinished: CountDownLatch) {
+internal fun AutoRealSessionQueueOwnershipTest.cancelsVoiceMetadataOnInvalidation(
+    sourceFinished: CountDownLatch,
+    searchOnly: Boolean,
+) {
     val songs = mockk<SongTable>()
     every { Database.songTable } returns songs
     every { songs.findAllTitleArtistContains("slow voice") } returns flow {
@@ -140,7 +164,7 @@ internal fun AutoRealSessionQueueOwnershipTest.cancelsVoiceMetadataOnAccessInval
     first.setMediaItem(voice)
     pumpUntil { entered.count == 0L }
     val oldSelection = requireNotNull(observed.selection)
-    callback.invalidatePublication()
+    if (searchOnly) callback.invalidateSearchPublication(session) else callback.invalidatePublication()
     gate.complete(Unit)
     assertTrue(sourceFinished.await(15, TimeUnit.SECONDS))
     shadowOf(Looper.getMainLooper()).idle()

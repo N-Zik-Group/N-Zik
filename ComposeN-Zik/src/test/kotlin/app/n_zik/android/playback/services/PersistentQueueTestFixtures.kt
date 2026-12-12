@@ -18,14 +18,7 @@ internal object PersistentQueueTestFixtures {
 
     fun service(player: ExoPlayer) = Robolectric.buildService(PlayerServiceModern::class.java).get().apply {
         this.player = player
-        setField("isPersistentQueueEnabled", true)
-    }
-
-    fun PlayerServiceModern.setField(name: String, value: Any) {
-        PlayerServiceModern::class.java.getDeclaredField(name).apply {
-            isAccessible = true
-            set(this@setField, value)
-        }
+        preferencesOwner.isPersistentQueueEnabled = true
     }
 
     fun row(mediaId: String, position: Long? = null, id: Long = 0) =

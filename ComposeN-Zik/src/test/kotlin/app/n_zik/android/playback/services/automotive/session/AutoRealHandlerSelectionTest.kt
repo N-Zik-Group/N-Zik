@@ -147,7 +147,7 @@ class AutoRealHandlerSelectionTest {
         val page = AlbumPage(Innertube.AlbumItem(source, emptyList(), null, thumbnail = null),
             tracks, emptyList(), null, null, songsComplete = true)
         mockkObject(YtMusic)
-        coEvery { YtMusic.getAlbum(album.id, true) } returns Result.success(page)
+        coEvery { YtMusic.getAlbum(album.id, true, null, any()) } returns Result.success(page)
         val replacement = Album("modified:other-edition")
         context.preferences.edit().putString(trackBrowseIdOriginKey("moved", replacement.id), album.id).commit()
         // The synchronous JUnit entry uses the real Room store off the main thread.

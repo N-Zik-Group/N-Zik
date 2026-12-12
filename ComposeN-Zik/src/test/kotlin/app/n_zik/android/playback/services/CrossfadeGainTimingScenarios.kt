@@ -11,7 +11,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 
-import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.field
 import app.n_zik.android.utils.crossfadeDurationKey
 import app.n_zik.android.utils.preferences
 
@@ -21,7 +20,7 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.delayedPublicationDead
     prepareHandoff(outgoing, incoming)
     service.preferences.edit().putInt(crossfadeDurationKey, 8000).commit()
     var publicationDelayMs = 0L
-    field("crossfadeClockMs").set(service, { scheduler.currentTime + publicationDelayMs })
+    playbackField(service.crossfade, "crossfadeClockMs").set(service.crossfade, { scheduler.currentTime + publicationDelayMs })
     every { service.onMediaItemTransition(any(), any()) } answers {
         publicationDelayMs += 1000L
         Unit
@@ -35,11 +34,11 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.delayedPublicationDead
     assertEquals(0.8f * (1f - fadeInAtOneEighth), outgoing.currentVolume, 0.0001f)
     scheduler.advanceTimeBy(6999L)
     scheduler.runCurrent()
-    assertTrue(field("isCrossfading").getBoolean(service))
+    assertTrue(service.crossfade.isCrossfading)
     scheduler.advanceTimeBy(1L)
     scheduler.runCurrent()
 
-    assertFalse(field("isCrossfading").getBoolean(service))
+    assertFalse(service.crossfade.isCrossfading)
     assertEquals(0.8f, incoming.currentVolume, 0f)
     assertEquals(0f, outgoing.currentVolume, 0f)
     verify(exactly = 1) { outgoing.player.release() }
@@ -52,7 +51,7 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.gainUpdateOverhead() {
     service.preferences.edit().putInt(crossfadeDurationKey, 8000).commit()
     var overheadMs = 0L
     var releasedAtMs = -1L
-    field("crossfadeClockMs").set(service, { scheduler.currentTime + overheadMs })
+    playbackField(service.crossfade, "crossfadeClockMs").set(service.crossfade, { scheduler.currentTime + overheadMs })
     for (target in listOf(outgoing, incoming)) {
         every { target.player.volume = any() } answers {
             target.currentVolume = firstArg()
@@ -70,7 +69,7 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.gainUpdateOverhead() {
     scheduler.advanceTimeBy(8001L)
     scheduler.runCurrent()
 
-    assertFalse(field("isCrossfading").getBoolean(service))
+    assertFalse(service.crossfade.isCrossfading)
     // Completion is measured on the inflated clock the fade itself sees: with 20 fixed
     // steps the deadline can be crossed by at most one 400 ms step plus update overhead.
     assertTrue("Repeated update work must not extend an eight-second fade by seconds",
@@ -103,11 +102,11 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.pauseFreezesGains() {
     }
     scheduler.advanceTimeBy(6999L)
     scheduler.runCurrent()
-    assertTrue(field("isCrossfading").getBoolean(service))
+    assertTrue(service.crossfade.isCrossfading)
     scheduler.advanceTimeBy(101L)
     scheduler.runCurrent()
 
-    assertFalse(field("isCrossfading").getBoolean(service))
+    assertFalse(service.crossfade.isCrossfading)
     assertEquals(0.8f, incoming.currentVolume, 0f)
     verify(exactly = 1) { outgoing.player.release() }
 }
@@ -133,12 +132,12 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.pauseBetweenGainUpdate
     }
     scheduler.advanceTimeBy(6999L)
     scheduler.runCurrent()
-    assertTrue(field("isCrossfading").getBoolean(service))
+    assertTrue(service.crossfade.isCrossfading)
     verify(exactly = 0) { outgoing.player.release() }
     scheduler.advanceTimeBy(1L)
     scheduler.runCurrent()
 
-    assertFalse(field("isCrossfading").getBoolean(service))
+    assertFalse(service.crossfade.isCrossfading)
     assertEquals(0.8f, incoming.currentVolume, 0f)
     assertEquals(0f, outgoing.currentVolume, 0f)
     verify(exactly = 1) { outgoing.player.release() }
@@ -162,7 +161,7 @@ private fun PlayerServiceModernCrossfadeAudioSessionTest.assertImmediateFadeComp
     prepareHandoff(outgoing, incoming)
     service.preferences.edit().putInt(crossfadeDurationKey, durationMs).commit()
     var publicationElapsedMs = 0L
-    field("crossfadeClockMs").set(service, { scheduler.currentTime + publicationElapsedMs })
+    playbackField(service.crossfade, "crossfadeClockMs").set(service.crossfade, { scheduler.currentTime + publicationElapsedMs })
     every { service.onMediaItemTransition(any(), any()) } answers {
         publicationElapsedMs += publicationDelayMs
         Unit
@@ -172,10 +171,10 @@ private fun PlayerServiceModernCrossfadeAudioSessionTest.assertImmediateFadeComp
     scheduler.runCurrent()
 
     assertEquals(0L, scheduler.currentTime)
-    assertFalse(field("isCrossfading").getBoolean(service))
-    assertNull(field("activeCrossfade").get(service))
-    assertNull(field("crossfadeJob").get(service))
-    assertNull(field("fadingPlayer").get(service))
+    assertFalse(service.crossfade.isCrossfading)
+    assertNull(playbackField(service.crossfade, "activeCrossfade").get(service.crossfade))
+    assertNull(playbackField(service.crossfade, "crossfadeJob").get(service.crossfade))
+    assertNull(service.crossfade.fadingPlayer)
     assertEquals(0.8f, incoming.currentVolume, 0f)
     assertEquals(0f, outgoing.currentVolume, 0f)
     assertTrue(outgoing.listeners.isEmpty())
@@ -198,11 +197,11 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.doubleSpeedDeadline() 
     assertEquals(0.2f, outgoing.currentVolume, 0.0001f)
     scheduler.advanceTimeBy(1999L)
     scheduler.runCurrent()
-    assertTrue(field("isCrossfading").getBoolean(service))
+    assertTrue(service.crossfade.isCrossfading)
     verify(exactly = 0) { outgoing.player.release() }
     scheduler.advanceTimeBy(1L)
     scheduler.runCurrent()
-    assertFalse(field("isCrossfading").getBoolean(service))
+    assertFalse(service.crossfade.isCrossfading)
     assertEquals(0.8f, incoming.currentVolume, 0f)
     verify(exactly = 1) { outgoing.player.release() }
 }
@@ -229,7 +228,7 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.bufferingFreezesClock(
     scheduler.advanceTimeBy(9000L)
     scheduler.runCurrent()
 
-    assertFalse(field("isCrossfading").getBoolean(service))
+    assertFalse(service.crossfade.isCrossfading)
     assertEquals(0.8f, incoming.currentVolume, 0f)
     verify(exactly = 1) { outgoing.player.release() }
 }

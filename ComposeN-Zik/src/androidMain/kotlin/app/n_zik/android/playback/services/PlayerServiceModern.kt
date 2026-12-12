@@ -1,192 +1,58 @@
 package app.n_zik.android.playback.services
 
-import kotlin.math.roundToInt
-import java.io.Closeable
-import java.io.File
-import java.util.IdentityHashMap
-
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.Intent.FLAG_ACTIVITY_NEW_TASK
-import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.graphics.Bitmap
-import android.graphics.Color
-import android.media.AudioManager
 import android.media.audiofx.LoudnessEnhancer
+import android.os.Binder as AndroidBinder
 import android.os.IBinder
-import android.os.Looper
-import android.os.SystemClock
 import androidx.annotation.MainThread
-import androidx.car.app.connection.CarConnection
-import androidx.core.content.ContextCompat
-import androidx.core.content.edit
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.Observer
-import androidx.media3.common.C
+import androidx.compose.runtime.Stable
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
-import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
-import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.analytics.PlaybackStats
 import androidx.media3.exoplayer.analytics.PlaybackStatsListener
 import androidx.media3.exoplayer.offline.Download
-import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
-import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.flow.distinctUntilChanged
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.snapshotFlow
-import timber.log.Timber
-import android.os.Binder as AndroidBinder
-import androidx.compose.runtime.Stable
 
-import app.n_zik.android.playback.utils.playNextIfAvailable
-import app.n_zik.android.utils.playbackDurationKey
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.utils.colorPaletteModeKey
-import app.n_zik.android.utils.activeProfileKey
-import app.n_zik.android.utils.profilePreferences
-import app.n_zik.android.utils.cropVideoThumbnailsKey
-import app.n_zik.android.utils.uiRoundnessDpKey
-import app.n_zik.android.utils.thumbnailRoundnessDpKey
-import app.n_zik.android.utils.artistThumbnailRoundnessDpKey
-import app.n_zik.android.core.network.fullOfflineModeKey
-import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoEncryptedHomeBrowsePreference
-import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoHomeBrowsePreference
-import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoRewindPreference
-import app.n_zik.android.playback.services.automotive.session.AutoSessionCallback
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
-import app.n_zik.android.listentogether.ListenTogetherManager
-import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
-import app.n_zik.android.listentogether.listenTogetherGuestLock
-import app.n_zik.android.core.sync.YouTubeSync
-import app.n_zik.android.MainApplication
-import app.n_zik.android.awaitLibraryReady
-import app.n_zik.android.core.backup.LibraryStartupException
-import app.n_zik.android.core.backup.LibraryStartupState
-import app.n_zik.android.core.backup.isLibraryReady
-import app.n_zik.android.utils.DataStoreUtils
-import app.n_zik.android.utils.coroutines.runPeriodically
-import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
-import app.n_zik.android.playback.utils.spreadSmartShuffleRecommendations
-import app.n_zik.android.repository.QuickPicksRepository
-import app.n_zik.android.R
-import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.android.MainActivity
 import app.n_zik.android.appContext
-import app.n_zik.android.enums.AudioQualityFormat
-import app.n_zik.android.enums.DownloadQualityFormat
-import app.n_zik.android.enums.downloadQualityFormatKey
-import app.n_zik.android.enums.ImageQualityFormat
-import app.n_zik.android.enums.DurationInMilliseconds
-import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
-import app.n_zik.android.enums.PauseBetweenSongs
-import app.n_zik.android.enums.QueueLoopType
-import app.n_zik.android.extensions.audiovolume.AudioVolumeObserver
-import app.n_zik.android.extensions.audiovolume.OnAudioVolumeChangedListener
-import app.n_zik.android.core.profiles.profileStorageIdentity
+import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.profiles.ProfileDataDirNames
-import app.n_zik.android.core.profiles.LegacyMediaAccess
-import app.n_zik.android.core.profiles.ProfileDataItem
-import app.n_zik.android.isHandleAudioFocusEnabled
-import app.n_zik.android.isPauseOnHeadphoneDisconnectEnabled
-import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.diagnostics.DiagExoPlayer
-import app.n_zik.android.playback.services.diagnostics.CrossfadeAudioDiagnosticsRegistry
-import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
-import app.n_zik.android.playback.services.diagnostics.PlaybackServiceDiagnostics
-import app.n_zik.android.playback.services.diagnostics.discontinuityReasonName
-import app.n_zik.android.playback.utils.BitmapProvider
-import app.n_zik.android.playback.utils.NZikRadio
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.download.services.MyDownloadService
+import app.n_zik.android.enums.AudioQualityFormat
+import app.n_zik.android.enums.ImageQualityFormat
+import app.n_zik.android.extensions.audiovolume.OnAudioVolumeChangedListener
+import app.n_zik.android.listentogether.listenTogetherGuestLock
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.utils.NZikRadio
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.audioQualityFormatKey
-import app.n_zik.android.utils.imageQualityFormatKey
-import app.n_zik.android.utils.audioReverbPresetKey
-import app.n_zik.android.utils.bassboostEnabledKey
-import app.n_zik.android.utils.bassboostLevelKey
-import app.n_zik.android.utils.broadCastPendingIntent
-import app.n_zik.android.utils.closebackgroundPlayerKey
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.exoPlayerDiskCacheMaxSizeKey
-import app.n_zik.android.utils.fadeInEffect
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.isExplicit
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.intent
-import app.n_zik.android.utils.discoverKey
-import app.n_zik.android.utils.isPauseOnVolumeZeroEnabledKey
-import app.n_zik.android.utils.loudnessBaseGainKey
-import app.n_zik.android.utils.manageDownload
-import app.n_zik.android.utils.notificationPlayerFirstIconKey
-import app.n_zik.android.utils.notificationPlayerSecondIconKey
-import app.n_zik.android.utils.persistentQueueKey
-import app.n_zik.android.utils.playbackFadeAudioDurationKey
-import app.n_zik.android.utils.playbackPitchKey
-import app.n_zik.android.utils.playbackSpeedKey
-import app.n_zik.android.utils.playbackVolumeKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.isNetworkConnected
-import app.n_zik.android.utils.putEnum
-import app.n_zik.android.utils.queueLoopTypeKey
-import app.n_zik.android.utils.resumePlaybackWhenDeviceConnectedKey
-import app.n_zik.android.utils.setGlobalVolume
-import app.n_zik.android.utils.skipMediaOnErrorKey
-import app.n_zik.android.utils.skipSilenceKey
-import app.n_zik.android.utils.toggleRepeatMode
-import app.n_zik.android.utils.shuffleQueue
-import app.n_zik.android.utils.volumeNormalizationKey
-import app.n_zik.android.utils.volumeBoostLevelKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.intent
+import app.n_zik.android.utils.isExplicit
+import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.utils.player.MenuQueueEdits
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
-import app.n_zik.android.utils.crossfadeGaplessKey
-import app.n_zik.android.utils.crossfadeDurationKey
-import app.n_zik.android.components.theme.dynamicThemeRespectBrightnessKey
-import app.n_zik.android.widget.MusicWidgetReceiver
-import app.n_zik.android.widget.TurntableWidgetReceiver
-import app.n_zik.android.utils.crossfadeEnabledKey
-import app.n_zik.android.utils.pauseBetweenSongsKey
-
+import app.n_zik.innertube.models.NavigationEndpoint
 
 const val LOCAL_KEY_PREFIX = "local:"
 
@@ -200,30 +66,6 @@ val Song.isUnmatched: Boolean
     get() = (id.length != 11 || (durationText == "00:00" && totalPlayTimeMs == 1L))
             && !id.startsWith(LOCAL_KEY_PREFIX)
 
-/** Selects a temporary directory when [dir] is null and a per-profile index when the cache is separate. */
-internal data class MediaCacheLocation(
-    val dir: File?,
-    val tempDirName: String,
-    val indexDbName: String,
-)
-
-/** Resolves the active profile cache. Separate storage uses a suffixed folder and index. Shared storage uses the base profile [app.n_zik.android.core.profiles.mediaCacheDir] and index. When disabled, the caller uses a process-local [MediaCacheLocation.tempDirName] that deletes itself after close. */
-internal fun mediaCacheLocation(context: Context): MediaCacheLocation {
-    return resolvePlaybackMediaCacheLocation(context)
-}
-
-@UnstableApi
-internal fun handleExplicitPlaybackRefusal(
-    error: PlaybackException,
-    player: Player,
-    showWarning: () -> Unit,
-): Boolean {
-    if (!error.isExplicitPlaybackRefusal()) return false
-    showWarning()
-    player.pause()
-    return true
-}
-
 @UnstableApi
 class PlayerServiceModern : MediaLibraryService(),
     Player.Listener,
@@ -231,94 +73,67 @@ class PlayerServiceModern : MediaLibraryService(),
     SharedPreferences.OnSharedPreferenceChangeListener,
     OnAudioVolumeChangedListener {
 
-    private val coroutineScope = NzikDispatchers.fireAndForget(NzikDispatchers.DATA)
-    private var medleyJob: Job? = null
-    private val trackBoundaryPause = TrackBoundaryPause(CoroutineScope(coroutineScope.coroutineContext + NzikDispatchers.UI))
-    private lateinit var mediaSession: MediaLibrarySession
-    private val playbackReady = CompletableDeferred<Unit>()
-    private val destructionCompleted = CompletableDeferred<Unit>()
-    private val destructionStarted = CompletableDeferred<Unit>()
-    private var stoppedStreamingCleanup: ((ActiveStreamingCleanup.BoundCache?) -> Unit)? = null
+    internal val coroutineScope = NzikDispatchers.fireAndForget(NzikDispatchers.DATA)
 
-    // The token stays valid for this service instance. A restarted service rejects old notification taps.
-    private val openPlayerToken = System.currentTimeMillis()
-    private var mediaLibrarySessionCallback: AutoSessionCallback =
-        AutoSessionCallback(this, Database, MyDownloadHelper, playbackReady)
-    lateinit var player: ExoPlayer
+    internal val playbackLifecycle = PlaybackServiceLifecycle(this, ::installNotificationProvider)
+    internal val storage = PlaybackServiceCache(this)
+    internal val players = PlaybackServicePlayers(this)
+    internal val session = PlaybackServiceSession(this, playbackLifecycle.playbackReady)
+    internal val boundaries = PlaybackTrackBoundaryControls(this)
+    internal val recovery = PlaybackServiceRecovery(this)
+    internal val policy = PlaybackServicePolicy(this)
+    internal val preferencesOwner = PlaybackServicePreferences(this)
+    internal val routes = PlaybackServiceRoutes(this)
+    internal val events = PlaybackServiceEvents(this)
+    internal val widgets = PlaybackServiceWidgets(this)
+    internal val commands = PlaybackServiceCommands(this)
+    internal val restart = PlaybackServiceSettingsRestart(this)
+    internal val retiredPlayer = PlaybackRetiredSessionPlayer(this)
+    internal val crossfade = PlaybackCrossfadeHandoff(this)
+    internal val preparation = PlaybackCrossfadePreparation(
+        this,
+        isCrossfading = { crossfade.isCrossfading },
+        hasRetiredPlayer = { retiredPlayer.pendingSessionPlayerRelease != null },
+        commit = crossfade::commitPreparedCrossfade,
+    )
+
+    var player: ExoPlayer
+        get() = players.player
+        set(value) { players.player = value }
+
+    var cache: Cache
+        get() = storage.cache
+        set(value) { storage.cache = value }
+
+    var downloadCache: Cache
+        get() = storage.downloadCache
+        set(value) { storage.downloadCache = value }
+
+    val playerUpdateTrigger: MutableStateFlow<Int>
+        get() = players.playerUpdateTrigger
+
+    internal val activePlaybackSources: ActivePlaybackSourceSessions
+        get() = players.activePlaybackSources
+
+    internal val maxPlaybackCaptureBytes: Long
+        get() = storage.maxPlaybackCaptureBytes
+
+    internal val storedPlaybackMetadata: StoredPlaybackMetadata?
+        get() = storage.storedPlaybackMetadata
+
+    internal var binder = Binder()
+    lateinit var audioQualityFormat: AudioQualityFormat
+    lateinit var imageQualityFormat: ImageQualityFormat
+    lateinit var nzikRadio: NZikRadio
+    internal val radioOrNull: NZikRadio?
+        get() = if (::nzikRadio.isInitialized) nzikRadio else null
+    var preferredDeviceId: Int? = null
+
     private var playbackAudioEffects: PlaybackAudioEffects? = null
-    private val audioEffects: PlaybackAudioEffects
+    internal val audioEffects: PlaybackAudioEffects
         @Synchronized get() = playbackAudioEffects ?: PlaybackAudioEffects(this, coroutineScope, activePlaybackSources) {
-            if (::player.isInitialized) player else null
+            players.currentPlayer
         }.also { playbackAudioEffects = it }
-    private val crossfadeAudioDiagnostics = CrossfadeAudioDiagnosticsRegistry()
-    private val playbackSourceSessions = IdentityHashMap<ExoPlayer, PlaybackSourceSession>()
-    internal val activePlaybackSources = ActivePlaybackSourceSessions()
-    val playerUpdateTrigger = MutableStateFlow(0)
-
-    // External commands go through the guest guard. Rebind it at handoff so it owns the current player.
-    private lateinit var guestGuardPlayer: ListenTogetherGuestGuardPlayer
-    private val menuQueueEdits = MenuQueueEdits(
-        currentPlayer = { if (::guestGuardPlayer.isInitialized && !isDestroying) guestGuardPlayer else null },
-        setShuffleOrder = { order -> player.setShuffleOrder(DefaultShuffleOrder(order, System.currentTimeMillis())) },
-    )
-    private var guestGuardPlayerTarget: Player? = null
-
-    /**
-     * Issue #881 (gh-881), Phase 3 Fix B (review patch): the seek coalescer backing the current
-     * [guestGuardPlayer]. Held by the service (not the guard) so it can be detached when the
-     * facade is rebuilt on a crossfade swap — without the reference the orphaned wrapper's
-     * settle job could fire against the fading player (released later by `cleanupCrossfade()`,
-     * which bypasses the wrapper chain entirely).
-     */
-    private var currentSeekCoalescer: SeekCoalescingPlayer? = null
-
-    /** Rebuilds the notification when the guest lock toggles (guest: only play/pause visible). */
-    private var guestLockObserverJob: Job? = null
-    /**
-     * Issue #866 (gh-866): re-renders the command buttons (media button preferences) whenever the
-     * radio starts/stops, so its icon + label follow [NZikRadio.isRadioActive] — explicit start/stop
-     * as well as the implicit auto-fill path. Same observation pattern as [guestLockObserverJob].
-     */
-    private var radioStateObserverJob: Job? = null
-    /**
-     * Issue #866 (gh-866): transient "shuffle registered" confirmation — when any shuffle
-     * button is pressed (Android Auto / media notification / in-app UI), every shuffle
-     * button's icon shows `R.drawable.shuffle_ok` for `SHUFFLE_OK_FLASH_MS`, then the base
-     * icon is restored. Compose state so the in-app buttons re-render reactively; the AA /
-     * notification path re-renders explicitly via `updateDefaultNotification()`.
-     */
-    private val shuffleOkFlashActive = mutableStateOf(false)
-    private var shuffleOkFlashJob: Job? = null
-
-    lateinit var cache: Cache
-    private val streamingCacheChanges = StreamingCacheChanges()
-    @Volatile private var boundStreamingCache: ActiveStreamingCleanup.BoundCache? = null
-    private var downloadPromotionCache: Closeable? = null
-    internal var maxPlaybackCaptureBytes = 0L
-        private set
-    lateinit var downloadCache: Cache
-    private lateinit var audioVolumeObserver: AudioVolumeObserver
-    private lateinit var bitmapProvider: BitmapProvider
-
-    private val encryptedPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (isAutoEncryptedHomeBrowsePreference(key)) refreshAutomotiveBrowse()
-        discordPresence.onEncryptedPreferenceChanged(key)
-        lastFmScrobbling.onEncryptedPreferenceChanged(key)
-    }
-    private var isPersistentQueueEnabled: Boolean = false
-    private var isclosebackgroundPlayerEnabled = false
-    private var audioManager: AudioManager? = null
-    private val playbackDeviceResume = PlaybackDeviceResume()
-
-    private val discordPresence = PlaybackDiscordPresence(
-        context = this,
-        coroutineScope = coroutineScope,
-        currentPlayer = { player },
-        preferences = { preferences },
-        encryptedPreferences = { encryptedPreferences },
-    )
-    private val lastFmScrobbling = PlayerLastFmScrobbling(this) { encryptedPreferences }
-    private var lastPlaybackSpeed = 1.0f
 
     /** Exposes the current playback loudness effect. */
     var loudnessEnhancer: LoudnessEnhancer?
@@ -326,22 +141,6 @@ class PlayerServiceModern : MediaLibraryService(),
         set(value) {
             audioEffects.loudnessEnhancer = value
         }
-
-    private var binder = Binder()
-
-    lateinit var audioQualityFormat: AudioQualityFormat
-    lateinit var imageQualityFormat: ImageQualityFormat
-    private val sleepTimer = PlaybackSleepTimer(coroutineScope)
-    private val sleepTimerControls = PlaybackSleepTimerControls(
-        context = this,
-        timer = sleepTimer,
-        currentPlayer = { player },
-        currentNotificationManager = { notificationManager },
-        cancelBoundaryPause = { trackBoundaryPause.cancel() },
-        refreshBoundary = ::refreshSleepTimerBoundary,
-        stopPlaybackService = { stopSelf() },
-    )
-    lateinit var nzikRadio: NZikRadio
 
     internal class CurrentMediaItem {
         // Media3 equality excludes Bundle contents. Publish link-only changes too.
@@ -357,1341 +156,152 @@ class PlayerServiceModern : MediaLibraryService(),
 
     internal val currentMediaItem = CurrentMediaItem()
 
-    private val currentSong = notificationSongStates(currentMediaItem.changes) { songId ->
-        Database.songTable.findById(songId)
-    }.stateIn(coroutineScope, SharingStarted.Lazily, NotificationSongState(null, null))
+    internal val notifications = PlaybackServiceNotifications(this)
 
     var currentSongStateDownload = MutableStateFlow(Download.STATE_STOPPED)
 
-    private var connectivityJob: Job? = null
-    private val isNetworkAvailable = MutableStateFlow(true)
-    private val offlinePlaybackRecovery = OfflinePlaybackRecovery()
-    private val playbackRetry = PlaybackRetry(coroutineScope, currentPlayer = { player }, currentCache = { cache })
+    private fun installNotificationProvider() = setMediaNotificationProvider(notifications.createProvider())
 
-    var preferredDeviceId: Int? = null
-
-    private var notificationManager: NotificationManager? = null
-
-    private lateinit var notificationActionReceiver: NotificationActionReceiver
-
-    private var carConnection: LiveData<Int>? = null
-    private var wasProjectingToCar = false
-    private val carConnectionObserver = Observer<Int> { type ->
-        val disconnected = wasProjectingToCar && type == CarConnection.CONNECTION_TYPE_NOT_CONNECTED
-        wasProjectingToCar = type == CarConnection.CONNECTION_TYPE_PROJECTION
-        if (disconnected && guestGuardPlayer.playWhenReady && isPauseOnHeadphoneDisconnectEnabled()) {
-            Timber.tag("PlayerServiceModern").d("Android Auto disconnected: pausing playback per user setting")
-            guestGuardPlayer.pause()
-        }
-    }
-
-    private val audioBecomingNoisyReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY && isPauseOnHeadphoneDisconnectEnabled()) {
-                Timber.tag("PlayerServiceModern").d("Audio becoming noisy: pausing playback per user setting")
-                // Guarded facade: for a locked Listen Together guest the pause intent is
-                // registered, so the local pause survives the host's next PLAY heartbeat
-//
-                // (spec-listen-together-guest-lock-hardening). Hosts / out-of-room: passthrough.
-                guestGuardPlayer.pause()
-            }
-        }
-    }
-
-    /** Issue #881 (gh-881): screen on/off markers — correlate the stall with the off→on cycle reported by the reporter (spec S5). */
-    private val screenStateReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            when (intent.action) {
-                Intent.ACTION_SCREEN_ON -> Timber.tag(PLAYBACK_DIAG_TAG).i("SCREEN_ON")
-                Intent.ACTION_SCREEN_OFF -> Timber.tag(PLAYBACK_DIAG_TAG).i("SCREEN_OFF")
-            }
-        }
-    }
-
-    private val playbackDiagnosticsListener = PlaybackServiceDiagnostics(
-        coroutineScope = coroutineScope,
-        player = { player },
-        isNetworkAvailable = { isNetworkAvailable.value },
-    )
-
-    @kotlin.OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     override fun onCreate() {
         super.onCreate()
-        if (isLibraryReady()) {
-            initializePlayback()
-            return
-        }
-        coroutineScope.launch(NzikDispatchers.UI) {
-            try {
-                awaitLibraryReady()
-            } catch (error: LibraryStartupException) {
-                Timber.tag("PlayerServiceModern").e(error, "Library is unavailable for playback")
-                val startup = (application as? MainApplication)?.libraryStartup
-                if (startup == null) {
-                    startupNotification.remove(this@PlayerServiceModern)
-                    playbackReady.completeExceptionally(error)
-                    stopSelf()
-                    return@launch
-                }
-                // A bound controller can keep this service alive through a recovery retry.
-                startup.state.first { state ->
-                    if (state is LibraryStartupState.Failed) startupNotification.remove(this@PlayerServiceModern)
-                    state == LibraryStartupState.Ready
-                }
-            }
-            if (!playbackInitializationStarted) initializePlaybackAndReplay()
-        }
+        playbackLifecycle.create(::dispatchPlaybackStart)
     }
 
-    private var playbackInitializationStarted = false
-    private data class PendingPlaybackStart(val intent: Intent?, val flags: Int, val id: Int)
-    private val pendingPlaybackStarts = ArrayDeque<PendingPlaybackStart>()
-    private val startupNotification = PlaybackStartupNotification(NotificationChannelId)
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int =
+        playbackLifecycle.start(intent, flags, startId, ::dispatchPlaybackStart)
 
-    private fun initializePlaybackAndReplay() {
-        initializePlayback()
-        while (pendingPlaybackStarts.isNotEmpty()) {
-            val pending = pendingPlaybackStarts.removeFirst()
-            dispatchPlaybackStart(pending.intent, pending.flags, pending.id)
-        }
-        startupNotification.scheduleRemoval(this, coroutineScope)
-    }
-
-    @kotlin.OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
-    private fun initializePlayback() {
-        playbackInitializationStarted = true
-        isRunning = true
-
-        notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
-        // Network status observation
-        connectivityJob?.cancel()
-        connectivityJob = coroutineScope.launch {
-            NetworkQualityHelper.observeConnection(this@PlayerServiceModern).collect { isAvailable ->
-                isNetworkAvailable.value = isAvailable
-                Timber.tag("PlayerServiceModern").d("network status: $isAvailable")
-                // Issue #881 (gh-881): network markers correlate the stall with connectivity loss
-                // after the screen off→on cycle (spec S5).
-                Timber.tag(PLAYBACK_DIAG_TAG).i("NETWORK_%s", if (isAvailable) "AVAILABLE" else "LOST")
-                if (isAvailable) {
-                    withContext(NzikDispatchers.UI) {
-                        if (!isDestroying && ::player.isInitialized && !listenTogetherGuestLock.value) {
-                            offlinePlaybackRecovery.recover(player)
-                        }
-                    }
-                }
-            }
-        }
-
-        setMediaNotificationProvider(
-            PlaybackNotificationProvider(this, NotificationChannelId).apply {
-                setSmallIcon(R.drawable.ic_launcher_monochrome)
-            },
-        )
-
-        runCatching {
-            bitmapProvider = BitmapProvider(
-                scope = coroutineScope,
-                colorProvider = { isSystemInDarkMode ->
-                    if (isSystemInDarkMode) Color.BLACK else Color.WHITE
-                }
-            )
-        }.onFailure {
-            Timber.tag("PlayerServiceModern").e("Failed init bitmap provider ${it.stackTraceToString()}")
-        }
-
-        boundSessionPreferences = preferences
-        boundSessionPreferences?.registerOnSharedPreferenceChangeListener(this)
-        profilePreferences.registerOnSharedPreferenceChangeListener(sessionProfileListener)
-        DataStoreUtils.prefs(this).registerOnSharedPreferenceChangeListener(autoRewindPreferenceListener)
-
-        isPersistentQueueEnabled = preferences.getBoolean(persistentQueueKey, false)
-
-        audioQualityFormat = preferences.getEnum(audioQualityFormatKey, AudioQualityFormat.Auto)
-        imageQualityFormat = preferences.getEnum(imageQualityFormatKey, ImageQualityFormat.Auto)
-        Timber.tag("NZik_Network").i("PlayerServiceModern: Initialized with Audio Quality: $audioQualityFormat, Image Quality: $imageQualityFormat, Download Quality: ${preferences.getEnum(downloadQualityFormatKey, DownloadQualityFormat.Auto)}")
-
-        val cacheSize =
-            preferences.getEnum(exoPlayerDiskCacheMaxSizeKey, ExoPlayerDiskCacheMaxSize.`2GB`)
-
-        maxPlaybackCaptureBytes = playbackCaptureLimitBytes(this, cacheSize)
-        val cacheEvictor = streamingCacheEvictor(this, cacheSize)
-
-        val ownerId = getActiveProfile(applicationContext)
-        val owner = profileStorageIdentity(applicationContext, ownerId)
-        val location = mediaCacheLocation(applicationContext)
-
-        cache = LegacyMediaAccess.reader(applicationContext, ownerId, ProfileDataItem.MEDIA_CACHE)
-            ?: openPlaybackStreamingCache(this, location, cacheEvictor, streamingCacheChanges) { newCache, privateRoot ->
-                if (owner != null) {
-                    boundStreamingCache = ActiveStreamingCleanup.BoundCache(
-                        owner, privateRoot, newCache, streamingCacheChanges::originOf,
-                    )
-                }
-            }
-        streamingCacheChanges.observe(cache, coroutineScope)
-        downloadPromotionCache = owner?.let { DownloadCachePromotion.bind(it, cache) }
-        downloadCache = MyDownloadHelper.getDownloadCache(applicationContext)
-        storedPlaybackMetadata = owner?.let {
-            StoredPlaybackMetadata(applicationContext, coroutineScope, it, cache, downloadCache)
-        }
-
-        // Pre-load persisted stream client data into playbackDataCache
-        // Keep saved metadata available to the library after a stream cache wipe.
-        coroutineScope.launch {
-            PlaybackDataStore.loadStreamClients(applicationContext).forEach { (videoId, streamClient) ->
-                playbackDataCache.putIfAbsent(videoId, PlaybackData(
-                    streamUrl = "",
-                    format = null,
-                    loudnessDb = null,
-                    videoDetails = null,
-                    playbackTracking = null,
-                    streamExpiresInSeconds = null,
-                    streamClient = streamClient,
-                ))
-            }
-        }
-
-
-        // Metrolist model: each player keeps its own ExoPlayer-allocated audio session;
-        // effects follow the active player via explicit session open/close broadcasts.
-        val sourceSession = PlaybackSourceSession()
-        player = DiagExoPlayer(
-            createPlaybackEngineBuilder(
-                context = this,
-                mediaSourceFactory = createMediaSourceFactory(sourceSession),
-                renderersFactory = PlaybackRenderersFactory(this),
-                handleAudioFocus = isHandleAudioFocusEnabled(),
-            )
-                .setAnalyticsCollector(sourceSession)
-                .setSeekBackIncrementMs(5000)
-                .setSeekForwardIncrementMs(5000)
-                .build()
-                .apply {
-                    addListener(this@PlayerServiceModern)
-                    addAnalyticsListener(PlaybackStatsListener(false, this@PlayerServiceModern))
-                },
-            onTransportRequested = ::cancelPendingPlaybackFor,
-            onPlaybackInterrupted = ::cancelDelayedPlaybackRetryFor,
-        )
-        playbackSourceSessions[player] = sourceSession
-        activePlaybackSources.commit(sourceSession)
-        crossfadeAudioDiagnostics.attach(player)
-        audioEffects.bindAudioEffectPlayer(player)
-
-        // Guarded delegation facade for all external entry points (spec-listen-together-guest-lock-hardening,
-        // spine AD-1): MediaSession / lockscreen / automotive commands route through it, so a
-        // Listen Together guest can only play/pause. The "all commands" behavior (pre-Android-13
-        // compatibility) is preserved inside the guard.
-        guestGuardPlayer = createGuestGuardPlayer(player)
-
-        mediaLibrarySessionCallback.apply {
-            binder = this@PlayerServiceModern.binder
-            toggleLike = ::toggleLike
-            toggleDownload = ::toggleDownload
-            toggleRepeat = ::toggleRepeat
-            toggleShuffle = ::toggleShuffle
-            startRadio = ::startRadio
-            callPause = binder::gracefulPause
-            actionSearch = ::actionSearch
-            // Issue #866 (gh-866): discover command button (notification + AA overflow).
-            toggleDiscover = ::toggleDiscover
-        }
-
-        // Media3 uses the global session activity for notification taps. Its one-shot token opens the player.
-        // The dedicated request code prevents the widget from overwriting the token: PendingIntent ignores extras.
-        // AutoSessionCallback supplies a separate override so Android Auto keeps its native session UI.
-        val sessionPlayer = SessionArtworkPlayer(mediaLibrarySessionCallback.wrapPlayer(guestGuardPlayer))
-        if (::mediaSession.isInitialized) {
-            // Keep the token and legacy browser binder acquired during startup.
-            mediaSession.player = sessionPlayer
-        } else {
-            mediaSession = buildLibrarySession(sessionPlayer)
-        }
-        bindPlaybackTrackIdentity(sessionPlayer)
-
-        mediaLibrarySessionCallback.observeRepository(mediaSession) {
-            (mediaSession.player as? SessionArtworkPlayer)?.refreshArtwork()
-            updateDefaultNotification()
-        }
-        ResolvedSessionDuration.bind(coroutineScope, playerUpdateTrigger) { mediaSession.player }
-        bindStoredDurationSelections(coroutineScope, playerUpdateTrigger) { guestGuardPlayer }
-
-        observeSessionArtwork()
-
-        player.skipSilenceEnabled = preferences.getBoolean(skipSilenceKey, false)
-        player.addListener(this@PlayerServiceModern)
-        // Issue #881 (gh-881): transition journal + stall-watchdog sampling (spec S1/S2)
-        player.addListener(playbackDiagnosticsListener)
-
-        player.repeatMode = preferences.getEnum(queueLoopTypeKey, QueueLoopType.Default).type
-        refreshTrackBoundaryPause()
-
-        // Internal startup tuning uses the raw player to bypass the guest guard.
-        applyPlaybackTuning(preferences)
-
-        // Register for media notifications without binding the service to itself.
-        addSession(mediaSession)
-
-        audioVolumeObserver = AudioVolumeObserver(this)
-        audioVolumeObserver.register(AudioManager.STREAM_MUSIC, this)
-
-        MyDownloadHelper.getDownloadManager(this)
-
-        notificationActionReceiver = NotificationActionReceiver()
-
-        // Refresh the notification and publish the guarded commands so the lockscreen and Android Auto follow the guest lock.
-        guestLockObserverJob?.cancel()
-        guestLockObserverJob = coroutineScope.launch(NzikDispatchers.UI) {
-            snapshotFlow { listenTogetherGuestLock.value }
-                .distinctUntilChanged()
-                .collect { guestLocked ->
-                    if (guestLocked) {
-                        trackBoundaryPause.cancel()
-                        offlinePlaybackRecovery.cancel()
-                        playbackRetry.cancel()
-                    }
-                    refreshTrackBoundaryPause()
-                    scheduleCrossfade()
-                    updateDefaultNotification()
-                    guestGuardPlayer.announceAvailableCommandsChanged()
-                }
-        }
-
-        QuickPicksRepository.refreshIfNeeded()
-
-        nzikRadio = NZikRadio(this, binder, coroutineScope) { indices ->
-            player.setShuffleOrder(DefaultShuffleOrder(indices, System.currentTimeMillis()))
-        }
-
-        // Issue #866 (gh-866): observe the radio state from the service side (NZikRadio stays
-        // untouched) — re-render the command buttons on every start/stop (explicit or implicit
-        // auto-fill) so the radio button's icon + label follow NZikRadio.isRadioActive.
-        radioStateObserverJob?.cancel()
-        radioStateObserverJob = coroutineScope.launch(NzikDispatchers.UI) {
-            snapshotFlow { nzikRadio.isRadioActive }
-                .distinctUntilChanged()
-                .collect {
-                    mediaLibrarySessionCallback.refreshAccessCommands(mediaSession)
-                    updateDefaultNotification()
-                }
-        }
-
-        ContextCompat.registerReceiver(
-            this,
-            notificationActionReceiver,
-            notificationActionFilter(),
-            ContextCompat.RECEIVER_NOT_EXPORTED,
-        )
-
-        val noisyFilter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
-        ContextCompat.registerReceiver(
-            this,
-            audioBecomingNoisyReceiver,
-            noisyFilter,
-            ContextCompat.RECEIVER_NOT_EXPORTED
-        )
-
-        runCatching {
-            carConnection = CarConnection(applicationContext).type
-            carConnection?.observeForever(carConnectionObserver)
-        }.onFailure {
-            Timber.tag("PlayerServiceModern").w(it, "Failed to observe Android Auto connection")
-        }
-
-        // Issue #881 (gh-881): screen on/off markers for stall correlation (spec S5)
-        ContextCompat.registerReceiver(
-            this,
-            screenStateReceiver,
-            IntentFilter().apply {
-                addAction(Intent.ACTION_SCREEN_ON)
-                addAction(Intent.ACTION_SCREEN_OFF)
-            },
-            ContextCompat.RECEIVER_NOT_EXPORTED
-        )
-
-        observeNotificationState()
-
-        maybeRestorePlayerQueue()
-
-        maybeResumePlaybackWhenDeviceConnected()
-
-        audioEffects.maybeBassBoost()
-
-        audioEffects.maybeReverb()
-
-        if (isPersistentQueueEnabled) {
-            coroutineScope.launch(NzikDispatchers.UI) { runPeriodically(30_000) { maybeSavePlayerQueue() } }
-        }
-
-        discordPresence.updateManager()
-
-        /**
-         * Last.fm scrobbling
-         */
-        lastFmScrobbling.configure()
-
-        encryptedPreferences.registerOnSharedPreferenceChangeListener(encryptedPrefsListener)
-        playbackReady.complete(Unit)
-    }
-
-    internal fun observeSessionArtwork() {
-        sessionArtworkJob?.cancel()
-        sessionArtworkJob = coroutineScope.launch(NzikDispatchers.UI) {
-            ArtworkRevisions.changes.collect {
-                (mediaSession.player as? SessionArtworkPlayer)?.refreshChangedArtwork()
-                mediaLibrarySessionCallback.refreshChangedArtwork(mediaSession)
-            }
-        }
-    }
-
-    private fun bindPlaybackTrackIdentity(sessionPlayer: SessionArtworkPlayer) {
-        playbackIdentityJob?.cancel()
-        val profile = getActiveProfile(this)
-        if (Database.FILE_NAME != Database.fileNameForProfile(profile)) return
-        playbackIdentityJob = player.bindPlaybackIdentity(
-            scope = coroutineScope,
-            songs = Database.songTable,
-            ownsProfile = { getActiveProfile(this) == profile },
-            originalId = { preferences.getString("old_browse_id_$it", null) },
-            onCurrentItem = { item -> refreshCurrentTrackIdentity(item, sessionPlayer) },
-            onPlaybackMarkers = { markers, changed ->
-                committedPlaybackMarkers = markers
-                if (changed.isNotEmpty() && preferences.getBoolean(parentalControlEnabledKey, false)) {
-                    refreshParentalPlaybackPolicy(true, changed)
-                }
-            },
-        )
-    }
-
-    private fun buildLibrarySession(sessionPlayer: Player): MediaLibrarySession =
-        createPlaybackLibrarySession(this, sessionPlayer, mediaLibrarySessionCallback, coroutineScope, openPlayerToken)
-
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (!playbackInitializationStarted) {
-            if (isLibraryReady()) {
-                initializePlaybackAndReplay()
-            } else {
-                pendingPlaybackStarts.addLast(PendingPlaybackStart(intent, flags, startId))
-                if (intent?.action == Intent.ACTION_MEDIA_BUTTON) {
-                    startupNotification.show(this)
-                    val startup = (application as? MainApplication)?.libraryStartup
-                    if (startup?.state?.value is LibraryStartupState.Failed) startup.start()
-                }
-                // Re-delivering an already replayed play/pause toggle could reverse its action.
-                return START_STICKY
-            }
-        }
-        return dispatchPlaybackStart(intent, flags, startId)
-    }
-
-    private fun dispatchPlaybackStart(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == MusicWidgetReceiver.ACTION_UPDATE_WIDGET ||
-            intent?.action == TurntableWidgetReceiver.ACTION_UPDATE_TURNTABLE_WIDGET
-        ) {
-            refreshArtworkWidgets()
-        }
-        return try {
-            super.onStartCommand(intent, flags, startId)
-        } catch (e: Exception) {
-            Timber.tag("PlayerServiceModern").e(e, "Failed to start service safely (ForegroundServiceStartNotAllowedException)")
-            START_NOT_STICKY
-        }
-    }
+    private fun dispatchPlaybackStart(intent: Intent?, flags: Int, startId: Int): Int =
+        playbackLifecycle.dispatchPlaybackStart(intent) { super.onStartCommand(intent, flags, startId) }
 
     override fun onBind(intent: Intent?): IBinder? {
-        if (!playbackInitializationStarted && isLibraryReady()) initializePlaybackAndReplay()
-        return super.onBind(intent) ?: binder.takeIf { playbackInitializationStarted }
+        playbackLifecycle.initializeIfReady(::dispatchPlaybackStart)
+        return super.onBind(intent) ?: binder.takeIf { playbackLifecycle.playbackInitializationStarted }
     }
-
-    private var stoppingForSettingsRestart = false
 
     override fun onUpdateNotificationAsync(
         session: MediaSession,
         startInForegroundRequired: Boolean,
     ): ListenableFuture<Void?> {
-        if (!playbackInitializationStarted || stoppingForSettingsRestart) {
+        if (!playbackLifecycle.playbackInitializationStarted || restart.stoppingForSettingsRestart) {
             return Futures.immediateVoidFuture()
         }
-        // The Media3 provider now replaces or removes the startup notification.
-        startupNotification.relinquish()
+        playbackLifecycle.startupNotification.relinquish()
         return super.onUpdateNotificationAsync(session, startInForegroundRequired)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? {
-        if (isDestroying || playbackReady.isCancelled) return null
-        if (!playbackInitializationStarted && isLibraryReady()) initializePlaybackAndReplay()
-        if (!::mediaSession.isInitialized) {
-            // Legacy MediaBrowser needs a session binder and a synchronous root on connect.
-            // Keep Play available for saved queues so Media3 can wait for resumption.
-            val commands = if (preferences.getBoolean(persistentQueueKey, false)) {
-                Player.Commands.Builder()
-                    .add(Player.COMMAND_PLAY_PAUSE)
-                    .add(Player.COMMAND_SET_MEDIA_ITEM)
-                    .build()
-            } else Player.Commands.EMPTY
-            val waitingPlayer = object : SimpleBasePlayer(Looper.getMainLooper()) {
-                override fun getState(): State = State.Builder().setAvailableCommands(commands).build()
-
-                override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> =
-                    Futures.immediateVoidFuture()
-            }
-            mediaSession = buildLibrarySession(waitingPlayer)
-        }
-        return mediaSession
-    }
-
-    private var stoppedWhileBuffering: ExoPlayer? = null
-
-    override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-        if (!playWhenReady) {
-            offlinePlaybackRecovery.cancel()
-            playbackRetry.cancel()
-            if (reason != Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM &&
-                player.playbackState == Player.STATE_BUFFERING && !currentMediaIsLocal &&
-                !refreshingPlaybackSources &&
-                !listenTogetherGuestLock.value
-            ) {
-                stoppedWhileBuffering = player
-                player.stop()
-            }
-        } else if (stoppedWhileBuffering === player) {
-            stoppedWhileBuffering = null
-            if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0) player.prepare()
-        }
-        if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
-            if (!sleepTimer.isArmedForTrackEnd || !sleepTimer.reachedTrackEnd(currentSleepTimerWindow())) {
-                scheduleTrackBoundaryResume()
-            }
-        } else {
-            trackBoundaryPause.cancel()
-        }
-        maybeSavePlayerQueue()
-    }
-
-    override fun onRepeatModeChanged(repeatMode: Int) {
-        if (refreshingPlaybackSources) return
-        refreshTrackBoundaryPause()
-        scheduleCrossfade()
-        updateDefaultNotification()
-        preferences.edit {
-            putEnum(queueLoopTypeKey, QueueLoopType.from(repeatMode))
-        }
-    }
-
-
-
-
-    override fun onPlaybackStatsReady(
-        eventTime: AnalyticsListener.EventTime,
-        playbackStats: PlaybackStats
-    ) {
-        try {
-            recordPlaybackStatsHistory(this, coroutineScope, eventTime, playbackStats)
-        } catch (e: Exception) {
-            Timber.tag("PlayerServiceModern").e(e, "Error in onPlaybackStatsReady")
-        }
+        if (playbackLifecycle.isDestroying || playbackLifecycle.playbackReady.isCancelled) return null
+        playbackLifecycle.initializeIfReady(::dispatchPlaybackStart)
+        session.initializeWaitingSession()
+        return session.mediaSession
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        if (!playbackInitializationStarted) {
-            super.onTaskRemoved(rootIntent)
-            return
-        }
-        isclosebackgroundPlayerEnabled = preferences.getBoolean(closebackgroundPlayerKey, false)
-        if (isclosebackgroundPlayerEnabled) {
-            broadCastPendingIntent<NotificationDismissReceiver>().send()
-            this.stopService(this.intent<MyDownloadService>())
-            this.stopService(this.intent<PlayerServiceModern>())
-            onDestroy()
-        }
+        playbackLifecycle.taskRemoved()
         super.onTaskRemoved(rootIntent)
     }
 
-    @UnstableApi
-    override fun onDestroy() {
-        activePlaybackSources.clear()
-        if (isDestroying) return
-        isDestroying = true
-        downloadPromotionCache?.close()
-        downloadPromotionCache = null
-        carConnection?.removeObserver(carConnectionObserver)
-        carConnection = null
-        trackBoundaryPause.cancel()
-        offlinePlaybackRecovery.cancel()
-        playbackRetry.cancel()
-        medleyJob?.cancel()
-        playbackDeviceResume.unregister()
-        pendingPlaybackStarts.clear()
-        playbackReady.cancel()
-        if (!playbackInitializationStarted) {
-            if (::mediaSession.isInitialized) mediaSession.release()
-            mediaLibrarySessionCallback.release()
-            coroutineScope.cancel()
-            super.onDestroy()
-            destructionStarted.complete(Unit)
-            destructionCompleted.complete(Unit)
-            return
-        }
-        runCatching { maybeSavePlayerQueue(finalSnapshot = true) }.onFailure {
-            Timber.tag("PlayerServiceModern").e(it, "Failed to capture queue during destruction")
-        }
-        isRunning = false
-        playbackIdentityJob?.cancel()
-        sessionRebindRecoveryJob?.cancel()
-        sessionRebindRecoveryJob = null
-        audioEffects.closeAudioEffectSession()
-        cancelCrossfadeAndReset()
-        runCatching {
-            discordPresence.stop()
-            /**
-             * Last.fm scrobbling cleanup
-             */
-            lastFmScrobbling.destroy()
-            sessionArtworkJob?.cancel()
-            profilePreferences.unregisterOnSharedPreferenceChangeListener(sessionProfileListener)
-            boundSessionPreferences?.unregisterOnSharedPreferenceChangeListener(this)
-            encryptedPreferences.unregisterOnSharedPreferenceChangeListener(encryptedPrefsListener)
-            DataStoreUtils.prefs(this).unregisterOnSharedPreferenceChangeListener(autoRewindPreferenceListener)
-            autoBrowseRefreshJob?.cancel()
-            stopService(intent<MyDownloadService>())
-            mediaLibrarySessionCallback.release()
-            releasePlaybackPlayersOnDestroy()
-            try{
-                unregisterReceiver(notificationActionReceiver)
-            } catch (e: Exception){
-                Timber.tag("PlayerServiceModern").e("onDestroy unregisterReceiver notificationActionReceiver "+e.stackTraceToString())
-            }
-            try{
-                unregisterReceiver(audioBecomingNoisyReceiver)
-            } catch (e: Exception){
-                Timber.tag("PlayerServiceModern").e("onDestroy unregisterReceiver audioBecomingNoisyReceiver "+e.stackTraceToString())
-            }
-            try{
-                unregisterReceiver(screenStateReceiver)
-            } catch (e: Exception){
-                Timber.tag("PlayerServiceModern").e("onDestroy unregisterReceiver screenStateReceiver "+e.stackTraceToString())
-            }
-            loudnessEnhancer?.release()
-            audioVolumeObserver.unregister()
-            notificationManager?.cancel(DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID)
-            notificationManager?.cancel(SleepTimerNotificationId)
-            notificationManager = null
-            guestLockObserverJob?.cancel()
-            guestLockObserverJob = null
-            radioStateObserverJob?.cancel()
-            radioStateObserverJob = null
-            shuffleOkFlashJob?.cancel()
-            shuffleOkFlashJob = null
-            // Issue #881 (gh-881): stop the stall-watchdog sampling loop
-            playbackDiagnosticsListener.stopStallWatchdogSampling()
-            coroutineScope.cancel()
+    override fun onDestroy() = playbackLifecycle.destroy { super.onDestroy() }
 
-        }.onFailure {
-            Timber.tag("PlayerServiceModern").e("Failed onDestroy "+it.stackTraceToString())
-        }
-        // Teardown must also run when an unrelated, partially initialized dependency failed.
-        sleepTimer.cancel()
-        releasePlaybackPlayersOnDestroy()
-        coroutineScope.cancel()
-        super.onDestroy()
-        val bound = boundStreamingCache
-        boundStreamingCache = null
-        val cleanup = stoppedStreamingCleanup
-        stoppedStreamingCleanup = null
-        destructionStarted.complete(Unit)
-        shutdownPlaybackStreamingCache(
-            bound = bound,
-            cleanup = cleanup,
-            cache = { if (::cache.isInitialized) cache else null },
-            changes = streamingCacheChanges,
-            onReleased = { destructionCompleted.complete(Unit) },
-        )
-    }
+    override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) =
+        events.onPlayWhenReadyChanged(playWhenReady, reason)
 
-    private fun releasePlaybackPlayersOnDestroy() {
-        if (playbackPlayersReleased) return
-        // Detach the session before releasing either the current or retained raw player.
-        if (::mediaSession.isInitialized && runCatching { mediaSession.release() }.isFailure) return
-        playbackPlayersReleased = true
-        currentSeekCoalescer?.detach()
-        val owned = IdentityHashMap<ExoPlayer, Boolean>()
-        if (::player.isInitialized) owned[player] = true
-        pendingSessionPlayerRelease?.let { owned[it] = true }
-        pendingSessionPlayerRelease = null
-        owned.keys.forEach { target ->
-            runCatching {
-                target.removeListener(this)
-                target.removeListener(playbackDiagnosticsListener)
-                detachPlaybackObservers(target)
-                target.stop()
-            }.onFailure { Timber.tag("PlayerServiceModern").e(it, "Failed to stop player during destruction") }
-            runCatching {
-                if (::guestGuardPlayer.isInitialized && guestGuardPlayerTarget === target) {
-                    guestGuardPlayer.release()
-                } else {
-                    target.release()
-                }
-            }.onFailure { Timber.tag("PlayerServiceModern").e(it, "Failed to release player during destruction") }
-        }
-    }
+    override fun onRepeatModeChanged(repeatMode: Int) = events.onRepeatModeChanged(repeatMode)
 
+    override fun onPlaybackStatsReady(eventTime: AnalyticsListener.EventTime, playbackStats: PlaybackStats) =
+        events.onPlaybackStatsReady(eventTime, playbackStats)
 
-    private var sessionArtworkJob: Job? = null
-    private var playbackIdentityJob: Job? = null
-    private var boundSessionPreferences: SharedPreferences? = null
-    private var autoBrowseRefreshJob: Job? = null
-    private val autoRewindPreferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (isAutoRewindPreference(key)) refreshAutomotiveBrowse()
-    }
-    private val sessionProfileListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == activeProfileKey) {
-            menuQueueEdits.invalidate()
-            trackBoundaryPause.cancel()
-            boundSessionPreferences?.unregisterOnSharedPreferenceChangeListener(this)
-            boundSessionPreferences = preferences
-            boundSessionPreferences?.registerOnSharedPreferenceChangeListener(this)
-            refreshTrackBoundaryPause()
-            refreshSessionAccess()
-            refreshArtworkWidgets()
-        }
-    }
+    override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) =
+        preferencesOwner.onSharedPreferenceChanged(sharedPreferences, key)
 
-    private fun refreshAutomotiveBrowse() {
-        if (!::mediaSession.isInitialized || isDestroying) return
-        autoBrowseRefreshJob?.cancel()
-        autoBrowseRefreshJob = coroutineScope.refreshDebouncedAutomotiveBrowse(
-            invalidatePublication = { mediaLibrarySessionCallback.invalidatePublication() },
-            publishAccess = { mediaLibrarySessionCallback.publishAccess(mediaSession) },
-        )
-    }
+    override fun onAudioVolumeChanged(currentVolume: Int, maxVolume: Int) =
+        routes.onAudioVolumeChanged(currentVolume)
 
-    private fun refreshSessionAccess() {
-        if (!::mediaSession.isInitialized) return
-        coroutineScope.refreshPlaybackSessionAccess(
-            invalidatePublication = { mediaLibrarySessionCallback.invalidatePublication() },
-            sessionPlayer = { mediaSession.player },
-            publishAccess = { mediaLibrarySessionCallback.publishAccess(mediaSession) },
-            updateNotification = { updateDefaultNotification() },
-        )
-    }
+    override fun onAudioVolumeDirectionChanged(direction: Int) = Unit
 
-    private fun applyPlaybackTuning(source: SharedPreferences, key: String? = null) {
-        if (key == null || key == playbackSpeedKey || key == playbackPitchKey) {
-            player.playbackParameters = PlaybackParameters(
-                source.getFloat(playbackSpeedKey, 1f),
-                source.getFloat(playbackPitchKey, 1f),
-            )
-        }
-        if (key == null || key == playbackVolumeKey) {
-            val volume = source.getFloat(playbackVolumeKey, 1f)
-            player.setGlobalVolume(volume)
-            if (!isCrossfading) player.volume = volume
-        }
-    }
+    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) =
+        events.onMediaItemTransition(mediaItem, reason)
 
-    override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
-        if (isAutoHomeBrowsePreference(key)) refreshAutomotiveBrowse()
-        if (sharedPreferences != null &&
-            (key == null || key == playbackSpeedKey || key == playbackPitchKey || key == playbackVolumeKey)
-        ) {
-            applyPlaybackTuning(sharedPreferences, key)
-        }
-        if (key == null || key == playbackDurationKey) refreshMedley()
-        when (key) {
-            dynamicThemeRespectBrightnessKey, colorPaletteModeKey,
-            uiRoundnessDpKey, thumbnailRoundnessDpKey, artistThumbnailRoundnessDpKey, null -> refreshArtworkWidgets()
-            cropVideoThumbnailsKey -> coroutineScope.launch(NzikDispatchers.UI) {
-                refreshArtworkWidgets()
-                (mediaSession.player as? SessionArtworkPlayer)?.refreshArtwork()
-                mediaLibrarySessionCallback.refreshArtwork(mediaSession)
-            }
-            fullOfflineModeKey -> refreshSessionAccess()
-            pauseBetweenSongsKey -> refreshTrackBoundaryPause()
-            parentalControlEnabledKey -> if (sharedPreferences != null) {
-                refreshParentalPlaybackPolicy(sharedPreferences.getBoolean(parentalControlEnabledKey, false))
-            }
-            crossfadeEnabledKey, crossfadeDurationKey, crossfadeGaplessKey -> {
-                if (key == crossfadeEnabledKey) refreshTrackBoundaryPause()
-                armCrossfade(reusePendingPreparation = true)
-            }
-            // Issue #866 (gh-866): the discover state lives in this preference — NZikRadio
-            // .toggleDiscover (in-app buttons, AA, notification), the settings toggle, and the
-//
-            // showReminderIfNeeded auto-correction all write it in-process, so one listener keeps
-            // the discover command button icon (discover / discover_stop) in sync on every path.
-            discoverKey, notificationPlayerFirstIconKey, notificationPlayerSecondIconKey ->
-                updateDefaultNotification()
+    override fun onTimelineChanged(timeline: Timeline, reason: Int) = events.onTimelineChanged(reason)
 
-            persistentQueueKey -> if (sharedPreferences != null) {
-                isPersistentQueueEnabled =
-                    sharedPreferences.getBoolean(key, isPersistentQueueEnabled)
-            }
+    override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) =
+        events.onShuffleModeEnabledChanged(shuffleModeEnabled)
 
-            volumeNormalizationKey, loudnessBaseGainKey, volumeBoostLevelKey -> audioEffects.maybeNormalizeVolume()
+    override fun onIsPlayingChanged(isPlaying: Boolean) = events.onIsPlayingChanged(isPlaying)
 
-            resumePlaybackWhenDeviceConnectedKey -> maybeResumePlaybackWhenDeviceConnected()
-
-            skipSilenceKey -> if (sharedPreferences != null) {
-                player.skipSilenceEnabled = sharedPreferences.getBoolean(key, false)
-            }
-
-            queueLoopTypeKey -> {
-                player.repeatMode =
-                    sharedPreferences?.getEnum(queueLoopTypeKey, QueueLoopType.Default)?.type
-                        ?: QueueLoopType.Default.type
-            }
-
-            bassboostLevelKey, bassboostEnabledKey -> audioEffects.maybeBassBoost()
-            audioReverbPresetKey -> audioEffects.maybeReverb()
-            audioQualityFormatKey -> {
-                audioQualityFormat = sharedPreferences?.getEnum(audioQualityFormatKey, AudioQualityFormat.Auto)
-                    ?: AudioQualityFormat.Auto
-                Timber.tag("NZik_Network").i("PlayerServiceModern: Audio Quality CHANGED to: $audioQualityFormat")
-                
-                // Force update UI and internal state
-                updateDefaultNotification()
-                updateWidgets()
-            }
-            imageQualityFormatKey -> {
-                imageQualityFormat = sharedPreferences?.getEnum(imageQualityFormatKey, ImageQualityFormat.Auto)
-                    ?: ImageQualityFormat.Auto
-                Timber.tag("NZik_Network").i("PlayerServiceModern: Image Quality CHANGED to: $imageQualityFormat")
-            }
-            downloadQualityFormatKey -> {
-                val downloadQuality = sharedPreferences?.getEnum(downloadQualityFormatKey, DownloadQualityFormat.Auto)
-                    ?: DownloadQualityFormat.Auto
-                Timber.tag("NZik_Network").i("PlayerServiceModern: Download Quality CHANGED to: $downloadQuality")
-            }
-        }
-    }
-
-    private var pausedByZeroVolume = false
-    override fun onAudioVolumeChanged(currentVolume: Int, maxVolume: Int) {
-        if (preferences.getBoolean(isPauseOnVolumeZeroEnabledKey, false)) {
-            if (player.isPlaying && currentVolume < 1) {
-                binder.gracefulPause()
-                pausedByZeroVolume = true
-            } else if (pausedByZeroVolume && currentVolume >= 1) {
-                binder.gracefulPlay()
-                pausedByZeroVolume = false
-            }
-        }
-    }
-
-    override fun onAudioVolumeDirectionChanged(direction: Int) {
-    }
-
-    private fun publishCurrentMediaItem(mediaItem: MediaItem?) {
-        currentMediaItem.value = mediaItem
-        updateDownloadedState()
-    }
-
-    private fun refreshCurrentTrackIdentity(item: MediaItem?, sessionPlayer: SessionArtworkPlayer? = null) {
-        val previous = currentMediaItem.value
-        if (item == null || item === previous || item.mediaId != previous?.mediaId) return
-        publishCurrentMediaItem(item)
-        sessionPlayer?.refreshTrackIdentity()
-        updateWidgets()
-        discordPresence.refreshTrackIdentity(item)
-        lastFmScrobbling.onTrackMetadataChanged(item)
-    }
-
-    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-        offlinePlaybackRecovery.resetOnlineRetry()
-        if (sleepTimer.isArmedForTrackEnd && sleepTimer.trackChanged(currentSleepTimerWindow(),
-                reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT)) {
-            player.pause()
-        }
-        trackBoundaryPause.cancel()
-        offlinePlaybackRecovery.cancel()
-        playbackRetry.cancel()
-        refreshTrackBoundaryPause()
-        // P16 (2026-10-23): refresh the main-thread locality snapshot read by the load gate.
-        val wasLocal = currentMediaIsLocal
-        currentMediaIsLocal = mediaItem?.isLocal == true
-        if ((wasLocal != currentMediaIsLocal || (mediaItem == null) != (currentMediaItem.value == null)) &&
-            ::mediaSession.isInitialized
-        ) {
-            mediaLibrarySessionCallback.refreshAccessCommands(mediaSession)
-            updateDefaultNotification()
-        }
-        if (!isInternalCrossfadeSeek && (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK || reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED)) {
-            cancelCrossfadeAndReset()
-        }
-        scheduleCrossfade()
-
-        val audioQuality = audioQualityFormat
-        val imageQuality = imageQualityFormat
-        val downloadQuality = preferences.getEnum(downloadQualityFormatKey, DownloadQualityFormat.Auto)
-        coroutineScope.launch(NzikDispatchers.DATA) {
-            val networkQuality = NetworkQualityHelper.getCurrentNetworkQuality(this@PlayerServiceModern)
-            val effectiveAudio = if (audioQuality == AudioQualityFormat.Auto) "Auto→$networkQuality" else audioQuality.name
-            val effectiveImage = if (imageQuality == ImageQualityFormat.Auto) "Auto→$networkQuality" else imageQuality.name
-            val effectiveDownload = if (downloadQuality == DownloadQualityFormat.Auto) "Auto→$networkQuality" else downloadQuality.name
-            Timber.tag("NZik_Network").i("onMediaItemTransition - Network: $networkQuality | Audio: $effectiveAudio | Image: $effectiveImage | Download: $effectiveDownload")
-        }
-
-        playbackRetry.onItemTransition(player.playbackWindowUid(), mediaItem, reason)
-
-        // S2 (Phase 1 download fix, 2026-10-21): a track may be marked downloaded in
-        // the index while its files were wiped by the OS/OEM (see DownloadValidator) —
-//
-        // [selfHealStaleDownloadEntry] re-checks the files at transition and removes
-        // the stale index entry before the playback attempt; the transition still proceeds.
-        mediaItem?.let { item ->
-            selfHealStaleDownloadEntry(this, item, downloadCache)
-        }
-
-        // Safety net: detect if ExoPlayer auto-advanced despite skipMediaOnError being OFF.
-        // This should not happen with our fixes, but if it does, show a visible warning.
-        if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO
-            && !preferences.getBoolean(skipMediaOnErrorKey, false)
-            && player.playerError != null
-        ) {
-            Timber.tag("PlayerServiceModern").e("UNEXPECTED auto-skip detected with skipMediaOnError=OFF! error=${player.playerError?.errorCodeName}")
-            Toaster.w(R.string.network_stream_unexpected_skip)
-        }
-
-        publishCurrentMediaItem(mediaItem)
-
-        // Listen Together metadata must go through the resolver before it can enter the library.
-        mediaItem?.takeUnless { ListenTogetherPlayerBridge.isListenTogetherItem(it) }?.let { item ->
-            try {
-                coroutineScope.launch(NzikDispatchers.DATA) {
-                    persistCurrentPlaybackMetadata(item)
-                }
-            } catch (e: Exception) {
-                Timber.tag("PlayerServiceModern").e(e, "Error in onMediaItemTransition DB insert")
-            }
-        }
-
-        nzikRadio.showReminderIfNeeded()
-        maybeRecoverPlaybackError()
-        loadFromRadio(reason)
-        refreshArtworkWidgets()
-
-        val duration = player.duration
-        val now = System.currentTimeMillis()
-        discordPresence.onPlaybackEvent(mediaItem, duration, now)
-        lastFmScrobbling.onTrackTransition(mediaItem, duration)
-    }
-
-    override fun onTimelineChanged(timeline: Timeline, reason: Int) {
-        if (refreshingPlaybackSources) return
-        refreshTrackBoundaryPause()
-        armCrossfade(reusePendingPreparation = reason == Player.TIMELINE_CHANGE_REASON_SOURCE_UPDATE)
-        if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
-            persistentQueue.onPlaylistChanged()
-            maybeSavePlayerQueue(saveEmpty = true)
-        }
-    }
-
-    override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
-        updateDefaultNotification()
-        val currentIndex = player.currentMediaItemIndex
-        if (shuffleModeEnabled && currentIndex in 0 until player.mediaItemCount) {
-            val remaining = (0 until player.mediaItemCount).filter { it != currentIndex }.shuffled()
-            val distributed = spreadSmartShuffleRecommendations(remaining) { index ->
-                player.getMediaItemAt(index).isSmartShuffleRecommendation
-            }
-            val order = IntArray(player.mediaItemCount) { index ->
-                if (index == 0) currentIndex else distributed[index - 1]
-            }
-            player.setShuffleOrder(DefaultShuffleOrder(order, System.currentTimeMillis()))
-        }
-        refreshTrackBoundaryPause()
-        scheduleCrossfade()
-    }
-
-
-
-    @UnstableApi
-    override fun onIsPlayingChanged(isPlaying: Boolean) {
-        if (isPlaying) offlinePlaybackRecovery.resetOnlineRetry()
-        if (isPlaying) {
-            scheduleCrossfade()
-            widgetUpdates.startWidgetUpdates()
-        } else {
-            if (!isCrossfading) discardCrossfadePreparation()
-            widgetUpdates.stopWidgetUpdates()
-        }
-
-        val item = player.currentMediaItem
-        val duration = player.duration
-        val now = System.currentTimeMillis()
-        discordPresence.onPlaybackEvent(item, duration, now, isPlaying)
-        lastFmScrobbling.onPlayingStateChanged(isPlaying, item, duration)
-    }
-
-    /** Refreshes crossfade timing and Discord presence after a speed change. */
     override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
         super.onPlaybackParametersChanged(playbackParameters)
-        if (playbackParameters.speed != lastPlaybackSpeed) {
-            lastPlaybackSpeed = playbackParameters.speed
-            armCrossfade(reusePendingPreparation = true)
-            discordPresence.onPlaybackSpeedChanged(playbackParameters)
-        }
+        events.onPlaybackParametersChanged(playbackParameters)
     }
 
-    // P16 (2026-10-23): main-thread snapshot of the current item's locality, read by the
-    // load-gate lambda (ExoPlayer playback thread, where a player read would throw).
-    @Volatile
-    private var currentMediaIsLocal: Boolean = false
+    override fun onPlayerError(error: PlaybackException) =
+        recovery.onPlayerError(error) { super.onPlayerError(error) }
 
-    // A3 (offline audit, 2026-10-22): stale-monitor hole — raw connection failure while the monitor
-    // is stale-online; a fresh check decides. Remote media only (local I/O errors keep their path).
-//
-    // P16 (2026-10-23): the remote-media check is passed in — the load-gate lambda runs on the
-    // ExoPlayer playback thread, where reading the player (currentMediaItem) throws (main-thread-only).
-    private fun isStaleMonitorOfflineFailure(exception: Throwable, isRemoteMedia: Boolean): Boolean =
-        isRemoteMedia &&
-            isRawConnectionFailure(exception) &&
-            !isNetworkConnected(applicationContext)
+    override fun onEvents(player: Player, events: Player.Events) = this.events.onEvents(player, events)
 
-    override fun onPlayerError(error: PlaybackException) {
-        val errorPeriodUid = (error as? ExoPlaybackException)?.mediaPeriodId?.periodUid
-        if (!matchesPlaybackErrorPeriod(player, errorPeriodUid)) return
-        val transportFailure = error.playbackTransportLoadFailure()
-        if (errorPeriodUid == null && transportFailure?.owns(player.currentMediaItem) == false) return
-        if (!player.playWhenReady && stoppedWhileBuffering === player && !error.isExplicitPlaybackRefusal()) return
-
-        trackBoundaryPause.cancel()
-        offlinePlaybackRecovery.cancel()
-        playbackRetry.cancel()
-        super.onPlayerError(error)
-
-        Timber.tag("PlayerServiceModern").e(
-            "onPlayerError code=%s detail=%s", error.errorCodeName, diagnosticExceptionSummary(error),
-        )
-
-        if (handleExplicitPlaybackRefusal(error, player) {
-            Toaster.w(R.string.parental_control_is_enabled)
-        }) return
-        if (error.isPlaybackCancellation()) return
-
-        val currentMediaId = player.currentMediaItem?.mediaId
-        val playbackKey = player.currentMediaItem?.playbackPolicyKey() ?: currentMediaId
-
-        if (offlinePlaybackRecovery.handleOfflineError(
-                error = error,
-                currentPlayer = { player },
-                networkAvailable = { isNetworkAvailable.value },
-                networkConnected = { isNetworkConnected(applicationContext) },
-                staleMonitorOffline = { isStaleMonitorOfflineFailure(error, player.currentMediaItem?.isLocal != true) },
-                isGuest = { listenTogetherGuestLock.value },
-                mediaIsLocal = { currentMediaIsLocal },
-                isDestroying = { isDestroying },
-                retryScope = { CoroutineScope(coroutineScope.coroutineContext + NzikDispatchers.UI) },
-            )
-        ) return
-
-        playbackRetry.handlePlaybackError(
-            player, this, error, currentMediaId, playbackKey, transportFailure,
-        ) { preferences.getBoolean(skipMediaOnErrorKey, false) }
+    override fun onPositionDiscontinuity(
+        oldPosition: Player.PositionInfo,
+        newPosition: Player.PositionInfo,
+        reason: Int,
+    ) {
+        events.onPositionDiscontinuity(oldPosition, newPosition, reason)
+        super.onPositionDiscontinuity(oldPosition, newPosition, reason)
     }
 
-    override fun onEvents(player: Player, events: Player.Events) {
-        if (sleepTimer.isArmedForTrackEnd && events.contains(Player.EVENT_PLAYBACK_STATE_CHANGED) &&
-            player.playbackState == Player.STATE_ENDED) {
-            sleepTimer.reachedTrackEnd(currentSleepTimerWindow())
-        }
-        if (events.contains(Player.EVENT_MEDIA_METADATA_CHANGED) && !events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
-            refreshCurrentTrackIdentity(player.currentMediaItem)
-        }
-        if (events.containsAny(Player.EVENT_PLAYBACK_STATE_CHANGED, Player.EVENT_PLAY_WHEN_READY_CHANGED)) {
-            if (player.playbackState == Player.STATE_READY && player.playWhenReady && events.contains(Player.EVENT_PLAYBACK_STATE_CHANGED)) {
-                Timber.tag("PlayerServiceModern").i("PLAYBACK OK - Streaming successfully [${player.currentMediaItem?.mediaMetadata?.title}]")
-            }
-            if (!player.playWhenReady) offlinePlaybackRecovery.cancel()
-        }
-        if (player.playbackState == Player.STATE_READY && events.containsAny(
-                Player.EVENT_PLAYBACK_STATE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION,
-            )
-        ) {
-            persistMissingPlaybackDuration(this, player, coroutineScope)
-        }
-        if (events.containsAny(
-                Player.EVENT_IS_PLAYING_CHANGED,
-                Player.EVENT_MEDIA_ITEM_TRANSITION,
-                Player.EVENT_AVAILABLE_COMMANDS_CHANGED,
-                Player.EVENT_POSITION_DISCONTINUITY,
-                Player.EVENT_PLAYBACK_PARAMETERS_CHANGED,
-                Player.EVENT_PLAYBACK_STATE_CHANGED,
-                Player.EVENT_TIMELINE_CHANGED,
-            )
-        ) {
-            updateWidgets()
-            refreshMedley()
-        }
-    }
+    internal fun observeSessionArtwork() = session.observeSessionArtwork()
 
-
-    private fun maybeRecoverPlaybackError() {
-        if (player.playerError != null) {
-            player.prepare()
-        }
-    }
-
-    private fun loadFromRadio( reason: Int ) {
-        val isRepeatTransition = reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
-        if (!isRepeatTransition && player.mediaItemCount > 1) {
-            nzikRadio.autoFillQueue()
-        }
-    }
-
-    private fun maybeResumePlaybackWhenDeviceConnected() {
-        if (!preferences.getBoolean(resumePlaybackWhenDeviceConnectedKey, false)) {
-            playbackDeviceResume.unregister()
-            return
-        }
-        playbackDeviceResume.register(
-            audioManager = {
-                audioManager ?: (getSystemService(AUDIO_SERVICE) as? AudioManager)?.also { audioManager = it }
-            },
-            canResume = { !isDestroying && !player.isPlaying },
-            resume = { guestGuardPlayer.play() },
-        )
-    }
-
-    internal var storedPlaybackMetadata: StoredPlaybackMetadata? = null
-        private set
-
-    private fun createMediaSourceFactory(sourceSession: PlaybackSourceSession): MediaSource.Factory {
-        return createAudioTransportFactory(
-            sourceSession,
-            PlaybackLoadErrorPolicy(
-                onRetryCount = { playbackDiagnosticsListener.diagnosticRetryCount = it },
-                onRetryExhausted = playbackRetry::recordExhaustedLoad,
-                isNetworkAvailable = { isNetworkAvailable.value },
-                isStaleMonitorOfflineFailure = { isStaleMonitorOfflineFailure(it, !currentMediaIsLocal) },
-            ),
-        )
-    }
-
-    /** Flashes shuffle confirmation in the app, notification and Android Auto overflow (issue #866). */
-    private fun triggerShuffleOkFlash() {
-        shuffleOkFlashJob?.cancel()
-        shuffleOkFlashActive.value = true
-        shuffleOkFlashJob = coroutineScope.launch(NzikDispatchers.UI) {
-            delay(SHUFFLE_OK_FLASH_MS)
-            shuffleOkFlashActive.value = false
-            shuffleOkFlashJob = null
-            updateDefaultNotification()
-        }
-    }
-
-    private fun updateDefaultNotification() {
-        publishPlaybackNotification(
-            coroutineScope = coroutineScope,
-            session = { mediaSession },
-            preferences = { preferences },
-            currentMediaItem = { currentMediaItem.value },
-            currentSong = { currentSong.value },
-            allowDownload = { !currentMediaIsLocal },
-            player = { player },
-            shuffleFlashActive = { shuffleOkFlashActive.value },
-            radio = { if (::nzikRadio.isInitialized) nzikRadio else null },
-            accessPolicy = { AutoAccessPolicy(this, Database, MyDownloadHelper, binder) },
-        )
-    }
-
-    fun toggleLike() {
-        binder.toggleLike()
-    }
+    fun toggleLike() = binder.toggleLike()
 
     fun toggleDownload() {
         if (!NetworkQualityHelper.isNetworkConnected(this)) return
         binder.toggleDownload()
     }
 
-    fun toggleRepeat() {
-        binder.toggleRepeat()
-    }
+    fun toggleRepeat() = binder.toggleRepeat()
 
-    fun toggleShuffle() {
-        binder.toggleShuffle()
-    }
+    fun toggleShuffle() = binder.toggleShuffle()
 
-    fun startRadio() {
-        if (!::nzikRadio.isInitialized) return
-        if (nzikRadio.isRadioActive) {
-            nzikRadio.stopRadio(showToast = true)
-        } else {
-            player.currentMediaItem?.takeUnless { it.isLocal }?.let { binder.startRadio(it, isExplicit = true) }
-        }
-    }
+    fun startRadio() = commands.toggleRadio()
 
-    private fun isRadioRunning(): Boolean = ::nzikRadio.isInitialized && nzikRadio.isRadioActive
-
-    // Issue #866 (gh-866): discover command button (notification + AA overflow) — routed through
-    // the central NZikRadio.toggleDiscover() so its guest-lock and radio/auto-fill precheck
-//
-    // (error toast) apply exactly as in-app.
-    fun toggleDiscover() {
-        if (!NetworkQualityHelper.isNetworkConnected(this)) {
-            Toaster.e(R.string.common_error_no_internet)
-            return
-        }
-        if (::nzikRadio.isInitialized) nzikRadio.toggleDiscover()
-    }
-
-    private val widgetUpdates = PlaybackWidgetUpdates(
-        context = this,
-        coroutineScope = coroutineScope,
-        player = { player },
-        widgetPlayer = { binder.player },
-        bitmapProvider = { bitmapProvider },
-        isDestroying = { isDestroying },
-        requestRender = ::updateWidgets,
-    )
-
-    /** Re-render paused widgets without starting playback or waking a stopped service. */
-    private fun refreshArtworkWidgets(mediaId: String? = null) {
-        coroutineScope.launch(NzikDispatchers.UI) {
-            if (isDestroying || !::bitmapProvider.isInitialized || !::guestGuardPlayer.isInitialized) return@launch
-            if (mediaId != null && binder.player.currentMediaItem?.mediaId != mediaId) return@launch
-            widgetUpdates.refreshArtworkWidgets()
-        }
-    }
+    fun toggleDiscover() = commands.toggleDiscover()
 
     @MainThread
-    fun updateWidgets() {
-        if (isDestroying || !::guestGuardPlayer.isInitialized) return
-        widgetUpdates.updateWidgets()
-    }
+    fun updateWidgets() = widgets.updateWidgets()
 
-    private fun detachPlaybackObservers(target: ExoPlayer) {
-        playbackSourceSessions.remove(target)
-        crossfadeAudioDiagnostics.detach(target)
-    }
+    /** Refreshes the download presentation even when the current track has no Room row. */
+    fun updateDownloadedState() = notifications.updateDownloadedState()
 
-    private fun actionSearch() {
-        binder.actionSearch()
-    }
-
-    override fun onPositionDiscontinuity(
-        oldPosition: Player.PositionInfo,
-        newPosition: Player.PositionInfo,
-        reason: Int
-    ) {
-        Timber.tag("PlayerServiceModern").d("onPositionDiscontinuity oldPosition ${oldPosition.mediaItemIndex} newPosition ${newPosition.mediaItemIndex} reason $reason")
-        // Issue #881 (gh-881): full discontinuity journal (spec S2) — positions in ms + the NAMED
-        // reason (media3 1.10.1: SEEK=1, SEEK_ADJUSTMENT=2, … — the legacy line above prints the
-//
-        // raw int and the index only, which reads misleadingly).
-        Timber.tag(PLAYBACK_DIAG_TAG).d(
-            "DISCONTINUITY old=%d@%d new=%d@%d reason=%s playerIdentity=%d",
-            oldPosition.mediaItemIndex,
-            oldPosition.positionMs,
-            newPosition.mediaItemIndex,
-            newPosition.positionMs,
-            discontinuityReasonName(reason),
-            System.identityHashCode(player),
-        )
-
-        if (!isInternalCrossfadeSeek && (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT || reason == Player.DISCONTINUITY_REASON_SKIP)) {
-            trackBoundaryPause.cancel()
-            cancelCrossfadeAndReset()
-        }
-
-        if (reason == Player.DISCONTINUITY_REASON_SEEK) {
-            scheduleCrossfade()
-        }
-
-        if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SKIP) {
-            discordPresence.onSeekOrSkip()
-        }
-        super.onPositionDiscontinuity(oldPosition, newPosition, reason)
-    }
-
-    private val persistentQueue = PlaybackPersistentQueue(
-        context = this,
-        coroutineScope = coroutineScope,
-        player = { player },
-        isDestroying = { isDestroying },
-        isPersistentQueueEnabled = { isPersistentQueueEnabled },
-        restoreStartupQueueIfUnowned = { mediaLibrarySessionCallback.restoreStartupQueueIfUnowned(it) },
-        resumePlayback = { binder.gracefulPlay() },
-    )
-
-    @MainThread
-    private fun maybeSavePlayerQueue(finalSnapshot: Boolean = false, saveEmpty: Boolean = false) {
-        if (!isPersistentQueueEnabled || !::player.isInitialized || (isDestroying && !finalSnapshot)) return
-        persistentQueue.save(player, saveEmpty)
-    }
-
-    private fun maybeRestorePlayerQueue() {
-        if (!isPersistentQueueEnabled) return
-        persistentQueue.restore()
-    }
-
-    private fun observeNotificationState() {
-        observePlaybackNotificationState(
-            coroutineScope = coroutineScope,
-            currentSong = { currentSong },
-            mediaItems = currentMediaItem.changes,
-            publish = ::updateDefaultNotification,
-            refreshWidgets = ::updateWidgets,
-            refreshDownloadState = ::updateDownloadedState,
-        )
-    }
-
-    /** Refreshes download presentation even when the current track has no Room row. */
-    fun updateDownloadedState() {
-        currentSongStateDownload.value = playbackNotificationDownloadState(currentMediaItem.value)
-        updateDefaultNotification()
-    }
-
-    /**
-     * This method should ONLY be called when the application (sc. activity) is in the foreground!
-     */
-    fun restartForegroundOrStop() {
-        binder.restartForegroundOrStop()
-    }
+    /** Call only while the app's activity is in the foreground. */
+    fun restartForegroundOrStop() = binder.restartForegroundOrStop()
 
     class NotificationDismissReceiver : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            kotlin.runCatching {
-                context.stopService(context.intent<MyDownloadService>())
-            }.onFailure {
-                Timber.tag("PlayerServiceModern").e("NotificationDismissReceiver stopService (MyDownloadService) ${it.stackTraceToString()}")
-            }
-            kotlin.runCatching {
-                context.stopService(context.intent<PlayerServiceModern>())
-            }.onFailure {
-                Timber.tag("PlayerServiceModern").e("NotificationDismissReceiver stopService (PlayerServiceModern) ${it.stackTraceToString()}")
-            }
-        }
+        override fun onReceive(context: Context, intent: Intent) = dismissPlaybackNotification(context)
     }
 
     inner class NotificationActionReceiver : BroadcastReceiver() {
         @ExperimentalCoroutinesApi
         @FlowPreview
         override fun onReceive(context: Context, intent: Intent) {
-            handleNotificationAction(intent.action, binder, { guestGuardPlayer }, ::startRadio, ::toggleDiscover)
+            handleNotificationAction(intent.action, binder, { players.guestGuardPlayer }, ::startRadio, ::toggleDiscover)
         }
     }
 
     @Stable
     open inner class Binder : AndroidBinder() {
-        fun refreshArtworkWidgets(mediaId: String? = null) = this@PlayerServiceModern.refreshArtworkWidgets(mediaId)
+        fun refreshArtworkWidgets(mediaId: String? = null) = widgets.refreshArtworkWidgets(mediaId)
 
         val service: PlayerServiceModern
             get() = this@PlayerServiceModern
 
         val bitmap: Bitmap
-            get() = bitmapProvider.bitmap
-
+            get() = widgets.bitmapProvider.bitmap
 
         /**
-         * The guarded player facade — every external entry point (UI, menus, library, widgets,
-         * notification buttons) consumes the [Player] interface through it, so a Listen Together
-         * guest can only play/pause (spine AD-1/AD-2/AD-7). The raw [ExoPlayer] is intentionally
-         * NOT exposed here; internal service logic uses `this@PlayerServiceModern.player`.
+         * The guarded facade exposes only the transport commands allowed to a Listen Together guest.
+         * The service uses the raw ExoPlayer internally.
          */
         val player: Player
-            get() = this@PlayerServiceModern.guestGuardPlayer
+            get() = players.guestGuardPlayer
 
         internal fun setQueueSmartShuffleOrder(expectedPlayer: Player, order: IntArray) {
             if (player === expectedPlayer && !listenTogetherGuestLock.value) {
@@ -1702,23 +312,18 @@ class PlayerServiceModern : MediaLibraryService(),
         val playerUpdateTrigger: StateFlow<Int>
             get() = this@PlayerServiceModern.playerUpdateTrigger
 
-        /**
-         * The session's "open player" token (spec-notification-click-opens-player, option B) —
-         * static for the service's lifetime. The consumer live-compares a tap token against
-         * this at deployment: equal → legitimate tap; different → stale task-record
-         * re-delivery (the service restarted and minted a new token) → no deployment.
-         */
+        /** Token used to reject notification taps from a previous service instance. */
         val openPlayerToken: Long
-            get() = this@PlayerServiceModern.openPlayerToken
+            get() = session.openPlayerToken
 
         val cache: Cache
             get() = this@PlayerServiceModern.cache
 
         internal val streamingCacheTotals: StateFlow<StreamingCacheChanges.Snapshot?>
-            get() = streamingCacheChanges.state
+            get() = storage.streamingCacheChanges.state
 
         internal val streamingCleanupCache: ActiveStreamingCleanup.BoundCache?
-            get() = this@PlayerServiceModern.boundStreamingCache
+            get() = storage.boundStreamingCache
 
         val downloadCache: Cache
             get() = this@PlayerServiceModern.downloadCache
@@ -1727,31 +332,28 @@ class PlayerServiceModern : MediaLibraryService(),
             get() = MyDownloadHelper.downloadCacheBytes
 
         val sleepTimerMillisLeft: StateFlow<Long?>
-            get() = sleepTimerControls.millisLeft
+            get() = boundaries.sleepTimerControls.millisLeft
 
-        fun startSleepTimer(delayMillis: Long) = sleepTimerControls.start(delayMillis)
+        fun startSleepTimer(delayMillis: Long) = boundaries.sleepTimerControls.start(delayMillis)
 
-        fun startSleepTimerAtTrackEnd() = sleepTimerControls.startAtTrackEnd()
+        fun startSleepTimerAtTrackEnd() = boundaries.sleepTimerControls.startAtTrackEnd()
 
-        fun cancelSleepTimer() = sleepTimerControls.cancel()
+        fun cancelSleepTimer() = boundaries.sleepTimerControls.cancel()
 
         val isLoadingRadio: Boolean
             get() = nzikRadio.isLoading
 
         val isRadioActive: Boolean
-            get() = isRadioRunning()
+            get() = commands.isRadioRunning()
 
         val radioActionTextRes: Int
             get() = nzikRadio.radioActionTextRes
 
-        /** Issue #866 (gh-866): app-wide shuffle confirmation flash state — read by the in-app shuffle buttons (and the AA / notification command buttons via `updateDefaultNotification`). */
+        /** Whether the app-wide shuffle confirmation icon is currently visible. */
         val shuffleOkFlashActive: Boolean
-            get() = this@PlayerServiceModern.shuffleOkFlashActive.value
+            get() = notifications.shuffleOkFlashActive.value
 
-        /** Issue #866 (gh-866): transient `shuffle_ok` confirmation flash (~1 s) on every shuffle button. */
-        fun triggerShuffleOkFlash() {
-            this@PlayerServiceModern.triggerShuffleOkFlash()
-        }
+        fun triggerShuffleOkFlash() = notifications.triggerShuffleOkFlash()
 
         fun startRadio(
             mediaItem: MediaItem,
@@ -1774,11 +376,11 @@ class PlayerServiceModern : MediaLibraryService(),
         }
 
         @MainThread
-        internal fun captureMenuQueueEdit(): MenuQueueEdits.Request? = menuQueueEdits.capture()
+        internal fun captureMenuQueueEdit(): MenuQueueEdits.Request? = commands.menuQueueEdits.capture()
 
         @MainThread
         internal fun onExplicitQueueClear() {
-            menuQueueEdits.invalidate()
+            commands.menuQueueEdits.invalidate()
             stopRadio()
         }
 
@@ -1787,140 +389,49 @@ class PlayerServiceModern : MediaLibraryService(),
         ) { player }
 
         @MainThread
-        fun setPreferredAudioDevice(deviceId: Int?): Boolean {
-            if (listenTogetherGuestLock.value) {
-                guestGuardPlayer.reportBlockedOp()
-                return false
-            }
-            val manager = audioManager ?: (getSystemService(AUDIO_SERVICE) as? AudioManager) ?: return false
-            val device = deviceId?.let { id ->
-                manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.id == id } ?: return false
-            }
-            if (preferredDeviceId == deviceId) return true
-            return audioOutputSwitch.apply {
-                // Clear the current device to force ExoPlayer to re-evaluate the route.
-                this@PlayerServiceModern.player.setPreferredAudioDevice(null)
-                if (device != null) this@PlayerServiceModern.player.setPreferredAudioDevice(device)
-                preferredDeviceId = deviceId
-                true
-            }
-        }
+        fun setPreferredAudioDevice(deviceId: Int?): Boolean =
+            commands.setPreferredAudioDevice(deviceId, audioOutputSwitch)
 
-        /** Pause with fade out effect */
+        /** Pause with a fade, through the guarded facade. */
         @MainThread
-        fun gracefulPause() {
-            val duration = preferences.getEnum( playbackFadeAudioDurationKey, DurationInMilliseconds.Disabled )
-            // The fade runs on the guarded facade, not the raw player: the fade uses only
-            // play/pause/volume (AD-2 pass-through ops, so host behavior is unchanged), but the
-//
-            // facade's pause() is the observation point for the guest's pause intent
-            // (onGuestPlayPause → guestPlayPause(false) → guestLocalPause). On the raw player the
-//
-            // flag was never set and the host's next PLAY resumed an in-app-paused guest
-            // (spec-listen-together-guest-lock-hardening).
-            this@PlayerServiceModern.guestGuardPlayer.pauseWithFade( duration.asMillis )
-        }
+        fun gracefulPause() = commands.gracefulPause()
 
-        /**
-         * Start playing with fade in effect
-         */
+        /** Resume with a fade, through the guarded facade. */
         @MainThread
-        fun gracefulPlay() {
-            val duration = preferences.getEnum( playbackFadeAudioDurationKey, DurationInMilliseconds.Disabled )
-            // Same reason as [gracefulPause]: the facade's play() registers the guest's play
-            // intent (onGuestPlayPause → guestPlayPause(true) → requestSync, resync to the host
-//
-            // position). Raw player would resume from a stale local position without resync.
-            this@PlayerServiceModern.guestGuardPlayer.fadeInEffect( duration.asMillis )
-        }
+        fun gracefulPlay() = commands.gracefulPlay()
 
-        /**
-         * This method should ONLY be called when the application (sc. activity) is in the foreground!
-         */
         internal val canRestartFromSettings: Boolean
-            get() = ::mediaSession.isInitialized &&
-                mediaSession.connectedControllers.none { mediaSession.isAutoCompanionController(it) }
+            get() = restart.canRestartFromSettings
 
-        internal suspend fun awaitDestruction() = destructionCompleted.await()
+        internal suspend fun awaitDestruction() = restart.awaitDestruction()
 
-        internal suspend fun awaitDestructionStarted() = destructionStarted.await()
+        internal suspend fun awaitDestructionStarted() = restart.awaitDestructionStarted()
 
         internal fun captureSettingsRestartPlayback(): SettingsRestartPlayback? =
-            SettingsRestartPlayback.capture(this@PlayerServiceModern.player)
+            restart.captureSettingsRestartPlayback()
 
-        internal suspend fun restoreSettingsRestartPlayback(playback: SettingsRestartPlayback) {
-            playbackReady.await()
-            val replacement = this@PlayerServiceModern.player
-            playback.restore(replacement, preferences.getBoolean(parentalControlEnabledKey, false)) {
-                replacement.setShuffleOrder(DefaultShuffleOrder(it, System.currentTimeMillis()))
-            }
-        }
+        internal suspend fun restoreSettingsRestartPlayback(playback: SettingsRestartPlayback) =
+            restart.restoreSettingsRestartPlayback(playback)
 
-        internal fun stopForSettingsRestart(cleanup: ((ActiveStreamingCleanup.BoundCache?) -> Unit)?) {
-            // Media3 can issue a new foreground-service start when the old playback pauses.
-            stoppingForSettingsRestart = true
-            stoppedStreamingCleanup = cleanup
-            val guestPauseListener = guestGuardPlayer.onGuestPlayPause
-            guestGuardPlayer.onGuestPlayPause = null
-            try {
-                pauseAllPlayersAndStopSelf()
-            } finally {
-                guestGuardPlayer.onGuestPlayPause = guestPauseListener
-            }
-        }
+        internal fun stopForSettingsRestart(cleanup: ((ActiveStreamingCleanup.BoundCache?) -> Unit)?) =
+            restart.stopForSettingsRestart(cleanup)
 
-        internal fun cancelSettingsRestartStop() {
-            stoppedStreamingCleanup = null
-            stoppingForSettingsRestart = false
-            if (!isDestroying) updateDefaultNotification()
-        }
+        internal fun cancelSettingsRestartStop() = restart.cancelSettingsRestartStop()
 
         fun restartForegroundOrStop() {
             player.pause()
             stopSelf()
         }
 
-        fun toggleLike() {
-            val mediaItem = currentMediaItem.value ?: return
+        fun toggleLike() = commands.toggleLike()
 
-            coroutineScope.launch(NzikDispatchers.DATA) {
-                YouTubeSync.rotateSongLikeState( this@PlayerServiceModern, mediaItem )
-            }
-        }
+        fun toggleDownload() = commands.toggleDownload()
 
-        fun toggleDownload() {
-            if (!NetworkQualityHelper.isNetworkConnected(this@PlayerServiceModern)) return
-            val mediaItem = currentMediaItem.value?.takeUnless { it.isLocal } ?: return
-            val downloadState = playbackNotificationDownloadState(mediaItem)
-            manageDownload(
-                context = this@PlayerServiceModern,
-                mediaItem = mediaItem,
-                downloadState = downloadState == Download.STATE_COMPLETED
-            )
-        }
+        fun toggleRepeat() = commands.toggleRepeat()
 
-        fun toggleRepeat() {
-            // External command (notification / automotive): route through the guarded facade so a
-            // Listen Together guest is no-oped + toasted (spine AD-1/AD-2).
-            guestGuardPlayer.toggleRepeatMode()
-            updateDefaultNotification()
-        }
+        fun toggleShuffle() = commands.toggleShuffle()
 
-        fun toggleShuffle() {
-            // Dynamic queues need reordering. The guest guard blocks remote guests.
-            guestGuardPlayer.shuffleQueue()
-            // A blocked guest command has no successful shuffle to acknowledge.
-            if (!listenTogetherGuestLock.value) triggerShuffleOkFlash()
-            updateDefaultNotification()
-        }
-
-        fun actionSearch() {
-            // No FLAG_ACTIVITY_CLEAR_TASK — matches the search shortcut intent: with the singleTask MainActivity, CLEAR_TASK relaunches the task and re-delivers the stale intent, dropping action_search.
-            startActivity(Intent(applicationContext, MainActivity::class.java)
-                .setAction(MainActivity.action_search)
-                .setFlags(FLAG_ACTIVITY_NEW_TASK))
-            Timber.tag("PlayerServiceModern").d("actionSearch")
-        }
+        fun actionSearch() = commands.actionSearch()
     }
 
     @JvmInline
@@ -1951,664 +462,8 @@ class PlayerServiceModern : MediaLibraryService(),
         }
     }
 
-    // --- Crossfade Logic ---
-    private var isCrossfading = false
-    private var crossfadeClockMs: () -> Long = SystemClock::elapsedRealtime
-    private var crossfadeJob: Job? = null
-    private val crossfadePositionScheduler = CrossfadePositionScheduler()
-    private var fadingPlayer: ExoPlayer? = null
-    private var pendingSessionPlayerRelease: ExoPlayer? = null
-    private var sessionRebindRecoveryJob: Job? = null
-    private var isDestroying = false
-    private var playbackPlayersReleased = false
-    private class CrossfadeHandoff(
-        val incoming: ExoPlayer,
-        val outgoing: ExoPlayer,
-        val startVolume: Float,
-    ) {
-        var timeline: CrossfadeTimeline? = null
-        var outgoingEnded = false
-        // True once the MediaSession actually wraps the incoming player; false means the
-        // session still wraps the outgoing one and cleanup must re-bind it before release.
-        var sessionSwapped = false
-        lateinit var syncListener: Player.Listener
-        lateinit var endListener: Player.Listener
-    }
-    private var activeCrossfade: CrossfadeHandoff? = null
-    private var secondaryPlayer: ExoPlayer? = null
-    private var secondaryPreparedWithParentalControl = false
-    private var isInternalCrossfadeSeek = false
-
-    private val crossfadeDuration: Int
-        get() = preferences.getInt(crossfadeDurationKey, 3000)
-
-    private val crossfadeGapless: Boolean
-        get() = preferences.getBoolean(crossfadeGaplessKey, false)
-
-    private val crossfadeEnabled: Boolean
-        get() = preferences.getBoolean(crossfadeEnabledKey, false)
-
-    private fun configuredTrackPauseMs(): Long = trackBoundaryPauseMs(
-        configuredMs = preferences.getEnum(pauseBetweenSongsKey, PauseBetweenSongs.`0`).asMillis,
-        crossfadeEnabled = crossfadeEnabled,
-        guestLocked = listenTogetherGuestLock.value,
-    )
-
-    private fun refreshMedley() {
-        medleyJob?.cancel()
-        if (isDestroying || !::player.isInitialized || listenTogetherGuestLock.value || sleepTimer.isArmedForTrackEnd) return
-        val duration = preferences.getFloat(playbackDurationKey, 0f)
-        if (!duration.isFinite() || duration < 1f) return
-        val owner = player
-        if (!owner.isPlaying || !owner.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)) return
-        val limitMs = duration.roundToInt().toLong() * 1_000
-        medleyJob = coroutineScope.launch(NzikDispatchers.UI) {
-            while (owner === player && owner.isPlaying && !listenTogetherGuestLock.value) {
-                val remaining = limitMs - owner.currentPosition
-                if (remaining <= 0) {
-                    owner.playNextIfAvailable()
-                    break
-                }
-                delay((remaining / owner.playbackParameters.speed).toLong().coerceAtLeast(50))
-            }
-        }
-    }
-
-    private fun currentSleepTimerWindow(): Any? = player.currentSleepTimerWindow()
-
-    private fun refreshSleepTimerBoundary() {
-        refreshTrackBoundaryPause()
-        scheduleCrossfade()
-        refreshMedley()
-    }
-
-    private fun refreshTrackBoundaryPause() {
-        if (isDestroying || !::player.isInitialized) return
-        trackBoundaryPause.refresh(player, { sleepTimer.isArmedForTrackEnd }, ::configuredTrackPauseMs)
-    }
-
-    private fun scheduleTrackBoundaryResume() {
-        if (isDestroying || listenTogetherGuestLock.value) return
-        val owner = player
-        trackBoundaryPause.scheduleResume(owner, ::configuredTrackPauseMs) {
-            player === owner && !isDestroying && !listenTogetherGuestLock.value
-        }
-    }
-
-    private fun cancelPendingPlaybackFor(owner: ExoPlayer) {
-        if (::player.isInitialized && player === owner) {
-            trackBoundaryPause.cancel()
-            offlinePlaybackRecovery.cancel()
-        }
-    }
-
-    private fun cancelDelayedPlaybackRetryFor(owner: ExoPlayer) {
-        if (::player.isInitialized && player === owner) playbackRetry.cancel()
-    }
-
-    private var refreshingPlaybackSources = false
-    private var committedPlaybackMarkers = emptyMap<String, CommittedExplicitMarker>()
-
-    private fun refreshParentalPlaybackPolicy(enabled: Boolean, changedMarkers: Set<String>? = null) {
-        if (isDestroying || !::player.isInitialized) return
-        fun affected(item: MediaItem) = item.isAffectedByPlaybackPolicy(changedMarkers, committedPlaybackMarkers)
-        fun newlyBlocked(item: MediaItem?): Boolean =
-            item != null && affected(item) && item.playbackExplicitMarker(committedPlaybackMarkers) == true
-
-        if (enabled && isCrossfading && (newlyBlocked(player.currentMediaItem) || newlyBlocked(fadingPlayer?.currentMediaItem))) {
-            cancelCrossfadeAndReset()
-        }
-        val secondary = secondaryPlayer
-        val discardedPreparation = secondary?.currentMediaItem?.let(::affected) == true
-        if (discardedPreparation) discardCrossfadePreparation()
-
-        refreshingPlaybackSources = true
-        val recreated = try {
-            if (!discardedPreparation) secondary?.refreshPendingPlaybackSources(::affected)
-            player.refreshPlaybackPolicy(enabled, changedMarkers, committedPlaybackMarkers)
-        } finally {
-            refreshingPlaybackSources = false
-        }
-        if (recreated) refreshTrackBoundaryPause()
-        if (discardedPreparation || recreated) armCrossfade(reusePendingPreparation = true)
-    }
-
-    private val secondaryPlayerListener = object : Player.Listener {
-        override fun onPlayerError(error: PlaybackException) {
-            discardCrossfadePreparation()
-        }
-    }
-
-    private fun discardCrossfadePreparation() {
-        crossfadePositionScheduler.cancel()
-        val preload = secondaryPlayer ?: return
-        secondaryPlayer = null
-        preload.removeListener(secondaryPlayerListener)
-        detachPlaybackObservers(preload)
-        preload.release()
-    }
-
-    private fun scheduleCrossfade() = armCrossfade(reusePendingPreparation = false)
-
-    private fun armCrossfade(reusePendingPreparation: Boolean) {
-        if (isCrossfading || !::player.isInitialized) return
-        val ownsPreviousSchedule = reusePendingPreparation && crossfadePositionScheduler.stillOwnsSchedule()
-        val duration = crossfadeDuration
-        val owner = player
-        if (isDestroying || sleepTimer.isArmedForTrackEnd || !crossfadeEnabled || duration <= 0 || !owner.isPlaying || listenTogetherGuestLock.value) {
-            return discardCrossfadePreparation()
-        }
-        val mediaDuration = owner.duration
-        if (mediaDuration == C.TIME_UNSET || mediaDuration <= duration || (crossfadeGapless && player.isNextItemGapless())) {
-            return discardCrossfadePreparation()
-        }
-
-        val trigger = mediaDuration - duration
-        if (!ownsPreviousSchedule && owner.currentPosition >= trigger) return discardCrossfadePreparation()
-        val currentIndex = owner.currentMediaItemIndex
-        val repeatMode = owner.repeatMode
-        val shuffle = owner.shuffleModeEnabled
-        fun nextIndex() = if (repeatMode == Player.REPEAT_MODE_ONE) currentIndex else owner.nextMediaItemIndex
-        val next = nextIndex()
-        if (next == C.INDEX_UNSET || currentIndex == C.INDEX_UNSET) return discardCrossfadePreparation()
-
-        if (!ownsPreviousSchedule) discardCrossfadePreparation()
-        val timeline = owner.currentTimeline
-        val window = Timeline.Window()
-        fun Timeline.windowUidAt(index: Int): Any? =
-            if (index in 0 until windowCount) getWindow(index, window).uid else null
-        val currentWindowUid = timeline.windowUidAt(currentIndex)
-        val nextWindowUid = timeline.windowUidAt(next)
-        fun ownsWindows(): Boolean {
-            val updated = owner.currentTimeline
-            return updated === timeline || (currentWindowUid != null && nextWindowUid != null &&
-                updated.windowUidAt(currentIndex) == currentWindowUid && updated.windowUidAt(next) == nextWindowUid)
-        }
-        val artwork = owner.getMediaItemAt(next).mediaMetadata.artworkUri?.toString()
-        val profile = getActiveProfile(this)
-        fun stillOwnsFade(): Boolean =
-            player === owner && owner.isPlaying && !isDestroying && !listenTogetherGuestLock.value &&
-                getActiveProfile(this) == profile &&
-                owner.currentMediaItemIndex == currentIndex && owner.repeatMode == repeatMode &&
-                owner.shuffleModeEnabled == shuffle && nextIndex() == next && ownsWindows()
-
-        crossfadePositionScheduler.arm(
-            scope = coroutineScope,
-            triggerPosition = trigger,
-            position = { owner.currentPosition },
-            speed = { owner.playbackParameters.speed },
-            isStillOwner = ::stillOwnsFade,
-            prepareAudio = ::preloadCrossfade,
-            prefetchArtwork = {
-                if (artwork != null) {
-                    try {
-                        withContext(NzikDispatchers.DATA) { ImageCacheFactory.preloadImage(artwork) }
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (error: Exception) {
-                        Timber.tag("PlayerServiceModern").w(error, "Could not preload crossfade artwork")
-                    }
-                }
-            },
-            beginFade = { startCrossfade(duration, ::stillOwnsFade) },
-            onOwnershipLost = ::discardCrossfadePreparation,
-        )
-    }
-
-    private fun createCrossfadeExoPlayer(): ExoPlayer {
-        val sourceSession = PlaybackSourceSession()
-        // Issue #881 (gh-881): the secondary (crossfade) player is wrapped in the diagnostics
-        // facade too — a seek landing on it must be visible in the same SEEK_CALL journal (spec S1).
-        return DiagExoPlayer(
-            createPlaybackEngineBuilder(
-                context = this,
-                mediaSourceFactory = createMediaSourceFactory(sourceSession),
-                renderersFactory = PlaybackRenderersFactory(this),
-                handleAudioFocus = false,
-            )
-                .setAnalyticsCollector(sourceSession)
-                .build(),
-            onTransportRequested = ::cancelPendingPlaybackFor,
-            onPlaybackInterrupted = ::cancelDelayedPlaybackRetryFor,
-        ).also {
-            playbackSourceSessions[it] = sourceSession
-            crossfadeAudioDiagnostics.attach(it)
-        }
-    }
-
-    /** Builds the guarded delegation facade for [targetPlayer]: the legacy "all commands" forwarding behavior (pre-Android-13 compatibility) plus the Listen Together guest-lock policy (spec-listen-together-guest-lock-hardening, spine AD-1/AD-2/AD-6). */
-    private fun createGuestGuardPlayer(targetPlayer: Player): ListenTogetherGuestGuardPlayer {
-        // Issue #881 (Phase 3, Fix B): coalesce rapid absolute seeks while the player is still
-        // recovering from the previous one — one full data-source re-open + buffer refill per
-//
-        // seek kept the progress bar frozen in a user↔player feedback loop (field logs
-        // 2026-10-03). The guard stays outermost so the guest lock vetoes seeks before they
-//
-        // reach the coalescer; the coalescer wraps the diagnostics facade so SEEK_CALL still
-        // sees every seek that actually lands on the player.
-//
-        // Review patch: keep the coalescer reachable so the crossfade swap can detach the
-        // OLD wrapper before this facade is rebuilt over a new player.
-        val coalescer = SeekCoalescingPlayer(targetPlayer)
-        currentSeekCoalescer = coalescer
-        val guard = ListenTogetherGuestGuardPlayer(coalescer, applicationContext)
-        // Guest play/pause intent (only the guest's own taps reach the guarded facade): play
-        // resyncs the guest to the host's position, pause is kept across host skips
-//
-        // (spec-listen-together-guest-lock-hardening).
-        guard.onGuestPlayPause = { playWhenReady ->
-            ListenTogetherManager.getInstance()?.guestPlayPause(playWhenReady)
-        }
-        guestGuardPlayerTarget = targetPlayer
-        return guard
-    }
-
-    private fun preloadCrossfade() {
-        if (isCrossfading || secondaryPlayer != null || pendingSessionPlayerRelease != null) return
-
-        val currentIndex = player.currentMediaItemIndex
-        if (currentIndex == C.INDEX_UNSET) return
-
-        val nextIndex = if (player.repeatMode == Player.REPEAT_MODE_ONE) {
-            currentIndex
-        } else {
-            player.nextMediaItemIndex
-        }
-        if (nextIndex == C.INDEX_UNSET) return
-
-        secondaryPreparedWithParentalControl = preferences.getBoolean(parentalControlEnabledKey, false)
-        secondaryPlayer = createCrossfadeExoPlayer()
-        val secPlayer = secondaryPlayer ?: return
-        secPlayer.addListener(secondaryPlayerListener)
-        secPlayer.addAnalyticsListener(PlaybackStatsListener(false, this@PlayerServiceModern))
-
-        val itemCount = player.mediaItemCount
-        val items = mutableListOf<MediaItem>()
-        for (i in 0 until itemCount) {
-            items.add(player.getMediaItemAt(i))
-        }
-
-        secPlayer.setMediaItems(items, nextIndex, 0L)
-        secPlayer.volume = 0f
-        secPlayer.repeatMode = player.repeatMode
-        secPlayer.shuffleModeEnabled = player.shuffleModeEnabled
-        secPlayer.shuffleOrder = player.shuffleOrder
-        secPlayer.playbackParameters = player.playbackParameters
-        secPlayer.skipSilenceEnabled = player.skipSilenceEnabled
-
-        secPlayer.playWhenReady = false
-        secPlayer.prepare()
-        crossfadeAudioDiagnostics.mark(secPlayer, "PRELOAD_PREPARED")
-    }
-
-    private suspend fun startCrossfade(armedDuration: Int, stillOwnsFade: () -> Boolean) {
-        val secondary = secondaryPlayer ?: return
-        val incoming = secondary.currentMediaItem
-        val key = incoming?.playbackPolicyKey()
-        if (key == null || !preferences.getBoolean(parentalControlEnabledKey, false)) {
-            commitPreparedCrossfade(armedDuration)
-            return
-        }
-
-        try {
-            publishWithCommittedPlaybackMarkers(listOf(key)) { markers ->
-                if (secondaryPlayer !== secondary || !stillOwnsFade() || secondary.currentMediaItem !== incoming) {
-                    return@publishWithCommittedPlaybackMarkers false
-                }
-                if (preferences.getBoolean(parentalControlEnabledKey, false) &&
-                    incoming.blocksPreparedPlayback(markers, secondaryPreparedWithParentalControl)
-                ) return@publishWithCommittedPlaybackMarkers false
-
-                commitPreparedCrossfade(armedDuration)
-                true
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            Timber.tag("PlayerServiceModern").w(error, "Could not verify the prepared playback marker")
-        } finally {
-            // A rearmed schedule can reuse this player while the canceled check unwinds.
-            if (currentCoroutineContext().isActive && secondaryPlayer === secondary) discardCrossfadePreparation()
-        }
-    }
-
-    private fun commitPreparedCrossfade(armedDuration: Int) {
-        if (isCrossfading) return
-        if (sleepTimer.isArmedForTrackEnd || !crossfadeEnabled || crossfadeDuration != armedDuration || (crossfadeGapless && player.isNextItemGapless())) {
-            return discardCrossfadePreparation()
-        }
-
-        val nextPlayer = secondaryPlayer ?: return
-        if (nextPlayer.playbackState != Player.STATE_READY || nextPlayer.playerError != null) {
-            return discardCrossfadePreparation()
-        }
-        crossfadeAudioDiagnostics.markHandoff("START_ATTEMPT", player, nextPlayer)
-        isCrossfading = true
-        
-        // Guard the entire swap so listener callbacks don't kill the crossfade
-        isInternalCrossfadeSeek = true
-
-        val startVolume = player.volume
-        
-        // Setup the swap
-        val currentPlayer = player
-        val handoff = CrossfadeHandoff(nextPlayer, currentPlayer, startVolume)
-        activeCrossfade = handoff
-        // Read current settings at handoff: they may have changed after preloading.
-        val repeatMode = currentPlayer.repeatMode
-        nextPlayer.repeatMode = repeatMode
-        nextPlayer.shuffleModeEnabled = currentPlayer.shuffleModeEnabled
-        currentPlayer.removeListener(this)
-        currentPlayer.removeListener(playbackDiagnosticsListener)
-        // The outgoing track must never advance into the already-playing incoming track.
-        currentPlayer.pauseAtEndOfMediaItems = true
-        currentPlayer.repeatMode = Player.REPEAT_MODE_OFF
-        nextPlayer.playbackParameters = currentPlayer.playbackParameters
-        nextPlayer.skipSilenceEnabled = currentPlayer.skipSilenceEnabled
-        fadingPlayer = currentPlayer
-        player = nextPlayer
-        activePlaybackSources.commit(playbackSourceSessions[nextPlayer], playbackSourceSessions[currentPlayer])
-        playerUpdateTrigger.value++
-        secondaryPlayer = null
-        
-        // Keep listeners tied to this pair; later handoffs must never inherit them.
-        handoff.endListener = object : Player.Listener {
-            override fun onEvents(player: Player, events: Player.Events) {
-                if (activeCrossfade === handoff && events.contains(Player.EVENT_AUDIO_SESSION_ID)) {
-                    audioEffects.syncAudioEffectSession(nextPlayer, "outgoing-session-event")
-                }
-            }
-
-            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-                if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
-                    handoff.outgoingEnded = true
-                }
-            }
-        }
-        currentPlayer.addListener(handoff.endListener)
-        handoff.syncListener = object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) {
-                if (activeCrossfade === handoff) {
-                    // The fade clock only elapses while the incoming track actually plays audio;
-                    // a buffering or paused incoming track freezes the fade instead of burning it.
-                    handoff.timeline?.setPlaying(isPlaying, crossfadeClockMs())
-                }
-                if (activeCrossfade !== handoff) return
-                if (isPlaying && !handoff.outgoingEnded && currentPlayer.playbackState != Player.STATE_ENDED) {
-                    currentPlayer.play()
-                } else {
-                    currentPlayer.pause()
-                }
-            }
-        }
-        nextPlayer.addListener(handoff.syncListener)
-
-        // Register listeners to the new primary player
-        nextPlayer.removeListener(secondaryPlayerListener)
-        nextPlayer.addListener(this)
-        // Issue #881 (gh-881): diagnostics follow the PRIMARY player across the swap
-        nextPlayer.addListener(playbackDiagnosticsListener)
-
-        // Update MediaSession to show the new song in the UI: the guarded facade is rebuilt and
-        // re-attached to the new player (AD-5: the guest lock must survive crossfade swaps).
-        // A failed swap would leave the session wrapping the outgoing player that
-        // cleanupCrossfade() releases, orphaning the notification, so one retry is forced and
-        // the outcome is tracked on the handoff for the orphan-proof cleanup.
-        if (rebindMediaSessionPlayer(player)) {
-            handoff.sessionSwapped = true
-        } else {
-            Timber.tag("PlayerServiceModern").e("Failed to swap player in MediaSession, retrying")
-            handoff.sessionSwapped = rebindMediaSessionPlayer(player)
-        }
-
-        // Issue #881 (gh-881): instance identity across the crossfade swap (spec S6) — a mismatch
-        // between the facade/UI trigger and the raw player would prove the UI kept driving an
-//
-        // old instance (the "UI attached to the old player" hypothesis).
-        Timber.tag(PLAYBACK_DIAG_TAG).i(
-            "CROSSFADE_SWAP oldPlayerIdentity=%s newPlayerIdentity=%s facadeIdentity=%s trigger=%d",
-            System.identityHashCode(currentPlayer),
-            System.identityHashCode(nextPlayer),
-            System.identityHashCode(guestGuardPlayer),
-            playerUpdateTrigger.value,
-        )
-
-        nextPlayer.volume = 0f
-        nextPlayer.playWhenReady = currentPlayer.playWhenReady
-        audioEffects.bindAudioEffectPlayer(nextPlayer)
-        // Include transition publication and dispatcher lateness in the fade's elapsed time.
-        // Metrolist model: the fade duration is corrected by the playback speed.
-        val fadeSpeed = nextPlayer.playbackParameters.speed.coerceAtLeast(0.1f)
-        val durationMs = (armedDuration.toLong() / fadeSpeed).toLong().coerceAtLeast(0L)
-        val timeline = CrossfadeTimeline(crossfadeClockMs(), nextPlayer.isPlaying)
-        handoff.timeline = timeline
-        crossfadeAudioDiagnostics.markHandoff("FADE_BEGIN", currentPlayer, nextPlayer)
-        if (activeCrossfade !== handoff) {
-            isInternalCrossfadeSeek = false
-            return
-        }
-        // Preparation happened before the primary listener was attached. Publish the same
-        // transition as normal playback, including repeat-one's radio suppression.
-        try {
-            val reason = if (repeatMode == Player.REPEAT_MODE_ONE) {
-                Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
-            } else {
-                Player.MEDIA_ITEM_TRANSITION_REASON_AUTO
-            }
-            onMediaItemTransition(nextPlayer.currentMediaItem, reason)
-        } catch (e: Exception) {
-            crossfadeAudioDiagnostics.markHandoff("TRANSITION_ERROR", currentPlayer, nextPlayer)
-            Timber.tag("PlayerServiceModern").e(e, "Failed to publish crossfade transition")
-            if (activeCrossfade === handoff) {
-                try {
-                    if (player === nextPlayer) nextPlayer.volume = startVolume
-                } finally {
-                    cleanupCrossfade()
-                }
-            }
-            return
-        } finally {
-            isInternalCrossfadeSeek = false
-        }
-
-        crossfadeJob = coroutineScope.launch(NzikDispatchers.UI) {
-            var completed = false
-            try {
-                // Metrolist model: 20 fixed steps over the speed-corrected duration.
-                val updateIntervalMs = (durationMs / 20L).coerceAtLeast(1L)
-                var firstStep = true
-                var midpointMarked = false
-                while (true) {
-                    if (activeCrossfade !== handoff) return@launch
-                    // The fade clock only advances while the incoming track actually plays audio;
-                    // a buffering or paused incoming track freezes the gains in place.
-                    timeline.setPlaying(nextPlayer.isPlaying, crossfadeClockMs())
-                    // End, error and explicit stop cannot resume this fade. Pause/buffering can.
-                    if (nextPlayer.playbackState == Player.STATE_ENDED ||
-                        nextPlayer.playbackState == Player.STATE_IDLE || nextPlayer.playerError != null
-                    ) return@launch
-                    if (!nextPlayer.isPlaying) {
-                        delay(100L)
-                        continue
-                    }
-                    val elapsedMs = timeline.elapsedMs(crossfadeClockMs())
-                    val progress = if (durationMs == 0L) 1f else {
-                        (elapsedMs.toDouble() / durationMs).coerceIn(0.0, 1.0).toFloat()
-                    }
-                    val fadeIn = 1f - (1f - progress) * (1f - progress)
-                    nextPlayer.volume = startVolume * fadeIn
-                    currentPlayer.volume = startVolume * (1f - fadeIn)
-                    if (firstStep) {
-                        crossfadeAudioDiagnostics.markHandoff("FADE_FIRST_STEP", currentPlayer, nextPlayer)
-                        firstStep = false
-                    }
-                    if (!midpointMarked && progress >= 0.5f) {
-                        crossfadeAudioDiagnostics.markHandoff("FADE_MIDPOINT", currentPlayer, nextPlayer)
-                        midpointMarked = true
-                    }
-                    if (elapsedMs >= durationMs) break
-                    // A delayed update catches up instead of extending all remaining steps.
-                    val remainingMs = durationMs - timeline.elapsedMs(crossfadeClockMs())
-                    if (remainingMs > 0L) delay(minOf(updateIntervalMs, remainingMs))
-                }
-                nextPlayer.volume = startVolume
-                currentPlayer.volume = 0f
-                crossfadeAudioDiagnostics.markHandoff("FADE_COMPLETE", currentPlayer, nextPlayer)
-                completed = true
-            } catch (e: CancellationException) {
-                crossfadeAudioDiagnostics.markHandoff("FADE_CANCELLED", currentPlayer, nextPlayer)
-                throw e
-            } catch (e: Exception) {
-                crossfadeAudioDiagnostics.markHandoff("FADE_ERROR", currentPlayer, nextPlayer)
-                Timber.tag("PlayerServiceModern").e(e, "Error during crossfade")
-            } finally {
-                // Cancellation can finish after a new pair has started. Only its owner cleans up.
-                if (activeCrossfade === handoff) {
-                    try {
-                        if (!completed && player === nextPlayer) nextPlayer.volume = startVolume
-                    } finally {
-                        cleanupCrossfade()
-                        crossfadeJob = null
-                    }
-                    if (completed && !isDestroying) scheduleCrossfade()
-                }
-            }
-        }
-    }
-
-    private fun cancelCrossfadeAndReset() {
-        crossfadeJob?.cancel()
-        crossfadeJob = null
-        crossfadePositionScheduler.cancel()
-        if (isCrossfading) player.volume = preferences.getFloat(playbackVolumeKey, 1f)
-        cleanupCrossfade()
-    }
-
-    /**
-     * Rebuilds the guarded facade over [target] and re-attaches it to the MediaSession.
-     * Returns whether the session now wraps [target]; a failed re-attach leaves the session
-     * on its previous player so the caller can retry or re-bind later.
-     */
-    private fun rebindMediaSessionPlayer(target: Player): Boolean {
-        if (isDestroying || target !== player) return false
-        // Issue #881 (gh-881), Phase 3 Fix B (review patch): detach the OLD coalescer before
-        // rebuilding the facade - its settle job (<= 1 s) could otherwise fire against the
-        // fading player, which cleanupCrossfade() releases later bypassing the wrapper chain.
-        val rebound = runCatching {
-            currentSeekCoalescer?.detach()
-            guestGuardPlayer = createGuestGuardPlayer(target)
-            notifyStoredDurationPlayerChanged()
-            val sessionPlayer = SessionArtworkPlayer(mediaLibrarySessionCallback.wrapPlayer(guestGuardPlayer))
-            mediaSession.player = sessionPlayer
-            bindPlaybackTrackIdentity(sessionPlayer)
-            ResolvedSessionDuration.notifyResolved()
-        }.onFailure {
-            Timber.tag("PlayerServiceModern").e(it, "Failed to rebind MediaSession player")
-        }.isSuccess
-        if (rebound) releasePendingSessionPlayer(target)
-        return rebound
-    }
-
-    /** Retry independently of preloading, which is blocked while the old session target is retained. */
-    private fun scheduleSessionRebindRecovery() {
-        if (isDestroying || sessionRebindRecoveryJob?.isActive == true) return
-        val retained = pendingSessionPlayerRelease ?: return
-        sessionRebindRecoveryJob = coroutineScope.launch(NzikDispatchers.UI) {
-            try {
-                for (backoffMs in listOf(250L, 500L, 1000L, 2000L, 4000L)) {
-                    delay(backoffMs)
-                    if (isDestroying || pendingSessionPlayerRelease !== retained) return@launch
-                    // Resolve the live target on every attempt; never reattach a superseded player.
-                    val target = player
-                    if (rebindMediaSessionPlayer(target)) {
-                        scheduleCrossfade()
-                        return@launch
-                    }
-                }
-                Timber.tag("PlayerServiceModern").e("MediaSession recovery exhausted; retaining its player until destruction")
-            } finally {
-                sessionRebindRecoveryJob = null
-            }
-        }
-    }
-
-    /** Releases the retired player only after the session has moved away or has been released. */
-    private fun releasePendingSessionPlayer(retainedPlayer: Player? = null) {
-        val pending = pendingSessionPlayerRelease ?: return
-        if (pending === retainedPlayer) {
-            pendingSessionPlayerRelease = null
-            return
-        }
-        pendingSessionPlayerRelease = null
-        runCatching {
-            pending.stop()
-            detachPlaybackObservers(pending)
-        }.onFailure {
-            Timber.tag("PlayerServiceModern").e(it, "Failed to stop retired session player")
-        }
-        runCatching { pending.release() }.onFailure {
-            Timber.tag("PlayerServiceModern").e(it, "Failed to release retired session player")
-        }
-    }
-
-    /** Closes the outgoing player's effect session so external effect apps drop the dead session. */
-    private fun closeCrossfadeEffectSession(handoff: CrossfadeHandoff) {
-        runCatching {
-            val sessionId = handoff.outgoing.audioSessionId
-            if (sessionId > 0 && sessionId != handoff.incoming.audioSessionId) {
-                audioEffects.sendAudioEffectIntent(false, sessionId)
-            }
-        }.onFailure {
-            Timber.tag("AudioEffectSession").w(it, "Failed to close outgoing crossfade effect session")
-        }
-    }
-
-    private fun cleanupCrossfade() {
-        val handoff = activeCrossfade
-        activeCrossfade = null
-        if (handoff != null) {
-            crossfadeAudioDiagnostics.markHandoff("PAIR_CLEANUP", handoff.outgoing, handoff.incoming)
-            handoff.incoming.removeListener(handoff.syncListener)
-            handoff.outgoing.removeListener(handoff.endListener)
-            if (!handoff.sessionSwapped && !rebindMediaSessionPlayer(player)) {
-                // Failed rebinds keep the session on the first retired player. Later outgoing
-                // players were never session-bound and do not need another retained slot.
-                if (pendingSessionPlayerRelease == null) pendingSessionPlayerRelease = handoff.outgoing
-                Timber.tag("PlayerServiceModern").e("Retaining outgoing player after MediaSession rebind failure")
-                scheduleSessionRebindRecovery()
-            }
-            closeCrossfadeEffectSession(handoff)
-            detachPlaybackObservers(handoff.outgoing)
-            if (pendingSessionPlayerRelease === handoff.outgoing) {
-                runCatching {
-                    handoff.outgoing.volume = 0f
-                    handoff.outgoing.pause()
-                }.onFailure {
-                    Timber.tag("PlayerServiceModern").e(it, "Failed to silence retired session player")
-                }
-            } else {
-                handoff.outgoing.stop()
-                handoff.outgoing.release()
-            }
-        }
-        fadingPlayer = null
-        activePlaybackSources.finishFade()
-        secondaryPlayer?.let {
-            it.removeListener(secondaryPlayerListener)
-            it.stop()
-            detachPlaybackObservers(it)
-            it.release()
-        }
-        secondaryPlayer = null
-        isCrossfading = false
-    }
-    // --- End Crossfade Logic ---
-
     companion object {
         var isRunning = false
-
-        // Issue #866 (gh-866): transient shuffle confirmation duration on the command buttons.
-        private const val SHUFFLE_OK_FLASH_MS = 1000L
 
         const val NotificationChannelId = "default_channel_id"
 

@@ -21,7 +21,6 @@ import org.junit.Assert.assertTrue
 import org.robolectric.Shadows.shadowOf
 import timber.log.Timber
 
-import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.field
 
 internal fun PlayerServiceModernCrossfadeAudioSessionTest.preservesRealPlayerShuffle(application: Application) {
     val outgoing = ExoPlayer.Builder(application).build()
@@ -35,7 +34,7 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.preservesRealPlayerShu
         incoming.shuffleOrder = DefaultShuffleOrder(intArrayOf(0, 1, 2, 3, 4), 9L)
         Unit
     }
-    every { service["createCrossfadeExoPlayer"]() } returns incoming
+    every { playbackPlayers.createCrossfadeExoPlayer() } returns incoming
     val items = (0..4).map { MediaItem.Builder().setMediaId("track-$it").setUri("file:///track-$it.mp3").build() }
     try {
         outgoing.setMediaItems(items, 0, 0L)
@@ -43,7 +42,7 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.preservesRealPlayerShu
         outgoing.shuffleOrder = DefaultShuffleOrder(intArrayOf(0, 3, 1, 4, 2), 7L)
         outgoing.repeatMode = Player.REPEAT_MODE_OFF
         service.player = outgoing
-        invoke("preloadCrossfade")
+        invokePlaybackMethod(service.preparation, "preloadCrossfade")
         assertEquals("track-3", incoming.currentMediaItem?.mediaId)
         startPreparedCrossfade()
         assertSame(incoming, service.player)
@@ -56,14 +55,15 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.preservesRealPlayerShu
         }
         assertEquals(listOf("track-1", "track-4", "track-2"), subsequent)
     } finally {
-        invoke("cancelCrossfadeAndReset")
+        service.crossfade.cancelCrossfadeAndReset()
         incoming.release()
     }
 }
 
 internal fun PlayerServiceModernCrossfadeAudioSessionTest.wiresRealFactoryPlayerSession(diagnosticListeners: () -> Map<*, *>) {
-    every { service["createMediaSourceFactory"](any<PlaybackSourceSession>()) } returns mockk<DefaultMediaSourceFactory>(relaxed = true)
-    val created = invoke("createCrossfadeExoPlayer") as ExoPlayer
+    val recovery = service.recovery
+    every { recovery.createMediaSourceFactory(any()) } returns mockk<DefaultMediaSourceFactory>(relaxed = true)
+    val created = service.players.createCrossfadeExoPlayer()
     val diagnostics = diagnosticListeners()
     val records = mutableListOf<String>()
     val tree = object : Timber.Tree() {
@@ -94,9 +94,7 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.wiresRealFactoryPlayer
         val rawSession = raw.audioSessionId
         assertTrue("Prepared factory player must keep its own allocated session", rawSession > 0)
         assertEquals("Diagnostics facade must delegate the session getter", rawSession, created.audioSessionId)
-        val guarded = PlayerServiceModern::class.java.getDeclaredMethod(
-            "createGuestGuardPlayer", Player::class.java,
-        ).apply { isAccessible = true }.invoke(service, created) as Player
+        val guarded = service.players.createGuestGuardPlayer(created)
         assertEquals("UI facade must preserve the session through seek coalescing", rawSession, guarded.audioSessionId)
         val playbackRecords = records.filter { it.startsWith("event=PLAYBACK_STATE ") }
         assertTrue("The real factory player must deliver analytics through the attached listener", playbackRecords.any {
@@ -106,10 +104,10 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.wiresRealFactoryPlayer
         assertTrue("Diagnostic records must stay bounded", records.all { it.length <= 2048 })
         assertSessions()
     } finally {
-        (field("currentSeekCoalescer").get(service) as? SeekCoalescingPlayer)?.detach()
-        field("secondaryPlayer").set(service, created)
+        service.players.currentSeekCoalescer?.detach()
+        playbackField(service.preparation, "secondaryPlayer").set(service.preparation, created)
         try {
-            invoke("cancelCrossfadeAndReset")
+            service.crossfade.cancelCrossfadeAndReset()
             assertFalse(diagnostics.containsKey(created))
         } finally {
             Timber.uproot(tree)

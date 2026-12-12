@@ -41,6 +41,4 @@ internal object CrossfadeAudioSessionTestFixtures {
     fun open(id: Int) = AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION to id
 
     fun close(id: Int) = AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION to id
-
-    fun field(name: String) = PlayerServiceModern::class.java.getDeclaredField(name).apply { isAccessible = true }
 }

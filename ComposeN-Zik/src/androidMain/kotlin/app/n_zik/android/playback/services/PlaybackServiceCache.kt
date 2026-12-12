@@ -1,0 +1,117 @@
+package app.n_zik.android.playback.services
+
+import java.io.Closeable
+import java.io.File
+
+import android.content.Context
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.cache.Cache
+import kotlinx.coroutines.launch
+
+import app.n_zik.android.core.profiles.LegacyMediaAccess
+import app.n_zik.android.core.profiles.ProfileDataItem
+import app.n_zik.android.core.profiles.profileStorageIdentity
+import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
+import app.n_zik.android.utils.exoPlayerDiskCacheMaxSizeKey
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.getEnum
+import app.n_zik.android.utils.preferences
+
+/** Selects a temporary directory when [dir] is null and a per-profile index when the cache is separate. */
+internal data class MediaCacheLocation(
+    val dir: File?,
+    val tempDirName: String,
+    val indexDbName: String,
+)
+
+/** Resolves the active profile cache. Separate storage uses a suffixed folder and index. Shared storage uses the base profile [app.n_zik.android.core.profiles.mediaCacheDir] and index. When disabled, the caller uses a process-local [MediaCacheLocation.tempDirName] that deletes itself after close. */
+internal fun mediaCacheLocation(context: Context): MediaCacheLocation {
+    return resolvePlaybackMediaCacheLocation(context)
+}
+
+@UnstableApi
+internal class PlaybackServiceCache(
+    private val service: PlayerServiceModern,
+) {
+    val streamingCacheChanges = StreamingCacheChanges()
+    @Volatile var boundStreamingCache: ActiveStreamingCleanup.BoundCache? = null
+        private set
+    private var downloadPromotionCache: Closeable? = null
+    internal var maxPlaybackCaptureBytes = 0L
+        private set
+
+    internal var storedPlaybackMetadata: StoredPlaybackMetadata? = null
+        private set
+
+    lateinit var cache: Cache
+    lateinit var downloadCache: Cache
+
+    fun initialize() {
+        val cacheSize =
+            service.preferences.getEnum(exoPlayerDiskCacheMaxSizeKey, ExoPlayerDiskCacheMaxSize.`2GB`)
+
+        maxPlaybackCaptureBytes = playbackCaptureLimitBytes(service, cacheSize)
+        val cacheEvictor = streamingCacheEvictor(service, cacheSize)
+
+        val ownerId = getActiveProfile(service.applicationContext)
+        val owner = profileStorageIdentity(service.applicationContext, ownerId)
+        val location = mediaCacheLocation(service.applicationContext)
+
+        cache = LegacyMediaAccess.reader(service.applicationContext, ownerId, ProfileDataItem.MEDIA_CACHE)
+            ?: openPlaybackStreamingCache(service, location, cacheEvictor, streamingCacheChanges) { newCache, privateRoot ->
+                if (owner != null) {
+                    boundStreamingCache = ActiveStreamingCleanup.BoundCache(
+                        owner, privateRoot, newCache, streamingCacheChanges::originOf,
+                    )
+                }
+            }
+        streamingCacheChanges.observe(cache, service.coroutineScope)
+        downloadPromotionCache = owner?.let { DownloadCachePromotion.bind(it, cache) }
+        downloadCache = MyDownloadHelper.getDownloadCache(service.applicationContext)
+        storedPlaybackMetadata = owner?.let {
+            StoredPlaybackMetadata(service.applicationContext, service.coroutineScope, it, cache, downloadCache)
+        }
+
+        // Pre-load persisted stream client data into playbackDataCache
+        // Keep saved metadata available to the library after a stream cache wipe.
+        service.coroutineScope.launch {
+            PlaybackDataStore.loadStreamClients(service.applicationContext).forEach { (videoId, streamClient) ->
+                playbackDataCache.putIfAbsent(videoId, PlaybackData(
+                    streamUrl = "",
+                    format = null,
+                    loudnessDb = null,
+                    videoDetails = null,
+                    playbackTracking = null,
+                    streamExpiresInSeconds = null,
+                    streamClient = streamClient,
+                ))
+            }
+        }
+    }
+
+    fun closePromotion() {
+        downloadPromotionCache?.close()
+        downloadPromotionCache = null
+    }
+
+    fun detachStreamingCache(): ActiveStreamingCleanup.BoundCache? {
+        val bound = boundStreamingCache
+        boundStreamingCache = null
+        return bound
+    }
+
+    fun shutdown(
+        bound: ActiveStreamingCleanup.BoundCache?,
+        cleanup: ((ActiveStreamingCleanup.BoundCache?) -> Unit)?,
+        complete: () -> Unit,
+    ) {
+        shutdownPlaybackStreamingCache(
+            bound = bound,
+            cleanup = cleanup,
+            cache = { if (::cache.isInitialized) cache else null },
+            changes = streamingCacheChanges,
+            onReleased = complete,
+        )
+    }
+}

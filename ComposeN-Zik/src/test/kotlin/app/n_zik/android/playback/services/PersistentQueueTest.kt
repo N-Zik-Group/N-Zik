@@ -73,7 +73,6 @@ import app.n_zik.android.playback.services.PersistentQueueTestFixtures.providerU
 import app.n_zik.android.playback.services.PersistentQueueTestFixtures.row
 import app.n_zik.android.playback.services.PersistentQueueTestFixtures.savedQueueAfterWrites
 import app.n_zik.android.playback.services.PersistentQueueTestFixtures.service
-import app.n_zik.android.playback.services.PersistentQueueTestFixtures.setField
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
@@ -355,7 +354,8 @@ class PersistentQueueTest {
                 finishWriteBatch.await()
             }
             withTimeout(5_000) { writeBatchStarted.await() }
-            oldService.setField("playbackInitializationStarted", true)
+            playbackField(oldService.playbackLifecycle, "playbackInitializationStarted")
+                .setBoolean(oldService.playbackLifecycle, true)
             oldService.onDestroy()
             verifyOrder { oldPlayer.currentPosition; oldPlayer.release() }
 
@@ -380,13 +380,10 @@ class PersistentQueueTest {
                     if (liveQueue) 1 else 0
                 }
                 val service = service(newPlayer)
-                service.setField("guestGuardPlayer", guest)
+                service.players.guestGuardPlayer = guest
                 service.preferences.edit().putBoolean(parentalControlEnabledKey, true)
                     .putBoolean(resumePlaybackOnStartKey, resume).commit()
-                PlayerServiceModern::class.java.getDeclaredMethod("maybeRestorePlayerQueue").apply {
-                    isAccessible = true
-                    invoke(service)
-                }
+                service.preferencesOwner.maybeRestorePlayerQueue()
                 if (profileChange) context.profilePreferences.edit().putString(activeProfileKey, "other").commit()
                 val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
                 while ((if (profileChange) shadowOf(Looper.getMainLooper()).isIdle else published.count > 0) &&

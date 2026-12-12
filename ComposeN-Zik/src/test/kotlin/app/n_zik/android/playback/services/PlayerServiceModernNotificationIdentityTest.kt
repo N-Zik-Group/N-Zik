@@ -34,7 +34,6 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
-import io.mockk.spyk
 import io.mockk.unmockkAll
 import io.mockk.verify
 import kotlinx.coroutines.CoroutineScope
@@ -58,7 +57,6 @@ import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.playback.services.PlayerNotificationIdentityTestFixtures.fadePlayer
@@ -90,15 +88,14 @@ class PlayerServiceModernNotificationIdentityTest {
         originalDownloads = MyDownloadHelper.downloads
         MyDownloadHelper.downloads = downloads
         listenTogetherGuestLock.value = false
-        service = spyk(Robolectric.buildService(PlayerServiceModern::class.java).get())
-        // A spy copies fields, but the original inner Binder still captures its old service.
-        field("binder").set(service, service.Binder())
-        // Do not start audio, network, widgets or the service's production DATA scope.
-        (field("coroutineScope").get(service) as CoroutineScope).cancel()
-        field("coroutineScope").set(service, scope)
-        field("crossfadeClockMs").set(service, { scheduler.currentTime })
+        service = playbackServiceSpy(scope)
+        PlaybackCrossfadeHandoff::class.java.getDeclaredField("crossfadeClockMs").apply {
+            isAccessible = true
+        }.set(service.crossfade, { scheduler.currentTime })
         service.preferences.edit().putBoolean(crossfadeEnabledKey, true).apply()
-        field("currentSong").set(service, notificationSongStates(service.currentMediaItem.changes) { id ->
+        PlaybackServiceNotifications::class.java.getDeclaredField("currentSong").apply {
+            isAccessible = true
+        }.set(service.notifications, notificationSongStates(service.currentMediaItem.changes) { id ->
             rows.getOrPut(id) { MutableSharedFlow(extraBufferCapacity = 8) }
         }.stateIn(scope, SharingStarted.Lazily, NotificationSongState(null, null)))
         every { service.updateWidgets() } just Runs
@@ -106,15 +103,15 @@ class PlayerServiceModernNotificationIdentityTest {
             every { repeatMode } returns Player.REPEAT_MODE_OFF
             every { shuffleModeEnabled } returns false
         }
-        field("guestGuardPlayer").set(service, mockk<ListenTogetherGuestGuardPlayer> {
+        service.players.guestGuardPlayer = mockk<ListenTogetherGuestGuardPlayer> {
             every { currentMediaItem } answers { service.currentMediaItem.value }
-        })
+        }
         val session = mockk<MediaLibrarySession>()
         every { session.setMediaButtonPreferences(any<List<CommandButton>>()) } answers {
             published += firstArg<List<CommandButton>>().toList()
         }
-        field("mediaSession").set(service, session)
-        invoke("observeNotificationState")
+        service.session.mediaSession = session
+        service.notifications.observeNotificationState()
         scheduler.runCurrent()
     }
 
@@ -136,7 +133,7 @@ class PlayerServiceModernNotificationIdentityTest {
         assertIcons(R.drawable.heart, R.drawable.downloaded)
         assertFavoritesLabel(R.string.library_dislikes_action_add)
         service.preferences.edit().putString(excludeDislikedSongsKey, DislikeMode.Disabled.name).apply()
-        invoke("updateDefaultNotification")
+        service.notifications.updateDefaultNotification()
         scheduler.runCurrent()
         assertFavoritesLabel(R.string.library_favorites_action_remove)
         service.preferences.edit().putString(excludeDislikedSongsKey, DislikeMode.Enabled.name).apply()
@@ -144,7 +141,7 @@ class PlayerServiceModernNotificationIdentityTest {
         // Publish before the flow switch runs: this is also the artwork-refresh race window.
         val publicationsBefore = published.size
         service.currentMediaItem.value = item("B")
-        invoke("updateDefaultNotification")
+        service.notifications.updateDefaultNotification()
         scheduler.runCurrent()
         assertIcons(R.drawable.heart_outline, R.drawable.download)
         published.drop(publicationsBefore).forEach {
@@ -163,11 +160,11 @@ class PlayerServiceModernNotificationIdentityTest {
             every { isRadioActive } returns true
             every { isDiscoverEnabled } returns true
         }
-        field("nzikRadio").set(service, radio)
+        service.nzikRadio = radio
         every { service.player.repeatMode } returns Player.REPEAT_MODE_ONE
         every { service.player.shuffleModeEnabled } returns true
-        invoke("triggerShuffleOkFlash")
-        invoke("updateDefaultNotification")
+        service.notifications.triggerShuffleOkFlash()
+        service.notifications.updateDefaultNotification()
         scheduler.runCurrent()
 
         val buttons = published.last()
@@ -277,7 +274,7 @@ class PlayerServiceModernNotificationIdentityTest {
         // Refresh settings at handoff as well as preload.
         verify { incoming.repeatMode = Player.REPEAT_MODE_ALL }
         verify { incoming.shuffleModeEnabled = true }
-        assertTrue(field("isCrossfading").getBoolean(service))
+        assertTrue(service.crossfade.isCrossfading)
     }
 
     @Test
@@ -306,7 +303,7 @@ class PlayerServiceModernNotificationIdentityTest {
         verify(exactly = 0) { incoming.release() }
         verify { incoming.removeListener(incomingListeners.first()) }
         verify { outgoing.removeListener(outgoingListeners.last()) }
-        assertFalse(field("isCrossfading").getBoolean(service))
+        assertFalse(service.crossfade.isCrossfading)
     }
 
     @Test
@@ -314,12 +311,12 @@ class PlayerServiceModernNotificationIdentityTest {
         val (a, b) = prepareHandoff("B")
         startPreparedCrossfade()
         scheduler.runCurrent() // Ensure the first fade entered try-finally before cancellation.
-        invoke("cancelCrossfadeAndReset")
+        service.crossfade.cancelCrossfadeAndReset()
         val (_, c) = prepareHandoff("C", outgoing = b)
         startPreparedCrossfade()
         scheduler.runCurrent() // Runs the cancelled first job's finally after the second swap.
         assertSame(c, service.player)
-        assertTrue(field("isCrossfading").getBoolean(service))
+        assertTrue(service.crossfade.isCrossfading)
         verify(exactly = 1) { a.release() }
         verify(exactly = 0) { b.release() }
         verify(exactly = 0) { c.release() }
@@ -345,8 +342,8 @@ class PlayerServiceModernNotificationIdentityTest {
         startPreparedCrossfade()
         scheduler.runCurrent()
         assertSame(incoming, service.player)
-        assertFalse(field("isInternalCrossfadeSeek").getBoolean(service))
-        assertFalse(field("isCrossfading").getBoolean(service))
+        assertFalse(service.crossfade.isInternalCrossfadeSeek)
+        assertFalse(service.crossfade.isCrossfading)
         verify { incoming.volume = 0.8f }
         verify(exactly = 1) { outgoing.release() }
         verify(exactly = 0) { incoming.release() }
@@ -355,7 +352,7 @@ class PlayerServiceModernNotificationIdentityTest {
     @Test
     fun `repeated handoffs with notification and access refresh never leave a retired session target`() {
         service.preferences.edit().putInt(crossfadeDurationKey, 3000).commit()
-        val session = field("mediaSession").get(service) as MediaLibrarySession
+        val session = service.session.mediaSession
         val retired = mutableSetOf<Player>()
         var live = fadePlayer("track-0", mutableListOf())
         var sessionPlayer: Player = SessionArtworkPlayer(live)
@@ -397,17 +394,17 @@ class PlayerServiceModernNotificationIdentityTest {
             }
             startPreparedCrossfade()
             repeat(4) { tick ->
-                invoke("refreshSessionAccess")
+                service.session.refreshSessionAccess()
                 row(id, if (tick % 2 == 0) 42L else null)
                 download(id, if (tick % 2 == 0) Download.STATE_COMPLETED else Download.STATE_DOWNLOADING)
-                invoke("updateDefaultNotification")
+                service.notifications.updateDefaultNotification()
                 scheduler.advanceTimeBy(500L)
                 scheduler.runCurrent()
                 assertSame(incoming, underlyingPlayer(session.player))
                 assertEquals(id, service.currentMediaItem.value?.mediaId)
                 assertFalse(retired.contains(underlyingPlayer(session.player)))
             }
-            assertFalse(field("isCrossfading").getBoolean(service))
+            assertFalse(service.crossfade.isCrossfading)
             verify(exactly = 1) { outgoing.stop() }
             verify(exactly = 1) { outgoing.release() }
             verify(exactly = 0) { incoming.release() }
@@ -435,15 +432,15 @@ class PlayerServiceModernNotificationIdentityTest {
     ): Pair<ExoPlayer, ExoPlayer> {
         val incoming = fadePlayer(id, incomingListeners)
         service.player = outgoing
-        field("secondaryPlayer").set(service, incoming)
+        PlaybackCrossfadePreparation::class.java.getDeclaredField("secondaryPlayer").apply {
+            isAccessible = true
+        }.set(service.preparation, incoming)
         // Keep the real handoff and shared identity/button publication. The remaining transition
         // work needs the running service's DB, radio, download cache and artwork infrastructure.
         every { service.onMediaItemTransition(any(), any()) } answers {
-            PlayerServiceModern::class.java.getDeclaredMethod("publishCurrentMediaItem", MediaItem::class.java)
-                .apply { isAccessible = true }.invoke(service, firstArg<MediaItem?>())
-            Unit
+            service.events.publishCurrentMediaItem(firstArg<MediaItem?>())
         }
-        val session = field("mediaSession").get(service) as MediaLibrarySession
+        val session = service.session.mediaSession
         every { session.player = any() } just Runs
         return outgoing to incoming
     }
@@ -479,15 +476,7 @@ class PlayerServiceModernNotificationIdentityTest {
 
     private fun startPreparedCrossfade() {
         val duration = service.preferences.getInt(crossfadeDurationKey, 3_000)
-        PlayerServiceModern::class.java.getDeclaredMethod("startCrossfade", Int::class.javaPrimitiveType)
-            .apply { isAccessible = true }.invoke(service, duration)
+        service.crossfade.commitPreparedCrossfade(duration)
     }
 
-    private fun field(name: String) = PlayerServiceModern::class.java.getDeclaredField(name).apply {
-        isAccessible = true
-    }
-
-    private fun invoke(name: String) = PlayerServiceModern::class.java.getDeclaredMethod(name).apply {
-        isAccessible = true
-    }.invoke(service)
 }

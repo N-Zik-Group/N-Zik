@@ -16,7 +16,6 @@ import androidx.test.core.app.ApplicationProvider
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
-import io.mockk.spyk
 import io.mockk.unmockkAll
 import io.mockk.verify
 import kotlinx.coroutines.CoroutineScope
@@ -37,7 +36,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -51,7 +49,6 @@ import app.n_zik.android.appContext
 import app.n_zik.android.models.Format
 import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.close
 import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.events
-import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.field
 import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.open
 
 /** Exercises audio-session ownership through the real crossfade swap and captured listeners. */
@@ -65,6 +62,8 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
     private lateinit var application: Application
     internal lateinit var service: PlayerServiceModern
         private set
+    internal lateinit var playbackPlayers: PlaybackServicePlayers
+        private set
     private val rawCallbackPlayer = mockk<Player>(relaxed = true)
 
     @Before
@@ -73,17 +72,16 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
         application = ApplicationProvider.getApplicationContext()
         mockkStatic("app.n_zik.android.GlobalVarsKt")
         every { appContext() } returns application
-        service = spyk(Robolectric.buildService(PlayerServiceModern::class.java).get(), recordPrivateCalls = true)
-        (field("coroutineScope").get(service) as CoroutineScope).cancel()
-        field("coroutineScope").set(service, scope)
-        field("crossfadeClockMs").set(service, { scheduler.currentTime })
+        service = playbackServiceSpy(scope)
+        playbackPlayers = service.players
+        PlaybackCrossfadeHandoff::class.java.getDeclaredField("crossfadeClockMs").apply {
+            isAccessible = true
+        }.set(service.crossfade, { scheduler.currentTime })
         service.preferences.edit().clear().putBoolean(crossfadeEnabledKey, true).commit()
-        field("mediaSession").set(service, mockk<MediaLibrarySession>(relaxed = true))
+        service.session.mediaSession = mockk<MediaLibrarySession>(relaxed = true)
         // Keep the real handoff and identity publication without the unrelated DB/artwork pipeline.
         every { service.onMediaItemTransition(any(), any()) } answers {
-            PlayerServiceModern::class.java.getDeclaredMethod("publishCurrentMediaItem", MediaItem::class.java)
-                .apply { isAccessible = true }.invoke(service, firstArg<MediaItem?>())
-            Unit
+            service.events.publishCurrentMediaItem(firstArg<MediaItem?>())
         }
     }
 
@@ -104,7 +102,9 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
         val first = PlaybackSourceSession()
         val second = PlaybackSourceSession()
         @Suppress("UNCHECKED_CAST")
-        val sessions = field("playbackSourceSessions").get(service) as MutableMap<ExoPlayer, PlaybackSourceSession>
+        val sessions = PlaybackServicePlayers::class.java.getDeclaredField("playbackSourceSessions").apply {
+            isAccessible = true
+        }.get(service.players) as MutableMap<ExoPlayer, PlaybackSourceSession>
         sessions[outgoing.player] = first
         sessions[incoming.player] = second
         val a = PlaybackAudioSourceInfo(
@@ -152,7 +152,7 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
         service.onSharedPreferenceChanged(preferences, crossfadeEnabledKey)
         assertSame(incoming.player, service.player)
         assertEquals("B", service.currentMediaItem.value?.mediaId)
-        assertTrue(field("isCrossfading").getBoolean(service))
+        assertTrue(service.crossfade.isCrossfading)
         assertObserved(outgoing, incoming)
         assertEquals(listOf(outgoingAnalytics), outgoing.analyticsListeners)
         assertEquals(listOf(incomingAnalytics), incoming.analyticsListeners)
@@ -177,7 +177,7 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
         verify(exactly = 1) { outgoing.player.stop() }
         verify(exactly = 1) { outgoing.player.release() }
         verify(exactly = 0) { incoming.player.release() }
-        assertFalse(field("isCrossfading").getBoolean(service))
+        assertFalse(service.crossfade.isCrossfading)
         assertObserved(incoming)
         assertTrue(outgoing.analyticsListeners.isEmpty())
         assertEquals(listOf(incomingAnalytics), incoming.analyticsListeners)
@@ -222,11 +222,11 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
         scheduler.runCurrent()
         assertObserved(outgoing, incoming)
 
-        invoke("cancelCrossfadeAndReset")
+        service.crossfade.cancelCrossfadeAndReset()
         scheduler.runCurrent()
 
         assertSame(incoming.player, service.player)
-        assertFalse(field("isCrossfading").getBoolean(service))
+        assertFalse(service.crossfade.isCrossfading)
         assertObserved(incoming)
         assertTrue(outgoing.analyticsListeners.isEmpty())
         assertEquals(listOf(incomingAnalytics), incoming.analyticsListeners)
@@ -245,9 +245,9 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
         val primaryAnalytics = primary.analyticsListeners.single()
 
         // Scheduling always disposes the previous preload, even when crossfade is disabled.
-        invoke("scheduleCrossfade")
+        service.preparation.scheduleCrossfade()
 
-        assertNull(field("secondaryPlayer").get(service))
+        assertNull(service.preparation.secondaryPlayer)
         assertSame(primary.player, service.player)
         assertObserved(primary)
         assertTrue(preloaded.analyticsListeners.isEmpty())
@@ -368,7 +368,9 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
         diagnosticRegistry().attach(incoming.player)
         service.player = outgoing.player
         audioEffects.bindAudioEffectPlayer(outgoing.player)
-        field("secondaryPlayer").set(service, incoming.player)
+        PlaybackCrossfadePreparation::class.java.getDeclaredField("secondaryPlayer").apply {
+            isAccessible = true
+        }.set(service.preparation, incoming.player)
     }
 
     internal inner class Target(val id: String, var sessionId: Int) {
@@ -405,7 +407,7 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
     }
 
     private fun diagnosticRegistry(): CrossfadeAudioDiagnosticsRegistry =
-        field("crossfadeAudioDiagnostics").get(service) as CrossfadeAudioDiagnosticsRegistry
+        service.players.crossfadeAudioDiagnostics
 
     private fun diagnosticListeners(): Map<*, *> =
         CrossfadeAudioDiagnosticsRegistry::class.java.getDeclaredField("listeners").apply {
@@ -433,17 +435,11 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
     internal fun assertSessions(vararg expected: Pair<String, Int>) = assertEquals(expected.toList(), sessionHistory())
 
     private val audioEffects: PlaybackAudioEffects
-        get() = PlayerServiceModern::class.java.getDeclaredMethod("getAudioEffects").apply {
-            isAccessible = true
-        }.invoke(service) as PlaybackAudioEffects
+        get() = service.audioEffects
 
     internal fun startPreparedCrossfade() {
         val duration = service.preferences.getInt(crossfadeDurationKey, 3_000)
-        PlayerServiceModern::class.java.getDeclaredMethod("commitPreparedCrossfade", Int::class.javaPrimitiveType)
-            .apply { isAccessible = true }.invoke(service, duration)
+        service.crossfade.commitPreparedCrossfade(duration)
     }
 
-    internal fun invoke(name: String) = PlayerServiceModern::class.java.getDeclaredMethod(name).apply {
-        isAccessible = true
-    }.invoke(service)
 }

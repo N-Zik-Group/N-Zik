@@ -10,7 +10,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 
-import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.field
 import app.n_zik.android.utils.crossfadeEnabledKey
 import app.n_zik.android.utils.preferences
 
@@ -28,17 +27,17 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.assertTerminalCleanup(
     startPreparedCrossfade()
     scheduler.advanceTimeBy(600L)
     scheduler.runCurrent()
-    assertTrue(field("isCrossfading").getBoolean(service))
+    assertTrue(service.crossfade.isCrossfading)
     incoming.playing = false
     incoming.state = state
     if (error) every { incoming.player.playerError } returns mockk(relaxed = true)
     incoming.listeners.toList().filter { it !== service }.forEach { it.onIsPlayingChanged(false) }
     scheduler.advanceTimeBy(150L)
     scheduler.runCurrent()
-    assertFalse(field("isCrossfading").getBoolean(service))
-    assertNull(field("activeCrossfade").get(service))
+    assertFalse(service.crossfade.isCrossfading)
+    assertNull(playbackField(service.crossfade, "activeCrossfade").get(service.crossfade))
     assertFalse("Terminal cleanup must not arm another fade",
-        (field("crossfadePositionScheduler").get(service) as CrossfadePositionScheduler).isArmed)
+        (playbackField(service.preparation, "crossfadePositionScheduler").get(service.preparation) as CrossfadePositionScheduler).isArmed)
     assertEquals(0.8f, incoming.currentVolume, 0f)
     verify(exactly = 1) { outgoing.player.release() }
     verify(exactly = 0) { incoming.player.release() }

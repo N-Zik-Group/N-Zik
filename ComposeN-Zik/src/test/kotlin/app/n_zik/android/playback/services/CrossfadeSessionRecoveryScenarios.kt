@@ -5,7 +5,6 @@ import kotlinx.coroutines.Job
 
 import androidx.media3.common.C
 import androidx.media3.common.Player
-import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import io.mockk.every
 import io.mockk.verify
 import org.junit.Assert.assertEquals
@@ -14,7 +13,6 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 
 import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.close
-import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.field
 import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.open
 import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.underlyingPlayer
 
@@ -23,7 +21,7 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.recoversBeforeRelease(
     val outgoing = this.Target("A", 41)
     val incoming = this.Target("B", 42)
     prepareHandoff(outgoing, incoming)
-    val session = field("mediaSession").get(service) as MediaLibrarySession
+    val session = service.session.mediaSession
     var sessionPlayer: Player = SessionArtworkPlayer(outgoing.player)
     var attempts = 0
     every { session.player } answers { sessionPlayer }
@@ -49,7 +47,7 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.recoversBeforeRelease(
     verify(exactly = 0) { outgoing.player.stop() }
     verify(exactly = 0) { outgoing.player.release() }
 
-    invoke("cleanupCrossfade")
+    invokePlaybackMethod(service.crossfade, "cleanupCrossfade")
     scheduler.runCurrent()
 
     assertEquals(3, attempts)
@@ -64,7 +62,7 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.recoversOnScheduledRet
     val outgoing = this.Target("A", 41)
     val incoming = this.Target("B", 42)
     prepareHandoff(outgoing, incoming)
-    val session = field("mediaSession").get(service) as MediaLibrarySession
+    val session = service.session.mediaSession
     var sessionPlayer: Player = SessionArtworkPlayer(outgoing.player)
     var rejectSwap = true
     var attempts = 0
@@ -78,7 +76,7 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.recoversOnScheduledRet
 
     startPreparedCrossfade()
     scheduler.runCurrent()
-    invoke("cleanupCrossfade")
+    invokePlaybackMethod(service.crossfade, "cleanupCrossfade")
     scheduler.runCurrent()
 
     assertEquals(3, attempts)
@@ -102,8 +100,8 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.recoversOnScheduledRet
     scheduler.runCurrent()
 
     assertEquals(4, attempts)
-    assertNull(field("pendingSessionPlayerRelease").get(service))
-    assertNull(field("sessionRebindRecoveryJob").get(service))
+    assertNull(service.retiredPlayer.pendingSessionPlayerRelease)
+    assertNull(playbackField(service.retiredPlayer, "sessionRebindRecoveryJob").get(service.retiredPlayer))
 
     assertSame(incoming.player, underlyingPlayer(session.player))
     verify(exactly = 1) { outgoing.player.stop() }
@@ -116,7 +114,7 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.boundsRecoveryAttempts
     val outgoing = this.Target("A", 41)
     val incoming = this.Target("B", 42)
     prepareHandoff(outgoing, incoming)
-    val session = field("mediaSession").get(service) as MediaLibrarySession
+    val session = service.session.mediaSession
     every { session.player = any() } throws IllegalStateException("Session unavailable")
     startPreparedCrossfade()
     scheduler.advanceTimeBy(20_000L)
@@ -124,8 +122,8 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.boundsRecoveryAttempts
     verify(exactly = 8) { session.player = any() } // Two initial, one cleanup, five delayed.
     verify(exactly = 0) { outgoing.player.stop() }
     verify(exactly = 0) { outgoing.player.release() }
-    assertSame(outgoing.player, field("pendingSessionPlayerRelease").get(service))
-    assertNull(field("sessionRebindRecoveryJob").get(service))
+    assertSame(outgoing.player, service.retiredPlayer.pendingSessionPlayerRelease)
+    assertNull(playbackField(service.retiredPlayer, "sessionRebindRecoveryJob").get(service.retiredPlayer))
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -134,7 +132,7 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.rebindsTheLivePrimary(
     val incoming = this.Target("B", 42)
     val replacement = this.Target("C", 43)
     prepareHandoff(outgoing, incoming)
-    val session = field("mediaSession").get(service) as MediaLibrarySession
+    val session = service.session.mediaSession
     var attempts = 0
     var sessionPlayer: Player = SessionArtworkPlayer(outgoing.player)
     every { session.player } answers { sessionPlayer }
@@ -144,7 +142,7 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.rebindsTheLivePrimary(
         Unit
     }
     startPreparedCrossfade()
-    invoke("cancelCrossfadeAndReset")
+    service.crossfade.cancelCrossfadeAndReset()
     scheduler.runCurrent()
     service.player = replacement.player
     scheduler.advanceTimeBy(250L)
@@ -160,7 +158,7 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.destroysDuringRecovery
     val outgoing = this.Target("A", 41)
     val incoming = this.Target("B", 42)
     prepareHandoff(outgoing, incoming)
-    val session = field("mediaSession").get(service) as MediaLibrarySession
+    val session = service.session.mediaSession
     every { session.player = any() } throws IllegalStateException("Session unavailable")
     var detached = false
     every { session.release() } answers { detached = true; Unit }
@@ -171,21 +169,21 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.destroysDuringRecovery
     startPreparedCrossfade()
     scheduler.advanceTimeBy(3000L)
     scheduler.runCurrent()
-    val recovery = field("sessionRebindRecoveryJob").get(service) as Job
+    val recovery = playbackField(service.retiredPlayer, "sessionRebindRecoveryJob").get(service.retiredPlayer) as Job
     assertTrue(recovery.isActive)
-    assertSame(outgoing.player, field("pendingSessionPlayerRelease").get(service))
+    assertSame(outgoing.player, service.retiredPlayer.pendingSessionPlayerRelease)
 
     // Production can reach crossfade recovery only after playback initialization starts.
-    field("playbackInitializationStarted").setBoolean(service, true)
+    playbackField(service.playbackLifecycle, "playbackInitializationStarted").setBoolean(service.playbackLifecycle, true)
     service.onDestroy()
     scheduler.advanceTimeBy(20_000L)
     scheduler.runCurrent()
     service.onDestroy() // Repeated lifecycle delivery must not release a raw player twice.
 
     assertTrue(recovery.isCancelled)
-    assertNull(field("sessionRebindRecoveryJob").get(service))
-    assertNull(field("pendingSessionPlayerRelease").get(service))
-    assertNull(field("crossfadeJob").get(service))
+    assertNull(playbackField(service.retiredPlayer, "sessionRebindRecoveryJob").get(service.retiredPlayer))
+    assertNull(service.retiredPlayer.pendingSessionPlayerRelease)
+    assertNull(playbackField(service.crossfade, "crossfadeJob").get(service.crossfade))
     verify(exactly = 3) { session.player = any() }
     verify(exactly = 1) { session.release() }
     verify(exactly = 1) { outgoing.player.release() }
@@ -200,7 +198,7 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.swapsPerPlayerSessions
     startPreparedCrossfade()
 
     assertSame(preloaded.player, service.player)
-    assertTrue(field("isCrossfading").getBoolean(service))
+    assertTrue(service.crossfade.isCrossfading)
     verify(exactly = 0) { primary.player.stop() }
     verify(exactly = 0) { primary.player.release() }
     assertSessions(open(41), close(41), open(42))
@@ -214,7 +212,7 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.completesWithOutgoingS
     }
 
 internal fun PlayerServiceModernCrossfadeAudioSessionTest.cancelsWithOutgoingSessionClosed() =
-    assertOutgoingSessionClosedBeforeRelease { invoke("cancelCrossfadeAndReset") }
+    assertOutgoingSessionClosedBeforeRelease { service.crossfade.cancelCrossfadeAndReset() }
 
 private fun PlayerServiceModernCrossfadeAudioSessionTest.assertOutgoingSessionClosedBeforeRelease(finishCrossfade: () -> Unit) {
     val outgoing = this.Target("A", 41)

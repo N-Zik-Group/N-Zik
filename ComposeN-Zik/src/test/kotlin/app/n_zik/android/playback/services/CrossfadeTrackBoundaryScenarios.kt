@@ -15,7 +15,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 
 import app.n_zik.android.enums.PauseBetweenSongs
-import app.n_zik.android.playback.services.CrossfadeAudioSessionTestFixtures.field
 import app.n_zik.android.utils.crossfadeEnabledKey
 import app.n_zik.android.utils.pauseBetweenSongsKey
 import app.n_zik.android.utils.preferences
@@ -24,25 +23,22 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.trackEndTimerSuppresse
     val current = this.Target("A", 41)
     val next = this.Target("B", 42)
     configureScheduledCrossfade(current, next)
-    every { service["createCrossfadeExoPlayer"]() } returns next.player
+    every { playbackPlayers.createCrossfadeExoPlayer() } returns next.player
     val timeline = SinglePeriodTimeline(100_000_000L, true, false, false, null,
         requireNotNull(current.player.currentMediaItem))
     every { current.player.currentTimeline } returns timeline
     every { current.player.currentPosition } returns 96_000L
     val timer = PlaybackSleepTimer(scope)
-    field("sleepTimer").set(service, timer)
-    // MockK copies the service. Bind the extracted callbacks to the spy and its test timer.
-    val refreshBoundary = PlayerServiceModern::class.java.getDeclaredMethod("refreshSleepTimerBoundary")
-        .apply { isAccessible = true }
-    field("sleepTimerControls").set(
-        service,
+    playbackField(service.boundaries, "sleepTimer").set(service.boundaries, timer)
+    playbackField(service.boundaries, "sleepTimerControls").set(
+        service.boundaries,
         PlaybackSleepTimerControls(
             context = service,
             timer = timer,
             currentPlayer = { service.player },
             currentNotificationManager = { null },
-            cancelBoundaryPause = { (field("trackBoundaryPause").get(service) as TrackBoundaryPause).cancel() },
-            refreshBoundary = { refreshBoundary.invoke(service) },
+            cancelBoundaryPause = { service.boundaries.trackBoundaryPause.cancel() },
+            refreshBoundary = { invokePlaybackMethod(service.boundaries, "refreshSleepTimerBoundary") },
             stopPlaybackService = { error("The track-end fixture must not shut down the process") },
         ),
     )
@@ -73,7 +69,7 @@ internal fun PlayerServiceModernCrossfadeAudioSessionTest.trackEndTimerSuppresse
 internal fun PlayerServiceModernCrossfadeAudioSessionTest.repeatOneResumesAfterBoundaryPause(scope: CoroutineScope) {
     val current = this.Target("A", 41).apply { readyToPlay = false }
     configureScheduledCrossfade(current)
-    field("trackBoundaryPause").set(service, TrackBoundaryPause(scope))
+    playbackField(service.boundaries, "trackBoundaryPause").set(service.boundaries, TrackBoundaryPause(scope))
     every { current.player.repeatMode } returns Player.REPEAT_MODE_ONE
     every { current.player.nextMediaItemIndex } returns C.INDEX_UNSET
     every { current.player.currentTimeline } returns SinglePeriodTimeline(

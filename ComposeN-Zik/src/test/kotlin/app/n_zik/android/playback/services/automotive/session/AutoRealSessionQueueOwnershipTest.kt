@@ -219,7 +219,17 @@ class AutoRealSessionQueueOwnershipTest {
     @Test fun `newer selection supersedes an in flight stored duration lookup`() =
         assertDurationLookupOwnership(invalidateAccess = false)
 
-    @Test fun `access invalidation cancels pending request metadata before real queue publication`() = cancelsVoiceMetadataOnAccessInvalidation(sourceFinished)
+    @Test fun `access invalidation cancels pending request metadata before real queue publication`() =
+        cancelsVoiceMetadataOnInvalidation(sourceFinished, searchOnly = false)
+
+    @Test fun `search preference invalidation cancels a pending voice request before publication`() =
+        cancelsVoiceMetadataOnInvalidation(sourceFinished, searchOnly = true)
+
+    @Test fun `scoped playback enriches the selected track before publishing the intact queue`() =
+        startsCapturedQueueWithSelectedMetadataOnly()
+
+    @Test fun `real Android Auto additions respect live capacity and leave other controllers free to append`() =
+        limitsRealControllerAppends()
 
     internal fun browseTree(): AutoBrowseTree = AutoSessionCallback::class.java.getDeclaredField("autoBrowseTree").run {
         isAccessible = true

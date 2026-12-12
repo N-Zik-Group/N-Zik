@@ -73,7 +73,7 @@ class PlayerServiceModernAudioSessionTest {
         every { appContext() } returns application
         service = Robolectric.buildService(PlayerServiceModern::class.java).get()
         // Exercise the session integration without starting network, audio or production jobs.
-        (field("coroutineScope").get(service) as CoroutineScope).cancel()
+        service.coroutineScope.cancel()
         service.preferences.edit().clear().commit()
         RetryableAudioEffectShadow.failNextBassBoostSetup = false
         every { rawCallbackPlayer.playbackState } returns Player.STATE_IDLE
@@ -175,7 +175,9 @@ class PlayerServiceModernAudioSessionTest {
         assertSessions(open(41))
 
         // Production binds effects only after playback initialization has started.
-        field("playbackInitializationStarted").setBoolean(service, true)
+        PlaybackServiceLifecycle::class.java.getDeclaredField("playbackInitializationStarted").apply {
+            isAccessible = true
+        }.setBoolean(service.playbackLifecycle, true)
         service.onDestroy()
 
         assertSessions(open(41), close(41))
@@ -471,9 +473,7 @@ class PlayerServiceModernAudioSessionTest {
     }
 
     private val audioEffects: PlaybackAudioEffects
-        get() = PlayerServiceModern::class.java.getDeclaredMethod("getAudioEffects").apply {
-            isAccessible = true
-        }.invoke(service) as PlaybackAudioEffects
+        get() = service.audioEffects
 
     private fun effectField(name: String) = PlaybackAudioEffects::class.java.getDeclaredField(name).apply {
         isAccessible = true
