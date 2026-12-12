@@ -18,9 +18,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,8 +39,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +59,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
@@ -90,6 +97,7 @@ import app.n_zik.android.enums.PlayerTimelineSize
 import app.n_zik.android.extensions.pip.isPipSupported
 import app.n_zik.android.models.ui.toUiMedia
 import app.n_zik.android.typography
+import app.n_zik.android.ui.screens.player.StatsForNerds
 import app.n_zik.android.ui.styling.collapsedPlayerProgressBar
 import app.n_zik.android.utils.GetControls
 import app.n_zik.android.utils.GetSeekBar
@@ -184,6 +192,8 @@ internal fun InlineMusicVideo(
     modifier: Modifier = Modifier,
     artworkPadding: Dp?,
     viewportShape: Shape? = null,
+    viewportOverlay: @Composable BoxScope.() -> Unit,
+    onOpenNerds: (() -> Unit)? = null,
     artwork: @Composable () -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -206,6 +216,12 @@ internal fun InlineMusicVideo(
                     backdrop = videoBackdrop,
                 )
                 if (session.ready) {
+                    if (onOpenNerds != null) {
+                        val openNerds by rememberUpdatedState(onOpenNerds)
+                        Box(Modifier.matchParentSize().videoNerdsLongPress(
+                            stringResource(R.string.player_action_show_stats_for_nerds),
+                        ) { openNerds() })
+                    }
                     CompositionLocalProvider(
                         LocalGlassBackdrop provides (videoBackdrop ?: LocalGlassBackdrop.current),
                         LocalGlassContainerBackdrop provides (videoBackdrop ?: LocalGlassContainerBackdrop.current),
@@ -218,12 +234,30 @@ internal fun InlineMusicVideo(
                         )
                     }
                 }
+                viewportOverlay()
             }
         }
     }
 }
 
+internal fun Modifier.videoNerdsLongPress(label: String, onOpen: () -> Unit): Modifier =
+    semantics {
+        onLongClick(label) {
+            onOpen()
+            true
+        }
+    }.pointerInput(label) {
+        awaitEachGesture {
+            val down = awaitFirstDown()
+            val held = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+            held.consume()
+            onOpen()
+            waitForUpOrCancellation(PointerEventPass.Initial)?.consume()
+        }
+    }
+
 @Composable
+@OptIn(UnstableApi::class)
 internal fun MusicVideoPresentation(session: PlayerMusicVideo, audio: Player?, inPip: Boolean) {
     val context = LocalContext.current
     val activity = context.findActivityNullable()
@@ -232,10 +266,14 @@ internal fun MusicVideoPresentation(session: PlayerMusicVideo, audio: Player?, i
     var shouldBePlaying by remember(audio) { mutableStateOf(audio?.playWhenReady == true) }
     var buffering by remember(audio) { mutableStateOf(audio?.playbackState == Player.STATE_BUFFERING) }
     var media by remember(audio) { mutableStateOf(audio?.currentMediaItem) }
+    val statsMediaId = if (!inPip && LocalPlayerServiceBinder.current != null) media?.mediaId else null
+    var showStats by remember(statsMediaId) { mutableStateOf(false) }
     val positionClock = if (inPip) null else audio?.playbackPositionClock()
     var scrubbing by remember(audio) { mutableStateOf(false) }
 
-    BackHandler(enabled = !inPip) { session.fullscreen = false }
+    BackHandler(enabled = !inPip) {
+        if (showStats) showStats = false else session.fullscreen = false
+    }
 
     DisposableEffect(activity, inPip) {
         val window = activity?.window
@@ -274,8 +312,8 @@ internal fun MusicVideoPresentation(session: PlayerMusicVideo, audio: Player?, i
         onDispose { audio.removeListener(listener) }
     }
 
-    LaunchedEffect(showControls, playing, scrubbing, inPip) {
-        if (!inPip && showControls && playing && !scrubbing) {
+    LaunchedEffect(showControls, playing, scrubbing, inPip, showStats) {
+        if (!inPip && showControls && playing && !scrubbing && !showStats) {
             delay(5_000)
             showControls = false
         }
@@ -309,6 +347,13 @@ internal fun MusicVideoPresentation(session: PlayerMusicVideo, audio: Player?, i
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     VideoWindowButtons(session, Modifier)
+                    if (statsMediaId != null) {
+                        VideoAction(
+                            if (showStats) R.drawable.bugs_stop else R.drawable.bugs,
+                            if (showStats) R.string.player_action_hide_stats_for_nerds
+                            else R.string.player_action_show_stats_for_nerds,
+                        ) { showStats = !showStats }
+                    }
                     Text(
                         media?.mediaMetadata?.title?.toString().orEmpty(),
                         color = colorPalette().text,
@@ -330,6 +375,15 @@ internal fun MusicVideoPresentation(session: PlayerMusicVideo, audio: Player?, i
                         modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 12.dp),
                     )
                 }
+            }
+        }
+        if (statsMediaId != null) key(statsMediaId) {
+            Box(Modifier.matchParentSize()) {
+                StatsForNerds(
+                    mediaId = statsMediaId,
+                    isDisplayed = showStats,
+                    onDismiss = { showStats = false },
+                )
             }
         }
     }

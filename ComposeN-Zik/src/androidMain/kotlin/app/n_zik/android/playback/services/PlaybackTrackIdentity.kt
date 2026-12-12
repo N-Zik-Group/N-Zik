@@ -165,6 +165,7 @@ internal fun MediaItem.withCurrentTrackIdentity(
 internal fun Player.bindPlaybackIdentity(
     scope: CoroutineScope,
     songs: SongTable,
+    profile: String,
     ownsProfile: () -> Boolean,
     originalId: (String) -> String?,
     onCurrentItem: (MediaItem?) -> Unit,
@@ -191,7 +192,7 @@ internal fun Player.bindPlaybackIdentity(
         val rowSnapshot = rows
         // Media3 timelines are immutable. Only capture the reference on the player thread.
         val timeline = currentTimeline
-        val patch = projectTrackIdentityPatch(timeline, rowSnapshot, originalId)
+        val patch = projectTrackIdentityPatch(timeline, rowSnapshot, profile, originalId)
         if (requestRevision != projectionRevision || sourceRevision != playlistRevision ||
             rows !== rowSnapshot || !ownsProfile() || deferDuringBuffering()
         ) return
@@ -294,6 +295,7 @@ internal fun changedPlaybackMarkers(
 private suspend fun projectTrackIdentityPatch(
     timeline: Timeline,
     rows: Map<String, PlaybackTrackRow>,
+    profile: String,
     originalId: (String) -> String?,
 ): TrackIdentityPatch? = withContext(NzikDispatchers.MEDIA) {
     if (rows.isEmpty()) return@withContext null
@@ -304,9 +306,11 @@ private suspend fun projectTrackIdentityPatch(
     val projected = List(timeline.windowCount) { index ->
         owner.ensureActive()
         val item = timeline.getWindow(index, window).mediaItem
-        val updated = rows[item.sessionArtistTrackId()]?.let { row ->
-            item.withCurrentTrackIdentity(row, originalId)
-        } ?: item
+        val row = rows[item.sessionArtistTrackId()]
+        val updated = if (row == null || ListenTogetherPlayerBridge.isListenTogetherItem(item)) item else {
+            val identity = item.withCurrentTrackIdentity(row, originalId)
+            SessionMediaItemMapper.withStoredCustomArtwork(identity, row.song, profile)
+        }
         if (updated !== item) {
             if (firstChanged == -1) firstChanged = index
             lastChanged = index

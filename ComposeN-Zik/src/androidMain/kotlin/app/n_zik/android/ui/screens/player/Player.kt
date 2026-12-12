@@ -1,310 +1,80 @@
 package app.n_zik.android.ui.screens.player
 
-import app.n_zik.android.components.theme.paletteDarkness
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.MutableState
-
-import app.n_zik.android.ui.screens.player.components.LocalPlayerMusicVideo
-import app.n_zik.android.ui.screens.player.components.PlayerMusicVideo
-import app.n_zik.android.ui.screens.player.components.PlayerAudioVideoToggle
-import app.n_zik.android.components.player.PlayerActionSlot
-import app.n_zik.android.components.player.PlayerBottomActionCellHeight
-import app.n_zik.android.components.glass.GlassActionCellHeight
-import app.n_zik.android.components.player.LocalPlayerTitleArtworkTransitionRunning
-import app.n_zik.android.ui.screens.player.components.InlineMusicVideo
-import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.playback.services.canResolvePlayerVideo
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
-import app.n_zik.android.utils.actionExpandedKey
-
-import android.util.LruCache
-
-import app.n_zik.android.components.player.playerQueueUnderlayCovered
-import app.n_zik.android.components.player.playerGlassSceneCaptureActive
-import app.n_zik.android.components.glass.LocalGlassUnderlayCovered
-import app.n_zik.android.components.player.LocalPlayerSheetGlassTransition
-import app.n_zik.android.components.player.rememberPlayerSheetGlassTransition
-import app.n_zik.android.components.player.rememberPlayerControlsGlassSource
-import app.n_zik.android.components.player.playerGlassSourceCaptureActive
-import app.n_zik.android.components.glass.LocalGlassOpticsTransitionProgress
-import app.n_zik.android.components.glass.LocalGlassOpticsEnabled
-import app.n_zik.android.components.glass.LocalGlassBackdrop
-import app.n_zik.android.components.glass.LocalGlassMaterialSource
-import app.n_zik.android.components.glass.LocalGlassContainerBackdrop
-import app.n_zik.android.components.glass.usesQueueToolbarGlass
-import app.n_zik.android.components.settings.ui.ToolbarAction
-import app.n_zik.android.components.settings.ui.ToolbarSurface
-import app.n_zik.android.components.settings.ui.visibleActions
-import app.n_zik.android.components.glass.GlassOverlayHost
-import app.n_zik.android.components.glass.rememberOverlayTransition
-import app.n_zik.android.components.glass.hasOverlayContent
-import app.n_zik.android.components.glass.LocalGlassOverlayBackdrop
-import app.n_zik.android.components.glass.glassPlayerSceneSource
-import app.n_zik.android.components.glass.glassSceneOverlayBackdrop
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
-import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.components.glass.backdrop.backdrops.rememberCombinedBackdrop
-import app.n_zik.android.components.player.animatePlayerCarouselGeometry
-import app.n_zik.android.components.player.animatePlayerCarouselDp
-import app.n_zik.android.components.player.PlayerGlassBudgetLayout
-import app.n_zik.android.components.player.playerQueueOpticsEnabled
-import app.n_zik.android.components.player.rememberPlayerArtworkShadowOverflow
-import app.n_zik.android.components.player.playerArtworkShadowOverflow
-import app.n_zik.android.components.player.playerArtworkOverflowViewport
-import app.n_zik.android.components.player.playerArtworkOverflowFade
-import app.n_zik.android.components.player.rememberPlayerArtworkControlsBackdrop
-import app.n_zik.android.components.player.playerPortraitUsesWeightedInformation
-import app.n_zik.android.components.player.playerPortraitPrioritizesArtwork
-import app.n_zik.android.components.player.PlayerPortraitThumbnail
-import app.n_zik.android.components.player.PlayerPortraitInformationLayout
-import app.n_zik.android.components.player.playerPortraitInformationGap
-import app.n_zik.android.components.player.playerThumbnailPadding
-import app.n_zik.android.components.player.PlayerInformationGlassBlock
-import app.n_zik.android.components.player.LocalPlayerTransportGeometry
-import app.n_zik.android.components.player.PlayerTransportGeometry
-import app.n_zik.android.components.player.playerTransportGeometryHost
-import app.n_zik.android.components.player.canSkipStandalonePlayerCover
-import app.n_zik.android.components.player.rememberGlassPlayerBackground
-
-import app.n_zik.android.uiRoundnessShape
-import app.n_zik.android.appRunningInBackground
-import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
-
-import app.n_zik.android.utils.PlayerTrackLinks
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.playerTrackLinks
-
 import android.annotation.SuppressLint
+import android.util.LruCache
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import app.n_zik.android.components.player.slide.landscapeCarouselDrag
-import app.n_zik.android.components.player.slide.flingBehaviorFor
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.width
-import app.n_zik.android.components.player.playerLandscapeArtworkColumnVisible
-import app.n_zik.android.components.player.PlayerLandscapeColumns
-import app.n_zik.android.components.player.PlayerLandscapeThumbnailFrame
-import app.n_zik.android.components.player.playerLandscapeControlsMargin
-import app.n_zik.android.components.player.PlayerCarouselGeometry
-import app.n_zik.android.components.player.PlayerVerticalArtworkPager
-import app.n_zik.android.components.player.CarouselButtonNavigation
-import app.n_zik.android.components.player.LocalCarouselButtonNavigation
-import app.n_zik.android.components.player.playerCarouselCoverModifier
-import app.n_zik.android.components.player.slide.CAROUSEL_SETTLE_DURATION_MS
-import app.n_zik.android.components.player.PlayerArtworkPageKeys
-import app.n_zik.android.components.player.playerCoverOverlayPolicy
-import app.n_zik.android.components.player.playerCoverArtworkVisible
-import app.n_zik.android.components.player.playerStandaloneVisualizerVisible
 import androidx.compose.foundation.pager.rememberPagerState
-import app.n_zik.android.components.player.rememberPlayerArtworkPagerState
-import app.n_zik.android.components.player.shouldWaitForPlayerBackdrop
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.neverEqualPolicy
-import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import app.n_zik.android.components.player.isPlayerHorizontalSwipeEnabled
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import app.n_zik.android.components.glass.LocalSurfaceBackdropColor
-import app.n_zik.android.components.glass.rememberNeutralForegroundForSurface
-import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.usesGlassMaterial
-import app.n_zik.android.components.glass.forArea
-import app.n_zik.android.components.glass.effectiveSurfaceColor
-import app.n_zik.android.components.glass.glassFilmColor
-import app.n_zik.android.components.theme.PlayerSystemBarAppearance
-import app.n_zik.android.components.glass.LocalForegroundSourcePalette
-import app.n_zik.android.components.glass.LocalNeutralForegroundTransition
-import app.n_zik.android.components.glass.LocalPlayerFollowsPaletteInk
-import app.n_zik.android.components.glass.LocalPlayerGlyphCorrection
-import app.n_zik.android.components.player.LocalPlayerArtworkUnderControls
-import app.n_zik.android.components.player.LocalPlayerBackdropSampling
-import app.n_zik.android.components.player.LocalPlayerContrastTarget
-import app.n_zik.android.components.player.LocalPlayerPaletteTransitioning
-import app.n_zik.android.components.player.rememberPlayerBackdropSampling
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
-import app.n_zik.android.components.player.PlayerFluidColors
-import app.n_zik.android.components.player.rememberPlayerGradientFade
-import app.n_zik.android.components.player.LocalPlayerArtworkPaint
-import app.n_zik.android.components.player.LocalPlayerArtworkPaintTarget
-import app.n_zik.android.components.player.PlayerArtworkPaint
-import app.n_zik.android.components.glass.GlassArtworkTint
-import app.n_zik.android.components.glass.LocalGlassArtworkTint
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.times
-import androidx.compose.ui.zIndex
-import androidx.media3.common.MediaItem
-import androidx.media3.common.PlaybackException
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
-import androidx.media3.common.Timeline
-import androidx.compose.animation.core.Transition
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import app.n_zik.android.R
-import app.n_zik.android.themed.n_zik.screen.player.ActionBar
-import app.n_zik.android.themed.n_zik.screen.player.emptyPlayerActionBarTopSlot
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarActions
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarBottomAudioVideoKey
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
-import app.n_zik.android.themed.n_zik.screen.player.resolvePlayerActionBarTopSlots
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.LocalPlayerServiceBinder
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+
+import app.n_zik.android.LocalIsShowingLyrics
+import app.n_zik.android.LocalIsShowingVisualizer
 import app.n_zik.android.LocalPendingMiniPlayerAction
+import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.LocalPlayerSheetState
-import app.n_zik.android.enums.PendingMiniPlayerAction
-import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
-import app.n_zik.android.enums.AnimatedGradient
-import app.n_zik.android.enums.BackgroundProgress
-import app.n_zik.android.enums.CarouselSize
+import app.n_zik.android.components.dialog.common.ThumbnailLayoutControls
+import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
+import app.n_zik.android.components.player.PlayerArtworkPageKeys
+import app.n_zik.android.components.player.isPlayerHorizontalSwipeEnabled
+import app.n_zik.android.components.player.rememberPlayerArtworkPagerState
+import app.n_zik.android.components.player.rememberPlayerQueueDuration
+import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.PlayerBackgroundColors
 import app.n_zik.android.enums.PlayerType
 import app.n_zik.android.enums.QueueLoopType
 import app.n_zik.android.enums.QueueType
-import app.n_zik.android.enums.SwipeAnimationNoThumbnail
-import app.n_zik.android.enums.ThumbnailCoverType
-import app.n_zik.android.enums.ThumbnailType
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.extensions.nextvisualizer.views.NextVisualizer
-import app.n_zik.android.components.menu.player.PlayerMenu
-import app.n_zik.android.components.menu.player.PlayerStatsMenuControl
-import app.n_zik.android.components.dialog.common.ThumbnailLayoutControls
-import app.n_zik.android.components.player.rememberPlayerDecorationsActive
-import app.n_zik.android.ui.styling.favoritesOverlay
-import app.n_zik.android.utils.DisposableListener
-import app.n_zik.android.utils.VerticalfadingEdge2
-import app.n_zik.android.utils.VinylSizeKey
-import app.n_zik.android.utils.albumCoverRotationKey
-import app.n_zik.android.utils.m3eAlwaysShowShapesKey
-import app.n_zik.android.utils.animatedGradientKey
-import app.n_zik.android.utils.backgroundProgressKey
-import app.n_zik.android.utils.blackgradientKey
-import app.n_zik.android.utils.bottomgradientKey
-import app.n_zik.android.utils.carouselKey
-import app.n_zik.android.utils.carouselSizeKey
-import app.n_zik.android.utils.clickOnLyricsTextKey
-import app.n_zik.android.utils.colorPaletteModeKey
-import app.n_zik.android.utils.controlsExpandedKey
-import app.n_zik.android.utils.coverThumbnailAnimationKey
+import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
+import app.n_zik.android.utils.PlayerTrackLinks
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.disablePlayerHorizontalSwipeKey
-import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.discoverKey
-import app.n_zik.android.components.player.rememberPlayerQueueDuration
-import app.n_zik.android.components.player.playerStandaloneLyricsVisible
-import app.n_zik.android.utils.effectRotationKey
 import app.n_zik.android.utils.expandedplayerKey
-import app.n_zik.android.utils.fadingedgeKey
+import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.isLandscape
 import app.n_zik.android.utils.mediaItems
-import app.n_zik.android.utils.noblurKey
-import app.n_zik.android.utils.playAtIndex
-import app.n_zik.android.playback.utils.playNextIfAvailable
-import app.n_zik.android.playback.utils.playPreviousIfAvailable
-import app.n_zik.android.utils.playbackStateState
-import app.n_zik.android.utils.playerBackgroundColorsKey
-import app.n_zik.android.components.player.rememberPlayerLandscapeArtworkSize
-import app.n_zik.android.utils.playerTypeKey
+import app.n_zik.android.utils.playerTrackLinks
 import app.n_zik.android.utils.positionAndDurationState
-import app.n_zik.android.utils.queueDurationExpandedKey
 import app.n_zik.android.utils.queueLoopTypeKey
 import app.n_zik.android.utils.queueTypeKey
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.shouldBePlaying
-import app.n_zik.android.utils.showButtonPlayerMenuKey
-import app.n_zik.android.utils.showCoverThumbnailAnimationKey
-import app.n_zik.android.utils.showTopActionsBarKey
-import app.n_zik.android.utils.showlyricsthumbnailKey
-import app.n_zik.android.utils.playerSwipeSensitivityKey
-import app.n_zik.android.enums.PlayerSwipeSensitivity
-import app.n_zik.android.utils.showTotalTimeQueueKey
-import app.n_zik.android.utils.showthumbnailKey
-import app.n_zik.android.utils.showvisthumbnailKey
-import app.n_zik.android.utils.swipeAnimationsNoThumbnailKey
-import app.n_zik.android.utils.textoutlineKey
-import app.n_zik.android.utils.thumbnailFadeExKey
-import app.n_zik.android.utils.thumbnailFadeKey
-import app.n_zik.android.utils.thumbnailSpacingKey
-import app.n_zik.android.utils.thumbnailSpacingLKey
-import app.n_zik.android.utils.thumbnailTapEnabledKey
-import app.n_zik.android.utils.thumbnailTypeKey
-import app.n_zik.android.utils.timelineExpandedKey
-import app.n_zik.android.utils.titleExpandedKey
-import app.n_zik.android.utils.topPaddingKey
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.launch
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.components.player.PlayerCoverFrame
-import app.n_zik.android.components.player.PlayerCoverIdentity
-import app.n_zik.android.components.player.PlayerM3EOccurrences
-import app.n_zik.android.components.player.m3ePlaybackIsActive
-import androidx.compose.ui.graphics.painter.Painter
-import app.n_zik.android.components.glass.rememberGlassArtwork
-import app.n_zik.android.components.player.BlurAdjuster
-import app.n_zik.android.core.utils.Toaster
-import kotlin.math.absoluteValue
-import app.n_zik.android.components.player.lyrics.LyricsScreen
-import app.n_zik.android.utils.thumbnailSizeDpKey
-import app.n_zik.android.LocalIsShowingVisualizer
-import androidx.compose.ui.platform.LocalView
-import app.n_zik.android.LocalIsShowingLyrics
-import android.view.Window
-
 
 @OptIn(ExperimentalMaterial3Api::class)
 @ExperimentalTextApi
@@ -318,6 +88,7 @@ fun Player(
     artworkInMotion: MutableState<Boolean>? = null,
     onDismiss: () -> Unit,
 ) {
+
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val menuState = LocalMenuState.current
@@ -332,7 +103,7 @@ fun Player(
 
     // Held as derived State, because the pointer handlers below read it at drag time.
     val currentPlayerSheetState by rememberUpdatedState(playerSheetState)
-    val disablePlayerHorizontalSwipe by remember {
+    val disablePlayerHorizontalSwipe = remember {
         derivedStateOf {
             !isPlayerHorizontalSwipeEnabled(
                 disabledByUser = disablePlayerHorizontalSwipePref,
@@ -340,157 +111,65 @@ fun Player(
             )
         }
     }
-    val showlyricsthumbnail by rememberPreference(showlyricsthumbnailKey, true)
-    val effectRotationEnabled by rememberPreference(effectRotationKey, false)
-    val thumbnailSizeDp by rememberPreference( thumbnailSizeDpKey, 90f )
-    val thumbnailSizeLDp by rememberPlayerLandscapeArtworkSize()
-    val showvisthumbnail by rememberPreference(showvisthumbnailKey, true)
-    var thumbnailSpacing  by rememberPreference( thumbnailSpacingKey, 0f )
-    var thumbnailSpacingL  by rememberPreference( thumbnailSpacingLKey, 0f )
-    var thumbnailFade  by rememberPreference( thumbnailFadeKey, 5f )
-    var thumbnailFadeEx  by rememberPreference( thumbnailFadeExKey, 5f )
-    var imageCoverSize by rememberPreference( VinylSizeKey, 50f )
-    val queueDurationExpanded by rememberPreference( queueDurationExpandedKey, true )
-    var showthumbnail by rememberPreference( showthumbnailKey, true )
-    val lyricsShownOnCover = showthumbnail && showlyricsthumbnail
-    val showButtonPlayerMenu by rememberPreference( showButtonPlayerMenuKey, false )
-    val showTotalTimeQueue by rememberPreference( showTotalTimeQueueKey, true )
-    val backgroundProgress by rememberPreference( backgroundProgressKey, BackgroundProgress.MiniPlayer )
-    var queueLoopState = rememberPreference( queueLoopTypeKey, defaultValue = QueueLoopType.Default )
-    val playerType by rememberPreference( playerTypeKey, PlayerType.Essential )
+
+    val artworkPreferences = rememberPlayerArtworkPreferences()
+    val informationPreferences = rememberPlayerInformationPreferences()
+    val header = rememberPlayerHeaderActions(isLandscape)
+
+    val queueLoopState = rememberPreference( queueLoopTypeKey, defaultValue = QueueLoopType.Default )
+
     val queueType by rememberPreference( queueTypeKey, QueueType.Modern )
-    val noblur by rememberPreference( noblurKey, true )
-    val fadingedge by rememberPreference( fadingedgeKey, false )
-    val colorPaletteMode by rememberPreference( colorPaletteModeKey, ColorPaletteMode.Dark )
-    val playerBackgroundColors by rememberPreference( playerBackgroundColorsKey, PlayerBackgroundColors.AnimatedGradient )
-    val animatedGradient by rememberPreference( animatedGradientKey, AnimatedGradient.M3EMorphingCover )
-    val m3eAlwaysShowShapes by rememberPreference(m3eAlwaysShowShapesKey, false)
-    val thumbnailTapEnabled by rememberPreference( thumbnailTapEnabledKey, true )
-    val legacyShowTopActionsBar by rememberPreference(showTopActionsBarKey, true)
-    val legacyTopActions = ToolbarSurface.PLAYER_TOP.visibleActions()
-    val topSlotsPreference by rememberPreference(playerActionBarTopSlotsKey, "")
-    val hasExplicitTopSlots = topSlotsPreference.isNotBlank()
-    val topSlots = if (hasExplicitTopSlots) resolvePlayerActionBarTopSlots(topSlotsPreference)
-        else legacyTopActions.map(ToolbarAction::id)
-    val showTopActionsBar = if (hasExplicitTopSlots) {
-        topSlots.any { it != emptyPlayerActionBarTopSlot }
-    } else legacyShowTopActionsBar
-    val activeTopSlots = showTopActionsBar && (hasExplicitTopSlots || !isLandscape)
-    val movedActionIds = if (activeTopSlots && hasExplicitTopSlots) topSlots.toSet() else emptySet()
-    val showMenuInTopSlots = activeTopSlots && ToolbarAction.MENU.id in topSlots &&
-        (hasExplicitTopSlots || !showButtonPlayerMenu)
-    val bottomAudioVideoEnabled by rememberPreference(playerActionBarBottomAudioVideoKey, false)
-    val showBottomAudioVideo = bottomAudioVideoEnabled &&
-        (!activeTopSlots || ToolbarAction.AUDIO_VIDEO.id !in topSlots)
-    val showLegacyVideoFallback =
-        !hasExplicitTopSlots && !showBottomAudioVideo && ToolbarAction.AUDIO_VIDEO in legacyTopActions
-    val blackgradient by rememberPreference( blackgradientKey, false )
-    val bottomgradient by rememberPreference( bottomgradientKey, false )
-    val disableScrollingText by rememberPreference( disableScrollingTextKey, false )
-    var discoverState = rememberPreference( discoverKey, false )
-    val titleExpanded by rememberPreference( titleExpandedKey, true )
-    val timelineExpanded by rememberPreference( timelineExpandedKey, true )
-    val controlsExpanded by rememberPreference( controlsExpandedKey, true )
-    val showCoverThumbnailAnimation by rememberPreference( showCoverThumbnailAnimationKey, false )
-    var coverThumbnailAnimation by rememberPreference( coverThumbnailAnimationKey, ThumbnailCoverType.Vinyl )
-    var albumCoverRotation by rememberPreference( albumCoverRotationKey, false )
-    val textoutline by rememberPreference( textoutlineKey, false )
-    val carousel by rememberPreference( carouselKey, true )
-    val carouselSize by rememberPreference( carouselSizeKey, CarouselSize.Biggest )
-    val clickLyricsText by rememberPreference( clickOnLyricsTextKey, true )
-        val thumbnailType by rememberPreference( thumbnailTypeKey, ThumbnailType.Modern )
-    val topPadding by rememberPreference( topPaddingKey, true )
-    var swipeAnimationNoThumbnail by rememberPreference( swipeAnimationsNoThumbnailKey, SwipeAnimationNoThumbnail.Sliding )
+
+    val discoverState = rememberPreference( discoverKey, false )
+
     val playerInLandscape = isLandscape
     val portraitExpansionPreference = rememberPreference(expandedplayerKey, false)
     val expandPlayerState = rememberPlayerExpansionState(playerInLandscape, portraitExpansionPreference)
     val expandedplayer by expandPlayerState
     // Animate the bottom gradient start so it does not flash on expand/back.
-    val playerGradientStartY by animateFloatAsState(
+    val playerGradientStartYState = animateFloatAsState(
         targetValue = if ( playerInLandscape ) 600f else if ( expandedplayer ) 1300f else 950f,
         label = "playerGradientStartY",
     )
 
     val playerUpdateTrigger by (binder?.playerUpdateTrigger?.collectAsStateWithLifecycle(0, context = NzikDispatchers.DATA) ?: remember { mutableStateOf(0) })
 
-    val nullableMediaItemState = remember {
-        mutableStateOf(player.currentMediaItem, neverEqualPolicy())
-    }
-    remember(playerUpdateTrigger) {
-        nullableMediaItemState.value = player.currentMediaItem
-        true
-    }
-    var nullableMediaItem by nullableMediaItemState
-
-    var shouldBePlaying by remember(playerUpdateTrigger) {
-        mutableStateOf(player.shouldBePlaying)
-    }
-    var isActuallyPlaying by remember(playerUpdateTrigger) {
-        mutableStateOf(player.isPlaying)
-    }
+    val track = rememberPlayerTrackState(player, playerUpdateTrigger)
 
     // Issue #881 (gh-881), spec M5: restore foreign saved values to the default to avoid a cast crash.
     val rotateState = rememberSaveable(saver = TolerantBoolStateSaver("player.rotateState")) { mutableStateOf( false ) }
-    var isRotated by rotateState
-    val rotationAngle by animateFloatAsState(
-        targetValue = if (isRotated) 360F else 0f,
+    val rotationAngleState = animateFloatAsState(
+        targetValue = if (rotateState.value) 360F else 0f,
         animationSpec = tween(durationMillis = 200), label = ""
     )
 
     // Issue #881 (gh-881): tolerant savers (spec M5).
     val showQueueState = rememberSaveable(saver = TolerantBoolStateSaver("player.showQueue")) { mutableStateOf( false ) }
-    var showQueue by showQueueState
-
 
     val showVisualizerState = LocalIsShowingVisualizer.current
-    var isShowingVisualizer by showVisualizerState
+
     val showLyricsState = LocalIsShowingLyrics.current
-    var isShowingLyrics by showLyricsState
-    
+
     val showSleepTimerState = rememberSaveable(saver = TolerantBoolStateSaver("player.showSleepTimer")) { mutableStateOf( false ) }
     var isShowingSleepTimerDialog by showSleepTimerState
 
-    val suppressSavedRestoreOnNextOpenState = remember { mutableStateOf(false) }
-    var suppressSavedRestoreOnNextOpen by suppressSavedRestoreOnNextOpenState
-
-    LaunchedEffect(pendingAction.value) {
-        when (pendingAction.value) {
-            PendingMiniPlayerAction.Lyrics -> {
-                suppressSavedRestoreOnNextOpen = true
-                isShowingLyrics = !isShowingLyrics
-                if (isShowingLyrics) {
-                    isShowingVisualizer = false
-                }
-            }
-            PendingMiniPlayerAction.Visualizer -> {
-                suppressSavedRestoreOnNextOpen = true
-                isShowingVisualizer = !isShowingVisualizer
-                if (isShowingVisualizer) {
-                    isShowingLyrics = false
-                }
-            }
-            PendingMiniPlayerAction.Queue -> showQueue = true
-            PendingMiniPlayerAction.SleepTimer -> isShowingSleepTimerDialog = true
-            null -> {}
-        }
-        if (pendingAction.value != null) {
-            pendingAction.value = null
-        }
-    }
-
-    val playerSwipeSensitivity by rememberPreference(playerSwipeSensitivityKey, PlayerSwipeSensitivity.Medium)
-    val playerContentVisible by rememberPlayerOverlayVisibility(
-        playerSheetState = playerSheetState,
-        pendingAction = pendingAction,
-        suppressSavedRestoreOnNextOpenState = suppressSavedRestoreOnNextOpenState,
-        showLyricsState = showLyricsState,
-        showVisualizerState = showVisualizerState,
-    )
+    val overlays = PlayerOverlayState(showLyricsState, showVisualizerState, showQueueState, showSleepTimerState)
+    val playerContentVisible by rememberPlayerContentVisibility(playerSheetState, pendingAction, overlays)
 
     // Issue #881 (gh-881): tolerant saver (spec M5).
-    var showThumbnailOffsetDialog by rememberSaveable(saver = TolerantBoolStateSaver("player.showThumbnailOffsetDialog")) {
+    val showThumbnailOffsetDialogState = rememberSaveable(saver = TolerantBoolStateSaver("player.showThumbnailOffsetDialog")) {
         mutableStateOf(false)
     }
+    var showThumbnailOffsetDialog by showThumbnailOffsetDialogState
+
+    var thumbnailSpacing by artworkPreferences.thumbnailSpacingState
+    var thumbnailSpacingL by artworkPreferences.thumbnailSpacingLState
+    var thumbnailFade by artworkPreferences.thumbnailFadeState
+    var thumbnailFadeEx by artworkPreferences.thumbnailFadeExState
+    var imageCoverSize by artworkPreferences.imageCoverSizeState
+    val fadingedge by artworkPreferences.fadingedgeState
+    val showCoverThumbnailAnimation by artworkPreferences.showCoverThumbnailAnimationState
+    val coverThumbnailAnimation by artworkPreferences.coverThumbnailAnimationState
 
     val thumbnailControls = ThumbnailLayoutControls(
         expanded = expandedplayer,
@@ -513,64 +192,9 @@ fun Player(
         imageCoverSizeValue = { imageCoverSize = it },
     )
 
-    val mediaItemsState = remember { mutableStateOf<List<MediaItem>>(emptyList()) }
-    remember(playerUpdateTrigger) {
-        mediaItemsState.value = if (player.currentTimeline.windowCount > 0) {
-            val items = mutableListOf<MediaItem>()
-            for (i in 0 until player.currentTimeline.windowCount) {
-                items.add(player.getMediaItemAt(i))
-            }
-            items
-        } else {
-            emptyList()
-        }
-        true
-    }
-    var mediaItems by mediaItemsState
-    var queueTimeline by remember(playerUpdateTrigger) {
-        mutableStateOf(player.currentTimeline, referentialEqualityPolicy())
-    }
-    var playerError by remember(playerUpdateTrigger) {
-        mutableStateOf<PlaybackException?>(player.playerError)
-    }
-    val m3eOccurrences = remember(player, playerUpdateTrigger) { PlayerM3EOccurrences() }
-
-    player.DisposableListener(playerUpdateTrigger) {
-        object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) {
-                isActuallyPlaying = isPlaying
-            }
-
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                m3eOccurrences.advance()
-                nullableMediaItem = mediaItem
-            }
-
-            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-                shouldBePlaying = playerError == null && player.shouldBePlaying
-            }
-
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                playerError = player.playerError
-                shouldBePlaying = playerError == null && player.shouldBePlaying
-            }
-            override fun onTimelineChanged(timeline: Timeline, reason: Int) {
-                mediaItems = timeline.mediaItems
-                queueTimeline = timeline
-                val current = player.currentMediaItem
-                if (current != null && current !== nullableMediaItem && current.mediaId == nullableMediaItem?.mediaId) {
-                    nullableMediaItem = current
-                }
-            }
-            override fun onPlayerError(playbackException: PlaybackException) {
-                playerError = playbackException
-            }
-        }
-    }
-
-    val
-            mediaItem = nullableMediaItem ?: return
-            
+    val queue = observePlayerQueue(player, playerUpdateTrigger, track)
+    val mediaItem = track.mediaItemState.value ?: return
+    val mediaItems by queue.mediaItemsState
     if (player.currentTimeline.windowCount == 0 || mediaItems.isEmpty()) return
 
     val pagerState = rememberPlayerArtworkPagerState(
@@ -580,32 +204,22 @@ fun Player(
     )
     val pagerStateFS = rememberPagerState(pageCount = { mediaItems.size })
     val carouselPageKeys = remember(player) { PlayerArtworkPageKeys() }
-    val isDragged by pagerState.interactionSource.collectIsDraggedAsState()
-    val isDraggedFS by pagerStateFS.interactionSource.collectIsDraggedAsState()
+    val isDraggedState = pagerState.interactionSource.collectIsDraggedAsState()
+    val isDraggedFSState = pagerStateFS.interactionSource.collectIsDraggedAsState()
 
     val sleepTimerMillisLeft by (binder?.sleepTimerMillisLeft
         ?: flowOf(null))
         .collectAsStateWithLifecycle(initialValue = null, context = NzikDispatchers.DATA)
 
-    // Issue #881 (gh-881), Phase 3.3: polling stays active because a mismatched visibility gate froze the bar.
-
-    // See positionAndDurationState KDoc in PlayerState.kt.
-    val positionAndDurationState = player.positionAndDurationState(playerUpdateTrigger)
-    val playbackState by player.playbackStateState(playerUpdateTrigger)
-    val isBuffering = playbackState == Player.STATE_BUFFERING
-
-    val durationState = remember(positionAndDurationState) {
-        derivedStateOf { positionAndDurationState.value.second }
-    }
+    val transport = rememberPlayerTransportState(player, playerUpdateTrigger)
+    val positionAndDurationState = transport.positionAndDuration
+    val durationState = transport.duration
 
     val windowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
 
     val linkCache = remember(getActiveProfile(context)) { LruCache<String, PlayerTrackLinks>(48) }
     val currentLinks = mediaItem.playerTrackLinks(linkCache)
 
-    var showCircularSlider by remember {
-        mutableStateOf(false)
-    }
     val screenWidth = configuration.screenWidthDp.dp
     val screenHeight = configuration.screenHeightDp.dp
 
@@ -620,1436 +234,180 @@ fun Player(
         onDismiss = { isShowingSleepTimerDialog = false },
     )
 
+    val colorPaletteMode by artworkPreferences.colorPaletteModeState
+    val playerBackgroundColors by artworkPreferences.playerBackgroundColorsState
     val color = colorPalette()
     val lightTheme = colorPaletteMode == ColorPaletteMode.Light ||
         (colorPaletteMode == ColorPaletteMode.System && !isSystemInDarkTheme())
 
-    val videoSession = LocalPlayerMusicVideo.current
-    val offlineMode by OfflineMode.rememberEnabled()
-    val toggleSession = if (preview != null) remember { PlayerMusicVideo() } else videoSession
-    val showVideoMode = toggleSession != null &&
-        (preview != null || !offlineMode && canResolvePlayerVideo(mediaItem))
-    LaunchedEffect(videoSession?.selected) {
-        if (videoSession?.selected == true) {
-            isShowingLyrics = false
-            isShowingVisualizer = false
-        }
-    }
-    val showInlineVideo = showVideoMode && videoSession?.selected == true && videoSession.player != null &&
-        !isShowingLyrics && !isShowingVisualizer
-    val showVideoUnavailable = showVideoMode && videoSession?.failed == true
-    LaunchedEffect(showVideoUnavailable) {
-        if (showVideoUnavailable) Toaster.w(R.string.player_video_unavailable_search_hint)
-    }
-    val openManualVideoSearch: () -> Unit = {
-        videoSession?.manualSearchQuery = listOfNotNull(
-            mediaItem.mediaMetadata.title?.toString()?.let(::cleanPrefix),
-            mediaItem.mediaMetadata.artist?.toString()?.let(::cleanPrefix),
-        ).joinToString(" ")
-    }
-    val showLandscapeArtworkColumn = showInlineVideo || !isLandscape ||
-        playerLandscapeArtworkColumnVisible(playerType, thumbnailType, expandedplayer, showthumbnail)
-    val coverOverlayPolicy = playerCoverOverlayPolicy(
-        lyricsOnCover = lyricsShownOnCover && showLandscapeArtworkColumn,
-        visualizerOnCover = showvisthumbnail && showthumbnail && showLandscapeArtworkColumn,
+    val video = rememberPlayerVideoState(preview != null, mediaItem, overlays)
+    val routing = rememberPlayerArtworkRouting(
+        player, mediaItem, mediaItems, pagerState, pagerStateFS, artworkPreferences, overlays,
+        isLandscape, expandedplayer, playerContentVisible, video.showInlineVideo,
     )
-    val coverArtworkVisible = playerCoverArtworkVisible(
-        showthumbnail, isShowingLyrics, coverOverlayPolicy.lyricsOnCover,
-        isShowingVisualizer, coverOverlayPolicy.visualizerOnCover,
-    )
-    val fullCoverPresentation = !playerLandscapeArtworkColumnVisible(playerType, thumbnailType, expandedplayer, showthumbnail)
-    val showFullScreenArtworkPager = playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor &&
-        playerType == PlayerType.Modern && (!showthumbnail || albumCoverRotation)
-    val artworkPreviewPage = when {
-        showFullScreenArtworkPager -> pagerStateFS.currentPage
-        playerType == PlayerType.Modern && showLandscapeArtworkColumn && coverArtworkVisible -> pagerState.currentPage
-        else -> null
-    }
-    val currentSwipedMediaItem = artworkPreviewPage
-        ?.takeIf { !fullCoverPresentation }
-        ?.let(mediaItems::getOrNull) ?: mediaItem
-    val playingArtwork = rememberGlassArtwork(player)
-    fun coverUrl(item: MediaItem?): String? =
-        playingArtwork?.takeIf { it.mediaId == item?.mediaId }?.uri ?: item?.mediaMetadata?.artworkUri?.toString()
-    val visiblePlayerArtwork = playerContentVisible && !appRunningInBackground
-    val fullscreenPagerOwnsArtwork = showFullScreenArtworkPager && !fullCoverPresentation
-    val carouselOwnsArtwork = !showInlineVideo && playerType == PlayerType.Modern &&
-        showLandscapeArtworkColumn && coverArtworkVisible &&
-        (!isLandscape || !fullCoverPresentation) && !fullscreenPagerOwnsArtwork
-    val expandedArtworkStack = carouselOwnsArtwork && carousel && expandedplayer
-    val carouselButtonScope = rememberCoroutineScope()
-    val carouselButtons = remember(player, pagerState) { CarouselButtonNavigation(player, pagerState, carouselButtonScope) }
-    var carouselPagerMounted by remember(pagerState) { mutableStateOf(false) }
-    val carouselButtonMotion by rememberUpdatedState(
-        carouselOwnsArtwork && visiblePlayerArtwork && !isShowingLyrics,
-    )
-    val deferMinimalButtonSkip by rememberUpdatedState(
-        playerType == PlayerType.Essential && visiblePlayerArtwork && !showInlineVideo,
-    )
-    val previewCarouselNavigation: (Boolean) -> Boolean = remember(carouselButtons, player) {
-        { forward ->
-            when {
-                carouselButtons.move(forward) {
-                    carouselButtonMotion && carouselPagerMounted && pagerState.layoutInfo.visiblePagesInfo.isNotEmpty()
-                } -> true
-                deferMinimalButtonSkip -> {
-                    // Let the click feedback start before dispatching Media3's track callbacks.
-                    carouselButtonScope.launch {
-                        withFrameNanos { }
-                        if (forward) player.playNextIfAvailable() else player.playPreviousIfAvailable()
-                    }
-                    true
-                }
-                else -> false
-            }
-        }
-    }
-    DisposableEffect(carouselButtons) { onDispose { carouselButtons.cancel() } }
-    var carouselArtworkRevision by remember(expandedArtworkStack) { mutableIntStateOf(0) }
-    fun reportCarouselArtworkDrawn(drawn: MutableState<Boolean>) {
-        if (drawn.value) return
-        drawn.value = true
-        // A newly visible neighbor can change the pixels behind already measured controls.
-        if (expandedArtworkStack) carouselArtworkRevision++
-    }
-    val thumbnailOwnsArtwork = !showInlineVideo && playerType == PlayerType.Essential &&
-        showLandscapeArtworkColumn && coverArtworkVisible
-    val drawsArtwork = !showCoverThumbnailAnimation || (
-        coverThumbnailAnimation != ThumbnailCoverType.CD &&
-            (coverThumbnailAnimation != ThumbnailCoverType.Vinyl || !carouselOwnsArtwork || imageCoverSize > 0f)
-        )
-    val hasForegroundArtwork =
-        fullscreenPagerOwnsArtwork || (drawsArtwork && (carouselOwnsArtwork || thumbnailOwnsArtwork))
-    val expectsForegroundCover = visiblePlayerArtwork && hasForegroundArtwork
-    val colorArtworkItem = if (fullscreenPagerOwnsArtwork) currentSwipedMediaItem else mediaItem
+
     val preparedArtwork = rememberPlayerArtworkBackground(
         player = player,
         playerUpdateTrigger = playerUpdateTrigger,
         isLandscape = isLandscape,
         mediaId = mediaItem.mediaId,
-        mediaCoverUrl = coverUrl(mediaItem).orEmpty(),
-        colorArtworkId = colorArtworkItem.mediaId,
-        colorArtworkUrl = coverUrl(colorArtworkItem),
-        fullscreenPagerOwnsArtwork = fullscreenPagerOwnsArtwork,
-        visiblePlayerArtwork = visiblePlayerArtwork,
-        expectsForegroundCover = expectsForegroundCover,
+        mediaCoverUrl = routing.coverUrl(mediaItem).orEmpty(),
+        colorArtworkId = routing.colorArtworkItem.mediaId,
+        colorArtworkUrl = routing.coverUrl(routing.colorArtworkItem),
+        fullscreenPagerOwnsArtwork = routing.fullscreenPagerOwnsArtwork,
+        visiblePlayerArtwork = routing.visiblePlayerArtwork,
+        expectsForegroundCover = routing.expectsForegroundCover,
         lightTheme = lightTheme,
         color = color,
         colorPaletteMode = colorPaletteMode,
-        m3eOccurrences = m3eOccurrences,
+        m3eOccurrences = queue.m3eOccurrences,
     )
-    val targetCover = preparedArtwork.targetCover
-    val coverOccurrence = preparedArtwork.coverOccurrence
-    val holdBackgroundArtwork = preparedArtwork.holdBackgroundArtwork
-    val backgroundArtwork = preparedArtwork.backgroundArtwork
-    val backgroundDisplay = backgroundArtwork.display
-    val backgroundPalette = backgroundArtwork.palette
-    val targetPalette = preparedArtwork.targetPalette
-    val coverColors = backgroundDisplay?.colors
-    val coverSwatches = preparedArtwork.coverSwatches
-    val coverBackground = preparedArtwork.coverBackground
 
-    val usesFlatCoverBackground =
-        playerBackgroundColors == PlayerBackgroundColors.CoverColor ||
-        playerBackgroundColors == PlayerBackgroundColors.CoverColorGradient
-
-    val view = LocalView.current
-    
-    fun getWindow() = findPlayerWindow(view.context)
-
-    val totalPlayTimes = rememberPlayerQueueDuration(queueTimeline, mediaItems, showTotalTimeQueue, getActiveProfile(context))
+    val totalPlayTimes = rememberPlayerQueueDuration(queue.timelineState.value, mediaItems, informationPreferences.showTotalTimeQueueState.value, getActiveProfile(context))
 
     // Issue #881 (gh-881): tolerant saver (spec M5).
-    var isShowingStatsForNerds by rememberSaveable(saver = TolerantBoolStateSaver("player.isShowingStatsForNerds")) {
+    val showStats = rememberSaveable(saver = TolerantBoolStateSaver("player.isShowingStatsForNerds")) {
         mutableStateOf(false)
     }
 
-
-    val glassSettings = rememberGlassSettings()
-    val inheritedOpticsEnabled = LocalGlassOpticsEnabled.current
-    val inheritedUnderlayCovered = LocalGlassUnderlayCovered.current
-    val queuePanelVisibleState = remember { mutableStateOf(false) }
-    val isQueuePanelVisible by queuePanelVisibleState
-    val queueFullyCoveringState = remember { mutableStateOf(false) }
-    val isQueueFullyCovering by queueFullyCoveringState
-    val playerUnderlayCovered = playerQueueUnderlayCovered(inheritedUnderlayCovered, isQueuePanelVisible, isQueueFullyCovering)
-    val playerExpanded = playerSheetState.isExpanded
-    val decorationsVisible = playerContentVisible && !appRunningInBackground && !playerUnderlayCovered
-    val decorationsActive = rememberPlayerDecorationsActive(playerExpanded && decorationsVisible)
-    val playerTransition = LocalPlayerSheetGlassTransition.current
-        ?: rememberPlayerSheetGlassTransition(playerSheetState)
-    val blurAdjuster = BlurAdjuster()
-    val waitForBlurredCover = playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor
-    var presentedBackdrop by remember(waitForBlurredCover, isLandscape) { mutableStateOf<PlayerCoverIdentity?>(null) }
-    var settledBackdrop by remember(waitForBlurredCover) { mutableStateOf<PlayerCoverFrame<Painter>?>(null) }
-    val backgroundArtworkPager = when {
-        showFullScreenArtworkPager -> pagerStateFS
-        carouselOwnsArtwork -> pagerState
-        else -> null
-    }
-    val thumbnailTransition = remember(player) { mutableStateOf<Transition<Timeline.Window>?>(null) }
-    val artworkTransitionRunning = visiblePlayerArtwork && when {
-        backgroundArtworkPager != null -> backgroundArtworkPager.isScrollInProgress ||
-            (backgroundArtworkPager.layoutInfo.visiblePagesInfo.isNotEmpty() &&
-                player.currentMediaItemIndex in 0 until backgroundArtworkPager.pageCount &&
-                backgroundArtworkPager.settledPage != player.currentMediaItemIndex)
-        thumbnailOwnsArtwork -> thumbnailTransition.value?.let { transition ->
-            transition.isRunning || transition.currentState.uid != transition.targetState.uid ||
-                transition.targetState.mediaItem.mediaId != mediaItem.mediaId
-        } == true
-        else -> false
-    }
-    val settledArtworkMatches = settledBackdrop?.identity?.let { identity ->
-        identity.artworkUri == backgroundArtwork.coverUrl.orEmpty() && identity.sourceRevision == backgroundArtwork.coverRevision
-    } == true
-    if (artworkInMotion != null) {
-        val waitingForBackdrop = shouldWaitForPlayerBackdrop(
-            blurredBackground = waitForBlurredCover,
-            expectsForegroundCover = expectsForegroundCover,
-            fullscreenPagerOwnsPresentation = showFullScreenArtworkPager && fullCoverPresentation,
-            artworkUri = backgroundArtwork.coverUrl,
-            backdropMatches = settledArtworkMatches,
-        )
-        val artworkMoving = visiblePlayerArtwork && (holdBackgroundArtwork || waitingForBackdrop || (backgroundArtworkPager != null &&
-            (backgroundArtworkPager.isScrollInProgress || backgroundArtworkPager.settledPage != player.currentMediaItemIndex)))
-        SideEffect { artworkInMotion.value = artworkMoving }
-        DisposableEffect(artworkInMotion) { onDispose { artworkInMotion.value = false } }
-    }
-    val requestedGradient = remember(animatedGradient, mediaItem.mediaId) {
-        if (animatedGradient == AnimatedGradient.Random) AnimatedGradient.entries[(2..13).random()]
-        else animatedGradient
-    }
-    val usesAnimatedBackground = playerBackgroundColors == PlayerBackgroundColors.AnimatedGradient
-    val randomGradientReady = animatedGradient != AnimatedGradient.Random ||
-        m3eOccurrences.isPresented(coverOccurrence, requestedGradient)
-    var displayedGradient by remember(animatedGradient) { mutableStateOf(requestedGradient) }
-    val gradientType = if (randomGradientReady) requestedGradient else displayedGradient
-    if (randomGradientReady) SideEffect { displayedGradient = gradientType }
-    val tracksM3EPresentation = usesAnimatedBackground && (
-        animatedGradient == AnimatedGradient.Random ||
-            gradientType == AnimatedGradient.M3EMorphingTheme || gradientType == AnimatedGradient.M3EMorphingCover
-        )
-    val gradientFade = rememberPlayerGradientFade(gradientType, decorationsActive && usesAnimatedBackground)
-    val gradientSettled = !usesAnimatedBackground ||
-        (gradientFade.target == gradientType && gradientFade.outgoing == null)
-    val usesCoverFluidGradient = usesAnimatedBackground &&
-        (gradientType == AnimatedGradient.FluidCoverColorGradient || gradientType == AnimatedGradient.M3EMorphingCover)
-    // Outgoing renderers still need their paint roles while the next effect fades in.
-    val targetFluidColors = when {
-        !usesAnimatedBackground -> null
-        backgroundDisplay?.isExtremeBlack == true -> PlayerFluidColors.ExtremeBlackCover
-        else -> PlayerFluidColors(backgroundPalette.background0, backgroundPalette.background2, backgroundPalette.background1, coverBackground)
-    }
-    val targetSwatches = if (playerBackgroundColors == PlayerBackgroundColors.ColorPalette || usesAnimatedBackground) {
-        val (dominant, vibrant, lightVibrant, darkVibrant, muted, lightMuted, darkMuted) = coverSwatches
-        if (usesAnimatedBackground) {
-            listOf(dominant, vibrant, lightVibrant, darkVibrant, muted, lightMuted, darkMuted).map(preparedArtwork::coverGradientColor)
-        } else {
-            listOf(Color(dominant), Color(vibrant), Color(lightVibrant), Color(darkVibrant),
-                Color(muted), Color(lightMuted), Color(darkMuted))
-        }
-    } else null
-    val coverForeground = backgroundDisplay?.takeIf { it.colors != null || it.forceDark }?.foreground
-    val targetArtworkPaint = PlayerArtworkPaint(
-        backgroundPalette.accent, coverBackground, targetFluidColors, targetSwatches,
-        GlassArtworkTint(backgroundDisplay?.dominant, if (backgroundDisplay?.forceDark == true) 1f else 0f),
-        lyricsForeground = coverForeground ?: Color.DarkGray,
-        visualizerForeground = coverForeground ?: Color.White,
-        lyricsSurface = backgroundDisplay?.takeIf { it.forceDark }?.background ?: targetPalette.accent,
-        themePalette = targetPalette,
+    val scene = rememberPlayerSceneEnvironment(playerSheetState, playerContentVisible, playerBackgroundColors, isLandscape)
+    val transition = rememberPlayerArtworkTransition(
+        player, mediaItem, pagerState, pagerStateFS, routing, preparedArtwork, scene, artworkInMotion,
     )
-    val artworkPaintTarget = LocalPlayerArtworkPaintTarget.current
-    val contrastTarget = LocalPlayerContrastTarget.current
-    val backdropOwnsPresentation = visiblePlayerArtwork && waitForBlurredCover && !expectsForegroundCover
-    val backdropPresented = presentedBackdrop == PlayerCoverIdentity(
-        backgroundArtwork.mediaId, backgroundArtwork.coverUrl.orEmpty(), backgroundArtwork.coverRevision,
+    val paint = rememberPlayerArtworkPaint(
+        mediaItem, color, artworkPreferences, routing, preparedArtwork, scene, queue.m3eOccurrences, video.session,
     )
-    val paletteReady = !holdBackgroundArtwork && (!backdropOwnsPresentation || backdropPresented)
-    if (paletteReady) {
-        SideEffect {
-            artworkPaintTarget?.value = targetArtworkPaint
-            contrastTarget?.value = backgroundArtwork.coverUrl to backgroundArtwork.coverRevision
-            if (tracksM3EPresentation && decorationsVisible && backgroundArtwork.mediaId == mediaItem.mediaId) {
-                m3eOccurrences.present(coverOccurrence, requestedGradient)
-            }
-        }
-    }
-    val scopedArtworkPaint = LocalPlayerArtworkPaint.current
-    val latestArtworkTarget = rememberUpdatedState(targetArtworkPaint)
-    val artworkPaint = remember(scopedArtworkPaint) {
-        derivedStateOf { scopedArtworkPaint?.value ?: latestArtworkTarget.value }
-    }
-    val latestTargetSwatches = rememberUpdatedState(targetSwatches)
-    val displayedSwatches = remember(artworkPaint) {
-        derivedStateOf { (artworkPaint.value.swatches ?: latestTargetSwatches.value).orEmpty() }
-    }
-    val opaqueCoverFill by remember(artworkPaint) {
-        derivedStateOf { artworkPaint.value.surface.alpha == 1f }
-    }
-    val hasOpaqueFlatFill = when (playerBackgroundColors) {
-        PlayerBackgroundColors.CoverColor -> opaqueCoverFill
-        PlayerBackgroundColors.ThemeColor -> color.background1.alpha == 1f
-        else -> false
-    }
-    var backdropViewportSize by remember(isLandscape) { mutableStateOf(IntSize.Zero) }
-    var backdropFillSize by remember(isLandscape) { mutableStateOf(IntSize.Zero) }
-    val skipStandaloneCover = canSkipStandalonePlayerCover(
-        hasForegroundArtwork, hasOpaqueFlatFill, backdropViewportSize, backdropFillSize,
+    val backdropViewport = remember(isLandscape) { mutableStateOf(IntSize.Zero) }
+    val backdropFill = remember(isLandscape) { mutableStateOf(IntSize.Zero) }
+    val backdrop = rememberPlayerSceneBackdrop(
+        playerSheetState, playerContentVisible, showQueueState.value, isLandscape, color, artworkPreferences,
+        routing, preparedArtwork, scene, transition, paint, pagerState,
     )
-
-    val artworkAccent = remember(artworkPaint) { derivedStateOf { artworkPaint.value.accent } }
-    val artworkGlass = remember(artworkPaint) { derivedStateOf { artworkPaint.value.glass } }
-    SideEffect { videoSession?.controlArtworkAccent = artworkAccent }
-    val backdropSettled = remember(artworkPaint, targetArtworkPaint, usesFlatCoverBackground) {
-        derivedStateOf {
-            val displayed = artworkPaint.value
-            (!usesFlatCoverBackground || displayed.surface == targetArtworkPaint.surface) &&
-                displayed.fluid == targetArtworkPaint.fluid && displayed.swatches == targetArtworkPaint.swatches
-        }
-    }.value
-
-    val usesArtworkSwatches = playerBackgroundColors == PlayerBackgroundColors.ColorPalette ||
-        (usesAnimatedBackground && (gradientType == AnimatedGradient.Linear || gradientType == AnimatedGradient.Mesh))
-    val sampledTheme = targetPalette.takeUnless { waitForBlurredCover || usesCoverFluidGradient || usesArtworkSwatches }
-    val sampledCoverBackground = if (backgroundDisplay == null) sampledTheme?.background1 else coverBackground
-    // Key the recording to the final palette. Animated values would restart the sampler every frame.
-    val contrastDecisionKey = listOf(backgroundArtwork.mediaId, backgroundArtwork.coverUrl, backgroundArtwork.coverRevision,
-        coverColors, sampledCoverBackground, targetFluidColors, targetSwatches,
-        isLandscape, playerBackgroundColors, sampledTheme?.background0, sampledTheme?.background1, sampledTheme?.background2,
-        sampledTheme?.background3, sampledTheme?.background4, sampledTheme?.accent,
-        colorPaletteMode, gradientType, blackgradient, bottomgradient,
-        blurAdjuster.strength, blurAdjuster.backdrop, settledBackdrop, carouselArtworkRevision)
-    var contrastDecisionReady by remember(contrastDecisionKey, playerContentVisible) { mutableStateOf(false) }
-    val renderedBackdropReady = when {
-        waitForBlurredCover -> settledArtworkMatches && backgroundArtworkPager?.isScrollInProgress != true
-        expandedArtworkStack -> !preparedArtwork.waitingForCover && !pagerState.isScrollInProgress
-        else -> null
-    }
-    val backdropTransitioning = !gradientSettled || !backdropSettled || (sampledTheme != null && color != sampledTheme) ||
-        renderedBackdropReady == false || !paletteReady || LocalPlayerPaletteTransitioning.current
-    val canSamplePlayer = playerExpanded && playerContentVisible && !appRunningInBackground && !playerUnderlayCovered
-    val samplePlayerBackground = canSamplePlayer && !backdropTransitioning
-    val captureGlassSource = playerGlassSourceCaptureActive(
-        glassSettings, playerTransition, inheritedOpticsEnabled)
-    val capturePlayerBackground = (samplePlayerBackground && !contrastDecisionReady) || captureGlassSource
-    val playerBackground = rememberGlassPlayerBackground()
-    val playerCoverBackground = rememberLayerBackdrop()
-    val animatedGradientBackdrop = if (usesAnimatedBackground) rememberLayerBackdrop() else null
-    val playerControlsBackdrop = if (animatedGradientBackdrop != null)
-        rememberCombinedBackdrop(playerCoverBackground, animatedGradientBackdrop, playerBackground.backdrop)
-    else rememberCombinedBackdrop(playerCoverBackground, playerBackground.backdrop)
-    val controlsSource = rememberPlayerControlsGlassSource(playerControlsBackdrop)
-    val artworkShadowOverflow = rememberPlayerArtworkShadowOverflow()
-    // Glass and contrast must see the same passive layer when covers extend behind the controls.
-    val artworkControlsSource = rememberPlayerArtworkControlsBackdrop(
-        controlsSource, artworkShadowOverflow, captureGlassSource || expandedArtworkStack,
+    val gestures = PlayerArtworkGestures(remember { mutableStateOf(0f) }, disablePlayerHorizontalSwipe)
+    val circleOffsetYState = remember { mutableStateOf(0f) }
+    val layers = rememberPlayerArtworkLayers(
+        player, artworkPreferences, overlays, scene, backdrop, preparedArtwork, paint, routing, gestures,
+        playerGradientStartYState, color, backdropViewport, backdropFill,
     )
-    val usesFlatThemeBackground = playerBackgroundColors == PlayerBackgroundColors.ThemeColor
-    val usesThemeFluidGradient = usesAnimatedBackground &&
-        (gradientType == AnimatedGradient.FluidThemeColorGradient || gradientType == AnimatedGradient.M3EMorphingTheme)
-    val displayedThemeSurface = rememberUpdatedState(
-        when {
-            usesThemeFluidGradient && gradientSettled ->
-                PlayerFluidColors(color.background0, color.background2, color.background1, color.accent).centerSurface()
-            usesFlatThemeBackground -> color.background1
-            else -> null
+    val controllerPreviewPage = if (artworkPreferences.showthumbnailState.value && artworkPreferences.playerTypeState.value == PlayerType.Modern &&
+        routing.coverArtworkVisible) pagerState.currentPage else routing.artworkPreviewPage
+    val overlayRendering = rememberPlayerOverlayRendering(
+        binder, isLandscape, routing, artworkPreferences, overlays, video, queue.errorState.value, showStats,
+    )
+    val slots = PlayerSceneSlots(
+        thumbnail = {
+            PlayerThumbnailSlot(
+                context, player, mediaItem, preview != null, isLandscape, track, rotateState, gestures, backdrop,
+                transition, artworkPreferences, overlays, overlayRendering, scene, routing, preparedArtwork,
+            )
         },
-    )
-    val provisionalCoverSurface = remember(
-        artworkPaint, usesCoverFluidGradient, usesFlatCoverBackground, usesFlatThemeBackground, gradientSettled,
-    ) {
-        derivedStateOf {
-            when {
-                usesCoverFluidGradient && gradientSettled -> artworkPaint.value.fluid?.centerSurface()
-                usesFlatCoverBackground -> artworkPaint.value.surface
-                else -> displayedThemeSurface.value
-            }
-        }
-    }
-    val backgroundSampling = rememberPlayerBackdropSampling(artworkControlsSource, samplePlayerBackground,
-        contrastDecisionKey,
-        provisionalSurface = provisionalCoverSurface,
-        renderedBackgroundReady = renderedBackdropReady,
-        retainSettledContrast = waitForBlurredCover,
-    )
-    SideEffect { contrastDecisionReady = backgroundSampling.finished }
-    val queueNavigationSurface = if (isQueuePanelVisible && !usesQueueToolbarGlass()) color.background1 else null
-    PlayerSystemBarAppearance(active = playerSheetState.isExpanded && playerContentVisible,
-        sampling = backgroundSampling, fallbackSurface = color.background0,
-        navigationSurfaceOverride = queueNavigationSurface)
-    val playerVisibleBackdrop = rememberLayerBackdrop()
-    val queuePlayerBackdrop = rememberLayerBackdrop()
-    val capturePlayerScene = playerGlassSceneCaptureActive(glassSettings, playerSheetState.isExpanded, captureGlassSource)
-    val captureQueueUnderlay = capturePlayerScene && (showQueue || isQueuePanelVisible)
-    val blurredVeil = if (waitForBlurredCover && bottomgradient)
-        lerp(Color.White, Color.Black, paletteDarkness()) else Color.Transparent
-    val blurredVeilEnd = blurredVeil.copy(alpha = blurredVeil.alpha * if (isLandscape) .8f else .75f)
-    val blurredVeilBase = if (isLandscape) blurredVeil.copy(alpha = blurredVeil.alpha * .25f) else Color.Transparent
-
-    @Composable
-    fun PlayerBlurredCover(
-        thumbnailUrl: String,
-        blurAdjuster: BlurAdjuster,
-        showThumbnail: Boolean,
-        noBlur: Boolean,
-        isShowingLyrics: Boolean,
-        isShowingVisualizer: Boolean,
-        modifier: Modifier = Modifier,
-        captureBackdrop: Boolean = true,
-        publishArtworkColors: Boolean = false,
-        allowOwnRotation: Boolean = decorationsActive,
-        committedRevision: Long? = null,
-        fullscreenPresentationMediaId: String? = null,
-    ) {
-        val presentationMediaId = fullscreenPresentationMediaId
-            ?: backgroundArtwork.mediaId.takeIf { captureBackdrop && backdropOwnsPresentation }
-        PlayerBlurredCoverArtwork(
-            thumbnailUrl, blurAdjuster, showThumbnail, noBlur, isShowingLyrics,
-            isShowingVisualizer, modifier, publishArtworkColors,
-            captureLayer = playerCoverBackground.takeIf { capturePlayerBackground && captureBackdrop },
-            allowOwnRotation = allowOwnRotation,
-            committedRevision = committedRevision,
-            presentationMediaId = presentationMediaId,
-            onArtworkPresented = when {
-                fullscreenPresentationMediaId != null -> { identity -> preparedArtwork.presentedCover.value = identity }
-                presentationMediaId != null -> { identity -> presentedBackdrop = identity }
-                else -> null
-            },
-            onBackdropSettled = if (captureBackdrop && waitForBlurredCover) {
-                { settledBackdrop = it }
-            } else null,
-        )
-    }
-
-    var containerModifier = Modifier
-        .padding(bottom = 0.dp)
-    var playerForegroundClip: Modifier = Modifier
-    val deltaX = remember { mutableStateOf(0f) }
-
-
-    var circleOffsetY by remember {mutableStateOf(0f)}
-
-    @Composable
-    fun Modifier.conditional(condition : Boolean, modifier : @Composable Modifier.() -> Modifier) : Modifier {
-        return if (condition) {
-            then(modifier(Modifier))
-        } else {
-            this
-        }
-    }
-
-
-    fun rotateFullscreenArtwork(): Boolean = albumCoverRotation && (isShowingLyrics || showthumbnail)
-
-    fun onArtworkTap() {
-        if (thumbnailTapEnabled && !showthumbnail) {
-            if (isShowingVisualizer) isShowingVisualizer = false
-            isShowingLyrics = !isShowingLyrics
-        }
-    }
-
-    fun onArtworkDoubleTap() {
-        if (!lyricsShownOnCover && !showvisthumbnail) showthumbnail = !showthumbnail
-    }
-
-    fun onArtworkLongPress() {
-        blurAdjuster.isActive = showthumbnail || (isShowingLyrics && !isShowingVisualizer) || !noblur
-    }
-
-    val fullCoverPagerPage: @Composable () -> Unit = {
-        Box(Modifier.fillMaxSize().playerArtworkGestures(::onArtworkTap, ::onArtworkDoubleTap, ::onArtworkLongPress))
-    }
-    val fullscreenBlurredCover: @Composable (
-        thumbnailUrl: String,
-        presentationMediaId: String?,
-        publishArtworkColors: Boolean,
-        allowOwnRotation: Boolean,
-        coverModifier: @Composable () -> Modifier,
-    ) -> Unit = { thumbnailUrl, presentationMediaId, publishArtworkColors, allowOwnRotation, coverModifier ->
-        PlayerBlurredCover(
-            thumbnailUrl = thumbnailUrl,
-            fullscreenPresentationMediaId = presentationMediaId,
-            publishArtworkColors = publishArtworkColors,
-            captureBackdrop = false,
-            allowOwnRotation = allowOwnRotation,
-            blurAdjuster = blurAdjuster,
-            showThumbnail = showthumbnail,
-            noBlur = noblur,
-            isShowingLyrics = isShowingLyrics,
-            isShowingVisualizer = isShowingVisualizer,
-            modifier = coverModifier().playerArtworkGestures(::onArtworkTap, ::onArtworkDoubleTap, ::onArtworkLongPress),
-        )
-    }
-
-    if (playerBackgroundColors == PlayerBackgroundColors.BlurredCoverColor &&
-        (playerType == PlayerType.Essential || (showthumbnail && !albumCoverRotation))
-    ) {
-        // Contrast sampling also captures the background without optical Glass.
-        // Keep the cached clip after the capture boundary in both cases.
-        playerForegroundClip = Modifier.clip(uiRoundnessShape())
-        containerModifier = containerModifier
-            .playerBlurredControlGestures(
-                blurredVeilEnd, playerGradientStartY, blurredVeilBase,
-                ::onArtworkTap, ::onArtworkDoubleTap, ::onArtworkLongPress,
-            )
-            .playerTrackSwipe(
-                player = player,
-                dragOffset = deltaX,
-                swipeEnabled = { !disablePlayerHorizontalSwipe && playerType == PlayerType.Essential },
-                threshold = { playerSwipeSensitivity.threshold },
-                tolerateDetachedSurface = true,
-            )
-    } else {
-        containerModifier = containerModifier.playerStaticArtworkBackground(
-            playerBackgroundColors, color, artworkPaint, displayedSwatches, { blackgradient },
-        )
-    }
-
-    @Composable
-    fun BoxScope.AnimatedPlayerBackground() {
-        val backdrop = animatedGradientBackdrop ?: return
-        PlayerAnimatedBackground(
-            backdrop = backdrop,
-            capturePlayerBackground = capturePlayerBackground,
-            gradientFade = gradientFade,
-            decorationsActive = decorationsActive,
-            m3eRendered = decorationsVisible,
-            m3eAlwaysShowShapes = m3eAlwaysShowShapes,
-            color = color,
-            targetFluidColors = targetFluidColors,
-            artworkPaint = artworkPaint,
-            isActuallyPlaying = { isActuallyPlaying },
-            shouldPlayM3E = { m3ePlaybackIsActive(playbackState, isActuallyPlaying) },
-            coverSwatches = coverSwatches,
-            coverGradientColor = preparedArtwork::coverGradientColor,
-            m3eOccurrences = m3eOccurrences,
-            m3eBurstGradient = gradientType,
-            displayedSwatches = displayedSwatches,
-        )
-    }
-
-    val controllerPreviewPage = if (showthumbnail && playerType == PlayerType.Modern && coverArtworkVisible)
-        pagerState.currentPage else artworkPreviewPage
-    val isShowingStandaloneLyrics = playerStandaloneLyricsVisible(
-        showthumbnail, isShowingLyrics, coverOverlayPolicy.lyricsOnCover)
-    val showActionsInFullscreenLyrics by rememberPreference(actionExpandedKey, true)
-    val landscapeStandaloneVisualizer = playerStandaloneVisualizerVisible(
-        showthumbnail, isShowingVisualizer, coverOverlayPolicy.visualizerOnCover)
-    val landscapeModernVisualizerState = rememberOverlayTransition(isLandscape && showLandscapeArtworkColumn &&
-        landscapeStandaloneVisualizer && playerType == PlayerType.Modern)
-    val landscapeEssentialVisualizerState = rememberOverlayTransition(isLandscape && showLandscapeArtworkColumn &&
-        landscapeStandaloneVisualizer && playerType == PlayerType.Essential)
-
-    val canHostStats = binder != null && !showInlineVideo
-    val hasStatsCoverSlot = canHostStats && showLandscapeArtworkColumn && coverArtworkVisible
-    val hasCenteredStatsSlot = canHostStats && (!showthumbnail || !showLandscapeArtworkColumn) &&
-        !isShowingLyrics && !isShowingVisualizer
-    val statsAllowed = playerError == null && (hasStatsCoverSlot || hasCenteredStatsSlot)
-    val statsCoverAvailability = remember { StatsCoverAvailability() }
-    LaunchedEffect(statsAllowed) {
-        if (!statsAllowed) isShowingStatsForNerds = false
-    }
-    val statsMenuControl = rememberUpdatedState(
-        if (statsAllowed && (hasCenteredStatsSlot || statsCoverAvailability.isAvailable)) PlayerStatsMenuControl(
-            isVisible = { isShowingStatsForNerds },
-            onToggle = { isShowingStatsForNerds = !isShowingStatsForNerds },
-        ) else null,
-    )
-
-    val thumbnailContent: @Composable () -> Unit = {
-        PlayerPortraitThumbnail(
-            context = context,
-            player = player,
-            mediaItem = mediaItem,
-            coverUrl = ::coverUrl,
-            isLandscape = isLandscape,
-            showthumbnail = showthumbnail,
-            thumbnailType = thumbnailType,
-            thumbnailSizeDp = thumbnailSizeDp,
-            thumbnailSizeLDp = thumbnailSizeLDp,
-            playerType = playerType,
-            isShowingLyrics = isShowingLyrics,
-            lyricsOnCover = coverOverlayPolicy.lyricsOnCover,
-            onShowLyrics = { isShowingLyrics = it },
-            isShowingVisualizer = isShowingVisualizer,
-            visualizerOnCover = coverOverlayPolicy.visualizerOnCover,
-            onShowVisualizer = { isShowingVisualizer = it },
-            visiblePlayerArtwork = visiblePlayerArtwork,
-            thumbnailOwnsArtwork = thumbnailOwnsArtwork,
-            fullscreenPagerOwnsArtwork = fullscreenPagerOwnsArtwork,
-            prefetchAdjacentArtwork = preview == null && visiblePlayerArtwork && thumbnailOwnsArtwork,
-            prefetchAfterTransition = !holdBackgroundArtwork && !backdropTransitioning,
-            thumbnailTransition = thumbnailTransition,
-            decorationsActive = decorationsActive,
-            expectsForegroundCover = expectsForegroundCover,
-            coverOccurrence = coverOccurrence,
-            onCoverSettled = preparedArtwork.onCoverSettled,
-            thumbnailTapEnabled = thumbnailTapEnabled,
-            isShowingStatsForNerds = { statsAllowed && isShowingStatsForNerds },
-            statsCoverAvailability = statsCoverAvailability.takeIf { hasStatsCoverSlot },
-            onShowStatsForNerds = { isShowingStatsForNerds = it },
-            onDoubleTapRotation = { if (effectRotationEnabled) isRotated = !isRotated },
-            swipeEnabled = { !disablePlayerHorizontalSwipe && playerType == PlayerType.Essential },
-            threshold = { playerSwipeSensitivity.threshold },
-            shouldBePlaying = shouldBePlaying,
-        )
-    }
-
-    @Composable
-    fun Controller( 
-        displayItem: MediaItem,
-        modifier: Modifier, 
-        isBuffering: Boolean,
-        position: () -> Long,
-        duration: () -> Long
-    ) {
-        PlayerTrackInformation(
-            displayItem = displayItem,
-            currentMediaId = mediaItem.mediaId,
-            currentLinks = currentLinks,
-            linkCache = linkCache,
-            navController = navController,
-            onDismiss = onDismiss,
-            blurAdjuster = blurAdjuster,
-            expandedplayer = expandedplayer,
-            titleExpanded = titleExpanded,
-            timelineExpanded = timelineExpanded,
-            controlsExpanded = controlsExpanded,
-            isShowingStandaloneLyrics = isShowingStandaloneLyrics,
-            shouldBePlaying = shouldBePlaying,
-            backgroundPalette = backgroundPalette,
-            artworkAccent = artworkAccent,
-            modifier = modifier,
-            isBuffering = isBuffering,
-            position = position,
-            duration = duration,
-        )
-    }
-
-    @Composable
-    fun CarouselPage(
-        pageIndex: Int,
-        carouselGeometry: PlayerCarouselGeometry,
-        showDragIndicator: () -> Boolean,
-    ) {
-        PlayerCarouselPage(
-            pageIndex = pageIndex,
-            pageItem = mediaItems.getOrNull(pageIndex),
-            player = player,
-            pagerState = pagerState,
-            playingMediaId = mediaItem.mediaId,
-            coverUrl = ::coverUrl,
-            publishArtworkColors = {
-                visiblePlayerArtwork && carouselOwnsArtwork &&
-                    !fullscreenPagerOwnsArtwork && pageIndex == pagerState.currentPage
-            },
-            onArtworkDrawn = ::reportCarouselArtworkDrawn,
-            isActiveCoverPage = { pageCover ->
-                expectsForegroundCover && pageCover == targetCover &&
-                    pageIndex == player.currentMediaItemIndex && pageIndex == pagerState.currentPage
-            },
-            coverOccurrence = coverOccurrence,
-            onCoverSettled = preparedArtwork.onCoverSettled,
-            playingCover = targetCover,
-            statsCoverAvailability = statsCoverAvailability.takeIf { hasStatsCoverSlot },
-            isShowingStatsForNerds = { statsAllowed && isShowingStatsForNerds },
-            onDismissStats = { isShowingStatsForNerds = false },
-            isShowingLyrics = isShowingLyrics,
-            lyricsOnCover = coverOverlayPolicy.lyricsOnCover,
-            isShowingVisualizer = isShowingVisualizer,
-            visualizerOnCover = coverOverlayPolicy.visualizerOnCover,
-            onDismissLyrics = { isShowingLyrics = false },
-            durationProvider = player::getDuration,
-            clickLyricsText = clickLyricsText,
-            isLandscape = isLandscape,
-            coverModifier = {
-                playerCarouselCoverModifier(
-                    pagerState = pagerState,
-                    page = pageIndex,
-                    geometry = carouselGeometry,
-                    carousel = carousel,
-                    thumbnailType = thumbnailType,
-                    showCoverThumbnailAnimation = showCoverThumbnailAnimation,
-                    shadowOverflow = artworkShadowOverflow,
-                    onTap = { page ->
-                        if (page == pagerState.settledPage && thumbnailTapEnabled) {
-                            if (isShowingVisualizer) isShowingVisualizer = false
-                            isShowingLyrics = !isShowingLyrics
-                        }
-                        if (page != pagerState.settledPage) {
-                            player.playAtIndex(page)
-                        }
-                    },
-                    onLongClick = if (pageIndex == pagerState.settledPage && thumbnailControls.available)
-                        ({ showThumbnailOffsetDialog = true }) else null,
-                )
-            },
-            showCoverThumbnailAnimation = showCoverThumbnailAnimation,
-            imageCoverSize = imageCoverSize,
-            decorationsActive = decorationsActive,
-            coverThumbnailAnimation = coverThumbnailAnimation,
-            showDragIndicator = showDragIndicator,
-        )
-    }
-
-    blurAdjuster.Render()
-
-    CompositionLocalProvider(
-        LocalCarouselButtonNavigation provides previewCarouselNavigation,
-        LocalGlassArtworkTint provides artworkGlass,
-        LocalPlayerTransportGeometry provides remember { PlayerTransportGeometry() },
-        LocalGlassOpticsEnabled provides playerQueueOpticsEnabled(inheritedOpticsEnabled, isQueuePanelVisible),
-        LocalGlassOpticsTransitionProgress provides playerTransition,
-        LocalGlassUnderlayCovered provides playerUnderlayCovered,
-        LocalGlassBackdrop provides artworkControlsSource,
-        LocalSurfaceBackdropColor provides null,
-        LocalPlayerBackdropSampling provides backgroundSampling,
-        LocalPlayerGlyphCorrection provides backgroundSampling.glyphCorrectionProgress,
-        LocalPlayerArtworkUnderControls provides (expandedArtworkStack || waitForBlurredCover && blurAdjuster.strength <= 0f),
-        LocalPlayerFollowsPaletteInk provides (usesAnimatedBackground && gradientSettled && !expandedArtworkStack &&
-            (gradientType == AnimatedGradient.M3EMorphingTheme || gradientType == AnimatedGradient.M3EMorphingCover)),
-        LocalForegroundSourcePalette provides color,
-        LocalGlassMaterialSource provides artworkControlsSource,
-        LocalGlassContainerBackdrop provides artworkControlsSource,
-        LocalGlassOverlayBackdrop provides if (capturePlayerScene && playerSheetState.isExpanded) playerVisibleBackdrop
-            else if (captureGlassSource) glassSceneOverlayBackdrop(playerVisibleBackdrop) else LocalGlassOverlayBackdrop.current,
-    ) {
-    val informationSettings = rememberGlassSettings(GlassScope.PlayerHeader)
-    val informationFilm = if (informationSettings.usesGlassMaterial(GlassArea.ActionButtons))
-        glassFilmColor(informationSettings.forArea(GlassArea.ActionButtons), null, menu = false) else Color.Transparent
-    val commonNeutral = rememberNeutralForegroundForSurface {
-        backgroundSampling.foregroundSurface?.let { effectiveSurfaceColor(it, informationFilm) }
-    }
-    CompositionLocalProvider(LocalNeutralForegroundTransition provides commonNeutral,
-        LocalPlayerTitleArtworkTransitionRunning provides artworkTransitionRunning) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .playerTransportGeometryHost()
-            .onGloballyPositioned { backgroundSampling.coordinates = it }
-            .glassPlayerSceneSource(playerVisibleBackdrop, active = capturePlayerScene,
-                fullyCovering = playerSheetState.isExpanded)
-    ) {
-        val audioVideoAction = if (showVideoMode && toggleSession != null) PlayerActionSlot(ToolbarAction.AUDIO_VIDEO.id) {
-            PlayerAudioVideoToggle(
-                toggleSession, onSearchManually = openManualVideoSearch, interactive = preview == null,
-                height = if (showBottomAudioVideo) PlayerBottomActionCellHeight else GlassActionCellHeight,
-                bottomToolbar = showBottomAudioVideo,
-            )
-        } else null
-        val playerActions = playerActionBarActions(
-            navController = navController,
-            mediaItem = mediaItem,
-            showQueueState = showQueueState,
-            rotateState = rotateState,
-            showVisualizerState = showVisualizerState,
-            showSleepTimerState = showSleepTimerState,
-            showLyricsState = showLyricsState,
-            discoverState = discoverState,
-            queueLoopState = queueLoopState,
-            expandPlayerState = expandPlayerState,
-            onDismiss = onDismiss,
-            statsMenuControl = statsMenuControl,
-            topActionIds = movedActionIds,
-            showBottomMenu = !showMenuInTopSlots,
-            bottomAudioVideo = if (showBottomAudioVideo) audioVideoAction?.content else null,
-        )
-        val topActionsById = playerActions.associateBy { it.id }
-
-        @Composable
-        fun TopActions(useTopPadding: Boolean) {
-            PlayerPortraitHeader(
-                showTopActionsBar = activeTopSlots,
-                actions = topSlots,
-                placedActions = topActionsById,
-                fixedSlots = hasExplicitTopSlots,
-                topPadding = useTopPadding,
-                showMenu = showMenuInTopSlots,
-                windowInsets = if (isLandscape) WindowInsets(0, 0, 0, 0) else windowInsets,
-                glassSettings = glassSettings,
-                rotationAngle = rotationAngle,
-                audioVideoAction = audioVideoAction,
-                artworkTransitionRunning = artworkTransitionRunning,
-                onDismiss = onDismiss,
-                onOpenMenu = {
-                    menuState.display {
-                        PlayerMenu(
-                            navController = navController,
-                            onDismiss = menuState::hide,
-                            mediaItem = mediaItem,
-                            binder = binder ?: return@display,
-                            onClosePlayer = onDismiss,
-                            onShowSleepTimer = {
-                                isShowingSleepTimerDialog = true
-                            },
-                            disableScrollingText = disableScrollingText,
-                            statsMenuControl = statsMenuControl,
-                        )
-                    }
-                },
-            )
-        }
-
-        @Composable
-        fun ActionsBar() {
-            val bottomActions = playerActions.filterNot { it.id in movedActionIds }
-            val availableActions = if (isShowingStandaloneLyrics && !showActionsInFullscreenLyrics) {
-                bottomActions.filter { it.id == ToolbarAction.MENU.id }
-            } else bottomActions
-            val modifier = if (glassSettings.enabled)
-                Modifier.align(if (isLandscape) Alignment.BottomEnd else Alignment.BottomCenter) else Modifier
-            PlayerBottomActionsSurface(availableActions, artworkTransitionRunning, modifier) { visibleActions ->
-                ActionBar(
-                    mediaItems = mediaItems,
-                    showQueueState = showQueueState,
-                    showLyricsState = showLyricsState,
-                    playerActions = visibleActions,
-                )
-            }
-        }
-
-        Box(Modifier.fillMaxSize()
-            .onSizeChanged { backdropViewportSize = it }
-            .then(if (captureQueueUnderlay) Modifier.layerBackdrop(queuePlayerBackdrop) else Modifier)
-        ) {
-        if (isLandscape) {
-         Box{
-             if (showFullScreenArtworkPager) {
-                 PlayerFullscreenArtworkPager(
-                     pagerState = pagerStateFS,
-                     player = player,
-                     playerUpdateTrigger = playerUpdateTrigger,
-                     appRunningInBackground = appRunningInBackground,
-                     playerContentVisible = playerContentVisible,
-                     swipeSensitivity = playerSwipeSensitivity,
-                     beyondViewportPageCount = 1,
-                     rotateCover = ::rotateFullscreenArtwork,
-                     decorationsActive = decorationsActive,
-                     isPlaying = { isActuallyPlaying },
-                     fullCoverPresentation = fullCoverPresentation,
-                     expectsForegroundCover = expectsForegroundCover,
-                     visiblePlayerArtwork = visiblePlayerArtwork,
-                     mediaItemAt = { mediaItems.getOrNull(it) },
-                     coverUrl = ::coverUrl,
-                     fullCoverPage = fullCoverPagerPage,
-                     blurredCover = fullscreenBlurredCover,
-                     coverModifier = { page, rotation ->
-                         Modifier
-                             .zIndex(if (page == pagerStateFS.currentPage) 1f else 0.9f)
-                             .conditional(albumCoverRotation) {
-                                 graphicsLayer {
-                                     val rotate = isShowingLyrics || showthumbnail
-                                     val coverScale = if (rotate) (screenWidth / screenHeight) + 0.5f else 1f
-                                     scaleX = coverScale
-                                     scaleY = coverScale
-                                     rotationZ = if (page == pagerStateFS.settledPage && rotate) rotation.value else 0f
-                                 }
-                             }
-                             .clip(uiRoundnessShape())
-                     },
-                 )
-
-                 PlayerFullscreenArtworkVeil(playerGradientStartY, blurredVeilEnd, blurredVeilBase)
-             }
-
-             if (!skipStandaloneCover) PlayerBlurredCover(
-                 thumbnailUrl = backgroundArtwork.coverUrl.orEmpty(),
-                 committedRevision = backgroundArtwork.coverRevision,
-                 publishArtworkColors = visiblePlayerArtwork && !fullscreenPagerOwnsArtwork &&
-                     !carouselOwnsArtwork && !thumbnailOwnsArtwork,
-                 blurAdjuster = blurAdjuster,
-                 showThumbnail = showthumbnail,
-                 noBlur = noblur,
-                 isShowingLyrics = isShowingLyrics,
-                 isShowingVisualizer = isShowingVisualizer,
-             )
-
-            AnimatedPlayerBackground()
-            PlayerLandscapeColumns(
-                showArtworkColumn = showLandscapeArtworkColumn,
-                modifier = Modifier.onSizeChanged { backdropFillSize = it }
-                    .then(if (capturePlayerBackground) playerBackground.background else Modifier)
-                    .then(containerModifier)
-                    .drawBehind {
-                        if (backgroundProgress == BackgroundProgress.Both || backgroundProgress == BackgroundProgress.Player) {
-                            drawRect(
-                                color = color.favoritesOverlay,
-                                topLeft = Offset.Zero,
-                                size = Size(
-                                    width = positionAndDurationState.value.first.toFloat() /
-                                            (durationState.value.absoluteValue.takeIf { it > 0 } ?: 1L) * size.width,
-                                    height = size.maxDimension
-                                )
-                            )
-                        }
-                    }
-                    .then(if (capturePlayerBackground) playerBackground.content else Modifier)
-                    .then(playerForegroundClip)
-                    .playerArtworkShadowOverflow(artworkShadowOverflow, protectCarouselEdges = carousel),
-                artwork = {
-                    if (showInlineVideo && videoSession != null) {
-                        Box(Modifier.weight(1f).fillMaxWidth()) {
-                            InlineMusicVideo(
-                                videoSession,
-                                artworkPadding = playerThumbnailPadding(thumbnailSizeLDp, landscape = true)
-                                    .takeIf { showthumbnail },
-                                viewportShape = uiRoundnessShape(),
-                            ) {
-                                thumbnailContent()
-                            }
-                        }
-                    } else {
-                    if (showthumbnail && (playerType == PlayerType.Essential)) {
-                        PlayerLandscapeThumbnailFrame(
-                            contentPadding = playerThumbnailPadding(thumbnailSizeLDp, landscape = true),
-                            artworkVisible = playerCoverArtworkVisible(showthumbnail, isShowingLyrics,
-                                coverOverlayPolicy.lyricsOnCover, isShowingVisualizer, coverOverlayPolicy.visualizerOnCover),
-                        ) {
-                            thumbnailContent()
-                        }
-                    }
-                    if (playerType == PlayerType.Modern && (playerCoverArtworkVisible(showthumbnail, isShowingLyrics, coverOverlayPolicy.lyricsOnCover, isShowingVisualizer, coverOverlayPolicy.visualizerOnCover) || landscapeStandaloneVisualizer || landscapeModernVisualizerState.hasOverlayContent)) {
-                        BoxWithConstraints(
-                             contentAlignment = Alignment.Center,
-                             modifier = Modifier
-                                 .weight(1f)
-                                 .playerArtworkOverflowViewport(artworkShadowOverflow)
-                         ) {
-                             if (playerCoverArtworkVisible(showthumbnail, isShowingLyrics, coverOverlayPolicy.lyricsOnCover, isShowingVisualizer, coverOverlayPolicy.visualizerOnCover)) {
-                                  val fling = flingBehaviorFor(pagerState, sensitivity = playerSwipeSensitivity, snapDurationMillis = CAROUSEL_SETTLE_DURATION_MS)
-                                   val animatePageSpacing by animatePlayerCarouselDp(
-                                       if (expandedplayer) (thumbnailSpacingL.toInt() * 0.01 * maxHeight -
-                                           if (carousel) 3 * carouselSize.size.dp else 2 * carouselSize.size.dp)
-                                       else 10.dp,
-                                       viewportWidth = maxWidth,
-                                       label = "landscapeCarouselSpacing",
-                                   )
-                                   val animatePadding by animatePlayerCarouselDp(
-                                       if (expandedplayer) carouselSize.size.dp else playerThumbnailPadding(thumbnailSizeLDp, landscape = true),
-                                       viewportWidth = maxWidth,
-                                       label = "landscapeCarouselPadding",
-                                   )
-                                   // Animate the edge fade strength so it does not flash on expand/back.
-                                   val playerCoverEdgeFade by animateFloatAsState(
-                                       if (expandedplayer) thumbnailFadeEx else thumbnailFade,
-                                       label = "coverEdgeFade",
-                                   )
-                                   val carouselGeometry = animatePlayerCarouselGeometry(
-                                       width = maxWidth,
-                                       height = maxHeight,
-                                       padding = animatePadding,
-                                       pageSpacing = animatePageSpacing,
-                                       compactStack = expandedplayer && carousel,
-                                   )
-
-                                   pagerState.AttachPlayerArtworkPager(
-                                       player,
-                                       playerUpdateTrigger,
-                                       appRunningInBackground,
-                                       playerContentVisible,
-                                       carouselButtons = carouselButtons,
-                                       skipAnimation = isShowingLyrics,
-                                   )
-                                 DisposableEffect(pagerState) {
-                                     carouselPagerMounted = true
-                                     onDispose { carouselPagerMounted = false }
-                                 }
-                                 PlayerVerticalArtworkPager(
-                                     state = pagerState,
-                                     key = { page -> carouselPageKeys.key(queueTimeline, page) },
-                                     geometry = carouselGeometry,
-                                     viewportHeight = maxHeight,
-                                     flingBehavior = fling,
-                                     userScrollEnabled = expandedplayer || !disablePlayerHorizontalSwipe,
-                                     modifier = Modifier
-                                         .landscapeCarouselDrag(pagerState, playerSwipeSensitivity)
-                                         .padding(
-                                             all = (if (thumbnailType == ThumbnailType.Modern) -(10.dp) else 0.dp).coerceAtLeast(
-                                                 0.dp
-                                             )
-                                         )
-                                         .playerArtworkOverflowFade(artworkShadowOverflow, fadingedge && carousel, playerCoverEdgeFade * 0.05f)
-                                         .conditional(fadingedge && !carousel) {
-                                             VerticalfadingEdge2(
-                                                 fade = playerCoverEdgeFade * 0.05f,
-                                                 showTopActionsBar, topPadding, expandedplayer,
-                                             )
-                                         }
-                                     ) {
-
-                                     CarouselPage(
-                                         it, carouselGeometry,
-                                         showDragIndicator = { isDragged },
-                                     )
-                                 }
-                             }
-                            if (landscapeModernVisualizerState.hasOverlayContent) {
-                                GlassOverlayHost(
-                                    active = landscapeStandaloneVisualizer, settings = glassSettings,
-                                    fadeDurationMillis = 500, transitionState = landscapeModernVisualizerState,
-                                    modifier = Modifier
-                                        .playerTrackSwipe(
-                                            player = player,
-                                            dragOffset = deltaX,
-                                            swipeEnabled = { !disablePlayerHorizontalSwipe && playerType == PlayerType.Essential },
-                                            threshold = { playerSwipeSensitivity.threshold },
-                                        )
-                                ) {
-                                    NextVisualizer(
-                                        isDisplayed = landscapeStandaloneVisualizer, onCover = false, fadeHosted = true
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    if (landscapeEssentialVisualizerState.hasOverlayContent) {
-                        GlassOverlayHost(
-                            active = landscapeStandaloneVisualizer, settings = glassSettings,
-                            fadeDurationMillis = 500, transitionState = landscapeEssentialVisualizerState,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .playerTrackSwipe(
-                                    player = player,
-                                    dragOffset = deltaX,
-                                    swipeEnabled = { !disablePlayerHorizontalSwipe && playerType == PlayerType.Essential },
-                                    threshold = { playerSwipeSensitivity.threshold },
-                                )
-                        ) {
-                            NextVisualizer(
-                                    isDisplayed = landscapeStandaloneVisualizer, onCover = false, fadeHosted = true
-                                )
-                        }
-                    }
-
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .conditional(isShowingStandaloneLyrics) { weight(1f) }
-                            .navigationBarsPadding()
-                    ){
-                        if (!coverOverlayPolicy.lyricsOnCover) {
-                            LyricsScreen(
-                                mediaId = mediaItem.mediaId,
-                                isDisplayed = isShowingLyrics,
-                                onDismiss = {
-                                        isShowingLyrics = false
-                                },
-                                ensureSongInserted = { Database.insertIgnore( mediaItem ) },
-                                size = 1000.dp,
-                                mediaMetadataProvider = mediaItem::mediaMetadata,
-                                durationProvider = player::getDuration,
-                                isLandscape = isLandscape,
-                                clickLyricsText = clickLyricsText,
-                                onCover = false,
-                                modifier = Modifier
-                                    .playerTrackSwipe(
-                                        player = player,
-                                        dragOffset = deltaX,
-                                        swipeEnabled = { !disablePlayerHorizontalSwipe },
-                                        threshold = { playerSwipeSensitivity.threshold },
-                                    )
-                            )
-                        }
-                    }
-                    }
-                }, controls = {
-                    if (activeTopSlots) {
-                        TopActions(useTopPadding = false)
-                    } else {
-                        PlayerLegacyVideoControl(
-                            audioVideoAction,
-                            showLegacyVideoFallback,
-                            artworkTransitionRunning,
-                            Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                        )
-                    }
-                    val landscapeLyricsState = rememberOverlayTransition(isShowingLyrics && !showLandscapeArtworkColumn)
-                    val landscapeVisualizerState = rememberOverlayTransition(isShowingVisualizer && !showLandscapeArtworkColumn)
-                    if (!showLandscapeArtworkColumn &&
-                        (landscapeLyricsState.hasOverlayContent || landscapeVisualizerState.hasOverlayContent)) {
-                        Box(Modifier.weight(1f).fillMaxWidth()) {
-                            GlassOverlayHost(isShowingLyrics, glassSettings, transitionState = landscapeLyricsState) {
-                                LyricsScreen(
-                                    mediaId = mediaItem.mediaId,
-                                    isDisplayed = isShowingLyrics,
-                                    onDismiss = { isShowingLyrics = false },
-                                    ensureSongInserted = { Database.insertIgnore(mediaItem) },
-                                    size = 1000.dp,
-                                    mediaMetadataProvider = mediaItem::mediaMetadata,
-                                    durationProvider = player::getDuration,
-                                    isLandscape = isLandscape,
-                                    clickLyricsText = clickLyricsText,
-                                    onCover = false,
-                                    fadeHosted = true,
-                                )
-                            }
-                            GlassOverlayHost(isShowingVisualizer, glassSettings, fadeDurationMillis = 500,
-                                transitionState = landscapeVisualizerState) {
-                                NextVisualizer(isDisplayed = isShowingVisualizer, onCover = false, fadeHosted = true)
-                            }
-                        }
-                    }
-                    val controllerItem = if (!showLandscapeArtworkColumn || isShowingLyrics || isShowingVisualizer)
-                        mediaItem else controllerPreviewPage?.let(mediaItems::getOrNull) ?: mediaItem
-                    Controller(
-                        controllerItem,
-                        Modifier.playerLandscapeControlsMargin().weight(1f),
-                        isBuffering = isBuffering,
-                        position = { positionAndDurationState.value.first },
-                        duration = { durationState.value }
-                    )
-                    ActionsBar()
-                }
-            )
-         }
-        } else {
-           Box {
-               if (showFullScreenArtworkPager) {
-                    val scaleAnimationFloat by animateFloatAsState(
-                        if (isDraggedFS) 0.85f else 1f, label = ""
-                    )
-                    PlayerFullscreenArtworkPager(
-                        pagerState = pagerStateFS,
-                        player = player,
-                        playerUpdateTrigger = playerUpdateTrigger,
-                        appRunningInBackground = appRunningInBackground,
-                        playerContentVisible = playerContentVisible,
-                        swipeSensitivity = playerSwipeSensitivity,
-                        beyondViewportPageCount = if (
-                            swipeAnimationNoThumbnail != SwipeAnimationNoThumbnail.Circle || rotateFullscreenArtwork()
-                        ) 1 else 0,
-                        settleDelayMillis = if (swipeAnimationNoThumbnail == SwipeAnimationNoThumbnail.Fade) 0L else 400L,
-                        rotateCover = ::rotateFullscreenArtwork,
-                        decorationsActive = decorationsActive,
-                        isPlaying = { isActuallyPlaying },
-                        fullCoverPresentation = fullCoverPresentation,
-                        expectsForegroundCover = expectsForegroundCover,
-                        visiblePlayerArtwork = visiblePlayerArtwork,
-                        mediaItemAt = { mediaItems.getOrNull(it) },
-                        coverUrl = ::coverUrl,
-                        fullCoverPage = fullCoverPagerPage,
-                        blurredCover = fullscreenBlurredCover,
-                        pagerModifier = {
-                            Modifier.background(colorPalette().background1)
-                                .pointerInteropFilter {
-                                    circleOffsetY = it.y
-                                    false
-                                }
-                        },
-                        coverModifier = { page, rotation ->
-                            Modifier.playerFullscreenArtworkMotion(
-                                pagerState = pagerStateFS,
-                                page = page,
-                                allowRotation = albumCoverRotation,
-                                shouldRotate = { isShowingLyrics || showthumbnail },
-                                rotation = rotation,
-                                rotatingCoverScale = (screenHeight / screenWidth) + 0.5f,
-                                swipeAnimation = swipeAnimationNoThumbnail,
-                                showThumbnail = showthumbnail,
-                                isDragged = isDraggedFS,
-                                circleOriginY = { circleOffsetY },
-                            )
-                                .clip(uiRoundnessShape())
-                                .clip(uiRoundnessShape())
-                        },
-                        pageLayout = { page, artwork ->
-                            Box(
-                                modifier = Modifier
-                                    .conditional(rotateFullscreenArtwork()) {
-                                        zIndex(if (page == pagerStateFS.currentPage) 1f else 0.9f)
-                                    }
-                                    .conditional(swipeAnimationNoThumbnail == SwipeAnimationNoThumbnail.Scale && isDraggedFS) {
-                                        graphicsLayer {
-                                            scaleY = scaleAnimationFloat
-                                            scaleX = scaleAnimationFloat
-                                        }
-                                    }
-                            ) {
-                                artwork()
-                                if (swipeAnimationNoThumbnail == SwipeAnimationNoThumbnail.Scale && isDraggedFS) {
-                                    Column {
-                                        Spacer(
-                                            modifier = Modifier
-                                                // Match the portrait artwork slot when the player expands.
-                                                .conditional(
-                                                    screenWidth <= screenHeight / 2 && !expandedplayer && !isShowingStandaloneLyrics,
-                                                ) { height(screenWidth) }
-                                                .conditional(
-                                                    screenWidth > screenHeight / 2 || expandedplayer || isShowingStandaloneLyrics,
-                                                ) { weight(1f) },
-                                        )
-
-                                        Box(
-                                            modifier = Modifier.conditional(!expandedplayer && !isShowingStandaloneLyrics) {
-                                                weight(1f)
-                                            },
-                                        ) {
-                                            val displayItem = mediaItems.getOrNull(page) ?: mediaItem
-                                            val displayLinks = if (displayItem.mediaId == mediaItem.mediaId) currentLinks
-                                                else displayItem.playerTrackLinks(linkCache)
-                                            Controls(
-                                                navController = navController,
-                                                onCollapse = onDismiss,
-                                                expandedplayer = expandedplayer,
-                                                titleExpanded = titleExpanded,
-                                                timelineExpanded = timelineExpanded,
-                                                controlsExpanded = controlsExpanded,
-                                                isShowingLyrics = isShowingLyrics,
-                                                mediaItem = displayItem,
-                                                links = displayLinks,
-                                                shouldBePlaying = shouldBePlaying,
-                                                isBuffering = isBuffering,
-                                                position = { positionAndDurationState.value.first },
-                                                duration = { durationState.value },
-                                                modifier = Modifier
-                                                    .padding(vertical = 4.dp)
-                                                    .fillMaxWidth(),
-                                                onBlurScaleChange = { blurAdjuster.strength = it },
-                                                dynamicColorPalette = backgroundPalette.copy(accent = artworkAccent.value)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        },
-                    )
-                    PlayerFullscreenArtworkVeil(playerGradientStartY, blurredVeilEnd, blurredVeilBase)
-                }
-
-               if (!skipStandaloneCover) PlayerBlurredCover(
-                   thumbnailUrl = backgroundArtwork.coverUrl.orEmpty(),
-                   committedRevision = backgroundArtwork.coverRevision,
-                   publishArtworkColors = visiblePlayerArtwork && !fullscreenPagerOwnsArtwork &&
-                       !carouselOwnsArtwork && !thumbnailOwnsArtwork,
-                   blurAdjuster = blurAdjuster,
-                   showThumbnail = showthumbnail,
-                   noBlur = noblur,
-                   isShowingLyrics = isShowingLyrics,
-                   isShowingVisualizer = isShowingVisualizer,
-               )
-
-            AnimatedPlayerBackground()
-            val prioritizePortraitArtwork = playerPortraitPrioritizesArtwork(
-                playerCoverArtworkVisible(showthumbnail, isShowingLyrics, coverOverlayPolicy.lyricsOnCover,
-                    isShowingVisualizer, coverOverlayPolicy.visualizerOnCover), playerType)
-            val weightedPortraitInformation = playerPortraitUsesWeightedInformation(
-                expandedplayer, isShowingStandaloneLyrics, playerType, carousel, lyricsShownOnCover)
-            PlayerGlassBudgetLayout(
-                enabled = false,
-                expandedCarousel = expandedplayer && carousel && playerType == PlayerType.Modern,
-                reserveLowerContent = carousel && playerType == PlayerType.Modern,
-                prioritizeArtwork = prioritizePortraitArtwork,
-                expandInformation = weightedPortraitInformation,
-                informationGap = playerPortraitInformationGap(),
-                // Thumbnail's Modern style already has 8dp above and below its square.
-                artworkVerticalPadding = if (playerType == PlayerType.Essential && thumbnailType == ThumbnailType.Modern)
-                    16.dp else 0.dp,
-                modifier = Modifier.onSizeChanged { backdropFillSize = it }
-                    .then(if (capturePlayerBackground) playerBackground.background else Modifier)
-                    .then(containerModifier)
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                    .drawBehind {
-                        if (backgroundProgress == BackgroundProgress.Both || backgroundProgress == BackgroundProgress.Player) {
-                            drawRect(
-                                color = color.favoritesOverlay,
-                                topLeft = Offset.Zero,
-                                size = Size(
-                                    width = positionAndDurationState.value.first.toFloat() /
-                                            (durationState.value.absoluteValue.takeIf { it > 0 } ?: 1L) * size.width,
-                                    height = size.maxDimension
-                                )
-                            )
-                        }
-                    }
-                    .then(if (capturePlayerBackground) playerBackground.content else Modifier)
-                    .then(playerForegroundClip)
-                    .playerArtworkShadowOverflow(artworkShadowOverflow, protectCarouselEdges = carousel, portrait = true),
-
-
-                header = {
-                    TopActions(useTopPadding = topPadding)
-                },
-                artwork = {
-                BoxWithConstraints(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        // Use weight alone when expanded to keep the artwork slot size predictable.
-                        .conditional((screenWidth <= (screenHeight / 2)) && (!expandedplayer && !isShowingStandaloneLyrics)) {height(screenWidth)}
-                        .conditional((screenWidth > (screenHeight / 2)) || expandedplayer || isShowingStandaloneLyrics) {weight(1f)}
-                        .playerArtworkOverflowViewport(artworkShadowOverflow)
-                ) {
-
-                      if (showInlineVideo && videoSession != null) {
-                          InlineMusicVideo(
-                              videoSession,
-                              artworkPadding = playerThumbnailPadding(thumbnailSizeDp).takeIf { showthumbnail },
-                          ) {
-                              thumbnailContent()
-                          }
-                      } else if (showthumbnail) {
-                         if (playerCoverArtworkVisible(showthumbnail, isShowingLyrics, coverOverlayPolicy.lyricsOnCover, isShowingVisualizer, coverOverlayPolicy.visualizerOnCover)) {
-                             if (playerType == PlayerType.Modern) {
-                                   val fling = flingBehaviorFor(pagerState, sensitivity = playerSwipeSensitivity, snapDurationMillis = CAROUSEL_SETTLE_DURATION_MS)
-
-                                   pagerState.AttachPlayerArtworkPager(
-                                       player,
-                                       playerUpdateTrigger,
-                                       appRunningInBackground,
-                                       playerContentVisible,
-                                       carouselButtons = carouselButtons,
-                                   )
-
-                                 val pageSpacing = (thumbnailSpacing.toInt()*0.01*(screenHeight) - if (carousel) (3*carouselSize.size.dp) else (2*((100f - thumbnailSizeDp) * 1.5f).dp))
-                                 val animatePageSpacing by animatePlayerCarouselDp(
-                                     if (expandedplayer) (thumbnailSpacing.toInt()*0.01*(screenHeight) - if (carousel) (3*carouselSize.size.dp) else (2*carouselSize.size.dp)) else 10.dp,
-                                      viewportWidth = maxWidth,
-                                      label = "portraitCarouselSpacing",
-                                 )
-
-                                 val animatePadding by animatePlayerCarouselDp(
-                                      if (expandedplayer) carouselSize.size.dp else playerThumbnailPadding(thumbnailSizeDp),
-                                      viewportWidth = maxWidth,
-                                      label = "portraitCarouselPadding",
-                                 )
-                                  // Animate the edge fade strength so it does not flash on expand/back.
-                                  val playerCoverEdgeFade by animateFloatAsState(
-                                      if (expandedplayer) thumbnailFadeEx else thumbnailFade,
-                                      label = "coverEdgeFade",
-                                  )
-                                 val carouselGeometry = animatePlayerCarouselGeometry(
-                                     width = maxWidth,
-                                     height = maxHeight,
-                                     padding = animatePadding,
-                                     pageSpacing = animatePageSpacing,
-                                     compactStack = expandedplayer && carousel,
-                                 )
-                                 if (carouselGeometry.pageSize > carouselGeometry.coverPadding * 2) {
-                                 DisposableEffect(pagerState) {
-                                     carouselPagerMounted = true
-                                     onDispose { carouselPagerMounted = false }
-                                 }
-                                 PlayerVerticalArtworkPager(
-                                     state = pagerState,
-                                     key = { page -> carouselPageKeys.key(queueTimeline, page) },
-                                     geometry = carouselGeometry,
-                                     viewportHeight = maxHeight,
-                                     flingBehavior = fling,
-                                     userScrollEnabled = expandedplayer || !disablePlayerHorizontalSwipe,
-                                     modifier = Modifier
-                                         .padding(
-                                             all = (if (expandedplayer) 0.dp else if (thumbnailType == ThumbnailType.Modern) -(10.dp) else 0.dp).coerceAtLeast(
-                                                 0.dp
-                                             )
-                                         )
-                                         .playerArtworkOverflowFade(artworkShadowOverflow, fadingedge && carousel, playerCoverEdgeFade * 0.05f)
-                                         .conditional(fadingedge && !carousel) {
-                                             VerticalfadingEdge2(fade = playerCoverEdgeFade*0.05f,showTopActionsBar,topPadding,expandedplayer)
-                                         }
-                                 ){
-
-                                     CarouselPage(
-                                         it, carouselGeometry,
-                                         showDragIndicator = { isDragged && expandedplayer },
-                                     )
-                                 }
-                                 }
-                             } else {
-                                 thumbnailContent()
-                             }
-                         }
-                      }
-
-                   val standaloneOverlayModifier = Modifier
-                            .playerTrackSwipe(
-                                player = player,
-                                dragOffset = deltaX,
-                                swipeEnabled = { !disablePlayerHorizontalSwipe },
-                                threshold = { playerSwipeSensitivity.threshold },
-                            )
-                   GlassOverlayHost(
-                        active = isShowingStandaloneLyrics,
-                        settings = glassSettings,
-                        modifier = standaloneOverlayModifier,
-                    ) {
-                        LyricsScreen(
-                            mediaId = mediaItem.mediaId,
-                            isDisplayed = isShowingStandaloneLyrics,
-                            onDismiss = { isShowingLyrics = false },
-                            ensureSongInserted = { Database.insertIgnore(mediaItem) },
-                            size = 1000.dp,
-                            mediaMetadataProvider = mediaItem::mediaMetadata,
-                            durationProvider = player::getDuration,
-                            isLandscape = isLandscape,
-                            clickLyricsText = clickLyricsText,
-                            onCover = false,
-                            fadeHosted = true,
-                        )
-                    }
-                   val standaloneVisualizer = playerStandaloneVisualizerVisible(
-                        showthumbnail, isShowingVisualizer, coverOverlayPolicy.visualizerOnCover)
-                   GlassOverlayHost(
-                        active = standaloneVisualizer,
-                        settings = glassSettings,
-                        modifier = standaloneOverlayModifier,
-                        fadeDurationMillis = 500,
-                    ) {
-                        NextVisualizer(isDisplayed = standaloneVisualizer, onCover = false, fadeHosted = true)
-                    }
-                }
-
-                },
-                information = {
-                PlayerInformationGlassBlock {
-                PlayerPortraitInformationLayout(
-                    artworkPrioritized = prioritizePortraitArtwork,
-                    weightedControls = weightedPortraitInformation,
-                    above = {
-                if (!expandedplayer || !isShowingStandaloneLyrics || queueDurationExpanded) {
-                    if (showTotalTimeQueue) {
-                        PlayerQueueDurationInformation(totalPlayTimes, textoutline)
-                    }
-
-                    Spacer(
-                        modifier = Modifier
-                            .height(10.dp)
-                    )
-                }
-                }, controls = {
-                    val standaloneOverlay = isShowingStandaloneLyrics ||
-                        (isShowingVisualizer && !coverOverlayPolicy.visualizerOnCover)
-                    if (playerType == PlayerType.Essential || standaloneOverlay ||
-                        !(swipeAnimationNoThumbnail == SwipeAnimationNoThumbnail.Scale && isDraggedFS)) {
-                        val controllerItem = if (isShowingLyrics || isShowingVisualizer)
-                            mediaItem else controllerPreviewPage?.let(mediaItems::getOrNull) ?: mediaItem
-                        Controller(
-                            controllerItem,
-                            Modifier.padding(vertical = 4.dp).fillMaxWidth(),
-                            isBuffering = isBuffering,
-                            position = { positionAndDurationState.value.first },
-                            duration = { durationState.value }
-                        )
-                    }
-                }, below = { ActionsBar() })
-              }
-                }
-            )
-            PlayerLegacyVideoControl(
-                audioVideoAction,
-                !showTopActionsBar && showLegacyVideoFallback,
-                artworkTransitionRunning,
-                Modifier.align(Alignment.TopCenter)
-                    .padding(windowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal).asPaddingValues())
-                    .height(44.dp),
-            )
-           }
-        }
-
-            if (hasCenteredStatsSlot) {
+        onOpenInlineVideoNerds = if (overlayRendering.hasInlineVideoStatsSlot && overlayRendering.statsAllowed) {
+            { showStats.value = true }
+        } else null,
+        inlineVideoOverlay = {
+            if (overlayRendering.hasInlineVideoStatsSlot) {
                 Box(Modifier.matchParentSize()) {
                     StatsForNerds(
                         mediaId = mediaItem.mediaId,
-                        isDisplayed = statsAllowed && isShowingStatsForNerds,
-                        onDismiss = { isShowingStatsForNerds = false },
+                        isDisplayed = overlayRendering.statsAllowed && showStats.value,
+                        onDismiss = { showStats.value = false },
+                    )
+                }
+            }
+        },
+        controller = { displayItem, modifier, isBuffering, position, duration ->
+            PlayerTrackInformationSlot(
+                displayItem, modifier, isBuffering, position, duration, mediaItem, currentLinks, linkCache,
+                navController, onDismiss, expandedplayer, informationPreferences, track, overlayRendering,
+                scene, preparedArtwork, paint,
+            )
+        },
+        carouselPage = { pageIndex, geometry, dragIndicator ->
+            PlayerCarouselArtworkSlot(
+                player, mediaItem, pageIndex, pagerState, geometry, dragIndicator, queue, isLandscape,
+                thumbnailControls, showThumbnailOffsetDialogState, backdrop, artworkPreferences, overlays,
+                overlayRendering, scene, routing, preparedArtwork,
+            )
+        },
+    )
+    val carouselArtwork = PlayerCarouselArtworkState(
+        pagerState, player, playerUpdateTrigger, playerContentVisible, isDraggedState,
+        carouselPageKeys, queue.timelineState, slots.carouselPage,
+    )
+    val animatedBackground: @Composable BoxScope.() -> Unit = {
+        AnimatedPlayerBackgroundLayer(
+            backdrop, paint, artworkPreferences, scene, color, preparedArtwork, track, transport, queue.m3eOccurrences,
+        )
+    }
+    val surfaceModifier: @Composable (Boolean) -> Modifier = { portrait ->
+        playerSceneSurfaceModifier(portrait, artworkPreferences, backdrop, transport, layers, backdropFill, color)
+    }
+
+    scene.blurAdjuster.Render()
+    PlayerSceneBackdrop(playerSheetState, color, routing, scene, transition, paint, backdrop) {
+        val actions = rememberPlayerSceneActions(
+            navController, menuState, binder, mediaItem, queue, video, header, overlays, overlayRendering,
+            transition, scene.glassSettings, rotateState, rotationAngleState, discoverState, queueLoopState,
+            expandPlayerState, isLandscape, windowInsets, preview != null, onDismiss,
+        )
+
+        Box(
+            Modifier.fillMaxSize()
+                .onSizeChanged { backdropViewport.value = it }
+                .then(if (backdrop.captureQueueUnderlay) Modifier.layerBackdrop(backdrop.queuePlayerBackdrop) else Modifier),
+        ) {
+            if (isLandscape) {
+                PlayerLandscapeScene(
+                    player, mediaItem, queue, transport, artworkPreferences, informationPreferences, overlays,
+                    overlayRendering, routing, transition, scene, video, gestures, backdrop, header, actions,
+                    slots, carouselArtwork, controllerPreviewPage, expandedplayer, isLandscape,
+                    fullScreenArtwork = {
+                        PlayerLandscapeFullscreenArtwork(
+                            player, playerUpdateTrigger, playerContentVisible, pagerStateFS, routing, scene,
+                            backdrop, artworkPreferences, overlays, track, queue, layers, screenWidth,
+                            screenHeight, playerGradientStartYState,
+                        )
+                    },
+                    standaloneCover = layers.standaloneCover,
+                    animatedBackground = animatedBackground,
+                    surfaceModifier = surfaceModifier,
+                )
+            } else {
+                PlayerPortraitScene(
+                    player, mediaItem, queue, transport, artworkPreferences, informationPreferences, overlays,
+                    overlayRendering, routing, transition, scene, video, gestures, backdrop, header, actions,
+                    slots, carouselArtwork, controllerPreviewPage, expandedplayer, isLandscape,
+                    fullScreenArtwork = {
+                        PlayerPortraitFullscreenArtwork(
+                            player, playerUpdateTrigger, playerContentVisible, pagerStateFS, routing, scene,
+                            backdrop, artworkPreferences, overlays, track, queue, layers, screenWidth,
+                            screenHeight, playerGradientStartYState, isDraggedFSState, circleOffsetYState,
+                            expandedplayer, overlayRendering.standaloneLyrics,
+                            previewControls = { page ->
+                                PlayerFullscreenPreviewControls(
+                                    page, queue, mediaItem, currentLinks, linkCache, navController, onDismiss,
+                                    expandedplayer, informationPreferences, overlays, track, transport, scene,
+                                    preparedArtwork, paint,
+                                )
+                            },
+                        )
+                    },
+                    standaloneCover = layers.standaloneCover,
+                    animatedBackground = animatedBackground,
+                    surfaceModifier = surfaceModifier,
+                    screenWidth = screenWidth,
+                    screenHeight = screenHeight,
+                    isDraggedFSState = isDraggedFSState,
+                    windowInsets = windowInsets,
+                    totalPlayTimes = totalPlayTimes,
+                )
+            }
+            if (overlayRendering.hasCenteredStatsSlot) {
+                Box(Modifier.matchParentSize()) {
+                    StatsForNerds(
+                        mediaId = mediaItem.mediaId,
+                        isDisplayed = overlayRendering.statsAllowed && showStats.value,
+                        onDismiss = { showStats.value = false },
                     )
                 }
             }
@@ -2058,20 +416,17 @@ fun Player(
         PlayerQueuePanel(
             navController = navController,
             showQueueState = showQueueState,
-            visibleState = queuePanelVisibleState,
-            fullyCoveringState = queueFullyCoveringState,
+            visibleState = scene.queuePanelVisibleState,
+            fullyCoveringState = scene.queueFullyCoveringState,
             queueLoopState = queueLoopState,
             queueType = queueType,
-            backdrop = if (captureQueueUnderlay) queuePlayerBackdrop else artworkControlsSource,
-            inheritedOpticsEnabled = inheritedOpticsEnabled,
-            inheritedUnderlayCovered = inheritedUnderlayCovered,
+            backdrop = if (backdrop.captureQueueUnderlay) backdrop.queuePlayerBackdrop else backdrop.artworkControlsSource,
+            inheritedOpticsEnabled = scene.inheritedOpticsEnabled,
+            inheritedUnderlayCovered = scene.inheritedUnderlayCovered,
             preview = preview != null,
             onDiscoverClick = { binder?.service?.toggleDiscover() },
             onClosePlayer = onDismiss,
         )
+    }
 
-
-    }
-    }
-    }
 }

@@ -2,10 +2,9 @@ package app.n_zik.android.playback.services
 
 import kotlin.math.abs
 
-import android.net.Uri
-import androidx.core.net.toUri
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import com.metrolist.innertubex.extraction.StreamResolveException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -35,11 +34,9 @@ private val titleDecoration = Regex(
 )
 private val artistTitleSeparator = Regex("""\s+[-–—]\s+|\s*:\s*""")
 
-/** A direct stream selected by InnerTubeX. The signed URL and headers are session data. */
+/** A clip selected independently of the audio transport. */
 internal class PlayerVideoStream(
-    val uri: Uri,
-    val headers: Map<String, String>,
-    val mimeType: String?,
+    val source: PlayerVideoSource,
     val durationMs: Long?,
     private val positionMap: MusicVideoPositionMap? = null,
 ) {
@@ -78,6 +75,7 @@ internal suspend fun resolvePlayerVideo(
 private suspend fun resolvePlayableVideo(mediaItem: MediaItem, audioDurationMs: Long): PlayerVideoStream? {
     val sourceId = mediaItem.mediaId
     val attemptedIds = mutableSetOf<String>()
+    val owner = capturePlaybackTransportSession()
     suspend fun resolveCandidate(
         videoId: String,
         positionMap: MusicVideoPositionMap? = null,
@@ -87,12 +85,15 @@ private suspend fun resolvePlayableVideo(mediaItem: MediaItem, audioDurationMs: 
         val stream = tryVideoLookup("video stream") {
             InnerTubeXPlayer.extractPlayerVideo(videoId, mediaItem.isExplicit)
         } ?: return null
-        val uri = stream.videoUrl?.toUri()?.takeIf { it.scheme == "https" } ?: return null
+        val source = playerVideoSource(stream, owner) ?: run {
+            Timber.tag(TAG).d("Video extraction returned no supported source")
+            return null
+        }
         val durationMs = stream.mediaMetadata?.durationSeconds?.takeIf { it > 0 }?.times(1_000)
         if (checkDuration && durationMs != null && abs(audioDurationMs - durationMs) > counterpartDurationTolerance(audioDurationMs)) {
             return null
         }
-        return PlayerVideoStream(uri, stream.headers, stream.videoMimeType, durationMs, positionMap)
+        return PlayerVideoStream(source, durationMs, positionMap)
     }
 
     val cachedVideoType = playbackDataCache[sourceId]?.videoDetails?.musicVideoType
@@ -152,6 +153,9 @@ private suspend fun <T> tryVideoLookup(stage: String, lookup: suspend () -> T?):
     lookup().also { currentCoroutineContext().ensureActive() }
 } catch (error: CancellationException) {
     throw error
+} catch (error: StreamResolveException) {
+    Timber.tag(TAG).d("Video extraction failed (%s)", error.reason)
+    null
 } catch (error: Exception) {
     Timber.tag(TAG).d("Video lookup failed at %s (%s)", stage, error::class.simpleName)
     null

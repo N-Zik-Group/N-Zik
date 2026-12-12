@@ -63,7 +63,7 @@ object InnerTubeXPlayer {
 
     suspend fun prewarm() = bundle().extractor.prewarm()
 
-    /** Resolves a direct video stream independently of the current audio source. */
+    /** Resolves video independently of the current audio source. */
     internal suspend fun extractPlayerVideo(videoId: String, isExplicit: Boolean): ExtractedStream? =
         bundle().extractor.extract(
             videoId = videoId,
@@ -71,7 +71,7 @@ object InnerTubeXPlayer {
                 isExplicit = isExplicit,
                 wantVideo = true,
                 maxVideoHeight = 720,
-            ).withStreamCapabilities(allowHls = false, allowSabr = false, allowBoundedRange = false),
+            ).withStreamCapabilities(allowHls = false, allowSabr = true, allowBoundedRange = false),
         )
 
     /** Resolves audio for the transport capabilities of the caller. */

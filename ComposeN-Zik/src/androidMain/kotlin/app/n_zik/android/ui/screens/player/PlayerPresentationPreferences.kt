@@ -1,0 +1,195 @@
+package app.n_zik.android.ui.screens.player
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
+
+import app.n_zik.android.components.player.rememberPlayerLandscapeArtworkSize
+import app.n_zik.android.enums.AnimatedGradient
+import app.n_zik.android.enums.BackgroundProgress
+import app.n_zik.android.enums.CarouselSize
+import app.n_zik.android.enums.ColorPaletteMode
+import app.n_zik.android.enums.PlayerBackgroundColors
+import app.n_zik.android.enums.PlayerSwipeSensitivity
+import app.n_zik.android.enums.PlayerType
+import app.n_zik.android.enums.SwipeAnimationNoThumbnail
+import app.n_zik.android.enums.ThumbnailCoverType
+import app.n_zik.android.enums.ThumbnailType
+import app.n_zik.android.utils.VinylSizeKey
+import app.n_zik.android.utils.albumCoverRotationKey
+import app.n_zik.android.utils.animatedGradientKey
+import app.n_zik.android.utils.backgroundProgressKey
+import app.n_zik.android.utils.blackgradientKey
+import app.n_zik.android.utils.bottomgradientKey
+import app.n_zik.android.utils.carouselKey
+import app.n_zik.android.utils.carouselSizeKey
+import app.n_zik.android.utils.clickOnLyricsTextKey
+import app.n_zik.android.utils.colorPaletteModeKey
+import app.n_zik.android.utils.controlsExpandedKey
+import app.n_zik.android.utils.coverThumbnailAnimationKey
+import app.n_zik.android.utils.effectRotationKey
+import app.n_zik.android.utils.fadingedgeKey
+import app.n_zik.android.utils.m3eAlwaysShowShapesKey
+import app.n_zik.android.utils.noblurKey
+import app.n_zik.android.utils.playerBackgroundColorsKey
+import app.n_zik.android.utils.playerSwipeSensitivityKey
+import app.n_zik.android.utils.playerTypeKey
+import app.n_zik.android.utils.queueDurationExpandedKey
+import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.showCoverThumbnailAnimationKey
+import app.n_zik.android.utils.showTotalTimeQueueKey
+import app.n_zik.android.utils.showlyricsthumbnailKey
+import app.n_zik.android.utils.showthumbnailKey
+import app.n_zik.android.utils.showvisthumbnailKey
+import app.n_zik.android.utils.swipeAnimationsNoThumbnailKey
+import app.n_zik.android.utils.textoutlineKey
+import app.n_zik.android.utils.thumbnailFadeExKey
+import app.n_zik.android.utils.thumbnailFadeKey
+import app.n_zik.android.utils.thumbnailSizeDpKey
+import app.n_zik.android.utils.thumbnailSpacingKey
+import app.n_zik.android.utils.thumbnailSpacingLKey
+import app.n_zik.android.utils.thumbnailTapEnabledKey
+import app.n_zik.android.utils.thumbnailTypeKey
+import app.n_zik.android.utils.timelineExpandedKey
+import app.n_zik.android.utils.titleExpandedKey
+import app.n_zik.android.utils.topPaddingKey
+
+internal class PlayerArtworkPreferences(
+    val showlyricsthumbnailState: State<Boolean>,
+    val effectRotationEnabledState: State<Boolean>,
+    val thumbnailSizeDpState: State<Float>,
+    val thumbnailSizeLDpState: State<Float>,
+    val showvisthumbnailState: State<Boolean>,
+    val thumbnailSpacingState: MutableState<Float>,
+    val thumbnailSpacingLState: MutableState<Float>,
+    val thumbnailFadeState: MutableState<Float>,
+    val thumbnailFadeExState: MutableState<Float>,
+    val imageCoverSizeState: MutableState<Float>,
+    val showthumbnailState: MutableState<Boolean>,
+    val backgroundProgressState: State<BackgroundProgress>,
+    val playerTypeState: State<PlayerType>,
+    val noblurState: State<Boolean>,
+    val fadingedgeState: State<Boolean>,
+    val colorPaletteModeState: State<ColorPaletteMode>,
+    val playerBackgroundColorsState: State<PlayerBackgroundColors>,
+    val animatedGradientState: State<AnimatedGradient>,
+    val m3eAlwaysShowShapesState: State<Boolean>,
+    val thumbnailTapEnabledState: State<Boolean>,
+    val blackgradientState: State<Boolean>,
+    val bottomgradientState: State<Boolean>,
+    val showCoverThumbnailAnimationState: State<Boolean>,
+    val coverThumbnailAnimationState: State<ThumbnailCoverType>,
+    val albumCoverRotationState: State<Boolean>,
+    val carouselState: State<Boolean>,
+    val carouselSizeState: State<CarouselSize>,
+    val clickLyricsTextState: State<Boolean>,
+    val thumbnailTypeState: State<ThumbnailType>,
+    val swipeAnimationNoThumbnailState: State<SwipeAnimationNoThumbnail>,
+    val playerSwipeSensitivityState: State<PlayerSwipeSensitivity>,
+) {
+    val lyricsShownOnCover: Boolean get() = showthumbnailState.value && showlyricsthumbnailState.value
+}
+
+@Composable
+internal fun rememberPlayerArtworkPreferences(
+
+): PlayerArtworkPreferences {
+    val showlyricsthumbnail = rememberPreference(showlyricsthumbnailKey, true)
+    val effectRotationEnabled = rememberPreference(effectRotationKey, false)
+    val thumbnailSizeDp = rememberPreference(thumbnailSizeDpKey, 90f)
+    val thumbnailSizeLDp = rememberPlayerLandscapeArtworkSize()
+    val showvisthumbnail = rememberPreference(showvisthumbnailKey, true)
+    val thumbnailSpacing = rememberPreference(thumbnailSpacingKey, 0f)
+    val thumbnailSpacingL = rememberPreference(thumbnailSpacingLKey, 0f)
+    val thumbnailFade = rememberPreference(thumbnailFadeKey, 5f)
+    val thumbnailFadeEx = rememberPreference(thumbnailFadeExKey, 5f)
+    val imageCoverSize = rememberPreference(VinylSizeKey, 50f)
+    val showthumbnail = rememberPreference(showthumbnailKey, true)
+    val backgroundProgress = rememberPreference(backgroundProgressKey, BackgroundProgress.MiniPlayer)
+    val playerType = rememberPreference(playerTypeKey, PlayerType.Essential)
+    val noblur = rememberPreference(noblurKey, true)
+    val fadingedge = rememberPreference(fadingedgeKey, false)
+    val colorPaletteMode = rememberPreference(colorPaletteModeKey, ColorPaletteMode.Dark)
+    val playerBackgroundColors = rememberPreference(playerBackgroundColorsKey, PlayerBackgroundColors.AnimatedGradient)
+    val animatedGradient = rememberPreference(animatedGradientKey, AnimatedGradient.M3EMorphingCover)
+    val m3eAlwaysShowShapes = rememberPreference(m3eAlwaysShowShapesKey, false)
+    val thumbnailTapEnabled = rememberPreference(thumbnailTapEnabledKey, true)
+    val blackgradient = rememberPreference(blackgradientKey, false)
+    val bottomgradient = rememberPreference(bottomgradientKey, false)
+    val showCoverThumbnailAnimation = rememberPreference(showCoverThumbnailAnimationKey, false)
+    val coverThumbnailAnimation = rememberPreference(coverThumbnailAnimationKey, ThumbnailCoverType.Vinyl)
+    val albumCoverRotation = rememberPreference(albumCoverRotationKey, false)
+    val carousel = rememberPreference(carouselKey, true)
+    val carouselSize = rememberPreference(carouselSizeKey, CarouselSize.Biggest)
+    val clickLyricsText = rememberPreference(clickOnLyricsTextKey, true)
+    val thumbnailType = rememberPreference(thumbnailTypeKey, ThumbnailType.Modern)
+    val swipeAnimationNoThumbnail = rememberPreference(swipeAnimationsNoThumbnailKey, SwipeAnimationNoThumbnail.Sliding)
+    val playerSwipeSensitivity = rememberPreference(playerSwipeSensitivityKey, PlayerSwipeSensitivity.Medium)
+
+    return PlayerArtworkPreferences(
+        showlyricsthumbnailState = showlyricsthumbnail,
+        effectRotationEnabledState = effectRotationEnabled,
+        thumbnailSizeDpState = thumbnailSizeDp,
+        thumbnailSizeLDpState = thumbnailSizeLDp,
+        showvisthumbnailState = showvisthumbnail,
+        thumbnailSpacingState = thumbnailSpacing,
+        thumbnailSpacingLState = thumbnailSpacingL,
+        thumbnailFadeState = thumbnailFade,
+        thumbnailFadeExState = thumbnailFadeEx,
+        imageCoverSizeState = imageCoverSize,
+        showthumbnailState = showthumbnail,
+        backgroundProgressState = backgroundProgress,
+        playerTypeState = playerType,
+        noblurState = noblur,
+        fadingedgeState = fadingedge,
+        colorPaletteModeState = colorPaletteMode,
+        playerBackgroundColorsState = playerBackgroundColors,
+        animatedGradientState = animatedGradient,
+        m3eAlwaysShowShapesState = m3eAlwaysShowShapes,
+        thumbnailTapEnabledState = thumbnailTapEnabled,
+        blackgradientState = blackgradient,
+        bottomgradientState = bottomgradient,
+        showCoverThumbnailAnimationState = showCoverThumbnailAnimation,
+        coverThumbnailAnimationState = coverThumbnailAnimation,
+        albumCoverRotationState = albumCoverRotation,
+        carouselState = carousel,
+        carouselSizeState = carouselSize,
+        clickLyricsTextState = clickLyricsText,
+        thumbnailTypeState = thumbnailType,
+        swipeAnimationNoThumbnailState = swipeAnimationNoThumbnail,
+        playerSwipeSensitivityState = playerSwipeSensitivity,
+    )
+}
+
+internal class PlayerInformationPreferences(
+    val queueDurationExpandedState: State<Boolean>,
+    val showTotalTimeQueueState: State<Boolean>,
+    val titleExpandedState: State<Boolean>,
+    val timelineExpandedState: State<Boolean>,
+    val controlsExpandedState: State<Boolean>,
+    val textoutlineState: State<Boolean>,
+    val topPaddingState: State<Boolean>,
+)
+
+@Composable
+internal fun rememberPlayerInformationPreferences(
+
+): PlayerInformationPreferences {
+    val queueDurationExpanded = rememberPreference(queueDurationExpandedKey, true)
+    val showTotalTimeQueue = rememberPreference(showTotalTimeQueueKey, true)
+    val titleExpanded = rememberPreference(titleExpandedKey, true)
+    val timelineExpanded = rememberPreference(timelineExpandedKey, true)
+    val controlsExpanded = rememberPreference(controlsExpandedKey, true)
+    val textoutline = rememberPreference(textoutlineKey, false)
+    val topPadding = rememberPreference(topPaddingKey, true)
+
+    return PlayerInformationPreferences(
+        queueDurationExpandedState = queueDurationExpanded,
+        showTotalTimeQueueState = showTotalTimeQueue,
+        titleExpandedState = titleExpanded,
+        timelineExpandedState = timelineExpanded,
+        controlsExpandedState = controlsExpanded,
+        textoutlineState = textoutline,
+        topPaddingState = topPadding,
+    )
+}

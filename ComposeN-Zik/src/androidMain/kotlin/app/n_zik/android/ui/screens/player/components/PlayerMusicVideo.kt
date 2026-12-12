@@ -55,9 +55,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -92,6 +90,7 @@ import app.n_zik.android.components.ui.InlineCircularLoader
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.PlayerOpeningMode
 import app.n_zik.android.playback.services.canResolvePlayerVideo
+import app.n_zik.android.playback.services.createPlayerVideoMediaSource
 import app.n_zik.android.playback.services.resolvePlayerVideo
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -211,7 +210,10 @@ internal fun rememberPlayerMusicVideo(
         }
         val video = ExoPlayer.Builder(context.applicationContext).build()
         val listener = object : Player.Listener {
-            override fun onRenderedFirstFrame() { session.ready = true }
+            override fun onRenderedFirstFrame() {
+                session.ready = true
+                Timber.tag("PlayerMusicVideo").d("Rendered first frame (%s)", stream.source.javaClass.simpleName)
+            }
 
             override fun onVideoSizeChanged(videoSize: VideoSize) {
                 session.videoSize = videoSize
@@ -265,9 +267,7 @@ internal fun rememberPlayerMusicVideo(
             video.trackSelectionParameters = video.trackSelectionParameters.buildUpon()
                 .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
                 .build()
-            val dataSource = DefaultHttpDataSource.Factory().setDefaultRequestProperties(stream.headers)
-            val videoItem = MediaItem.Builder().setUri(stream.uri).setMimeType(stream.mimeType).build()
-            video.setMediaSource(ProgressiveMediaSource.Factory(dataSource).createMediaSource(videoItem))
+            video.setMediaSource(createPlayerVideoMediaSource(stream.source))
             video.addListener(listener)
             audio.addListener(audioListener)
             synchronize(forceSeek = true)

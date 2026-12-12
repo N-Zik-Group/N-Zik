@@ -1,0 +1,262 @@
+package app.n_zik.android.ui.screens.player
+
+import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import kotlinx.coroutines.flow.first
+
+import app.n_zik.android.components.glass.GlassOverlayHost
+import app.n_zik.android.components.player.PlayerGlassBudgetLayout
+import app.n_zik.android.components.player.PlayerInformationGlassBlock
+import app.n_zik.android.components.player.PlayerPortraitInformationLayout
+import app.n_zik.android.components.player.PlayerQueueDuration
+import app.n_zik.android.components.player.lyrics.LyricsScreen
+import app.n_zik.android.components.player.playerArtworkOverflowViewport
+import app.n_zik.android.components.player.playerCoverArtworkVisible
+import app.n_zik.android.components.player.playerPortraitInformationGap
+import app.n_zik.android.components.player.playerPortraitPrioritizesArtwork
+import app.n_zik.android.components.player.playerPortraitUsesWeightedInformation
+import app.n_zik.android.components.player.playerStandaloneVisualizerVisible
+import app.n_zik.android.components.player.playerThumbnailPadding
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.enums.PlayerType
+import app.n_zik.android.enums.SwipeAnimationNoThumbnail
+import app.n_zik.android.enums.ThumbnailType
+import app.n_zik.android.extensions.nextvisualizer.views.NextVisualizer
+import app.n_zik.android.ui.screens.player.components.InlineMusicVideo
+import app.n_zik.android.utils.isLandscape
+import app.n_zik.android.utils.mediaItems
+import app.n_zik.android.utils.positionAndDurationState
+
+@UnstableApi
+@OptIn(ExperimentalTextApi::class, ExperimentalFoundationApi::class, ExperimentalAnimationApi::class, ExperimentalMaterial3Api::class)
+@Composable
+internal fun PlayerPortraitScene(
+    player: Player,
+    mediaItem: MediaItem,
+    queue: PlayerQueueObservation,
+    transport: PlayerTransportState,
+    artworkPreferences: PlayerArtworkPreferences,
+    informationPreferences: PlayerInformationPreferences,
+    overlays: PlayerOverlayState,
+    overlayRendering: PlayerOverlayRendering,
+    routing: PlayerArtworkRouting,
+    transition: PlayerArtworkTransition,
+    scene: PlayerSceneEnvironment,
+    video: PlayerVideoState,
+    gestures: PlayerArtworkGestures,
+    backdrop: PlayerSceneBackdrop,
+    header: PlayerHeaderActions,
+    actions: PlayerSceneActions,
+    slots: PlayerSceneSlots,
+    carouselArtwork: PlayerCarouselArtworkState,
+    controllerPreviewPage: Int?,
+    expandedplayer: Boolean,
+    isLandscape: Boolean,
+    fullScreenArtwork: @Composable BoxScope.() -> Unit,
+    standaloneCover: @Composable () -> Unit,
+    animatedBackground: @Composable BoxScope.() -> Unit,
+    surfaceModifier: @Composable (Boolean) -> Modifier,
+    screenWidth: Dp,
+    screenHeight: Dp,
+    isDraggedFSState: State<Boolean>,
+    windowInsets: WindowInsets,
+    totalPlayTimes: PlayerQueueDuration,
+) {
+    val isDraggedFS by isDraggedFSState
+
+    val thumbnailSizeDp by artworkPreferences.thumbnailSizeDpState
+    var showthumbnail by artworkPreferences.showthumbnailState
+    val playerType by artworkPreferences.playerTypeState
+    val carousel by artworkPreferences.carouselState
+    val clickLyricsText by artworkPreferences.clickLyricsTextState
+    val thumbnailType by artworkPreferences.thumbnailTypeState
+    val swipeAnimationNoThumbnail by artworkPreferences.swipeAnimationNoThumbnailState
+    val playerSwipeSensitivity by artworkPreferences.playerSwipeSensitivityState
+    val lyricsShownOnCover = artworkPreferences.lyricsShownOnCover
+    val queueDurationExpanded by informationPreferences.queueDurationExpandedState
+    val showTotalTimeQueue by informationPreferences.showTotalTimeQueueState
+    val textoutline by informationPreferences.textoutlineState
+    val topPadding by informationPreferences.topPaddingState
+    var isShowingLyrics by overlays.showLyrics
+    var isShowingVisualizer by overlays.showVisualizer
+    val isShowingStandaloneLyrics = overlayRendering.standaloneLyrics
+    val mediaItems by queue.mediaItemsState
+    val positionAndDurationState = transport.positionAndDuration
+    val durationState = transport.duration
+    val isBuffering = transport.isBuffering
+    val coverOverlayPolicy = routing.coverOverlayPolicy
+    val artworkTransitionRunning = transition.artworkTransitionRunning
+    val glassSettings = scene.glassSettings
+    val videoSession = video.session
+    val showInlineVideo = video.showInlineVideo
+    val deltaX = gestures.deltaX
+    val disablePlayerHorizontalSwipe by gestures.disableHorizontalSwipe
+    val artworkShadowOverflow = backdrop.artworkShadowOverflow
+    val showTopActionsBar = header.showTopActionsBar
+    val showLegacyVideoFallback = header.showLegacyVideoFallback
+    val audioVideoAction = actions.audioVideoAction
+    val thumbnailContent = slots.thumbnail
+
+    Box {
+        fullScreenArtwork()
+        standaloneCover()
+        animatedBackground()
+        val prioritizePortraitArtwork = playerPortraitPrioritizesArtwork(
+            playerCoverArtworkVisible(showthumbnail, isShowingLyrics, coverOverlayPolicy.lyricsOnCover,
+                isShowingVisualizer, coverOverlayPolicy.visualizerOnCover), playerType)
+        val weightedPortraitInformation = playerPortraitUsesWeightedInformation(
+            expandedplayer, isShowingStandaloneLyrics, playerType, carousel, lyricsShownOnCover)
+        PlayerGlassBudgetLayout(
+            enabled = false,
+            expandedCarousel = expandedplayer && carousel && playerType == PlayerType.Modern,
+            reserveLowerContent = carousel && playerType == PlayerType.Modern,
+            prioritizeArtwork = prioritizePortraitArtwork,
+            expandInformation = weightedPortraitInformation,
+            informationGap = playerPortraitInformationGap(),
+            // Thumbnail's Modern style already has 8dp above and below its square.
+            artworkVerticalPadding = if (playerType == PlayerType.Essential && thumbnailType == ThumbnailType.Modern)
+                16.dp else 0.dp,
+            modifier = surfaceModifier(true),
+
+
+            header = {
+                actions.topActions(topPadding)
+            },
+            artwork = {
+            BoxWithConstraints(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    // Use weight alone when expanded to keep the artwork slot size predictable.
+                    .conditional((screenWidth <= (screenHeight / 2)) && (!expandedplayer && !isShowingStandaloneLyrics)) {height(screenWidth)}
+                    .conditional((screenWidth > (screenHeight / 2)) || expandedplayer || isShowingStandaloneLyrics) {weight(1f)}
+                    .playerArtworkOverflowViewport(artworkShadowOverflow)
+            ) {
+
+                  if (showInlineVideo && videoSession != null) {
+                      InlineMusicVideo(
+                          videoSession,
+                          artworkPadding = playerThumbnailPadding(thumbnailSizeDp).takeIf { showthumbnail },
+                          viewportOverlay = slots.inlineVideoOverlay,
+                          onOpenNerds = slots.onOpenInlineVideoNerds,
+                      ) {
+                          thumbnailContent()
+                      }
+                  } else if (showthumbnail) {
+                     if (playerCoverArtworkVisible(showthumbnail, isShowingLyrics, coverOverlayPolicy.lyricsOnCover, isShowingVisualizer, coverOverlayPolicy.visualizerOnCover)) {
+                         if (playerType == PlayerType.Modern) {
+                              PlayerPortraitArtworkCarousel(
+                                  carouselArtwork, artworkPreferences, informationPreferences, gestures, backdrop,
+                                  routing, header, expandedplayer, screenHeight,
+                              )
+                         } else {
+                             thumbnailContent()
+                         }
+                     }
+                  }
+
+               val standaloneOverlayModifier = Modifier
+                        .playerTrackSwipe(
+                            player = player,
+                            dragOffset = deltaX,
+                            swipeEnabled = { !disablePlayerHorizontalSwipe },
+                            threshold = { playerSwipeSensitivity.threshold },
+                        )
+               GlassOverlayHost(
+                    active = isShowingStandaloneLyrics,
+                    settings = glassSettings,
+                    modifier = standaloneOverlayModifier,
+                ) {
+                    LyricsScreen(
+                        mediaId = mediaItem.mediaId,
+                        isDisplayed = isShowingStandaloneLyrics,
+                        onDismiss = { isShowingLyrics = false },
+                        ensureSongInserted = { Database.insertIgnore(mediaItem) },
+                        size = 1000.dp,
+                        mediaMetadataProvider = mediaItem::mediaMetadata,
+                        durationProvider = player::getDuration,
+                        isLandscape = isLandscape,
+                        clickLyricsText = clickLyricsText,
+                        onCover = false,
+                        fadeHosted = true,
+                    )
+                }
+               val standaloneVisualizer = playerStandaloneVisualizerVisible(
+                    showthumbnail, isShowingVisualizer, coverOverlayPolicy.visualizerOnCover)
+               GlassOverlayHost(
+                    active = standaloneVisualizer,
+                    settings = glassSettings,
+                    modifier = standaloneOverlayModifier,
+                    fadeDurationMillis = 500,
+                ) {
+                    NextVisualizer(isDisplayed = standaloneVisualizer, onCover = false, fadeHosted = true)
+                }
+            }
+
+            },
+            information = {
+            PlayerInformationGlassBlock {
+            PlayerPortraitInformationLayout(
+                artworkPrioritized = prioritizePortraitArtwork,
+                weightedControls = weightedPortraitInformation,
+                above = {
+            if (!expandedplayer || !isShowingStandaloneLyrics || queueDurationExpanded) {
+                if (showTotalTimeQueue) {
+                    PlayerQueueDurationInformation(totalPlayTimes, textoutline)
+                }
+
+                Spacer(
+                    modifier = Modifier
+                        .height(10.dp)
+                )
+            }
+            }, controls = {
+                val standaloneOverlay = isShowingStandaloneLyrics ||
+                    (isShowingVisualizer && !coverOverlayPolicy.visualizerOnCover)
+                if (playerType == PlayerType.Essential || standaloneOverlay ||
+                    !(swipeAnimationNoThumbnail == SwipeAnimationNoThumbnail.Scale && isDraggedFS)) {
+                    val controllerItem = if (isShowingLyrics || isShowingVisualizer)
+                        mediaItem else controllerPreviewPage?.let(mediaItems::getOrNull) ?: mediaItem
+                    slots.controller(
+                        controllerItem, Modifier.padding(vertical = 4.dp).fillMaxWidth(), isBuffering,
+                        { positionAndDurationState.value.first }, { durationState.value },
+                    )
+                }
+            }, below = { actions.actionsBar() })
+          }
+            }
+        )
+        PlayerLegacyVideoControl(
+            audioVideoAction,
+            !showTopActionsBar && showLegacyVideoFallback,
+            artworkTransitionRunning,
+            Modifier.align(Alignment.TopCenter)
+                .padding(windowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal).asPaddingValues())
+                .height(44.dp),
+        )
+    }
+}
