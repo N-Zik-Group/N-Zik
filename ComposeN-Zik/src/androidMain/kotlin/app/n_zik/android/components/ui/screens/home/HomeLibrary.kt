@@ -47,19 +47,14 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.rememberReorderableLazyGridState
-import timber.log.Timber
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.Sort
-import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
 import app.n_zik.android.components.dialog.playlist.NewPlaylistDialog
-import app.n_zik.android.components.dialog.settings.HomeLibrarySortSettingsDialog
 import app.n_zik.android.components.glass.glassFloatingActionContent
 import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
-import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.menu.playlist.LocalLibraryPlaylistImport
 import app.n_zik.android.components.menu.playlist.LocalPlaylistItemMenu
 import app.n_zik.android.components.menu.playlist.rememberLibraryPlaylistImportMenu
@@ -70,12 +65,9 @@ import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Search
-import app.n_zik.android.components.tab.SongShuffler
-import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
 import app.n_zik.android.components.ui.screens.home.onDevice.DeviceLibraryPullRefresh
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.isYouTubePlaylistSource
-import app.n_zik.android.core.database.podcastSourceBrowseId
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.ondevice.deviceLibraryEnabled
@@ -87,43 +79,22 @@ import app.n_zik.android.enums.PlaylistSortBy
 import app.n_zik.android.enums.PlaylistsType
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview
-import app.n_zik.android.playback.services.isUnmatchedImport
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.tab.ItemSize
-import app.n_zik.android.ui.components.themed.Enqueue
-import app.n_zik.android.ui.components.themed.PlayNext
-import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.Preference.HOME_LIBRARY_ITEM_SIZE
-import app.n_zik.android.utils.Preference.HOME_LIBRARY_MONTHLY_PLAYLIST_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_LIBRARY_MONTHLY_PLAYLIST_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_LIBRARY_PINNED_PLAYLIST_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_LIBRARY_PINNED_PLAYLIST_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_LIBRARY_PLAYLIST_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_LIBRARY_PLAYLIST_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_LIBRARY_YT_PLAYLIST_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_LIBRARY_YT_PLAYLIST_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_PLAYLISTS_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_PLAYLISTS_SORT_ORDER
 import app.n_zik.android.utils.autoSyncToolbutton
 import app.n_zik.android.utils.autosyncPlaylistsKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.homeLibraryMonthlyPlaylistSortMenuOrderKey
-import app.n_zik.android.utils.homeLibraryOnDeviceSortMenuOrderKey
-import app.n_zik.android.utils.homeLibraryPinnedPlaylistSortMenuOrderKey
-import app.n_zik.android.utils.homeLibraryPlaylistSortMenuOrderKey
-import app.n_zik.android.utils.homeLibraryYTPlaylistSortMenuOrderKey
 import app.n_zik.android.utils.homePlaylistsOrderKey
 import app.n_zik.android.utils.importYTMLibrarySongs
 import app.n_zik.android.utils.importYTMPlaylists
 import app.n_zik.android.utils.importYTMUploadedAlbums
 import app.n_zik.android.utils.importYTMUploadedSongs
-import app.n_zik.android.utils.player.addNextOffMain
-import app.n_zik.android.utils.player.enqueueOffMain
 import app.n_zik.android.utils.playlistTypeKey
 import app.n_zik.android.utils.rememberDataStoreBooleanPreference
 import app.n_zik.android.utils.rememberPreference
@@ -183,36 +154,7 @@ fun HomeLibrary(
     )
     LaunchedEffect(libraryScope) { itemSelector.isActive = false }
 
-    val sort = when( playlistType ) {
-        PlaylistsType.OnDevice -> Sort(
-            HOME_ON_DEVICE_PLAYLISTS_SORT_BY, HOME_ON_DEVICE_PLAYLISTS_SORT_ORDER,
-            homeLibraryOnDeviceSortMenuOrderKey, "lib_dev",
-            optionIds = HomeLibrarySortSettingsDialog.menuIds(homeLibraryOnDeviceSortMenuOrderKey),
-        )
-        PlaylistsType.Playlist -> Sort(
-            HOME_LIBRARY_PLAYLIST_SORT_BY, HOME_LIBRARY_PLAYLIST_SORT_ORDER,
-            homeLibraryPlaylistSortMenuOrderKey, "lib_pl",
-            optionIds = HomeLibrarySortSettingsDialog.menuIds(homeLibraryPlaylistSortMenuOrderKey),
-        )
-        PlaylistsType.YTPlaylist -> Sort(
-            HOME_LIBRARY_YT_PLAYLIST_SORT_BY, HOME_LIBRARY_YT_PLAYLIST_SORT_ORDER,
-            homeLibraryYTPlaylistSortMenuOrderKey, "lib_yt",
-            optionIds = HomeLibrarySortSettingsDialog.menuIds(homeLibraryYTPlaylistSortMenuOrderKey),
-        )
-
-        PlaylistsType.PinnedPlaylist -> Sort(
-            HOME_LIBRARY_PINNED_PLAYLIST_SORT_BY, HOME_LIBRARY_PINNED_PLAYLIST_SORT_ORDER,
-            homeLibraryPinnedPlaylistSortMenuOrderKey, "lib_pin",
-            optionIds = HomeLibrarySortSettingsDialog.menuIds(homeLibraryPinnedPlaylistSortMenuOrderKey),
-        )
-        PlaylistsType.MonthlyPlaylist -> Sort(
-            HOME_LIBRARY_MONTHLY_PLAYLIST_SORT_BY, HOME_LIBRARY_MONTHLY_PLAYLIST_SORT_ORDER,
-            homeLibraryMonthlyPlaylistSortMenuOrderKey, "lib_rw",
-            optionIds = HomeLibrarySortSettingsDialog.menuIds(homeLibraryMonthlyPlaylistSortMenuOrderKey),
-        )
-    }
-    sort.onDeviceCriterionAvailable = deviceLibraryAvailable &&
-        (playlistType == PlaylistsType.Playlist || playlistType == PlaylistsType.PinnedPlaylist)
+    val sort = rememberHomeLibrarySort(playlistType, deviceLibraryAvailable)
     val positionLock = remember( sort.sortOrder ) { PositionLock(sort.sortOrder) }
     fun canReorderPlaylists() =
         canReorderHomePlaylists(search.filterQuery, sort.sortBy, sort.sortOrder, positionLock.isLocked())
@@ -248,74 +190,24 @@ fun HomeLibrary(
     val hasEligibleSelection = { actionTargets().isNotEmpty() }
     val pendingDeletion = remember { mutableStateOf<HomeLibraryPlaylistDeletion?>(null) }
     val deletePlaylistsButton = homeLibraryPlaylistDeletionAction(context, itemSelector, ::actionTargets, pendingDeletion)
-    val action = rememberHomeSongAction("HomeLibrary") {
-        if (!gridReady || previewSession != null) return@rememberHomeSongAction null
-        captureHomeLibraryTracks(
-            context = context,
-            targets = actionTargets(),
-            selectionActive = itemSelector.isActive,
-            deviceOnly = playlistType == PlaylistsType.OnDevice,
+    val (shuffle, smartShuffle, playNext, enqueue, addToPlaylist, exportDialog) =
+        rememberHomeLibraryTrackActions(
+            context, previewSession, gridReady, playlistType, filteredItems, playlistIdsWithDeviceTracks,
+            ::actionTargets, itemSelector, binder, menuState, navController,
+            browsingRestoreScope = {
+                boundProcessStorageIdentity()?.takeIf {
+                    previewSession == null && !itemSelector.isActive && playlistType != PlaylistsType.OnDevice &&
+                        ProfileWorkOwner.isBound(context, it)
+                }?.let { owner ->
+                    listOf(
+                        owner.id, owner.generation, playlistType.name,
+                        youtubeLibraryFilter.name.takeIf { playlistType == PlaylistsType.YTPlaylist }.orEmpty(),
+                        rewindPlaylistsFilter.name.takeIf { playlistType == PlaylistsType.MonthlyPlaylist }.orEmpty(),
+                        sort.sortBy.name, sort.sortOrder.name, search.filterQuery,
+                    ).joinToString("\u0000")
+                }
+            },
         )
-    }
-    val smartShuffle = rememberCollectionSmartShuffle(
-        key = filteredItems,
-        enabled = gridReady && playlistType != PlaylistsType.OnDevice && previewSession == null &&
-            filteredItems.any { it.songCount > 0 && podcastSourceBrowseId(it.playlist.browseId) == null },
-        actionEnabled = !itemSelector.isActive,
-        loadSource = { action.snapshot()?.invoke().orEmpty().filter { !it.first.isUnmatchedImport && podcastSourceBrowseId(it.second?.browseId) == null }.map { it.first } },
-    )
-    val shuffle = SongShuffler.deferredMediaItems {
-        val includeRecommendations = !itemSelector.isActive
-        val load = action.captureHomeLibraryMediaItems(forPlayback = true)
-        load?.let { suspend { it()?.let { tracks -> if (includeRecommendations) smartShuffle.mix(tracks) else tracks } } }
-    }
-    fun queueSelection(playNext: Boolean) {
-        val player = binder?.player ?: return
-        val load = action.captureHomeLibraryMediaItems(forPlayback = true) ?: return
-        val endSelection = itemSelector.captureSelectionCompletion()
-        val menuKey = menuState.transitionKey
-        NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-            val queued = queueHomeCollection(load) { items ->
-                if (playNext) player.addNextOffMain(items, context)
-                else player.enqueueOffMain(items, context)
-            }
-            if (queued) {
-                endSelection()
-                if (menuState.isCurrentMenu(menuKey)) menuState.hide()
-            }
-        }
-    }
-
-    val playNext = PlayNext(dismissOnClick = false) { queueSelection(playNext = true) }
-    val enqueue = Enqueue(dismissOnClick = false) { queueSelection(playNext = false) }
-    val addToPlaylist = PlaylistsMenu.deferred(
-        navController = navController,
-        captureMediaItems = { action.captureHomeLibraryMediaItems(forPlayback = false) },
-        onFailure = { error, preview ->
-            Timber.tag("HomeLibrary").e(error, "Failed to add songs to playlist ${preview.playlist.name}")
-        },
-        itemSelector = itemSelector,
-        localDestinationsOnly = playlistType == PlaylistsType.OnDevice ||
-            (playlistIdsWithDeviceTracks.isNotEmpty() && actionTargets().any { it.playlist.id in playlistIdsWithDeviceTracks }),
-    )
-    val exportDialog = ExportSongsToCSVDialog.deferred(
-        "Library",
-        { action.snapshot()?.let { load -> suspend { load()?.map { it.first } } } },
-        selectionActive = { itemSelector.isActive },
-        browsingRestoreScope = {
-            boundProcessStorageIdentity()?.takeIf {
-                previewSession == null && !itemSelector.isActive && playlistType != PlaylistsType.OnDevice &&
-                    ProfileWorkOwner.isBound(context, it)
-            }?.let { owner ->
-                listOf(
-                    owner.id, owner.generation, playlistType.name,
-                    youtubeLibraryFilter.name.takeIf { playlistType == PlaylistsType.YTPlaylist }.orEmpty(),
-                    rewindPlaylistsFilter.name.takeIf { playlistType == PlaylistsType.MonthlyPlaylist }.orEmpty(),
-                    sort.sortBy.name, sort.sortOrder.name, search.filterQuery,
-                ).joinToString("\u0000")
-            }
-        },
-    )
 
     val observeListening = previewSession == null &&
         (sort.sortBy == PlaylistSortBy.PlayCount || sort.sortBy == PlaylistSortBy.ListeningTime)

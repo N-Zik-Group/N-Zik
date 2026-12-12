@@ -1,0 +1,61 @@
+package app.n_zik.android.components.ui.screens.home
+
+import androidx.compose.runtime.Composable
+import app.n_zik.android.components.Sort
+import app.n_zik.android.components.dialog.settings.HomeLibrarySortSettingsDialog
+import app.n_zik.android.enums.PlaylistSortBy
+import app.n_zik.android.enums.PlaylistsType
+import app.n_zik.android.models.Playlist
+import app.n_zik.android.utils.Preference.HOME_LIBRARY_MONTHLY_PLAYLIST_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_LIBRARY_MONTHLY_PLAYLIST_SORT_ORDER
+import app.n_zik.android.utils.Preference.HOME_LIBRARY_PINNED_PLAYLIST_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_LIBRARY_PINNED_PLAYLIST_SORT_ORDER
+import app.n_zik.android.utils.Preference.HOME_LIBRARY_PLAYLIST_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_LIBRARY_PLAYLIST_SORT_ORDER
+import app.n_zik.android.utils.Preference.HOME_LIBRARY_YT_PLAYLIST_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_LIBRARY_YT_PLAYLIST_SORT_ORDER
+import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_PLAYLISTS_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_PLAYLISTS_SORT_ORDER
+import app.n_zik.android.utils.homeLibraryMonthlyPlaylistSortMenuOrderKey
+import app.n_zik.android.utils.homeLibraryOnDeviceSortMenuOrderKey
+import app.n_zik.android.utils.homeLibraryPinnedPlaylistSortMenuOrderKey
+import app.n_zik.android.utils.homeLibraryPlaylistSortMenuOrderKey
+import app.n_zik.android.utils.homeLibraryYTPlaylistSortMenuOrderKey
+
+@Composable
+internal fun rememberHomeLibrarySort(
+    playlistType: PlaylistsType,
+    deviceLibraryAvailable: Boolean,
+): Sort<PlaylistSortBy> {
+    val sort = when (playlistType) {
+        PlaylistsType.OnDevice -> Sort(
+            HOME_ON_DEVICE_PLAYLISTS_SORT_BY, HOME_ON_DEVICE_PLAYLISTS_SORT_ORDER,
+            homeLibraryOnDeviceSortMenuOrderKey, "lib_dev",
+            optionIds = HomeLibrarySortSettingsDialog.menuIds(homeLibraryOnDeviceSortMenuOrderKey),
+        )
+        PlaylistsType.Playlist -> Sort(
+            HOME_LIBRARY_PLAYLIST_SORT_BY, HOME_LIBRARY_PLAYLIST_SORT_ORDER,
+            homeLibraryPlaylistSortMenuOrderKey, "lib_pl",
+            optionIds = HomeLibrarySortSettingsDialog.menuIds(homeLibraryPlaylistSortMenuOrderKey),
+        )
+        PlaylistsType.YTPlaylist -> Sort(
+            HOME_LIBRARY_YT_PLAYLIST_SORT_BY, HOME_LIBRARY_YT_PLAYLIST_SORT_ORDER,
+            homeLibraryYTPlaylistSortMenuOrderKey, "lib_yt",
+            optionIds = HomeLibrarySortSettingsDialog.menuIds(homeLibraryYTPlaylistSortMenuOrderKey),
+        )
+
+        PlaylistsType.PinnedPlaylist -> Sort(
+            HOME_LIBRARY_PINNED_PLAYLIST_SORT_BY, HOME_LIBRARY_PINNED_PLAYLIST_SORT_ORDER,
+            homeLibraryPinnedPlaylistSortMenuOrderKey, "lib_pin",
+            optionIds = HomeLibrarySortSettingsDialog.menuIds(homeLibraryPinnedPlaylistSortMenuOrderKey),
+        )
+        PlaylistsType.MonthlyPlaylist -> Sort(
+            HOME_LIBRARY_MONTHLY_PLAYLIST_SORT_BY, HOME_LIBRARY_MONTHLY_PLAYLIST_SORT_ORDER,
+            homeLibraryMonthlyPlaylistSortMenuOrderKey, "lib_rw",
+            optionIds = HomeLibrarySortSettingsDialog.menuIds(homeLibraryMonthlyPlaylistSortMenuOrderKey),
+        )
+    }
+    sort.onDeviceCriterionAvailable = deviceLibraryAvailable &&
+        (playlistType == PlaylistsType.Playlist || playlistType == PlaylistsType.PinnedPlaylist)
+    return sort
+}
