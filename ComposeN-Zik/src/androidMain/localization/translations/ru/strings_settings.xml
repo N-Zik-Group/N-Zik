@@ -631,4 +631,16 @@
     <string name="settings_local_music_summary_description">Смотрите найденную музыку и папки для этого профиля.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
     <string name="settings_local_music_start_folder_path_example">Музыка/Онлайн</string>
+    <string name="video_quality">Качество видео</string>
+    <string name="video_quality_description">Автоматическое использование низкого качества в ограниченных сетях и позволяет источнику выбрать иначе. Выберите разрешение, чтобы установить лимит.</string>
+    <string name="video_subtitles">Видео субтитры</string>
+    <string name="video_subtitles_enabled">Показать субтитры видео</string>
+    <string name="video_subtitles_enabled_description">Показывать субтитры при их наличии в музыкальном видео.</string>
+    <string name="video_subtitle_language">Предпочитаемый язык субтитров</string>
+    <string name="video_subtitle_language_description">Используйте этот язык, если видео имеет подходящую дорожку субтитров.</string>
+    <string name="video_subtitle_auto">Авто</string>
+    <string name="video_subtitle_size">Размер текста субтитров</string>
+    <string name="video_subtitle_size_description">Отрегулируйте размер субтитров на музыкальных видео.</string>
+    <string name="video_subtitle_background">Фон субтитров</string>
+    <string name="video_subtitle_background_description">Добавьте темный фон за субтитрами для лучшего контраста.</string>
 </resources>
