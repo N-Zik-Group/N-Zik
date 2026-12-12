@@ -259,6 +259,10 @@
     <string name="playlist_delete_multiple_dialog_title">Şterge playlisturile</string>
     <string name="playlist_delete_selected_confirmation_count_format">Ești sigur că vrei să ștergi aceste liste de redare %d?</string>
     <string name="playlist_error_action_on_all_disliked_songs">Nu se poate efectua această acțiune când toate melodiile nu sunt apreciate</string>
+    <string name="playlist_observed_count">%1$d încărcat · %2$d afișat</string>
+    <string name="playlist_declared_and_observed_count">%1$d a raportat · %2$d încărcat · %3$d afișat</string>
+    <string name="playlist_source_incomplete">Doar o parte din această listă de redare a putut fi încărcată.</string>
+    <string name="playlist_source_shortfall">Furnizorul a returnat mai puţine intrări decât cele raportate.</string>
     <string name="playlist_error_action_on_disliked_song">Nu se poate efectua această acțiune cu melodiile neplacute</string>
     <string name="playlist_import_default_name">Playlist importat</string>
     <string name="playlist_import_youtube_incomplete">YouTube nu a returnat lista completă de redare. Încercați din nou.</string>
@@ -301,6 +305,7 @@
     <string name="playlist_youtube_song_limit_message">Listele de redare YouTube sunt limitate la 5000 de melodii</string>
     <string name="playlist_youtube_title">Playlist YouTube</string>
     <!-- Podcast -->
+    <string name="podcast_episodes_incomplete">Doar o parte din această podcast a putut fi încărcată.</string>
     <string name="podcast_episodes_title">Episoade</string>
     <string name="podcast_title">Podcasturi</string>
     <!-- Radio -->
@@ -314,6 +319,7 @@
     <string name="radio_discovery_enabled_message">Descoperă modul ACTIVAT (Filtrează melodiile cunoscute și adaugă noi descoperiri)</string>
     <string name="radio_discovery_requires_radio_or_autofill_message">Porniți Radio sau completați automat pentru a utiliza Descoperă</string>
     <string name="radio_fetch_empty_queue_preserved_message">Radio: fără melodii încărcate (apăsare în coadă)</string>
+    <string name="radio_queue_incomplete">Radioul nu a putut încărca coada completă.</string>
     <string name="radio_stopped_message">Radio oprit (Return până la normal)</string>
     <!-- Recognition -->
     <string name="recognition_action_more_details">Mai multe detalii</string>
