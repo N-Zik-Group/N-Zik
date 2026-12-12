@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="player_queue_added_next_track_count">
+        <item quantity="other">%1$d tracks added to play next</item>
+    </plurals>
+    <plurals name="player_queue_added_track_count">
+        <item quantity="other">%1$d tracks added to queue</item>
+    </plurals>
     <plurals name="artist_play_songs_queued">
         <item quantity="other">Started playback with %1$d songs in the queue.</item>
     </plurals>
@@ -121,8 +127,20 @@
     <plurals name="recovery_profile_restored_count">
         <item quantity="other">Restored %1$d profiles: relaunch the app</item>
     </plurals>
+    <plurals name="album_load_incomplete">
+        <item quantity="other">%1$d tracks available. The album could not be loaded in full.</item>
+    </plurals>
     <plurals name="album_loading_song_count">
         <item quantity="other">Loading %1$d songs…</item>
+    </plurals>
+    <plurals name="playlist_loading_alternative_count">
+        <item quantity="other">Checking second source… %1$d tracks read</item>
+    </plurals>
+    <plurals name="playlist_loading_count">
+        <item quantity="other">Loading… %1$d tracks received</item>
+    </plurals>
+    <plurals name="catalogue_loading_count">
+        <item quantity="other">Loading… %1$d items received</item>
     </plurals>
     <plurals name="artist_deduplication_result_count">
         <item quantity="other">Merged %1$d duplicate artists with the right artist</item>
