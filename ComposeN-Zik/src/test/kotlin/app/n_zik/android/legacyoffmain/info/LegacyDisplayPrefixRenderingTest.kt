@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -137,9 +138,10 @@ class LegacyDisplayPrefixRenderingTest {
     }
 
     @Test
-    fun `information shows a distinct navigable unknown album value when the title is empty`() {
+    fun `information keeps the unknown local album label inert until the title is available`() {
         mockkStatic("app.n_zik.android.ui.screens.info.VideoOrSongInfoScreenKt")
         coEvery { loadVideoOrSongInfo(any(), any(), null) } returns VideoOrSongInfoResult(null, emptyList())
+        val title = mutableStateOf(" ")
         val albumLabel = context.getString(R.string.library_sort_album)
         val unknownAlbum = context.getString(R.string.metadata_unknown_album)
         showContent {
@@ -147,7 +149,7 @@ class LegacyDisplayPrefixRenderingTest {
                 videoId = "local:track-with-unnamed-album",
                 songTitle = "Track with unnamed album",
                 albumId = "album-id",
-                albumTitle = " ",
+                albumTitle = title.value,
                 navController = mockk(relaxed = true),
                 onNavigateUp = {},
                 onClose = {},
@@ -156,7 +158,10 @@ class LegacyDisplayPrefixRenderingTest {
 
         waitForText(unknownAlbum)
         composeRule.onAllNodesWithText(albumLabel, useUnmergedTree = true).assertCountEquals(1)
-        composeRule.onNodeWithText(unknownAlbum).assertHasClickAction()
+        composeRule.onNodeWithText(unknownAlbum).assertHasNoClickAction()
+        composeRule.runOnIdle { title.value = "Known album" }
+        waitForText("Known album")
+        composeRule.onNodeWithText("Known album").assertHasClickAction()
         composeRule.onNodeWithText(context.getString(R.string.metadata_unknown_artist)).assertExists()
     }
 

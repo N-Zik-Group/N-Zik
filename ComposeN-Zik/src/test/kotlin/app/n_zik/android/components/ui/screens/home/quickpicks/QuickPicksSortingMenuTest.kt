@@ -33,6 +33,11 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.core.utils.Toaster
+import io.mockk.justRun
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
+import io.mockk.verify
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -122,11 +127,22 @@ class QuickPicksSortingMenuTest {
         lastPlayed.assertIsSelected()
         mostPlayed.assertIsNotSelected()
         assertTrue(lastPlayed.fetchSemanticsNode().boundsInRoot.left > mostPlayed.fetchSemanticsNode().boundsInRoot.left)
-        mostPlayed.performClick()
-
-        compose.runOnIdle {
-            assertEquals(PlayEventsType.MostPlayed, selection)
-            assertFalse(menu.isDisplayed)
+        val confirmation = context.getString(
+            R.string.common_setting_value_applied,
+            context.getString(R.string.library_sort_order_title),
+            context.getString(R.string.home_sort_most_played_song_label),
+        )
+        mockkObject(Toaster)
+        try {
+            justRun { Toaster.s(any<String>(), duration = any()) }
+            mostPlayed.performClick()
+            compose.runOnIdle {
+                assertEquals(PlayEventsType.MostPlayed, selection)
+                assertFalse(menu.isDisplayed)
+                verify(exactly = 1) { Toaster.s(confirmation, duration = any()) }
+            }
+        } finally {
+            unmockkObject(Toaster)
         }
     }
 }

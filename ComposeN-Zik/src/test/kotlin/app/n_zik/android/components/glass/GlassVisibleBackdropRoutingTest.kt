@@ -11,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
@@ -18,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -260,8 +262,10 @@ class GlassVisibleBackdropRoutingTest {
         val previousEnabled = preferences.getBoolean(glassEnabledKey, true)
         preferences.edit().putBoolean(glassEnabledKey, true).commit()
         try {
-            val host = GlassMenuHostState()
+            lateinit var host: GlassMenuHostState
             compose.setContent {
+                val root = LocalView.current.rootView
+                host = remember(root) { GlassMenuHostState().apply { dialogs.windowRoot = root } }
                 val page = rememberLayerBackdrop()
                 val player = rememberLayerBackdrop()
                 val shape = RoundedCornerShape(0.dp)

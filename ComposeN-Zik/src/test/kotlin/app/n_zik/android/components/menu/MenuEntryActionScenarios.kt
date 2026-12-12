@@ -377,9 +377,8 @@ internal class MenuEntryActionScenarios(
                 row.assert(state(R.string.player_repeat_mode_all)).performClick()
                 row.assert(state(R.string.player_repeat_mode_off))
             }
-            verify(exactly = 2) { Toaster.s(R.string.player_repeat_mode_one) }
-            verify(exactly = 2) { Toaster.s(R.string.player_repeat_mode_all) }
-            verify(exactly = 2) { Toaster.s(R.string.player_repeat_mode_off) }
+            // The state description announces each change without a second toast.
+            verify(exactly = 0) { Toaster.s(any<Int>()) }
         }
     }
 

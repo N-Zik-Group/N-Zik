@@ -2,47 +2,31 @@ package app.n_zik.android.components.search
 
 import android.app.Application
 import android.content.Context
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.ui.geometry.Rect
-import app.n_zik.android.components.glass.GlassMenuTriggerState
-import app.n_zik.android.components.glass.LocalGlassMenuTrigger
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.R
-import app.n_zik.android.components.glass.glassEnabledKey
-import app.n_zik.android.components.glass.GlassMenuHostState
-import app.n_zik.android.components.glass.GlassOverlayHost
-import app.n_zik.android.components.glass.LocalGlassMenuHost
-import app.n_zik.android.components.glass.LocalGlassPreviewSettings
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassAreaMode
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.menu.GlassDropdownMenu
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -52,6 +36,25 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.R
+import app.n_zik.android.components.glass.GlassArea
+import app.n_zik.android.components.glass.GlassAreaMode
+import app.n_zik.android.components.glass.GlassMenuHostState
+import app.n_zik.android.components.glass.GlassMenuTriggerState
+import app.n_zik.android.components.glass.GlassOverlayHost
+import app.n_zik.android.components.glass.GlassSettings
+import app.n_zik.android.components.glass.LocalGlassMenuHost
+import app.n_zik.android.components.glass.LocalGlassMenuTrigger
+import app.n_zik.android.components.glass.LocalGlassPreviewSettings
+import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.components.menu.GlassDropdownMenu
+import app.n_zik.android.enums.FontType
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.typographyOf
+import app.n_zik.android.utils.preferences
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)
@@ -132,7 +135,7 @@ class SearchResultHeaderActionsTest {
     private fun assertNativeGlobeTransfer(globalGlass: Boolean) {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val filterLabel = context.getString(R.string.accessibility_filter)
-        val host = GlassMenuHostState()
+        lateinit var host: GlassMenuHostState
         val expanded = mutableStateOf(false)
         var selected = false
         val appearance = Appearance(
@@ -141,6 +144,8 @@ class SearchResultHeaderActionsTest {
             thumbnailShape = CircleShape, uiRoundnessShape = CircleShape, artistThumbnailShape = CircleShape,
         )
         compose.setContent {
+            val root = LocalView.current.rootView
+            host = remember(root) { GlassMenuHostState().apply { dialogs.windowRoot = root } }
             CompositionLocalProvider(
                 LocalAppearance provides appearance,
                 LocalGlassMenuHost provides host,
@@ -196,7 +201,7 @@ class SearchResultHeaderActionsTest {
         val previous = context.preferences.getBoolean(glassEnabledKey, false)
         context.preferences.edit().putBoolean(glassEnabledKey, true).commit()
         try {
-            val host = GlassMenuHostState()
+            lateinit var host: GlassMenuHostState
             val expanded = mutableStateOf(false)
             var selected = 0
             val clicks = IntArray(2)
@@ -206,6 +211,8 @@ class SearchResultHeaderActionsTest {
                 thumbnailShape = CircleShape, uiRoundnessShape = CircleShape, artistThumbnailShape = CircleShape,
             )
             compose.setContent {
+                val root = LocalView.current.rootView
+                host = remember(root) { GlassMenuHostState().apply { dialogs.windowRoot = root } }
                 CompositionLocalProvider(LocalAppearance provides appearance, LocalGlassMenuHost provides host) {
                     Box(Modifier.fillMaxWidth()) {
                         Box(Modifier.align(Alignment.TopEnd)) {

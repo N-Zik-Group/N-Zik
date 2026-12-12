@@ -1,6 +1,10 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
+import java.time.Duration
+import kotlin.math.abs
+
 import android.app.Application
+import android.graphics.Bitmap
 import android.os.Looper
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.CircleShape
@@ -11,28 +15,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.models.PlaylistPreview
-import app.n_zik.android.models.Song
-import app.n_zik.android.ui.items.FOUR_CORNERS
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.Dependencies
-import app.n_zik.android.MainApplication
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import coil3.annotation.ExperimentalCoilApi
+import coil3.asImage
+import coil3.compose.AsyncImagePreviewHandler
+import coil3.compose.LocalAsyncImagePreviewHandler
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.map
@@ -47,21 +47,26 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
-import java.time.Duration
+import org.robolectric.annotation.GraphicsMode
 
-/**
- * Compose test for the Quick Picks "Rétrospective" (rewind) section ([RewindSection]) —
- * user request 2026-10-24: each generated rewind-* playlist card must use the same card
- * as the library's local playlist list. This test pins what that card renders —
- * the four-track cover collage, the localized playlist name and the song-count
- * badge of the generic [app.n_zik.android.ui.items.PlaylistItem] (the origin
- * icon travels with the same card) — replacing the earlier album-format
- * single-cover card.
- *
- * JUnit 4 + Robolectric with the plain [Application] (MainApplication.onCreate needs
- * AndroidKeyStore, which is unavailable on the Robolectric JVM); the Room DB is the
- * shared [DatabaseInitializer.Instance], same pattern as the automotive browse tests.
- */
+import app.n_zik.android.Dependencies
+import app.n_zik.android.MainApplication
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.DatabaseInitializer
+import app.n_zik.android.enums.FontType
+import app.n_zik.android.models.Playlist
+import app.n_zik.android.models.PlaylistPreview
+import app.n_zik.android.models.Song
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.overlay
+import app.n_zik.android.ui.styling.typographyOf
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+
+/** Checks the library collage, localized name and count on the actual Rewind card. */
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")
 class RewindSectionCollageCardTest {
@@ -77,21 +82,9 @@ class RewindSectionCollageCardTest {
         artistThumbnailShape = CircleShape,
     )
 
-    /**
-     * The shared [DatabaseInitializer.Instance] has no `allowMainThreadQueries()`,
-     * so every DAO call must run off the main thread. runBlocking is forced by the
-     * synchronous test setup API (AGENTS.md runBlocking exception).
-     */
     private suspend fun <T> onDatabase(block: suspend () -> T): T = withContext(NzikDispatchers.DATA) { block() }
 
-    /**
-     * Polls [condition] while advancing BOTH the frozen Compose main clock and the
-     * Robolectric main looper — the collage arrives through the Room flow on a
-     * background dispatcher, so clock advances alone are not guaranteed to pump the
-     * resulting recomposition (extends the `OfflineContentTest.composeWaitUntil`
-     * rationale to background-emitted state). [label] is reported on timeout so a
-     * failure names which expectation (canary vs. corner cells) was not met.
-     */
+    // Room emits on DATA while Compose and the Robolectric looper each own a separate clock.
     private fun composeWaitUntil(label: String, timeoutMs: Long, condition: () -> Boolean) {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
@@ -104,55 +97,56 @@ class RewindSectionCollageCardTest {
         assertTrue("[$label] not met within ${timeoutMs}ms", condition())
     }
 
+    // JUnit setup must wait for the fixture to be committed on DATA.
     @Before
     fun setUp() = runBlocking<Unit> {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val mainApplication = mockk<MainApplication>()
         every { mainApplication.applicationContext } returns app
         Dependencies.init(mainApplication)
-        // One monthly rewind playlist with five mapped tracks (thumbnails +
-        // playtime): enough for the base card's four-corner collage to render
-        // four cover cells.
-        runBlocking {
-            onDatabase {
-                Database.playlistTable.insertIgnore(Playlist(id = 7, name = "rewind-monthly:202609"))
-                repeat(5) { i ->
-                    val song = Song(
-                        id = "rw-$i",
-                        title = "Song $i",
-                        durationText = null,
-                        thumbnailUrl = "https://i.ytimg.com/vi/v$i/hqdefault.jpg",
-                        likedAt = null,
-                        totalPlayTimeMs = (i + 1) * 1000L,
-                    )
-                    Database.songTable.upsert(song)
-                    Database.songPlaylistMapTable.mapAtPosition(song.id, 7, i)
-                }
+        onDatabase {
+            Database.playlistTable.insertIgnore(Playlist(id = 7, name = "rewind-monthly:202609"))
+            repeat(5) { i ->
+                val song = Song(
+                    id = "rw-$i",
+                    title = "Song $i",
+                    durationText = null,
+                    thumbnailUrl = "https://example.com/rewind-$i.png",
+                    likedAt = null,
+                    totalPlayTimeMs = (i + 1) * 1000L,
+                )
+                Database.songTable.upsert(song)
+                Database.songPlaylistMapTable.mapAtPosition(song.id, 7, i)
             }
         }
     }
 
+    // JUnit teardown must finish clearing the shared Room database before the next test.
     @After
     fun tearDown() {
         runBlocking { onDatabase { DatabaseInitializer.Instance.clearAllTables() } }
     }
 
+    @OptIn(ExperimentalCoilApi::class)
     @Test
     fun rewindCardUsesTheLibraryCollageCardWithTheCountBadge() {
         val preview = PlaylistPreview(Playlist(id = 7, name = "rewind-monthly:202609"), songCount = 5)
-        // Frozen main clock: state emitted from a background dispatcher only
-        // recomposes on a pumped frame. The canary below observes the same Room
-        // flow as the base card and stays DEPENDENCY-OF-THE-COMPOSITION (read as
-        // the effect key), so its background update invalidates the composition
-        // and schedules the frame that flushes the card's pending collage state.
-        // The value copy happens in the effect, not in the composition body.
+        val colors = listOf(Color.Magenta, Color.Red, Color.Green, Color.Blue, Color.Yellow)
+        val artwork = AsyncImagePreviewHandler { request ->
+            val index = request.data.toString().substringAfterLast("rewind-").substringBefore(".png").toInt()
+            Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).apply { eraseColor(colors[index].toArgb()) }.asImage()
+        }
         val canarySize = mutableStateOf(0)
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             val flowSize by remember {
                 Database.songPlaylistMapTable.coverThumbnailUrls(7).map { it.size }
             }.collectAsStateWithLifecycle(0, context = NzikDispatchers.DATA)
-            CompositionLocalProvider(LocalAppearance provides appearance) {
+            CompositionLocalProvider(
+                LocalAppearance provides appearance,
+                LocalInspectionMode provides true,
+                LocalAsyncImagePreviewHandler provides artwork,
+            ) {
                 LaunchedEffect(flowSize) {
                     canarySize.value = flowSize
                 }
@@ -168,24 +162,24 @@ class RewindSectionCollageCardTest {
                 )
             }
         }
-        // The canary reaches four covers once the Compose-side flow
-        // pipeline (Room -> DATA dispatcher -> observed state) has delivered.
         composeWaitUntil("canary observed four covers", 10_000) { canarySize.value == 4 }
-
-        // The base card renders its collage cells with the corner alignments as
-        // content descriptions ([FOUR_CORNERS] toString — the base card's own
-        // semantics contract): wait for all four.
-        val cornerDescriptions = FOUR_CORNERS.map { it.toString() }
+        val card = composeRule.onNode(hasClickAction() and hasText("5"))
+        // Room returns the four most played songs in ascending order. Sample clear of both badges.
         composeWaitUntil("all four collage corner cells rendered", 5_000) {
-            cornerDescriptions.all { desc ->
-                composeRule.onAllNodes(hasContentDescription(desc)).fetchSemanticsNodes().isNotEmpty()
+            val pixels = card.captureToImage().toPixelMap()
+            val centerX = pixels.width / 2
+            val centerY = with(composeRule.density) { (Dimensions.itemsVerticalPadding + 50.dp).roundToPx() }
+            val offset = with(composeRule.density) { 12.dp.roundToPx() }
+            colors.drop(1).withIndex().all { (index, color) ->
+                val x = centerX + if (index % 2 == 0) -offset else offset
+                val y = centerY + if (index < 2) -offset else offset
+                val actual = pixels[x, y]
+                val expected = appearance.colorPalette.overlay.compositeOver(color)
+                abs(actual.red - expected.red) < .02f && abs(actual.green - expected.green) < .02f &&
+                    abs(actual.blue - expected.blue) < .02f
             }
         }
-
-        // The card keeps the localized playlist name below the cover.
         composeRule.onNodeWithText("Rewind September 2026").assertIsDisplayed()
-
-        // The song-count badge travels with the collage (library card contract).
         composeRule.onNodeWithText("5").assertIsDisplayed()
     }
 }

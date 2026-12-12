@@ -31,7 +31,7 @@ class BurgerMenuDeepLinkMappingTest {
 
     /** Keeps the actual numeric host dispatch and arguments available for validation. */
     private fun tabBranches(): Map<String, MatchResult> {
-        val branches = Regex("""(?m)^\s*(\d+) -> (\w+)\(([^\r\n]*)\)\s*$""")
+        val branches = Regex("""(?m)^\s*(\d+) -> (\w+)\(((?:[^()]|\([^()]*\))*)\)\s*$""")
             .findAll(settingsScreen).toList()
         assertEquals(9, branches.size, "the Settings host must dispatch all nine legacy tabs")
         assertEquals(9, branches.map { it.groupValues[1] }.distinct().size, "duplicate Settings tab branch")

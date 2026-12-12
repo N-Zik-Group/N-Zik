@@ -1,5 +1,7 @@
 package app.n_zik.android.components.settings
 
+import java.util.concurrent.TimeUnit
+
 import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
@@ -7,13 +9,6 @@ import android.content.SharedPreferences
 import android.os.Looper
 import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.MainApplication
-import app.n_zik.android.core.backup.LibraryStartupState
-import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
-import app.n_zik.android.utils.enableYouTubeLoginKey
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.preferences
-import app.n_zik.innertube.Innertube
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -30,33 +25,32 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowProcess
-import java.util.concurrent.TimeUnit
 
-/**
- * Wiring test for the startup restore CALL SITE itself: [MainApplication.onCreate]
- * must call [applyUseLoginForSearch] next to the `useLoginForBrowse` restore, so a
- * persisted toggle survives an app restart:
- *
- * - a persisted OFF (stale in-memory ON) -> `Innertube.useLoginForSearch == false`
- *   after `onCreate()`;
- * - an absent preference (stale in-memory OFF) -> `== true` (the default) after
- *   `onCreate()`.
- *
- * Library recovery now runs before the main application restores its session.
- * Pump the main looper until that startup work completes or reaches WorkManager,
- * which is unavailable in this fixture.
- *
- */
+import app.n_zik.android.MainApplication
+import app.n_zik.android.core.backup.LibraryStartupState
+import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
+import app.n_zik.android.utils.enableYouTubeLoginKey
+import app.n_zik.android.utils.encryptedPreferences
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.ytCookieKey
+import app.n_zik.innertube.Innertube
+
+/** Checks search preferences at startup with a saved session and an independent login switch. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class StartupSearchRestoreWiringTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
+    private val previousSession = Innertube.youtubeSessionSnapshot()
+    private val previousSearch = Innertube.useLoginForSearch
+    private val previousBrowse = Innertube.useLoginForBrowse
 
     @After
     fun tearDown() {
         unmockkAll()
-        Innertube.useLoginForSearch = true
+        Innertube.replaceYouTubeSession(previousSession)
+        Innertube.useLoginForSearch = previousSearch
+        Innertube.useLoginForBrowse = previousBrowse
     }
 
     private fun launchApp(youtubeLoginEnabled: Boolean = true) {
@@ -64,7 +58,8 @@ class StartupSearchRestoreWiringTest {
         every { ListenTogetherPlayerBridge.ensureBound(any()) } just runs
         mockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")
         val securePreferences = mockk<SharedPreferences>(relaxed = true)
-        every { securePreferences.getBoolean(enableYouTubeLoginKey, true) } returns youtubeLoginEnabled
+        every { securePreferences.getBoolean(enableYouTubeLoginKey, false) } returns youtubeLoginEnabled
+        every { securePreferences.getString(ytCookieKey, null) } returns "SAPISID=test"
         every { any<Context>().encryptedPreferences } returns securePreferences
         ShadowProcess.setProcessName(context.packageName)
         val app = MainApplication()

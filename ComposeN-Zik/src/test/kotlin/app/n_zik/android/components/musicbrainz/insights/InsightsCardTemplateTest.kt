@@ -111,7 +111,8 @@ class InsightsCardTemplateTest {
         }
         fun rowFill(id: String): Color {
             val pixels = compose.onNodeWithTag(id).captureToImage().toPixelMap()
-            return pixels[4, pixels.height / 2]
+            // Sample inside the 6dp horizontal highlight inset and before the row content.
+            return pixels[with(compose.density) { 8.dp.roundToPx() }, pixels.height / 2]
         }
         fun transition(id: String) {
             compose.runOnIdle {

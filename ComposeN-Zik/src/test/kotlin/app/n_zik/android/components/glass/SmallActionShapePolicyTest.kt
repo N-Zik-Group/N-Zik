@@ -59,12 +59,12 @@ class SmallActionShapePolicyTest {
         }
         for (enabled in listOf(false, true)) for (value in listOf(48f, 0f, 8f)) {
             compose.runOnIdle { glass.value = enabled; radius.value = value }
-            val playSize = if (enabled) 36.dp else 42.dp
+            val playSize = 36.dp
             compose.onNodeWithContentDescription("reference.play").assertWidthIsEqualTo(playSize).assertHeightIsEqualTo(playSize)
             compose.onNodeWithTag("overlay.seat", useUnmergedTree = true).assertWidthIsEqualTo(32.dp).assertHeightIsEqualTo(32.dp)
             compose.onAllNodes(hasClickAction()).assertCountEquals(2)
             val expected = Appearance.restore(listOf(null, null, 12f, value, 48f)).uiRoundnessShape
-            for (canvas in listOf(40f, 42f)) {
+            for (canvas in listOf(32f, 36f, 40f, 42f)) {
                 val outline = expected.createOutline(Size(canvas, canvas), LayoutDirection.Ltr, Density(1f))
                 val actual = when (outline) {
                     is Outline.Rounded -> outline.roundRect.topLeftCornerRadius.x

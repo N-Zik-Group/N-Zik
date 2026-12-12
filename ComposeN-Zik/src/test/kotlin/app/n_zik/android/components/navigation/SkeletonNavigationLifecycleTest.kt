@@ -56,6 +56,7 @@ import app.n_zik.android.components.navigation.dock.FloatingDockEnvironment
 import app.n_zik.android.components.navigation.dock.FloatingDockState
 import app.n_zik.android.components.navigation.dock.LocalFloatingDock
 import app.n_zik.android.components.navigation.dock.PersistentHorizontalNavigation
+import app.n_zik.android.core.navigation.LocalPageNavigationEntry
 import app.n_zik.android.core.navigation.currentSearchShortcutRoute
 import app.n_zik.android.updater.models.CheckUpdateState
 import app.n_zik.android.updater.models.MajorUpdateConfig
@@ -114,23 +115,25 @@ class SkeletonNavigationLifecycleTest {
                     NavHost(controller, "home", enterTransition = { fadeIn(tween(160)) },
                         exitTransition = { fadeOut(tween(160)) }) {
                         for (route in listOf("home", "search")) composable(route) { page ->
-                            pageIds[route] = page.id
-                            val shortcutRoute = currentSearchShortcutRoute(controller)
-                            SideEffect {
-                                assertEquals("Search controls must keep the route of their own page during transitions",
-                                    route, shortcutRoute)
+                            CompositionLocalProvider(LocalPageNavigationEntry provides page) {
+                                pageIds[route] = page.id
+                                val shortcutRoute = currentSearchShortcutRoute(controller)
+                                SideEffect {
+                                    assertEquals("Search controls must keep the route of their own page during transitions",
+                                        route, shortcutRoute)
+                                }
+                                val selected = remember { mutableIntStateOf(0) }
+                                val callbackRevision = revision.intValue
+                                Skeleton(controller, selected.intValue, onTabChanged = {
+                                    deliveredRevision = callbackRevision
+                                    selected.intValue = it
+                                }, navBarContent = { emit ->
+                                    // Distinct callsites match HomeScreen's conditional tab branches.
+                                    emit(0, "$route songs", R.drawable.musical_notes)
+                                    emit(1, "$route albums", R.drawable.album)
+                                    emit(2, "$route artists", R.drawable.people)
+                                }) { BasicText("Page $route selected $it") }
                             }
-                            val selected = remember { mutableIntStateOf(0) }
-                            val callbackRevision = revision.intValue
-                            Skeleton(controller, selected.intValue, onTabChanged = {
-                                deliveredRevision = callbackRevision
-                                selected.intValue = it
-                            }, navBarContent = { emit ->
-                                // Distinct callsites match HomeScreen's conditional tab branches.
-                                emit(0, "$route songs", R.drawable.musical_notes)
-                                emit(1, "$route albums", R.drawable.album)
-                                emit(2, "$route artists", R.drawable.people)
-                            }) { BasicText("Page $route selected $it") }
                         }
                         composable("settings") { BasicText("Settings page") }
                     }

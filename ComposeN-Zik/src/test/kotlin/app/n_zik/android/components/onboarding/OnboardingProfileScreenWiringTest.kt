@@ -183,10 +183,12 @@ class OnboardingProfileScreenWiringTest {
             composeRule.onNodeWithContentDescription(context.getString(R.string.profile_photo_remove))
                 .performScrollTo().assertIsDisplayed().performClick()
             composeRule.waitUntil(10_000) { !avatar.exists() }
+            val noPhoto = context.getString(R.string.settings_current_value, context.getString(R.string.profile_photo_not_set))
             composeRule.waitUntil(10_000) {
-                composeRule.onAllNodesWithText(context.getString(R.string.profile_photo_not_set))
-                    .fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithText(noPhoto).fetchSemanticsNodes().isNotEmpty()
             }
+            composeRule.onNodeWithContentDescription(context.getString(R.string.profile_photo_remove))
+                .assertDoesNotExist()
         } finally {
             avatar.delete()
         }

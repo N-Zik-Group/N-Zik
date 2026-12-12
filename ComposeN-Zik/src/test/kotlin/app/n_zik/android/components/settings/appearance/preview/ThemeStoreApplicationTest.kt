@@ -16,6 +16,10 @@ import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.GlassProfilePreferences
 import app.n_zik.android.components.glass.glassEnabledKey
 import app.n_zik.android.utils.animatedGradientKey
+import app.n_zik.android.utils.autoHideLyricsButtonsKey
+import app.n_zik.android.utils.autoHideVideoButtonsKey
+import app.n_zik.android.utils.videoSubtitleBackgroundKey
+import app.n_zik.android.utils.videoSubtitleSizeKey
 import app.n_zik.android.utils.actionspacedevenlyKey
 import app.n_zik.android.utils.playerActionBarWidthKey
 import app.n_zik.android.utils.playerActionBarFollowsTimelineKey
@@ -108,6 +112,10 @@ class ThemeStoreApplicationTest {
                 actionspacedevenlyKey to true,
                 playerActionBarWidthKey to PlayerActionBarWidth.Big.name,
                 playerActionBarFollowsTimelineKey to true,
+                autoHideLyricsButtonsKey to false,
+                autoHideVideoButtonsKey to true,
+                videoSubtitleSizeKey to 24,
+                videoSubtitleBackgroundKey to false,
             ),
             emptyMap<String, Any>(),
             schemaVersion = ThemeAppearanceV3,

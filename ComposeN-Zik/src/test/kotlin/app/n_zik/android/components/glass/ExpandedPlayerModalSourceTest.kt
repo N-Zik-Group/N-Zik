@@ -11,11 +11,13 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -60,11 +62,13 @@ class ExpandedPlayerModalSourceTest {
     private enum class Overlay { Dropdown, Dialog, Sheet }
 
     private fun assertPlayerOwnsSource(overlay: Overlay, quality: GlassQuality, inheritedOptics: Boolean, transition: Float) {
-        val host = GlassMenuHostState()
+        lateinit var host: GlassMenuHostState
         lateinit var completedPlayer: LayerBackdrop
         val pageColor = mutableStateOf(Color.Red)
         val queueColor = mutableStateOf(Color.Green)
         compose.setContent {
+            val root = LocalView.current.rootView
+            host = remember(root) { GlassMenuHostState().apply { dialogs.windowRoot = root } }
             val player = rememberLayerBackdrop()
             completedPlayer = player
             val shape = RoundedCornerShape(0.dp)
