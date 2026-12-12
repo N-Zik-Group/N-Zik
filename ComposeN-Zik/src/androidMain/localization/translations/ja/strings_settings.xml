@@ -631,4 +631,16 @@
     <string name="settings_local_music_summary_description">このプロファイルについては、検出された音楽とフォルダを参照してください。</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
     <string name="settings_local_music_start_folder_path_example">音楽/ライブ</string>
+    <string name="video_quality">ビデオの品質</string>
+    <string name="video_quality_description">自動は、従量制ネットワーク上で低品質を使用し、ソースは別の選択を許可します。制限を設定するには解像度を選択します。</string>
+    <string name="video_subtitles">動画の字幕</string>
+    <string name="video_subtitles_enabled">ビデオの字幕を表示</string>
+    <string name="video_subtitles_enabled_description">ミュージックビデオに字幕が付いているときに自動的に字幕を表示する</string>
+    <string name="video_subtitle_language">優先字幕言語</string>
+    <string name="video_subtitle_language_description">動画に一致する字幕トラックがある場合は、この言語を使用します。</string>
+    <string name="video_subtitle_auto">自動</string>
+    <string name="video_subtitle_size">字幕テキストのサイズ</string>
+    <string name="video_subtitle_size_description">ミュージックビデオの字幕のサイズを調整します。</string>
+    <string name="video_subtitle_background">字幕の背景</string>
+    <string name="video_subtitle_background_description">より良いコントラストのために字幕の後ろに暗い背景を追加します。</string>
 </resources>
