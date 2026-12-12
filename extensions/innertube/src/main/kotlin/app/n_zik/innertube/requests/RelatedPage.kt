@@ -1,8 +1,8 @@
 package app.n_zik.innertube.requests
 
 
-import io.ktor.client.call.body
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.innertubeBody
 import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.models.MusicCarouselShelfRenderer
 import app.n_zik.innertube.models.NextResponse
@@ -14,7 +14,7 @@ import app.n_zik.innertube.utils.runCatchingNonCancellable
 
 suspend fun Innertube.relatedPage(videoId: String, setLogin: Boolean = false) = runCatchingNonCancellable {
     val hl = "en"
-    val nextResponse = next(videoId = videoId, hl = hl, setLogin = setLogin).body<NextResponse>()
+    val nextResponse = next(videoId = videoId, hl = hl, setLogin = setLogin).innertubeBody<NextResponse>()
 
     val tabs = nextResponse
         .contents
@@ -32,7 +32,7 @@ suspend fun Innertube.relatedPage(videoId: String, setLogin: Boolean = false) = 
         ?.browseId
         ?: return@runCatchingNonCancellable null
 
-    val response = browse(browseId = browseId, hl = hl, setLogin = setLogin).body<BrowseResponse>()
+    val response = browse(browseId = browseId, hl = hl, setLogin = setLogin).innertubeBody<BrowseResponse>()
 
     val sectionListRenderer = response
         .contents

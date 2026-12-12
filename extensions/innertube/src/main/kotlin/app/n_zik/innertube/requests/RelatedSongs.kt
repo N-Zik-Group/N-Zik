@@ -1,8 +1,8 @@
 package app.n_zik.innertube.requests
 
 
-import io.ktor.client.call.body
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.innertubeBody
 import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.models.MusicCarouselShelfRenderer
 import app.n_zik.innertube.models.NextResponse
@@ -12,7 +12,7 @@ import app.n_zik.innertube.utils.runCatchingNonCancellable
 
 
 suspend fun Innertube.relatedSongs(videoId: String) = runCatchingNonCancellable {
-    val nextResponse = next(videoId = videoId).body<NextResponse>()
+    val nextResponse = next(videoId = videoId).innertubeBody<NextResponse>()
 
     val tabs = nextResponse
         .contents
@@ -26,7 +26,7 @@ suspend fun Innertube.relatedSongs(videoId: String) = runCatchingNonCancellable 
 
     // Pin hl=en so the "You might also like" shelf title is never localized,
     // which would break the exact title match below on non-English devices
-    val response = browse(browseId = browseId, hl = "en").body<BrowseResponse>()
+    val response = browse(browseId = browseId, hl = "en").innertubeBody<BrowseResponse>()
 
     val sectionListRenderer = response
         .contents

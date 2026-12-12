@@ -1,11 +1,11 @@
 package app.n_zik.android.playback.services
 
-import io.ktor.client.call.body
 import timber.log.Timber
 
 import app.n_zik.android.core.network.client.Store
 import app.n_zik.android.core.security.potoken.PoTokenGenerator
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.innertubeBody
 import app.n_zik.innertube.models.PlayerResponse
 
 internal class MetadataPlayerResponseTransport {
@@ -31,7 +31,7 @@ internal class MetadataPlayerResponseTransport {
             poToken = poToken?.playerRequestPoToken,
         ).let { httpResponse ->
             runCatching {
-                httpResponse.body<PlayerResponse>()
+                httpResponse.innertubeBody<PlayerResponse>()
             }.onSuccess {
                 Timber.tag(STREAM_RESOLVER_TAG).d("Successfully fetched metadata player response")
             }.onFailure {

@@ -13,6 +13,7 @@ import kotlinx.serialization.Serializable
 data class HomePage(
     val sections: List<Section>,
     val chips: List<Innertube.Chip>?,
+    val isComplete: Boolean = true,
 ) {
     @Serializable
     data class Section(

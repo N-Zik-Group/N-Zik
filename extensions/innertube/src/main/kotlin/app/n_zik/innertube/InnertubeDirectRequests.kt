@@ -28,6 +28,7 @@ internal class InnertubeDirectRequests(private val innertube: Innertube) {
     suspend fun getSearchSuggestions(input: String) = innertube.innerTubeX.getSearchSuggestions(
         client = YouTubeClient.WEB_REMIX,
         input = input,
+        setLogin = innertube.useLoginForSearch,
     )
 
     suspend fun registerPlayback(
@@ -63,3 +64,7 @@ internal class InnertubeDirectRequests(private val innertube: Innertube) {
         poToken: String?,
     ) = innertube.innerTubeX.player(client, videoId, playlistId, signatureTimestamp, poToken)
 }
+
+/** Returns null to preserve the upstream login default, or false for an explicit guest search. */
+internal fun searchSetLogin(useLoginForSearch: Boolean): Boolean? =
+    if (useLoginForSearch) null else false

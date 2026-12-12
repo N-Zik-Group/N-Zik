@@ -1,13 +1,13 @@
 package app.n_zik.innertube.requests
 
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.innertubeBody
 import app.n_zik.innertube.InnertubeHttpException
 import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.models.MusicTwoRowItemRenderer
 import app.n_zik.innertube.models.oddElements
 import app.n_zik.innertube.models.splitBySeparator
 import com.metrolist.innertubex.models.YouTubeClient
-import io.ktor.client.call.body
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
 
@@ -33,7 +33,7 @@ suspend fun Innertube.discoverPage(forceRefresh: Boolean = false): Result<Innert
     val page = explorePages.load(key, forceRefresh, ::requireCurrentRequest) {
         requireCurrentRequest()
         val response = transport.browse(client = YouTubeClient.WEB_REMIX, browseId = "FEmusic_explore")
-        parseExplorePage(response.body())
+        parseExplorePage(response.innertubeBody())
     }
     requireCurrentRequest()
     Result.success(page)

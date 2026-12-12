@@ -5,13 +5,11 @@ import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
-import io.ktor.client.request.header
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.http.ContentType
-import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.innertubeBody
+import com.metrolist.innertubex.models.YouTubeClient
+import io.ktor.http.isSuccess
 import app.n_zik.innertube.models.VideoOrSongInfo
 import app.n_zik.innertube.utils.InnertubeLogger
 import app.n_zik.innertube.utils.runCatchingNonCancellable
@@ -33,7 +31,7 @@ data class ReturnYouTubeDislikeResponse(
 // ─── YouTube /next response models (ported from riplay-main YouTubeDataPage) ─
 
 @Serializable
-private data class YouTubeNextResponse(
+internal data class YouTubeNextResponse(
     @SerialName("contents") val contents: Contents? = null,
 ) {
     @Serializable
@@ -149,12 +147,7 @@ private data class YouTubeNextResponse(
     }
 }
 
-// ─── Dedicated HTTP client for www.youtube.com ───────────────────────────────
-// The main Innertube.client has defaultRequest pointing to music.youtube.com,
-// which makes YouTube return singleColumnMusicWatchNextResultsRenderer (no stats/description).
-// We need a standalone client targeting www.youtube.com for twoColumnWatchNextResults.
-
-private val youtubeWebClient by lazy {
+private val dislikeApiClient by lazy {
     HttpClient(OkHttp) {
         expectSuccess = true
         install(ContentNegotiation) {
@@ -201,43 +194,32 @@ private val youtubeWebClient by lazy {
 // ─── SongInfo request ────────────────────────────────────────────────────────
 
 suspend fun Innertube.songInfo(videoId: String): Result<VideoOrSongInfo>? = runCatchingNonCancellable {
+    val guest = extractionTransport().innerTube.createIsolatedSession(includeAccount = false)
+    val response = try {
+        val next = guest.next(client = YouTubeClient.WEB, videoId = videoId)
+        check(next.status.isSuccess()) { "Video information request failed with HTTP ${next.status.value}" }
+        next.innertubeBody<YouTubeNextResponse>()
+    } finally {
+        guest.close()
+    }
 
-    // Build the request body — clientName "WEB" + xClientName 1 gives twoColumnWatchNextResults
-    val bodyJson = """
-        {
-          "context": {
-            "client": {
-              "clientName": "WEB",
-              "clientVersion": "2.20240321.00.00",
-              "hl": "en",
-              "gl": "US"
-            }
-          },
-          "videoId": "$videoId"
-        }
-    """.trimIndent()
-
-    val response = youtubeWebClient.post("https://www.youtube.com/youtubei/v1/next") {
-        contentType(ContentType.Application.Json)
-        header("X-YouTube-Client-Name", "1")
-        header("X-YouTube-Client-Version", "2.20240321.00.00")
-        header("Origin", "https://www.youtube.com")
-        header("Referer", "https://www.youtube.com/watch?v=$videoId")
-        setBody(bodyJson)
-    }.body<YouTubeNextResponse>()
-
-    val contentList = response.contents?.twoColumnWatchNextResults?.results?.results?.contents
-
-    val videoSecondary = contentList?.find { it?.videoSecondaryInfoRenderer != null }?.videoSecondaryInfoRenderer
-    val videoPrimary = contentList?.find { it?.videoPrimaryInfoRenderer != null }?.videoPrimaryInfoRenderer
-
-    // Use returnyoutubedislike API for reliable view/like/dislike counts (same as riplay-main)
     val dislikeResponse = runCatching {
-        youtubeWebClient.get("https://returnyoutubedislikeapi.com/Votes?videoId=$videoId")
+        dislikeApiClient.get("https://returnyoutubedislikeapi.com/Votes?videoId=$videoId")
             .body<ReturnYouTubeDislikeResponse>()
     }.getOrNull()
+    parseSongInfo(videoId, response, dislikeResponse)
+}
 
-    VideoOrSongInfo(
+internal fun parseSongInfo(
+    videoId: String,
+    response: YouTubeNextResponse,
+    dislikeResponse: ReturnYouTubeDislikeResponse?,
+): VideoOrSongInfo {
+    val contentList = response.contents?.twoColumnWatchNextResults?.results?.results?.contents
+    val videoSecondary = contentList?.firstNotNullOfOrNull { it?.videoSecondaryInfoRenderer }
+    val videoPrimary = contentList?.firstNotNullOfOrNull { it?.videoPrimaryInfoRenderer }
+
+    return VideoOrSongInfo(
         videoId = videoId,
         title = videoPrimary?.title?.runs?.firstOrNull()?.text,
         author = videoSecondary?.owner?.videoOwnerRenderer?.title?.runs?.firstOrNull()?.text,

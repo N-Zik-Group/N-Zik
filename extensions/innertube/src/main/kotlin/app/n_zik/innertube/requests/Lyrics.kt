@@ -1,13 +1,22 @@
 package app.n_zik.innertube.requests
 
-import io.ktor.client.call.body
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.innerTubeX
+import com.metrolist.innertubex.pages.SyncedLyrics
+import com.metrolist.innertubex.pages.syncedLyricsForVideo
+import app.n_zik.innertube.innertubeBody
 import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.models.NextResponse
 import app.n_zik.innertube.utils.runCatchingNonCancellable
 
+suspend fun Innertube.timedLyrics(videoId: String): SyncedLyrics? {
+    val generation = browseSessionGeneration.value
+    ensureVisitorData()
+    return innerTubeX.syncedLyricsForVideo(videoId)?.takeIf { generation == browseSessionGeneration.value }
+}
+
 suspend fun Innertube.lyrics(videoId: String): Result<String?>? = runCatchingNonCancellable {
-    val nextResponse = next(videoId = videoId).body<NextResponse>()
+    val nextResponse = next(videoId = videoId).innertubeBody<NextResponse>()
 
     val browseId = nextResponse
         .contents
@@ -22,7 +31,7 @@ suspend fun Innertube.lyrics(videoId: String): Result<String?>? = runCatchingNon
         ?.browseId
         ?: return@runCatchingNonCancellable null
 
-    val response = browse(browseId = browseId).body<BrowseResponse>()
+    val response = browse(browseId = browseId).innertubeBody<BrowseResponse>()
 
     response.contents
         ?.sectionListRenderer

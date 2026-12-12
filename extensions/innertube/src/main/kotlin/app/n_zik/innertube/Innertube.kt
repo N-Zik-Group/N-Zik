@@ -7,12 +7,13 @@ import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.models.YouTubeClient
 import io.ktor.client.HttpClient
 import io.ktor.client.statement.HttpResponse
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 import okhttp3.Authenticator
 import okhttp3.Cache
 
 import app.n_zik.innertube.clients.YouTubeLocale
-import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.models.MusicNavigationButtonRenderer
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.models.PlaylistPanelVideoRenderer
@@ -24,10 +25,10 @@ object Innertube {
 
     const val DEFAULT_VISITOR_DATA = "CgtMN0FkbDFaWERfdyi8t4u7BjIKCgJWThIEGgAgWQ%3D%3D"
 
-    private val transport = InnertubeTransport(this)
+    internal val transport = InnertubeTransport(this)
     private val directRequests = InnertubeDirectRequests(this)
-    private val browseExecution = InnertubeBrowseExecution(this)
-    private val mutations = InnertubeMutationCommands(this)
+    internal val browseExecution = InnertubeBrowseExecution(this)
+    internal val mutations = InnertubeMutationCommands(this)
 
     /** Gates outbound transport requests when the app is offline. */
     var offlineGate: (() -> Boolean)?
@@ -41,10 +42,6 @@ object Innertube {
 
     val client: HttpClient
         get() = transport.client
-
-    internal var innerTubeX: InnerTube
-        get() = transport.innerTubeX
-        set(value) { transport.innerTubeX = value }
 
     var regionOverrideActive: Boolean
         get() = transport.regionOverrideActive
@@ -61,9 +58,18 @@ object Innertube {
         get() = transport.useLoginForBrowse
         set(value) { transport.useLoginForBrowse = value }
 
+    private val mutableSearchSessionGeneration = MutableStateFlow(0L)
+    val searchSessionGeneration = mutableSearchSessionGeneration.asStateFlow()
+
     /** Sends searches as a guest when disabled, even with an active account. */
     @Volatile
     var useLoginForSearch: Boolean = true
+        set(value) = synchronized(this) {
+            if (field != value) {
+                field = value
+                mutableSearchSessionGeneration.value++
+            }
+        }
 
     class ExtractionTransport internal constructor(
         val innerTube: InnerTube,
@@ -99,18 +105,6 @@ object Innertube {
 
     @Synchronized
     fun replaceYouTubeSession(session: YouTubeSession) = transport.replaceYouTubeSession(session)
-
-    @Synchronized
-    internal fun isolatedPlaylistBrowseSession(generation: Long): InnerTube? =
-        transport.isolatedPlaylistBrowseSession(generation)
-
-    @Synchronized
-    internal fun playlistBrowseVisitorData(generation: Long, candidate: String?): String? =
-        transport.playlistBrowseVisitorData(generation, candidate)
-
-    @Synchronized
-    internal fun isolatedYouTubeSession(session: YouTubeSession): InnerTube =
-        transport.isolatedYouTubeSession(session)
 
     suspend fun discoverYouTubeChannels(session: YouTubeSession): List<YouTubeChannel> =
         transport.discoverYouTubeChannels(session)
@@ -289,7 +283,8 @@ object Innertube {
         val songsPage: ItemsPage<SongItem>?,
         val otherVersions: List<AlbumItem>?,
         val description: String?,
-        val otherInfo: String?
+        val otherInfo: String?,
+        val browseRequest: PlaylistBrowseRequest? = null,
     )
 
     data class NextPage(
@@ -398,27 +393,14 @@ object Innertube {
         continuation: String? = null,
         hl: String? = null,
         setLogin: Boolean = false,
-    ): HttpResponse = transport.executeNext(
-        videoId = videoId,
-        playlistId = playlistId,
-        playlistSetVideoId = playlistSetVideoId,
-        index = index,
-        params = params,
-        continuation = continuation,
-        hl = hl,
-        setLogin = setLogin,
-    )
+    ): HttpResponse =
+        transport.executeNext(videoId, playlistId, playlistSetVideoId, index, params, continuation, hl, setLogin)
 
-    suspend fun search(
-        query: String? = null,
-        params: String? = null,
-        continuation: String? = null,
-    ) = directRequests.search(query, params, continuation)
+    suspend fun search(query: String? = null, params: String? = null, continuation: String? = null) =
+        directRequests.search(query, params, continuation)
 
-    suspend fun getQueue(
-        videoIds: List<String>? = null,
-        playlistId: String? = null,
-    ) = directRequests.getQueue(videoIds, playlistId)
+    suspend fun getQueue(videoIds: List<String>? = null, playlistId: String? = null) =
+        directRequests.getQueue(videoIds, playlistId)
 
     suspend fun getSearchSuggestions(input: String) = directRequests.getSearchSuggestions(input)
 
@@ -426,12 +408,6 @@ object Innertube {
         client: YouTubeClient = YouTubeClient.WEB_REMIX,
         title: String,
     ) = mutations.createPlaylist(client, title)
-
-    internal suspend fun createPlaylistForPublication(source: InnerTube, title: String) =
-        mutations.createPlaylistForPublication(source, title)
-
-    internal suspend fun appendPlaylistForPublication(source: InnerTube, playlistId: String, videoId: String) =
-        mutations.appendPlaylistForPublication(source, playlistId, videoId)
 
     suspend fun deletePlaylist(
         client: YouTubeClient = YouTubeClient.WEB_REMIX,
@@ -476,35 +452,17 @@ object Innertube {
         addPlaylistId: String,
     ) = mutations.addPlaylistToPlaylist(client, playlistId, addPlaylistId)
 
-    suspend fun subscribeChannel(
-        channelId: String,
-    ) = mutations.subscribeChannel(channelId)
+    suspend fun subscribeChannel(channelId: String) = mutations.subscribeChannel(channelId)
 
-    suspend fun unsubscribeChannel(
-        channelId: String,
-    ) = mutations.unsubscribeChannel(channelId)
+    suspend fun unsubscribeChannel(channelId: String) = mutations.unsubscribeChannel(channelId)
 
-    suspend fun likePlaylistOrAlbum(
-        playlistId: String,
-    ) = mutations.likePlaylistOrAlbum(playlistId)
+    suspend fun likePlaylistOrAlbum(playlistId: String) = mutations.likePlaylistOrAlbum(playlistId)
 
-    suspend fun removelikePlaylistOrAlbum(
-        playlistId: String,
-    ) = mutations.removelikePlaylistOrAlbum(playlistId)
+    suspend fun removelikePlaylistOrAlbum(playlistId: String) = mutations.removelikePlaylistOrAlbum(playlistId)
 
-    internal suspend fun changeFavoriteSong(source: InnerTube, videoId: String, like: Boolean) =
-        mutations.changeFavoriteSong(source, videoId, like)
+    suspend fun likeVideoOrSong(videoId: String) = mutations.likeVideoOrSong(videoId)
 
-    internal suspend fun changeFavoritePlaylist(source: InnerTube, playlistId: String, like: Boolean) =
-        mutations.changeFavoritePlaylist(source, playlistId, like)
-
-    suspend fun likeVideoOrSong(
-        videoId: String,
-    ) = mutations.likeVideoOrSong(videoId)
-
-    suspend fun removelikeVideoOrSong(
-        videoId: String,
-    ) = mutations.removelikeVideoOrSong(videoId)
+    suspend fun removelikeVideoOrSong(videoId: String) = mutations.removelikeVideoOrSong(videoId)
 
     suspend fun browse(
         client: YouTubeClient = YouTubeClient.WEB_REMIX,
@@ -514,19 +472,6 @@ object Innertube {
         setLogin: Boolean = false,
         hl: String? = null,
     ): HttpResponse = browseExecution.browse(client, browseId, params, continuation, setLogin, hl)
-
-    internal suspend fun browseGuestMix(
-        locale: YouTubeLocale,
-        browseId: String? = null,
-        continuation: String? = null,
-        transport: InnerTube = innerTubeX,
-    ): BrowseResponse = browseExecution.browseGuestMix(locale, browseId, continuation, transport)
-
-    internal suspend fun homeBrowseScope(setLogin: Boolean): HomeBrowseScope =
-        captureYouTubeHomeBrowseScope(this, setLogin)
-
-    internal suspend fun browseHome(scope: HomeBrowseScope, continuation: String? = null): BrowseResponse =
-        browseExecution.browseHome(scope, continuation)
 
     suspend fun library(browseId: String, tabIndex: Int = 0, requireLibraryRenderer: Boolean = false) =
         fetchLibrary(browseId, tabIndex, requireLibraryRenderer)
@@ -545,20 +490,13 @@ object Innertube {
 
     suspend fun accountsList() = directRequests.accountsList()
 
-    suspend fun moveSongPlaylist(
-        playlistId: String,
-        setVideoId: String,
-        successorSetVideoId: String,
-    ) = mutations.moveSongPlaylist(playlistId, setVideoId, successorSetVideoId)
+    suspend fun moveSongPlaylist(playlistId: String, setVideoId: String, successorSetVideoId: String) =
+        mutations.moveSongPlaylist(playlistId, setVideoId, successorSetVideoId)
 
-    suspend fun setPlaylistThumbnail(
-        playlistId: String,
-        image: ByteArray,
-    ) = mutations.setPlaylistThumbnail(playlistId, image)
+    suspend fun setPlaylistThumbnail(playlistId: String, image: ByteArray) =
+        mutations.setPlaylistThumbnail(playlistId, image)
 
-    suspend fun removePlaylistThumbnail(
-        playlistId: String,
-    ) = mutations.removePlaylistThumbnail(playlistId)
+    suspend fun removePlaylistThumbnail(playlistId: String) = mutations.removePlaylistThumbnail(playlistId)
 
     suspend fun player(
         client: YouTubeClient = YouTubeClient.WEB_REMIX,
@@ -568,7 +506,3 @@ object Innertube {
         poToken: String? = null,
     ) = directRequests.player(client, videoId, playlistId, signatureTimestamp, poToken)
 }
-
-/** Returns null to preserve the upstream login default, or false for an explicit guest search. */
-internal fun searchSetLogin(useLoginForSearch: Boolean): Boolean? =
-    if (useLoginForSearch) null else false

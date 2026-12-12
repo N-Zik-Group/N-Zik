@@ -1,10 +1,10 @@
 package app.n_zik.android.playback.services
 
-import io.ktor.client.call.body
 import timber.log.Timber
 
 import app.n_zik.android.utils.canPushToYTM
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.innertubeBody
 import app.n_zik.innertube.models.PlayerResponse
 
 internal suspend fun publishYouTubePlaybackHistory(songId: String) {
@@ -27,7 +27,7 @@ internal suspend fun publishYouTubePlaybackHistory(songId: String) {
         runCatching {
             Timber.tag("PlayerServiceModern").d("onPlaybackStatsReady: calling Innertube.player for $songId")
             val httpResponse = Innertube.player(videoId = songId)
-            val playerResponse = httpResponse.body<PlayerResponse>()
+            val playerResponse = httpResponse.innertubeBody<PlayerResponse>()
             val remixUrl = playerResponse.playbackTracking?.videostatsPlaybackUrl?.baseUrl
             if (remixUrl != null) {
                 playbackUrl = remixUrl

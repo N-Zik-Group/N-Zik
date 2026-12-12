@@ -1,8 +1,8 @@
 package app.n_zik.android.components.dialog.song
 
-import io.ktor.client.call.body
 import app.n_zik.android.utils.usableTrackArtistName
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.innertubeBody
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.models.PlayerResponse
 import kotlinx.coroutines.CancellationException
@@ -18,7 +18,7 @@ internal suspend fun withVideoAuthorFallback(
     authorsSelected: Boolean,
     onFailure: (SongUpdateIssue) -> Unit = {},
     fetchDetails: suspend (String) -> PlayerResponse.VideoDetails? = { id ->
-        Innertube.player(videoId = id).body<PlayerResponse>().videoDetails
+        Innertube.player(videoId = id).innertubeBody<PlayerResponse>().videoDetails
     },
 ): Innertube.SongItem? {
     if (!authorsSelected || fetchedItem == null || fetchedItem.key != videoId) return fetchedItem

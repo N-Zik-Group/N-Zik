@@ -15,8 +15,72 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
 import app.n_zik.innertube.clients.YouTubeLocale
+import app.n_zik.innertube.requests.albumVideoItems
 
 class InnertubeBrowseExecutionTest {
+    @Test
+    fun `album videos and localized recommendations follow browse mode without forcing login`() = runTest {
+        val original = Innertube.innerTubeX
+        try {
+            for (enabled in listOf(false, true)) {
+                val shared = mockk<InnerTube>()
+                val isolated = mockk<InnerTube>(relaxUnitFun = true)
+                val failure = IllegalStateException("test request stopped before body decoding")
+                every { shared.visitorData } returns "shared-visitor"
+                every { shared.locale } returns InnerTubeLocale(gl = "CA", hl = "fr")
+                every { shared.useLoginForBrowse } returns enabled
+                every { shared.createIsolatedSession(includeAccount = enabled) } returns isolated
+                coEvery { shared.browse(YouTubeClient.WEB_REMIX, "album", null, null, false) } throws failure
+                coEvery { isolated.browse(YouTubeClient.WEB_REMIX, "related", null, null, false) } throws failure
+                Innertube.innerTubeX = shared
+
+                assertSame(failure, runCatching { Innertube.albumVideoItems("album") }.exceptionOrNull())
+                val related = runCatching { Innertube.browse(browseId = "related", hl = "en") }
+                assertSame(failure, related.exceptionOrNull())
+                verifyOrder {
+                    isolated.locale = InnerTubeLocale(gl = "CA", hl = "en")
+                    isolated.close()
+                }
+            }
+        } finally {
+            Innertube.innerTubeX = original
+        }
+    }
+
+    @Test
+    fun `playlist first page and continuation use the captured guest visitor and locale`() = runTest {
+        val shared = mockk<InnerTube>()
+        val isolated = mockk<InnerTube>(relaxUnitFun = true)
+        val failure = IllegalStateException("test request stopped before body decoding")
+        val locale = InnerTubeLocale(gl = "CA", hl = "fr")
+        every { shared.useLoginForBrowse } returns false
+        every { shared.createIsolatedSession(includeAccount = false) } returns isolated
+        coEvery {
+            isolated.browse(YouTubeClient.WEB_REMIX, "VLPLtest", null, null, false, "visitor-first")
+        } throws failure
+        coEvery {
+            isolated.browse(YouTubeClient.WEB_REMIX, null, null, "next-token", false, "visitor-first")
+        } throws failure
+        val original = Innertube.innerTubeX
+        Innertube.innerTubeX = shared
+        try {
+            val request = PlaylistBrowseRequest(
+                Innertube.browseSessionGeneration.value, forceAccount = false,
+                visitorData = "visitor-first", guest = true, locale = locale,
+            )
+            assertSame(failure, runCatching { Innertube.browsePlaylist(request, browseId = "VLPLtest") }.exceptionOrNull())
+            assertSame(failure, YtMusic.getPlaylistContinuation("next-token", browseRequest = request).exceptionOrNull())
+            verifyOrder {
+                isolated.locale = locale
+                isolated.close()
+                isolated.locale = locale
+                isolated.close()
+            }
+        } finally {
+            Innertube.innerTubeX = original
+        }
+    }
+
     @Test
     fun `shared browse keeps the client and all request arguments`() = runTest {
         val shared = mockk<InnerTube>()

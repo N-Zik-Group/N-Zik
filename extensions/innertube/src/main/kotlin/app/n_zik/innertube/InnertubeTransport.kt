@@ -11,8 +11,6 @@ import com.metrolist.innertubex.models.YouTubeLocale as InnerTubeLocale
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.plugins.api.SendingRequest
-import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.plugins.compression.ContentEncoding
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
@@ -21,8 +19,6 @@ import io.ktor.client.request.header
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
-import io.ktor.http.content.TextContent
-import io.ktor.http.encodedPath
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,8 +30,10 @@ import kotlinx.serialization.json.contentOrNull
 import okhttp3.Authenticator
 import okhttp3.Cache
 import okhttp3.ConnectionPool
+import okhttp3.Interceptor
 import okhttp3.Protocol
 import okhttp3.Response
+import okio.Buffer
 
 import app.n_zik.innertube.clients.YouTubeLocale
 import app.n_zik.innertube.utils.InnertubeLogger
@@ -44,20 +42,42 @@ import app.n_zik.innertube.utils.sha1
 
 private const val YOUTUBE_MUSIC_HOST = "music.youtube.com"
 
-internal val WebRemixBrowseContinuation = createClientPlugin("WebRemixBrowseContinuation") {
-    on(SendingRequest) { request, content ->
-        if (content !is TextContent ||
-            request.headers["X-YouTube-Client-Name"] != YouTubeClient.WEB_REMIX.clientId ||
-            request.url.host != "music.youtube.com" ||
-            request.url.encodedPath != "/youtubei/v1/browse" ||
-            "continuation" in request.url.parameters
-        ) return@on
 
-        val payload = Json.parseToJsonElement(content.text) as? JsonObject ?: return@on
-        val token = (payload["continuation"] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
-        // WEB_REMIX can return metadata alone when the continuation is only in the body.
-        if (!token.isNullOrBlank()) request.url.parameters["continuation"] = token
+@PublishedApi
+internal val innertubeResponseJson = Json {
+    ignoreUnknownKeys = true
+    explicitNulls = false
+    encodeDefaults = true
+}
+
+/** Decodes an InnerTubeX response with N-Zik's response model settings. */
+suspend inline fun <reified T> HttpResponse.innertubeBody(): T =
+    innertubeResponseJson.decodeFromString(bodyAsText())
+
+// InnerTubeX shares the OkHttp engine with its anonymous client, which has its own Ktor plugins.
+internal val WebRemixBrowseContinuation = Interceptor { chain ->
+    val request = chain.request()
+    val url = request.url
+    if (request.method != "POST" ||
+        request.header("X-YouTube-Client-Name") != YouTubeClient.WEB_REMIX.clientId ||
+        url.host != YOUTUBE_MUSIC_HOST ||
+        url.encodedPath != "/youtubei/v1/browse" ||
+        "continuation" in url.queryParameterNames
+    ) return@Interceptor chain.proceed(request)
+
+    val body = request.body
+    if (body == null || body.isDuplex() || body.isOneShot() || body.contentType()?.subtype != "json") {
+        return@Interceptor chain.proceed(request)
     }
+
+    val content = Buffer().also(body::writeTo).readUtf8()
+    val payload = runCatching { Json.parseToJsonElement(content) }.getOrNull() as? JsonObject
+    val token = (payload?.get("continuation") as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+    // WEB_REMIX can return metadata alone when the continuation is only in the body.
+    val outgoing = if (token.isNullOrBlank()) request else {
+        request.newBuilder().url(url.newBuilder().addQueryParameter("continuation", token).build()).build()
+    }
+    chain.proceed(outgoing)
 }
 
 /** Owns the live provider transport and account state under the Innertube monitor. */
@@ -81,14 +101,8 @@ internal class InnertubeTransport(private val lock: Any) {
 
     private fun createClient() = HttpClient(OkHttp) {
         expectSuccess = false
-        install(WebRemixBrowseContinuation)
-
         install(ContentNegotiation) {
-            json(Json {
-                ignoreUnknownKeys = true
-                explicitNulls = false
-                encodeDefaults = true
-            })
+            json(innertubeResponseJson)
         }
 
         install(ContentEncoding) {
@@ -133,6 +147,7 @@ internal class InnertubeTransport(private val lock: Any) {
                     }
                     chain.proceed(chain.request())
                 }
+                addInterceptor(WebRemixBrowseContinuation)
                 // Network logging interceptor
                 addInterceptor { chain ->
                     val request = chain.request()
@@ -317,9 +332,9 @@ internal class InnertubeTransport(private val lock: Any) {
         mutableBrowseSessionGeneration.value++
     }
 
-    fun isolatedPlaylistBrowseSession(generation: Long): InnerTube? {
+    fun isolatedPlaylistBrowseSession(generation: Long, forceAccount: Boolean): InnerTube? {
         if (browseSessionGeneration.value != generation) return null
-        return innerTubeX.createIsolatedSession(includeAccount = true)
+        return innerTubeX.createIsolatedSession(includeAccount = forceAccount || innerTubeX.useLoginForBrowse)
     }
 
     fun playlistBrowseVisitorData(generation: Long, candidate: String?): String? {
@@ -438,3 +453,16 @@ internal class InnertubeTransport(private val lock: Any) {
         }
     }
 }
+
+internal var Innertube.innerTubeX: InnerTube
+        get() = transport.innerTubeX
+        set(value) { transport.innerTubeX = value }
+
+internal fun Innertube.isolatedPlaylistBrowseSession(generation: Long, forceAccount: Boolean = false): InnerTube? =
+    synchronized(this) { transport.isolatedPlaylistBrowseSession(generation, forceAccount) }
+
+internal fun Innertube.playlistBrowseVisitorData(generation: Long, candidate: String?): String? =
+    synchronized(this) { transport.playlistBrowseVisitorData(generation, candidate) }
+
+internal fun Innertube.isolatedYouTubeSession(session: YouTubeSession): InnerTube =
+    synchronized(this) { transport.isolatedYouTubeSession(session) }

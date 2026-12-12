@@ -1,7 +1,7 @@
 package app.n_zik.innertube.requests
 
-import io.ktor.client.call.body
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.innertubeBody
 import app.n_zik.innertube.Innertube.getBestQuality
 import app.n_zik.innertube.models.GetSearchSuggestionsResponse
 import app.n_zik.innertube.models.MusicResponsiveListItemRenderer
@@ -12,7 +12,7 @@ import app.n_zik.innertube.utils.runCatchingNonCancellable
 
 
 suspend fun Innertube.searchSuggestionsWithItems(input: String) = runCatchingNonCancellable {
-    val response = getSearchSuggestions(input = input).body<GetSearchSuggestionsResponse>()
+    val response = getSearchSuggestions(input = input).innertubeBody<GetSearchSuggestionsResponse>()
 
     val queries = response.contents?.getOrNull(0)?.searchSuggestionsSectionRenderer?.contents?.mapNotNull { content ->
         content.searchSuggestionRenderer?.suggestion?.runs?.joinToString(separator = "") { it.text.toString() }

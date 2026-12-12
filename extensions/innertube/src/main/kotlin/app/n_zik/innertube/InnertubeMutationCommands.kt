@@ -133,3 +133,15 @@ internal suspend fun HttpResponse.requireSuccess(operation: String): HttpRespons
     }
     return this
 }
+
+internal suspend fun Innertube.createPlaylistForPublication(source: InnerTube, title: String) =
+    mutations.createPlaylistForPublication(source, title)
+
+internal suspend fun Innertube.appendPlaylistForPublication(source: InnerTube, playlistId: String, videoId: String) =
+    mutations.appendPlaylistForPublication(source, playlistId, videoId)
+
+internal suspend fun Innertube.changeFavoriteSong(source: InnerTube, videoId: String, like: Boolean) =
+    mutations.changeFavoriteSong(source, videoId, like)
+
+internal suspend fun Innertube.changeFavoritePlaylist(source: InnerTube, playlistId: String, like: Boolean) =
+    mutations.changeFavoritePlaylist(source, playlistId, like)

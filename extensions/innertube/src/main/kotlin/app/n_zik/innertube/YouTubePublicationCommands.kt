@@ -16,7 +16,7 @@ import app.n_zik.innertube.utils.collectPlaylistSongs
 /** Runs playlist and favorite mutations and checks the provider's publication responses. */
 internal object YouTubePublicationCommands {
     suspend fun createPlaylist(title: String) = runCatching {
-        Innertube.createPlaylist(title = title).body<CreatePlaylistResponse>().playlistId
+        Innertube.createPlaylist(title = title).innertubeBody<CreatePlaylistResponse>().playlistId
     }.onFailure {
         InnertubeLogger.e("YtMusic", "createPlaylist error", it)
     }
@@ -63,18 +63,18 @@ internal object YouTubePublicationCommands {
         val browseId = if (playlistId.startsWith("VL")) playlistId else "VL$playlistId"
         val page = PlaylistBrowseParsing.parsePlaylistFirstPage(
             browseId,
-            source.browse(YouTubeClient.WEB_REMIX, browseId = browseId, setLogin = true).body(),
+            source.browse(YouTubeClient.WEB_REMIX, browseId = browseId, setLogin = true).innertubeBody(),
         )
         val songs = page.collectPlaylistSongs(maxPages = 1000) { token ->
             PlaylistBrowseParsing.parsePlaylistContinuation(
-                source.browse(YouTubeClient.WEB_REMIX, continuation = token, setLogin = true).body(),
+                source.browse(YouTubeClient.WEB_REMIX, continuation = token, setLogin = true).innertubeBody(),
             )
         }
         return page.copy(songs = songs, songsContinuation = null, continuation = null)
     }
 
     suspend fun create(source: InnerTube, title: String): Result<String> = runCatching {
-        Innertube.createPlaylistForPublication(source, title).body<CreatePlaylistResponse>().playlistId
+        Innertube.createPlaylistForPublication(source, title).innertubeBody<CreatePlaylistResponse>().playlistId
     }
 
     suspend fun append(source: InnerTube, playlistId: String, videoId: String): Result<String?> = runCatching {

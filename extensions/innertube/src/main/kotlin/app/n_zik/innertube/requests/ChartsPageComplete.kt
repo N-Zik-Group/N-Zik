@@ -1,7 +1,7 @@
 package app.n_zik.innertube.requests
 
-import io.ktor.client.call.body
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.innertubeBody
 import app.n_zik.innertube.Innertube.getBestQuality
 import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.models.MusicCarouselShelfRenderer
@@ -11,7 +11,7 @@ import app.n_zik.innertube.utils.InnertubeLogger
 
 
 suspend fun Innertube.chartsPageComplete(countryCode: String = "") = runCatching {
-    val response = browse(browseId = "FEmusic_charts").body<BrowseResponse>()
+    val response = browse(browseId = "FEmusic_charts").innertubeBody<BrowseResponse>()
 
     val musicDetailRenderer =
         response.contents?.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()

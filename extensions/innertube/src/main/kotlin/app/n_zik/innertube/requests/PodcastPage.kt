@@ -1,7 +1,9 @@
 package app.n_zik.innertube.requests
 
-import io.ktor.client.call.body
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.capturePodcastBrowseRequest
+import app.n_zik.innertube.innertubeResponseJson
+import app.n_zik.innertube.podcastBrowseBody
 import app.n_zik.innertube.models.Thumbnail
 import app.n_zik.innertube.models.v0624.podcasts.BrowsePodcastsResponse0624
 import app.n_zik.innertube.models.v0624.podcasts.MusicShelfContinuation
@@ -9,7 +11,8 @@ import app.n_zik.innertube.models.v0624.podcasts.MusicShelfRendererContent
 
 
 suspend fun Innertube.podcastPage(browseId: String) = runCatching {
-    val response = browse(browseId = browseId).body<BrowsePodcastsResponse0624>()
+    val request = capturePodcastBrowseRequest()
+    val response = innertubeResponseJson.decodeFromString<BrowsePodcastsResponse0624>(podcastBrowseBody(request, browseId))
 
     val listEpisode = arrayListOf<Innertube.Podcast.EpisodeItem>()
     val thumbnail =
@@ -66,11 +69,9 @@ suspend fun Innertube.podcastPage(browseId: String) = runCatching {
             ?.continuation
 
     while (continueParam != null) {
-        val continueData = browse(
-            continuation = continueParam,
-            browseId = null,
-            setLogin = true
-        ).body<BrowsePodcastsResponse0624>()
+        val continueData = innertubeResponseJson.decodeFromString<BrowsePodcastsResponse0624>(
+            podcastBrowseBody(request, continuation = continueParam)
+        )
 
         parseContinuationPodcastEpisodes(
             continueData.continuationContents?.musicShelfContinuation?.contents,

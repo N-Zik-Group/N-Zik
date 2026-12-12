@@ -27,6 +27,7 @@ class InnertubeSearchLoginTest {
 
     private val innerTubeXStub = mockk<InnerTube>()
     private val setLoginSlot = slot<Boolean?>()
+    private val suggestionsLogin = slot<Boolean>()
     private lateinit var originalInnerTubeX: InnerTube
 
     @BeforeEach
@@ -41,6 +42,7 @@ class InnertubeSearchLoginTest {
                 setLogin = captureNullable(setLoginSlot),
             )
         } returns response
+        coEvery { innerTubeXStub.getSearchSuggestions(any(), any(), capture(suggestionsLogin)) } returns response
         // Capture the process-wide singleton before swapping it for the stub, so
         // @AfterEach can hand it back to any later test class in the module.
         originalInnerTubeX = Innertube.innerTubeX
@@ -84,6 +86,18 @@ class InnertubeSearchLoginTest {
             setLoginSlot.captured,
             "the OFF setting must reach the library call as setLogin = false"
         )
+    }
+
+    // runBlocking: synchronous test entry point for suspend SDK dispatch.
+    @Test
+    fun `suggestions and continuations keep the configured search mode`() = runBlocking {
+        for (authenticated in listOf(false, true)) {
+            Innertube.useLoginForSearch = authenticated
+            Innertube.getSearchSuggestions("query")
+            Innertube.search(continuation = "continuation")
+            assertEquals(authenticated, suggestionsLogin.captured)
+            assertEquals(if (authenticated) null else false, setLoginSlot.captured)
+        }
     }
 
     // runBlocking: see the justification on the OFF transit test above.

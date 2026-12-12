@@ -3,7 +3,6 @@ package app.n_zik.innertube
 import app.n_zik.innertube.models.BrowseResponse
 import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.models.YouTubeClient
-import io.ktor.client.call.body
 
 internal data class HomeBrowseScope(
     val transport: InnerTube,
@@ -47,7 +46,7 @@ internal suspend fun browseYouTubeHomePage(
             browseId = "FEmusic_home".takeIf { continuation == null },
             continuation = continuation,
             setLogin = setLogin,
-        ).body<BrowseResponse>().also { checkSession() }
+        ).innertubeBody<BrowseResponse>().also { checkSession() }
     } finally {
         isolated.close()
     }

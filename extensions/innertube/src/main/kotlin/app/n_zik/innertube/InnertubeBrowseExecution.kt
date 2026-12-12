@@ -3,7 +3,6 @@ package app.n_zik.innertube
 import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.models.YouTubeClient
 import com.metrolist.innertubex.models.YouTubeLocale as InnerTubeLocale
-import io.ktor.client.call.body
 import io.ktor.client.statement.HttpResponse
 
 import app.n_zik.innertube.clients.YouTubeLocale
@@ -22,9 +21,10 @@ internal class InnertubeBrowseExecution(private val innertube: Innertube) {
         innertube.ensureVisitorData()
         if (hl != null) {
             // Changing the shared locale would cancel its in-flight requests.
-            val isolated = innertube.innerTubeX.createIsolatedSession(includeAccount = setLogin)
+            val shared = innertube.innerTubeX
+            val isolated = shared.createIsolatedSession(includeAccount = setLogin || shared.useLoginForBrowse)
             isolated.locale = InnerTubeLocale(
-                gl = innertube.innerTubeX.locale.gl, hl = hl
+                gl = shared.locale.gl, hl = hl
             )
             return try {
                 isolated.browse(client, browseId, params, continuation, setLogin)
@@ -45,12 +45,22 @@ internal class InnertubeBrowseExecution(private val innertube: Innertube) {
         try {
             guest.locale = InnerTubeLocale(gl = locale.gl, hl = locale.hl)
             guest.visitorData = null
-            return guest.browse(YouTubeClient.WEB_REMIX, browseId = browseId, continuation = continuation).body()
+            return guest.browse(YouTubeClient.WEB_REMIX, browseId = browseId, continuation = continuation).innertubeBody()
         } finally {
             guest.close()
         }
     }
 
-    suspend fun browseHome(scope: HomeBrowseScope, continuation: String?): BrowseResponse =
+    suspend fun homeBrowseScope(setLogin: Boolean): HomeBrowseScope =
+        captureYouTubeHomeBrowseScope(innertube, setLogin)
+
+    suspend fun browseHome(scope: HomeBrowseScope, continuation: String? = null): BrowseResponse =
         browseYouTubeHomePage(scope, continuation) { innertube.extractionTransport().innerTube }
 }
+
+internal suspend fun Innertube.browseGuestMix(
+    locale: YouTubeLocale,
+    browseId: String? = null,
+    continuation: String? = null,
+    transport: InnerTube = innerTubeX,
+): BrowseResponse = browseExecution.browseGuestMix(locale, browseId, continuation, transport)

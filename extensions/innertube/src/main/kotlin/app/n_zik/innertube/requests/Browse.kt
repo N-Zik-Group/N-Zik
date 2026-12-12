@@ -1,7 +1,7 @@
 package app.n_zik.innertube.requests
 
-import io.ktor.client.call.body
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.innertubeBody
 import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.models.MusicTwoRowItemRenderer
 import app.n_zik.innertube.models.MusicResponsiveListItemRenderer
@@ -11,7 +11,7 @@ import app.n_zik.innertube.utils.from
 import app.n_zik.innertube.utils.runCatchingNonCancellable
 
 suspend fun Innertube.browseCategory(browseId: String, params: String? = null) = runCatchingNonCancellable {
-    val response = browse(browseId = browseId, params = params).body<BrowseResponse>()
+    val response = browse(browseId = browseId, params = params).innertubeBody<BrowseResponse>()
 
     val sections = response.contents?.let { contents ->
         contents.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
