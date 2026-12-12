@@ -632,4 +632,16 @@ Volume BAS : titre précédent</string>
     <string name="settings_local_music_summary_description">Afficher la musique et les dossiers détectés pour ce profil.</string>
     <string name="settings_local_music_summary_count">%1$s : %2$d</string>
     <string name="settings_local_music_start_folder_path_example">Musique/Live</string>
+    <string name="video_quality">Qualité vidéo</string>
+    <string name="video_quality_description">Auto utilise une faible qualité sur les réseaux restreints et laisse la source choisir autrement. Sélectionnez une résolution pour définir une limite.</string>
+    <string name="video_subtitles">Sous-titres vidéo</string>
+    <string name="video_subtitles_enabled">Afficher les sous-titres de la vidéo</string>
+    <string name="video_subtitles_enabled_description">Afficher automatiquement les sous-titres lorsqu\'une vidéo musicale les possède.</string>
+    <string name="video_subtitle_language">Langue préférée des sous-titres</string>
+    <string name="video_subtitle_language_description">Utiliser cette langue lorsque la vidéo a une piste de sous-titres correspondante.</string>
+    <string name="video_subtitle_auto">Automatique</string>
+    <string name="video_subtitle_size">Taille du texte des sous-titres</string>
+    <string name="video_subtitle_size_description">Ajuster la taille des sous-titres sur les vidéos de musique.</string>
+    <string name="video_subtitle_background">Arrière-plan des sous-titres</string>
+    <string name="video_subtitle_background_description">Ajouter un fond sombre derrière les sous-titres pour un meilleur contraste.</string>
 </resources>
