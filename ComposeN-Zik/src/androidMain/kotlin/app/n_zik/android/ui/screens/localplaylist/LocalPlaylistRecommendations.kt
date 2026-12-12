@@ -4,6 +4,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import timber.log.Timber
 
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.enums.RecommendationsNumber
@@ -18,14 +19,39 @@ internal fun Song.isSmartShuffleSeed(): Boolean = !isLocal && podcastBrowseId ==
 internal suspend fun loadLocalPlaylistRecommendations(
     items: List<Song>,
     recommendationsNumber: RecommendationsNumber,
+    linkedSuggestions: (suspend () -> List<Innertube.SongItem>)? = null,
+    isCurrent: () -> Boolean = { true },
     allowSong: (Song) -> Boolean = { true },
 ): Map<Song, Int> {
     val remoteTracks = items.filter(Song::isSmartShuffleSeed)
-    if (remoteTracks.isEmpty()) return emptyMap()
+    if (items.isEmpty() || (remoteTracks.isEmpty() && linkedSuggestions == null)) return emptyMap()
 
     val targetRecommendations = recommendationsNumber.calculateAdaptiveRecommendations(items.size)
     val allRelatedSongs = mutableListOf<Song>()
     val existingSongIds = items.map { it.id }.toSet()
+
+    fun collect(songs: List<Innertube.SongItem>) {
+        for (item in songs) {
+            val videoId = item.info?.endpoint?.videoId?.takeIf(String::isNotBlank) ?: continue
+            if (videoId in existingSongIds || allRelatedSongs.any { it.id == videoId }) continue
+            val song = item.asSong
+            if (allowSong(song)) allRelatedSongs.add(song)
+        }
+    }
+
+    if (linkedSuggestions != null && isCurrent()) {
+        val suggestions = try {
+            linkedSuggestions()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Timber.tag("SmartShuffle").w("Linked suggestions failed (%s)", error.javaClass.simpleName)
+            emptyList()
+        }
+        currentCoroutineContext().ensureActive()
+        if (!isCurrent()) return emptyMap()
+        collect(suggestions)
+    }
 
     // For large playlists, make more requests to get enough recommendations
     val numberOfRequests = when {
@@ -36,24 +62,16 @@ internal suspend fun loadLocalPlaylistRecommendations(
         else -> 10
     }
 
-    val seedSongs = remoteTracks.shuffled().take(numberOfRequests)
+    val seedSongs = if (allRelatedSongs.isEmpty()) remoteTracks.shuffled().take(numberOfRequests) else emptyList()
 
     for (seedSong in seedSongs) {
+        if (!isCurrent()) return emptyMap()
         try {
             val relatedSongsResult = Innertube.relatedSongs(videoId = seedSong.id)?.getOrNull()
 
             currentCoroutineContext().ensureActive()
-            relatedSongsResult?.songs?.forEach { songItem ->
-                val info = songItem.info ?: return@forEach
-                val videoId = info.endpoint?.videoId ?: return@forEach
-                if (!existingSongIds.contains(videoId)) {
-                    val song = songItem.asSong
-
-                    if (allowSong(song) && !allRelatedSongs.any { it.id == song.id }) {
-                        allRelatedSongs.add(song)
-                    }
-                }
-            }
+            if (!isCurrent()) return emptyMap()
+            collect(relatedSongsResult?.songs.orEmpty())
 
             if (numberOfRequests > 1) delay(200L)
 
@@ -66,6 +84,7 @@ internal suspend fun loadLocalPlaylistRecommendations(
     }
 
     // The service may return fewer distinct candidates than the target.
+    if (!isCurrent()) return emptyMap()
     val candidates = allRelatedSongs.take(targetRecommendations)
     val positions = smartShuffleInsertionPositions(items.size, candidates)
     return candidates.associateWith(positions::getValue)

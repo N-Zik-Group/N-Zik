@@ -19,6 +19,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import com.github.doyaaaaaken.kotlincsv.client.KotlinCsvExperimental
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.MONTHLY_PREFIX
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.components.menu.withMenuClick
@@ -63,6 +65,7 @@ import app.n_zik.android.core.database.playlistLinkKind
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.ondevice.deviceLibraryEnabled
 import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.youtube.rememberYouTubeAction
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
 import app.n_zik.android.enums.RecommendationsNumber
@@ -85,7 +88,10 @@ import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.playlist.supportsInsertionPosition
 import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.useLoginForBrowseKey
 import app.n_zik.android.utils.recommendationsNumberKey
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.YouTubePlaylistSuggestions
 import app.n_zik.android.utils.rememberPreference
 
 @KotlinCsvExperimental
@@ -161,7 +167,17 @@ fun LocalPlaylistSongs(
     val itemSelector = ItemSelector<Song>()
     val search = Search.detail()
     val query = search.filterQuery
-    val relatedSongsState = rememberSaveable { mutableStateOf(emptyMap<Song, Int>()) }
+    val generation by Innertube.browseSessionGeneration.collectAsStateWithLifecycle(context = NzikDispatchers.DATA)
+    val linkedId = playlist?.browseId?.removePrefix(MODIFIED_PREFIX)?.takeIf {
+        preview == null && playlistLinkKind(it) == PlaylistLinkKind.YouTubePlaylist && Innertube.useLoginForBrowse
+    }
+    val channel = if (linkedId != null) rememberYouTubeAction() else null
+    val suggestions = remember(linkedId, channel, generation, context) {
+        if (linkedId == null || channel == null) null else YouTubePlaylistSuggestions(channel, linkedId) {
+            context.preferences.getBoolean(useLoginForBrowseKey, true)
+        }
+    }
+    val relatedSongsState = remember(generation, suggestions) { mutableStateOf(emptyMap<Song, Int>()) }
     val relatedSongs by relatedSongsState
     val rows = rememberLocalPlaylistSongProjection(
         playlistId = playlistId,
@@ -310,6 +326,8 @@ fun LocalPlaylistSongs(
         parentalControlEnabled = parentalControlEnabled,
         recommendationsNumber = recommendationsNumber,
         enabledState = recommendationEnabledState,
+        suggestions = suggestions,
+        generation = generation,
         relatedSongsState = relatedSongsState,
         loadingState = recommendationsLoading,
         positionLock = positionLock,

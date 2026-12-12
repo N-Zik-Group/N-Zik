@@ -83,6 +83,61 @@ class LocalPlaylistRecommendationsTest {
         }
     }
 
+    @Test
+    fun `authorized linked suggestions work with local tracks but never an empty playlist`() = runTest {
+        var requests = 0
+        val linked = suspend {
+            requests++
+            listOf(candidate("linked"))
+        }
+        val local = Song.makePlaceholder("${LOCAL_KEY_PREFIX}track")
+        val count = RecommendationsNumber.`5`
+        assertTrue(loadLocalPlaylistRecommendations(emptyList(), count, linked).isEmpty())
+        assertEquals("linked", loadLocalPlaylistRecommendations(listOf(local), count, linked).keys.single().id)
+        assertEquals(1, requests)
+    }
+
+    @Test
+    fun `linked suggestions respect the playlist parental controls and first occurrence`() = runTest {
+        val playlist = listOf(Song.makePlaceholder("seed"))
+        val result = loadLocalPlaylistRecommendations(
+            playlist, RecommendationsNumber.`5`,
+            linkedSuggestions = {
+                listOf(candidate("seed"), candidate("hidden"), candidate("keep"), candidate("keep", "duplicate"))
+            },
+            allowSong = { it.id != "hidden" },
+        )
+        assertEquals("keep", result.keys.single().title)
+        assertEquals("seed", playlist.single().id)
+    }
+
+    @Test
+    fun `interruption falls back but a stale account cannot start fallback`() = runTest {
+        val relatedSongsClass = "app.n_zik.innertube.requests.RelatedSongsKt"
+        mockkStatic(relatedSongsClass)
+        try {
+            coEvery { Innertube.relatedSongs(any()) } coAnswers { response(candidate("fallback")) }
+            val playlist = listOf(Song.makePlaceholder("seed"))
+            val fallback = loadLocalPlaylistRecommendations(
+                playlist, RecommendationsNumber.`5`, linkedSuggestions = { throw IOException() },
+            )
+            assertEquals("fallback", fallback.keys.single().id)
+            var current = true
+            val stale = loadLocalPlaylistRecommendations(
+                playlist, RecommendationsNumber.`5`,
+                linkedSuggestions = {
+                    current = false
+                    listOf(candidate("stale"))
+                },
+                isCurrent = { current },
+            )
+            assertTrue(stale.isEmpty())
+            coVerify(exactly = 1) { Innertube.relatedSongs(any()) }
+        } finally {
+            unmockkStatic(relatedSongsClass)
+        }
+    }
+
     private fun response(vararg candidates: Innertube.SongItem): Result<Innertube.RelatedSongs?>? =
         mockResult(Result.success(Innertube.RelatedSongs(candidates.toList())))
 

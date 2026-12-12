@@ -10,6 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.YouTubePlaylistSuggestions
 import app.n_zik.android.R
 import app.n_zik.android.components.tab.showSmartShuffleResult
 import app.n_zik.android.colorPalette
@@ -30,6 +32,8 @@ internal fun localPlaylistSmartShuffleAction(
     offlineMode: Boolean,
     parentalControlEnabled: Boolean,
     recommendationsNumber: RecommendationsNumber,
+    suggestions: YouTubePlaylistSuggestions?,
+    generation: Long,
     enabledState: MutableState<Boolean>,
     relatedSongsState: MutableState<Map<Song, Int>>,
     loadingState: MutableState<Boolean>,
@@ -45,7 +49,7 @@ internal fun localPlaylistSmartShuffleAction(
         items.asSequence().filter(Song::isSmartShuffleSeed).map(Song::id).toSet()
     }
     val canStartRecommendations = podcastBrowseId == null && !onDeviceOnly && !offlineMode && networkAvailable &&
-        recommendationSeedIds.isNotEmpty()
+        (recommendationSeedIds.isNotEmpty() || (suggestions != null && items.isNotEmpty()))
     val showRecommendationButton = podcastBrowseId == null && !onDeviceOnly
     val recommendationButton = object : MenuIcon {
         override val iconId = R.drawable.smart_shuffle
@@ -63,7 +67,10 @@ internal fun localPlaylistSmartShuffleAction(
         }
     }
 
-    LaunchedEffect(isRecommendationEnabled, canStartRecommendations, recommendationSeedIds, items.size, recommendationsNumber, parentalControlEnabled) {
+    LaunchedEffect(
+        isRecommendationEnabled, canStartRecommendations, recommendationSeedIds, items.size,
+        recommendationsNumber, parentalControlEnabled, suggestions, generation,
+    ) {
         relatedSongs = emptyMap()
         if (!isRecommendationEnabled || !canStartRecommendations) {
             isRecommendationsLoading = false
@@ -77,7 +84,11 @@ internal fun localPlaylistSmartShuffleAction(
 
         isRecommendationsLoading = true
         try {
-            relatedSongs = loadLocalPlaylistRecommendations(items, recommendationsNumber) {
+            relatedSongs = loadLocalPlaylistRecommendations(
+                items, recommendationsNumber,
+                linkedSuggestions = suggestions?.let { it::load },
+                isCurrent = { generation == Innertube.browseSessionGeneration.value },
+            ) {
                 !parentalControlEnabled || !it.title.hasExplicitPrefix()
             }
             positionLock.isFirstIcon = true
