@@ -259,6 +259,10 @@
     <string name="playlist_delete_multiple_dialog_title">Borrar listas</string>
     <string name="playlist_delete_selected_confirmation_count_format">¿Estás seguro de que quieres eliminar estas listas de reproducción %d?</string>
     <string name="playlist_error_action_on_all_disliked_songs">No se puede realizar esta acción cuando todas las canciones tienen un no me gusta o no tienen coincidencia</string>
+    <string name="playlist_observed_count">%1$d cargado · %2$d mostrado</string>
+    <string name="playlist_declared_and_observed_count">%1$d reportado · %2$d cargado · %3$d mostrado</string>
+    <string name="playlist_source_incomplete">Sólo una parte de esta lista de reproducción puede ser cargada.</string>
+    <string name="playlist_source_shortfall">El proveedor devolvió menos entradas que las reportadas.</string>
     <string name="playlist_error_action_on_disliked_song">No se puede realizar esta acción con las canciones con un no me gusta</string>
     <string name="playlist_import_default_name">Lista de reproducción importada</string>
     <string name="playlist_import_youtube_incomplete">YouTube no devolvió la lista de reproducción completa. Inténtalo de nuevo.</string>
@@ -301,6 +305,7 @@
     <string name="playlist_youtube_song_limit_message">Las listas de reproducción de YouTube están limitadas a 5000 canciones</string>
     <string name="playlist_youtube_title">Lista de reproducción YouTube</string>
     <!-- Podcast -->
+    <string name="podcast_episodes_incomplete">Sólo una parte de este podcast puede ser cargada.</string>
     <string name="podcast_episodes_title">Episodios</string>
     <string name="podcast_title">Podcasts</string>
     <!-- Radio -->
@@ -314,6 +319,7 @@
     <string name="radio_discovery_enabled_message">Descubre el modo ON (filtra canciones conocidas y añade nuevos descubrimientos)</string>
     <string name="radio_discovery_requires_radio_or_autofill_message">Activar radio o autorelleno para usar Discover</string>
     <string name="radio_fetch_empty_queue_preserved_message">Radio: no hay canciones cargadas (Cola)</string>
+    <string name="radio_queue_incomplete">La radio no pudo cargar la cola completa.</string>
     <string name="radio_stopped_message">Radio parada (Return a la normal)</string>
     <!-- Recognition -->
     <string name="recognition_action_more_details">Más detalles</string>
