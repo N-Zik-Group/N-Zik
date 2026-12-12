@@ -259,6 +259,10 @@
     <string name="playlist_delete_multiple_dialog_title">Odstranit playlisty</string>
     <string name="playlist_delete_selected_confirmation_count_format">Opravdu chcete odstranit tyto %d playlistů?</string>
     <string name="playlist_error_action_on_all_disliked_songs">Tuto akci nelze provést, pokud se nelíbí všechny skladby</string>
+    <string name="playlist_observed_count">%1$d načteno · %2$d zobrazeno</string>
+    <string name="playlist_declared_and_observed_count">%1$d nahlášen · %2$d načtený · %3$d</string>
+    <string name="playlist_source_incomplete">Lze načíst pouze část tohoto playlistu.</string>
+    <string name="playlist_source_shortfall">Poskytovatel vrátil méně záznamů, než bylo nahlášeno.</string>
     <string name="playlist_error_action_on_disliked_song">Nelze provést tuto akci s neoblíbenými skladbami</string>
     <string name="playlist_import_default_name">Importovaný playlist</string>
     <string name="playlist_import_youtube_incomplete">YouTube nevrátil kompletní seznam skladeb. Zkuste to znovu.</string>
@@ -301,6 +305,7 @@
     <string name="playlist_youtube_song_limit_message">YouTube playlisty jsou omezeny na 5000 skladeb</string>
     <string name="playlist_youtube_title">YouTube playlist</string>
     <!-- Podcast -->
+    <string name="podcast_episodes_incomplete">Lze načíst pouze část tohoto kanálu.</string>
     <string name="podcast_episodes_title">Epizody</string>
     <string name="podcast_title">Podcasty</string>
     <!-- Radio -->
@@ -314,6 +319,7 @@
     <string name="radio_discovery_enabled_message">Pátrací mód ZAPNUTÝ (Filtery známé skladby a přidávání nových objevů)</string>
     <string name="radio_discovery_requires_radio_or_autofill_message">Zapněte rádio nebo automatické vyplňování pro použití pátrání</string>
     <string name="radio_fetch_empty_queue_preserved_message">Radio: nenačteny žádné skladby (fronta kept)</string>
+    <string name="radio_queue_incomplete">Rádio nelze načíst celou frontu.</string>
     <string name="radio_stopped_message">Rádio zastaveno (Return do normálu)</string>
     <!-- Recognition -->
     <string name="recognition_action_more_details">Další podrobnosti</string>
