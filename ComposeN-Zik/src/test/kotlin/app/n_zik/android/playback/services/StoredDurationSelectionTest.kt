@@ -104,6 +104,29 @@ class StoredDurationSelectionTest {
     }
 
     @Test
+    fun `a newer queued selection owns publication before its first playlist update`() {
+        val gate = gate()
+        val entered = CompletableDeferred<Unit>()
+        val published = mutableListOf<String>()
+        val owner = owner { items, _ ->
+            entered.complete(Unit)
+            gate.await()
+            items
+        }
+        val ownsRemainder = owner.beginImmediateSelection(source.player)
+        assertTrue(ownsRemainder())
+
+        val latest = select(owner, "latest", published)
+        pumpUntil { entered.isCompleted }
+        assertTrue(published.isEmpty())
+        assertFalse(ownsRemainder())
+
+        gate.complete(Unit)
+        pumpUntil { latest.isCompleted }
+        assertEquals(listOf("latest"), published)
+    }
+
+    @Test
     fun `foreign playlist replacement invalidates a pending selection but source update does not`() {
         val ready = gate()
         val entered = CopyOnWriteArrayList<String>()

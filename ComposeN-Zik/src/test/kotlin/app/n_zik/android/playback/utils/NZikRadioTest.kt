@@ -17,6 +17,7 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.verify
+import app.n_zik.android.utils.maxSongsInQueueKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.nextPage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -51,7 +52,29 @@ class NZikRadioTest {
     internal fun createMediaItem() = fixture.createMediaItem()
 
     internal fun mediaItem(id: String) = MediaItem.Builder().setMediaId(id).build()
-
+
+    @Test
+    fun `playback fills a single track without a skip and preserves collection order`() {
+        setupState(autoFillEnabled = true, discoverEnabled = false)
+        setupFetchHarness()
+        val seed = mediaItem("seed")
+        val queue = mutableListOf(seed)
+        stubQueue(queue)
+        every { mockPlayer.currentMediaItem } returns seed
+        every { mockPlayer.currentMediaItemIndex } returns 0
+        every { mockPlayer.playWhenReady } returns true
+        stubRadioFetch("seed", "RDseed", listOf("next"))
+        nZikRadio.onPlaybackStarted()
+        nZikRadio.onPlaybackStarted()
+        assertEquals(listOf("seed", "next"), queue.map(MediaItem::mediaId))
+        coVerify(exactly = 1) { Innertube.nextPage(videoId = "seed") }
+
+        nZikRadio.stopRadio()
+        queue[1] = mediaItem("instrumental")
+        nZikRadio.onPlaybackStarted()
+        assertEquals(listOf("seed", "instrumental", "next"), queue.map(MediaItem::mediaId))
+    }
+
     /**
      * Makes the relaxed [ExoPlayer] mock behave like a live queue backed by [queue].
      *
@@ -79,6 +102,58 @@ class NZikRadioTest {
         }
     }
 
+    @Test
+    fun `generated up next follows two exact tokens when the first pages only contain the seed`() =
+        continuesGeneratedRadioPastSeedOnlyPages()
+    @Test
+    fun `seed only generated radio stops automatically after four filtered continuation pages`() =
+        stopsAutomaticSeedLookaheadAfterFourFilteredContinuations()
+
+    @Test
+    fun `the first failed next request waits for playback and retries only once`() =
+        retriesFirstRequestOnlyOnce()
+
+    @Test
+    fun `a failed discovered playlist request retries the exact playlist`() =
+        retriesTheDiscoveredPlaylistRequest()
+
+    @Test
+    fun `a cycle stops once and a later playback request can start a fresh radio`() = recoversAfterRadioCycle()
+
+    @Test
+    fun `generated radio drains its buffered tracks before fetching another page`() =
+        fillsGeneratedRadioWithinCapacityAndResumesItsCursorWhenSpaceReturns()
+
+    @Test
+    fun `finite up next preserves the selected song and applies its queue limit after loading`() {
+        setupState(autoFillEnabled = false, discoverEnabled = false)
+        setupFetchHarness()
+        val selected = mediaItem("selected")
+        val queue = mutableListOf(selected)
+        stubQueue(queue)
+        every { mockPlayer.currentMediaItem } returns selected
+        every { mockPlayer.currentMediaItemIndex } returns 0
+
+        val ids = (1..60).map { "track$it" }
+        stubRadioFetch(selected.mediaId, "PLfinite", ids)
+        every { sharedPreferences.getString(maxSongsInQueueKey, null) } returns "50"
+        nZikRadio.startRadio(selected)
+        assertEquals(listOf(selected.mediaId) + ids.take(49), queue.map(MediaItem::mediaId))
+
+        every { sharedPreferences.getString(maxSongsInQueueKey, null) } returns "Unlimited"
+        queue.subList(1, queue.size).clear()
+        nZikRadio.startRadio(selected)
+        assertEquals(listOf(selected.mediaId) + ids, queue.map(MediaItem::mediaId))
+    }
+
+    @Test
+    fun `finite up next waits for resumed playback before retrying a seed only queue`() =
+        retriesFiniteSeedContinuationOnPlayback()
+
+    @Test
+    fun `finite up next retries once automatically then resumes its cursor on explicit restart`() =
+        retriesFiniteSeedContinuationOnRestart()
+
     @Test
     fun `a pending tapped seed cannot replace a newer playback occurrence`() =
         rejectsStaleSeedOccurrence()

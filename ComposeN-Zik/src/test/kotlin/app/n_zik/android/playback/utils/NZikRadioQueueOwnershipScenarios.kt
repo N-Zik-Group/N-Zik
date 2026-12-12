@@ -134,7 +134,7 @@ internal fun NZikRadioTest.preservesAllowedRecommendationOrder() {
         }
     }
     val candidates = listOf("first", "absent", "placeholder", "known", "legacy", "cleared", "manual", "last")
-    stubRadioFetch("seed", "PL_protected", candidates, explicitIds = setOf("absent", "placeholder", "legacy", "cleared"))
+    stubRadioFetch("seed", "RDAMVMseed", candidates, explicitIds = setOf("absent", "placeholder", "legacy", "cleared"))
     val songs = mockk<SongTable>(relaxed = true)
     every { Database.songTable } returns songs
     coEvery { songs.findByIdsDirect(any()) } returns listOf(

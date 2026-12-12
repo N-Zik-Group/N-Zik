@@ -2,9 +2,12 @@
 
 package app.n_zik.android.playback.utils
 
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
+import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -16,11 +19,269 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 
 import app.n_zik.android.R
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubEmptyFetch
+import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubFiniteSeed
+import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubInitialFailure
+import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubRadioContinuation
 import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubRadioFetch
+import app.n_zik.android.utils.maxSongsInQueueKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.nextPage
+import app.n_zik.innertube.requests.nextPageContinuation
+
+internal fun NZikRadioTest.retriesFiniteSeedContinuationOnPlayback() {
+    setupState(autoFillEnabled = true, discoverEnabled = false)
+    setupFetchHarness()
+    val seed = mediaItem("seed")
+    val queue = mutableListOf(seed)
+    stubQueue(queue)
+    every { mockPlayer.currentMediaItem } returns seed
+    every { mockPlayer.currentMediaItemIndex } returns 0
+    every { mockPlayer.playWhenReady } returns false
+    stubFiniteSeed(seed.mediaId, "PLfinite", "pending")
+
+    nZikRadio.startRadio(seed)
+    nZikRadio.retrySeedContinuation()
+    coVerify(exactly = 1) { Innertube.nextPageContinuation("pending") }
+    assertEquals(listOf("seed"), queue.map { it.mediaId })
+
+    every { mockPlayer.playWhenReady } returns true
+    stubRadioContinuation("pending", "second")
+    nZikRadio.retrySeedContinuation()
+    nZikRadio.retrySeedContinuation()
+
+    coVerify(exactly = 1) { Innertube.nextPage(videoId = seed.mediaId) }
+    coVerify(exactly = 2) { Innertube.nextPageContinuation("pending") }
+    assertEquals(listOf("seed", "second"), queue.map { it.mediaId })
+}
+
+internal fun NZikRadioTest.continuesGeneratedRadioPastSeedOnlyPages() {
+    setupState(autoFillEnabled = false, discoverEnabled = false)
+    setupFetchHarness()
+    val seed = mediaItem("seed")
+    val queue = mutableListOf(seed)
+    stubQueue(queue)
+    every { mockPlayer.currentMediaItem } returns seed
+    every { mockPlayer.currentMediaItemIndex } returns 0
+    every { mockPlayer.playWhenReady } returns true
+    stubFiniteSeed(seed.mediaId, "RDgenerated", "next")
+    stubRadioContinuation("next", seed.mediaId, continuation = "later")
+    stubRadioContinuation("later", "second")
+
+    nZikRadio.startRadio(seed, isExplicit = true)
+
+    coVerify(exactly = 1) { Innertube.nextPageContinuation("next") }
+    coVerify(exactly = 1) { Innertube.nextPageContinuation("later") }
+    coVerifyOrder {
+        Innertube.nextPage(videoId = seed.mediaId)
+        Innertube.nextPageContinuation("next")
+        Innertube.nextPageContinuation("later")
+    }
+    assertEquals(listOf("seed", "second"), queue.map { it.mediaId })
+}
+
+internal fun NZikRadioTest.stopsAutomaticSeedLookaheadAfterFourFilteredContinuations() {
+    setupState(autoFillEnabled = false, discoverEnabled = false)
+    setupFetchHarness()
+    val seed = mediaItem("seed")
+    val queue = mutableListOf(seed)
+    stubQueue(queue)
+    every { mockPlayer.currentMediaItem } returns seed
+    every { mockPlayer.currentMediaItemIndex } returns 0
+    every { mockPlayer.playWhenReady } returns true
+    val songTable = mockk<SongTable>(relaxed = true)
+    every { Database.songTable } returns songTable
+    coEvery { songTable.getAllDislikedIds() } returns listOf("disliked")
+    stubFiniteSeed(seed.mediaId, "RDgenerated", "page-1")
+    for (number in 1..5) {
+        stubRadioContinuation("page-$number", "disliked", continuation = "page-${number + 1}")
+    }
+
+    nZikRadio.startRadio(seed, isExplicit = true)
+    nZikRadio.retrySeedContinuation()
+
+    coVerifyOrder {
+        Innertube.nextPageContinuation("page-1")
+        Innertube.nextPageContinuation("page-2")
+        Innertube.nextPageContinuation("page-3")
+        Innertube.nextPageContinuation("page-4")
+    }
+    coVerify(exactly = 4) { Innertube.nextPageContinuation(any()) }
+    assertEquals(listOf(seed.mediaId), queue.map(MediaItem::mediaId))
+    assertTrue(nZikRadio.isRadioActive)
+    assertFalse(nZikRadio.isLoading)
+
+    nZikRadio.stopRadio(showToast = true)
+    stubRadioContinuation("page-5", "eligible")
+    nZikRadio.startRadio(seed, isExplicit = true)
+    coVerify(exactly = 1) { Innertube.nextPageContinuation("page-5") }
+    coVerify(exactly = 1) { Innertube.nextPage(videoId = seed.mediaId) }
+    assertEquals(listOf(seed.mediaId, "eligible"), queue.map(MediaItem::mediaId))
+}
+
+internal fun NZikRadioTest.retriesFirstRequestOnlyOnce() {
+    setupState(autoFillEnabled = false, discoverEnabled = false)
+    setupFetchHarness()
+    val seed = mediaItem("seed")
+    val queue = mutableListOf(seed)
+    stubQueue(queue)
+    every { mockPlayer.currentMediaItem } returns seed
+    every { mockPlayer.currentMediaItemIndex } returns 0
+    every { mockPlayer.playWhenReady } returns false
+    stubInitialFailure(seed.mediaId)
+
+    nZikRadio.startRadio(seed, isExplicit = true)
+    nZikRadio.retrySeedContinuation()
+    coVerify(exactly = 1) { Innertube.nextPage(videoId = seed.mediaId) }
+
+    every { mockPlayer.playWhenReady } returns true
+    nZikRadio.retrySeedContinuation()
+    nZikRadio.retrySeedContinuation()
+    coVerify(exactly = 2) { Innertube.nextPage(videoId = seed.mediaId) }
+    assertEquals(listOf("seed"), queue.map(MediaItem::mediaId))
+    assertTrue(nZikRadio.isRadioActive)
+    assertFalse(nZikRadio.isLoading)
+}
+
+internal fun NZikRadioTest.retriesTheDiscoveredPlaylistRequest() {
+    setupState(autoFillEnabled = false, discoverEnabled = false)
+    setupFetchHarness()
+    val seed = mediaItem("seed")
+    val queue = mutableListOf(seed)
+    stubQueue(queue)
+    every { mockPlayer.currentMediaItem } returns seed
+    every { mockPlayer.currentMediaItemIndex } returns 0
+    every { mockPlayer.playWhenReady } returns false
+    stubRadioFetch(seed.mediaId, "PLdiscovered", listOf("second"))
+    stubInitialFailure(seed.mediaId, "PLdiscovered")
+    nZikRadio.startRadio(seed, isExplicit = true)
+
+    every { mockPlayer.playWhenReady } returns true
+    stubRadioFetch(seed.mediaId, "PLdiscovered", listOf("second"))
+    nZikRadio.retrySeedContinuation()
+
+    coVerify(exactly = 1) { Innertube.nextPage(videoId = seed.mediaId) }
+    coVerify(exactly = 2) { Innertube.nextPage(videoId = seed.mediaId, playlistId = "PLdiscovered") }
+    assertEquals(listOf("seed", "second"), queue.map(MediaItem::mediaId))
+}
+
+internal fun NZikRadioTest.fillsGeneratedRadioWithinCapacityAndResumesItsCursorWhenSpaceReturns() {
+    setupState(autoFillEnabled = true, discoverEnabled = false)
+    setupFetchHarness()
+    val seed = mediaItem("seed")
+    val queue = mutableListOf(seed)
+    stubQueue(queue)
+    var index = 0
+    every { mockPlayer.currentMediaItem } answers { queue[index] }
+    every { mockPlayer.currentMediaItemIndex } answers { index }
+    every { mockPlayer.playWhenReady } returns true
+    val ids = (1..60).map { "track$it" }
+    stubRadioFetch(seed.mediaId, "RDgenerated", ids, continuation = "next")
+    stubRadioContinuation("next", "continued")
+
+    every { sharedPreferences.getString(maxSongsInQueueKey, null) } returns "50"
+    nZikRadio.startRadio(seed)
+    assertEquals("seed", queue.first().mediaId)
+    assertEquals(50, queue.size)
+    index = queue.lastIndex
+    nZikRadio.autoFillQueue()
+    coVerify(exactly = 0) { Innertube.nextPageContinuation("next") }
+
+    val firstRemoved = queue.removeAt(1)
+    index = queue.lastIndex
+    val retained = queue.toList()
+    every { mockPlayer.playWhenReady } returns false
+    nZikRadio.retryWhenQueueHasSpace()
+    coVerify(exactly = 0) { Innertube.nextPageContinuation("next") }
+
+    every { mockPlayer.playWhenReady } returns true
+    nZikRadio.retryWhenQueueHasSpace()
+    coVerify(exactly = 0) { Innertube.nextPageContinuation("next") }
+    assertEquals(retained, queue.take(retained.size))
+    assertEquals(50, queue.size)
+    val delivered = queue.drop(1).mapTo(mutableSetOf(), MediaItem::mediaId)
+    assertTrue(delivered.add(firstRemoved.mediaId))
+    assertEquals(50, delivered.size)
+
+    index = queue.lastIndex
+    nZikRadio.autoFillQueue()
+    queue.subList(1, 11).clear()
+    index = queue.lastIndex
+    nZikRadio.retryWhenQueueHasSpace()
+    assertEquals(50, queue.size)
+    assertTrue(queue.takeLast(10).all { delivered.add(it.mediaId) })
+    assertEquals(ids.toSet(), delivered)
+    coVerify(exactly = 0) { Innertube.nextPageContinuation("next") }
+
+    index = queue.lastIndex
+    nZikRadio.autoFillQueue()
+    queue.removeAt(1)
+    index = queue.lastIndex
+    nZikRadio.retryWhenQueueHasSpace()
+    coVerify(exactly = 1) { Innertube.nextPageContinuation("next") }
+    assertEquals("continued", queue.last().mediaId)
+
+    queue.subList(1, queue.size).clear()
+    index = 0
+    every { sharedPreferences.getString(maxSongsInQueueKey, null) } returns "Unlimited"
+    nZikRadio.startRadio(seed)
+    assertEquals("seed", queue.first().mediaId)
+    assertEquals(ids.toSet(), queue.drop(1).map(MediaItem::mediaId).toSet())
+    assertEquals(61, queue.size)
+}
+
+internal fun NZikRadioTest.recoversAfterRadioCycle() {
+    setupState(autoFillEnabled = true, discoverEnabled = false)
+    setupFetchHarness()
+    val seed = mediaItem("seed")
+    val queue = mutableListOf(seed)
+    stubQueue(queue)
+    every { mockPlayer.currentMediaItem } returns seed
+    every { mockPlayer.currentMediaItemIndex } returns 0
+    every { mockPlayer.playWhenReady } returns true
+    every { mockPlayer.isPlaying } returns true
+    stubFiniteSeed(seed.mediaId, "PLfinite", "cycle")
+    stubRadioContinuation("cycle", "incomplete", continuation = "cycle")
+    nZikRadio.startRadio(seed)
+    coVerify(exactly = 1) { Innertube.nextPage(videoId = seed.mediaId) }
+    assertEquals(listOf(seed), queue)
+
+    stubRadioFetch(seed.mediaId, "RDfresh", listOf("fresh"))
+    nZikRadio.onPlaybackStarted()
+    coVerify(exactly = 1) { Innertube.nextPageContinuation("cycle") }
+    assertEquals(listOf("seed", "fresh"), queue.map(MediaItem::mediaId))
+}
+
+internal fun NZikRadioTest.retriesFiniteSeedContinuationOnRestart() {
+    setupState(autoFillEnabled = false, discoverEnabled = false)
+    setupFetchHarness()
+    val seed = mediaItem("seed")
+    val queue = mutableListOf(seed)
+    stubQueue(queue)
+    every { mockPlayer.currentMediaItem } returns seed
+    every { mockPlayer.currentMediaItemIndex } returns 0
+    every { mockPlayer.playWhenReady } returns true
+    stubRadioFetch(seed.mediaId, "PLfinite", listOf("first"), continuation = "pending")
+    coEvery { Innertube.nextPageContinuation("pending") } returns null
+
+    nZikRadio.startRadio(seed, isExplicit = true)
+    nZikRadio.retrySeedContinuation()
+    coVerify(exactly = 2) { Innertube.nextPageContinuation("pending") }
+    assertFalse(nZikRadio.isLoading)
+    assertEquals(listOf("seed"), queue.map { it.mediaId })
+    verify(exactly = 1) { Toaster.e(R.string.radio_queue_incomplete) }
+
+    nZikRadio.stopRadio(showToast = true)
+    stubRadioContinuation("pending", "second")
+    nZikRadio.startRadio(seed, isExplicit = true)
+
+    coVerify(exactly = 1) { Innertube.nextPage(videoId = seed.mediaId) }
+    coVerify(exactly = 3) { Innertube.nextPageContinuation("pending") }
+    assertEquals(listOf("seed", "first", "second"), queue.map { it.mediaId })
+}
 
 internal fun NZikRadioTest.startsWithTenTracks() {
     setupState(autoFillEnabled = true, discoverEnabled = false)

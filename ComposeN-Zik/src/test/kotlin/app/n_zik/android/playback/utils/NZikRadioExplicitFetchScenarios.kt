@@ -80,19 +80,20 @@ internal fun NZikRadioTest.keepsTappedQueueAfterMissingPlaylist() {
     every { mockPlayer.currentMediaItemIndex } returns 0
     modelForcePlayReplacesQueue(queue)
     stubSeedOkButPlaylistNull("Z", "PL_880_j")
+    every { mockPlayer.playWhenReady } returns true
 
     nZikRadio.startRadio(mediaItem("Z"), isExplicit = true)
 
     assertEquals(listOf("Z"), queue.map { it.mediaId }, "the queue must stay exactly [tapped song]")
     assertTrue(nZikRadio.isRadioActive, "the radio stays ON after an empty fetch")
     assertFalse(nZikRadio.isLoading)
-    verify { Toaster.e(R.string.radio_fetch_empty_queue_preserved_message) }
+    verify(exactly = 1) { Toaster.e(R.string.radio_queue_incomplete) }
     verify(exactly = 0) { mockPlayer.addMediaItems(any<List<MediaItem>>()) }
     verify(exactly = 0) { mockPlayer.removeMediaItems(any<Int>(), any<Int>()) }
     verify(exactly = 0) { mockPlayer.moveMediaItem(any(), any()) }
     // Both lines were exercised: the seed succeeded, the playlist call came back null
     coVerify(exactly = 1) { Innertube.nextPage(videoId = "Z") }
-    coVerify(exactly = 1) { Innertube.nextPage(videoId = "Z", playlistId = "PL_880_j") }
+    coVerify(exactly = 2) { Innertube.nextPage(videoId = "Z", playlistId = "PL_880_j") }
 }
 
 internal fun NZikRadioTest.keepsTappedQueueAfterDiscoverFiltering() {

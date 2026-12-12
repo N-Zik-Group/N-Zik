@@ -14,6 +14,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,11 +25,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.rememberSongRowArtistCredits
 import app.n_zik.android.components.search.matchesCollectionSearch
-import app.n_zik.android.utils.forcePlayAtIndex
 import app.n_zik.android.R
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.colorPalette
@@ -54,6 +56,7 @@ import app.n_zik.android.utils.excludeMediaItems
 import app.n_zik.android.utils.maxSongsInQueueKey
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.player.launchMobileCollectionPlayback
 import app.n_zik.android.utils.recommendationsNumberKey
 import app.n_zik.android.utils.rememberPreference
 import kotlinx.coroutines.withContext
@@ -65,7 +68,7 @@ internal class CollectionSmartShuffle(
     val recommendations: List<Song>,
     val action: MenuIcon,
     val deactivate: () -> Unit,
-    private val maxQueueSize: Int,
+    private val maxQueueSize: Int?,
 ) {
     val extraCount: Int get() = recommendations.size
     val extraDuration: Long get() = recommendations.sumOf { durationTextToMillis(it.durationText.orEmpty()) }
@@ -86,11 +89,13 @@ internal class CollectionSmartShuffle(
 
     fun mixPlayback(items: List<MediaItem>, selectedIndex: Int): Pair<List<MediaItem>, Int> {
         val selected = items.getOrNull(selectedIndex) ?: return items to selectedIndex
-        val additions = additions(items).take((maxQueueSize - 1).coerceAtLeast(0))
+        val additions = additions(items).let { candidates ->
+            maxQueueSize?.let { candidates.take((it - 1).coerceAtLeast(0)) } ?: candidates
+        }
         if (additions.isEmpty()) return items to selectedIndex
-        val sourceSlots = maxQueueSize - additions.size
-        val first = selectedIndex.coerceAtMost((items.size - sourceSlots).coerceAtLeast(0))
-        val source = items.subList(first, (first + sourceSlots).coerceAtMost(items.size))
+        val sourceSlots = maxQueueSize?.let { it - additions.size }?.coerceAtMost(items.size) ?: items.size
+        val first = selectedIndex.coerceAtMost(items.size - sourceSlots)
+        val source = items.subList(first, first + sourceSlots)
         val mixed = spreadSmartShuffleRecommendations(source + additions)
         return mixed to mixed.indexOfFirst { it === selected }
     }
@@ -162,7 +167,7 @@ internal fun rememberCollectionSmartShuffle(
     return CollectionSmartShuffle(
         available, active && available, loading, suggestions.takeIf { active && available }.orEmpty(), action,
         deactivate = { active = false },
-        maxQueueSize = maxQueueSize.toInt(),
+        maxQueueSize = maxQueueSize.takeUnless { it == MaxSongs.Unlimited }?.toInt(),
     )
 }
 
@@ -210,7 +215,7 @@ internal fun <T> collectionTrackRows(source: List<T>, recommendations: List<Song
 internal fun <T> CollectionSmartShuffle.trackRows(source: List<T>, query: String): List<CollectionTrackRow<T>> =
     collectionTrackRows(source, recommendations.filter { query.isBlank() || it.matchesCollectionSearch(query) })
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, UnstableApi::class)
 @Composable
 internal fun CollectionRecommendationSong(
     song: Song,
@@ -221,7 +226,9 @@ internal fun CollectionRecommendationSong(
     displaySong: Song? = null,
     playbackTracks: () -> List<MediaItem>,
 ) {
-    val binder = LocalPlayerServiceBinder.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val binder by rememberUpdatedState(LocalPlayerServiceBinder.current)
     val recommendation = remember(song) { song.asMediaItem.asSmartShuffleRecommendation(true) }
     val artistCredits = if (displaySong != null) {
         rememberSongRowArtistCredits(remember(song.id) { listOf(song.id) }).value[song.id].orEmpty()
@@ -236,11 +243,9 @@ internal fun CollectionRecommendationSong(
         sourceMediaItem = { recommendation },
         onClick = {
             if (!selectionActive) {
-                val sources = playbackTracks() + recommendation
-                val (tracks, start) = smartShuffle.mixPlayback(sources, sources.lastIndex)
-                if (start >= 0) {
-                    binder?.stopRadio()
-                    binder?.player?.forcePlayAtIndex(tracks, start)
+                scope.launchMobileCollectionPlayback(context, { binder }, recommendation) {
+                    val sources = playbackTracks() + recommendation
+                    smartShuffle.mixPlayback(sources, sources.lastIndex).first
                 }
             }
         },

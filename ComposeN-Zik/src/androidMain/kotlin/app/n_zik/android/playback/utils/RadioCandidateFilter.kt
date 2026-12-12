@@ -13,9 +13,10 @@ private const val DISCOVER_QUERY_CHUNK_SIZE = 900
 
 internal suspend fun filterRadioCandidates(
     items: List<MediaItem>,
-    currentQueueIds: List<String>,
+    currentQueueIds: Set<String>,
     discoverEnabled: () -> Boolean,
     readPreferences: () -> SharedPreferences,
+    shuffle: Boolean,
 ): List<MediaItem> {
     // Deduplicate
     var filtered = items.filter { it.mediaId !in currentQueueIds }
@@ -60,5 +61,5 @@ internal suspend fun filterRadioCandidates(
         }
     }
 
-    return Shuffler.shuffle(filtered)
+    return if (shuffle) Shuffler.shuffle(filtered) else filtered
 }

@@ -89,6 +89,10 @@ internal fun launchStoredDurationSelection(
     }
 }
 
+/** Claims a phone selection that starts playing before preparing the rest of the queue. */
+internal fun beginImmediateQueueSelection(player: Player): () -> Boolean =
+    storedDurationSelections.get()?.beginImmediateSelection(player) ?: { true }
+
 /** Keeps optional local metadata preparation from publishing a superseded phone selection. */
 internal class StoredDurationSelectionOwner(
     private val scope: CoroutineScope,
@@ -101,6 +105,7 @@ internal class StoredDurationSelectionOwner(
     private var observedPlayer: Player? = null
     private var observedTimeline: Timeline? = null
     private var generation = 0L
+    private var requestRevision = 0L
     private var publishing: Selection? = null
     private val listener = object : Player.Listener {
         override fun onTimelineChanged(timeline: Timeline, reason: Int) {
@@ -133,6 +138,7 @@ internal class StoredDurationSelectionOwner(
         val pending = synchronized(requests) {
             observedPlayer = latest
             generation++
+            requestRevision++
             requests.values.toList()
         }
         pending.forEach { it.cancel() }
@@ -143,9 +149,25 @@ internal class StoredDurationSelectionOwner(
     internal val pendingRequestCount: Int
         get() = synchronized(requests) { requests.size }
 
+    fun beginImmediateSelection(player: Player): () -> Boolean {
+        checkUiThread()
+        val (revision, previous) = synchronized(requests) {
+            if (closed || observedPlayer !== player) return { false }
+            requestRevision++
+            requestRevision to requests.remove(player)
+        }
+        previous?.cancel()
+        return {
+            synchronized(requests) {
+                !closed && observedPlayer === player && requestRevision == revision
+            }
+        }
+    }
+
     fun launch(player: Player, block: suspend (StoredDurationSelection) -> Unit): Job {
         val profile = currentProfile()
         val (selection, previous) = synchronized(requests) {
+            if (observedPlayer === player) requestRevision++
             val next = Selection(player, profile, generation)
             next to requests.put(player, next)
         }
