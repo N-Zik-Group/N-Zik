@@ -27,6 +27,7 @@ internal fun SongItemListMenu(
     offlineMode: () -> Boolean,
     refreshBtn: () -> Button?,
     comments: MenuIcon? = null,
+    rating: MenuIcon? = null,
 ) = ListMenu.Menu(title = null, showDragHandle = false, drawSurface = false) {
     val lastFmSectionSize = if (showLastFmSection()) 2 else 0
     // Section: Info
@@ -79,6 +80,7 @@ internal fun SongItemListMenu(
         buttons.getOrNull(3)?.let { if (it is MenuIcon) it.ListMenuItem() }
         buttons.filterIsInstance<ChangeAlbumBrowseIdDialog>().firstOrNull()?.let { it.ListMenuItem() }
         buttons.filterIsInstance<ChangeArtistBrowseIdDialog>().firstOrNull()?.let { it.ListMenuItem() }
+        rating?.ListMenuItem()
         buttons.getOrNull(7)?.let { if (it is MenuIcon) it.ListMenuItem() }
         buttons.getOrNull(8)?.let { if (it is MenuIcon) it.ListMenuItem() }
         buttons.filterIsInstance<UpdateSongDialog>().firstOrNull()?.let { it.ListMenuItem() }

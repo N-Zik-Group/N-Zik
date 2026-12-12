@@ -29,6 +29,7 @@ internal fun SongItemGridMenu(
     showLastFmSection: () -> Boolean,
     offlineMode: () -> Boolean,
     comments: MenuIcon? = null,
+    rating: MenuIcon? = null,
 ) = GridMenu.Menu(title = null, showDragHandle = false, drawSurface = false) {
     val lastFmSectionSize = if (showLastFmSection()) 2 else 0
     // Section: Info
@@ -95,6 +96,7 @@ internal fun SongItemGridMenu(
         buttons.getOrNull(3)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
         buttons.filterIsInstance<ChangeAlbumBrowseIdDialog>().firstOrNull()?.let { item { it.GridMenuItem() } }
         buttons.filterIsInstance<ChangeArtistBrowseIdDialog>().firstOrNull()?.let { item { it.GridMenuItem() } }
+        rating?.let { action -> item(key = "youtube_rating", contentType = "menu_icon") { action.GridMenuItem() } }
         (buttons.getOrNull(7) as? LikeComponent)?.takeIf { it.isMenuVisible }?.let { item { it.GridMenuItem() } }
         buttons.getOrNull(8)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
         buttons.filterIsInstance<UpdateSongDialog>().firstOrNull()?.let { item { it.GridMenuItem() } }

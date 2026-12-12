@@ -1,5 +1,8 @@
 package app.n_zik.android.utils
 
+import android.content.ContentResolver
+import android.net.Uri
+import android.provider.OpenableColumns
 import android.widget.Toast
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -13,8 +16,32 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Album
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.YouTubeAction
+import app.n_zik.innertube.privateTracks
+import app.n_zik.innertube.uploadPrivateTrack
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.utils.completed
+
+internal suspend fun loadPrivateTracks(action: YouTubeAction) =
+    withContext(NzikDispatchers.DATA) { action.privateTracks() }
+
+internal suspend fun uploadPrivateTrack(
+    action: YouTubeAction,
+    resolver: ContentResolver,
+    uri: Uri,
+    progress: (Int) -> Unit,
+) = withContext(NzikDispatchers.DATA) {
+    require(uri.scheme == ContentResolver.SCHEME_CONTENT)
+    val fields = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
+    val (name, size) = checkNotNull(resolver.query(uri, fields, null, null, null)).use { cursor ->
+        check(cursor.moveToFirst())
+        requireNotNull(cursor.getString(0)) to cursor.getLong(1)
+    }
+    require(name.substringAfterLast('.').lowercase() in setOf("mp3", "m4a", "flac", "ogg", "wma"))
+    action.uploadPrivateTrack(name, size, { checkNotNull(resolver.openInputStream(uri)) }) { sent ->
+        progress((100.0 * sent / size).toInt().coerceAtMost(99))
+    }
+}
 
 internal suspend fun importYTMLibrarySongsWork(force: Boolean, showDetails: Boolean): Boolean = withContext(NzikDispatchers.DATA) {
     Timber.tag("SyncYTMusicUtils").d("importYTMLibrarySongs isYouTubeSyncEnabled() = ${isYouTubeSyncEnabled()}")

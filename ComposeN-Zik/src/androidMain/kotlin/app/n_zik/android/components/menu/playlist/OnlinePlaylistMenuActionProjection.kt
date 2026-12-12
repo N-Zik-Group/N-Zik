@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
+
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.openExternalMenuLink
 import app.n_zik.android.components.menu.withMenuClick
@@ -37,6 +38,7 @@ internal fun onlinePlaylistMenuSections(
     rename: MenuIcon,
     renameAuthor: MenuIcon,
     changePlaylistId: MenuIcon,
+    youtubeEditor: MenuIcon?,
 ): List<OnlinePlaylistMenuSection> {
     val navigationActions = buildList<MenuIcon> {
         if (!offlineMode) {
@@ -78,6 +80,7 @@ internal fun onlinePlaylistMenuSections(
             R.string.library_management_section_title,
             buildList {
                 add(addToPlaylist)
+                youtubeEditor?.let(::add)
                 if (!offlineMode || hasSongs) add(downloadAll)
                 add(deleteAll)
                 if (localPlaylist != null) {

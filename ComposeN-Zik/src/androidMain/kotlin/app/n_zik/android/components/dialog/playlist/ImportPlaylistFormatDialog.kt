@@ -11,6 +11,7 @@ import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
 import app.n_zik.android.components.dialog.common.DialogActionList
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.ui.components.LocalMenuState
+import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 
 internal class ImportPlaylistFormatDialog(
     private val onImportNzik: () -> Unit,
@@ -34,7 +35,7 @@ internal class ImportPlaylistFormatDialog(
     }
 
     @Composable
-    fun Render() {
+    fun Render(uploads: MenuIcon? = null) {
         val menuState = LocalMenuState.current
         AboveMenuDialogPresence(menuState = menuState, visible = isOpen) {
             fun select(action: () -> Unit) {
@@ -63,6 +64,11 @@ internal class ImportPlaylistFormatDialog(
                     format(R.string.playlist_import_format_riplay_csv, R.drawable.riplay, onImportRiplay),
                     if (networkOptionsEnabled()) format(R.string.settings_youtube_music_title, R.drawable.ytmusic) {
                         if (networkOptionsEnabled()) onImportYoutubeLink()
+                    } else null,
+                    if (networkOptionsEnabled() && uploads != null) {
+                        format(R.string.library_yt_uploads, uploads.iconId) {
+                            if (networkOptionsEnabled()) uploads.onShortClick()
+                        }
                     } else null,
                 ),
             )

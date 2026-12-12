@@ -166,6 +166,7 @@ class SongItemMenu private constructor(
         buttons, listenTogetherActions, { song.isLocal }, { showLastFmSection }, { offlineMode },
         { refreshBtn },
         comments = rememberClipCommentsAction(song, offlineMode, menuState),
+        rating = if (offlineMode || song.isLocal || song.isUnmatchedImport) null else rememberRatingMenu(song),
     )
 
     @Composable
@@ -183,6 +184,7 @@ class SongItemMenu private constructor(
         showLastFmSection = { showLastFmSection },
         offlineMode = { offlineMode },
         comments = rememberClipCommentsAction(song, offlineMode, menuState),
+        rating = if (offlineMode || song.isLocal || song.isUnmatchedImport) null else rememberRatingMenu(song),
     )
 
     @Composable
@@ -245,15 +247,6 @@ class SongItemMenu private constructor(
             }
         } else null
 
-        /*
-         * This big chunk of code is currently running as singleton.
-         * While it may not have a big impact on performance but
-         * it's there. One way to mitigate this is to setup a
-         * pre-defined buttons with each button has a function
-         * to update song(s). This way the buttons only init once
-         * but the song(s) can be updated as we go
-         */
-        //<editor-fold defaultstate="collapsed" desc="Buttons">
         val renameSong = RenameSongDialog{ song }
         val changeAuthor = ChangeAuthorDialog{ song }
         val changeCover = ChangeCoverDialog{ song }

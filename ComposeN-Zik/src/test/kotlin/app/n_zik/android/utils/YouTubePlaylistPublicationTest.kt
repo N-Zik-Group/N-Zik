@@ -1,9 +1,7 @@
 package app.n_zik.android.utils
 
-import app.n_zik.innertube.InnertubeHttpException
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.requests.PlaylistPage
+import java.io.IOException
+
 import io.ktor.http.HttpStatusCode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -11,9 +9,23 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.IOException
+
+import app.n_zik.android.components.menu.playlist.destinationPlaylistId
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.InnertubeHttpException
+import app.n_zik.innertube.models.NavigationEndpoint
+import app.n_zik.innertube.requests.PlaylistPage
 
 class YouTubePlaylistPublicationTest {
+    @Test
+    fun `copy requires a distinct ordinary playlist even when ids use different browse prefixes`() {
+        assertNull(destinationPlaylistId("PLsource", "VLPLsource"))
+        assertNull(destinationPlaylistId("VLPLsource", "PLsource"))
+        assertNull(destinationPlaylistId("RDmix", "PLsource"))
+        assertNull(destinationPlaylistId("PLone&list=PLother", "PLsource"))
+        assertEquals("PLother", destinationPlaylistId(" VLPLother ", "PLsource"))
+    }
+
     @Test
     fun `retry keeps the remote prefix in order and only sends its missing suffix`() {
         val desired = listOf("first", "second", "third")

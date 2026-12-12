@@ -4,36 +4,67 @@
 package app.n_zik.android.components.menu.playlist
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import app.n_zik.android.components.menu.distinctMenuMetadataSubtitle
-import app.n_zik.android.components.menu.menuMetadataValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import app.n_zik.android.components.navigation.LibraryBrowseKind
-import app.n_zik.android.components.navigation.rememberLibraryBrowseDestination
-import app.n_zik.innertube.Innertube
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
+import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.R
+import app.n_zik.android.appContext
 import app.n_zik.android.cleanPrefix
+import app.n_zik.android.components.dialog.playlist.ChangePlaylistBrowseIdDialog
+import app.n_zik.android.components.dialog.playlist.ImportPlaylistDialog
+import app.n_zik.android.components.dialog.playlist.RenamePlaylistAuthorDialog
+import app.n_zik.android.components.dialog.playlist.RenamePlaylistDialog
+import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
+import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
+import app.n_zik.android.components.menu.GridMenu
+import app.n_zik.android.components.menu.ListMenu
+import app.n_zik.android.components.menu.MenuSheetSurface
+import app.n_zik.android.components.menu.ObserveMenuProfile
+import app.n_zik.android.components.menu.PendingLibraryItemMenu
+import app.n_zik.android.components.menu.collectionMenuPickerSongs
+import app.n_zik.android.components.menu.collectionQueueActions
+import app.n_zik.android.components.menu.distinctMenuMetadataSubtitle
+import app.n_zik.android.components.menu.isCurrentMenu
+import app.n_zik.android.components.menu.menuAllowsTrack
+import app.n_zik.android.components.menu.menuMetadataValue
+import app.n_zik.android.components.menu.rememberMenuSongs
+import app.n_zik.android.components.menu.withMenuClick
+import app.n_zik.android.components.menu.withMenuGuestLock
+import app.n_zik.android.components.navigation.LibraryBrowseKind
+import app.n_zik.android.components.navigation.rememberLibraryBrowseDestination
+import app.n_zik.android.components.playlist.rememberOnlinePlaylistBookmark
+import app.n_zik.android.components.tab.SongShuffler
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.isPodcastBrowseId
+import app.n_zik.android.core.database.podcastEpisodeFallback
+import app.n_zik.android.core.network.OfflineMode
+import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.profiles.profileDataPrefs
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
@@ -42,44 +73,14 @@ import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.tab.toolbar.Menu
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
-import androidx.media3.common.MediaItem
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.menuStyleKey
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.R
-import app.n_zik.android.components.menu.collectionMenuPickerSongs
-import app.n_zik.android.appContext
-import app.n_zik.android.components.dialog.playlist.ChangePlaylistBrowseIdDialog
-import app.n_zik.android.components.playlist.rememberOnlinePlaylistBookmark
-import app.n_zik.android.components.dialog.playlist.RenamePlaylistAuthorDialog
-import app.n_zik.android.components.dialog.playlist.RenamePlaylistDialog
-import app.n_zik.android.components.dialog.playlist.ImportPlaylistDialog
-import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
-import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
-import app.n_zik.android.components.menu.rememberMenuSongs
-import app.n_zik.android.components.menu.menuAllowsTrack
-import app.n_zik.android.components.menu.ObserveMenuProfile
-import app.n_zik.android.components.menu.GridMenu
-import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.MenuSheetSurface
-import app.n_zik.android.components.menu.PendingLibraryItemMenu
-import app.n_zik.android.components.tab.SongShuffler
-import app.n_zik.android.components.menu.isCurrentMenu
-import app.n_zik.android.components.menu.collectionQueueActions
-import app.n_zik.android.components.menu.withMenuClick
-import app.n_zik.android.components.menu.withMenuGuestLock
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.utils.playlist.saveImportedPlaylistSort
-import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.core.database.isPodcastBrowseId
-import app.n_zik.android.core.database.podcastEpisodeFallback
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.menuStyleKey
+import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.playlist.saveImportedPlaylistSort
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.rememberPreference
+import app.n_zik.innertube.Innertube
 
 @UnstableApi
 @OptIn(ExperimentalFoundationApi::class)
@@ -147,7 +148,7 @@ class OnlinePlaylistItemMenu private constructor(
         var partialSongs by remember(sourceId) { mutableStateOf<List<Song>?>(null) }
         var sourceContent by remember(sourceId) { mutableStateOf<OnlinePlaylistContent?>(null) }
         var contentLoadFailed by remember(sourceId) { mutableStateOf(false) }
-        
+
         var displayTitle by remember(sourceId) {
             mutableStateOf(
                 (menuMetadataValue(playlist.title) ?: menuMetadataValue(playlist.info?.name)).takeUnless { sourceChanged }
@@ -179,7 +180,14 @@ class OnlinePlaylistItemMenu private constructor(
         val renameAuthor = RenamePlaylistAuthorDialog { localPlaylist }
         val changePlaylistId = ChangePlaylistBrowseIdDialog(menuState = menuState) { localPlaylist }
 
-        LaunchedEffect(sourceId, offlineMode) {
+        var editRevision by remember(sourceId) { mutableIntStateOf(0) }
+        val youtubeEditor = if (isPodcastSource || offlineMode || parentalControlEnabled) null else {
+            rememberPlaylistEditor(sourceId.removePrefix(MODIFIED_PREFIX), ::ownsSource) {
+                editRevision++
+            }
+        }
+
+        LaunchedEffect(sourceId, offlineMode, editRevision) {
             if (offlineMode) return@LaunchedEffect
             contentLoadFailed = false
             if (isPodcastSource) partialSongs = null
@@ -196,7 +204,7 @@ class OnlinePlaylistItemMenu private constructor(
                 displayTitle = menuMetadataValue(result.title) ?: displayTitle
                 displayAuthor = result.author.takeIf { !it.isNullOrBlank() } ?: displayAuthor
                 ownerChannel = result.channel ?: ownerChannel
-                displayThumbnailUrl = result.thumbnailUrl.takeIf { !it.isNullOrBlank() } ?: displayThumbnailUrl
+                displayThumbnailUrl = result.thumbnailUrl ?: displayThumbnailUrl.takeIf { editRevision == 0 }
             }
             sourceContent = result
             fetchedSongs = result?.songs
@@ -255,7 +263,7 @@ class OnlinePlaylistItemMenu private constructor(
                 else -> deleteAllDialog.onShortClick()
             }
         }
-        
+
         val importStatus = when {
             unknownRatings.isNotEmpty() -> CollectionImportStatus.Unavailable
             fetchedSongs?.isNotEmpty() == true -> CollectionImportStatus.Ready
@@ -354,6 +362,7 @@ class OnlinePlaylistItemMenu private constructor(
             rename = rename,
             renameAuthor = renameAuthor,
             changePlaylistId = changePlaylistId,
+            youtubeEditor = youtubeEditor,
         )
         SideEffect { sections = menuSections }
         val metadataLoading = fetchedSongs == null && !contentUnavailable

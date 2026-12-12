@@ -104,7 +104,7 @@ internal fun HomeSongsToolbarDialogs(
     updateSongsDialog: UpdateSongDialog,
     smartTrash: SmartTrash,
 ) {
-    importMenu.Render()
+    importMenu.Render(privateMusicButton())
     exportDialog.Render()
 
     cacheExport.renderDialogs(queueMenuState)
