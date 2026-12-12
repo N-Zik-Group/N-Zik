@@ -15,7 +15,6 @@
     <string name="audio_output_this_phone_label">Acest telefon</string>
     <string name="audio_output_title">Ieşire audio</string>
     <string name="audio_output_wired_headphones_label">Căști cu fir</string>
-    <string name="audio_quality_auto_effective_fmt">Automat (%1$s)</string>
     <string name="audio_quality_auto_fmt">Auto (Detectat: %1$s)</string>
     <string name="audio_quality_automatic">Automat</string>
     <string name="audio_quality_format">Calitate audio</string>
@@ -122,6 +121,7 @@
     <string name="lyrics_not_available">Nu sunt disponibile versuri. Vă rugăm să încercaţi din nou sau să le introduceţi manual.</string>
     <string name="lyrics_offset">Offset versuri</string>
     <string name="lyrics_popup_messages_description">Afișează mesajele pop-up legate de versuri în jucător.</string>
+    <string name="lyrics_provider_youtube_music_synced_label">%1$s (sincronizat)</string>
     <string name="lyrics_provider_settings_title">Furnizori de versuri</string>
     <string name="lyrics_provider_minimum_one">Păstrați cel puțin un furnizor activat pe modul.</string>
     <string name="lyrics_provider_format_word_timed">Cuvânt după cuvânt</string>
@@ -304,6 +304,8 @@
     <string name="player_queue_action_remove">Elimină din coadă</string>
     <string name="player_queue_added_next_message">Adăugat pentru redare următoare</string>
     <string name="player_queue_added_message">Adăugat la coadă</string>
+    <string name="player_queue_added_next_title_format">%1$s a fost adăugat pentru a juca</string>
+    <string name="player_queue_added_title_format">%1$s adăugat la coadă</string>
     <string name="player_queue_clear_confirmation">Sigur doriți să curățați coada?</string>
     <string name="player_queue_deleted_item_format">%1$s șters</string>
     <string name="player_queue_duration_visible_description">Afișează durata combinată a pieselor în coada de redare.</string>
@@ -396,6 +398,10 @@
     <string name="visualizer_animation_crazy_bars">Bare haotice</string>
     <string name="visualizer_animation_crazy_points">Puncte haotice</string>
     <string name="visualizer_artwork_visible_description">Păstraţi coperta albumului vizibilă cu vizualizarea audio.</string>
+    <string name="video_auto_hide_buttons_title">Auto-ascunde butoanele video</string>
+    <string name="video_auto_hide_buttons_description">Ascunde controalele video după câteva secunde de inactivitate.</string>
+    <string name="lyrics_auto_hide_buttons_title">Ascunde automat butoanele de versuri</string>
+    <string name="lyrics_auto_hide_buttons_description">Ascunde comenzile versurilor după câteva secunde de inactivitate.</string>
     <string name="visualizer_auto_hide_buttons_description">Afișează comenzile pentru vizualizarea audio în player.</string>
     <string name="visualizer_auto_hide_buttons_title">Ascunde automat butoanele vizualizatorului</string>
     <string name="visualizer_bar">Bară de vizualizare</string>
@@ -440,4 +446,18 @@
     <string name="audio_output_devices_unavailable">Nu s-au putut încărca dispozitivele audio.</string>
     <string name="visualizer_position_format">%1$d/%2$d</string>
     <string name="player_video_unavailable_search_hint">Nu s-a putut găsi niciun videoclip. Țineți apăsat butonul Video pentru a căuta manual.</string>
+    <string name="clip_menu">Opțiuni video</string>
+    <string name="clip_resolution">Video %1$d × %2$d</string>
+    <string name="clip_caption_track">Limbă subtitrare</string>
+    <string name="clip_subtitles">Subtitrări</string>
+    <string name="clip_transcript">Transcriere</string>
+    <string name="clip_comments">Comentarii</string>
+    <string name="clip_comments_disabled">Comentariile sunt dezactivate pentru acest videoclip.</string>
+    <string name="clip_comments_empty">Nu există comentarii disponibile</string>
+    <string name="clip_comments_more">Încarcă mai multe comentarii</string>
+    <string name="clip_no_captions">Nici o legenda disponibila</string>
+    <string name="clip_quality">Calitate video</string>
+    <string name="clip_quality_height">%1$dp</string>
+    <string name="clip_quality_error">Nu s-a putut schimba calitatea</string>
+    <string name="clip_quality_empty">Nici un alt format disponibil</string>
 </resources>
