@@ -117,7 +117,7 @@ class AutoBrowseSnapshotSelectionTest {
     @Test
     fun `search hides disliked tracks before capture and restores them after exclusion is disabled`() {
         val parent = "${AutoSessionConstants.ID_SEARCH_SONGS}/query"
-        val handler = mockk<BrowseHandler>()
+        val handler = mockk<BrowseHandler>(relaxUnitFun = true)
         every { handler.handles(parent) } returns true
         coEvery { handler.getChildren(parent, any(), Database, any(), null) } returns mapped(parent, listOf("keep", "blocked"))
         AutoBrowseTree::class.java.getDeclaredField("handlers").apply { isAccessible = true }.set(tree, listOf(handler))
@@ -204,7 +204,7 @@ class AutoBrowseSnapshotSelectionTest {
     fun `browse tree captures the complete ordered list before page slicing`() {
         val parent = AutoSessionConstants.ID_SEARCH_VIDEOS
         val ids = (0 until 205).map { "video-$it" }
-        val handler = mockk<BrowseHandler>()
+        val handler = mockk<BrowseHandler>(relaxUnitFun = true)
         every { handler.handles(parent) } returns true
         coEvery { handler.getChildren(parent, context, Database, any(), null) } returns mapped(parent, ids)
         AutoBrowseTree::class.java.getDeclaredField("handlers").apply {
@@ -309,7 +309,7 @@ class AutoBrowseSnapshotSelectionTest {
     fun `non Auto connection preserves displayed scoped rows and playback actions`() {
         val parent = "playlist/42"
         val ids = listOf("displayed-first", "repeated", "displayed-middle", "repeated")
-        val handler = mockk<BrowseHandler>()
+        val handler = mockk<BrowseHandler>(relaxUnitFun = true)
         every { handler.handles(parent) } returns true
         coEvery { handler.getChildren(parent, context, Database, any(), null) } returns
             listOf(AutoSessionConstants.shuffleItem(context, AutoMediaIdContract.playlistShuffle("42"))) + mapped(parent, ids)
@@ -401,7 +401,7 @@ class AutoBrowseSnapshotSelectionTest {
         val parent = AutoSessionConstants.ID_SEARCH_SONGS
         val firstIds = listOf("first-only", "shared-song", "first-tail")
         val secondIds = listOf("shared-song", "second-only")
-        val handler = mockk<BrowseHandler>()
+        val handler = mockk<BrowseHandler>(relaxUnitFun = true)
         every { handler.handles(parent) } returns true
         coEvery { handler.getChildren(parent, context, Database, any(), null) } returnsMany listOf(
             mapped(parent, firstIds), mapped(parent, secondIds)

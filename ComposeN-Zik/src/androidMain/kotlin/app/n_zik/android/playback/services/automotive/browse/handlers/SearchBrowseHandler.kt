@@ -36,9 +36,12 @@ class SearchBrowseHandler(
     override fun handles(parentId: String): Boolean = parentId.startsWith("SEARCH_") ||
         parentId.startsWith("ID_SEARCH_") || AutoMediaIdContract.parseSearchContinuation(parentId) != null
 
+    internal fun searchOwner(context: Context): String =
+        "${profile(context)}/${Innertube.browseSessionGeneration.value}/${Innertube.searchSessionGeneration.value}"
+
     fun canonicalParent(parentId: String, context: Context): String? {
         val token = AutoMediaIdContract.parseSearchContinuation(parentId) ?: return parentId
-        return windows.parentFor(token, profile(context))
+        return windows.parentFor(token, searchOwner(context))
     }
 
     override suspend fun getChildren(
@@ -49,16 +52,16 @@ class SearchBrowseHandler(
         binder: PlayerServiceModern.Binder?,
     ): List<MediaItem> {
         if (!online(context)) { windows.clear(); return emptyList() }
-        val requestProfile = profile(context)
+        val requestOwner = searchOwner(context)
         val token = AutoMediaIdContract.parseSearchContinuation(parentId)
-        val parent = if (token != null) windows.parentFor(token, requestProfile) ?: return emptyList() else parentId
+        val parent = if (token != null) windows.parentFor(token, requestOwner) ?: return emptyList() else parentId
         val separator = parent.indexOf('/')
         if (separator < 0) return emptyList()
         val category = parent.substring(0, separator)
         val query = parent.substring(separator + 1)
         if (query.isBlank()) return emptyList()
-        val window = windows.load(parent, requestProfile,
-            currentOwner = { profile(context).takeIf { online(context) } }, token = token,
+        val window = windows.load(parent, requestOwner,
+            currentOwner = { searchOwner(context).takeIf { online(context) } }, token = token,
         ) { continuation -> loadBatch(category, query, continuation) } ?: return emptyList()
         return window.items + listOfNotNull(window.nextToken?.let {
             browsableMediaItem(

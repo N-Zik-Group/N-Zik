@@ -25,12 +25,15 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.withPodcastSource
 import app.n_zik.android.utils.withPodcastSourceFallback
 import app.n_zik.android.components.menu.playlist.OnlinePlaylistContent
+import app.n_zik.android.components.menu.playlist.OnlinePlaylistCheckpoint
 import app.n_zik.android.components.menu.playlist.loadOnlinePlaylistContent
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.core.database.podcastSourceBrowseId
 import app.n_zik.android.core.database.podcastEpisodeFallback
 import app.n_zik.android.playback.services.automotive.browse.loadAutoFavorites
+import app.n_zik.android.playback.services.automotive.browse.AutoCatalogueCheckpointStore
+import app.n_zik.android.playback.services.automotive.browse.AutoCatalogueScope
 import app.n_zik.android.playback.services.automotive.browse.loadAutoPlaylistSongs
 import app.n_zik.android.playback.services.automotive.browse.showAutoDevicePlaylists
 import app.n_zik.android.download.utils.MyDownloadHelper
@@ -50,14 +53,23 @@ import app.n_zik.android.components.ui.screens.home.onDevice.getProfileLocalSong
 import app.n_zik.android.MODIFIED_PREFIX
 import timber.log.Timber
 
+import app.n_zik.innertube.Innertube
+
 class PlaylistDetailHandler internal constructor(
-    private val loadOnlineContent: suspend (String, () -> Boolean) -> OnlinePlaylistContent? =
-        { browseId, allowed -> loadOnlinePlaylistContent(browseId, fetchAllowed = allowed) },
+    private val loadOnlineContent: suspend (String, () -> Boolean, OnlinePlaylistCheckpoint?) -> OnlinePlaylistContent? =
+        { browseId, allowed, checkpoint -> loadOnlinePlaylistContent(browseId, fetchAllowed = allowed, checkpoint = checkpoint) },
 ) : BrowseHandler {
+    private val onlineCheckpoints = AutoCatalogueCheckpointStore<OnlinePlaylistCheckpoint>()
+
+    override fun invalidateAccess() = onlineCheckpoints.clear()
+
     override fun handles(parentId: String): Boolean {
         if (!parentId.startsWith("${PlayerServiceModern.PLAYLIST}/")) return false
         val parts = parentId.split("/")
-        return parts.size == 2 || (parts.size == 3 && parts[1].toLongOrNull() != null && AutoMediaIdContract.isPlaylistSection(parts[2]))
+        if (parts.size == 2) return true
+        if (parts.size != 3) return false
+        return if (parts[1].toLongOrNull() != null) AutoMediaIdContract.isPlaylistSection(parts[2])
+            else parts[2] == RETRY || parts[2] == RETRY_AGAIN
     }
 
     override suspend fun getChildren(
@@ -139,27 +151,54 @@ class PlaylistDetailHandler internal constructor(
         access: AutoAccessPolicy,
     ): List<MediaItem> {
         val profile = getActiveProfile(context)
-        val canLoad = { access.online && profile == getActiveProfile(context) }
+        val generation = Innertube.browseSessionGeneration.value
+        val canLoad = {
+            access.online && profile == getActiveProfile(context) && generation == Innertube.browseSessionGeneration.value
+        }
         if (!canLoad()) return emptyList()
         val browseId = playlistId.removePrefix(MODIFIED_PREFIX)
-        val content = loadOnlineContent(browseId, canLoad)
+        // The retry folder and the original detail page share one provider checkpoint.
+        val sourceParent = "${PlayerServiceModern.PLAYLIST}/$playlistId"
+        val podcastId = podcastSourceBrowseId(browseId)
+        val content = onlineCheckpoints.load(
+            AutoCatalogueScope(profile, generation), sourceParent, canLoad, OnlinePlaylistContent::checkpoint,
+        ) { checkpoint ->
+            loadOnlineContent(browseId, canLoad, checkpoint)
+        }
         currentCoroutineContext().ensureActive()
         if (!canLoad()) return emptyList()
-        if (content != null && content.songs == null) {
-            Timber.tag("PlaylistDetailHandler").w("Using available tracks after an online collection continuation failed")
+        if (content == null || content.songs == null) {
+            Timber.tag("PlaylistDetailHandler").w("Unable to load complete online collection")
+            val label = when {
+                content == null -> R.string.common_load_failed
+                podcastId != null -> R.string.podcast_episodes_incomplete
+                else -> R.string.playlist_source_incomplete
+            }
+            val retry = if (parentId.endsWith("/$RETRY")) RETRY_AGAIN else RETRY
+            return listOf(
+                browsableMediaItem(
+                    "$sourceParent/$retry", context.getString(R.string.common_action_retry), context.getString(label),
+                    drawableUri(context, R.drawable.folder), MediaMetadata.MEDIA_TYPE_FOLDER_MIXED,
+                )
+            )
         }
         val parentalControl = context.preferences.getBoolean(parentalControlEnabledKey, false)
-        val songs = content?.availableSongs.orEmpty()
-            .filterNot { parentalControl && it.title.hasExplicitPrefix() }
+        val unknownRatings = content.songsRatingUnknownIds
+        val songs = content.songs
+            .filterNot { parentalControl && (it.title.hasExplicitPrefix() || it.id in unknownRatings) }
             .distinctBy { it.id }
-        val podcastId = podcastSourceBrowseId(browseId)
         val rows = songs.map { song ->
-            CancellableAutoMediaItemMapper.mapSongToMediaItem(song, parentId).withPodcastSource(podcastId)
+            CancellableAutoMediaItemMapper.mapSongToMediaItem(song, sourceParent).withPodcastSource(podcastId)
         }
         currentCoroutineContext().ensureActive()
         if (!canLoad()) return emptyList()
         AutoSearchState.playlistSongsById = AutoSearchState.playlistSongsById + (playlistId to songs)
         if (rows.isEmpty()) return emptyList()
         return listOf(AutoSessionConstants.shuffleItem(context, AutoMediaIdContract.playlistShuffle(playlistId))) + rows
+    }
+
+    private companion object {
+        const val RETRY = "retry"
+        const val RETRY_AGAIN = "retry_again"
     }
 }

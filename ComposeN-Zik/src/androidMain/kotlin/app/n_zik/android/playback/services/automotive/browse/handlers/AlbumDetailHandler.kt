@@ -2,7 +2,11 @@ package app.n_zik.android.playback.services.automotive.browse.handlers
 
 import android.content.Context
 import androidx.media3.common.MediaItem
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
+import timber.log.Timber
 
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.core.database.Database
@@ -13,19 +17,53 @@ import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.automotive.browse.AutoCatalogueCheckpointStore
+import app.n_zik.android.playback.services.automotive.browse.AutoCatalogueScope
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
 import app.n_zik.android.playback.services.automotive.models.AutoSearchState
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.mergePageValue
+import app.n_zik.android.ui.screens.playlist.loadPlaylistTrackContinuations
+import app.n_zik.android.ui.screens.playlist.PlaylistContinuationStop
+import app.n_zik.android.ui.screens.playlist.withCurrentPlaylistBrowse
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.withPlaybackAlbum
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
+import app.n_zik.innertube.requests.AlbumPage
 import app.n_zik.innertube.requests.albumPage
+import app.n_zik.innertube.PlaylistBrowseRequest
 
-class AlbumDetailHandler : BrowseHandler {
+class AlbumDetailHandler internal constructor(
+    private val loadFallbackPage: suspend (String) -> Innertube.PlaylistOrAlbumPage? = { id ->
+        Innertube.albumPage(browseId = id)?.getOrElse { error ->
+            if (error is CancellationException) throw error
+            null
+        }
+    },
+) : BrowseHandler {
+    private sealed interface OnlineAlbum {
+        val resumable: Boolean
+
+        data class Primary(val page: AlbumPage) : OnlineAlbum {
+            override val resumable get() = page.trackCheckpoint != null
+        }
+
+        data class Fallback(
+            val title: String?,
+            val tracks: Innertube.ItemsPage<Innertube.SongItem>?,
+            val completedTokens: Set<String>,
+            override val resumable: Boolean,
+            val browseRequest: PlaylistBrowseRequest? = null,
+        ) : OnlineAlbum
+    }
+
+    private val onlineCheckpoints = AutoCatalogueCheckpointStore<OnlineAlbum>()
+
+    override fun invalidateAccess() = onlineCheckpoints.clear()
+
     override fun handles(parentId: String): Boolean {
         if (!parentId.startsWith("${PlayerServiceModern.ALBUM}/")) return false
         val parts = parentId.split("/")
@@ -45,7 +83,9 @@ class AlbumDetailHandler : BrowseHandler {
         fun ownsLibrary() = ProfileWorkOwner.isBound(context, owner) &&
             Database.FILE_NAME == Database.fileNameForProfile(owner.id)
         if (!ownsLibrary()) return emptyList()
-        var onlineSongs: List<Song>? = null
+        val access = AutoAccessPolicy(context, database, downloadHelper, binder)
+        val browseGeneration = Innertube.browseSessionGeneration.value
+        fun canLoad() = ownsLibrary() && access.online && Innertube.browseSessionGeneration.value == browseGeneration
         val storedAlbum = database.albumTable.findByIdDirect(albumId)
         var albumTitle = storedAlbum?.cleanTitle()
         suspend fun albumItems(songs: List<Song>, recordForSearch: Boolean = false): List<MediaItem> {
@@ -54,39 +94,45 @@ class AlbumDetailHandler : BrowseHandler {
                 parentalControl.allowsTitle(song.title) &&
                     (!recordForSearch || database.findEditedAlbumLink(song.id, albumId) == null)
             }
-            if (!ownsLibrary()) return emptyList()
-            if (recordForSearch) {
-                AutoSearchState.searchedSongs = (AutoSearchState.searchedSongs + allowed.map { it.value }).distinctBy { it.id }
-            }
-            return allowed.map { (index, song) ->
+            if (!ownsLibrary() || recordForSearch && !canLoad()) return emptyList()
+            val rows = allowed.map { (index, song) ->
                 val item = CancellableAutoMediaItemMapper.mapSongToMediaItem(song, parentId, loadArtwork = song.isLocal)
                     .withPlaybackAlbum(albumId, albumTitle)
                 item.buildUpon()
                     .setMediaMetadata(item.mediaMetadata.buildUpon().setTrackNumber(index + 1).build())
                     .build()
             }
+            if (!ownsLibrary() || recordForSearch && !canLoad()) return emptyList()
+            if (recordForSearch) {
+                AutoSearchState.searchedSongs = (AutoSearchState.searchedSongs + allowed.map { it.value }).distinctBy { it.id }
+            }
+            return rows
         }
         // Album detail keeps its original track numbers and does not apply dislike exclusions.
 
-        if (!AutoAccessPolicy(context, database, downloadHelper, binder).online || albumId.startsWith("LOCAL_ALBUM_")) {
+        if (!access.online || albumId.startsWith("LOCAL_ALBUM_")) {
             val localSongs = database.songAlbumMapTable.allSongsOf(albumId).first()
             return albumItems(localSongs)
         }
-        
+
         val cleanAlbumId = albumId.removePrefix(MODIFIED_PREFIX)
-        
-        val online = YtMusic.getAlbum(cleanAlbumId, true).getOrNull()
-        if (!ownsLibrary()) return emptyList()
-        if (online != null) {
+
+        val source = onlineCheckpoints.load(
+            AutoCatalogueScope(owner.id, browseGeneration), parentId, ::canLoad, { it.takeIf(OnlineAlbum::resumable) },
+        ) { checkpoint ->
+            loadOnlineAlbum(cleanAlbumId, checkpoint, ::canLoad)
+        }
+        currentCoroutineContext().ensureActive()
+        if (!canLoad()) return emptyList()
+        val onlineSongs = if (source is OnlineAlbum.Primary) {
+            val online = source.page
             val onlineAlbum = online.album
             val authorsText = onlineAlbum.authors.artistEntryNames().joinToString(", ").takeIf(String::isNotBlank)
             albumTitle = storedAlbum?.takeIf { it.title?.startsWith(MODIFIED_PREFIX, true) == true }?.cleanTitle()
                 ?: onlineAlbum.title ?: albumTitle
-            onlineSongs = online.songs.map { it.asSong }
-            
             database.asyncTransaction {
                 transaction {
-                    if (!ownsLibrary()) return@transaction
+                    if (!ownsLibrary() || Innertube.browseSessionGeneration.value != browseGeneration) return@transaction
                     val current = albumTable.findByIdDirect(albumId)
                     if (current == null) {
                         albumTable.insertIgnore(
@@ -117,17 +163,62 @@ class AlbumDetailHandler : BrowseHandler {
                     storeAlbumSourceTracks(albumId, online)
                 }
             }
+            online.songs.map { it.asSong }
         } else {
-            val albumPage = Innertube.albumPage(browseId = cleanAlbumId)?.getOrNull()
-            albumTitle = albumTitle?.takeIf(String::isNotBlank) ?: albumPage?.title
-            onlineSongs = albumPage?.songsPage?.items?.toList()?.map { item -> item.asSong }
+            val fallback = source as? OnlineAlbum.Fallback
+            albumTitle = albumTitle?.takeIf(String::isNotBlank) ?: fallback?.title
+            fallback?.tracks?.items.orEmpty().map { it.asSong }
         }
-        
-        return if (!onlineSongs.isNullOrEmpty()) {
+
+        currentCoroutineContext().ensureActive()
+        if (!canLoad()) return emptyList()
+        return if (onlineSongs.isNotEmpty()) {
             albumItems(onlineSongs, recordForSearch = true)
         } else {
             val localSongs = database.songAlbumMapTable.allSongsOf(albumId).first()
             albumItems(localSongs)
         }
+    }
+
+    private suspend fun loadOnlineAlbum(
+        albumId: String,
+        checkpoint: OnlineAlbum?,
+        canLoad: () -> Boolean,
+    ): OnlineAlbum? {
+        if (checkpoint is OnlineAlbum.Primary) {
+            return YtMusic.resumeAlbumTracks(checkpoint.page, canContinue = canLoad)
+                .map { OnlineAlbum.Primary(it) }.getOrElse { error ->
+                    if (error is CancellationException) throw error
+                    checkpoint
+                }
+        }
+
+        val fallback = checkpoint as? OnlineAlbum.Fallback
+        if (fallback == null) {
+            val page = YtMusic.getAlbum(albumId, canContinue = canLoad).getOrElse { error ->
+                if (error is CancellationException) throw error
+                null
+            }
+            if (page != null) return OnlineAlbum.Primary(page)
+        }
+
+        val firstPage = if (fallback == null) withCurrentPlaylistBrowse(canLoad) { loadFallbackPage(albumId) } else null
+        val firstTracks = fallback?.tracks ?: firstPage?.songsPage
+            ?: return firstPage?.let { OnlineAlbum.Fallback(it.title, null, emptySet(), resumable = false) }
+        val completedTokens = fallback?.completedTokens.orEmpty().toMutableSet()
+        val browseRequest = fallback?.browseRequest ?: firstPage?.browseRequest
+        var resumable = false
+        val loaded = loadPlaylistTrackContinuations(
+            firstPage = firstTracks,
+            requestNextPage = { token ->
+                withCurrentPlaylistBrowse(canLoad) { YtMusic.getPlaylistContinuation(token, browseRequest = browseRequest) }
+            },
+            completedTokens = completedTokens,
+            onIncomplete = { stop ->
+                resumable = stop == PlaylistContinuationStop.RequestFailed
+                Timber.tag("AlbumDetailHandler").w("AA album continuation did not finish (%s)", stop)
+            },
+        )
+        return OnlineAlbum.Fallback(fallback?.title ?: firstPage?.title, loaded, completedTokens, resumable, browseRequest)
     }
 }

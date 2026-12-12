@@ -8,6 +8,7 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 
 interface BrowseHandler {
     fun handles(parentId: String): Boolean
+    fun invalidateAccess() = Unit
     suspend fun getChildren(
         parentId: String,
         context: Context,

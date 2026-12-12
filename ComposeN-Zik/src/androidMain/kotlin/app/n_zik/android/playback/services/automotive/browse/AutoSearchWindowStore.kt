@@ -16,7 +16,17 @@ class AutoSearchWindowStore(private val maxWindows: Int = 16, private val maxTok
         var first: Page? = null
         var activeToken: String? = null
     }
-    private class Page(val window: Window, val continuation: String?)
+    private class Page(val window: Window, val continuation: Continuation?)
+    private class Continuation(val token: String, val previous: Continuation?) {
+        fun contains(cursor: String): Boolean {
+            var history: Continuation? = this
+            while (history != null) {
+                if (history.token == cursor) return true
+                history = history.previous
+            }
+            return false
+        }
+    }
     private class Route(val previous: Page, var page: Page? = null) {
         val parent: String get() = previous.window.parentId
     }
@@ -61,7 +71,7 @@ class AutoSearchWindowStore(private val maxWindows: Int = 16, private val maxTok
                 requested
             }
             val batch = try {
-                fetch(route?.previous?.continuation)
+                fetch(route?.previous?.continuation?.token)
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
@@ -74,10 +84,11 @@ class AutoSearchWindowStore(private val maxWindows: Int = 16, private val maxTok
                 if (!owns(parentId, state, currentOwner) || (token != null && tokens[token] !== route)) {
                     return@synchronized null
                 }
-                val cursor = batch.continuation?.takeIf(String::isNotBlank)
+                val previous = route?.previous?.continuation
+                val cursor = batch.continuation?.takeIf { it.isNotBlank() && previous?.contains(it) != true }
                 val next = cursor?.let { UUID.randomUUID().toString() }
                 val window = Window(parentId, batch.items.toList(), next, (route?.previous?.window?.pageNumber ?: 0) + 1)
-                val page = Page(window, cursor)
+                val page = Page(window, cursor?.let { Continuation(it, previous) })
                 if (route == null) state.first = page else route.page = page
                 expose(state, page)
             }

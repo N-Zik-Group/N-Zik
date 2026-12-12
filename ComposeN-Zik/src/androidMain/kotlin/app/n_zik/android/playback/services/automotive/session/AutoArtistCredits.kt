@@ -3,6 +3,7 @@ package app.n_zik.android.playback.services.automotive.session
 import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.MediaSession
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.playback.services.observePlaybackIdentity
@@ -16,6 +17,31 @@ import app.n_zik.android.utils.preferences
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
+
+@UnstableApi
+internal suspend fun enrichAutoSelectionMetadata(
+    context: Context,
+    database: Database,
+    profile: String,
+    queue: MediaSession.MediaItemsWithStartPosition,
+    captured: Boolean,
+): List<MediaItem> {
+    val items = queue.mediaItems
+    val selected = items.getOrNull(queue.startIndex) ?: return items
+    suspend fun enrich(rows: List<MediaItem>): List<MediaItem> {
+        val timed = enrichAutoQueueDurations(rows) { ids -> database.songTable.findByIdsDirect(ids) }
+        return refreshAutoArtistCredits(context, database, profile, timed)
+    }
+
+    // The full identity overlay also feeds the parental decision when its policy is active.
+    if (!captured || AutoParentalControl(context).enabled) return enrich(items)
+
+    // Scoped rows already carry playable metadata. Live playback projects later credits and durations.
+    val selectedWithMetadata = enrich(listOf(selected)).single()
+    if (AutoParentalControl(context).enabled) return enrich(items)
+    return if (selectedWithMetadata === selected) items
+    else items.toMutableList().apply { set(queue.startIndex, selectedWithMetadata) }
+}
 
 @UnstableApi
 internal suspend fun refreshAutoArtistCredits(

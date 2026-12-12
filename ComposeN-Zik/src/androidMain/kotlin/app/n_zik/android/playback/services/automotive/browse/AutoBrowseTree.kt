@@ -45,7 +45,7 @@ class AutoBrowseTree(
     private var profileGeneration = 0L
     private var playlistRevision = 0L
     private val emittedFolders = linkedMapOf<String, MediaItem>()
-    private data class BrowseKey(val browser: Any, val parentId: String)
+    private data class BrowseKey(val browser: Any, val parentId: String, val searchOwner: String?)
     internal data class ArtworkChange(val browser: Any, val parentId: String, val itemCount: Int)
     private val visibleLists = linkedMapOf<BrowseKey, List<MediaItem>>()
 
@@ -77,6 +77,7 @@ class AutoBrowseTree(
             if (getActiveProfile(context) != requestProfile) return emptyList()
             if (cacheProfile != requestProfile) {
                 cache.clear()
+                handlers.forEach(BrowseHandler::invalidateAccess)
                 selectionStore.clear()
                 emittedFolders.clear()
                 visibleLists.clear()
@@ -87,12 +88,13 @@ class AutoBrowseTree(
         }
         val page = AutoMediaIdContract.parsePage(parentId)
         val actualParentId = page?.parentId ?: parentId
+        val searchOwner = searchOwnerForParent(actualParentId)
         val (revision, cached) = synchronized(publicationLock) {
             if (!ownsPublication(requestProfile, generation)) return emptyList()
             // Ordinary navigation reloads its source; page requests reuse their parent.
             if (page == null) cache.clear()
             val revision = playlistRevision.takeIf { isAutoSavedPlaylistParent(actualParentId) }
-            revision to cache.get(cacheKey(requestProfile, generation, actualParentId, revision))
+            revision to cache.get(cacheKey(requestProfile, generation, actualParentId, revision, searchOwner))
         }
         val labelContext = ContextCompat.getContextForLanguage(context)
         val list = if (cached != null) cached else if (actualParentId == AutoSuggestedQueueLoader.ROOT_ID) {
@@ -157,18 +159,20 @@ class AutoBrowseTree(
             synchronized(publicationLock) {
                 // Rejected generations must not mutate retention or legacy parent lookups.
                 if (!ownsPublication(requestProfile, generation)) return emptyList()
+                if (searchOwner != searchOwnerForParent(actualParentId)) return emptyList()
                 if (revision != null && revision != playlistRevision) return emptyList()
                 val captured = selectionStore.capture(captureParent, loaded, expectedProfile = requestProfile)
-                if (!publishCached(requestProfile, generation, actualParentId, captured, revision)) return emptyList()
+                if (!publishCached(requestProfile, generation, actualParentId, captured, revision, searchOwner)) return emptyList()
                 captured
             }
         }
         return synchronized(publicationLock) {
             if (!ownsPublication(requestProfile, generation) || (revision != null && revision != playlistRevision)) return emptyList()
+            if (searchOwner != searchOwnerForParent(actualParentId)) return emptyList()
             val visible = (if (actualParentId == AutoSuggestedQueueLoader.ROOT_ID) list
                 else PaginationHelper.paginate(labelContext, list, actualParentId, page?.index ?: pageIndex))
                 .map { withCurrentArtwork(it, requestProfile, includeLocal = true) }
-            if (retainVisible) storeVisibleChildren(parentId, browser, visible)
+            if (retainVisible) storeVisibleChildren(parentId, browser, searchOwner, visible)
             visible
         }
     }
@@ -183,22 +187,31 @@ class AutoBrowseTree(
         browser: Any,
         revision: Long?,
         newSnapshot: List<MediaItem>?,
+        searchOwner: String? = searchOwnerForParent(parentId),
         publish: () -> T,
     ): T? = synchronized(publicationLock) {
         if (revision != null && revision != playlistRevision) return@synchronized null
-        if (newSnapshot != null) storeVisibleChildren(parentId, browser, newSnapshot)
+        if (searchOwner != searchOwnerForParent(parentId)) return@synchronized null
+        if (newSnapshot != null) storeVisibleChildren(parentId, browser, searchOwner, newSnapshot)
         publish()
     }
 
-    private fun storeVisibleChildren(parentId: String, browser: Any, items: List<MediaItem>) {
-        visibleLists[BrowseKey(browser, parentId)] = items
+    private fun storeVisibleChildren(parentId: String, browser: Any, searchOwner: String?, items: List<MediaItem>) {
+        visibleLists[BrowseKey(browser, parentId, searchOwner)] = items
         while (visibleLists.size > 32) visibleLists.remove(visibleLists.keys.first())
     }
 
     /** Later standard pages retain the exact rows captured by the first request. */
     fun retainedChildren(parentId: String, browser: Any = Unit): List<MediaItem>? = synchronized(publicationLock) {
-        if (cacheProfile != getActiveProfile(context)) null else visibleLists[BrowseKey(browser, parentId)]
+        if (cacheProfile != getActiveProfile(context)) null
+        else visibleLists[BrowseKey(browser, parentId, searchOwnerForParent(parentId))]
     }
+
+    internal fun isSearchParent(parentId: String): Boolean =
+        searchHandler.handles(AutoMediaIdContract.parsePage(parentId)?.parentId ?: parentId)
+
+    internal fun searchOwnerForParent(parentId: String): String? =
+        if (isSearchParent(parentId)) searchHandler.searchOwner(context) else null
 
     /** Releases page captures when their controller disconnects. */
     fun releaseBrowser(browser: Any) = synchronized(publicationLock) {
@@ -292,11 +305,13 @@ class AutoBrowseTree(
         parentId: String,
         items: List<MediaItem>,
         revision: Long? = null,
+        searchOwner: String? = searchOwnerForParent(parentId),
     ): Boolean = synchronized(publicationLock) {
         if (!ownsPublication(profile, generation) || (revision != null && revision != playlistRevision)) {
             return@synchronized false
         }
-        cache.put(cacheKey(profile, generation, parentId, revision), items)
+        if (searchOwner != searchOwnerForParent(parentId)) return@synchronized false
+        cache.put(cacheKey(profile, generation, parentId, revision, searchOwner), items)
         true
     }
 
@@ -308,8 +323,8 @@ class AutoBrowseTree(
     private fun ownsPublication(profile: String, generation: Long): Boolean =
         cacheProfile == profile && profileGeneration == generation && getActiveProfile(context) == profile
 
-    private fun cacheKey(profile: String, generation: Long, parentId: String, revision: Long?): String =
-        "$generation:$profile:$parentId:${revision ?: 0L}"
+    private fun cacheKey(profile: String, generation: Long, parentId: String, revision: Long?, searchOwner: String?): String =
+        "$generation:$profile:$parentId:${revision ?: 0L}:$searchOwner"
 
     private fun withRemoteArtwork(item: MediaItem, profile: String): MediaItem =
         withCurrentArtwork(item, profile, includeLocal = false)
@@ -340,6 +355,7 @@ class AutoBrowseTree(
     /** Pending loads lose publication ownership even if connectivity later returns. */
     fun invalidateAccess() = synchronized(publicationLock) {
         clearCache()
+        handlers.forEach(BrowseHandler::invalidateAccess)
         selectionStore.clear()
         emittedFolders.clear()
         visibleLists.clear()
@@ -377,14 +393,15 @@ class AutoBrowseTree(
     fun clearCache() = synchronized(publicationLock) {
         profileGeneration++
         cache.clear()
-        visibleLists.keys.removeAll { key ->
-            val parent = AutoMediaIdContract.parsePage(key.parentId)?.parentId ?: key.parentId
-            parent.startsWith("SEARCH_") || AutoMediaIdContract.parseSearchContinuation(parent) != null
-        }
+        invalidateSearch()
+        AutoSearchState.clear()
+    }
+
+    internal fun invalidateSearch() = synchronized(publicationLock) {
+        visibleLists.keys.removeAll { isSearchParent(it.parentId) }
         searchHandler.windows.clear()
         emittedFolders.keys.removeAll { id ->
             AutoMediaIdContract.parseSearchContinuation(AutoMediaIdContract.parsePage(id)?.parentId ?: id) != null
         }
-        AutoSearchState.clear()
     }
 }

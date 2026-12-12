@@ -6,14 +6,12 @@ import android.os.Bundle
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import io.ktor.client.call.body
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
-import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.models.BrowseEndpoint
-import app.n_zik.innertube.models.GridRenderer
 import app.n_zik.innertube.requests.ArtistItemsPage
-import app.n_zik.innertube.utils.from
+import app.n_zik.innertube.requests.ArtistPage
+import app.n_zik.innertube.requests.ArtistSection
 import app.n_zik.innertube.utils.completed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -28,8 +26,11 @@ import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.artistEntryNames
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.automotive.browse.AutoCatalogueCheckpointStore
+import app.n_zik.android.playback.services.automotive.browse.AutoCatalogueScope
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.browsableMediaItem
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
@@ -39,6 +40,12 @@ import app.n_zik.android.playback.services.automotive.models.CancellableAutoMedi
 import app.n_zik.android.playback.services.isLocal
 
 class ArtistDetailHandler : BrowseHandler {
+    private data class SectionPage(val section: ArtistSection, val page: ArtistItemsPage?)
+
+    private val onlineCheckpoints = AutoCatalogueCheckpointStore<SectionPage>()
+
+    override fun invalidateAccess() = onlineCheckpoints.clear()
+
     override fun handles(parentId: String): Boolean {
         if (!parentId.startsWith("${PlayerServiceModern.ARTIST}/")) return false
         val parts = parentId.split("/")
@@ -60,6 +67,9 @@ class ArtistDetailHandler : BrowseHandler {
         val access = AutoAccessPolicy(context, database, downloadHelper, binder)
         val online = access.online
         val profile = getActiveProfile(context)
+        val generation = Innertube.browseSessionGeneration.value
+        fun canLoad() = getActiveProfile(context) == profile &&
+            Innertube.browseSessionGeneration.value == generation && access.online
         val localArtist = artistId.startsWith(LOCAL_KEY_PREFIX) || artistId.startsWith("LOCAL_ARTIST_")
         suspend fun localItems(): List<MediaItem> {
             val songs = database.songArtistMapTable.allSongsBy(artistId).first()
@@ -74,24 +84,12 @@ class ArtistDetailHandler : BrowseHandler {
             return localItems()
         } else {
             val cleanArtistId = artistId.removePrefix(MODIFIED_PREFIX)
-            val artistPage = try {
-                YtMusic.getArtistPage(cleanArtistId).getOrElse { error ->
-                    if (error is CancellationException) throw error
-                    Timber.tag("ArtistDetailHandler").w(error, "AA artist page unavailable")
-                    null
-                }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                Timber.tag("ArtistDetailHandler").w(error, "AA artist page failed")
-                null
-            }
-            if (artistPage == null) {
-                if (parts.size != 2) return emptyList()
-                return localItems()
-            }
             val sectionItems = mutableListOf<MediaItem>()
             if (parts.size == 2) {
+                val artistPage = loadArtistPage(cleanArtistId)
+                currentCoroutineContext().ensureActive()
+                if (!canLoad()) return emptyList()
+                if (artistPage == null) return localItems()
                 Timber.tag("ArtistDetailHandler").i("AA artist sections: count=${artistPage.sections.size}")
                 artistPage.sections.forEach { section ->
                     val type = when {
@@ -107,68 +105,45 @@ class ArtistDetailHandler : BrowseHandler {
             } else {
                 val sectionTitle = Uri.decode(parts[2])
                 Timber.tag("ArtistDetailHandler").i("AA browsing section: title=\"$sectionTitle\"")
-                val section = artistPage.sections.firstOrNull { it.title == sectionTitle }
+                val source = onlineCheckpoints.load(
+                    AutoCatalogueScope(profile, generation), parentId, ::canLoad,
+                    { it.takeIf { resumed -> resumed.page?.canResume == true } },
+                ) { checkpoint ->
+                    loadArtistSection(cleanArtistId, sectionTitle, checkpoint, ::canLoad)
+                }
+                currentCoroutineContext().ensureActive()
+                if (!canLoad()) return emptyList()
+                val section = source?.section
                 if (section != null) {
                     Timber.tag("ArtistDetailHandler").i("AA section found: items=${section.items.size} more=${section.moreEndpoint?.browseId}")
-                    val moreBrowseId = section.moreEndpoint?.browseId
-                    val moreParams = section.moreEndpoint?.params
-                    val fetched = mutableListOf<Innertube.Item>()
-                    val videoSection = section.items.isNotEmpty() && section.items.all { it is Innertube.VideoItem }
-                    if (videoSection && moreBrowseId != null) {
-                        val page = YtMusic.getArtistItemsPage(BrowseEndpoint(moreBrowseId, moreParams)).completed {
-                            getActiveProfile(context) == profile && access.online
-                        }
-                        currentCoroutineContext().ensureActive()
-                        page.onFailure { if (it is CancellationException) throw it }
-                        fetched += page.getOrNull()?.items.orEmpty()
+                    val previewTypes = section.items.map { it::class }.toSet()
+                    val videoSection = previewTypes == setOf(Innertube.VideoItem::class)
+                    val expanded = source?.page
+                    if (expanded?.continuation != null) {
+                        Timber.tag("ArtistDetailHandler").w("AA artist section continuation did not finish")
                     }
-                    if (getActiveProfile(context) != profile || !access.online) return emptyList()
-                    if (moreBrowseId != null && fetched.isEmpty()) {
-                        try {
-                            val response = Innertube.browse(browseId = moreBrowseId, params = moreParams).body<BrowseResponse>()
-                            val tabs = response.contents?.singleColumnBrowseResultsRenderer?.tabs.orEmpty()
-                            var sectionContent = tabs.mapNotNull { tab -> tab.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull() }.firstOrNull() ?: response.contents?.sectionListRenderer?.contents?.firstOrNull()
-                            if (sectionContent == null) {
-                                val tabEndpoint = tabs.mapNotNull { it.tabRenderer?.endpoint?.browseEndpoint }.firstOrNull()
-                                if (tabEndpoint != null) {
-                                    val tabResponse = Innertube.browse(browseId = tabEndpoint.browseId ?: moreBrowseId, params = tabEndpoint.params).body<BrowseResponse>()
-                                    val tabTabs = tabResponse.contents?.singleColumnBrowseResultsRenderer?.tabs.orEmpty()
-                                    sectionContent = tabTabs.mapNotNull { tab -> tab.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull() }.firstOrNull() ?: tabResponse.contents?.sectionListRenderer?.contents?.firstOrNull()
-                                }
-                            }
-                            if (sectionContent != null) {
-                                sectionContent.gridRenderer?.items?.mapNotNull(GridRenderer.Item::musicTwoRowItemRenderer)?.mapNotNull(ArtistItemsPage.Companion::fromMusicTwoRowItemRenderer)?.forEach { fetched.add(it) }
-                                sectionContent.musicCarouselShelfRenderer?.contents?.mapNotNull { it.musicTwoRowItemRenderer }?.mapNotNull(ArtistItemsPage.Companion::fromMusicTwoRowItemRenderer)?.forEach { fetched.add(it) }
-                                sectionContent.musicShelfRenderer?.contents?.mapNotNull { it.musicResponsiveListItemRenderer?.let { r -> Innertube.SongItem.from(r) } }?.forEach { fetched.add(it) }
-                                sectionContent.musicPlaylistShelfRenderer?.contents?.mapNotNull { it.musicResponsiveListItemRenderer?.let { r -> Innertube.SongItem.from(r) } }?.forEach { fetched.add(it) }
-                                Timber.tag("ArtistDetailHandler").i("AA browse section: fetched=${fetched.size} grid=${sectionContent.gridRenderer != null} carousel=${sectionContent.musicCarouselShelfRenderer != null} shelf=${sectionContent.musicShelfRenderer != null} playlistShelf=${sectionContent.musicPlaylistShelfRenderer != null}")
-                            }
-                        } catch (error: CancellationException) {
-                            throw error
-                        } catch (e: Exception) {
-                            Timber.tag("ArtistDetailHandler").w(e, "AA browse section failed")
-                        }
+                    val expandedItems = expanded?.items.orEmpty().filter { item ->
+                        item::class in previewTypes || videoSection && item is Innertube.SongItem
                     }
-                    if (fetched.isEmpty()) {
-                        Timber.tag("ArtistDetailHandler").i("AA fallback to section items: ${section.items.size} items")
-                    }
-                    val items = if (fetched.isEmpty()) section.items else fetched.distinctBy { it.key }
+                    val items = expandedItems.ifEmpty { section.items }.distinctBy { it.key }
+                    val searchableSongs = mutableListOf<Song>()
+                    val searchableVideos = mutableListOf<Innertube.VideoItem>()
                     val parentalControl = AutoParentalControl(context)
                     items.forEach { item ->
                         currentCoroutineContext().ensureActive()
-                        if (getActiveProfile(context) != profile || !access.online) return emptyList()
+                        if (!canLoad()) return emptyList()
                         when (item) {
                             is Innertube.SongItem -> {
                                 val song = item.asSong
                                 if (!parentalControl.allowsTitle(song.title)) return@forEach
-                                AutoSearchState.searchedSongs = (AutoSearchState.searchedSongs + song).distinctBy { it.id }
+                                searchableSongs += song
                                 val row = CancellableAutoMediaItemMapper.mapSongToMediaItem(song, parentId, loadArtwork = song.isLocal)
                                 sectionItems.add(if (videoSection) videoRow(row) else row)
                             }
                             is Innertube.VideoItem -> {
                                 val song = item.asSong
                                 if (!parentalControl.allowsTitle(song.title)) return@forEach
-                                AutoSearchState.searchedVideos = (AutoSearchState.searchedVideos + item).distinctBy { it.key }
+                                searchableVideos += item
                                 sectionItems.add(videoRow(CancellableAutoMediaItemMapper.mapSongToMediaItem(song, parentId, loadArtwork = song.isLocal)))
                             }
                             is Innertube.AlbumItem -> sectionItems.add(CancellableAutoMediaItemMapper.mapAlbumToMediaItem(PlayerServiceModern.ALBUM, item.key, item.info?.name ?: "", item.authors.artistEntryNames().joinToString(", "), item.thumbnail?.url))
@@ -176,12 +151,54 @@ class ArtistDetailHandler : BrowseHandler {
                             is Innertube.ArtistItem -> sectionItems.add(CancellableAutoMediaItemMapper.mapArtistToMediaItem(PlayerServiceModern.ARTIST, item.key, item.info?.name ?: "", item.thumbnail?.url, item.subscribersCountText, parentId))
                         }
                     }
+                    currentCoroutineContext().ensureActive()
+                    if (!canLoad()) return emptyList()
+                    AutoSearchState.searchedSongs = (AutoSearchState.searchedSongs + searchableSongs).distinctBy { it.id }
+                    AutoSearchState.searchedVideos = (AutoSearchState.searchedVideos + searchableVideos).distinctBy { it.key }
                 } else {
                     Timber.tag("ArtistDetailHandler").w("AA section not found for title=\"$sectionTitle\"")
                 }
             }
             return sectionItems.distinctBy { it.mediaId }
         }
+    }
+
+    private suspend fun loadArtistPage(artistId: String): ArtistPage? = try {
+        YtMusic.getArtistPage(artistId).getOrElse { error ->
+            if (error is CancellationException) throw error
+            Timber.tag("ArtistDetailHandler").w(error, "AA artist page unavailable")
+            null
+        }
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        Timber.tag("ArtistDetailHandler").w(error, "AA artist page failed")
+        null
+    }
+
+    private suspend fun loadArtistSection(
+        artistId: String,
+        sectionTitle: String,
+        checkpoint: SectionPage?,
+        canLoad: () -> Boolean,
+    ): SectionPage? {
+        val section = checkpoint?.section
+            ?: loadArtistPage(artistId)?.sections?.firstOrNull { it.title == sectionTitle }
+            ?: return null
+        currentCoroutineContext().ensureActive()
+        if (!canLoad()) return null
+        val endpoint = section.moreEndpoint
+        val browseId = endpoint?.browseId
+        val firstPage = when {
+            checkpoint?.page != null -> Result.success(checkpoint.page)
+            browseId != null -> YtMusic.getArtistItemsPage(BrowseEndpoint(browseId, endpoint?.params))
+            section.continuation != null -> Result.success(ArtistItemsPage(section.title, section.items, section.continuation))
+            else -> null
+        }
+        val expanded = firstPage?.completed(canLoad)?.onFailure { error ->
+            Timber.tag("ArtistDetailHandler").w(error, "AA artist section unavailable")
+        }?.getOrNull()
+        return SectionPage(section, expanded ?: checkpoint?.page)
     }
 
     private fun videoRow(item: MediaItem): MediaItem {

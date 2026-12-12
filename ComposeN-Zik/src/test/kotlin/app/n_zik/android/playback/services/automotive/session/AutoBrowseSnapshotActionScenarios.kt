@@ -38,7 +38,7 @@ internal fun AutoBrowseSnapshotSelectionTest.refreshKeepsCapture() = runBlocking
         }
         assertEquals(ids.reversed(), Database.songPlaylistMapTable.allSongsOf(42).first().map { it.id })
     } }
-    val handler = mockk<BrowseHandler>()
+    val handler = mockk<BrowseHandler>(relaxUnitFun = true)
     every { handler.handles(parent) } returns true
     coEvery { handler.getChildren(parent, context, Database, any(), null) } returnsMany listOf(
         listOf(AutoSessionConstants.shuffleItem(context, AutoMediaIdContract.playlistShuffle("42"))) + mapped(parent, ids),

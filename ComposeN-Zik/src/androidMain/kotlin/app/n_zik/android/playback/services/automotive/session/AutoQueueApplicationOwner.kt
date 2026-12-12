@@ -1,6 +1,5 @@
 package app.n_zik.android.playback.services.automotive.session
 
-import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import android.os.Handler
 import android.os.Looper
 import androidx.media3.common.ForwardingPlayer
@@ -15,11 +14,16 @@ import java.util.concurrent.CancellationException
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executor
 
+import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
+import app.n_zik.innertube.Innertube
+
 /** Keeps request ownership through Media3's application of an asynchronous callback result. */
 @UnstableApi
 internal class AutoQueueApplicationOwner(private val onOwnershipChanged: () -> Unit = {}) {
-    internal class Request {
+    internal class Request(private val searchGeneration: Long? = null) {
+        val isSearch: Boolean get() = searchGeneration != null
         var valid = true
+            get() = field && (!isSearch || searchGeneration == Innertube.searchSessionGeneration.value)
         var applied = false
         var playbackAllowed = true
         var data: ListenableFuture<*>? = null
@@ -47,9 +51,17 @@ internal class AutoQueueApplicationOwner(private val onOwnershipChanged: () -> U
     private val completion = ThreadLocal<Request?>()
     private var current: Request? = null
 
-    @Synchronized fun begin(): Request {
+    @Synchronized fun begin(voiceSearch: Boolean = false): Request {
         current?.valid = false
-        return Request().also { current = it }
+        val generation = if (voiceSearch) Innertube.searchSessionGeneration.value else null
+        return Request(generation).also { current = it }
+    }
+
+    @Synchronized fun invalidatePendingSearch(): Boolean {
+        val request = current ?: return false
+        if (!request.isSearch || request.applied) return false
+        invalidate()
+        return true
     }
 
     @Synchronized fun invalidate() {
@@ -117,9 +129,7 @@ internal class AutoQueueApplicationOwner(private val onOwnershipChanged: () -> U
                 delegate.addListener({
                     val apply = Runnable {
                         if (delegate.isCancelled) synchronized(this@AutoQueueApplicationOwner) { request.valid = false }
-                        // Media3 1.10.1 uses directExecutor or postOrRun(applicationHandler).
-                        // Enter on that handler before its transform posts the actual player work,
-                        // so both paths apply inline within this narrowly scoped request context.
+                        // Enter on the application looper so Media3's postOrRun transform stays within this request.
                         val previous = completion.get()
                         completion.set(request)
                         try { executor.execute(listener) }
@@ -131,7 +141,7 @@ internal class AutoQueueApplicationOwner(private val onOwnershipChanged: () -> U
         }
     }
 
-    fun wrap(player: Player): Player {
+    fun wrap(player: Player, appendLimit: () -> Int = { Int.MAX_VALUE }): Player {
         (observedPlayer as? ListenTogetherGuestGuardPlayer)?.onTransportIntent = null
         observedPlayer?.removeListener(timelineListener)
         observedPlayer = player
@@ -149,6 +159,22 @@ internal class AutoQueueApplicationOwner(private val onOwnershipChanged: () -> U
             override fun setMediaItems(items: MutableList<MediaItem>, resetPosition: Boolean) { if (setAllowed()) super.setMediaItems(items, resetPosition) }
             override fun setMediaItems(items: MutableList<MediaItem>, startIndex: Int, startPositionMs: Long) {
                 if (setAllowed()) super.setMediaItems(items, startIndex, startPositionMs)
+            }
+            override fun addMediaItems(mediaItems: List<MediaItem>) {
+                mediaItems.withinAppendLimit()?.let { super.addMediaItems(it) }
+            }
+            override fun addMediaItems(index: Int, mediaItems: List<MediaItem>) {
+                mediaItems.withinAppendLimit()?.let { super.addMediaItems(index, it) }
+            }
+            private fun List<MediaItem>.withinAppendLimit(): List<MediaItem>? {
+                val limit = appendLimit()
+                if (limit == Int.MAX_VALUE) return this
+                val available = (limit - player.mediaItemCount).coerceAtLeast(0)
+                return when {
+                    available == 0 -> null
+                    size <= available -> this
+                    else -> subList(0, available)
+                }
             }
             override fun prepare() { if (playbackAllowed()) super.prepare() }
             override fun play() {

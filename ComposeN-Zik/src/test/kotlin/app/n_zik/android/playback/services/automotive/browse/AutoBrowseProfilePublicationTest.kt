@@ -1,17 +1,15 @@
 package app.n_zik.android.playback.services.automotive.browse
 
 import android.app.Application
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import io.mockk.mockkObject
-import io.mockk.every
 import android.content.Context
 import android.net.Uri
-import app.n_zik.android.playback.services.ArtworkContentProvider
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import kotlinx.coroutines.CompletableDeferred
@@ -21,8 +19,8 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -31,16 +29,19 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import app.n_zik.android.utils.activeProfileKey
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.profilePreferences
+
 import app.n_zik.android.appContext
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.automotive.browse.handlers.BrowseHandler
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
 import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
+import app.n_zik.android.utils.activeProfileKey
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.profilePreferences
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.requests.searchPage
@@ -63,6 +64,7 @@ class AutoBrowseProfilePublicationTest {
         switchProfile("A")
         tree = AutoBrowseTree(context, Database, mockk<MyDownloadHelper>(relaxed = true))
         handler = mockk()
+        every { handler.invalidateAccess() } returns Unit
         every { handler.handles(parent) } returns true
         AutoBrowseTree::class.java.getDeclaredField("handlers").apply {
             isAccessible = true
@@ -135,6 +137,7 @@ class AutoBrowseProfilePublicationTest {
         val browser = Any()
         every { handler.handles(playlist) } returns true
         coEvery { handler.getChildren(playlist, context, Database, any(), null) } answers { rows("before") }
+        // The synchronous JUnit test waits for both suspend browse requests.
         runBlocking {
             val before = tree.getChildren(playlist, 0, null, browser)
             val outdatedRevision = tree.savedPlaylistRevision(playlist)
@@ -251,6 +254,39 @@ class AutoBrowseProfilePublicationTest {
         }
         coVerify(exactly = 2) {
             Innertube.searchPage<Innertube.Item>("same/query", Innertube.SearchFilter.Song.value, any())
+        }
+    }
+
+    @Test
+    fun `search login changes reject retained and in flight search pages while keeping other pages`() {
+        val searchParent = "${AutoSessionConstants.ID_SEARCH_ALBUMS}/query"
+        val continuationParent = AutoMediaIdContract.searchContinuation("token")
+        val browser = Any()
+        val previousMode = Innertube.useLoginForSearch
+        val searchRows = rows("search")
+        val albumRows = rows("album")
+        coEvery { handler.getChildren(parent, context, Database, any(), null) } returns emptyList()
+        // Initialize the tree through the suspend API before changing login mode.
+        runBlocking { tree.getChildren(parent, 0, null) }
+        try {
+            val searchOwner = tree.searchOwnerForParent(searchParent)
+            assertNotNull(searchOwner)
+            for (id in listOf(searchParent, continuationParent)) {
+                assertNotNull(tree.publishChildren(id, browser, null, searchRows) { Unit })
+                assertEquals(searchRows, tree.retainedChildren(id, browser))
+            }
+            assertNotNull(tree.publishChildren(parent, browser, null, albumRows) { Unit })
+
+            Innertube.useLoginForSearch = !previousMode
+
+            for (id in listOf(searchParent, continuationParent)) {
+                assertNull(tree.retainedChildren(id, browser))
+                assertNull(tree.publishChildren(id, browser, null, searchRows, searchOwner) { true })
+            }
+            tree.invalidateSearch()
+            assertEquals(albumRows, tree.retainedChildren(parent, browser))
+        } finally {
+            Innertube.useLoginForSearch = previousMode
         }
     }
 

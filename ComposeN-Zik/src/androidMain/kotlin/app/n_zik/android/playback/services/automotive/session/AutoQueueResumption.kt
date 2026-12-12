@@ -10,6 +10,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.enums.MaxSongs
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.PersistentQueueArtwork
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
@@ -20,6 +21,8 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.getEnum
+import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
 import app.n_zik.android.utils.persistentQueueKey
 import app.n_zik.android.utils.preferences
 import com.google.common.util.concurrent.ListenableFuture
@@ -100,6 +103,10 @@ internal fun loadAutoQueueResumption(
         }
     }
 }
+
+internal fun Context.autoQueueLimit(): Int =
+    preferences.getEnum(maxSongsInQueueAndroidAutoKey, MaxSongs.Unlimited)
+        .takeUnless { it == MaxSongs.Unlimited }?.toInt() ?: Int.MAX_VALUE
 
 @UnstableApi
 internal fun MediaSession.MediaItemsWithStartPosition.limitQueue(maxSongs: Int): MediaSession.MediaItemsWithStartPosition {

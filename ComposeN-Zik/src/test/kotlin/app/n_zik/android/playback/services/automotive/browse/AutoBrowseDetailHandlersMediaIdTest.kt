@@ -1,30 +1,54 @@
 package app.n_zik.android.playback.services.automotive.browse
 
+import java.io.IOException
+
 import android.content.Context
 import android.net.Uri
 import androidx.media3.common.MediaMetadata
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.components.menu.album.onlineAlbumMenuMediaItem
-import app.n_zik.android.components.menu.playlist.OnlinePlaylistContent
-import app.n_zik.android.components.menu.album.storeOnlineAlbumMenuSongs
-import app.n_zik.android.components.menu.playlist.loadOnlinePlaylistContent
-import app.n_zik.android.components.menu.playlist.toOnlinePlaylistMenuContent
-import app.n_zik.android.models.Album
-import app.n_zik.android.models.Artist
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.models.Song
-import app.n_zik.android.models.SongArtistMap
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
 import app.n_zik.android.Dependencies
+import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.MainApplication
+import app.n_zik.android.R
+import app.n_zik.android.components.menu.album.onlineAlbumMenuMediaItem
+import app.n_zik.android.components.menu.album.storeOnlineAlbumMenuSongs
+import app.n_zik.android.components.menu.playlist.OnlinePlaylistCheckpoint
+import app.n_zik.android.components.menu.playlist.OnlinePlaylistContent
+import app.n_zik.android.components.menu.playlist.loadOnlinePlaylistContent
+import app.n_zik.android.components.playlist.PodcastPageCheckpoint
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.database.storeAlbumSourceTracks
 import app.n_zik.android.core.database.trackBrowseIdOriginKey
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.models.Album
+import app.n_zik.android.models.Artist
+import app.n_zik.android.models.Playlist
+import app.n_zik.android.models.Song
+import app.n_zik.android.models.SongArtistMap
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.handlers.AlbumDetailHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.ArtistDetailHandler
@@ -32,11 +56,11 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.PlaylistDe
 import app.n_zik.android.playback.services.automotive.models.AutoSearchState
 import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
-import app.n_zik.android.ui.screens.playlist.loadPlaylistContinuations
-import app.n_zik.android.utils.podcastBrowseId
 import app.n_zik.android.utils.asSong
-import app.n_zik.android.utils.storeStatisticsAlbumPage
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.podcastBrowseId
 import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.storeStatisticsAlbumPage
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.models.NavigationEndpoint
@@ -47,45 +71,15 @@ import app.n_zik.innertube.requests.ArtistPage
 import app.n_zik.innertube.requests.ArtistSection
 import app.n_zik.innertube.requests.PlaylistContinuationPage
 import app.n_zik.innertube.requests.PlaylistPage
-import io.mockk.coEvery
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.mockkObject
-import io.mockk.unmockkObject
-import java.io.IOException
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.flow.MutableStateFlow
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Before
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
-/**
- * Issue #777 — emitting-side pin of the mediaId contract: the browse detail
- * handlers must emit detail-page songs with the FULL container context
- * ("{prefix}/{containerId}/{songId}") and the playlist shuffle item with the
- * playlist id ("PLAYLIST_SHUFFLE/{playlistId}").
- *
- * `AutoMediaIdContractTest` only pins the PARSER against hand-written literals;
- * without this class, a handler regressing to the pre-fix bare prefix (e.g.
- * `mapSongToMediaItem(song, parts[0])`) would leave every other test green while
- * reproducing "Unable to perform the selection" on the head unit.
- */
+/** Issue #777 requires emitted song and shuffle IDs to retain the selected container. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = TestApplication::class)
 class AutoBrowseDetailHandlersMediaIdTest {
 
-    private lateinit var context: Context
-    private val downloadHelper: MyDownloadHelper = mockk(relaxed = true)
+    internal lateinit var context: Context
+        private set
+    internal val downloadHelper: MyDownloadHelper = mockk(relaxed = true)
 
     @Before
     fun setUp() {
@@ -96,6 +90,7 @@ class AutoBrowseDetailHandlersMediaIdTest {
         context = app
         mockkObject(NetworkQualityHelper)
         every { NetworkQualityHelper.isNetworkConnected(any()) } returns true
+        // The JUnit lifecycle callback must wait for Room cleanup.
         runBlocking { onDatabase { DatabaseInitializer.Instance.clearAllTables() } }
     }
 
@@ -103,32 +98,25 @@ class AutoBrowseDetailHandlersMediaIdTest {
     fun tearDown() {
         AutoSearchState.clear()
         unmockkObject(NetworkQualityHelper)
+        // The JUnit lifecycle callback must wait for Room cleanup.
         runBlocking { onDatabase { DatabaseInitializer.Instance.clearAllTables() } }
     }
 
-    /**
-     * The shared [DatabaseInitializer.Instance] has no `allowMainThreadQueries()`,
-     * so every DAO call must run off the main thread (same pattern as
-     * `MediaItemUtilsTest`). runBlocking is forced by the synchronous test API
-     * (AGENTS.md runBlocking exception).
-     */
-    private suspend fun <T> onDatabase(block: suspend () -> T): T = withContext(NzikDispatchers.DATA) { block() }
+    /** Room rejects main-thread queries in this fixture. */
+    internal suspend fun <T> onDatabase(block: suspend () -> T): T = withContext(NzikDispatchers.DATA) { block() }
 
     @Test
+    // JUnit waits for Room setup and the suspend detail handler.
     fun `local album detail emits container-prefixed song mediaIds`() = runBlocking<Unit> {
-        runBlocking {
-            onDatabase {
-                // The album row itself is required by the SongAlbumMap foreign key.
-                Database.albumTable.insertIgnore(Album(id = "LOCAL_ALBUM_1"))
-                Database.songTable.upsert(Song.makePlaceholder("alb-a"))
-                Database.songTable.upsert(Song.makePlaceholder("alb-b"))
-                Database.songAlbumMapTable.map("alb-a", "LOCAL_ALBUM_1", 0)
-                Database.songAlbumMapTable.map("alb-b", "LOCAL_ALBUM_1", 1)
-            }
+        onDatabase {
+            // The album row itself is required by the SongAlbumMap foreign key.
+            Database.albumTable.insertIgnore(Album(id = "LOCAL_ALBUM_1"))
+            Database.songTable.upsert(Song.makePlaceholder("alb-a"))
+            Database.songTable.upsert(Song.makePlaceholder("alb-b"))
+            Database.songAlbumMapTable.map("alb-a", "LOCAL_ALBUM_1", 0)
+            Database.songAlbumMapTable.map("alb-b", "LOCAL_ALBUM_1", 1)
         }
-        val items = runBlocking {
-            onDatabase { AlbumDetailHandler().getChildren("album/LOCAL_ALBUM_1", context, Database, downloadHelper, null) }
-        }
+        val items = onDatabase { AlbumDetailHandler().getChildren("album/LOCAL_ALBUM_1", context, Database, downloadHelper, null) }
         assertEquals(listOf("album/LOCAL_ALBUM_1/alb-a", "album/LOCAL_ALBUM_1/alb-b"), items.map { it.mediaId })
     }
 
@@ -148,7 +136,7 @@ class AutoBrowseDetailHandlersMediaIdTest {
         val page = AlbumPage(onlineAlbum, listOf(onlineSong("track")), emptyList(), "https://example.com/release", null)
         mockkObject(YtMusic)
         try {
-            coEvery { YtMusic.getAlbum(any(), true) } returns Result.success(page)
+            coEvery { YtMusic.getAlbum(any(), true, null, any()) } returns Result.success(page)
             onDatabase {
                 Database.albumTable.insertIgnore(existing)
                 val handler = AlbumDetailHandler()
@@ -275,6 +263,13 @@ class AutoBrowseDetailHandlersMediaIdTest {
     }
 
     @Test
+    fun `artist albums and EPs keep their own provider order and publish after the continuation`() =
+        verifyPagedArtistAlbumsAndEps()
+
+    @Test
+    fun `legacy album fallback includes tracks after its first page`() = verifyPagedLegacyAlbum()
+
+    @Test
     // JUnit waits for both legacy response writers to finish their Room transactions.
     fun `legacy album menu and statistics keep relinked tracks and enriched album data`() = runBlocking<Unit> {
         onDatabase {
@@ -320,34 +315,28 @@ class AutoBrowseDetailHandlersMediaIdTest {
     }
 
     @Test
+    // JUnit waits for Room setup and the suspend detail handler.
     fun `local artist detail emits container-prefixed song mediaIds`() = runBlocking<Unit> {
-        runBlocking {
-            onDatabase {
-                Database.songTable.upsert(Song.makePlaceholder("art-a"))
-                Database.artistTable.insertIgnore(Artist(id = "local:5"))
-                Database.songArtistMapTable.insertIgnore(SongArtistMap(songId = "art-a", artistId = "local:5"))
-            }
+        onDatabase {
+            Database.songTable.upsert(Song.makePlaceholder("art-a"))
+            Database.artistTable.insertIgnore(Artist(id = "local:5"))
+            Database.songArtistMapTable.insertIgnore(SongArtistMap(songId = "art-a", artistId = "local:5"))
         }
-        val items = runBlocking {
-            onDatabase { ArtistDetailHandler().getChildren("artist/local:5", context, Database, downloadHelper, null) }
-        }
+        val items = onDatabase { ArtistDetailHandler().getChildren("artist/local:5", context, Database, downloadHelper, null) }
         assertEquals(listOf("artist/local:5/art-a"), items.map { it.mediaId })
     }
 
     @Test
+    // JUnit waits for Room setup and the suspend detail handler.
     fun `local playlist detail emits the shuffle item with the playlist id`() = runBlocking<Unit> {
-        runBlocking {
-            onDatabase {
-                Database.playlistTable.insertIgnore(Playlist(id = 777, name = "PL 777"))
-                Database.songTable.upsert(Song.makePlaceholder("pl-a"))
-                Database.songTable.upsert(Song.makePlaceholder("pl-b"))
-                Database.songPlaylistMapTable.map("pl-a", 777)
-                Database.songPlaylistMapTable.map("pl-b", 777)
-            }
+        onDatabase {
+            Database.playlistTable.insertIgnore(Playlist(id = 777, name = "PL 777"))
+            Database.songTable.upsert(Song.makePlaceholder("pl-a"))
+            Database.songTable.upsert(Song.makePlaceholder("pl-b"))
+            Database.songPlaylistMapTable.map("pl-a", 777)
+            Database.songPlaylistMapTable.map("pl-b", 777)
         }
-        val items = runBlocking {
-            onDatabase { PlaylistDetailHandler().getChildren("playlist/777", context, Database, downloadHelper, null) }
-        }
+        val items = onDatabase { PlaylistDetailHandler().getChildren("playlist/777", context, Database, downloadHelper, null) }
         // The shuffle item carries the playlist id so the resolver can find the right list.
         assertEquals(AutoMediaIdContract.playlistShuffle("777"), items.first().mediaId)
         // The songs carry the full playlist context.
@@ -355,8 +344,10 @@ class AutoBrowseDetailHandlersMediaIdTest {
     }
 
     @Test
-    fun `online playlist detail exposes all fetched source pages in order even after a continuation fails`() = runBlocking {
+    // JUnit waits for the failed load and the subsequent retry through the same handler.
+    fun `online playlist detail publishes only the complete queue after retrying the failed continuation`() = runBlocking {
         var failLastPage = true
+        val requests = mutableListOf<String>()
         val firstPage = PlaylistPage(
             playlist = Innertube.PlaylistItem(info = null, channel = null, songCount = null, isEditable = null, thumbnail = null),
             songs = listOf(onlineSong("first")),
@@ -364,48 +355,73 @@ class AutoBrowseDetailHandlersMediaIdTest {
             description = null,
             continuation = null,
         )
-        val handler = PlaylistDetailHandler { id, allowed ->
-            loadOnlinePlaylistContent(id, fetchAllowed = allowed, playlistLoader = { loadedId ->
-                assertEquals("VLonlinemix", loadedId)
-                loadPlaylistContinuations(firstPage, requestNextPage = { token ->
-                    when (token) {
-                        "second" -> Result.success(PlaylistContinuationPage(listOf(onlineSong("second")), "third"))
-                        "third" -> if (failLastPage) Result.failure(IOException("failed source page"))
-                            else Result.success(PlaylistContinuationPage(listOf(onlineSong("second"), onlineSong("third")), null))
-                        else -> error("Unexpected continuation $token")
-                    }
-                }).toOnlinePlaylistMenuContent()
-            })
+        mockkObject(YtMusic)
+        try {
+            coEvery { YtMusic.getPlaylist("VLonlinemix", false) } coAnswers {
+                requests += "start"
+                Result.success(firstPage)
+            }
+            coEvery { YtMusic.getPlaylistContinuation("second", null) } coAnswers {
+                requests += "second"
+                Result.success(PlaylistContinuationPage(listOf(onlineSong("second")), "third"))
+            }
+            coEvery { YtMusic.getPlaylistContinuation("third", null) } coAnswers {
+                requests += "third"
+                if (failLastPage) Result.failure(IOException("failed source page"))
+                else Result.success(PlaylistContinuationPage(listOf(onlineSong("second"), onlineSong("third")), null))
+            }
+            val handler = PlaylistDetailHandler()
+            val parent = "playlist/VLonlinemix"
+            val retry = handler.getChildren(parent, context, Database, downloadHelper, null).single()
+            assertEquals(true, retry.mediaMetadata.isBrowsable)
+            assertEquals(false, retry.mediaMetadata.isPlayable)
+            assertEquals(context.getString(R.string.playlist_source_incomplete), retry.mediaMetadata.subtitle)
+            assertNull(AutoSearchState.playlistSongsById["VLonlinemix"])
+
+            failLastPage = false
+            val items = handler.getChildren(retry.mediaId, context, Database, downloadHelper, null)
+            assertEquals(AutoMediaIdContract.playlistShuffle("VLonlinemix"), items.first().mediaId)
+            assertEquals(listOf("$parent/first", "$parent/second", "$parent/third"), items.drop(1).map { it.mediaId })
+            assertEquals(listOf("first", "second", "third"), AutoSearchState.playlistSongsById.getValue("VLonlinemix").map { it.id })
+            assertEquals(listOf("start", "second", "third", "third"), requests)
+        } finally {
+            unmockkObject(YtMusic)
         }
-
-        suspend fun trackIds() = handler.getChildren("playlist/VLonlinemix", context, Database, downloadHelper, null)
-            .drop(1).map { it.mediaId.substringAfterLast('/') }
-
-        assertEquals(listOf("first", "second"), trackIds())
-        assertEquals(listOf("first", "second"), AutoSearchState.playlistSongsById.getValue("VLonlinemix").map { it.id })
-        failLastPage = false
-        assertEquals(listOf("first", "second", "third"), trackIds())
-        assertEquals(listOf("first", "second", "third"), AutoSearchState.playlistSongsById.getValue("VLonlinemix").map { it.id })
     }
 
     @Test
-    fun `online podcast detail publishes available episodes with exact source metadata`() = runBlocking {
+    // JUnit waits for the suspend handler to resume the podcast checkpoint.
+    fun `online podcast detail offers retry without a partial queue and resumes its exact checkpoint`() = runBlocking {
         val podcastId = "MPSPfeed"
         val decoratedId = "$MODIFIED_PREFIX$podcastId"
-        val handler = PlaylistDetailHandler { id, allowed ->
+        val interrupted = OnlinePlaylistCheckpoint.Podcast(mockk<PodcastPageCheckpoint>())
+        val handler = PlaylistDetailHandler { id, allowed, checkpoint ->
             loadOnlinePlaylistContent(
                 id, fetchAllowed = allowed,
                 playlistLoader = { error("Podcast endpoint sent to playlist API") },
                 podcastLoader = { loadedId ->
                     assertEquals(podcastId, loadedId)
-                    OnlinePlaylistContent(
-                        title = null, author = null, thumbnailUrl = null, songs = null,
-                        availableSongs = listOf(Song.makePlaceholder("episode")),
-                    )
+                    val episodes = listOf(Song.makePlaceholder("episode"))
+                    if (checkpoint == null) {
+                        OnlinePlaylistContent(
+                            title = null, author = null, thumbnailUrl = null, songs = null,
+                            availableSongs = episodes, checkpoint = interrupted,
+                        )
+                    } else {
+                        assertEquals(interrupted, checkpoint)
+                        OnlinePlaylistContent(title = null, author = null, thumbnailUrl = null, songs = episodes)
+                    }
                 },
             )
         }
-        val items = handler.getChildren("playlist/$decoratedId", context, Database, downloadHelper, null)
+        val parent = "playlist/$decoratedId"
+        val retry = handler.getChildren(parent, context, Database, downloadHelper, null).single()
+        assertEquals(true, retry.mediaMetadata.isBrowsable)
+        assertEquals(false, retry.mediaMetadata.isPlayable)
+        assertEquals(context.getString(R.string.podcast_episodes_incomplete), retry.mediaMetadata.subtitle)
+        assertNull(AutoSearchState.playlistSongsById[decoratedId])
+
+        val items = handler.getChildren(retry.mediaId, context, Database, downloadHelper, null)
         assertEquals(AutoMediaIdContract.playlistShuffle(decoratedId), items.first().mediaId)
         val episode = items[1]
         assertEquals("playlist/$decoratedId/episode", episode.mediaId)
@@ -415,8 +431,9 @@ class AutoBrowseDetailHandlersMediaIdTest {
 
     @Test
     fun `cancelled online source cannot publish a result`() {
-        val handler = PlaylistDetailHandler { _, _ -> throw CancellationException("Source was cancelled") }
+        val handler = PlaylistDetailHandler { _, _, _ -> throw CancellationException("Source was cancelled") }
         assertThrows(CancellationException::class.java) {
+            // assertThrows requires a synchronous callback.
             runBlocking {
                 handler.getChildren("playlist/VLcancelled", context, Database, downloadHelper, null)
             }
@@ -424,7 +441,7 @@ class AutoBrowseDetailHandlersMediaIdTest {
         assertEquals(null, AutoSearchState.playlistSongsById["VLcancelled"])
     }
 
-    private fun onlineSong(id: String) = Innertube.SongItem(
+    internal fun onlineSong(id: String) = Innertube.SongItem(
         info = Innertube.Info(name = id, endpoint = NavigationEndpoint.Endpoint.Watch(videoId = id)),
         authors = null,
         album = null,

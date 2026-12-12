@@ -28,12 +28,7 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 
 import app.n_zik.android.playback.services.hasCompleteStreamingEntry
-import app.n_zik.android.playback.services.withSessionDisplayTitle
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.enums.MaxSongs
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
-import app.n_zik.android.utils.preferences
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
@@ -45,7 +40,6 @@ import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
 import app.n_zik.android.playback.services.diagnostics.SEEK_PLAYER_COMMANDS
 import app.n_zik.android.playback.services.diagnostics.seekCommandName
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.BuildConfig
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 @UnstableApi
@@ -63,8 +57,17 @@ class AutoSessionCallback(
     private val startupHandler = Handler(Looper.getMainLooper())
     private val queueApplicationOwner = AutoQueueApplicationOwner(::postDeferredStartupRestore)
     private var pendingRequest: AutoQueueApplicationOwner.Request? = null
+    private var activeSession: MediaSession? = null
 
-    internal fun wrapPlayer(player: Player): Player = queueApplicationOwner.wrap(player)
+    internal fun wrapPlayer(player: Player): Player = queueApplicationOwner.wrap(player, ::appendQueueLimit)
+
+    private fun appendQueueLimit(): Int {
+        val configured = context.autoQueueLimit()
+        if (configured == Int.MAX_VALUE) return configured
+        val session = activeSession ?: return Int.MAX_VALUE
+        val controller = session.controllerForCurrentRequest ?: return Int.MAX_VALUE
+        return if (session.isAutoCompanionController(controller)) configured else Int.MAX_VALUE
+    }
 
     private fun postDeferredStartupRestore() {
         startupHandler.post {
@@ -136,6 +139,18 @@ class AutoSessionCallback(
         selectionRequestLock, accessEpoch::get, browsedParents,
     )
 
+    private val browseRequests = AutoSessionBrowseRequests(
+        context, database, scope, playbackReady, autoBrowseTree,
+        currentBinder = { if (::binder.isInitialized) binder else null },
+        selectionRequestLock = selectionRequestLock,
+        accessEpoch = accessEpoch,
+        lastExplicitAccessInvalidation = { lastExplicitAccessInvalidation },
+        browsedParents = browsedParents,
+        browseVisits = browseVisits,
+        savedPlaylistObserver = savedPlaylistObserver,
+        containerDislikeCommands = containerDislikeCommands,
+    )
+
     private fun accessPolicy() = AutoAccessPolicy(context, database, downloadHelper, if (::binder.isInitialized) binder else null)
 
     private val controllerCommands = AutoControllerCommands(::accessPolicy)
@@ -165,6 +180,22 @@ class AutoSessionCallback(
 
     /** Synchronous ownership invalidation also catches rapid profile or offline round trips. */
     internal fun invalidatePublication() = invalidatePublication(networkChange = false)
+
+    internal fun invalidateSearchPublication(session: MediaLibrarySession) {
+        val parents = synchronized(selectionRequestLock) {
+            if (queueApplicationOwner.invalidatePendingSearch()) {
+                pendingSelection?.cancel(true)
+                pendingSelection = null
+            }
+            autoBrowseTree.invalidateSearch()
+            synchronized(browsedParents) {
+                browsedParents.keys.filter(autoBrowseTree::isSearchParent).onEach { parent ->
+                    browsedParents[parent] = Int.MAX_VALUE
+                }
+            }
+        }
+        parents.forEach { session.notifyChildrenChanged(it, Int.MAX_VALUE, null) }
+    }
 
     private fun invalidatePublication(networkChange: Boolean) {
         synchronized(selectionRequestLock) {
@@ -238,6 +269,7 @@ class AutoSessionCallback(
     }
 
     fun release() {
+        activeSession = null
         synchronized(selectionRequestLock) { deferredStartupRestore = null }
         synchronized(selectionRequestLock) {
             containerDislikeCommands.clear()
@@ -257,18 +289,8 @@ class AutoSessionCallback(
         session: MediaSession,
         controller: MediaSession.ControllerInfo
     ): ListenableFuture<MediaSession.ConnectionResult> {
-        if (BuildConfig.DEBUG && Timber.treeCount > 0) {
-            runCatching {
-                val hints = controller.connectionHints
-                val keys = hints.keySet().sorted().take(32)
-                Timber.tag("AutoConnection").d(
-                    "client=%s uid=%d version=%d interface=%d trusted=%s verified=%s maxItemCommands=%d hintKeys=%s standardHints=%s",
-                    controller.packageName, controller.uid, controller.controllerVersion, controller.interfaceVersion,
-                    controller.isTrusted, controller.isPackageNameVerified, controller.maxCommandsForMediaItems,
-                    keys, standardBrowseHints(hints),
-                )
-            }.onFailure { Timber.tag("AutoConnection").d("Connection diagnostics unavailable") }
-        }
+        activeSession = session
+        logAutoConnection(controller)
         val defaultSessionCommands = controllerCommands.defaultsFor(session)
         synchronized(selectionRequestLock) { containerDislikeCommands.removeController(controller) }
         return Futures.immediateFuture(controllerCommands.accept(controller, defaultSessionCommands))
@@ -359,35 +381,12 @@ class AutoSessionCallback(
         return SessionResult(SessionResult.RESULT_SUCCESS)
     }
 
-    @OptIn(UnstableApi::class)
     override fun onGetLibraryRoot(
         session: MediaLibrarySession,
         browser: MediaSession.ControllerInfo,
         params: MediaLibraryService.LibraryParams?,
-    ): ListenableFuture<LibraryResult<MediaItem>> {
-        val suggested = AutoLibraryRootPolicy.useSuggestedRoot(
-            packageName = browser.packageName,
-            isSuggested = params?.isSuggested == true,
-            isRecent = params?.isRecent == true,
-            isOffline = params?.isOffline == true,
-        )
-        val resultParams = AutoLibraryRootPolicy.responseParams(params, suggested)
-        if (BuildConfig.DEBUG && Timber.treeCount > 0) {
-            runCatching {
-                Timber.tag("AutoLibraryRoot").d(
-                    "client=%s suggested=%s recent=%s offline=%s selectedSuggested=%s responseSuggested=%s extraKeys=%s standardHints=%s",
-                    browser.packageName, params?.isSuggested, params?.isRecent, params?.isOffline,
-                    suggested, resultParams?.isSuggested,
-                    params?.extras?.keySet()?.sorted()?.take(32), standardBrowseHints(params?.extras),
-                )
-            }.onFailure { Timber.tag("AutoLibraryRoot").d("Root diagnostics unavailable") }
-        }
-        return Futures.immediateFuture(
-            LibraryResult.ofItem(autoBrowseTree.rootItem(suggested = suggested), resultParams)
-        )
-    }
+    ): ListenableFuture<LibraryResult<MediaItem>> = browseRequests.root(browser, params)
 
-    @OptIn(UnstableApi::class)
     override fun onGetChildren(
         session: MediaLibrarySession,
         browser: MediaSession.ControllerInfo,
@@ -395,85 +394,8 @@ class AutoSessionCallback(
         page: Int,
         pageSize: Int,
         params: MediaLibraryService.LibraryParams?,
-    ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
-        if (BuildConfig.DEBUG && Timber.treeCount > 0) {
-            runCatching {
-                val hints = browser.connectionHints
-                Timber.tag("AutoLibraryChildren").d(
-                    "client=%s uid=%d version=%d interface=%d parent=%s page=%d pageSize=%d suggested=%s recent=%s offline=%s hintKeys=%s standardHints=%s requestHints=%s",
-                    browser.packageName, browser.uid, browser.controllerVersion, browser.interfaceVersion,
-                    parentId, page, pageSize, params?.isSuggested, params?.isRecent, params?.isOffline,
-                    hints.keySet().sorted().take(32), standardBrowseHints(hints), standardBrowseHints(params?.extras),
-                )
-            }.onFailure { Timber.tag("AutoLibraryChildren").d("Children diagnostics unavailable") }
-        }
-        if (page < 0 || pageSize <= 0) return Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE))
-        val waitingForStartup = playbackReady?.isCompleted == false
-        val initialProfile = getActiveProfile(context)
-        val initialEpoch = synchronized(selectionRequestLock) {
-            synchronized(browsedParents) {
-                // Remember first requests before scheduling their load so access changes
-                // can notify even a parent whose first result is still in flight.
-                browsedParents.putIfAbsent(parentId, Int.MAX_VALUE)
-                while (browsedParents.size > 32) browsedParents.remove(browsedParents.keys.first())
-                accessEpoch.get()
-            }
-        }
-        return scope.future(NzikDispatchers.DATA) {
-            playbackReady?.await()
-            val requestProfile = if (waitingForStartup) getActiveProfile(context) else initialProfile
-            var epoch = if (waitingForStartup) accessEpoch.get() else initialEpoch
-            val pageId = AutoMediaIdContract.parsePage(parentId)
-            val pageIndex = pageId?.index ?: -1
-            val actualParentId = pageId?.parentId ?: parentId
-            val favoritesOwner = browseVisits.favoritesOwner(actualParentId, requestProfile, firstPage = page == 0 && pageId == null)
-            savedPlaylistObserver.recordBrowse(requestProfile, actualParentId)
-            repeat(2) { attempt ->
-                if (getActiveProfile(context) != requestProfile) {
-                    return@future LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
-                }
-                val retained = if (page > 0) autoBrowseTree.retainedChildren(parentId, browser) else null
-                val revision = if (retained == null) autoBrowseTree.savedPlaylistRevision(actualParentId) else null
-                val list = retained ?: autoBrowseTree.getChildren(
-                    parentId, pageIndex, if (::binder.isInitialized) binder else null, browser, retainVisible = false,
-                )
-                val (visible, permitted) = prepareAutoBrowsePage(
-                    context, database, requestProfile, list, page, pageSize,
-                )
-                val retryEpoch = synchronized(selectionRequestLock) {
-                    // Publish counts, subscriptions and sliced rows in the same access epoch.
-                    val currentEpoch = accessEpoch.get()
-                    val sameProfile = getActiveProfile(context) == requestProfile
-                    if (epoch == currentEpoch && sameProfile && autoBrowseTree.selectionStore.retains(list)) {
-                        val published = autoBrowseTree.publishChildren(
-                            parentId, browser, revision, list.takeIf { retained == null },
-                        ) {
-                            if (page == 0) containerDislikeCommands.noteCurrentContainer(browser, actualParentId, requestProfile)
-                            autoBrowseTree.retainFolders(visible, requestProfile)
-                            synchronized(browsedParents) {
-                                browsedParents[parentId] = list.size
-                                while (browsedParents.size > 32) browsedParents.remove(browsedParents.keys.first())
-                            }
-                            LibraryResult.ofItemList(ImmutableList.copyOf(permitted.map { it.withSessionDisplayTitle() }), params)
-                        }
-                        if (published != null) {
-                            if (page == 0 && pageId == null) {
-                                browseVisits.favoritesPublished(session, browser, requestProfile, actualParentId, favoritesOwner)
-                            }
-                            return@future published
-                        }
-                    }
-                    // Rebuild an invalidated first page without reinterpreting an already delivered page.
-                    currentEpoch.takeIf {
-                        attempt == 0 && page == 0 && sameProfile && lastExplicitAccessInvalidation <= epoch &&
-                            (epoch < currentEpoch || (revision != null && revision != autoBrowseTree.savedPlaylistRevision(actualParentId)))
-                    }
-                } ?: return@future LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
-                epoch = retryEpoch
-            }
-            LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
-        }
-    }
+    ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> =
+        browseRequests.children(session, browser, parentId, page, pageSize, params)
 
     @OptIn(UnstableApi::class)
     override fun onGetItem(
@@ -492,14 +414,18 @@ class AutoSessionCallback(
         startIndex: Int,
         startPositionMs: Long,
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = synchronized(selectionRequestLock) {
-        val request = queueApplicationOwner.begin()
+        val selected = mediaItems.getOrNull(if (startIndex == -1) 0 else startIndex)
+        val request = queueApplicationOwner.begin(
+            voiceSearch = selected != null && selected.mediaId == MediaItem.DEFAULT_MEDIA_ID &&
+                selected.requestMetadata.mediaUri == null && !selected.requestMetadata.searchQuery.isNullOrBlank(),
+        )
         pendingRequest = request
         pendingSelection?.cancel(true)
         scope.future(NzikDispatchers.DATA) {
             playbackReady?.await()
             val requestProfile = getActiveProfile(context)
             val epoch = accessEpoch.get()
-            val selectedId = mediaItems.getOrNull(if (startIndex == -1) 0 else startIndex)?.mediaId
+            val selectedId = selected?.mediaId
             val scopedAction = selectedId?.let(AutoMediaIdContract::isScopedAction) == true
             val capture = selectedId?.let {
                 if (scopedAction) autoBrowseTree.selectionStore.resolveAction(it)
@@ -511,12 +437,8 @@ class AutoSessionCallback(
             val result = if (retainedIndex < 0) {
                 MediaSession.MediaItemsWithStartPosition(emptyList(), 0, startPositionMs)
             } else MediaSession.MediaItemsWithStartPosition(eligible.map { it.value }, retainedIndex, resolved.startPositionMs)
-            val maxSongs = context.preferences.getEnum(maxSongsInQueueAndroidAutoKey, MaxSongs.Unlimited).toInt()
-            val limited = result.limitQueue(maxSongs)
-            val enriched = enrichAutoQueueDurations(limited.mediaItems) { ids ->
-                database.songTable.findByIdsDirect(ids)
-            }
-            val credited = refreshAutoArtistCredits(context, database, requestProfile, enriched)
+            val limited = result.limitQueue(context.autoQueueLimit())
+            val credited = enrichAutoSelectionMetadata(context, database, requestProfile, limited, capture != null)
             val currentCapture = selectedId?.let {
                 if (scopedAction) autoBrowseTree.selectionStore.resolveAction(it)
                 else autoBrowseTree.selectionStore.resolve(it)
@@ -564,9 +486,9 @@ class AutoSessionCallback(
         // Metadata-only recent-item requests must not supersede a pending explicit selection.
         // Play may arrive while an explicit selection still resolves and the player is empty.
         // Reuse that replacement even when saved-queue resumption is disabled.
-        val configuredLimit = context.preferences.getEnum(maxSongsInQueueAndroidAutoKey, MaxSongs.Unlimited)
-        val resumeLimit = if (configuredLimit != MaxSongs.Unlimited && mediaSession.isAutoCompanionController(controller)) {
-            configuredLimit.toInt()
+        val configuredLimit = context.autoQueueLimit()
+        val resumeLimit = if (configuredLimit != Int.MAX_VALUE && mediaSession.isAutoCompanionController(controller)) {
+            configuredLimit
         } else Int.MAX_VALUE
         if (!isForPlayback) return@synchronized loadPlaybackResumption(resumeLimit)
         if (pendingSelection?.isCancelled == false && pendingRequest?.let(queueApplicationOwner::pending) == true) {

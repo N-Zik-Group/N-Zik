@@ -324,7 +324,7 @@ class AutoLibraryPodcastBrowseTest {
     }
 
     @Test
-    fun `offline saved podcast folders retain aggregate actions and only available episodes`() = runBlocking<Unit> {
+    fun `offline saved podcast folders retain membership and only play available episodes`() = runBlocking<Unit> {
         seed(Playlist(id = 42, name = "Offline saved podcast", browseId = "MPSPoffline", isYoutubePlaylist = false))
         onDatabase {
             listOf("downloaded", "unavailable").forEach {
@@ -347,8 +347,10 @@ class AutoLibraryPodcastBrowseTest {
         val rows = browse(podcast.mediaId).filter {
             it.mediaMetadata.isPlayable == true && !AutoMediaIdContract.isQueueAction(it.mediaId)
         }
-        assertEquals(1, rows.size)
-        assertEquals(listOf("downloaded"), select(rows.single()).mediaItems.map { it.mediaId })
+        val entriesByTitle = rows.associateBy { it.mediaMetadata.title.toString() }
+        assertEquals(setOf("downloaded", "unavailable"), entriesByTitle.keys)
+        assertEquals(listOf("downloaded"), select(entriesByTitle.getValue("downloaded")).mediaItems.map { it.mediaId })
+        assertTrue(select(entriesByTitle.getValue("unavailable")).mediaItems.isEmpty())
     }
 
     @Test

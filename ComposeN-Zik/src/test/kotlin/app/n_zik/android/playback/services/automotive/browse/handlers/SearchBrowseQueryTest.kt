@@ -71,7 +71,7 @@ class SearchBrowseQueryTest {
             as Result<Innertube.ItemsPage<Innertube.Item>?>?
         @Suppress("UNCHECKED_CAST")
         val last = Result.success(Result.success(Innertube.ItemsPage<Innertube.Item>(emptyList(), null)))
-            as Result<Innertube.ItemsPage<Innertube.Item>?>?
+            as Result<Innertube.ItemsPage<Innertube.Item>>?
         coEvery { Innertube.searchPage<Innertube.Item>(any(), any(), any()) } returns first
         coEvery { Innertube.searchPageContinuation<Innertube.Item>(any(), any()) } returns last
         categories.forEach { (category, _) ->

@@ -5,12 +5,9 @@ import android.net.Uri
 import androidx.media3.common.MediaItem
 import app.n_zik.android.components.ui.screens.home.projectHomeLibrarySongs
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
-import app.n_zik.android.enums.MaxSongs
 import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.asSong
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.core.database.Database
@@ -75,8 +72,7 @@ internal class AutoPlaybackRequestResolver(
         val parental = context.preferences.getBoolean(parentalControlEnabledKey, false)
         val candidates = songs.filter { !it.isUnmatchedPlaylistImport() && (!parental || !it.title.hasExplicitPrefix()) }
         val identities = candidates.map { MediaItem.Builder().setMediaId(it.id).build() }
-        val limit = context.preferences.getEnum(maxSongsInQueueAndroidAutoKey, MaxSongs.Unlimited).toInt()
-        return access.eligible(identities, AutoSessionConstants.ID_SEARCH_SONGS).take(limit).map { eligible ->
+        return access.eligible(identities, AutoSessionConstants.ID_SEARCH_SONGS).take(context.autoQueueLimit()).map { eligible ->
             val song = candidates[eligible.index]
             CancellableAutoMediaItemMapper.mapSongToMediaItem(song, loadArtwork = song.isLocal)
         }
