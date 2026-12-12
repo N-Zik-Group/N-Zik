@@ -631,4 +631,16 @@
     <string name="settings_local_music_summary_description">Zie gedetecteerde muziek en mappen voor dit profiel.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
     <string name="settings_local_music_start_folder_path_example">Muziek/Live</string>
+    <string name="video_quality">Video kwaliteit</string>
+    <string name="video_quality_description">Auto gebruikt lage kwaliteit op netwerken met datalimiet en laat de bron anders kiezen. Selecteer een resolutie om een limiet in te stellen.</string>
+    <string name="video_subtitles">Video ondertitels</string>
+    <string name="video_subtitles_enabled">Toon video ondertitels</string>
+    <string name="video_subtitles_enabled_description">Toon ondertitels automatisch als een muziekvideo ze heeft.</string>
+    <string name="video_subtitle_language">Voorkeurstaal voor ondertiteling</string>
+    <string name="video_subtitle_language_description">Deze taal gebruiken als de video een overeenkomend ondertitelspoor heeft.</string>
+    <string name="video_subtitle_auto">Automatisch</string>
+    <string name="video_subtitle_size">Grootte ondertiteltekst</string>
+    <string name="video_subtitle_size_description">Pas de grootte van de ondertitels aan op muziek video\'s.</string>
+    <string name="video_subtitle_background">Achtergrond ondertiteling</string>
+    <string name="video_subtitle_background_description">Voeg een donkere achtergrond achter ondertitels toe voor beter contrast.</string>
 </resources>
