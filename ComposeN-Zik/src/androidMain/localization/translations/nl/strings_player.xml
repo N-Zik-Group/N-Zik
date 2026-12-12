@@ -15,7 +15,6 @@
     <string name="audio_output_this_phone_label">Dit telefoonnummer</string>
     <string name="audio_output_title">Audio uitvoer</string>
     <string name="audio_output_wired_headphones_label">Bedrade hoofdtelefoon</string>
-    <string name="audio_quality_auto_effective_fmt">Automatisch (%1$s)</string>
     <string name="audio_quality_auto_fmt">Automatisch (gedetecteerd: %1$s)</string>
     <string name="audio_quality_automatic">Automatisch</string>
     <string name="audio_quality_format">Audio Kwaliteit</string>
@@ -122,6 +121,7 @@
     <string name="lyrics_not_available">Geen songteksten beschikbaar. Probeer het opnieuw of voer ze handmatig in.</string>
     <string name="lyrics_offset">Songtekst offset</string>
     <string name="lyrics_popup_messages_description">Toon songtekstgerelateerde pop-upberichten in de speler.</string>
+    <string name="lyrics_provider_youtube_music_synced_label">%1$s (gesynchroniseerd)</string>
     <string name="lyrics_provider_settings_title">Songtekst leveranciers</string>
     <string name="lyrics_provider_minimum_one">Houd ten minste één provider ingeschakeld per modus.</string>
     <string name="lyrics_provider_format_word_timed">Woord voor woord</string>
@@ -304,6 +304,8 @@
     <string name="player_queue_action_remove">Verwijderen uit wachtrij</string>
     <string name="player_queue_added_next_message">Toegevoegd aan volgende afspelen</string>
     <string name="player_queue_added_message">Toegevoegd aan wachtrij</string>
+    <string name="player_queue_added_next_title_format">%1$s toegevoegd om volgende af te spelen</string>
+    <string name="player_queue_added_title_format">%1$s toegevoegd aan de wachtrij</string>
     <string name="player_queue_clear_confirmation">Weet u zeker dat u de wachtrij wilt wissen?</string>
     <string name="player_queue_deleted_item_format">%1$s verwijderd</string>
     <string name="player_queue_duration_visible_description">De gecombineerde duur van nummers in de wachtrij weergeven.</string>
@@ -396,6 +398,10 @@
     <string name="visualizer_animation_crazy_bars">Gekke rails</string>
     <string name="visualizer_animation_crazy_points">Gekke punten</string>
     <string name="visualizer_artwork_visible_description">Albumbestanden zichtbaar houden met de audio-visualisatie.</string>
+    <string name="video_auto_hide_buttons_title">Videoknoppen automatisch verbergen</string>
+    <string name="video_auto_hide_buttons_description">Video-besturing verbergen na een paar seconden van inactiviteit.</string>
+    <string name="lyrics_auto_hide_buttons_title">Automatisch songteksten knoppen verbergen</string>
+    <string name="lyrics_auto_hide_buttons_description">Verberg songtekst besturing na een paar seconden van inactiviteit.</string>
     <string name="visualizer_auto_hide_buttons_description">Bediening van de audio-visualisatie van de speler weergeven.</string>
     <string name="visualizer_auto_hide_buttons_title">Weergaveknoppen automatisch verbergen</string>
     <string name="visualizer_bar">Equalizer balk</string>
@@ -440,4 +446,18 @@
     <string name="audio_output_devices_unavailable">Audio-apparaten kunnen niet worden geladen.</string>
     <string name="visualizer_position_format">%1$d/%2$d</string>
     <string name="player_video_unavailable_search_hint">Kon geen video vinden. Houd de video-knop ingedrukt om handmatig te doorzoeken.</string>
+    <string name="clip_menu">Video opties</string>
+    <string name="clip_resolution">Video %1$d × %2$d</string>
+    <string name="clip_caption_track">Taal ondertiteling</string>
+    <string name="clip_subtitles">Ondertiteling</string>
+    <string name="clip_transcript">Transcriptie</string>
+    <string name="clip_comments">Opmerkingen</string>
+    <string name="clip_comments_disabled">Reacties zijn uitgeschakeld voor deze video.</string>
+    <string name="clip_comments_empty">Geen opmerkingen beschikbaar</string>
+    <string name="clip_comments_more">Laad meer reacties</string>
+    <string name="clip_no_captions">Geen bijschriften beschikbaar</string>
+    <string name="clip_quality">Video kwaliteit</string>
+    <string name="clip_quality_height">%1$dp</string>
+    <string name="clip_quality_error">Kon kwaliteit niet wisselen</string>
+    <string name="clip_quality_empty">Geen andere formaten beschikbaar</string>
 </resources>
