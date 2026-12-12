@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="player_queue_added_next_track_count">
+        <item quantity="one">%1$d track added to play next</item>
+        <item quantity="other">%1$d pistas añadidas a la siguiente</item>
+    </plurals>
+    <plurals name="player_queue_added_track_count">
+        <item quantity="one">%1$d pista añadida a la cola</item>
+        <item quantity="other">%1$d pistas añadidas a la cola</item>
+    </plurals>
     <plurals name="artist_play_songs_queued">
         <item quantity="one">Reproducción iniciada con la canción %1$d en cola.</item>
         <item quantity="other">Reproducción iniciada con %1$d canciones en cola.</item>
@@ -161,9 +169,25 @@
         <item quantity="one">Perfil %1$d restaurado: rellene la aplicación</item>
         <item quantity="other">Perfiles %1$d restaurados: vuelva a abrir la aplicación</item>
     </plurals>
+    <plurals name="album_load_incomplete">
+        <item quantity="one">%1$d pista disponible. El álbum no se pudo cargar completamente.</item>
+        <item quantity="other">%1$d pistas disponibles. El álbum no se pudo cargar completamente.</item>
+    </plurals>
     <plurals name="album_loading_song_count">
         <item quantity="one">Cargando %1$d canción…</item>
         <item quantity="other">Cargando %1$d canciones…</item>
+    </plurals>
+    <plurals name="playlist_loading_alternative_count">
+        <item quantity="one">Comprobando lectura de la segunda fuente… %1$d pista</item>
+        <item quantity="other">Comprobando segunda fuente… %1$d pistas leídas</item>
+    </plurals>
+    <plurals name="playlist_loading_count">
+        <item quantity="one">Cargando… %1$d pista recibida</item>
+        <item quantity="other">Cargando… %1$d pistas recibidas</item>
+    </plurals>
+    <plurals name="catalogue_loading_count">
+        <item quantity="one">Cargando artículo… %1$d recibido</item>
+        <item quantity="other">Cargando… %1$d elementos recibidos</item>
     </plurals>
     <plurals name="artist_deduplication_result_count">
         <item quantity="one">Fusionado %1$d artista duplicado con el artista correcto</item>
