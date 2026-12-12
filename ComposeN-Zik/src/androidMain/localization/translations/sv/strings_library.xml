@@ -259,6 +259,10 @@
     <string name="playlist_delete_multiple_dialog_title">Ta bort spellistor</string>
     <string name="playlist_delete_selected_confirmation_count_format">Är du säker på att du vill ta bort dessa %d spellistor?</string>
     <string name="playlist_error_action_on_all_disliked_songs">Kan inte utföra denna åtgärd när alla låtar är ogillade</string>
+    <string name="playlist_observed_count">%1$d laddad · %2$d visas</string>
+    <string name="playlist_declared_and_observed_count">%1$d rapporterade · %2$d laddad · %3$d visas</string>
+    <string name="playlist_source_incomplete">Endast en del av denna spellista kunde laddas.</string>
+    <string name="playlist_source_shortfall">Leverantören returnerade färre poster än rapporterade.</string>
     <string name="playlist_error_action_on_disliked_song">Kan inte utföra denna åtgärd med de missnöjda låtarna</string>
     <string name="playlist_import_default_name">Importerad spellista</string>
     <string name="playlist_import_youtube_incomplete">YouTube returnerade inte den kompletta spellistan. Försök igen.</string>
@@ -301,6 +305,7 @@
     <string name="playlist_youtube_song_limit_message">Youtube-spellistor är begränsade till 5000 låtar</string>
     <string name="playlist_youtube_title">YouTube spellista</string>
     <!-- Podcast -->
+    <string name="podcast_episodes_incomplete">Endast en del av denna podcast kunde laddas.</string>
     <string name="podcast_episodes_title">Avsnitt</string>
     <string name="podcast_title">Podcasts</string>
     <!-- Radio -->
@@ -314,6 +319,7 @@
     <string name="radio_discovery_enabled_message">Upptäck läge ON (Filters kända låtar och lägga till nya upptäckter)</string>
     <string name="radio_discovery_requires_radio_or_autofill_message">Slå på Radio eller Autofyll för att använda Discover</string>
     <string name="radio_fetch_empty_queue_preserved_message">Radio: inga låtar laddade (Köa kvar)</string>
+    <string name="radio_queue_incomplete">Radio kunde inte ladda hela kön.</string>
     <string name="radio_stopped_message">Radio stoppad (Återgå till normalt)</string>
     <!-- Recognition -->
     <string name="recognition_action_more_details">Mer detaljer</string>
