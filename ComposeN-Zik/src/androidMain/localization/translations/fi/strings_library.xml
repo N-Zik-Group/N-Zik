@@ -259,6 +259,10 @@
     <string name="playlist_delete_multiple_dialog_title">Poista soittolistat</string>
     <string name="playlist_delete_selected_confirmation_count_format">Oletko varma, että haluat poistaa nämä %d soittolistat?</string>
     <string name="playlist_error_action_on_all_disliked_songs">Tätä toimintoa ei voi suorittaa, kun kaikki kappaleet on poistettu käytöstä</string>
+    <string name="playlist_observed_count">%1$d ladattu · %2$d näkyy</string>
+    <string name="playlist_declared_and_observed_count">%1$d raportoitu · %2$d ladattu · %3$d näkyy</string>
+    <string name="playlist_source_incomplete">Vain osa tästä soittolistasta voidaan ladata.</string>
+    <string name="playlist_source_shortfall">Palveluntarjoaja palautti vähemmän tietoja kuin ilmoitettu.</string>
     <string name="playlist_error_action_on_disliked_song">Tätä toimintoa ei voi suorittaa inhokkikappaleilla</string>
     <string name="playlist_import_default_name">Tuotu Soittolista</string>
     <string name="playlist_import_youtube_incomplete">YouTube ei palauttanut täydellistä soittolistaa. Yritä uudelleen.</string>
@@ -301,6 +305,7 @@
     <string name="playlist_youtube_song_limit_message">YouTube-soittolistat on rajoitettu 5000 kappaleeseen</string>
     <string name="playlist_youtube_title">YouTube-Soittolista</string>
     <!-- Podcast -->
+    <string name="podcast_episodes_incomplete">Vain osa tästä podcastista voidaan ladata.</string>
     <string name="podcast_episodes_title">Jaksot</string>
     <string name="podcast_title">Podcastit</string>
     <!-- Radio -->
@@ -314,6 +319,7 @@
     <string name="radio_discovery_enabled_message">Löydä tila KÄYTÖSSÄ (Filters tunnettuja kappaleita ja lisää uusia löytöjä)</string>
     <string name="radio_discovery_requires_radio_or_autofill_message">Ota radio tai automaattinen täyttö käyttöön, jos haluat käyttää Löydä</string>
     <string name="radio_fetch_empty_queue_preserved_message">Radio: kappaleita ei ladattu (jono säilytetty)</string>
+    <string name="radio_queue_incomplete">Radio ei voinut ladata koko jonoa.</string>
     <string name="radio_stopped_message">Radio pysäytetty (Palaa normaaliin)</string>
     <!-- Recognition -->
     <string name="recognition_action_more_details">Lisää tietoja</string>
