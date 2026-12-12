@@ -259,6 +259,10 @@
     <string name="playlist_delete_multiple_dialog_title">Διαγραφή λιστών αναπαραγωγής</string>
     <string name="playlist_delete_selected_confirmation_count_format">Are you sure you want to delete these %d playlists? (Automatic Copy)</string>
     <string name="playlist_error_action_on_all_disliked_songs">Δεν είναι δυνατή η εκτέλεση αυτής της ενέργειας όταν όλα τα τραγούδια είναι Dislikked</string>
+    <string name="playlist_observed_count">%1$d φορτωμένο · %2$d εμφανίστηκε</string>
+    <string name="playlist_declared_and_observed_count">%1$d ανέφερε · %2$d φορτωμένο · %3$d εμφανίστηκε</string>
+    <string name="playlist_source_incomplete">Μόνο μέρος αυτής της λίστας αναπαραγωγής μπορεί να φορτωθεί.</string>
+    <string name="playlist_source_shortfall">Ο πάροχος επέστρεψε λιγότερες καταχωρήσεις από ό,τι ανέφερε.</string>
     <string name="playlist_error_action_on_disliked_song">Δεν είναι δυνατή η εκτέλεση αυτής της ενέργειας με τα τραγούδια του Disliked</string>
     <string name="playlist_import_default_name">Λίστα Αναπαραγωγής</string>
     <string name="playlist_import_youtube_incomplete">Το YouTube δεν επέστρεψε την πλήρη λίστα αναπαραγωγής. Δοκιμάστε ξανά.</string>
@@ -301,6 +305,7 @@
     <string name="playlist_youtube_song_limit_message">Youtube Οι λίστες αναπαραγωγής περιορίζονται σε 5000 τραγούδια</string>
     <string name="playlist_youtube_title">YouTube Λίστα Αναπαραγωγής</string>
     <!-- Podcast -->
+    <string name="podcast_episodes_incomplete">Μόνο μέρος αυτού του podcast μπορεί να φορτωθεί.</string>
     <string name="podcast_episodes_title">Επεισόδια</string>
     <string name="podcast_title">Podcasts</string>
     <!-- Radio -->
@@ -314,6 +319,7 @@
     <string name="radio_discovery_enabled_message">Discover mode ON (Γνωστά τραγούδια και προσθήκη νέων ανακαλύψεων)</string>
     <string name="radio_discovery_requires_radio_or_autofill_message">Ενεργοποιήστε το ραδιόφωνο ή την αυτόματη συμπλήρωση για να χρησιμοποιήσετε την Ανακάλυψη</string>
     <string name="radio_fetch_empty_queue_preserved_message">Ραδιόφωνο: δεν φορτώθηκαν τραγούδια (τήρηση ουράς)</string>
+    <string name="radio_queue_incomplete">Το ραδιόφωνο δεν μπόρεσε να φορτώσει την πλήρη ουρά.</string>
     <string name="radio_stopped_message">Το ραδιόφωνο σταμάτησε (Return to normal)</string>
     <!-- Recognition -->
     <string name="recognition_action_more_details">Περισσότερες λεπτομέρειες</string>
