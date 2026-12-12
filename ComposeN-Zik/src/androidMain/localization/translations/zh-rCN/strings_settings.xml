@@ -631,4 +631,16 @@
     <string name="settings_local_music_summary_description">查看检测到的音乐和文件夹。</string>
     <string name="settings_local_music_summary_count">%1$s： %2$d</string>
     <string name="settings_local_music_start_folder_path_example">音乐/歌词</string>
+    <string name="video_quality">视频质量</string>
+    <string name="video_quality_description">自动在计量网络上使用低质量，并允许源选择其它方式。选择一个分辨率来设置限制。</string>
+    <string name="video_subtitles">视频字幕</string>
+    <string name="video_subtitles_enabled">显示视频字幕</string>
+    <string name="video_subtitles_enabled_description">当音乐视频有时自动显示字幕。</string>
+    <string name="video_subtitle_language">首选字幕语言</string>
+    <string name="video_subtitle_language_description">当视频有匹配字幕轨时使用此语言。</string>
+    <string name="video_subtitle_auto">自动</string>
+    <string name="video_subtitle_size">字幕文本大小</string>
+    <string name="video_subtitle_size_description">调整音乐视频上字幕的大小。</string>
+    <string name="video_subtitle_background">字幕背景</string>
+    <string name="video_subtitle_background_description">在字幕后添加黑暗背景以便进行更好的对比。</string>
 </resources>
