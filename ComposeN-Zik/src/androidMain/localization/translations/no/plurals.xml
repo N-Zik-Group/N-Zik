@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="player_queue_added_next_track_count">
+        <item quantity="one">%1$d spor lagt til å spille neste</item>
+        <item quantity="other">%1$d sanger lagt til å spille neste</item>
+    </plurals>
+    <plurals name="player_queue_added_track_count">
+        <item quantity="one">%1$d spor lagt til i køen</item>
+        <item quantity="other">%1$d sanger lagt til i køen</item>
+    </plurals>
     <plurals name="artist_play_songs_queued">
         <item quantity="one">Startet avspillingen med %1$d sang i avspillingskøen.</item>
         <item quantity="other">Startet avspillingen med %1$d sanger i køen.</item>
@@ -161,9 +169,25 @@
         <item quantity="one">Gjenopprettet %1$d profil: Start appen på nytt</item>
         <item quantity="other">Gjenopprettet %1$d profiler: omstart appen</item>
     </plurals>
+    <plurals name="album_load_incomplete">
+        <item quantity="one">%1$d spor tilgjengelig. Albumet kunne ikke lastes fullt.</item>
+        <item quantity="other">%1$d spor tilgjengelig. Albumet kunne ikke lastes inn fullt.</item>
+    </plurals>
     <plurals name="album_loading_song_count">
         <item quantity="one">Loading %1$d song…</item>
         <item quantity="other">Loading %1$d songs…</item>
+    </plurals>
+    <plurals name="playlist_loading_alternative_count">
+        <item quantity="one">Sjekker andre kilde… %1$d spor lest</item>
+        <item quantity="other">Sjekker andre kilde… %1$d spor lest</item>
+    </plurals>
+    <plurals name="playlist_loading_count">
+        <item quantity="one">Laster… %1$d spor mottatt</item>
+        <item quantity="other">Laster inn… %1$d spor mottatt</item>
+    </plurals>
+    <plurals name="catalogue_loading_count">
+        <item quantity="one">Laster inn… %1$d produkt mottatt</item>
+        <item quantity="other">Laster… %1$d elementer mottatt</item>
     </plurals>
     <plurals name="artist_deduplication_result_count">
         <item quantity="one">Flettet %1$d duplikatartist med høyre artist</item>
