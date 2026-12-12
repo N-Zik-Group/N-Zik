@@ -1,4 +1,13 @@
 Added:
+- feat(youtube): manage playlists and personal music on the selected channel
+  - Use the online playlist menu to edit details, artwork and track order or copy a playlist into another one. YouTubePlaylistEditor checks ownership and uses occurrence IDs for repeated tracks.
+  - Browse uploads from Songs, send a selected file and confirm removal of a private entry. Keep local files and song ratings separate from YouTube ratings.
+- feat(comments): reply and react from the existing discussion panel
+  - Open comments from the information screen when a count is available. Load replies by thread and use the selected channel for supported actions.
+  - Keep guest access read-only and report unconfirmed writes without automatically resending them.
+- feat(history): manage listening and search history separately
+  - Follow listening history pages under the existing sync controls. Block removal on incomplete pages and ask for confirmation before deleting an event.
+  - Show account searches when authenticated search is enabled. Keep local clearing separate and reject ambiguous remote deletion tokens.
 - feat(video): choose video quality and read captions, transcripts and comments
   - Select a quality limit or let Auto follow the connection. Choose a subtitle track and a translation when YouTube offers them.
   - Open video options in the player or fullscreen. Expand long comments and jump to a timestamp from the transcript.
@@ -96,6 +105,8 @@ Interface and accessibility:
   - Add accessible actions, collection navigation, updater, and reset messages.
 
 Improved:
+- improve(playlists): use suggestions from linked YouTube playlists
+  - Request suggestions for the selected channel and retain the reload cursor. Fall back to related tracks when available while filtering duplicates and explicit songs.
 - improve(player): share video and lyrics controls across menu layouts
   - Configure automatic hiding for each overlay. Keep the fullscreen title between Close and the picture-in-picture and settings buttons.
   - Include button visibility, subtitle size and background in V3 themes. Keep language choices personal.
@@ -219,6 +230,12 @@ Updater, build and diagnostics:
   - Retain the existing network client for unchanged configuration. Sample unchanged storage totals at longer intervals and resume promptly on changes.
 
 Fixed:
+- fix(youtube): keep account-specific results with their original session
+  - Check the active profile and channel before manual requests. Discard stale Home, Related and Android Auto results after a session change.
+  - Keep Browse and Search preferences independent. Leave automatic YouTube Music synchronization disabled by default.
+- fix(android): align player feedback, settings search and car playback with existing controls
+  - Clear residual Glass stretch at the seek target. Find picture-in-picture settings by PiP and keep exact update matches.
+  - Apply the Android Auto album queue policy separately from browsing the library.
 - fix(video): accept larger assembled SABR video chunks while keeping audio limits and range checks
   - Keep clip controls and playback statistics inside the video and preserve playback when controls reappear.
 - fix(appearance): use the selected artwork and artist shapes in cover editing and Listen Together
@@ -1887,6 +1904,8 @@ Updater, build and diagnostics:
   - Honor the active profile switch before queuing and writing debug logs, including after a settings reset.
 
 Refactor:
+- refactor(innertube): remove dated names from podcast and chart models
+  - Move the serializers out of v0624 while retaining distinct chart and podcast namespaces and their response fields.
 
 Player, queue and audio:
 - refactor(rewind): extract deck audio lifecycle
@@ -2296,6 +2315,9 @@ Refactor:
   - Assemble Debug, pass 326 targeted tests after the timer fixture correction, and pass seven grouped Pixel scenarios. Record the pre-existing Android Auto count assertion in the review plan.
 
 Other:
+- test(android): restore coverage for account actions, media updates and dialogs
+  - Exercise simulated YouTube responses, account changes, interrupted requests and incomplete pages without modifying a live account.
+  - Run database transaction bodies against test DAOs, intercept the active artwork cache and verify Rewind export and permission confirmations with Compose.
 
 Player, queue and audio:
 - test(player): exercise 42,090 transport combinations, including all seven background families and Glass settings. Apply and undo all eight official theme documents across five palette modes with Glass off and on.
