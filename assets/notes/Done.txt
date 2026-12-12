@@ -1,4 +1,7 @@
 Added:
+- feat(video): choose video quality and read captions, transcripts and comments
+  - Select a quality limit or let Auto follow the connection. Choose a subtitle track and a translation when YouTube offers them.
+  - Open video options in the player or fullscreen. Expand long comments and jump to a timestamp from the transcript.
 
 Player, queue and audio:
 - feat(player): add bottom action bar width and spacing settings
@@ -93,6 +96,10 @@ Interface and accessibility:
   - Add accessible actions, collection navigation, updater, and reset messages.
 
 Improved:
+- improve(player): share video and lyrics controls across menu layouts
+  - Configure automatic hiding for each overlay. Keep the fullscreen title between Close and the picture-in-picture and settings buttons.
+  - Include button visibility, subtitle size and background in V3 themes. Keep language choices personal.
+  - Show the detected quality for automatic streaming and download settings.
 
 Player, queue and audio:
 - improve(playback): update InnerTubeX to v0.13.2
@@ -212,6 +219,9 @@ Updater, build and diagnostics:
   - Retain the existing network client for unchanged configuration. Sample unchanged storage totals at longer intervals and resume promptly on changes.
 
 Fixed:
+- fix(video): accept larger assembled SABR video chunks while keeping audio limits and range checks
+  - Keep clip controls and playback statistics inside the video and preserve playback when controls reappear.
+- fix(appearance): use the selected artwork and artist shapes in cover editing and Listen Together
 - fix(roadmap): use the shared workflows in N-Zik Workspace (https://github.com/orgs/N-Zik-Group/projects/1)
   - Route repository events and scheduled reconciliation through the reusable workflows on Workspace main.
   - Reconciliation can recover missed pull requests and verify assignment and Done status for merged manual backfills.
@@ -2127,6 +2137,7 @@ Updater, build and diagnostics:
   - Move collection rows, artist details, lyrics presentation and theme review into their owning components. Preserve the current keys, callback order, and appearance settings.
   - Split Bridge request guards, Discord refresh and gateway close classification, and Innertube item parsing. Preserve serialized models, response envelopes, and the reconnect lifecycle.
 - refactor(android): separate the remaining Mobile responsibilities
+  - Separate activity content and library intents, Home track actions, download submission, Listen Together sessions and lyrics rendering. Remove obsolete LRCLIB code.
   - Give startup, settings restart, player artwork, notification actions, collection projections, lyrics document actions and native ABI packaging focused owners.
   - Extract Bridge, Listen Together and Android Auto helpers while preserving active session state and the existing call order.
   - Remove verified unused declarations and the unconsumed HomeSongs recommendations loading mirror. Preserve the parent loading callback and keep existing test entry points.
