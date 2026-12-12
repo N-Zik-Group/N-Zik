@@ -35,6 +35,7 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.playback.services.PlaybackSourceType
 import app.n_zik.android.R
 import app.n_zik.android.typography
+import app.n_zik.android.ui.screens.player.components.LocalPlayerMusicVideo
 import app.n_zik.android.ui.styling.onOverlay
 import app.n_zik.android.ui.styling.overlay
 import app.n_zik.android.utils.color
@@ -47,6 +48,9 @@ internal fun StatsForNerdsOverlay(
     modifier: Modifier,
 ) {
     val context = LocalContext.current
+    val decoded = LocalPlayerMusicVideo.current?.takeIf {
+        it.ready && it.clip?.mediaId == snapshot.mediaId
+    }?.videoSize?.takeIf { it.width > 0 && it.height > 0 }
     val scrollConnection = remember {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
@@ -76,6 +80,13 @@ internal fun StatsForNerdsOverlay(
                 .nestedScroll(scrollConnection)
                 .verticalScroll(rememberScrollState())
         ) {
+            if (decoded != null) {
+                BasicText(
+                    text = stringResource(R.string.clip_resolution, decoded.width, decoded.height),
+                    style = typography().xs.medium.color(colorPalette().onOverlay),
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                )
+            }
             val columnMaxWidth = 100.dp
             val columnSpacing = 24.dp
             Row(

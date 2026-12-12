@@ -34,6 +34,7 @@ internal fun PlayerItemGridMenu(
     offlineMode: () -> Boolean,
     lastFmLoveButton: () -> MenuIcon,
     lastFmUnloveButton: () -> MenuIcon,
+    comments: MenuIcon? = null,
 ) {
     val playerTimelineType by rememberPreference(playerTimelineTypeKey, PlayerTimelineType.Wavy)
     val availableStatsButton = statsButton?.takeIf { it.isAvailable }
@@ -44,6 +45,7 @@ internal fun PlayerItemGridMenu(
             MenuSectionTitle(stringResource(R.string.common_information_title))
         }
         buttons.getOrNull(0)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
+        comments?.let { action -> item(key = "clip_comments", contentType = "menu_icon") { action.GridMenuItem() } }
         availableStatsButton?.let { button ->
             item(key = "player_stats", contentType = "menu_icon") { button.GridMenuItem() }
         }

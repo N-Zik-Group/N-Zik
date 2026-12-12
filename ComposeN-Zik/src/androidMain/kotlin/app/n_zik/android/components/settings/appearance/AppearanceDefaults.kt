@@ -1,8 +1,10 @@
 package app.n_zik.android.components.settings.appearance
 
+import android.content.Context
+import androidx.core.content.edit
+
 import app.n_zik.android.utils.effectRotationDefault
 import app.n_zik.android.utils.showButtonPlayerVideoDefault
-import android.content.Context
 import app.n_zik.android.components.dialog.settings.appearanceToolbarSettingsDialogs
 import app.n_zik.android.components.dialog.settings.MiniPlayerButtonsSettingsDialog
 import app.n_zik.android.components.dialog.settings.PlayerActionBarSettingsDialog
@@ -11,7 +13,6 @@ import app.n_zik.android.enums.PlayerOpeningMode
 import app.n_zik.android.utils.playerActionBarFollowsTimelineKey
 import app.n_zik.android.utils.playerActionBarWidthKey
 import app.n_zik.android.utils.playerOpeningModeKey
-import androidx.core.content.edit
 import app.n_zik.android.enums.AnimatedGradient
 import app.n_zik.android.enums.BackgroundProgress
 import app.n_zik.android.enums.CarouselSize
@@ -156,11 +157,24 @@ import app.n_zik.android.enums.PlayerSwipeSensitivity
 import app.n_zik.android.enums.ShakeSensitivityTheme
 import app.n_zik.android.enums.lyrics.LyricsColor
 import app.n_zik.android.enums.lyrics.LyricsFontSize
+import app.n_zik.android.utils.DEFAULT_VIDEO_SUBTITLE_SIZE
+import app.n_zik.android.utils.autoHideLyricsButtonsKey
+import app.n_zik.android.utils.autoHideVideoButtonsKey
+import app.n_zik.android.utils.videoSubtitleBackgroundKey
+import app.n_zik.android.utils.videoSubtitleLanguageKey
+import app.n_zik.android.utils.videoSubtitleSizeKey
+import app.n_zik.android.utils.videoSubtitlesEnabledKey
 
 /** Restores player appearance and controls for the active profile. */
 internal fun applyAppearanceDefaults(context: Context) {
     context.preferences.edit {
         resetLyricsMenuDefaults()
+        putBoolean(autoHideVideoButtonsKey, true)
+        putBoolean(autoHideLyricsButtonsKey, true)
+        putBoolean(videoSubtitlesEnabledKey, false)
+        putString(videoSubtitleLanguageKey, "")
+        putInt(videoSubtitleSizeKey, DEFAULT_VIDEO_SUBTITLE_SIZE)
+        putBoolean(videoSubtitleBackgroundKey, true)
         putBoolean(isShowingThumbnailInLockscreenKey, true)
         putBoolean(showthumbnailKey, true)
         putBoolean(transparentbarKey, true)

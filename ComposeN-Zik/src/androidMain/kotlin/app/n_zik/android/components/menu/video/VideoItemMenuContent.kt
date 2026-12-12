@@ -22,11 +22,13 @@ internal fun VideoItemListMenu(
     showLastFmSection: () -> Boolean,
     offlineMode: () -> Boolean,
     refreshButton: () -> Button?,
+    comments: MenuIcon? = null,
 ) = ListMenu.Menu(title = null, showDragHandle = false) {
     val lastFmSectionSize = if (showLastFmSection()) 2 else 0
     // Section: Info
     MenuSectionTitle(stringResource(R.string.common_information_title))
     buttons.getOrNull(0)?.let { if (it is MenuIcon) it.ListMenuItem() }
+    comments?.ListMenuItem()
 
     // Section: Playback
     MenuSectionTitle(stringResource(R.string.common_playback_section_title))
@@ -74,6 +76,7 @@ internal fun VideoItemGridMenu(
     showLastFmSection: () -> Boolean,
     offlineMode: () -> Boolean,
     refreshButton: () -> Button?,
+    comments: MenuIcon? = null,
 ) = GridMenu.Menu(title = null, showDragHandle = false) {
     val lastFmSectionSize = if (showLastFmSection()) 2 else 0
     // Section: Info
@@ -81,6 +84,7 @@ internal fun VideoItemGridMenu(
         MenuSectionTitle(stringResource(R.string.common_information_title))
     }
     buttons.getOrNull(0)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
+    comments?.let { action -> item(key = "clip_comments", contentType = "menu_icon") { action.GridMenuItem() } }
 
     // Section: Playback
     item(span = { GridItemSpan(maxLineSpan) }) {

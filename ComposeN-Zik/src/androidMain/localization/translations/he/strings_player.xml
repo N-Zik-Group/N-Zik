@@ -15,7 +15,6 @@
     <string name="audio_output_this_phone_label">הטלפון הזה</string>
     <string name="audio_output_title">פלט שמע</string>
     <string name="audio_output_wired_headphones_label">אוזניות חוטיות</string>
-    <string name="audio_quality_auto_effective_fmt">Automatic (%1$s)</string>
     <string name="audio_quality_auto_fmt">Auto (Detected: %1$s)</string>
     <string name="audio_quality_automatic">אוטומטי</string>
     <string name="audio_quality_format">איכות שמע</string>

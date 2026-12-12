@@ -1,65 +1,73 @@
 package app.n_zik.android.components.settings.network
 
-import app.n_zik.android.components.settings.common.LocalSettingsPlayerRestartState
-import app.n_zik.android.components.settings.common.RestartPlayerService
-import app.n_zik.android.components.settings.common.SettingsPlayerRestartState
+import java.time.Duration
+
 import android.app.Application
 import android.os.Looper
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.navigation.compose.rememberNavController
-import app.n_zik.android.components.tab.Search
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.Dependencies
-import app.n_zik.android.MainApplication
-import app.n_zik.android.R
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.network.fullOfflineModeKey
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.DownloadQualityFormat
-import app.n_zik.android.enums.downloadQualityFormatKey
-import app.n_zik.android.enums.AudioQualityFormat
-import app.n_zik.android.enums.ImageQualityFormat
-import app.n_zik.android.utils.audioQualityFormatKey
-import app.n_zik.android.utils.imageQualityFormatKey
-import org.junit.Before
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkAll
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.Shadows
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.mockkObject
-import io.mockk.coVerify
-import io.mockk.unmockkAll
-import java.time.Duration
+import org.robolectric.annotation.Config
+
+import app.n_zik.android.Dependencies
+import app.n_zik.android.MainApplication
+import app.n_zik.android.R
+import app.n_zik.android.components.settings.common.LocalSettingsPlayerRestartState
+import app.n_zik.android.components.settings.common.RestartPlayerService
+import app.n_zik.android.components.settings.common.SettingsPlayerRestartState
+import app.n_zik.android.components.tab.Search
+import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.network.fullOfflineModeKey
+import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.enums.AudioQualityFormat
+import app.n_zik.android.enums.DownloadQualityFormat
+import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.ImageQualityFormat
+import app.n_zik.android.enums.downloadQualityFormatKey
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.typographyOf
+import app.n_zik.android.utils.audioQualityFormatKey
+import app.n_zik.android.utils.imageQualityFormatKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.utils.videoQualityKey
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -102,14 +110,16 @@ class NetworkDownloadQualityCardTest {
 
     private fun currentValue(value: String) = context.getString(R.string.settings_current_value, value)
 
-    private fun awaitTextCount(text: String, count: Int = 1) {
+    private fun awaitTextCount(text: String, count: Int = 1) = awaitCount(hasText(text), count)
+
+    private fun awaitCount(matcher: SemanticsMatcher, count: Int = 1) {
         // Flush snapshot invalidations before driving the frozen clock and Android looper.
         // Wait for the observable result rather than assuming a fixed frame count is enough.
         composeRule.waitUntil(timeoutMillis = 5_000) {
             Snapshot.sendApplyNotifications()
             composeRule.mainClock.advanceTimeBy(250)
             Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(250))
-            composeRule.onAllNodesWithText(text).fetchSemanticsNodes().size == count
+            composeRule.onAllNodes(matcher).fetchSemanticsNodes().size == count
         }
     }
 
@@ -122,6 +132,10 @@ class NetworkDownloadQualityCardTest {
             RestartPlayerService()
         }
         composeRule.onNodeWithText(context.getString(R.string.settings_restore_default_settings)).performSemanticsAction(SemanticsActions.OnClick) { it() }
+        val confirmation = hasText(context.getString(R.string.common_action_reset)) and
+            hasClickAction() and hasAnyAncestor(hasTestTag("settings.reset.scope.confirmation") or hasTestTag("dialogFrameCard"))
+        awaitCount(confirmation)
+        composeRule.onNode(confirmation).performSemanticsAction(SemanticsActions.OnClick) { it() }
         awaitTextCount(context.getString(R.string.settings_player_action_restart_service))
         assertEquals(AudioQualityFormat.Auto.name, context.preferences.getString(audioQualityFormatKey, null))
         composeRule.onAllNodesWithText(context.getString(R.string.settings_player_action_restart_service)).assertCountEquals(1)
@@ -188,36 +202,31 @@ class NetworkDownloadQualityCardTest {
         ).assertDoesNotExist()
     }
 
-    @Test fun `automatic audio follows metering while automatic artwork follows network quality`() {
+    @Test fun `automatic audio video and downloads follow metering independently of artwork`() {
         val quality = mutableStateOf(ImageCacheFactory.NetworkQuality.LOW)
         val metered = mutableStateOf(false)
         val before = context.preferences.all.toMap()
         content {
             NetworkQualityCard("", remember { mutableStateOf(false) },
-                remember { mutableStateOf(false) }, quality.value, metered.value, includeDownloadQuality = false) {}
+                remember { mutableStateOf(false) }, quality.value, metered.value, includeDownloadQuality = true) {}
         }
         val lowText = currentValue(context.getString(R.string.audio_quality_auto_fmt, context.getString(R.string.network_quality_low)))
         val highText = currentValue(context.getString(R.string.audio_quality_auto_fmt, context.getString(R.string.network_quality_high)))
-        val audioAuto = currentValue(context.getString(R.string.audio_quality_automatic))
-        val audioAutoLow = currentValue(context.getString(R.string.audio_quality_auto_effective_fmt,
-            context.getString(R.string.audio_quality_format_low)))
         composeRule.onAllNodesWithText(lowText).assertCountEquals(1)
-        composeRule.onNodeWithText(audioAuto).assertExists()
+        composeRule.onAllNodesWithText(highText).assertCountEquals(3)
         composeRule.runOnIdle {
             quality.value = ImageCacheFactory.NetworkQuality.HIGH
             metered.value = true
         }
         awaitTextCount(highText)
-        awaitTextCount(audioAutoLow)
-        composeRule.onAllNodesWithText(highText).assertCountEquals(1)
-        composeRule.onAllNodesWithText(lowText).assertCountEquals(0)
-        composeRule.onNodeWithText(audioAuto).assertDoesNotExist()
+        awaitTextCount(lowText, count = 3)
         assertEquals(before, context.preferences.all)
     }
 
     @Test fun `explicit network values stay selected despite detected low quality`() {
         context.preferences.edit()
             .putString(audioQualityFormatKey, AudioQualityFormat.High.name)
+            .putInt(videoQualityKey, 1080)
             .putString(imageQualityFormatKey, ImageQualityFormat.Medium.name)
             .apply()
         content {
@@ -226,6 +235,7 @@ class NetworkDownloadQualityCardTest {
                 includeDownloadQuality = false) {}
         }
         composeRule.onNodeWithText(currentValue(context.getString(R.string.audio_quality_format_high))).assertExists()
+        composeRule.onNodeWithText(currentValue("1080p")).assertExists()
         composeRule.onNodeWithText(currentValue(context.getString(R.string.audio_quality_format_medium))).assertExists()
         composeRule.onNodeWithText(currentValue(context.getString(R.string.audio_quality_auto_fmt,
             context.getString(R.string.network_quality_low)))).assertDoesNotExist()
@@ -235,8 +245,8 @@ class NetworkDownloadQualityCardTest {
         content {
             NetworkDownloadQualityCard("", connectionMetered = true)
         }
-        composeRule.onNodeWithText(currentValue(context.getString(R.string.audio_quality_auto_effective_fmt,
-            context.getString(R.string.audio_quality_format_low)))).assertExists()
+        composeRule.onNodeWithText(currentValue(context.getString(R.string.audio_quality_auto_fmt,
+            context.getString(R.string.network_quality_low)))).assertExists()
         composeRule.onNodeWithText(context.getString(R.string.downloads_quality_format))
             .performSemanticsAction(SemanticsActions.OnClick) { it() }
         awaitTextCount(context.getString(R.string.audio_quality_automatic))

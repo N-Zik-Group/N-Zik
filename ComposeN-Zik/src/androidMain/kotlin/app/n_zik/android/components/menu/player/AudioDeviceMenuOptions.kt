@@ -2,6 +2,7 @@
 
 package app.n_zik.android.components.menu.player
 
+import app.n_zik.android.components.ui.UiRetryButton
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -51,7 +52,6 @@ import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.MenuSectionTitle
 import app.n_zik.android.components.theme.paletteDarkness
-import app.n_zik.android.components.ui.UiButton as Button
 import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.AudioQualityFormat
@@ -385,9 +385,7 @@ private fun AudioDeviceRetry(error: String, onRetry: () -> Unit) {
             textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(16.dp))
-        Button(onClick = onRetry) {
-            Text(text = stringResource(R.string.common_action_retry))
-        }
+        UiRetryButton(onClick = onRetry)
     }
 }
 

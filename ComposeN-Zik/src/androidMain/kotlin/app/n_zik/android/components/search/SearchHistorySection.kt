@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -188,18 +188,16 @@ fun SearchHistorySection(
                 }
                 if (displayedQueries.isNotEmpty()) {
                     val canClear = visible && queries.isNotEmpty() && !shimmer
-                    val palette = colorPalette()
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.Center) {
                         PageButton(
                             onClick = { if (canClear) onQueryDeleteAll() },
                             enabled = canClear,
-                            colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.onAccent),
                             settings = glassSettings,
                             modifier = Modifier.testTag("search.history.clear.all"),
                         ) {
                             Text(
                                 stringResource(R.string.search_history_clear_all_button),
-                                style = typography().s.secondary,
+                                style = typography().s.copy(color = LocalContentColor.current),
                             )
                         }
                     }

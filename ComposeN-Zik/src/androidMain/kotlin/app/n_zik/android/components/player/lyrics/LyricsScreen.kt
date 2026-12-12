@@ -82,6 +82,8 @@ import app.n_zik.android.utils.lyricsSizeLKey
 import app.n_zik.android.utils.otherLanguageAppLyricsKey
 import app.n_zik.android.utils.playerBackgroundColorsKey
 import app.n_zik.android.utils.playerEnableLyricsPopupMessageKey
+import app.n_zik.android.components.player.rememberOverlayButtons
+import app.n_zik.android.utils.autoHideLyricsButtonsKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.romanizationEnabledKey
 import app.n_zik.android.utils.showBackgroundLyricsKey
@@ -342,12 +344,15 @@ fun LyricsScreen(
             }
         }
 
+        val autoHide by rememberPreference(autoHideLyricsButtonsKey, true)
+        val buttons = rememberOverlayButtons(autoHide, menuState.isDisplayed || !isAutoScrollEnabled)
+        val tapBackground = { if (buttons.visible) onDismiss() else buttons.reveal() }
         val overlayCanvasViewport = Modifier.glassOverlayCanvasViewport(glass, showThumbnail = showlyricsthumbnail)
         var transportHeightPx by remember { mutableIntStateOf(0) }
         LyricsGlassScene(
             background = coverScrim,
             modifier = modifier
-                .pointerInput(Unit) { detectTapGestures(onTap = { onDismiss() }) }
+                .pointerInput(buttons) { detectTapGestures(onTap = { tapBackground() }) }
                 .fillMaxSize()
                 .then(overlayCanvasViewport)
                 .clip(overlayViewportShape(showlyricsthumbnail, thumbnailShape())),
@@ -410,7 +415,7 @@ fun LyricsScreen(
                         clickLyricsText = clickLyricsText,
                         karaokeRespectAgentPosition = karaokeRespectAgentPosition,
                         thumbnailSize = thumbnailSize,
-                        onDismiss = onDismiss,
+                        onDismiss = tapBackground,
                         onInvalidLrc = { invalidLrc = it },
                         showIntervalIndicator = showIntervalIndicator,
                         showClipRectsDebug = showClipRectsDebug,
@@ -432,7 +437,7 @@ fun LyricsScreen(
                 onPause = { binder?.gracefulPause() },
                 onTransportHeightChanged = { transportHeightPx = it },
             )
-            LyricsOverlaySettings(
+            if (buttons.visible) LyricsOverlaySettings(
                 menuState = menuState,
                 ownedMenu = ownedLyricsMenu,
                 showLyricsThumbnail = showlyricsthumbnail,

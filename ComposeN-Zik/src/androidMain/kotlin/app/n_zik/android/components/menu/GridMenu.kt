@@ -75,7 +75,7 @@ object GridMenu {
                     start = CONTENT_HORIZONTAL_PADDING.dp,
                     end = CONTENT_HORIZONTAL_PADDING.dp,
                     top = CONTENT_TOP_PADDING.dp,
-                    bottom = 100.dp,
+                    bottom = MenuConstants.CONTENT_BOTTOM_PADDING.dp,
                 ),
                 modifier = Modifier.weight(1f),
                 content = content,

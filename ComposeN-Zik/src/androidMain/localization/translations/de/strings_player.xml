@@ -15,7 +15,6 @@
     <string name="audio_output_this_phone_label">Dieses Telefon</string>
     <string name="audio_output_title">Audioausgabe</string>
     <string name="audio_output_wired_headphones_label">Kabelgebundene Kopfhörer</string>
-    <string name="audio_quality_auto_effective_fmt">Automatisch (%1$s)</string>
     <string name="audio_quality_auto_fmt">Auto (erkannt: %1$s)</string>
     <string name="audio_quality_automatic">Automatisch</string>
     <string name="audio_quality_format">Audioqualität</string>

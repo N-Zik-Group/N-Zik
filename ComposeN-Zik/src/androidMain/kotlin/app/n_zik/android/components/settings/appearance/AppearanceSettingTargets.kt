@@ -81,6 +81,12 @@ import app.n_zik.android.utils.lyricsColorKey
 import app.n_zik.android.utils.lyricsCustomColorKey
 import app.n_zik.android.utils.visualizerLineThicknessKey
 import app.n_zik.android.utils.visualizerCustomColorKey
+import app.n_zik.android.utils.autoHideLyricsButtonsKey
+import app.n_zik.android.utils.autoHideVideoButtonsKey
+import app.n_zik.android.utils.videoSubtitleBackgroundKey
+import app.n_zik.android.utils.videoSubtitleLanguageKey
+import app.n_zik.android.utils.videoSubtitleSizeKey
+import app.n_zik.android.utils.videoSubtitlesEnabledKey
 
 /** Stable local inventory; global search activation is a separate change. */
 internal object AppearanceSettingTargets {
@@ -93,7 +99,9 @@ internal object AppearanceSettingTargets {
             listOf(transparentBackgroundPlayerActionBarKey, playerActionBarWidthKey, actionspacedevenlyKey, tapqueueKey, swipeUpQueueKey,
                 rememberQueueScrollPositionKey, playerOpeningModeKey, topPaddingKey),
             listOf("PlayerActionBarSettingsDialog") + appearanceToolbarSettingsDialogs.map { it.dialogId }),
-        AppearanceCardTargets("appearance.card.behavior", listOf(disablePlayerHorizontalSwipeKey, playerSwipeSensitivityKey, disableScrollingTextKey, visualizerEnabledKey, visualizerWhiteColorOptionKey, visualizerCustomColorKey, visualizerLineThicknessKey, effectRotationKey, backgroundProgressKey, showNextSongsInPlayerKey, showvisthumbnailKey, blackBackgroundForVisThumbnailKey, showVisualizerButtonsKey, showsongsKey, showalbumcoverKey, showVisualizerStateKey), listOf()),
+        AppearanceCardTargets("appearance.card.behavior", listOf(disablePlayerHorizontalSwipeKey, playerSwipeSensitivityKey, disableScrollingTextKey, visualizerEnabledKey, visualizerWhiteColorOptionKey, visualizerCustomColorKey, visualizerLineThicknessKey, effectRotationKey, backgroundProgressKey, showNextSongsInPlayerKey, showvisthumbnailKey, blackBackgroundForVisThumbnailKey, showVisualizerButtonsKey, showsongsKey, showalbumcoverKey, showVisualizerStateKey,
+            autoHideVideoButtonsKey, autoHideLyricsButtonsKey,
+            videoSubtitlesEnabledKey, videoSubtitleLanguageKey, videoSubtitleSizeKey, videoSubtitleBackgroundKey), listOf()),
         AppearanceCardTargets("appearance.card.lyrics", listOf(showlyricsthumbnailKey, thumbnailTapEnabledKey, clickOnLyricsTextKey, lyricsColorKey, lyricsCustomColorKey, showBackgroundLyricsKey, playerEnableLyricsPopupMessageKey, showLyricsStateKey), listOf()),
         AppearanceCardTargets("appearance.card.fullscreenLyrics", listOf(queueDurationExpandedKey, titleExpandedKey, timelineExpandedKey, controlsExpandedKey, miniQueueExpandedKey, actionExpandedKey), listOf()),
         AppearanceCardTargets("appearance.card.notification", listOf(notificationPlayerFirstIconKey, notificationPlayerSecondIconKey), listOf()),

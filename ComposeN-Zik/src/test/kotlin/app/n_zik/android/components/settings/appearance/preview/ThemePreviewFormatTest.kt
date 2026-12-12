@@ -52,9 +52,50 @@ import app.n_zik.android.utils.m3eAlwaysShowShapesKey
 import app.n_zik.android.utils.blackBackgroundForVisThumbnailKey
 import app.n_zik.android.utils.lyricsCoverDimmingEnabledKey
 import app.n_zik.android.utils.lyricsCoverDimmingOpacityKey
+import app.n_zik.android.utils.videoQualityKey
+import app.n_zik.android.utils.videoSubtitleBackgroundKey
+import app.n_zik.android.utils.videoSubtitleLanguageKey
+import app.n_zik.android.utils.autoHideLyricsButtonsKey
+import app.n_zik.android.utils.autoHideVideoButtonsKey
+import app.n_zik.android.utils.videoSubtitleSizeKey
+import app.n_zik.android.utils.videoSubtitlesEnabledKey
 import app.n_zik.android.utils.visualizerCoverDimmingOpacityKey
 
 class ThemePreviewFormatTest {
+    @Test
+    fun `V3 preserves only saved subtitle visuals in export application and both previews`() {
+        val empty = emptyMap<String, Any>()
+        val stock = encodeThemeAppearance(empty, empty, schemaVersion = ThemeAppearanceV3)
+        assertFalse("videoSubtitle" in stock)
+        val plain = mapOf(
+            videoSubtitleSizeKey to 24, videoSubtitleBackgroundKey to false,
+            autoHideVideoButtonsKey to true, autoHideLyricsButtonsKey to false,
+            videoSubtitleLanguageKey to "fr", videoSubtitlesEnabledKey to true, videoQualityKey to 1080,
+        )
+        assertEquals(ThemeAppearanceV3, themeAppearanceSchemaFor(100, plain))
+        val document = encodeThemeAppearance(plain, empty, schemaVersion = ThemeAppearanceV3)
+        val parsed = parseThemeAppearance(document)
+        val player = parsed.toStoreGroups().getValue(StoreGroup.PlayerAndQueue).plain
+        assertEquals(true, player[autoHideVideoButtonsKey])
+        assertEquals(false, player[autoHideLyricsButtonsKey])
+        assertEquals(24, player[videoSubtitleSizeKey])
+        assertEquals(false, player[videoSubtitleBackgroundKey])
+        assertFalse(videoSubtitleLanguageKey in player || videoSubtitlesEnabledKey in player || videoQualityKey in player)
+        for (glass in listOf(false, true)) {
+            val preview = themePreviewPreferences(document, glass).plain
+            assertEquals(24, preview[videoSubtitleSizeKey])
+            assertEquals(false, preview[videoSubtitleBackgroundKey])
+        }
+        assertEquals("int", portablePlainSettingTypes[videoSubtitleSizeKey])
+        assertEquals("boolean", portablePlainSettingTypes[videoSubtitleBackgroundKey])
+        assertThrows(IllegalArgumentException::class.java) {
+            encodeThemeAppearance(plain, empty, schemaVersion = ThemeAppearanceV2)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            parseThemeAppearance(document.replace("\"videoSubtitleSize\":24", "\"videoSubtitleSize\":25"))
+        }
+    }
+
     @Test
     fun `M3E shapes export only saved values and declare the feature version for V2`() {
         val defaults = defaultThemeAppearanceDocument()

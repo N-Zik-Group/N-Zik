@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.components.ui.pageAccentButtonColors
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
 
@@ -34,7 +35,7 @@ fun PageButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     shape: Shape = uiRoundnessShape(),
-    colors: ButtonColors = ButtonDefaults.buttonColors(),
+    colors: ButtonColors = pageAccentButtonColors(),
     elevation: ButtonElevation? = ButtonDefaults.buttonElevation(),
     border: BorderStroke? = null,
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,

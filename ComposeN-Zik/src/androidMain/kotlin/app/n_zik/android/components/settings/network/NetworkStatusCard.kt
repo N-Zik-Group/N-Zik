@@ -1,24 +1,25 @@
 package app.n_zik.android.components.settings.network
 
-import app.n_zik.android.components.settings.common.settingsSearchTarget
-import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+
 import app.n_zik.android.R
-import app.n_zik.android.utils.imageQualityFormatKey
-import app.n_zik.android.enums.ImageQualityFormat
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.components.settings.common.OtherInfoSettingsEntry
+import app.n_zik.android.components.settings.common.SettingsSectionCard
+import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.enums.AudioQualityFormat
 import app.n_zik.android.enums.DownloadQualityFormat
+import app.n_zik.android.enums.ImageQualityFormat
 import app.n_zik.android.enums.downloadQualityFormatKey
 import app.n_zik.android.utils.audioQualityFormatKey
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.settings.common.OtherInfoSettingsEntry
-import androidx.compose.runtime.getValue
+import app.n_zik.android.utils.imageQualityFormatKey
+import app.n_zik.android.utils.rememberPreference
 
 @Composable
-internal fun automaticArtworkQualityStatusText(networkQuality: ImageCacheFactory.NetworkQuality): String {
+internal fun automaticQualityStatusText(networkQuality: ImageCacheFactory.NetworkQuality): String {
     val detectedText = stringResource(when (networkQuality) {
         ImageCacheFactory.NetworkQuality.LOW -> R.string.network_quality_low
         ImageCacheFactory.NetworkQuality.MEDIUM -> R.string.network_quality_medium
@@ -28,12 +29,10 @@ internal fun automaticArtworkQualityStatusText(networkQuality: ImageCacheFactory
 }
 
 @Composable
-internal fun automaticAudioQualityStatusText(connectionMetered: Boolean): String =
-    if (connectionMetered) {
-        stringResource(R.string.audio_quality_auto_effective_fmt, stringResource(R.string.audio_quality_format_low))
-    } else {
-        stringResource(R.string.audio_quality_automatic)
-    }
+internal fun automaticMediaQualityStatusText(connectionMetered: Boolean): String =
+    automaticQualityStatusText(
+        if (connectionMetered) ImageCacheFactory.NetworkQuality.LOW else ImageCacheFactory.NetworkQuality.HIGH
+    )
 
 @Composable
 internal fun NetworkStatusCard(
@@ -50,21 +49,11 @@ internal fun NetworkStatusCard(
         title = stringResource(titleRes),
         icon = iconRes,
         content = {
-            val detectedText = when(networkQuality) {
-                ImageCacheFactory.NetworkQuality.LOW -> stringResource(R.string.network_quality_low)
-                ImageCacheFactory.NetworkQuality.MEDIUM -> stringResource(R.string.network_quality_medium)
-                ImageCacheFactory.NetworkQuality.HIGH -> stringResource(R.string.network_quality_high)
-            }
-
-            val imageStatusText = if (imageQualityFormat == ImageQualityFormat.Auto) {
-                stringResource(R.string.audio_quality_auto_fmt, detectedText)
-            } else {
-                when(imageQualityFormat) {
-                    ImageQualityFormat.High -> stringResource(R.string.audio_quality_format_high)
-                    ImageQualityFormat.Medium -> stringResource(R.string.audio_quality_format_medium)
-                    ImageQualityFormat.Low -> stringResource(R.string.audio_quality_format_low)
-                    else -> detectedText
-                }
+            val imageStatusText = when (imageQualityFormat) {
+                ImageQualityFormat.Auto -> automaticQualityStatusText(networkQuality)
+                ImageQualityFormat.High -> stringResource(R.string.audio_quality_format_high)
+                ImageQualityFormat.Medium -> stringResource(R.string.audio_quality_format_medium)
+                ImageQualityFormat.Low -> stringResource(R.string.audio_quality_format_low)
             }
 
             OtherInfoSettingsEntry(
@@ -75,14 +64,10 @@ internal fun NetworkStatusCard(
                 icon = R.drawable.image
             )
 
-            val audioStatusText = if (audioQualityFormat == AudioQualityFormat.Auto) {
-                automaticAudioQualityStatusText(connectionMetered)
-            } else {
-                when(audioQualityFormat) {
-                    AudioQualityFormat.High -> stringResource(R.string.audio_quality_format_high)
-                    AudioQualityFormat.Low -> stringResource(R.string.audio_quality_format_low)
-                    else -> detectedText
-                }
+            val audioStatusText = when (audioQualityFormat) {
+                AudioQualityFormat.Auto -> automaticMediaQualityStatusText(connectionMetered)
+                AudioQualityFormat.High -> stringResource(R.string.audio_quality_format_high)
+                AudioQualityFormat.Low -> stringResource(R.string.audio_quality_format_low)
             }
 
             OtherInfoSettingsEntry(
@@ -93,14 +78,10 @@ internal fun NetworkStatusCard(
                 icon = R.drawable.audio_quality
             )
 
-            val downloadStatusText = if (downloadQualityFormat == DownloadQualityFormat.Auto) {
-                automaticAudioQualityStatusText(connectionMetered)
-            } else {
-                when(downloadQualityFormat) {
-                    DownloadQualityFormat.High -> stringResource(R.string.audio_quality_format_high)
-                    DownloadQualityFormat.Low -> stringResource(R.string.audio_quality_format_low)
-                    else -> detectedText
-                }
+            val downloadStatusText = when (downloadQualityFormat) {
+                DownloadQualityFormat.Auto -> automaticMediaQualityStatusText(connectionMetered)
+                DownloadQualityFormat.High -> stringResource(R.string.audio_quality_format_high)
+                DownloadQualityFormat.Low -> stringResource(R.string.audio_quality_format_low)
             }
 
             OtherInfoSettingsEntry(

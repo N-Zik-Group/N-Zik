@@ -2,6 +2,7 @@ package app.n_zik.android.components.settings.network
 
 import android.content.Context
 import androidx.core.content.edit
+
 import app.n_zik.android.enums.AudioQualityFormat
 import app.n_zik.android.enums.ImageQualityFormat
 import app.n_zik.android.utils.audioQualityFormatKey
@@ -24,6 +25,8 @@ import app.n_zik.android.core.network.fullOfflineModeKey
 import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.enums.downloadQualityFormatKey
 import app.n_zik.android.components.settings.other.applyProxyDefaults
+import app.n_zik.android.utils.DEFAULT_VIDEO_QUALITY
+import app.n_zik.android.utils.videoQualityKey
 
 internal fun applyNetworkDefaults(context: Context) {
     BridgeServerController.setAutoStopNoClient(context, AutoStopSettings.DEFAULT_NO_CLIENT_MINUTES)
@@ -34,6 +37,7 @@ internal fun applyNetworkDefaults(context: Context) {
     context.preferences.edit {
         putBoolean(isConnectionMeteredEnabledKey, false)
         putEnum(audioQualityFormatKey, AudioQualityFormat.Auto)
+        putInt(videoQualityKey, DEFAULT_VIDEO_QUALITY)
         putEnum(imageQualityFormatKey, ImageQualityFormat.Auto)
         putBoolean(fullOfflineModeKey, false)
         putBoolean(streamClientWebRemixEnabledKey, true)

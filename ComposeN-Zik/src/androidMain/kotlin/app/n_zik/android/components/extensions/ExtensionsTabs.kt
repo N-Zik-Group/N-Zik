@@ -16,7 +16,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import app.n_zik.android.components.ui.UiTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -358,7 +358,7 @@ private fun DownloadingSettingsEntry(
                     )
                 }
             }
-            TextButton(onClick = onCancel) {
+            UiTextButton(onClick = onCancel) {
                 Text(stringResource(R.string.common_action_cancel))
             }
         }

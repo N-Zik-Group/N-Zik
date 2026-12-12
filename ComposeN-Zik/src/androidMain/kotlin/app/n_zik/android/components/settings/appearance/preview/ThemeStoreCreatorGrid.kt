@@ -1,5 +1,6 @@
 package app.n_zik.android.components.settings.appearance.preview
 
+import app.n_zik.android.components.ui.UiRetryButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -8,7 +9,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,7 +23,6 @@ import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchEmptySpace
 import app.n_zik.android.components.search.UnifiedSearchBar
 import app.n_zik.android.components.settings.common.SettingsDescription
-import app.n_zik.android.components.ui.UiButton
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 
 internal fun LazyGridScope.creatorDetailItems(
@@ -120,8 +119,6 @@ internal fun LazyGridScope.creatorDetailItems(
 internal fun StoreCatalogFailure(onRetry: () -> Unit) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         SettingsDescription(stringResource(R.string.theme_store_catalog_unavailable), textAlign = TextAlign.Center)
-        UiButton(onClick = onRetry) {
-            Text(stringResource(R.string.common_action_retry))
-        }
+        UiRetryButton(onClick = onRetry)
     }
 }

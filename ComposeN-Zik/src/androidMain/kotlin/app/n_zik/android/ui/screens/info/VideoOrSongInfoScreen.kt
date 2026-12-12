@@ -1,8 +1,6 @@
 package app.n_zik.android.ui.screens.info
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -18,6 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -26,8 +26,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,58 +35,60 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.navigation.NavController
-import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.utils.forcePlay
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import timber.log.Timber
+
 import app.n_zik.android.LOCAL_KEY_PREFIX
+import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.cleanPrefix
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
-import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
-import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.topUiRoundnessShape
+import app.n_zik.android.components.OfflineContent
 import app.n_zik.android.components.menu.MenuHeaderTitle
 import app.n_zik.android.components.menu.MenuSheetDragHandle
-import app.n_zik.android.components.menu.menuHeaderBackLeading
 import app.n_zik.android.components.menu.info.InformationMenuBand
 import app.n_zik.android.components.menu.info.InformationMenuSurface
 import app.n_zik.android.components.menu.info.InformationStatsCard
 import app.n_zik.android.components.menu.info.informationMenuBodyColor
 import app.n_zik.android.components.menu.info.informationMenuHeaderColor
+import app.n_zik.android.components.menu.menuHeaderBackLeading
 import app.n_zik.android.components.menu.navigateToMenuEntity
 import app.n_zik.android.components.song.TrackMetadataSearch
 import app.n_zik.android.components.song.isArtistIdForSong
 import app.n_zik.android.components.song.openTrackMetadataSearch
-import app.n_zik.android.components.OfflineContent
 import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.trackBrowseIdOrigin
+import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.typography
-import app.n_zik.android.uiRoundnessShape
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.VideoOrSongInfo
-import app.n_zik.innertube.requests.songInfo
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.withContext
-import timber.log.Timber
 import app.n_zik.android.models.Info
+import app.n_zik.android.topUiRoundnessShape
+import app.n_zik.android.typography
+import app.n_zik.android.ui.components.ArtworkShimmerPlaceholder
+import app.n_zik.android.ui.components.LocalMenuState
+import app.n_zik.android.ui.components.forceLoadingShimmerPreview
+import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
+import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.ARTIST_LINKED_NAMES_EXTRA
 import app.n_zik.android.utils.artistLinksWithStoredFallback
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.forcePlay
 import app.n_zik.android.utils.localTrackTag
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.splitArtistNames
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.trackBrowseIdOrigin
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import androidx.compose.ui.text.font.FontStyle
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.models.VideoOrSongInfo
+import app.n_zik.innertube.requests.songInfo
 
 internal data class VideoOrSongInfoResult(
     val info: VideoOrSongInfo?,
@@ -155,6 +157,7 @@ internal fun informationPlaybackAction(mediaItem: () -> MediaItem): (() -> Unit)
     }
 }
 
+/** Shows track or video metadata in the shared information sheet. */
 @Composable
 fun VideoOrSongInfoScreen(
     videoId: String,
@@ -212,7 +215,6 @@ fun VideoOrSongInfoScreen(
                 .fillMaxSize()
                 .clip(topUiRoundnessShape())
         ) {
-            // ── Top Section (Separated Header) ───────────────────────────────────
             InformationMenuBand(
                 film = informationMenuHeaderColor(),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -225,7 +227,6 @@ fun VideoOrSongInfoScreen(
                     trailing = null,
                 )
 
-                // ── Main Info: Cover + Title + Artist + Album ─────────────────────
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -234,26 +235,25 @@ fun VideoOrSongInfoScreen(
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Pochette
                     if (displayThumbnail != null) {
-                        ImageCacheFactory.AsyncImage(
+                        val artwork = Modifier.size(100.dp).clip(uiRoundnessShape())
+                        if (shimmer) ArtworkShimmerPlaceholder(artwork)
+                        else ImageCacheFactory.AsyncImage(
                             shape = uiRoundnessShape(),
                             thumbnailUrl = displayThumbnail,
                             contentDescription = displayTitle,
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(100.dp) // Slightly smaller for the menu header
-                                .clip(uiRoundnessShape())
+                            modifier = artwork,
                         )
                         Spacer(Modifier.width(16.dp))
                     }
 
-                    // Text Infos
                     Column(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.Center
                     ) {
                         InfoRow(
+                            shimmer = shimmer,
                             label = stringResource(R.string.metadata_info_title_label),
                             value = displayTitle,
                             showArrow = playAction != null,
@@ -263,6 +263,7 @@ fun VideoOrSongInfoScreen(
                         artists.forEach { (artistId, artistName) ->
                             Spacer(Modifier.height(8.dp))
                             InfoRow(
+                                shimmer = shimmer,
                                 label = stringResource(R.string.library_artists_title),
                                 value = artistName,
                                 showArrow = navController != null && !isLoading,
@@ -281,9 +282,10 @@ fun VideoOrSongInfoScreen(
                             )
                         }
 
-                        if (artists.isEmpty() && !isLoading) {
+                        if (artists.isEmpty()) {
                             Spacer(Modifier.height(8.dp))
                             InfoRow(
+                                shimmer = shimmer,
                                 label = stringResource(R.string.library_artists_title),
                                 value = stringResource(R.string.metadata_unknown_artist),
                                 showArrow = false,
@@ -293,6 +295,7 @@ fun VideoOrSongInfoScreen(
                         if (local || albumId.isNotBlank()) {
                             Spacer(Modifier.height(8.dp))
                             InfoRow(
+                                shimmer = shimmer,
                                 label = stringResource(R.string.library_sort_album),
                                 value = when {
                                     local -> localAlbum ?: stringResource(R.string.metadata_unknown_album)
@@ -317,7 +320,7 @@ fun VideoOrSongInfoScreen(
 
             InformationMenuBand(film = informationMenuBodyColor(), modifier = Modifier.weight(1f)) {
                 // Only remote tracks require an online metadata lookup.
-                if (!isLoading && info == null && !local) {
+                if (!shimmer && info == null && !local) {
                     OfflineContent(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -325,7 +328,6 @@ fun VideoOrSongInfoScreen(
                     )
                 }
 
-                // ── Body ───────────────────────────────────────────────────────────
                 LazyColumn(
                     state = rememberLazyListState(),
                     modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
@@ -336,8 +338,7 @@ fun VideoOrSongInfoScreen(
                         bottom = 32.dp
                     )
                 ) {
-                    // ── Stats card ────────────────────────────────────────────────────
-                    item {
+                    item(key = "stats", contentType = "stats") {
                         InformationStatsCard(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -357,24 +358,28 @@ fun VideoOrSongInfoScreen(
                         }
                     }
 
-                    // ── Description ───────────────────────────────────────────────────
                     val desc = info?.description
-                    item {
+                    item(key = "description", contentType = "description") {
                         Column(modifier = Modifier.padding(bottom = 8.dp)) {
-                            Text(
-                                text = stringResource(R.string.metadata_description_title),
+                            val heading = stringResource(R.string.metadata_description_title)
+                            if (shimmer) {
+                                MeasuredMetadataPlaceholder(heading, typography().m, Modifier.padding(bottom = 8.dp))
+                            } else Text(
+                                text = heading,
                                 style = typography().m,
                                 color = colorPalette().accent,
                                 modifier = Modifier.padding(bottom = 8.dp)
                             )
+                            val description = desc?.takeIf(String::isNotBlank)
+                                ?: stringResource(R.string.common_description_unavailable)
                             if (isLoading) {
                                 for (width in listOf(1f, 0.93f, 0.76f)) {
                                     ItemTextPlaceholder(null, typography().xs, Modifier.padding(bottom = 3.dp), width)
                                 }
-                            } else if (shimmer && !desc.isNullOrBlank()) {
-                                MeasuredMetadataPlaceholder(desc, typography().xs)
+                            } else if (shimmer) {
+                                MeasuredMetadataPlaceholder(description, typography().xs)
                             } else Text(
-                                text = if (!desc.isNullOrBlank()) desc else stringResource(R.string.common_description_unavailable),
+                                text = description,
                                 style = typography().xs,
                                 color = colorPalette().text,
                                 fontStyle = if (desc.isNullOrBlank()) FontStyle.Italic else null
@@ -389,6 +394,7 @@ fun VideoOrSongInfoScreen(
 
 @Composable
 private fun InfoRow(
+    shimmer: Boolean,
     label: String,
     value: String,
     showArrow: Boolean,
@@ -399,9 +405,19 @@ private fun InfoRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(uiRoundnessShape())
-            .clickable(enabled = showArrow && onClick != null) { onClick?.invoke() }
+            .then(if (!shimmer && showArrow && onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(vertical = 4.dp, horizontal = 4.dp)
     ) {
+        if (shimmer) {
+            MeasuredMetadataPlaceholder(label, typography().xs)
+            ItemTextPlaceholder(
+                text = displayValue,
+                style = typography().xs,
+                modifier = Modifier.padding(end = if (showArrow) 16.dp else 0.dp),
+                maxLines = 2,
+            )
+            return@Column
+        }
         if (displayValue != null) {
             Text(
                 text = label,
@@ -453,7 +469,8 @@ private fun StatItem(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        Text(
+        if (shimmer) MeasuredMetadataPlaceholder(label, typography().xxs)
+        else Text(
             text = label,
             style = typography().xxs,
             color = colorPalette().text,

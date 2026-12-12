@@ -1,5 +1,6 @@
 package app.n_zik.android.components.settings.appearance.preview
 
+import app.n_zik.android.components.ui.UiRetryButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,9 +31,7 @@ internal fun ThemeSubmissionPreviewStep(
             color = colorPalette().textSecondary)
         if (preview.previewPolicyFailed) {
             SettingsDescription(stringResource(R.string.theme_store_catalog_unavailable))
-            PageButton(onClick = preview.retryPolicy) {
-                Text(stringResource(R.string.common_action_retry))
-            }
+            UiRetryButton(onClick = preview.retryPolicy)
         }
         OtherSettingsEntry(stringResource(R.string.theme_submission_generate_previews), stringResource(R.string.theme_submission_ready, preview.applicablePreviews.count { it in preview.readyPreviews }, preview.applicablePreviews.size), R.drawable.ui,
             isEnabled = preview.previewLimit != null, onClick = { preview.capture(saveDraft) })

@@ -219,6 +219,10 @@ internal fun encodeThemeAppearance(
 ): String =
     buildJsonObject {
         require(schemaVersion in 1..ThemeAppearanceV3)
+        require(schemaVersion >= ThemeAppearanceV3 || clipAndLyricsAppearanceKeys.none(plain::containsKey)) {
+            "Overlay appearance requires theme appearance V3"
+        }
+        validateSubtitleSize(plain)
         require(schemaVersion == ThemeAppearanceV3 ||
             (playerActionBarTopSlotsKey !in plain && plain[playerActionBarBottomAudioVideoKey] != true)
         ) {
@@ -440,6 +444,7 @@ private fun ThemeFields.fields(category: ThemeCategory, schemaVersion: Int) {
 private fun ImportThemeFields.readCategory(category: ThemeCategory, schemaVersion: Int): ThemeSettings {
     fields(category, schemaVersion)
     val settings = result()
+    if (category == ThemeCategory.PLAYER_AND_QUEUE) validateSubtitleSize(settings)
     return if (category == ThemeCategory.GLASS) {
         ThemeSettings(plain = mapOf(glassEnabledKey to settings.getValue(glassEnabledKey)), glass = settings - glassEnabledKey)
     } else ThemeSettings(plain = settings)

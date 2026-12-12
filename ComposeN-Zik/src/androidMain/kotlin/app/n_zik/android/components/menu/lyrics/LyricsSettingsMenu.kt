@@ -3,20 +3,22 @@ package app.n_zik.android.components.menu.lyrics
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
-import app.n_zik.android.components.dialog.common.DialogColorPicker
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
 
 import app.n_zik.android.R
+import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
+import app.n_zik.android.components.dialog.common.DialogColorPicker
+import app.n_zik.android.components.menu.ActionSettingEntry
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
+import app.n_zik.android.components.menu.ToggleSettingEntry
 import app.n_zik.android.components.player.lyrics.karaokeClipRectsDebugKey
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.enums.Languages
@@ -32,14 +34,14 @@ import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.tab.toolbar.Menu
 import app.n_zik.android.utils.clickOnLyricsTextKey
+import app.n_zik.android.utils.defaultLyricsCoverDimmingOpacity
 import app.n_zik.android.utils.karaokeRespectAgentPositionKey
 import app.n_zik.android.utils.landscapeControlsKey
 import app.n_zik.android.utils.lyricsAlignmentKey
 import app.n_zik.android.utils.lyricsBackgroundKey
-import app.n_zik.android.utils.defaultLyricsCoverDimmingOpacity
+import app.n_zik.android.utils.lyricsColorKey
 import app.n_zik.android.utils.lyricsCoverDimmingEnabledKey
 import app.n_zik.android.utils.lyricsCoverDimmingOpacityKey
-import app.n_zik.android.utils.lyricsColorKey
 import app.n_zik.android.utils.lyricsCustomColorKey
 import app.n_zik.android.utils.lyricsFontSizeKey
 import app.n_zik.android.utils.lyricsHighlightKey
@@ -47,6 +49,7 @@ import app.n_zik.android.utils.lyricsIntervalIndicatorKey
 import app.n_zik.android.utils.lyricsOutlineKey
 import app.n_zik.android.utils.lyricsSizeAnimateKey
 import app.n_zik.android.utils.lyricsTypeKey
+import app.n_zik.android.utils.autoHideLyricsButtonsKey
 import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.utils.otherLanguageAppLyricsKey
 import app.n_zik.android.utils.playerEnableLyricsPopupMessageKey
@@ -303,21 +306,27 @@ class LyricsSettingsMenu private constructor(
         fun backgroundEntry() = LyricsBackgroundEntry(lyricsBackground) { lyricsBackground = it }
 
         val settings = listOf(
-            lyricsMenuSection(R.string.lyrics_display_section_title),
-            lyricsMenuSetting(R.string.lyrics_mode_label) { typeEntry() },
-            lyricsMenuSetting(R.string.lyrics_provider_settings_title) { providerSettingsEntry() },
+            lyricsMenuSection(R.string.common_information_title),
             LyricsMenuSetting(
                 key = R.string.lyrics_current_state_format,
+                fullWidth = true,
                 gridVisible = actualType != null,
                 listContent = { LyricsCurrentTypeEntry(actualType, label = "LyricsStateAnimation") },
                 gridContent = { LyricsCurrentTypeEntry(actualType, label = "LyricsStateGridAnimation") },
             ),
+            lyricsMenuSetting(R.string.lyrics_provider_settings_title) { providerSettingsEntry() },
+            lyricsMenuSetting(R.string.lyrics_mode_label) { typeEntry() },
+            lyricsMenuSection(R.string.lyrics_display_section_title),
             lyricsMenuSetting(R.string.settings_lyrics_artwork_visible_label) { artworkVisibilityEntry() },
             lyricsMenuSetting(R.string.lyrics_cover_dimming_title, visible = preferLyricsOnCover) { dimmingToggle() },
             lyricsMenuSetting(
                 R.string.lyrics_cover_dimming_opacity,
                 visible = preferLyricsOnCover && coverDimmingEnabled, fullWidth = true,
             ) { dimmingSlider() },
+            lyricsMenuSetting(R.string.lyrics_auto_hide_buttons_title) {
+                var enabled by rememberPreference(autoHideLyricsButtonsKey, true)
+                ToggleSettingEntry(stringResource(R.string.lyrics_auto_hide_buttons_title), R.drawable.menu, enabled, { enabled = it })
+            },
             lyricsMenuSetting(R.string.settings_action_bar_show_lyrics_button) { playerLyricsButtonEntry() },
             lyricsMenuSetting(
                 R.string.lyrics_action_toggle_landscape_controls,

@@ -32,6 +32,7 @@ internal fun PlayerItemListMenu(
     statsButton: () -> PlayerStatsMenuIcon?,
     lastFmLoveButton: () -> MenuIcon,
     lastFmUnloveButton: () -> MenuIcon,
+    comments: MenuIcon? = null,
 ) {
     val playerTimelineType by rememberPreference(playerTimelineTypeKey, PlayerTimelineType.Wavy)
     ListMenu.Menu(title = null, showDragHandle = false) {
@@ -39,6 +40,7 @@ internal fun PlayerItemListMenu(
         // Section: Information
         MenuSectionTitle(stringResource(R.string.common_information_title))
     buttons.getOrNull(0)?.let { if (it is MenuIcon) it.ListMenuItem() }
+    comments?.ListMenuItem()
     statsButton()?.takeIf { it.isAvailable }?.ListMenuItem()
 
     if (isLocal()) {

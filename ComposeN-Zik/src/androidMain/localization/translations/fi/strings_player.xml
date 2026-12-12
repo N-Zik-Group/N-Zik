@@ -15,7 +15,6 @@
     <string name="audio_output_this_phone_label">Tämä puhelin</string>
     <string name="audio_output_title">Äänen ulostulo</string>
     <string name="audio_output_wired_headphones_label">Langalliset kuulokkeet</string>
-    <string name="audio_quality_auto_effective_fmt">Automaattinen (%1$s)</string>
     <string name="audio_quality_auto_fmt">Automaattinen (havaittu: %1$s)</string>
     <string name="audio_quality_automatic">Automaattinen</string>
     <string name="audio_quality_format">Äänen Laatu</string>

@@ -1,0 +1,74 @@
+package app.n_zik.android.components.settings.appearance
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+
+import app.n_zik.android.R
+import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry
+import app.n_zik.android.components.settings.common.OtherValueSelectorSettingsEntry
+import app.n_zik.android.components.settings.common.SearchableSettingsSectionHeading
+import app.n_zik.android.components.settings.common.VideoSubtitleBackgroundTarget
+import app.n_zik.android.components.settings.common.VideoSubtitleLanguageTarget
+import app.n_zik.android.components.settings.common.VideoSubtitleSizeTarget
+import app.n_zik.android.components.settings.common.VideoSubtitlesHeading
+import app.n_zik.android.components.settings.common.VideoSubtitlesTarget
+import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.subtitleCode
+import app.n_zik.android.components.settings.common.videoSubtitleSizes
+import app.n_zik.android.enums.Languages
+import app.n_zik.android.utils.DEFAULT_VIDEO_SUBTITLE_SIZE
+import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.videoSubtitleBackgroundKey
+import app.n_zik.android.utils.videoSubtitleLanguageKey
+import app.n_zik.android.utils.videoSubtitleSizeKey
+import app.n_zik.android.utils.videoSubtitlesEnabledKey
+
+@Composable
+internal fun VideoSubtitleSettings(matches: Set<String>?) {
+    var enabled by rememberPreference(videoSubtitlesEnabledKey, false)
+    var language by rememberPreference(videoSubtitleLanguageKey, "")
+    var size by rememberPreference(videoSubtitleSizeKey, DEFAULT_VIDEO_SUBTITLE_SIZE)
+    var background by rememberPreference(videoSubtitleBackgroundKey, true)
+    fun visible(target: String) = matches == null || VideoSubtitlesHeading in matches || target in matches
+
+    if (matches == null) SearchableSettingsSectionHeading(R.string.video_subtitles, VideoSubtitlesHeading)
+    if (visible(VideoSubtitlesTarget)) OtherSwitchSettingEntry(
+        modifier = Modifier.settingsSearchTarget(VideoSubtitlesTarget),
+        icon = R.drawable.video,
+        title = stringResource(R.string.video_subtitles_enabled),
+        text = stringResource(R.string.video_subtitles_enabled_description),
+        isChecked = enabled,
+        onCheckedChange = { enabled = it },
+    )
+    if (visible(VideoSubtitleLanguageTarget)) OtherValueSelectorSettingsEntry(
+        modifier = Modifier.settingsSearchTarget(VideoSubtitleLanguageTarget),
+        icon = R.drawable.globe,
+        title = stringResource(R.string.video_subtitle_language),
+        text = stringResource(R.string.video_subtitle_language_description),
+        values = Languages.entries,
+        selectedValue = Languages.entries.firstOrNull { it.subtitleCode == language } ?: Languages.System,
+        onValueSelected = { language = it.subtitleCode },
+        valueText = { stringResource(if (it == Languages.System) R.string.video_subtitle_auto else it.textId) },
+    )
+    if (visible(VideoSubtitleSizeTarget)) OtherValueSelectorSettingsEntry(
+        modifier = Modifier.settingsSearchTarget(VideoSubtitleSizeTarget),
+        icon = R.drawable.text,
+        title = stringResource(R.string.video_subtitle_size),
+        text = stringResource(R.string.video_subtitle_size_description),
+        selectedValue = size,
+        values = videoSubtitleSizes,
+        onValueSelected = { size = it },
+        valueText = { "$it sp" },
+    )
+    if (visible(VideoSubtitleBackgroundTarget)) OtherSwitchSettingEntry(
+        modifier = Modifier.settingsSearchTarget(VideoSubtitleBackgroundTarget),
+        icon = R.drawable.color_palette,
+        title = stringResource(R.string.video_subtitle_background),
+        text = stringResource(R.string.video_subtitle_background_description),
+        isChecked = background,
+        onCheckedChange = { background = it },
+    )
+}

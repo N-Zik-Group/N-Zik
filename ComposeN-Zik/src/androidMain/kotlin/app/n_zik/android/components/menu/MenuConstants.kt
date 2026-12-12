@@ -9,6 +9,7 @@ object MenuConstants {
     const val LIST_CONTENT_HORIZONTAL_PADDING = 18
     const val LIST_CONTENT_TOP_PADDING = 8
 
+    const val CONTENT_BOTTOM_PADDING = 100
     const val CONTENT_TOP_PADDING = 20
 
 }

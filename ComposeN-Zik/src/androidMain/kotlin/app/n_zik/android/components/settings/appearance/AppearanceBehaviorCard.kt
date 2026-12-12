@@ -1,8 +1,5 @@
 package app.n_zik.android.components.settings.appearance
 
-import app.n_zik.android.utils.effectRotationDefault
-import app.n_zik.android.components.settings.common.SearchableSettingsSectionHeading
-import app.n_zik.android.components.settings.common.settingsSearchTarget
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.layout.Column
@@ -15,6 +12,12 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
+
+import app.n_zik.android.utils.effectRotationDefault
+import app.n_zik.android.components.settings.common.SearchableSettingsSectionHeading
+import app.n_zik.android.components.settings.common.settingsSearchTarget
 import app.n_zik.android.R
 import app.n_zik.android.enums.BackgroundProgress
 import app.n_zik.android.enums.PlayerType
@@ -49,9 +52,15 @@ import app.n_zik.android.components.settings.common.OtherEnumValueSelectorSettin
 import app.n_zik.android.components.settings.common.SliderSettingsEntry
 import app.n_zik.android.components.settings.common.CoverDimmingSlider
 import app.n_zik.android.components.settings.common.SettingsEntryVisibility
-import androidx.compose.ui.platform.testTag
 import app.n_zik.android.components.settings.common.settingsCardEnter
 import app.n_zik.android.components.settings.common.settingsCardExit
+import app.n_zik.android.utils.autoHideLyricsButtonsKey
+import app.n_zik.android.utils.autoHideVideoButtonsKey
+import app.n_zik.android.components.settings.common.AutoHideLyricsButtonsTarget
+import app.n_zik.android.components.settings.common.AutoHideVideoButtonsTarget
+import app.n_zik.android.components.settings.common.VideoSubtitlesHeading
+import app.n_zik.android.components.settings.common.VideoSubtitlesTarget
+import app.n_zik.android.components.settings.common.settingsEntrySearchIndex
 
 private const val PlayerBehaviorTarget = "appearance.player_behavior_and_visuals"
 
@@ -131,9 +140,20 @@ internal fun AppearanceBehaviorCard(search: Search) {
         stringResource(R.string.visualizer_dark_background_title).contains(search.inputValue, true)
     val showDimmingSlider = search.inputValue.isBlank() ||
         stringResource(R.string.visualizer_cover_dimming_opacity).contains(search.inputValue, true)
+    var autoHideVideoButtons by rememberPreference(autoHideVideoButtonsKey, true)
+    var autoHideLyricsButtons by rememberPreference(autoHideLyricsButtonsKey, true)
+    val controlMatches = if (search.inputValue.isBlank()) null else {
+        settingsEntrySearchIndex(LocalContext.current.resources).search(search.inputValue)
+            .map { it.id }
+            .filter {
+                it.startsWith(VideoSubtitlesTarget) || it == VideoSubtitlesHeading ||
+                    it == AutoHideVideoButtonsTarget || it == AutoHideLyricsButtonsTarget
+            }
+            .toSet()
+    }
     val searchCtx_0_5 = showDimmingToggle || showDimmingSlider || search.inputValue.isBlank() || stringResource(R.string.player_behavior_and_visuals).contains(search.inputValue, true) || stringResource(R.string.settings_player_disable_text_marquee_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_disable_text_marquee_description).contains(search.inputValue, true) || stringResource(R.string.player_rotating_buttons).contains(search.inputValue, true) || stringResource(R.string.player_enable_rotation_buttons).contains(search.inputValue, true) || stringResource(R.string.settings_player_tap_artwork_toggle_lyrics_label).contains(search.inputValue, true) || stringResource(R.string.settings_player_tap_artwork_toggle_lyrics_description).contains(search.inputValue, true) || stringResource(R.string.settings_lyrics_seek_on_line_press_label).contains(search.inputValue, true) || stringResource(R.string.settings_lyrics_remember_state_label).contains(search.inputValue, true) || stringResource(R.string.settings_lyrics_remember_state_description).contains(search.inputValue, true) || stringResource(R.string.settings_lyrics_match_player_background_label).contains(search.inputValue, true) || stringResource(R.string.player_enable_lyrics_popup_message).contains(search.inputValue, true) || stringResource(R.string.settings_player_background_progress_label).contains(search.inputValue, true) || stringResource(R.string.visualizer_title).contains(search.inputValue, true) || stringResource(R.string.settings_visualizer_remember_state_label).contains(search.inputValue, true) || stringResource(R.string.settings_visualizer_remember_state_description).contains(search.inputValue, true) || stringResource(R.string.visualizer_microphone_permission_message).contains(search.inputValue, true)
     AnimatedVisibility(
-                visible = searchCtx_0_5,
+                visible = searchCtx_0_5 || !controlMatches.isNullOrEmpty(),
                 enter = settingsCardEnter,
                 exit = settingsCardExit
             ) {
@@ -347,6 +367,27 @@ internal fun AppearanceBehaviorCard(search: Search) {
             SettingsEntryVisibility(visible = visualizerEnabled) {
                 ImportantSettingsDescription(text = stringResource(R.string.visualizer_microphone_permission_message))
             }
+            if (controlMatches == null || AutoHideVideoButtonsTarget in controlMatches) {
+                OtherSwitchSettingEntry(
+                    modifier = Modifier.settingsSearchTarget(AutoHideVideoButtonsTarget),
+                    icon = R.drawable.menu,
+                    title = stringResource(R.string.video_auto_hide_buttons_title),
+                    text = stringResource(R.string.video_auto_hide_buttons_description),
+                    isChecked = autoHideVideoButtons,
+                    onCheckedChange = { autoHideVideoButtons = it },
+                )
+            }
+            if (controlMatches == null || AutoHideLyricsButtonsTarget in controlMatches) {
+                OtherSwitchSettingEntry(
+                    modifier = Modifier.settingsSearchTarget(AutoHideLyricsButtonsTarget),
+                    icon = R.drawable.menu,
+                    title = stringResource(R.string.lyrics_auto_hide_buttons_title),
+                    text = stringResource(R.string.lyrics_auto_hide_buttons_description),
+                    isChecked = autoHideLyricsButtons,
+                    onCheckedChange = { autoHideLyricsButtons = it },
+                )
+            }
+            if (controlMatches == null || controlMatches.isNotEmpty()) VideoSubtitleSettings(controlMatches)
 
                     }
                 )

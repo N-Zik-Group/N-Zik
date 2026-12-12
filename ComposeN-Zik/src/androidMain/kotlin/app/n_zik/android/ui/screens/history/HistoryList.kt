@@ -1,5 +1,6 @@
 package app.n_zik.android.ui.screens.history
 
+import app.n_zik.android.components.ui.UiRetryButton
 import app.n_zik.android.utils.player.playNextFromSwipe
 
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
@@ -29,7 +30,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import app.n_zik.android.components.Sort
 import app.n_zik.android.components.glass.GlassToolbarRow
-import app.n_zik.android.components.glass.PageButton
 import app.n_zik.android.utils.Preference
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -330,11 +330,9 @@ fun HistoryList(
                     style = typography().m.semiBold.copy(color = colorPalette().textSecondary),
                     modifier = Modifier.padding(bottom = 12.dp),
                 )
-                PageButton(onClick = {
+                UiRetryButton(onClick = {
                     if (historyType == HistoryType.History) localHistoryRetry++ else youtubeHistory.retry()
-                }) {
-                    BasicText(stringResource(R.string.common_action_retry), style = typography().s)
-                }
+                })
             }
         }
 

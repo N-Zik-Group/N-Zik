@@ -68,6 +68,7 @@ import app.n_zik.android.extensions.lastfm.lastfmSessionKey
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.models.Artist
+import app.n_zik.android.components.menu.info.rememberClipCommentsAction
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.isLocal
@@ -150,6 +151,7 @@ class PlayerItemMenu private constructor(
     ) = PlayerItemListMenu(
         buttons, listenTogetherActions, { song.isLocal }, { showLastFmSection }, { offlineMode },
         { statsButton }, { lastFmLoveButton }, { lastFmUnloveButton },
+        comments = rememberClipCommentsAction(song, offlineMode, menuState),
     )
 
     @Composable
@@ -168,6 +170,7 @@ class PlayerItemMenu private constructor(
         offlineMode = { offlineMode },
         lastFmLoveButton = { lastFmLoveButton },
         lastFmUnloveButton = { lastFmUnloveButton },
+        comments = rememberClipCommentsAction(song, offlineMode, menuState),
     )
 
     @Composable

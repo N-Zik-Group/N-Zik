@@ -2,20 +2,20 @@ package app.n_zik.android.ui.screens.player.components
 
 import kotlin.math.roundToInt
 
-import android.app.PictureInPictureParams
 import android.content.pm.ActivityInfo
 import android.graphics.Matrix
 import android.graphics.Rect
 import android.graphics.SurfaceTexture
-import android.os.Build
-import android.util.Rational
 import android.view.TextureView
 import androidx.activity.compose.BackHandler
-import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.annotation.OptIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
@@ -24,6 +24,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -75,7 +80,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
-import timber.log.Timber
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
@@ -90,15 +94,16 @@ import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.usesGlassMaterial
-import app.n_zik.android.components.player.PlayerTopAction
+import app.n_zik.android.components.player.rememberOverlayButtons
+import app.n_zik.android.utils.autoHideVideoButtonsKey
+import app.n_zik.android.utils.conditional
+import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.compose.persist.findActivityNullable
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.enums.PlayerTimelineSize
-import app.n_zik.android.extensions.pip.isPipSupported
 import app.n_zik.android.models.ui.toUiMedia
 import app.n_zik.android.typography
 import app.n_zik.android.ui.screens.player.StatsForNerds
-import app.n_zik.android.ui.styling.collapsedPlayerProgressBar
 import app.n_zik.android.utils.GetControls
 import app.n_zik.android.utils.GetSeekBar
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -122,6 +127,12 @@ private fun VideoTexture(
     var texture by remember { mutableStateOf<TextureView?>(null) }
     var frame by remember(player, backdrop) { mutableStateOf<ImageBitmap?>(null) }
 
+    // Control visibility must never detach and reattach the decoder surface.
+    DisposableEffect(player, texture) {
+        val view = texture
+        if (view != null) player.setVideoTextureView(view)
+        onDispose { if (view != null) player.clearVideoTextureView(view) }
+    }
     LaunchedEffect(texture, backdrop, player, viewport, cropToFill, ratio) {
         val view = texture ?: return@LaunchedEffect
         if (backdrop == null) return@LaunchedEffect
@@ -157,10 +168,8 @@ private fun VideoTexture(
                 )
             },
             onReset = null,
-            onRelease = player::clearVideoTextureView,
             update = { view ->
                 texture = view
-                player.setVideoTextureView(view)
                 if (cropToFill && viewport.width > 0 && viewport.height > 0) {
                     val viewportRatio = viewport.width.toFloat() / viewport.height
                     view.setTransform(Matrix().apply {
@@ -205,6 +214,8 @@ internal fun InlineMusicVideo(
                 val coverWidth = (minOf(maxWidth, maxHeight) - artworkPadding * 2).coerceAtLeast(1.dp)
                 Modifier.fillMaxWidth().height(coverWidth)
             }
+            val autoHide by rememberPreference(autoHideVideoButtonsKey, true)
+            val buttons = rememberOverlayButtons(autoHide, !session.ready || session.clip?.menu?.isDisplayed == true)
             val captureVideo = session.ready &&
                 rememberGlassSettings(GlassScope.PlayerActions).usesGlassMaterial(GlassArea.ActionButtons)
             val videoBackdrop = if (captureVideo) rememberLayerBackdrop() else null
@@ -216,7 +227,16 @@ internal fun InlineMusicVideo(
                     backdrop = videoBackdrop,
                 )
                 if (session.ready) {
-                    if (onOpenNerds != null) {
+                    session.clip?.let { ClipSubtitle(it, Modifier.align(Alignment.BottomCenter).padding(bottom = 56.dp)) }
+                    if (!buttons.visible) {
+                        Box(Modifier.matchParentSize().combinedClickable(
+                            onLongClick = onOpenNerds,
+                            onLongClickLabel = stringResource(R.string.player_action_show_stats_for_nerds),
+                            indication = null,
+                            interactionSource = remember { MutableInteractionSource() },
+                            onClick = buttons::reveal,
+                        ))
+                    } else if (onOpenNerds != null) {
                         val openNerds by rememberUpdatedState(onOpenNerds)
                         Box(Modifier.matchParentSize().videoNerdsLongPress(
                             stringResource(R.string.player_action_show_stats_for_nerds),
@@ -227,11 +247,10 @@ internal fun InlineMusicVideo(
                         LocalGlassContainerBackdrop provides (videoBackdrop ?: LocalGlassContainerBackdrop.current),
                         LocalGlassMaterialSource provides (videoBackdrop ?: LocalGlassMaterialSource.current),
                     ) {
-                        VideoWindowButtons(
-                            session,
-                            Modifier.align(Alignment.BottomEnd)
-                                .padding(end = 8.dp, bottom = 8.dp),
-                        )
+                        AnimatedVisibility(
+                            visible = buttons.visible, modifier = Modifier.align(Alignment.BottomEnd),
+                            enter = fadeIn(), exit = fadeOut(),
+                        ) { VideoWindowButtons(session, Modifier, onOpenNerds) }
                     }
                 }
                 viewportOverlay()
@@ -281,7 +300,7 @@ internal fun MusicVideoPresentation(session: PlayerMusicVideo, audio: Player?, i
         val previousBehavior = controller?.systemBarsBehavior
         val previousOrientation = activity?.requestedOrientation
         if (!inPip) {
-            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
             controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             controller?.hide(WindowInsetsCompat.Type.systemBars())
         }
@@ -312,14 +331,16 @@ internal fun MusicVideoPresentation(session: PlayerMusicVideo, audio: Player?, i
         onDispose { audio.removeListener(listener) }
     }
 
-    LaunchedEffect(showControls, playing, scrubbing, inPip, showStats) {
-        if (!inPip && showControls && playing && !scrubbing && !showStats) {
+    val menuOpen = session.clip?.menu?.isDisplayed == true
+    LaunchedEffect(showControls, playing, scrubbing, inPip, showStats, menuOpen) {
+        if (!inPip && showControls && playing && !scrubbing && !showStats && !menuOpen) {
             delay(5_000)
             showControls = false
         }
     }
 
-    val captureVideo = !inPip && showControls && (
+    val controlsInsets = WindowInsets.systemBarsIgnoringVisibility.union(WindowInsets.displayCutout)
+    val captureVideo = !inPip && (
         rememberGlassSettings(GlassScope.PlayerActions).usesGlassMaterial(GlassArea.ActionButtons) ||
             rememberGlassSettings(GlassScope.PlayerSeek).usesGlassMaterial(GlassArea.ActionButtons) ||
             rememberGlassSettings(GlassScope.PlayerTransport).usesGlassMaterial(GlassArea.ActionButtons)
@@ -333,52 +354,55 @@ internal fun MusicVideoPresentation(session: PlayerMusicVideo, audio: Player?, i
             LocalGlassMaterialSource provides (videoBackdrop ?: LocalGlassMaterialSource.current),
         ) {
             Box(
-                Modifier.fillMaxSize().clickable(
+                Modifier.fillMaxSize().combinedClickable(
+                    onLongClickLabel = stringResource(R.string.player_action_show_stats_for_nerds),
+                    onLongClick = if (statsMediaId != null) ({ showStats = true }) else null,
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = { showControls = !showControls },
                 ),
             )
-            if (showControls) {
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
-                Row(
-                    Modifier.align(Alignment.TopStart).padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    VideoWindowButtons(session, Modifier)
-                    if (statsMediaId != null) {
-                        VideoAction(
-                            if (showStats) R.drawable.bugs_stop else R.drawable.bugs,
-                            if (showStats) R.string.player_action_hide_stats_for_nerds
-                            else R.string.player_action_show_stats_for_nerds,
-                        ) { showStats = !showStats }
+            session.clip?.let { ClipSubtitle(it, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(controlsInsets).padding(bottom = if (showControls) 116.dp else 16.dp)) }
+            AnimatedVisibility(visible = showControls, enter = fadeIn(), exit = fadeOut()) {
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
+                    Row(
+                        Modifier.align(Alignment.TopStart).fillMaxWidth().windowInsetsPadding(controlsInsets).padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        VideoFullscreenCloseButton(session)
+                        val scrollingDisabled by rememberPreference(disableScrollingTextKey, false)
+                        Text(
+                            media?.mediaMetadata?.title?.toString().orEmpty(),
+                            modifier = Modifier.weight(1f).conditional(!scrollingDisabled) {
+                                basicMarquee(iterations = Int.MAX_VALUE)
+                            },
+                            color = colorPalette().text,
+                            style = typography().s,
+                            maxLines = 1,
+                            overflow = if (scrollingDisabled) TextOverflow.Ellipsis else TextOverflow.Clip,
+                        )
+                        VideoWindowButtons(session, Modifier, if (statsMediaId != null) ({ showStats = true }) else null)
                     }
-                    Text(
-                        media?.mediaMetadata?.title?.toString().orEmpty(),
-                        color = colorPalette().text,
-                        style = typography().s,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                val currentMedia = media
-                if (audio != null && currentMedia != null) {
-                    FullscreenVideoControls(
-                        session = session,
-                        audio = audio,
-                        media = currentMedia,
-                        shouldBePlaying = shouldBePlaying,
-                        isBuffering = buffering,
-                        position = { positionClock?.sample?.value?.positionMs ?: 0L },
-                        onScrubbingChanged = { scrubbing = it },
-                        modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 12.dp),
-                    )
+                    val currentMedia = media
+                    if (audio != null && currentMedia != null) {
+                        FullscreenVideoControls(
+                            session = session,
+                            audio = audio,
+                            media = currentMedia,
+                            shouldBePlaying = shouldBePlaying,
+                            isBuffering = buffering,
+                            position = { positionClock?.sample?.value?.positionMs ?: 0L },
+                            onScrubbingChanged = { scrubbing = it },
+                            modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(controlsInsets).padding(horizontal = 16.dp, vertical = 12.dp),
+                        )
+                    }
                 }
             }
         }
         if (statsMediaId != null) key(statsMediaId) {
-            Box(Modifier.matchParentSize()) {
+            Box(Modifier.matchParentSize().windowInsetsPadding(controlsInsets)) {
                 StatsForNerds(
                     mediaId = statsMediaId,
                     isDisplayed = showStats,
@@ -405,7 +429,7 @@ private fun FullscreenVideoControls(
     val swap by rememberPreference(playerSwapControlsWithTimelineKey, false)
     val song by remember(media.mediaId) { Database.songTable.findById(media.mediaId).distinctUntilChanged() }
         .collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
-    val latestScrubbingChanged by androidx.compose.runtime.rememberUpdatedState(onScrubbingChanged)
+    val latestScrubbingChanged by rememberUpdatedState(onScrubbingChanged)
     val timeline: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth().pointerInput(media.mediaId) {
             awaitEachGesture {
@@ -458,41 +482,4 @@ private fun FullscreenVideoControls(
             transport()
         }
     }
-}
-
-@Composable
-private fun VideoWindowButtons(session: PlayerMusicVideo, modifier: Modifier) {
-    val activity = LocalContext.current.findActivityNullable()
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (Build.VERSION.SDK_INT >= 26 && isPipSupported && activity != null) {
-            VideoAction(R.drawable.images_sharp, R.string.settings_picture_in_picture_open) {
-                val ratio = session.ratio.coerceIn(1f / 2.39f, 2.39f)
-                val params = PictureInPictureParams.Builder()
-                    .setAspectRatio(Rational((ratio * 100).roundToInt(), 100))
-                    .setSourceRectHint(session.sourceRect?.takeUnless(Rect::isEmpty))
-                    .build()
-                runCatching { activity.enterPictureInPictureMode(params) }.onFailure {
-                    Timber.tag("PlayerMusicVideo").w("Unable to enter video picture-in-picture")
-                }
-            }
-        }
-        VideoAction(
-            if (session.fullscreen) R.drawable.close else R.drawable.maximize,
-            if (session.fullscreen) R.string.player_video_exit_fullscreen else R.string.player_video_fullscreen,
-        ) {
-            session.fullscreen = !session.fullscreen
-        }
-    }
-}
-
-@Composable
-private fun VideoAction(@DrawableRes icon: Int, label: Int, onClick: () -> Unit) {
-    PlayerTopAction(
-        icon = icon,
-        color = colorPalette().collapsedPlayerProgressBar,
-        rotation = 0f,
-        contentDescription = stringResource(label),
-        glassFilm = colorPalette().background0.copy(alpha = 0.12f),
-        onClick = onClick,
-    )
 }

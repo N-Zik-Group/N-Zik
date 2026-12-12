@@ -1,5 +1,6 @@
 package app.n_zik.android.components.settings.appearance.preview
 
+import app.n_zik.android.components.ui.UiRetryButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -64,7 +65,6 @@ import app.n_zik.android.components.settings.common.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.SettingsDescription
 import app.n_zik.android.components.settings.common.SettingsScrollToTop
 import app.n_zik.android.components.ui.NzikCheckbox
-import app.n_zik.android.components.ui.UiButton
 import app.n_zik.android.components.ui.screens.home.GlassHomeChips
 import app.n_zik.android.core.navigation.currentPageNavigationEntry
 import app.n_zik.android.core.navigation.navigationChromeTween
@@ -241,9 +241,7 @@ internal fun ThemeStoreDetailScreen(
                     }
                     SettingsDescription(stringResource(message), textAlign = TextAlign.Center)
                     if (!offline && !localPackage) {
-                        UiButton(onClick = { expireThemeStoreReads(); retry++ }) {
-                            StoreText(stringResource(R.string.common_action_retry))
-                        }
+                        UiRetryButton(onClick = { expireThemeStoreReads(); retry++ })
                     }
                 }
             }

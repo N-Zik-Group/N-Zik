@@ -26,11 +26,13 @@ internal fun SongItemListMenu(
     showLastFmSection: () -> Boolean,
     offlineMode: () -> Boolean,
     refreshBtn: () -> Button?,
+    comments: MenuIcon? = null,
 ) = ListMenu.Menu(title = null, showDragHandle = false, drawSurface = false) {
     val lastFmSectionSize = if (showLastFmSection()) 2 else 0
     // Section: Info
     MenuSectionTitle(stringResource(R.string.common_information_title))
     buttons.getOrNull(0)?.let { if (it is MenuIcon) it.ListMenuItem() }
+    comments?.ListMenuItem()
 
     if (isLocal()) {
         // Local songs: editMetadata at index 1 (always present — the FFmpeg module

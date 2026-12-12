@@ -1,5 +1,10 @@
 package app.n_zik.android.components.ui
 
+import app.n_zik.android.R
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material3.Text
+import app.n_zik.android.colorPalette
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,6 +14,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import app.n_zik.android.components.glass.PageButton
 import app.n_zik.android.components.glass.PageTextButton
@@ -21,7 +27,7 @@ fun UiButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     shape: Shape = uiRoundnessShape(),
-    colors: ButtonColors = ButtonDefaults.buttonColors(),
+    colors: ButtonColors = pageAccentButtonColors(),
     elevation: ButtonElevation? = ButtonDefaults.buttonElevation(),
     border: BorderStroke? = null,
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
@@ -50,4 +56,17 @@ fun UiTextButton(
     PageTextButton(onClick = onClick, modifier = modifier,
         enabled = enabled, shape = shape, colors = colors, elevation = elevation,
         border = border, contentPadding = contentPadding, interactionSource = interactionSource, content = content)
+}
+
+@Composable
+internal fun pageAccentButtonColors(): ButtonColors {
+    val palette = colorPalette()
+    return ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = Color.White)
+}
+
+@Composable
+internal fun UiRetryButton(onClick: () -> Unit, @StringRes label: Int = R.string.common_action_retry) {
+    UiButton(onClick = onClick) {
+        Text(stringResource(label))
+    }
 }

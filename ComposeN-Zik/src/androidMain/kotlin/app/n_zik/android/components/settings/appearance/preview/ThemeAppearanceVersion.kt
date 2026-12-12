@@ -12,6 +12,10 @@ import app.n_zik.android.utils.actionspacedevenlyKey
 import app.n_zik.android.utils.m3eAlwaysShowShapesKey
 import app.n_zik.android.utils.lyricsCoverDimmingEnabledKey
 import app.n_zik.android.utils.lyricsCoverDimmingOpacityKey
+import app.n_zik.android.utils.videoSubtitleBackgroundKey
+import app.n_zik.android.utils.autoHideLyricsButtonsKey
+import app.n_zik.android.utils.autoHideVideoButtonsKey
+import app.n_zik.android.utils.videoSubtitleSizeKey
 import app.n_zik.android.utils.visualizerCoverDimmingOpacityKey
 import app.n_zik.android.utils.colorPaletteModeKey
 import app.n_zik.android.utils.miniPlayerButtonOrderKey
@@ -28,6 +32,8 @@ private const val SPARSE_BOTTOM_ACTION_SPACING_MINIMUM_VERSION_CODE = 101
 private const val PLAYER_ACTION_BAR_WIDTH_MINIMUM_VERSION_CODE = 101
 
 internal val playerActionBarWidthKeys = setOf(playerActionBarWidthKey, playerActionBarFollowsTimelineKey)
+
+internal val clipAndLyricsAppearanceKeys = setOf(videoSubtitleSizeKey, videoSubtitleBackgroundKey, autoHideVideoButtonsKey, autoHideLyricsButtonsKey)
 
 internal val coverDimmingKeys = setOf(
     visualizerCoverDimmingOpacityKey, lyricsCoverDimmingEnabledKey, lyricsCoverDimmingOpacityKey,
@@ -64,6 +70,7 @@ internal fun themeAppearanceSchemaFor(
         preferences[playerActionBarBottomAudioVideoKey] == true ||
         preferences[actionspacedevenlyKey] is Boolean ||
         playerActionBarWidthKeys.any(preferences::containsKey) ||
+        clipAndLyricsAppearanceKeys.any(preferences::containsKey) ||
         coverDimmingKeys.any(preferences::containsKey) ||
         preferences[showMiniPlayerSmartShuffleKey] is Boolean ||
         preferences[showButtonPlayerSmartShuffleKey] is Boolean ||

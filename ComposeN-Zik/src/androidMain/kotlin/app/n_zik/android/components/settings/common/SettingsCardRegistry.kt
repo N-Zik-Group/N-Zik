@@ -177,6 +177,12 @@ val SettingsCards: List<SettingsCardRegistryEntry> = listOf(
     SettingsCardRegistryEntry(2, R.string.player_behavior_and_visuals, R.drawable.equalizer,
         keywordRes = listOf(
             R.string.settings_group_player_gestures, R.string.settings_group_text_and_visualizer,
+            R.string.video_auto_hide_buttons_title, R.string.video_auto_hide_buttons_description,
+            R.string.lyrics_auto_hide_buttons_title, R.string.lyrics_auto_hide_buttons_description,
+            R.string.video_subtitles, R.string.video_subtitles_enabled, R.string.video_subtitles_enabled_description,
+            R.string.video_subtitle_language, R.string.video_subtitle_language_description, R.string.video_subtitle_auto,
+            R.string.video_subtitle_size, R.string.video_subtitle_size_description,
+            R.string.video_subtitle_background, R.string.video_subtitle_background_description,
             R.string.player_behavior_and_visuals, R.string.settings_player_disable_text_marquee_label,
             R.string.settings_player_disable_text_marquee_description, R.string.player_rotating_buttons,
             R.string.player_enable_rotation_buttons,
@@ -348,6 +354,7 @@ val SettingsCards: List<SettingsCardRegistryEntry> = listOf(
     SettingsCardRegistryEntry(6, R.string.settings_network_quality_title, R.drawable.headphones, groupTitleRes = R.string.settings_group_streaming_quality,
         keywordRes = listOf(
             R.string.settings_network_quality_title, R.string.audio_quality_format, R.string.settings_network_image_quality_label,
+            R.string.video_quality, R.string.video_quality_description, R.string.audio_quality_automatic,
             R.string.network_status, R.string.network_current_stream_audio_quality_description,
             R.string.network_current_artwork_quality_description,
         )),

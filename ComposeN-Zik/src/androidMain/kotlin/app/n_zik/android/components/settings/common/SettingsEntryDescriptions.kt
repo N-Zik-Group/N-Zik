@@ -3,6 +3,13 @@ package app.n_zik.android.components.settings.common
 import app.n_zik.android.R
 
 internal val SettingsEntryDescriptions = mapOf(
+    AutoHideVideoButtonsTarget to R.string.video_auto_hide_buttons_description,
+    AutoHideLyricsButtonsTarget to R.string.lyrics_auto_hide_buttons_description,
+    VideoSubtitlesTarget to R.string.video_subtitles_enabled_description,
+    VideoSubtitleLanguageTarget to R.string.video_subtitle_language_description,
+    VideoSubtitleSizeTarget to R.string.video_subtitle_size_description,
+    VideoSubtitleBackgroundTarget to R.string.video_subtitle_background_description,
+    VideoQualityTarget to R.string.video_quality_description,
     "about.contributors.about_developers_designers" to R.string.about_developers_description,
     "about.contributors.translators" to R.string.about_translators_description,
     "about.troubleshooting.report_an_issue" to R.string.about_report_issue_description,

@@ -31,6 +31,7 @@ import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.enums.PlayerTimelineType
+import app.n_zik.android.components.menu.info.rememberClipCommentsAction
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
@@ -144,6 +145,7 @@ class VideoItemMenu private constructor(
         showLastFmSection = { showLastFmSection },
         offlineMode = { offlineMode },
         refreshButton = { refreshBtn },
+        comments = rememberClipCommentsAction(song, offlineMode, menuState),
     )
 
     @Composable
@@ -159,6 +161,7 @@ class VideoItemMenu private constructor(
         showLastFmSection = { showLastFmSection },
         offlineMode = { offlineMode },
         refreshButton = { refreshBtn },
+        comments = rememberClipCommentsAction(song, offlineMode, menuState),
     )
 
     @Composable

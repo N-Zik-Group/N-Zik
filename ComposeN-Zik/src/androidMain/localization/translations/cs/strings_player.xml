@@ -15,7 +15,6 @@
     <string name="audio_output_this_phone_label">Tento telefon</string>
     <string name="audio_output_title">Zvukový výstup</string>
     <string name="audio_output_wired_headphones_label">Kabelové sluchátka</string>
-    <string name="audio_quality_auto_effective_fmt">Automaticky (%1$s)</string>
     <string name="audio_quality_auto_fmt">Automaticky (nalezeno: %1$s)</string>
     <string name="audio_quality_automatic">Automaticky</string>
     <string name="audio_quality_format">Kvalita zvuku</string>

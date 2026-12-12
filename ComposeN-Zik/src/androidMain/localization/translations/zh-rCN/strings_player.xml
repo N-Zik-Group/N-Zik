@@ -15,7 +15,6 @@
     <string name="audio_output_this_phone_label">这个手机</string>
     <string name="audio_output_title">音频输出</string>
     <string name="audio_output_wired_headphones_label">有线耳机</string>
-    <string name="audio_quality_auto_effective_fmt">自动(%1$s)</string>
     <string name="audio_quality_auto_fmt">自动(检测到： %1$s)</string>
     <string name="audio_quality_automatic">自动</string>
     <string name="audio_quality_format">音频质量格式</string>

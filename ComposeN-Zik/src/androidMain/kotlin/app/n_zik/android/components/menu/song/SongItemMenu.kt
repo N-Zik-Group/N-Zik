@@ -30,6 +30,7 @@ import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.enums.PlayerTimelineType
+import app.n_zik.android.components.menu.info.rememberClipCommentsAction
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.resolveTrackArtistName
 import app.n_zik.android.ui.components.LocalMenuState
@@ -164,6 +165,7 @@ class SongItemMenu private constructor(
     ) = SongItemListMenu(
         buttons, listenTogetherActions, { song.isLocal }, { showLastFmSection }, { offlineMode },
         { refreshBtn },
+        comments = rememberClipCommentsAction(song, offlineMode, menuState),
     )
 
     @Composable
@@ -180,6 +182,7 @@ class SongItemMenu private constructor(
         refreshBtn = { refreshBtn },
         showLastFmSection = { showLastFmSection },
         offlineMode = { offlineMode },
+        comments = rememberClipCommentsAction(song, offlineMode, menuState),
     )
 
     @Composable

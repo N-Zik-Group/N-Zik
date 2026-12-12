@@ -15,7 +15,6 @@
     <string name="audio_output_this_phone_label">Цей телефон</string>
     <string name="audio_output_title">Вивід звуку</string>
     <string name="audio_output_wired_headphones_label">Гарнітура</string>
-    <string name="audio_quality_auto_effective_fmt">Автоматично (%1$s)</string>
     <string name="audio_quality_auto_fmt">Авто (виявлено: %1$s)</string>
     <string name="audio_quality_automatic">Автоматично</string>
     <string name="audio_quality_format">Якість звуку</string>

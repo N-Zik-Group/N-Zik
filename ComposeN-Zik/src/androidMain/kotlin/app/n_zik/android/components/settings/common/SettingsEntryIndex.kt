@@ -1,9 +1,9 @@
 package app.n_zik.android.components.settings.common
 
+import androidx.annotation.PluralsRes
+
 import app.n_zik.android.components.ui.screens.bridge.BridgeAutoStopTarget
 import app.n_zik.android.components.ui.screens.bridge.BridgePairedDevicesSettingsTarget
-
-import androidx.annotation.PluralsRes
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.settings.appearanceToolbarSettingsDialogs
 import app.n_zik.android.components.settings.accounts.DiscordButtonField
@@ -258,6 +258,19 @@ val SettingsEntryTargets: List<SettingsEntryTarget> = listOf(
     SettingsEntryTarget("appearance.player_behavior_and_visuals.show_visualizer_buttons", 2, R.string.player_behavior_and_visuals, R.string.visualizer_auto_hide_buttons_title, groupTitleRes = R.string.settings_group_text_and_visualizer),
     SettingsEntryTarget("appearance.player_behavior_and_visuals.black_background_for_visualizer", 2, R.string.player_behavior_and_visuals, R.string.visualizer_dark_background_title, groupTitleRes = R.string.settings_group_text_and_visualizer),
     SettingsEntryTarget("appearance.player_behavior_and_visuals.visualizer_cover_dimming_opacity", 2, R.string.player_behavior_and_visuals, R.string.visualizer_cover_dimming_opacity, groupTitleRes = R.string.settings_group_text_and_visualizer),
+    SettingsEntryTarget(AutoHideVideoButtonsTarget, 2, R.string.player_behavior_and_visuals, R.string.video_auto_hide_buttons_title,
+        groupTitleRes = R.string.settings_group_text_and_visualizer),
+    SettingsEntryTarget(AutoHideLyricsButtonsTarget, 2, R.string.player_behavior_and_visuals, R.string.lyrics_auto_hide_buttons_title,
+        groupTitleRes = R.string.settings_group_text_and_visualizer),
+    SettingsEntryTarget(VideoSubtitlesHeading, 2, R.string.player_behavior_and_visuals, R.string.video_subtitles),
+    SettingsEntryTarget(VideoSubtitlesTarget, 2, R.string.player_behavior_and_visuals, R.string.video_subtitles_enabled,
+        groupTitleRes = R.string.video_subtitles),
+    SettingsEntryTarget(VideoSubtitleLanguageTarget, 2, R.string.player_behavior_and_visuals, R.string.video_subtitle_language,
+        groupTitleRes = R.string.video_subtitles),
+    SettingsEntryTarget(VideoSubtitleSizeTarget, 2, R.string.player_behavior_and_visuals, R.string.video_subtitle_size,
+        groupTitleRes = R.string.video_subtitles),
+    SettingsEntryTarget(VideoSubtitleBackgroundTarget, 2, R.string.player_behavior_and_visuals, R.string.video_subtitle_background,
+        groupTitleRes = R.string.video_subtitles),
     SettingsEntryTarget("appearance.colors_and_background.background_colors", 2, R.string.settings_player_background_section_title, R.string.settings_player_background_colors_label),
     SettingsEntryTarget("appearance.colors_and_background.gradienttype", 2, R.string.settings_player_background_section_title, R.string.settings_player_gradient_style_label),
     SettingsEntryTarget("appearance.colors_and_background.shake_sensitivity_theme", 2, R.string.settings_player_background_section_title, R.string.settings_player_m3e_motion_sensitivity_label),
@@ -443,6 +456,7 @@ val SettingsEntryTargets: List<SettingsEntryTarget> = listOf(
             R.string.network_status, R.string.network_current_stream_audio_quality_description,
         ),
     ),
+    SettingsEntryTarget(VideoQualityTarget, 6, R.string.settings_network_quality_title, R.string.video_quality),
     SettingsEntryTarget(
         "network.quality.image_quality_format", 6, R.string.settings_network_quality_title, R.string.settings_network_image_quality_label,
         listOf(

@@ -29,6 +29,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -57,7 +58,6 @@ import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 import app.n_zik.android.R
@@ -92,11 +92,14 @@ import app.n_zik.android.enums.PlayerOpeningMode
 import app.n_zik.android.playback.services.canResolvePlayerVideo
 import app.n_zik.android.playback.services.createPlayerVideoMediaSource
 import app.n_zik.android.playback.services.resolvePlayerVideo
+import app.n_zik.android.playback.services.videoQualityForNetwork
+import app.n_zik.android.utils.isConnectionMetered
 import app.n_zik.android.uiRoundnessShape
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.DEFAULT_VIDEO_QUALITY
 import app.n_zik.android.utils.playerLastModeWasVideoKey
 import app.n_zik.android.utils.playerOpeningModeKey
 import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.videoQualityKey
 
 internal val LocalPlayerMusicVideo = staticCompositionLocalOf<PlayerMusicVideo?> { null }
 
@@ -113,7 +116,36 @@ internal class PlayerMusicVideo(
     var ready by mutableStateOf(false)
     var player by mutableStateOf<ExoPlayer?>(null)
     var videoSize by mutableStateOf(VideoSize.UNKNOWN)
+    var clip by mutableStateOf<ClipSession?>(null)
     var sourceRect: Rect? = null
+    private var retained: ClipChoices? = null
+
+    private data class ClipChoices(
+        val mediaId: String,
+        val videoId: String,
+        val height: Int?,
+        val subtitles: Boolean?,
+    )
+
+    fun suspendClip() {
+        retained = clip?.let { ClipChoices(it.mediaId, it.stream.videoId, it.overrideHeight, it.subtitles) }
+        clip = null
+    }
+
+    fun resumeClip(current: ClipSession) {
+        retained?.takeIf { it.mediaId == current.mediaId && it.videoId == current.stream.videoId }?.let {
+            current.subtitles = it.subtitles
+            current.overrideHeight = it.height
+            it.height?.let(current::requestQuality)
+        }
+        retained = null
+        clip = current
+    }
+
+    fun clearClip() {
+        retained = null
+        clip = null
+    }
 
     val ratio: Float
         get() = videoSize.run {
@@ -123,7 +155,10 @@ internal class PlayerMusicVideo(
     fun selectVideo(value: Boolean) {
         selected = value
         failed = false
-        if (!value) fullscreen = false
+        if (!value) {
+            fullscreen = false
+            clearClip()
+        }
     }
 
     fun applyOpeningMode(video: Boolean) {
@@ -151,9 +186,10 @@ internal fun rememberPlayerMusicVideo(
     enabled: Boolean,
 ): PlayerMusicVideo {
     val context = LocalContext.current
+    val quality by rememberPreference(videoQualityKey, DEFAULT_VIDEO_QUALITY)
     val openingMode by rememberPreference(playerOpeningModeKey, PlayerOpeningMode.Audio)
     var lastModeWasVideo by rememberPreference(playerLastModeWasVideoKey, false)
-    val onModeChosen by androidx.compose.runtime.rememberUpdatedState<(Boolean) -> Unit> {
+    val onModeChosen by rememberUpdatedState<(Boolean) -> Unit> {
         lastModeWasVideo = it
     }
     val session = remember { PlayerMusicVideo { onModeChosen(it) } }
@@ -171,6 +207,7 @@ internal fun rememberPlayerMusicVideo(
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) {
                     session.failed = false
+                    session.clearClip()
                     item = mediaItem
                     revision++
                 }
@@ -191,7 +228,10 @@ internal fun rememberPlayerMusicVideo(
                 openingMode.opensInVideo(lastModeWasVideo) && item?.let(::canResolvePlayerVideo) == true,
             )
         }
-        if (inPip) session.fullscreen = false
+        if (inPip) {
+            session.fullscreen = false
+            session.clip?.menu?.hide()
+        }
     }
 
     val active = enabled && started && (!collapsed || inPip) && session.selected
@@ -203,14 +243,18 @@ internal fun rememberPlayerMusicVideo(
             return@LaunchedEffect
         }
         val duration = audio.duration
-        val stream = withContext(NzikDispatchers.MEDIA) { resolvePlayerVideo(current, duration) }
+        val initialQuality = quality
+        val stream = resolvePlayerVideo(current, duration, videoQualityForNetwork(initialQuality, context.isConnectionMetered()))
+        if (current.mediaId != audio.currentMediaItem?.mediaId) return@LaunchedEffect
         if (stream == null) {
             session.unavailable()
             return@LaunchedEffect
         }
+        val clip = ClipSession(current.mediaId, stream, initialQuality)
         val video = ExoPlayer.Builder(context.applicationContext).build()
         val listener = object : Player.Listener {
             override fun onRenderedFirstFrame() {
+                clip.confirmFrame()
                 session.ready = true
                 Timber.tag("PlayerMusicVideo").d("Rendered first frame (%s)", stream.source.javaClass.simpleName)
             }
@@ -221,13 +265,20 @@ internal fun rememberPlayerMusicVideo(
 
             override fun onPlayerError(error: PlaybackException) {
                 Timber.tag("PlayerMusicVideo").w("Video playback failed (%d)", error.errorCode)
-                session.unavailable()
+                if (session.clip !== clip) return
+                val fallback = clip.rollback()
+                if (fallback == null) {
+                    session.unavailable()
+                    return
+                }
+                video.setMediaSource(createPlayerVideoMediaSource(fallback.source), fallback.positionForAudio(audio.currentPosition))
+                video.prepare()
             }
         }
         var lastVideoSeekMs = 0L
         var autoSeekUsed = false
         fun synchronize(forceSeek: Boolean) {
-            val position = stream.positionForAudio(audio.currentPosition.coerceAtLeast(0))
+            val position = clip.stream.positionForAudio(audio.currentPosition.coerceAtLeast(0))
             val nowMs = SystemClock.elapsedRealtime()
             val driftMs = position - video.currentPosition
             val audioPlaying = audio.isPlaying
@@ -258,7 +309,8 @@ internal fun rememberPlayerMusicVideo(
                     video.pause()
                     return
                 }
-                synchronize(events.contains(Player.EVENT_POSITION_DISCONTINUITY))
+                val paused = events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED) && !player.playWhenReady
+                synchronize(paused || events.contains(Player.EVENT_POSITION_DISCONTINUITY))
             }
         }
 
@@ -273,6 +325,7 @@ internal fun rememberPlayerMusicVideo(
             synchronize(forceSeek = true)
             video.prepare()
             session.player = video
+            session.resumeClip(clip)
             while (true) {
                 delay(750)
                 if (audio.currentMediaItem?.mediaId != current.mediaId) break
@@ -284,10 +337,16 @@ internal fun rememberPlayerMusicVideo(
             if (session.player === video) {
                 session.ready = false
                 session.player = null
+                if (session.clip === clip) session.suspendClip()
                 session.videoSize = VideoSize.UNKNOWN
                 session.sourceRect = null
             }
             video.release()
+        }
+    }
+    session.clip?.let { clip ->
+        key(clip) {
+            ClipEffects(clip, session, audio, quality)
         }
     }
     return session

@@ -1,5 +1,6 @@
 package app.n_zik.android.components.settings.appearance.preview
 
+import app.n_zik.android.components.ui.UiRetryButton
 import android.app.ActivityManager
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
@@ -29,7 +30,6 @@ import timber.log.Timber
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.GlassProfilePreferences
-import app.n_zik.android.components.glass.PageButton
 import app.n_zik.android.components.glass.defaultGlassQuality
 import app.n_zik.android.components.navigation.Skeleton
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
@@ -131,17 +131,13 @@ internal fun ThemeSubmissionPage(navController: NavController, miniPlayer: @Comp
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 SettingsDescription(stringResource(if (publishedCreator?.isFailure == true)
                     R.string.theme_store_catalog_unavailable else R.string.theme_store_published_creator_required))
-                PageButton(onClick = { creatorRetry++ }) {
-                    Text(stringResource(R.string.common_action_retry))
-                }
+                UiRetryButton(onClick = { creatorRetry++ })
             }
         } else if (initial?.isFailure == true) {
             Column(Modifier.fillMaxSize().padding(padding),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 SettingsDescription(stringResource(R.string.theme_store_catalog_unavailable))
-                PageButton(onClick = { appearanceRetry++ }) {
-                    Text(stringResource(R.string.common_action_retry))
-                }
+                UiRetryButton(onClick = { appearanceRetry++ })
             }
         } else if (creatingLocal || themeId == "new" || existing != null) {
             ThemeSubmissionForm(existing, revision, loaded, padding, localOnly, localTheme, publishedCreator?.getOrNull() == true,

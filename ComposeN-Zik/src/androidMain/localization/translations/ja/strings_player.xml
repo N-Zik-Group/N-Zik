@@ -15,7 +15,6 @@
     <string name="audio_output_this_phone_label">この電話</string>
     <string name="audio_output_title">音声出力</string>
     <string name="audio_output_wired_headphones_label">有線ヘッドホン（有線）</string>
-    <string name="audio_quality_auto_effective_fmt">自動 (%1$s)</string>
     <string name="audio_quality_auto_fmt">自動 (検出: %1$s)</string>
     <string name="audio_quality_automatic">自動</string>
     <string name="audio_quality_format">オーディオ品質</string>

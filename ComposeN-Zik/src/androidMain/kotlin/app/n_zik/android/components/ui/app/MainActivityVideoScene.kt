@@ -19,6 +19,8 @@ import app.n_zik.android.extensions.pip.PipModuleCover
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.components.themed.CrossfadeContainer
 import app.n_zik.android.ui.screens.player.PlayerSheetState
+import app.n_zik.android.ui.screens.player.components.ClipPanelHost
+import app.n_zik.android.ui.screens.player.components.LocalPlayerMusicVideo
 import app.n_zik.android.ui.screens.player.components.MusicVideoPresentation
 import app.n_zik.android.ui.screens.player.components.PlayerMusicVideo
 import app.n_zik.android.ui.screens.player.components.rememberPlayerMusicVideo
@@ -74,11 +76,17 @@ internal fun MainActivityVideoScene(
         if (videoSession.selected && videoSession.fullscreen && !pipState.value) {
             Box(Modifier.fillMaxSize().zIndex(1f)) {
                 CompositionLocalProvider(
+                    LocalPlayerMusicVideo provides videoSession,
                     LocalPlayerServiceBinder provides binder,
                     LocalPlaybackPositionClock provides positionClock,
                 ) {
                     MusicVideoPresentation(videoSession, binder?.player, inPip = false)
                 }
+            }
+        }
+        if (!pipState.value && !offlineMode) {
+            videoSession.clip?.let { clip ->
+                ClipPanelHost(clip, binder)
             }
         }
     }

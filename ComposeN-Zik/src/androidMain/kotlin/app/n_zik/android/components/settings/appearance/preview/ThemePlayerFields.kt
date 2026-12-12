@@ -198,6 +198,12 @@ import app.n_zik.android.utils.transparentBackgroundPlayerActionBarKey
 import app.n_zik.android.utils.transparentbarKey
 import app.n_zik.android.utils.visualizerCoverDimmingOpacityKey
 import app.n_zik.android.utils.visualizerCustomColorKey
+import app.n_zik.android.utils.DEFAULT_VIDEO_SUBTITLE_SIZE
+import app.n_zik.android.utils.videoSubtitleBackgroundKey
+import app.n_zik.android.components.settings.common.videoSubtitleSizes
+import app.n_zik.android.utils.autoHideLyricsButtonsKey
+import app.n_zik.android.utils.autoHideVideoButtonsKey
+import app.n_zik.android.utils.videoSubtitleSizeKey
 import app.n_zik.android.utils.visualizerEnabledKey
 import app.n_zik.android.utils.visualizerLineThicknessKey
 import app.n_zik.android.utils.visualizerWhiteColorOptionKey
@@ -212,6 +218,17 @@ internal fun ThemeFields.player(schemaVersion: Int) {
         if (this !is ExportThemeFields || hasPreference(m3eAlwaysShowShapesKey)) {
             optional("m3eAlwaysShowShapes") { flag("m3eAlwaysShowShapes", m3eAlwaysShowShapesKey, false) }
         }
+    }
+    if (schemaVersion >= ThemeAppearanceV3) {
+        for (key in listOf(autoHideVideoButtonsKey, autoHideLyricsButtonsKey)) {
+            if (acceptsPortableKey(key)) optional(key) { flag(key, key, true) }
+        }
+    }
+    if (schemaVersion >= ThemeAppearanceV3 && acceptsPortableKey(videoSubtitleSizeKey)) {
+        optional("videoSubtitleSize") { integer("videoSubtitleSize", videoSubtitleSizeKey, DEFAULT_VIDEO_SUBTITLE_SIZE) }
+    }
+    if (schemaVersion >= ThemeAppearanceV3 && acceptsPortableKey(videoSubtitleBackgroundKey)) {
+        optional("videoSubtitleBackground") { flag("videoSubtitleBackground", videoSubtitleBackgroundKey, true) }
     }
     optional("coverBackdrop") { number("coverBackdrop", playerBackdropKey, 0.0..100.0, 0f) }
     optional("nowPlayingIndicator") {
@@ -426,4 +443,9 @@ internal fun ThemeFields.player(schemaVersion: Int) {
         flag("discover", showButtonPlayerDiscoverKey, false)
         if (schemaVersion == 1) flag("video", showButtonPlayerVideoKey, showButtonPlayerVideoDefault)
     }
+}
+
+internal fun validateSubtitleSize(plain: Map<String, *>) {
+    val size = plain[videoSubtitleSizeKey] ?: return
+    require(size is Int && size in videoSubtitleSizes) { "Unsupported subtitle size" }
 }

@@ -15,7 +15,6 @@
     <string name="audio_output_this_phone_label">Этот телефон</string>
     <string name="audio_output_title">Аудиовыход</string>
     <string name="audio_output_wired_headphones_label">Проводные наушники</string>
-    <string name="audio_quality_auto_effective_fmt">Автоматически (%1$s)</string>
     <string name="audio_quality_auto_fmt">Авто (обнаружено: %1$s)</string>
     <string name="audio_quality_automatic">Авто</string>
     <string name="audio_quality_format">Качество звука</string>

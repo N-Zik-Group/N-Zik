@@ -74,7 +74,7 @@ object ListMenu {
                         (MenuConstants.LIST_CONTENT_HORIZONTAL_PADDING.dp - PressFeedbackHorizontalInset),
                     content = { content() },
                 )
-                Spacer(Modifier.height(100.dp))
+                Spacer(Modifier.height(MenuConstants.CONTENT_BOTTOM_PADDING.dp))
             }
         }
     }

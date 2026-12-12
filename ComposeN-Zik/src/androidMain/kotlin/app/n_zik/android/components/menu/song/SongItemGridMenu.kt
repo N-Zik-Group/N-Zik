@@ -28,6 +28,7 @@ internal fun SongItemGridMenu(
     refreshBtn: () -> Button?,
     showLastFmSection: () -> Boolean,
     offlineMode: () -> Boolean,
+    comments: MenuIcon? = null,
 ) = GridMenu.Menu(title = null, showDragHandle = false, drawSurface = false) {
     val lastFmSectionSize = if (showLastFmSection()) 2 else 0
     // Section: Info
@@ -35,6 +36,7 @@ internal fun SongItemGridMenu(
         MenuSectionTitle(stringResource(R.string.common_information_title))
     }
     buttons.getOrNull(0)?.let { item { if (it is MenuIcon) it.GridMenuItem() } }
+    comments?.let { action -> item(key = "clip_comments", contentType = "menu_icon") { action.GridMenuItem() } }
 
     if (isLocal()) {
         // FFmpeg is installed on first use, so the metadata action is always present.

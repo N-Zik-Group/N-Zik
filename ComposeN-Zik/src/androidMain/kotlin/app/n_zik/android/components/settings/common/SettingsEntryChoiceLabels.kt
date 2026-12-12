@@ -1,13 +1,14 @@
 package app.n_zik.android.components.settings.common
 
-import app.n_zik.android.bridge.AutoStopSettings
-import app.n_zik.android.components.ui.screens.bridge.BridgeAutoStopTarget
-import app.n_zik.android.components.ui.screens.bridge.bridgeAutoStopValueLabel
-import app.n_zik.android.listentogether.ListenTogetherServers
 import java.net.Proxy
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
+
+import app.n_zik.android.bridge.AutoStopSettings
+import app.n_zik.android.components.ui.screens.bridge.BridgeAutoStopTarget
+import app.n_zik.android.components.ui.screens.bridge.bridgeAutoStopValueLabel
+import app.n_zik.android.listentogether.ListenTogetherServers
 import app.n_zik.android.components.settings.other.proxyModeLabel
 import app.n_zik.android.core.backup.ui.AutoBackupCustomIntervalValueOptions
 import app.n_zik.android.core.backup.ui.AutoBackupIntervalLabels
@@ -18,7 +19,6 @@ import app.n_zik.android.core.backup.ui.AutoBackupScheduleHours
 import app.n_zik.android.core.backup.ui.autoBackupScheduleHourLabel
 import app.n_zik.android.utils.minutesLabel
 import app.n_zik.android.utils.secondsLabel
-
 import app.n_zik.android.enums.AlbumSwipeAction
 import app.n_zik.android.enums.AnimatedGradient
 import app.n_zik.android.enums.BackgroundProgress
@@ -113,6 +113,11 @@ internal fun settingsEntryChoiceLabels(
         "ui.swipe_to_action.album_right_swipe" to AlbumSwipeAction.entries.map { resolveString(it.textId) },
         "ui.theme.theme" to ColorPaletteName.entries.map { resolveString(it.textId) },
         "ui.theme.theme_mode" to ColorPaletteMode.entries.map { resolveString(it.textId) },
+        VideoQualityTarget to videoQualityOptions.map { if (it == 0) resolveString(R.string.audio_quality_automatic) else "${it}p" },
+        VideoSubtitleLanguageTarget to Languages.entries.map {
+            resolveString(if (it == Languages.System) R.string.video_subtitle_auto else it.textId)
+        },
+        VideoSubtitleSizeTarget to videoSubtitleSizes.map { "$it sp" },
         PlayerOpeningModeSettingsTarget to PlayerOpeningMode.entries.map { resolveString(it.textId) },
         PlayerActionBarWidthSettingsTarget to (PlayerActionBarWidth.entries.map { resolveString(it.textId) } +
             resolveString(R.string.settings_player_action_bar_width_follow_timeline)),

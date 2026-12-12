@@ -9,6 +9,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
+import app.n_zik.android.components.menu.ActionSettingEntry
 import app.n_zik.android.components.menu.AnimatedMenuContent
 import app.n_zik.android.components.menu.MenuSectionTitle
 import app.n_zik.android.components.menu.animatedMenuItem
