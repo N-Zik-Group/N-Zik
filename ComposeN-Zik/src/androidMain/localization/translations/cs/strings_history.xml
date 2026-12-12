@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_youtube_remove">Odstranit z YouTube historie poslech</string>
+    <string name="history_youtube_confirm">Odstranit tuto hru %1$s (%2$s) z historie YouTube %3$s? Vaše místní historie zůstane nezměněna.</string>
+    <string name="history_youtube_incomplete">Načíst pouze část historie YouTube. Obnovte a uvidíte ostatní.</string>
+    <string name="history_youtube_remove_failed">YouTube nepotvrdil odstranění. Aktualizujte historii před dalším pokusem.</string>
+</resources>
