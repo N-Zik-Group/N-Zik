@@ -3,7 +3,6 @@ package app.n_zik.android.components.ui.screens
 import android.content.Intent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -91,12 +90,9 @@ internal fun CollectionArtworkHeader(
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
                     shimmer = showShimmer,
+                    marquee = !disableScrollingText,
                     modifier = Modifier.padding(horizontal = 30.dp).then(
-                        when {
-                            showShimmer && fullWidthTitleShimmer -> Modifier.fillMaxWidth()
-                            disableScrollingText || showShimmer -> Modifier
-                            else -> Modifier.basicMarquee(iterations = Int.MAX_VALUE)
-                        }
+                        if (showShimmer && fullWidthTitleShimmer) Modifier.fillMaxWidth() else Modifier,
                     ),
                 )
                 subtitle()

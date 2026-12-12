@@ -12,11 +12,10 @@ import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.PlaylistContinuationPage
 import app.n_zik.innertube.requests.PlaylistPage
 
-internal const val PLAYLIST_CONTINUATION_LIMIT = 50
 internal const val MIX_CONTINUATION_BATCH_SIZE = 5
 
 internal enum class PlaylistContinuationStop {
-    RequestFailed, PageLimit, RepeatedToken,
+    RequestFailed, PageLimit, RepeatedToken, DeclaredShortfall,
 }
 
 internal data class PlaylistBrowseScope(
@@ -27,13 +26,22 @@ internal data class PlaylistBrowseScope(
 internal data class PlaylistBrowseCache(
     val scope: PlaylistBrowseScope?,
     val page: PlaylistPage,
-    val completedMixTokens: Set<String> = emptySet(),
+    val completedTokens: Set<String> = emptySet(),
+    val webProgress: PublicPlaylistProgress? = null,
+    val stop: PlaylistContinuationStop? = null,
+    val finalized: Boolean = false,
+    val mixBatchVisible: Boolean = true,
 ) {
     fun forScope(current: PlaylistBrowseScope?): PlaylistBrowseCache? = takeIf { scope == current }
+
+    fun shouldResumeOnEntry(isMix: Boolean): Boolean =
+        !finalized && (isMix || stop != PlaylistContinuationStop.RequestFailed)
+
+    val loadedEntries: Int get() = maxOf(page.loadedEntries, webProgress?.loadedEntries ?: 0)
 }
 
 internal fun PlaylistPage.completeImportTracks(): List<Innertube.SongItem>? =
-    songs.takeIf { songsContinuation == null && guestBrowseLocale == null }
+    songs.takeIf { hasCompleteTracks && guestBrowseLocale == null && songsRatingUnknownIds.isEmpty() }
 
 internal suspend fun <T> withCurrentPlaylistBrowse(isCurrent: () -> Boolean, load: suspend () -> T): T {
     fun checkScope() {
@@ -50,45 +58,51 @@ internal fun isYouTubeMix(browseId: String): Boolean =
 internal suspend fun loadPlaylistFirstPage(
     browseId: String,
     allowGuestMixFallback: Boolean = false,
+    browseParams: String? = null,
 ): Result<PlaylistPage> =
     withContext(NzikDispatchers.DATA) {
-        YtMusic.getPlaylist(browseId.removePrefix(MODIFIED_PREFIX), allowGuestMixFallback)
+        YtMusic.getPlaylist(browseId.removePrefix(MODIFIED_PREFIX), allowGuestMixFallback, browseParams = browseParams)
     }
 
 internal suspend fun loadPlaylistContinuations(
     firstPage: PlaylistPage,
     requestNextPage: (suspend (String) -> Result<PlaylistContinuationPage>)? = null,
-    maxPages: Int = PLAYLIST_CONTINUATION_LIMIT,
+    maxPages: Int? = null,
     completedTokens: MutableSet<String> = mutableSetOf(),
     onIncomplete: (PlaylistContinuationStop) -> Unit = {},
-    onSongsLoaded: (List<Innertube.SongItem>) -> Unit = {},
+    onCheckpoint: ((PlaylistPage) -> Unit)? = null,
     requestAllowed: () -> Boolean = { true },
 ): PlaylistPage {
+    var loadedEntries = firstPage.loadedEntries
     val page = loadPlaylistTrackContinuations(
         Innertube.ItemsPage(firstPage.songs, firstPage.songsContinuation),
         { token ->
             withCurrentPlaylistBrowse(requestAllowed) {
                 if (requestNextPage != null) requestNextPage(token)
                 else withContext(NzikDispatchers.DATA) {
-                    YtMusic.getPlaylistContinuation(token, firstPage.guestBrowseLocale)
+                    YtMusic.getPlaylistContinuation(token, firstPage.guestBrowseLocale, firstPage.browseRequest)
                 }
+            }.onSuccess { loadedEntries += it.loadedEntries }
+        },
+        maxPages = maxPages,
+        completedTokens = completedTokens,
+        onIncomplete = onIncomplete,
+        onCheckpoint = onCheckpoint?.let { save ->
+            { tracks: List<Innertube.SongItem>, continuation: String? ->
+                save(firstPage.copy(songs = tracks, songsContinuation = continuation, loadedEntries = loadedEntries))
             }
         },
-        maxPages,
-        completedTokens,
-        onIncomplete,
-        onSongsLoaded,
     )
-    return firstPage.copy(songs = page.items.orEmpty(), songsContinuation = page.continuation)
+    return firstPage.copy(songs = page.items.orEmpty(), songsContinuation = page.continuation, loadedEntries = loadedEntries)
 }
 
 internal suspend fun loadPlaylistTrackContinuations(
     firstPage: Innertube.ItemsPage<Innertube.SongItem>,
     requestNextPage: (suspend (String) -> Result<PlaylistContinuationPage>)? = null,
-    maxPages: Int = PLAYLIST_CONTINUATION_LIMIT,
+    maxPages: Int? = null,
     completedTokens: MutableSet<String> = mutableSetOf(),
     onIncomplete: (PlaylistContinuationStop) -> Unit = {},
-    onSongsLoaded: (List<Innertube.SongItem>) -> Unit = {},
+    onCheckpoint: ((List<Innertube.SongItem>, String?) -> Unit)? = null,
 ): Innertube.ItemsPage<Innertube.SongItem> {
     val tracks = firstPage.items.orEmpty().toMutableList()
     var loadedPages = 0
@@ -98,7 +112,7 @@ internal suspend fun loadPlaylistTrackContinuations(
             onIncomplete(PlaylistContinuationStop.RepeatedToken)
             break
         }
-        if (loadedPages >= maxPages) {
+        if (maxPages != null && loadedPages >= maxPages) {
             onIncomplete(PlaylistContinuationStop.PageLimit)
             break
         }
@@ -113,8 +127,8 @@ internal suspend fun loadPlaylistTrackContinuations(
         completedTokens += continuation
         loadedPages++
         tracks += next.songs
-        onSongsLoaded(next.songs)
         continuation = next.continuation
+        onCheckpoint?.invoke(tracks.toList(), continuation)
     }
     return firstPage.copy(items = tracks.fastDistinctBy { it.key to it.explicit }, continuation = continuation)
 }

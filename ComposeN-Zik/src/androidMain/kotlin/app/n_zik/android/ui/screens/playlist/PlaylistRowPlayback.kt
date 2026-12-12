@@ -1,0 +1,44 @@
+package app.n_zik.android.ui.screens.playlist
+
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+
+import app.n_zik.android.components.menu.menuSongRows
+import app.n_zik.android.components.ui.CollectionSmartShuffle
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.models.Song
+import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.player.playCollectionSelection
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.requests.PlaylistPage
+
+internal suspend fun PlaylistPage?.playlistQueueRows(
+    query: String,
+    parentalControlEnabled: Boolean,
+    dislikedSongs: Set<String>,
+): List<Innertube.SongItem> {
+    val unknownRatings = this?.songsRatingUnknownIds.orEmpty()
+    val songs = this?.songs.orEmpty()
+        .filterNot { it.key in dislikedSongs || parentalControlEnabled && it.key in unknownRatings }
+    val stored = if (query.isBlank() && !parentalControlEnabled) emptyMap() else withContext(NzikDispatchers.DATA) {
+        menuSongRows(songs.map(Innertube.SongItem::key), Database.songTable::findByIds).first().associateBy(Song::id)
+    }
+    return songs.parentallyAllowedPlaylistTracks(stored, parentalControlEnabled).applyFilter(query, stored).orEmpty()
+}
+
+/** Starts the selected item before catalogue loading or conversion of the queue. */
+@UnstableApi
+internal suspend fun Player.playPlaylistRow(
+    selected: Innertube.SongItem,
+    remainder: suspend () -> Pair<List<Innertube.SongItem>, CollectionSmartShuffle>,
+    maxQueueSize: Int?,
+    canApply: () -> Boolean,
+) = playCollectionSelection(selected.asMediaItem, maxQueueSize, canApply) {
+    val (tracks, smartShuffle) = remainder()
+    val items = tracks.map { it.asMediaItem }
+    val index = items.indexOfFirst { it.mediaId == selected.key }
+    smartShuffle.mixPlayback(items, index).first
+}

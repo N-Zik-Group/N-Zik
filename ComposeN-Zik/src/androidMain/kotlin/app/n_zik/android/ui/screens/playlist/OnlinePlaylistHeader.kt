@@ -1,6 +1,7 @@
 package app.n_zik.android.ui.screens.playlist
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -41,7 +43,9 @@ import app.n_zik.android.ui.components.themed.FontSizeRange
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.ExternalUris
+import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.fadingEdge
+import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.formatAsTime
 import app.n_zik.android.utils.isLandscape
 import app.n_zik.android.utils.medium
@@ -56,13 +60,15 @@ internal fun OnlinePlaylistHeader(
     title: () -> String?,
     isInitialLoading: Boolean,
     showSongPlaceholders: Boolean,
-    loadedSongsCount: () -> Int,
+    loadedEntries: Int,
+    checkedAlternativeEntries: Int?,
     songCount: Int,
     visibleDuration: Long,
     smartShuffleActive: Boolean,
     smartShuffleLoading: Boolean,
     visibleRecommendationCount: Int,
 ) {
+    val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
     val modifierArt = Modifier.fillMaxWidth()
 
     GlassArtworkBackdrop(hasArtwork = !isLandscape && hasLoadedArtwork) { artworkBackdrop ->
@@ -70,8 +76,12 @@ internal fun OnlinePlaylistHeader(
             modifier = modifierArt
         ) {
             if (hasHeaderContent) {
+                val artworkFade = Modifier.fadingEdge(
+                    top = WindowInsets.systemBars.asPaddingValues().calculateTopPadding() + Dimensions.fadeSpacingTop,
+                    bottom = Dimensions.fadeSpacingBottom,
+                )
                 if (!isLandscape && showSongPlaceholders) {
-                    ArtworkShimmerPlaceholder()
+                    ArtworkShimmerPlaceholder(artworkFade)
                 } else if (!isLandscape)
                     Box {
                         ImageCacheFactory.AsyncImage(
@@ -80,16 +90,11 @@ internal fun OnlinePlaylistHeader(
                                 1000,
                                 1000
                             ),
-                            contentDescription = stringResource(R.string.accessibility_loading),
+                            contentDescription = null,
                             modifier = Modifier.then(artworkBackdrop)
                                 .fillMaxWidth()
                                 .align(Alignment.Center)
-                                .fadingEdge(
-                                    top = WindowInsets.systemBars
-                                        .asPaddingValues()
-                                        .calculateTopPadding() + Dimensions.fadeSpacingTop,
-                                    bottom = Dimensions.fadeSpacingBottom
-                                )
+                                .then(artworkFade)
                         )
                     }
                 Image(
@@ -110,10 +115,11 @@ internal fun OnlinePlaylistHeader(
                 )
 
                 val headerTitle = title()
-                if (showSongPlaceholders && headerTitle.isNullOrBlank()) {
+                if (showSongPlaceholders) {
                     ItemTextPlaceholder(
                         text = null,
                         style = typography().l.semiBold.copy(fontSize = 38.sp),
+                        width = 1f,
                         modifier = Modifier.align(Alignment.BottomCenter)
                             .padding(horizontal = 30.dp)
                             .padding(bottom = 20.dp),
@@ -128,20 +134,22 @@ internal fun OnlinePlaylistHeader(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
-                    shimmer = showSongPlaceholders,
+                    marquee = !disableScrollingText,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(horizontal = 30.dp)
                         .padding(bottom = 20.dp)
                 )
 
-                val playlistSummary = if (isInitialLoading) {
-                    val loadedCount = loadedSongsCount()
-                    if (loadedCount > 0) {
-                        pluralStringResource(R.plurals.album_loading_song_count, loadedCount, loadedCount)
-                    } else stringResource(R.string.common_loading_message)
-                } else {
-                    pluralStringResource(
+                val playlistSummary = when {
+                    isInitialLoading && checkedAlternativeEntries != null -> pluralStringResource(
+                        R.plurals.playlist_loading_alternative_count,
+                        checkedAlternativeEntries,
+                        checkedAlternativeEntries,
+                    )
+                    isInitialLoading && loadedEntries == 0 -> stringResource(R.string.common_loading_message)
+                    isInitialLoading -> pluralStringResource(R.plurals.playlist_loading_count, loadedEntries, loadedEntries)
+                    else -> pluralStringResource(
                         R.plurals.library_song_count_with_duration,
                         songCount,
                         songCount,
@@ -164,6 +172,9 @@ internal fun OnlinePlaylistHeader(
                         style = if (isInitialLoading) typography().xs.medium.copy(color = colorPalette().textSecondary)
                             else typography().xs.medium,
                         maxLines = 1,
+                        overflow = if (disableScrollingText) TextOverflow.Ellipsis else TextOverflow.Clip,
+                        modifier = if (disableScrollingText || isInitialLoading) Modifier
+                            else Modifier.basicMarquee(iterations = Int.MAX_VALUE),
                     )
                     CollectionSmartShuffleCount(
                         active = smartShuffleActive,

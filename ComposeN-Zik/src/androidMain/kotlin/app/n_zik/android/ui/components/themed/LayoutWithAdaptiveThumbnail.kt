@@ -5,13 +5,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -31,48 +31,38 @@ import app.n_zik.android.utils.thumbnailSizeDpKey
 @UnstableApi
 fun adaptiveThumbnailContent(
     isLoading: Boolean,
-    url: String?,
-    shape: Shape? = null,
-    isYoutubePlaylist: Boolean = false,
-    onClick: (() -> Unit)? = {}
+    url: String?
 ): @Composable () -> Unit = {
     BoxWithConstraints(contentAlignment = Alignment.Center) {
         val thumbnailPaddingDp by rememberPreference(thumbnailSizeDpKey, 85f)
 
         val modifier = Modifier
-            .padding(horizontal = if (shape == CircleShape) 0.dp else thumbnailPaddingDp.dp)
+            .padding(horizontal = thumbnailPaddingDp.dp)
             .padding(top = 16.dp)
-            .clip(shape ?: thumbnailShape())
-            .clip(uiRoundnessShape()).clickable {
-                if (onClick != null) {
-                    onClick()
-                }
-            }
+            .clip(thumbnailShape())
+            .clip(uiRoundnessShape())
+            .clickable {}
 
         if (isLoading || forceLoadingShimmerPreview()) {
             ArtworkShimmerPlaceholder(modifier)
         } else {
             ImageCacheFactory.AsyncImage(
-                shape = glassImageShapeIntersection(shape ?: thumbnailShape(), uiRoundnessShape()),
+                shape = glassImageShapeIntersection(thumbnailShape(), uiRoundnessShape()),
                 thumbnailUrl = url,
                 modifier = modifier
             )
-            if (isYoutubePlaylist) {
-                Image(
-                    painter = painterResource(R.drawable.ytmusic),
-                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
-                        androidx.compose.ui.graphics.Color.Red
-                    ),
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(start = if (shape == CircleShape) 0.dp else thumbnailPaddingDp.dp)
-                        .padding(top = 16.dp)
-                        .padding(all = 5.dp)
-                        .size(40.dp),
-                    contentDescription = stringResource(R.string.accessibility_youtube_playlist),
-                    contentScale = ContentScale.Fit
-                )
-            }
+            Image(
+                painter = painterResource(R.drawable.ytmusic),
+                colorFilter = ColorFilter.tint(Color.Red),
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = thumbnailPaddingDp.dp)
+                    .padding(top = 16.dp)
+                    .padding(all = 5.dp)
+                    .size(40.dp),
+                contentDescription = stringResource(R.string.accessibility_youtube_playlist),
+                contentScale = ContentScale.Fit
+            )
         }
     }
 }

@@ -272,6 +272,10 @@
     <string name="playlist_delete_multiple_dialog_title">Delete playlists</string>
     <string name="playlist_delete_selected_confirmation_count_format">Are you sure you want to delete these %d playlists?</string>
     <string name="playlist_error_action_on_all_disliked_songs">Cannot Perform this Action when all the Songs are Disliked</string>
+    <string name="playlist_observed_count">%1$d loaded · %2$d shown</string>
+    <string name="playlist_declared_and_observed_count">%1$d reported · %2$d loaded · %3$d shown</string>
+    <string name="playlist_source_incomplete">Only part of this playlist could be loaded.</string>
+    <string name="playlist_source_shortfall">The provider returned fewer entries than reported.</string>
     <string name="playlist_error_action_on_disliked_song">Cannot Perform this Action with the Disliked Songs</string>
     <string name="playlist_import_default_name">Imported Playlist</string>
     <string name="playlist_import_youtube_incomplete">YouTube did not return the complete playlist. Try again.</string>
@@ -317,6 +321,7 @@
     <string name="playlist_youtube_title">YouTube Playlist</string>
 
     <!-- Podcast -->
+    <string name="podcast_episodes_incomplete">Only part of this podcast could be loaded.</string>
     <string name="podcast_episodes_title">Episodes</string>
     <string name="podcast_title">Podcasts</string>
 
@@ -331,6 +336,7 @@
     <string name="radio_discovery_enabled_message">Discover mode ON (Filters known songs and add new discoveries)</string>
     <string name="radio_discovery_requires_radio_or_autofill_message">Turn on Radio or Auto-fill to use Discover</string>
     <string name="radio_fetch_empty_queue_preserved_message">Radio: no songs loaded (Queue kept)</string>
+    <string name="radio_queue_incomplete">Radio could not load the complete queue.</string>
     <string name="radio_stopped_message">Radio stopped (Return to normal)</string>
 
     <!-- Recognition -->

@@ -56,8 +56,8 @@ fun PlaylistScreen(
         saveableStateHolder.SaveableStateProvider(key = currentTabIndex) {
             when (currentTabIndex) {
                 0 -> if (preview != null || browseScope != null) {
-                    key(browseId, browseScope) {
-                        PlaylistSongList(navController, browseId, browseScope)
+                    key(browseId, params, browseScope) {
+                        PlaylistSongList(navController, browseId, browseScope, params)
                     }
                 }
             }

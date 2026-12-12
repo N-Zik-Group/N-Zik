@@ -1,12 +1,22 @@
 package app.n_zik.android.ui.screens.podcast
 
-import app.n_zik.android.utils.asSong
-import app.n_zik.innertube.Innertube
-import app.n_zik.android.core.database.collectionFavoriteSongId
-import app.n_zik.android.models.Song
+import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.components.search.matchesCollectionSearch
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
+import app.n_zik.android.core.database.collectionFavoriteSongId
+import app.n_zik.android.models.Song
 import app.n_zik.android.utils.asPodcastMediaItem
+import app.n_zik.android.utils.asSong
+import app.n_zik.innertube.Innertube
+
+internal fun podcastEpisodesForView(
+    completeEpisodes: List<Innertube.Podcast.EpisodeItem>?,
+    partialEpisodes: List<Innertube.Podcast.EpisodeItem>,
+    parentalControlEnabled: Boolean,
+): List<Innertube.Podcast.EpisodeItem> {
+    val episodes = completeEpisodes ?: partialEpisodes
+    return if (parentalControlEnabled) episodes.filterNot { it.title.hasExplicitPrefix() } else episodes
+}
 
 internal fun projectPodcastEpisodes(
     collectionEpisodes: List<Innertube.Podcast.EpisodeItem>,

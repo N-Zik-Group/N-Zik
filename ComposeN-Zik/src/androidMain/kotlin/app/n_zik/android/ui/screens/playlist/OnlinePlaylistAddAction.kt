@@ -57,17 +57,18 @@ internal fun rememberOnlinePlaylistAddAction(
 ): OnlinePlaylistAddActionState {
     // The picker can use loaded tracks once pagination settles. Full import requires every page.
     val canAddLoadedSongs = playlistPage != null && !continuationLoading && !forceSongPlaceholders
+    val unknownRatings = playlistPage?.songsRatingUnknownIds.orEmpty()
     val addToPlaylist = PlaylistsMenu.deferred(
         navController = navController,
         captureMediaItems = {
             val items = if (ownsBrowse() && (itemSelector.isActive || canAddLoadedSongs)) {
-                selectedSongs().map(Innertube.SongItem::asMediaItem)
+                selectedSongs().filterNot { it.key in unknownRatings }.map(Innertube.SongItem::asMediaItem)
             } else emptyList()
             if (items.isEmpty()) null else suspend { items.takeIf { ownsBrowse() } }
         },
         onFailure = { error, _ -> Timber.tag("PlaylistSongList").e(error, "Could not add items to playlist") },
         itemSelector = itemSelector,
-        partialSource = !itemSelector.isActive && playlistPage?.songsContinuation != null,
+        partialSource = !itemSelector.isActive && (playlistPage?.hasCompleteTracks == false || unknownRatings.isNotEmpty()),
     )
     var scopedPickerEntry by remember { mutableStateOf<MenuState.Entry?>(null) }
     DisposableEffect(menuState, browseScope) {

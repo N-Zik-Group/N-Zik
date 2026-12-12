@@ -25,9 +25,8 @@ import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.thumbnailShape
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.themed.IconButton
-import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
+import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.medium
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.semiBold
@@ -78,23 +77,13 @@ fun SongItemPlaceholder(
         ) {
             val titleStyle = typography().xs.semiBold
             Box(Modifier.fillMaxWidth()) {
-                if (title == null) {
-                    BasicText("", style = titleStyle, maxLines = 1,
-                        modifier = Modifier.fillMaxWidth(0.7f).clip(uiRoundnessShape()).shimmerEffect())
-                } else {
-                    MeasuredMetadataPlaceholder(title, titleStyle, maxLines = 1)
-                }
+                ItemTextPlaceholder(title, titleStyle, width = 0.7f)
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val artistStyle = typography().xs.semiBold.secondary
                 Box(Modifier.weight(1f)) {
-                    if (artist == null) {
-                        BasicText("", style = artistStyle, maxLines = 1,
-                            modifier = Modifier.fillMaxWidth(0.3f).clip(uiRoundnessShape()).shimmerEffect())
-                    } else {
-                        MeasuredMetadataPlaceholder(artist, artistStyle, maxLines = 1)
-                    }
+                    ItemTextPlaceholder(artist, artistStyle, width = 0.3f)
                 }
 
                 BasicText(

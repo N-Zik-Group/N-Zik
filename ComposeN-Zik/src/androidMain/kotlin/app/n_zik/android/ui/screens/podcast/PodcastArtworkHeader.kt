@@ -1,5 +1,6 @@
 package app.n_zik.android.ui.screens.podcast
 
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -31,10 +33,13 @@ import app.n_zik.android.typography
 import app.n_zik.android.ui.components.ArtworkShimmerPlaceholder
 import app.n_zik.android.ui.components.themed.AutoResizeText
 import app.n_zik.android.ui.components.themed.FontSizeRange
+import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.ExternalUris
+import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.fadingEdge
+import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.formatAsTime
 import app.n_zik.android.utils.isLandscape
 import app.n_zik.android.utils.medium
@@ -53,6 +58,7 @@ internal fun PodcastArtworkHeader(
     forceShimmer: Boolean,
     loadedEpisodeCount: () -> Int,
 ) {
+    val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
     val titleStyle = typography().l.semiBold
     val summaryStyle = typography().xs.medium
     val episodeSummary = pluralStringResource(
@@ -83,8 +89,14 @@ internal fun PodcastArtworkHeader(
                     )
                 }
             }
-            AutoResizeText(
-                text = podcastTitle ?: stringResource(R.string.podcast_title),
+            val titleModifier = Modifier.align(Alignment.BottomCenter)
+                .padding(horizontal = 30.dp).padding(bottom = 20.dp)
+            if (showShimmer && podcastTitle.isNullOrBlank()) ItemTextPlaceholder(
+                text = null,
+                style = titleStyle.copy(fontSize = 38.sp),
+                modifier = titleModifier,
+            ) else AutoResizeText(
+                text = podcastTitle?.takeUnless(String::isBlank) ?: stringResource(R.string.podcast_title),
                 style = titleStyle,
                 fontSizeRange = FontSizeRange(32.sp, 38.sp),
                 fontWeight = titleStyle.fontWeight,
@@ -94,8 +106,8 @@ internal fun PodcastArtworkHeader(
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
                 shimmer = showShimmer,
-                modifier = Modifier.align(Alignment.BottomCenter)
-                    .padding(horizontal = 30.dp).padding(bottom = 20.dp),
+                marquee = !disableScrollingText,
+                modifier = titleModifier,
             )
             val summaryModifier = Modifier.align(Alignment.BottomCenter)
             if (initialLoading) {
@@ -108,7 +120,14 @@ internal fun PodcastArtworkHeader(
             } else if (forceShimmer) {
                 MeasuredMetadataPlaceholder(summary, summaryStyle, summaryModifier, maxLines = 1)
             } else {
-                BasicText(summary, style = summaryStyle, maxLines = 1, modifier = summaryModifier)
+                BasicText(
+                    summary,
+                    style = summaryStyle,
+                    maxLines = 1,
+                    overflow = if (disableScrollingText) TextOverflow.Ellipsis else TextOverflow.Clip,
+                    modifier = if (disableScrollingText) summaryModifier
+                        else summaryModifier.basicMarquee(iterations = Int.MAX_VALUE),
+                )
             }
             CollectionArtworkTopAction {
                 CollectionArtworkShareButton(

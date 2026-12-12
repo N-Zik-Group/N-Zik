@@ -29,7 +29,7 @@ internal fun DisabledPlaylistAction(icon: Int) {
 }
 
 internal fun PlaylistPage?.shouldShowEmptyTracks(visibleRows: Int, loading: Boolean): Boolean =
-    this != null && !loading && songsContinuation == null && continuation == null && visibleRows == 0
+    this != null && !loading && hasCompleteTracks && continuation == null && visibleRows == 0
 
 internal fun PlaylistSwipeAction.withQueueAvailability(available: Boolean): PlaylistSwipeAction =
     if (!available && (this == PlaylistSwipeAction.PlayNext || this == PlaylistSwipeAction.Enqueue)) {

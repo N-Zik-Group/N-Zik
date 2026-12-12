@@ -16,7 +16,7 @@ import app.n_zik.innertube.Innertube
 @Composable
 internal fun rememberPodcastEpisodeDownloadStates(
     browseId: String,
-    podcastPage: () -> Innertube.Podcast?,
+    episodes: List<Innertube.Podcast.EpisodeItem>,
 ): State<Map<String, DownloadedStateMedia>> {
     val downloadsMapState by MyDownloadHelper.downloads.collectAsStateWithLifecycle(
         initialValue = MyDownloadHelper.downloads.value,
@@ -29,9 +29,9 @@ internal fun rememberPodcastEpisodeDownloadStates(
                 .mapTo(HashSet()) { it.request.id }
         }
     }
-    return remember {
+    return remember(browseId, episodes) {
         derivedStateOf {
-            podcastPage()?.listEpisode.orEmpty().associate { episode ->
+            episodes.associate { episode ->
                 val songId = episode.asPodcastMediaItem(browseId).mediaId
                 songId to when {
                     songId in downloadedIds -> DownloadedStateMedia.DOWNLOADED

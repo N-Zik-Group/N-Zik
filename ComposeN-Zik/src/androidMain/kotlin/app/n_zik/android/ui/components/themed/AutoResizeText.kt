@@ -1,5 +1,6 @@
 package app.n_zik.android.ui.components.themed
 
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,9 +44,10 @@ fun AutoResizeText(
     maxLines: Int = Int.MAX_VALUE,
     style: TextStyle = LocalTextStyle.current,
     shimmer: Boolean = false,
+    marquee: Boolean = false,
 ) {
-    var fontSizeValue by remember { mutableStateOf(fontSizeRange.max.value) }
-    var readyToDraw by remember { mutableStateOf(false) }
+    var fontSizeValue by remember(text, fontSizeRange, marquee) { mutableStateOf(fontSizeRange.max.value) }
+    var readyToDraw by remember(text, fontSizeRange, marquee) { mutableStateOf(false) }
 
     Text(
         text = text,
@@ -58,7 +60,7 @@ fun AutoResizeText(
         textDecoration = textDecoration,
         textAlign = textAlign,
         lineHeight = lineHeight,
-        overflow = overflow,
+        overflow = if (marquee) TextOverflow.Clip else overflow,
         softWrap = softWrap,
         style = style,
         fontSize = fontSizeValue.sp,
@@ -81,7 +83,11 @@ fun AutoResizeText(
         },
         modifier = if (shimmer) {
             modifier.clearAndSetSemantics {}.clip(uiRoundnessShape()).shimmerEffect().drawWithContent {}
-        } else modifier.drawWithContent { if (readyToDraw) drawContent() }
+        } else {
+            val fitted = if (marquee && readyToDraw) modifier.basicMarquee(iterations = Int.MAX_VALUE)
+                else modifier
+            fitted.drawWithContent { if (readyToDraw) drawContent() }
+        }
     )
 }
 

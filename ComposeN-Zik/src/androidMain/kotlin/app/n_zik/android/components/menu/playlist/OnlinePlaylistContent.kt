@@ -22,9 +22,16 @@ import app.n_zik.android.utils.withPodcastSourceFallback
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.core.database.isPodcastBrowseId
 import app.n_zik.android.components.playlist.PodcastContinuationFailure
+import app.n_zik.android.components.playlist.PodcastPageCheckpoint
 import app.n_zik.android.components.playlist.loadCompletePodcastPage
+import app.n_zik.android.ui.screens.playlist.PlaylistContinuationStop
+import app.n_zik.android.ui.screens.playlist.PublicPlaylistProgress
+import app.n_zik.android.ui.screens.playlist.hasCompleteTracks
 import app.n_zik.android.ui.screens.playlist.loadPlaylistContinuations
 import app.n_zik.android.ui.screens.playlist.loadPlaylistFirstPage
+import app.n_zik.android.ui.screens.playlist.loadPublicPlaylistFallback
+import app.n_zik.android.ui.screens.playlist.shouldTryPublicFallback
+import app.n_zik.android.ui.screens.playlist.withCurrentPlaylistBrowse
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.requests.PlaylistPage
@@ -42,9 +49,20 @@ internal data class OnlinePlaylistContent(
     val availableSongs: List<Song>? = songs,
     val sourceItems: Map<String, MediaItem> = emptyMap(),
     val sourceSongs: Map<String, Innertube.SongItem> = emptyMap(),
+    val songsRatingUnknownIds: Set<String> = emptySet(),
+    val checkpoint: OnlinePlaylistCheckpoint? = null,
 ) {
     @androidx.annotation.OptIn(UnstableApi::class)
     fun getSourceItem(songId: String): MediaItem? = sourceItems[songId] ?: sourceSongs[songId]?.asMediaItem
+}
+
+internal sealed interface OnlinePlaylistCheckpoint {
+    data class Podcast(val page: PodcastPageCheckpoint) : OnlinePlaylistCheckpoint
+    data class Playlist(
+        val primary: PlaylistPage,
+        val completedTokens: Set<String>,
+        val web: PublicPlaylistProgress?,
+    ) : OnlinePlaylistCheckpoint
 }
 
 internal fun onlinePlaylistShareUrl(browseId: String): String? {
@@ -58,9 +76,14 @@ internal fun onlinePlaylistShareUrl(browseId: String): String? {
 internal suspend fun loadOnlinePlaylistContent(
     browseId: String,
     fetchAllowed: () -> Boolean = { true },
+    checkpoint: OnlinePlaylistCheckpoint? = null,
     podcastLoader: suspend (String) -> OnlinePlaylistContent? = { id ->
         try {
-            val page = loadCompletePodcastPage(id)
+            val page = loadCompletePodcastPage(
+                id,
+                requestAllowed = fetchAllowed,
+                checkpoint = (checkpoint as? OnlinePlaylistCheckpoint.Podcast)?.page,
+            )
             val items = page.listEpisode.map { it.asPodcastMediaItem(id) }
             OnlinePlaylistContent(
                 title = page.title,
@@ -76,12 +99,14 @@ internal suspend fun loadOnlinePlaylistContent(
             Timber.tag("PodcastContent").e(error, "Unable to load complete podcast episodes")
             val items = error.availableEpisodes.map { it.asPodcastMediaItem(id) }
             OnlinePlaylistContent(
-                title = null,
-                author = null,
-                thumbnailUrl = null,
+                title = error.partialPage?.title,
+                author = error.partialPage?.author,
+                thumbnailUrl = error.partialPage?.thumbnail?.firstOrNull()?.url,
                 songs = null,
+                channel = error.partialPage?.owner,
                 availableSongs = items.map { it.asSong },
                 sourceItems = items.associateBy(MediaItem::mediaId),
+                checkpoint = error.checkpoint?.let { OnlinePlaylistCheckpoint.Podcast(it) },
             )
         } catch (error: Exception) {
             Timber.tag("PodcastContent").e(error, "Unable to load complete podcast episodes")
@@ -89,30 +114,60 @@ internal suspend fun loadOnlinePlaylistContent(
         }
     },
     playlistLoader: suspend (String) -> OnlinePlaylistContent? = { id ->
-        loadPlaylistFirstPage(id).getOrElse { error ->
-            if (error is CancellationException) throw error
-            null
-        }?.let { firstPage ->
-            val page = if (firstPage.songsContinuation == null) firstPage else loadPlaylistContinuations(firstPage)
-            page.toOnlinePlaylistMenuContent()
-        }
+        loadOnlinePlaylistTracks(id, fetchAllowed, checkpoint as? OnlinePlaylistCheckpoint.Playlist)
     },
 ): OnlinePlaylistContent? {
     if (!fetchAllowed()) return null
     return if (isPodcastBrowseId(browseId)) podcastLoader(browseId) else playlistLoader(browseId)
 }
 
+private suspend fun loadOnlinePlaylistTracks(
+    browseId: String,
+    fetchAllowed: () -> Boolean,
+    checkpoint: OnlinePlaylistCheckpoint.Playlist?,
+): OnlinePlaylistContent? {
+    val firstPage = checkpoint?.primary
+        ?: withCurrentPlaylistBrowse(fetchAllowed) { loadPlaylistFirstPage(browseId) }.getOrElse { error ->
+            if (error is CancellationException) throw error
+            null
+        }
+        ?: return null
+    val completed = checkpoint?.completedTokens.orEmpty().toMutableSet()
+    var stop: PlaylistContinuationStop? = null
+    val primary = if (firstPage.songsContinuation == null) firstPage else loadPlaylistContinuations(
+        firstPage,
+        completedTokens = completed,
+        onIncomplete = { stop = it },
+        requestAllowed = fetchAllowed,
+    )
+    var web = checkpoint?.web
+    val page = if (!primary.shouldTryPublicFallback) primary else loadPublicPlaylistFallback(
+        browseId = browseId,
+        primary = primary,
+        saved = web,
+        requestAllowed = fetchAllowed,
+        onProgress = { web = it },
+        onIncomplete = { stop = it },
+    )
+    val resume = if (stop == PlaylistContinuationStop.RequestFailed) {
+        OnlinePlaylistCheckpoint.Playlist(primary, completed.toSet(), web)
+    } else null
+    return page.toOnlinePlaylistMenuContent(sourceComplete = stop == null && page.hasCompleteTracks)
+        .copy(checkpoint = resume)
+}
+
 /** Keep visible songs available for Add without treating an interrupted page as a complete collection. */
-internal fun PlaylistPage.toOnlinePlaylistMenuContent(): OnlinePlaylistContent {
+internal fun PlaylistPage.toOnlinePlaylistMenuContent(sourceComplete: Boolean = hasCompleteTracks): OnlinePlaylistContent {
     val available = songs.map { it.asSong }
     return OnlinePlaylistContent(
         title = playlist.title,
         author = playlist.channel?.name,
         thumbnailUrl = playlist.thumbnail?.url,
-        songs = available.takeIf { songsContinuation == null },
+        songs = available.takeIf { sourceComplete },
         channel = playlist.channel,
         availableSongs = available,
         sourceSongs = songs.associateBy(Innertube.SongItem::key),
+        songsRatingUnknownIds = songsRatingUnknownIds,
     )
 }
 

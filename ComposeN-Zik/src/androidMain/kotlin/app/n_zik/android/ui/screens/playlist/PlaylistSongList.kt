@@ -8,22 +8,10 @@ import java.util.Locale
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
@@ -32,36 +20,32 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastDistinctBy
 import androidx.compose.ui.util.fastFilter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
 import dev.rebelonion.translator.Translator
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.RenderAboveMenu
 import app.n_zik.android.components.dialog.playlist.ChangePlaylistBrowseIdDialog
 import app.n_zik.android.components.dialog.playlist.RenamePlaylistAuthorDialog
 import app.n_zik.android.components.dialog.playlist.RenamePlaylistDialog
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.menu.menuAllowsTrack
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.playlist.launchOnlinePlaylistBookmark
 import app.n_zik.android.components.playlist.rememberOnlinePlaylistBookmark
 import app.n_zik.android.components.playlist.rememberPlaylistDownloadStates
@@ -78,52 +62,38 @@ import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.tab.shuffleMenuQueueApplied
 import app.n_zik.android.components.tab.toggleCollectionRadio
 import app.n_zik.android.components.ui.CollectionFavoritesKind
-import app.n_zik.android.components.ui.UiButton
 import app.n_zik.android.components.ui.collectionToolbarAction
 import app.n_zik.android.components.ui.rememberCollectionFavoritesButton
 import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
-import app.n_zik.android.components.ui.screens.CollectionPageStatus
-import app.n_zik.android.components.ui.screens.LayoutWithAdaptiveThumbnail
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.core.database.collectionFavoriteSongId
-import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.network.client.NetworkClientFactory
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.Languages
-import app.n_zik.android.enums.PlaylistSwipeAction
+import app.n_zik.android.enums.MaxSongs
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.utils.Shuffler
-import app.n_zik.android.typography
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.adaptiveThumbnailContent
-import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
-import app.n_zik.android.utils.color
 import app.n_zik.android.utils.contentTranslationLanguage
 import app.n_zik.android.utils.contentTranslationTarget
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.excludeDislikedSongsKey
-import app.n_zik.android.utils.forcePlayAtIndex
+import app.n_zik.android.utils.maxSongsInQueueKey
 import app.n_zik.android.utils.otherLanguageAppPlaylistKey
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.utils.player.queueMediaItemsOffMain
-import app.n_zik.android.utils.playlistSwipeLeftActionKey
-import app.n_zik.android.utils.playlistSwipeRightActionKey
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showFloatingIconKey
 import app.n_zik.android.utils.startPlaylistRowDownload
 import app.n_zik.innertube.Innertube
 
@@ -138,6 +108,7 @@ internal fun PlaylistSongList(
     navController: NavController,
     browseId: String,
     browseScope: PlaylistBrowseScope?,
+    browseParams: String? = null,
 ) {
     val preview = app.n_zik.android.components.settings.appearance.preview.LocalThemePreview.current
     val binder = LocalPlayerServiceBinder.current
@@ -146,36 +117,31 @@ internal fun PlaylistSongList(
     val context = LocalContext.current
     val menuState = LocalMenuState.current
     var bookmarkPending by remember(browseId) { mutableStateOf(false) }
+    var rowPlaybackJob by remember(browseId, browseScope) { mutableStateOf<Job?>(null) }
     val hapticFeedback = LocalHapticFeedback.current
     val lazyListState = rememberLazyListState()
     val forceSongPlaceholders = forceLoadingShimmerPreview()
 
-    // Listen Together guest lock (spec-listen-together-guest-lock-hardening): the
-    // playlist radio control is a host-owned stateful control.
     val ltGuestLocked = rememberListenTogetherGuestLock()
 
-    val parentalControl = rememberPreference(parentalControlEnabledKey, false)
-    val parentalControlEnabled by parentalControl
-    val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
+    val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
+    val maxQueueSize by rememberPreference(maxSongsInQueueKey, MaxSongs.Unlimited)
 
     fun ownsBrowse(): Boolean = browseScope != null &&
         Innertube.browseSessionGeneration.value == browseScope.generation &&
         ProfileWorkOwner.isBound(context, browseScope.profile)
 
     val isMix = isYouTubeMix(browseId)
-    val trackLoad = rememberPlaylistTrackLoad(browseId, browseScope, preview != null, isMix, parentalControl, ::ownsBrowse)
+    val trackLoad = rememberPlaylistTrackLoad(browseId, browseScope, preview != null, isMix, ::ownsBrowse, browseParams)
     val playlistPage = trackLoad.page
     val initialPlaylistDetails by trackLoad.initialPlaylistDetails
-    val loadedSongsCount by trackLoad.loadedSongsCount
     val initialLoadFailed by trackLoad.initialLoadFailed
     val continuationLoading by trackLoad.continuationLoading
-    val continuationStop by trackLoad.continuationStop
     val playlistSongs = remember(playlistPage, parentalControlEnabled) {
         playlistPage?.songs.orEmpty()
-            .fastFilter { !parentalControlEnabled || !it.explicit }
+            .fastFilter { !parentalControlEnabled || !it.explicit && it.key !in playlistPage?.songsRatingUnknownIds.orEmpty() }
             .fastDistinctBy(Innertube.SongItem::key)
     }
-
     val search = key(browseId) { Search.detail() }
     val filter = search.filterQuery
     val batchDownloads = rememberPlaylistBatchDownloads(browseId)
@@ -194,14 +160,10 @@ internal fun PlaylistSongList(
         else contentTranslationLanguage(appLang)
     }
     val languageDestination = activeTranslateLang.contentTranslationTarget
-
     val localPlaylist by rememberOnlinePlaylistBookmark(context, browseId)
 
-    // Derived from playlistSongs (parental-control filtered + deduplicated), not the raw page songs
     val playlistSongIds = remember(playlistSongs) { playlistSongs.map(Innertube.SongItem::key) }
     val (downloadsMapState, downloadStatesMap) = rememberPlaylistDownloadStates(playlistSongIds)
-
-
 
     val excludedDislikedMode by rememberPreference(excludeDislikedSongsKey, DislikeMode.Enabled)
     val storedDislikedSongs by remember {
@@ -214,7 +176,7 @@ internal fun PlaylistSongList(
     }.collectAsStateWithLifecycle(emptyList(), context = NzikDispatchers.DATA)
 
     val dislikedSongs = if (excludedDislikedMode.isEnabled) storedDislikedSongs else emptyList()
-    val isInitialLoading = playlistPage == null && playlistSongs.isEmpty() && !initialLoadFailed
+    val isInitialLoading = playlistPage == null && !initialLoadFailed
     val showSongPlaceholders = forceSongPlaceholders || isInitialLoading
     val headerPlaylist = (playlistPage ?: initialPlaylistDetails)?.playlist
     val sourceOwner = headerPlaylist?.channel
@@ -237,8 +199,7 @@ internal fun PlaylistSongList(
     }
     val thumbnailContent = adaptiveThumbnailContent(
         isLoading = isInitialLoading,
-        url = playlistPage?.playlist?.thumbnail?.url,
-        isYoutubePlaylist = true
+        url = playlistPage?.playlist?.thumbnail?.url
     )
 
     val likeStatesMap by remember(playlistSongIds) {
@@ -271,6 +232,9 @@ internal fun PlaylistSongList(
         playlistDisplayRows(filteredPageSongs.orEmpty(), eligibleShuffle.recommendations, filter, storedSongs)
     }
     val smartShuffle = eligibleShuffle.forPlaylistPlayback(trackRows, filter)
+    val currentParentalControl by rememberUpdatedState(parentalControlEnabled)
+    val currentDislikes by rememberUpdatedState(dislikedSongs.toSet())
+    val canFinishPlayback by rememberUpdatedState(!ltGuestLocked)
     val visibleDuration = remember(trackRows) { trackRows.visiblePlaylistDuration() }
     val visibleRecommendationCount = remember(trackRows) { trackRows.visibleRecommendationCount() }
     val showEmptyTracks = playlistPage.shouldShowEmptyTracks(
@@ -335,7 +299,8 @@ internal fun PlaylistSongList(
         mediaItems = favoriteMediaItems,
         kind = CollectionFavoritesKind.Playlist,
         enabled = playlistPage != null && !forceSongPlaceholders && preview == null &&
-            (itemSelector.isActive || (isMix && !continuationLoading) || playlistPage?.songsContinuation == null),
+            (itemSelector.isActive || (isMix && !continuationLoading) ||
+                !continuationLoading && trackLoad.continuationStop == null && playlistPage?.hasCompleteTracks == true),
         collectionKey = browseId,
         likeStates = likeStatesMap,
         requestAllowed = ::ownsBrowse,
@@ -346,7 +311,6 @@ internal fun PlaylistSongList(
     renamePlaylist.RenderAboveMenu(menuState)
     renameAuthor.RenderAboveMenu(menuState)
     changePlaylistId.RenderAboveMenu(menuState)
-
     val (addAction, offlineMode, importStatus, completeImportTracks) = rememberOnlinePlaylistAddAction(
         navController = navController,
         browseId = browseId,
@@ -362,12 +326,12 @@ internal fun PlaylistSongList(
         isInitialLoading = isInitialLoading,
         continuationLoading = continuationLoading,
         selectedSongs = selectedSongs,
-        hasActionSongs = actionSongs.isNotEmpty(),
+        hasActionSongs = actionSongs.any { it.key !in playlistPage?.songsRatingUnknownIds.orEmpty() },
         ownsBrowse = ::ownsBrowse,
     )
     val toolbarSurface = ToolbarSurface.ONLINE_PLAYLIST
     val toolbarOrder = toolbarSurface.visibleActions()
-    val toolbarLoading = isInitialLoading || forceSongPlaceholders
+    val toolbarLoading = showSongPlaceholders
     val overflowActions = mapOf(
         ToolbarControl.PLAY_NEXT to playNext,
         ToolbarControl.FAVORITES to favorites,
@@ -378,7 +342,6 @@ internal fun PlaylistSongList(
     ).mapValues { (action, button) ->
         if (toolbarLoading && button != null) collectionToolbarAction(action, enabled = false) else button
     }
-
     val directToolbarActions = mapOf(
         ToolbarControl.SEARCH to if (toolbarLoading) collectionToolbarAction(ToolbarControl.SEARCH, enabled = false)
             else search,
@@ -438,166 +401,95 @@ internal fun PlaylistSongList(
         PlaylistStateManager.getPlaylistStates(playlistSongIds)
     }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
-    LayoutWithAdaptiveThumbnail(
-        thumbnailContent = thumbnailContent,
-        thumbnailContentPadding = rememberPageChromeContentPadding(),
-    ) {
-        Box(
-            modifier = Modifier
-                .background(colorPalette().background0)
-                .fillMaxHeight()
-                .fillMaxWidth(),
-            contentAlignment = Alignment.Center
-        ) {
-            if (playlistPage == null && playlistSongs.isEmpty() && initialLoadFailed) {
-                CollectionPageStatus {
-                    val isOnline by NetworkQualityHelper.isNetworkAvailableComposable(context)
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        BasicText(
-                            text = stringResource(if (offlineMode || !isOnline) R.string.common_load_failed_no_connection else R.string.common_load_failed),
-                            style = typography().s.copy(color = colorPalette().textSecondary),
-                        )
-                        if (!offlineMode) UiButton(onClick = trackLoad.retry) { Text(stringResource(R.string.common_action_retry)) }
-                    }
-                }
+    OnlinePlaylistTrackList(
+        thumbnailContent, lazyListState, trackLoad,
+        showLoadFailure = playlistPage == null && playlistSongs.isEmpty() && initialLoadFailed,
+        offlineMode, isMix, forceSongPlaceholders, isInitialLoading, showSongPlaceholders,
+        showEmptyTracks, filter, parentalControlEnabled, filteredPageSongs, trackRows, smartShuffle,
+        navController, itemSelector, downloadsMapState, downloadStatesMap, translator, languageDestination,
+        translateEnabledState, showTranslateLanguageDialogState, otherLanguageAppState,
+        recommendationPlayback = {
+            filteredPageSongs.orEmpty().filterNot { it.key in dislikedSongs }.map(Innertube.SongItem::asMediaItem)
+        },
+        canQueueRow = { song -> binder != null && !ltGuestLocked && song.key !in dislikedSongs },
+        queueRow = ::queueRow,
+        onDownload = { song -> if (ownsBrowse()) startPlaylistRowDownload(context, song.asMediaItem) },
+        isLiked = { likeStatesMap[it] },
+        inPlaylist = { playlistStatesMap[it] },
+        onTrackClick = trackClick@ { song, ytSong ->
+            if (showSongPlaceholders || !ownsBrowse()) return@trackClick
+            if (itemSelector.isActive) {
+                itemSelector.toggle(song, Song::id)
+            } else if (ytSong.key in dislikedSongs) {
+                Toaster.e(R.string.playlist_error_action_on_disliked_song)
             } else {
-                val playlistSwipeLeftAction by rememberPreference(playlistSwipeLeftActionKey, PlaylistSwipeAction.Favourite)
-                val playlistSwipeRightAction by rememberPreference(playlistSwipeRightActionKey, PlaylistSwipeAction.PlayNext)
-
-                CompositionLocalProvider(LocalDownloadStatesMap provides downloadStatesMap) {
-                LazyColumn(
-                    state = lazyListState,
-                    contentPadding = rememberPageChromeContentPadding(PaddingValues(bottom = Dimensions.bottomSpacer)),
-                    modifier = Modifier.background( colorPalette().background0 )
-                                       .fillMaxSize()
-                ) {
-                    item(
-                        key = "header"
-                    ) {
-                        OnlinePlaylistHeader(
-                            browseId = browseId,
-                            artworkUrl = playlistPage?.playlist?.thumbnail?.url,
-                            hasLoadedArtwork = playlistPage != null && !forceSongPlaceholders,
-                            hasHeaderContent = headerPlaylist != null || isInitialLoading,
-                            title = { localPlaylist?.cleanName() ?: headerPlaylist?.title },
-                            isInitialLoading = isInitialLoading,
-                            showSongPlaceholders = showSongPlaceholders,
-                            loadedSongsCount = { loadedSongsCount },
-                            songCount = trackRows.size,
-                            visibleDuration = visibleDuration,
-                            smartShuffleActive = smartShuffle.active,
-                            smartShuffleLoading = smartShuffle.loading,
-                            visibleRecommendationCount = visibleRecommendationCount,
-                        )
-                    }
-
-                item(
-                    key = "actions",
-                    contentType = 0
-                ) {
-                    OnlinePlaylistActions(
-                        hasPlaylistPage = playlistPage != null,
-                        isInitialLoading = isInitialLoading,
-                        localPlaylist = localPlaylist,
-                        toolbarLoading = toolbarLoading,
-                        toolbarButtons = toolbarButtons,
-                        importAction = { addAction.takeIf { importStatus.canOpenImport } },
-                        canBookmark = { !forceSongPlaceholders && !bookmarkPending },
-                        onBookmark = { isBookmarked ->
-                            val loadedPage = playlistPage ?: return@OnlinePlaylistActions
-                            launchOnlinePlaylistBookmark(
-                                context = context,
-                                browseId = browseId,
-                                title = loadedPage.playlist.title.orEmpty(),
-                                sourceOwner = headerPlaylist?.channel,
-                                wasBookmarked = isBookmarked,
-                                completeImportTracks = completeImportTracks,
-                                visiblePlaylistSongs = visiblePlaylistSongs,
-                                ownsBrowse = ::ownsBrowse,
-                                onPendingChanged = { bookmarkPending = it },
-                            )
+                val owner = binder ?: return@trackClick
+                val player = owner.player
+                if (ltGuestLocked || filteredPageSongs.orEmpty().none { it.key == ytSong.key }) return@trackClick
+                val query = filter
+                val limit = maxQueueSize.takeUnless { it == MaxSongs.Unlimited }?.toInt()
+                val choice = smartShuffle
+                search.clearAndClose()
+                owner.stopRadio()
+                rowPlaybackJob?.cancel()
+                rowPlaybackJob = rowActionScope.launch {
+                    player.playPlaylistRow(
+                        selected = ytSong,
+                        remainder = {
+                            snapshotFlow { trackLoad.continuationLoading.value }.first { !it }
+                            trackLoad.latestPage().playlistQueueRows(query, currentParentalControl, currentDislikes) to choice
                         },
+                        maxQueueSize = limit,
+                        canApply = { ownsBrowse() && canFinishPlayback && currentBinder?.player === player },
                     )
-                    Column { search.SearchBar(this, barPadding = PaddingValues(10.dp)) }
-                }
-
-                onlinePlaylistStatusItems(
-                    description = (playlistPage ?: initialPlaylistDetails)?.description,
-                    showSongPlaceholders = showSongPlaceholders,
-                    showEmptyTracks = showEmptyTracks && filter.isBlank(),
-                    translator = translator,
-                    languageDestination = languageDestination,
-                    translateEnabledState = translateEnabledState,
-                    showTranslateLanguageDialogState = showTranslateLanguageDialogState,
-                    otherLanguageAppState = otherLanguageAppState,
-                )
-                if (showSongPlaceholders) {
-                    playlistSongPlaceholders(
-                        isInitialLoading, initialPlaylistDetails?.songs, parentalControlEnabled,
-                        filter, filteredPageSongs,
-                    )
-                } else onlinePlaylistTrackRows(
-                    trackRows = trackRows,
-                    smartShuffle = smartShuffle,
-                    navController = navController,
-                    itemSelector = itemSelector,
-                    recommendationPlayback = {
-                        filteredPageSongs.orEmpty().filterNot { it.key in dislikedSongs }.map(Innertube.SongItem::asMediaItem)
-                    },
-                    canQueueRow = { song -> binder != null && !ltGuestLocked && song.key !in dislikedSongs },
-                    queueRow = ::queueRow,
-                    onDownload = { song ->
-                        if (ownsBrowse()) startPlaylistRowDownload(context, song.asMediaItem)
-                    },
-                    downloadState = { downloadsMapState[it]?.state ?: Download.STATE_STOPPED },
-                    downloadedState = { downloadStatesMap[it] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED },
-                    swipeLeftAction = { playlistSwipeLeftAction },
-                    swipeRightAction = { playlistSwipeRightAction },
-                    isLiked = { likeStatesMap[it] },
-                    inPlaylist = { playlistStatesMap[it] },
-                    onClick = onTrackClick@ { song, ytSong ->
-                        if (!ownsBrowse()) return@onTrackClick
-                        if (itemSelector.isActive) {
-                            itemSelector.toggle(song, Song::id)
-                        } else if (ytSong.key in dislikedSongs) {
-                            Toaster.e(R.string.playlist_error_action_on_disliked_song)
-                        } else {
-                            filteredPageSongs.orEmpty()
-                                .playlistSongPlayback(ytSong.key, dislikedSongs)
-                                ?.let { (tracks, index) ->
-                                    search.clearAndClose()
-                                    binder?.stopRadio()
-                                    val (playback, start) = smartShuffle.mixPlayback(tracks.map(Innertube.SongItem::asMediaItem), index)
-                                    if (start >= 0) binder?.player?.forcePlayAtIndex(playback, start)
-                                }
-                        }
-                    },
-                )
-
-                if (!offlineMode && !forceSongPlaceholders && playlistPage?.songsContinuation != null &&
-                    !(isMix && continuationStop == PlaylistContinuationStop.RepeatedToken)
-                ) {
-                    item("playlist-continuation") {
-                        OnlinePlaylistContinuationFooter(
-                            isLoading = { continuationLoading },
-                            canLoadMore = { isMix && continuationStop != PlaylistContinuationStop.RequestFailed },
-                            onRetry = { if (!OfflineMode.enabled(context)) trackLoad.retry() },
-                        )
-                    }
                 }
             }
-                }
-
-            val showFloatingIcon by rememberPreference(showFloatingIconKey, false)
-            if( showFloatingIcon )
-            FloatingActionsContainerWithScrollToTop(
-                lazyListState = lazyListState,
-                // Issue #866 (gh-866): app-wide shuffle confirmation flash.
-                iconId = shuffleButtonIcon(),
-                actionEnabled = !itemSelector.isActive || hasNonDislikedSongs,
-                onClick = ::shuffleSelection
+        },
+        shuffleEnabled = !toolbarLoading && (!itemSelector.isActive || hasNonDislikedSongs),
+        shuffleSelection = ::shuffleSelection,
+        header = {
+            OnlinePlaylistHeader(
+                browseId = browseId,
+                artworkUrl = playlistPage?.playlist?.thumbnail?.url,
+                hasLoadedArtwork = playlistPage != null && !forceSongPlaceholders,
+                hasHeaderContent = headerPlaylist != null || isInitialLoading,
+                title = { localPlaylist?.cleanName() ?: headerPlaylist?.title },
+                isInitialLoading = isInitialLoading,
+                showSongPlaceholders = showSongPlaceholders,
+                loadedEntries = trackLoad.loadedEntries,
+                checkedAlternativeEntries = trackLoad.checkedAlternativeEntries,
+                songCount = trackRows.size,
+                visibleDuration = visibleDuration,
+                smartShuffleActive = smartShuffle.active,
+                smartShuffleLoading = smartShuffle.loading,
+                visibleRecommendationCount = visibleRecommendationCount,
             )
-            }
-        }
-    }
+        },
+        actions = {
+            OnlinePlaylistActions(
+                hasPlaylistPage = playlistPage != null,
+                isInitialLoading = isInitialLoading,
+                localPlaylist = localPlaylist,
+                toolbarLoading = toolbarLoading,
+                toolbarButtons = toolbarButtons,
+                importAction = { addAction.takeIf { importStatus.canOpenImport } },
+                canBookmark = { !toolbarLoading && !bookmarkPending },
+                onBookmark = { isBookmarked ->
+                    val loadedPage = playlistPage ?: return@OnlinePlaylistActions
+                    launchOnlinePlaylistBookmark(
+                        context = context,
+                        browseId = browseId,
+                        title = loadedPage.playlist.title.orEmpty(),
+                        sourceOwner = headerPlaylist?.channel,
+                        wasBookmarked = isBookmarked,
+                        completeImportTracks = completeImportTracks,
+                        visiblePlaylistSongs = visiblePlaylistSongs,
+                        ownsBrowse = ::ownsBrowse,
+                        onPendingChanged = { bookmarkPending = it },
+                    )
+                },
+            )
+            if (!toolbarLoading) Column { search.SearchBar(this, barPadding = PaddingValues(10.dp)) }
+        },
+    )
 }

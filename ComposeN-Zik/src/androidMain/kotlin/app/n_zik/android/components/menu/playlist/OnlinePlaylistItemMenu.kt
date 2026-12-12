@@ -163,8 +163,12 @@ class OnlinePlaylistItemMenu private constructor(
             savedPlaylistId?.let { Database.songPlaylistMapTable.sortSongsByPosition(it) } ?: flowOf(null)
         }.collectAsStateWithLifecycle<List<Song>?>(null, context = NzikDispatchers.DATA)
         val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
-        val visibleFetchedSongs = remember(fetchedSongs, parentalControlEnabled) {
-            fetchedSongs?.filter { menuAllowsTrack(it.title, parentalControlEnabled) }
+        val unknownRatings = sourceContent?.songsRatingUnknownIds.orEmpty()
+        val visibleFetchedSongs = remember(fetchedSongs, parentalControlEnabled, unknownRatings) {
+            fetchedSongs?.filter {
+                menuAllowsTrack(it.title, parentalControlEnabled) &&
+                    (!parentalControlEnabled || it.id !in unknownRatings)
+            }
         }
         val menuSongs = remember(visibleFetchedSongs, savedSongs, parentalControlEnabled) {
             visibleFetchedSongs ?: savedSongs?.filter { menuAllowsTrack(it.title, parentalControlEnabled) }
@@ -208,8 +212,12 @@ class OnlinePlaylistItemMenu private constructor(
             queueAvailable = binder != null,
         )
 
-        val pickerTracks = remember(songs, partialSongs, parentalControlEnabled) {
-            collectionMenuPickerSongs(songs, partialSongs, parentalControlEnabled)
+        val pickerTracks = remember(songs, partialSongs, parentalControlEnabled, unknownRatings) {
+            collectionMenuPickerSongs(
+                songs?.filterNot { it.id in unknownRatings },
+                partialSongs?.filterNot { it.id in unknownRatings },
+                parentalControlEnabled,
+            )
         }
         val pickerSongs by rememberMenuSongs(pickerTracks, parentalControlEnabled)
         val playlistsMenu = PlaylistsMenu.init(
@@ -218,8 +226,9 @@ class OnlinePlaylistItemMenu private constructor(
                 if (!ownsSource()) emptyList()
                 else {
                     val filterExplicit = context.preferences.getBoolean(parentalControlEnabledKey, false)
-                    pickerSongs.orEmpty().filter { menuAllowsTrack(it.title, filterExplicit) }
-                        .map(::mediaItem)
+                    pickerSongs.orEmpty().filter {
+                        it.id !in unknownRatings && menuAllowsTrack(it.title, filterExplicit)
+                    }.map(::mediaItem)
                 }
             },
             partialSource = songs.isNullOrEmpty() && !partialSongs.isNullOrEmpty(),
@@ -248,6 +257,7 @@ class OnlinePlaylistItemMenu private constructor(
         }
         
         val importStatus = when {
+            unknownRatings.isNotEmpty() -> CollectionImportStatus.Unavailable
             fetchedSongs?.isNotEmpty() == true -> CollectionImportStatus.Ready
             fetchedSongs != null -> CollectionImportStatus.Empty
             contentUnavailable -> CollectionImportStatus.Unavailable
@@ -259,7 +269,8 @@ class OnlinePlaylistItemMenu private constructor(
                 unavailableMessage = importStatus.unavailableMessage,
             ) { text ->
                 if (!ownsSource()) return@ImportPlaylistDialog
-                val importSongs = fetchedSongs?.takeIf { it.isNotEmpty() } ?: return@ImportPlaylistDialog
+                val importSongs = fetchedSongs?.takeIf { it.isNotEmpty() && unknownRatings.isEmpty() }
+                    ?: return@ImportPlaylistDialog
                 val newPlaylist = Playlist(name = text, browseId = sourceId).withSourcePlaylistOwner(ownerChannel)
                 val menuKey = menuState.transitionKey
                 NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {

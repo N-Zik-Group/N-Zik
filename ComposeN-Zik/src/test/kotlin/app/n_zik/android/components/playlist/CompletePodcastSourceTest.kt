@@ -111,6 +111,47 @@ class CompletePodcastSourceTest {
         assertEquals(listOf("first", "second"), failure.availableEpisodes.map { it.videoId })
     }
 
+    @Test fun `retry fetches only the interrupted cursor and retains prior episode metadata`() = runBlocking {
+        val attempts = mutableListOf<Pair<String?, String?>>()
+        val firstPass = runCatching {
+            loadCompletePodcastPage(id) { browseId, cursor ->
+                attempts += browseId to cursor
+                when (cursor) {
+                    null -> initial()
+                    "next" -> next("last")
+                    else -> error("Interrupted")
+                }
+            }
+        }
+        val failure = firstPass.exceptionOrNull() as PodcastContinuationFailure
+        assertEquals("Podcast", failure.partialPage?.title)
+        assertEquals(listOf("first", "second"), failure.availableEpisodes.map { it.videoId })
+        val resumed = loadCompletePodcastPage(id, checkpoint = requireNotNull(failure.checkpoint)) { browseId, cursor ->
+            attempts += browseId to cursor
+            json.decodeFromString<BrowsePodcastsResponse0624>(
+                """{"continuationContents":{"musicShelfContinuation":{"contents":[${episode("third")}]}}}""",
+            )
+        }
+        assertEquals(listOf(id to null, null to "next", null to "last", null to "last"), attempts)
+        assertEquals(listOf("first", "second", "third"), resumed.listEpisode.map { it.videoId })
+    }
+
+    @Test fun `revoked browse scope prevents a further continuation and any partial result`() = runBlocking {
+        val requests = mutableListOf<String?>()
+        var allowed = true
+        val result = runCatching {
+            loadCompletePodcastPage(id, requestAllowed = { allowed }) { _, cursor ->
+                requests.add(cursor)
+                if (cursor == null) initial() else {
+                    allowed = false
+                    next("must-not-be-sent")
+                }
+            }
+        }
+        assertTrue(result.exceptionOrNull() is CancellationException)
+        assertEquals(listOf(null, "next"), requests)
+    }
+
     @Test fun `repeated continuation aborts within bounded requests`() = runBlocking {
         var requests = 0
         val outcome = runCatching {
@@ -121,6 +162,38 @@ class CompletePodcastSourceTest {
         }
         assertTrue(outcome.isFailure)
         assertEquals(2, requests)
+    }
+
+    @Test fun `inline and section continuations reach a terminal episode page`() = runBlocking {
+        val inline = """{"continuationItemRenderer":{"continuationEndpoint":{"continuationCommand":{"token":"last"}}}}"""
+        val append = json.decodeFromString<BrowsePodcastsResponse0624>(
+            """{"onResponseReceivedCommands":[{"appendContinuationItemsAction":{"continuationItems":[${episode("second")},$inline]}}]}"""
+        )
+        val terminal = json.decodeFromString<BrowsePodcastsResponse0624>(
+            """{"continuationContents":{"sectionListContinuation":{"contents":[{"musicShelfRenderer":{"contents":[${episode("third")}]}}]}}}"""
+        )
+        val episodes = loadCompletePodcastEpisodes(id) { _, token ->
+            when (token) {
+                null -> initial()
+                "next" -> append
+                "last" -> terminal
+                else -> error("Unexpected token $token")
+            }
+        }
+        assertEquals(listOf("first", "second", "third"), episodes.map { it.videoId })
+    }
+
+    @Test fun `podcast follows distinct tokens past the old page limit`() = runBlocking {
+        var requests = 0
+        val episodes = loadCompletePodcastEpisodes(id) { _, token ->
+            if (token == null) initial("0") else {
+                requests++
+                val page = token.toInt()
+                next((page + 1).toString().takeIf { page < 1_000 })
+            }
+        }
+        assertEquals(1_001, requests)
+        assertEquals(1_002, episodes.size)
     }
 
     @Test fun `transport failure cancellation and malformed first page never return partial episodes`() = runBlocking {

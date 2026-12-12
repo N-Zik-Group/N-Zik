@@ -1,15 +1,12 @@
 package app.n_zik.android.ui.screens.podcast
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.media3.common.MediaItem
 import androidx.navigation.NavController
-import app.n_zik.android.colorPalette
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.podcast.PodcastEmptyEpisodes
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
@@ -20,7 +17,6 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
 import app.n_zik.android.ui.items.FullSongListPlaceholderCount
 import app.n_zik.android.ui.items.SongItemPlaceholder
-import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.asPodcastMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.innertube.Innertube
@@ -83,9 +79,6 @@ internal fun LazyListScope.podcastEpisodeRows(
                 sourceMediaItem = { episodeMedia },
                 itemSelector = itemSelector,
                 navController = navController,
-                modifier = Modifier
-                    .background(colorPalette().background0)
-                    .clip(uiRoundnessShape()),
                 onLongClick = { onShowMenu(episode, episodeMedia) },
                 onClick = {
                     if (itemSelector.isActive) {

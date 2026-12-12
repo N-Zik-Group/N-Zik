@@ -4,13 +4,14 @@ import app.n_zik.android.utils.player.playNextFromSwipe
 import timber.log.Timber
 import app.n_zik.android.components.podcast.PodcastBannerThumbnail
 import app.n_zik.android.components.podcast.PodcastBookmarkAction
+import app.n_zik.android.components.podcast.PodcastLoadError
+import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.components.podcast.PodcastLoadingStatus
 import app.n_zik.android.components.podcast.PodcastPageLoader
 import app.n_zik.android.components.podcast.PodcastPageStatus
 import androidx.compose.foundation.layout.PaddingValues
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.utils.asSong
-import app.n_zik.android.hasExplicitPrefix
 
 import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
@@ -93,14 +94,14 @@ import app.n_zik.android.components.rememberSongRowMetadata
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.asPodcastMediaItem
-import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.durationTextToMillis
-import app.n_zik.android.utils.forcePlayAtIndex
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.player.launchMobileCollectionPlayback
 import app.n_zik.android.utils.startPlaylistRowDownload
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.enqueue
+import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.showFloatingIconKey
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.isActive
@@ -134,15 +135,19 @@ fun Podcast(
 
     val isOnline by NetworkQualityHelper.isNetworkAvailableComposable(context)
 
-    var podcastPage by key(browseId) { persist<Innertube.Podcast?>("podcast/$browseId/listEpisodes") }
-    val podcastLoader = remember(browseId) { PodcastPageLoader(podcastPage) }
+    val profile = getActiveProfile(context)
+    val generation by Innertube.browseSessionGeneration.collectAsStateWithLifecycle()
+    val browseGeneration = generation
+    val podcastKey = "$browseId/$profile/$browseGeneration"
+    var podcastPage by key(podcastKey) { persist<Innertube.Podcast?>("podcast/$podcastKey/listEpisodes") }
+    val podcastLoader = remember(podcastKey) { PodcastPageLoader(podcastPage) }
     val podcastLoadState by podcastLoader.state.collectAsStateWithLifecycle(context = NzikDispatchers.DATA)
     val storedPodcast by remember(browseId) { Database.playlistTable.findMusicBookmarkByBrowseId(browseId) }
         .collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
-    val podcastTitle = storedPodcast?.cleanName() ?: podcastPage?.title
-    val podcastAuthor = storedPodcast?.displayAuthorName() ?: podcastPage?.author
-    val owner = podcastPage?.owner
-    var retryAttempt by remember(browseId) { mutableIntStateOf(0) }
+    val podcastMetadata = podcastPage ?: podcastLoadState.partialPage
+    val podcastTitle = storedPodcast?.cleanName() ?: podcastMetadata?.title
+    val podcastAuthor = storedPodcast?.displayAuthorName() ?: podcastMetadata?.author
+    var retryAttempt by remember(podcastKey) { mutableIntStateOf(0) }
 
     val search = key(browseId) { Search.detail() }
     val filter = search.filterQuery
@@ -150,24 +155,28 @@ fun Podcast(
 
     LaunchedEffect(podcastLoader, retryAttempt) {
         if (podcastPage == null) {
-            podcastLoader.load(browseId.removePrefix(MODIFIED_PREFIX))
+            podcastLoader.load(browseId.removePrefix(MODIFIED_PREFIX)) {
+                Innertube.browseSessionGeneration.value == browseGeneration && getActiveProfile(context) == profile
+            }
             podcastPage = podcastLoader.state.value.page
         }
     }
 
 
-    val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
-
-    var totalPlayTimes = 0L
-    podcastPage?.listEpisode?.forEach {
-        totalPlayTimes += it.durationString?.let { it1 ->
-            durationTextToMillis(it1) }?.toLong() ?: 0
+    val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
+    val collectionEpisodes = podcastEpisodesForView(
+        podcastPage?.listEpisode,
+        podcastLoadState.partialEpisodes,
+        parentalControlEnabled,
+    )
+    val totalPlayTimes = remember(collectionEpisodes) {
+        collectionEpisodes.sumOf { it.durationString?.let(::durationTextToMillis) ?: 0L }
     }
 
     val thumbnailContent: @Composable () -> Unit = {
         PodcastBannerThumbnail(
             podcastLoadState.status == PodcastPageStatus.Loading,
-            podcastPage?.thumbnail?.firstOrNull()?.url,
+            podcastMetadata?.thumbnail?.firstOrNull()?.url,
         )
     }
 
@@ -178,7 +187,6 @@ fun Podcast(
     val itemSelector = key(browseId) { ItemSelector<Song>() }
     val detailScope = rememberCoroutineScope()
     val currentLoader by rememberUpdatedState(podcastLoader)
-    val collectionEpisodes = podcastPage?.listEpisode.orEmpty()
     val episodeIds = remember(collectionEpisodes) {
         collectionEpisodes.map { collectionFavoriteSongId(it.videoId) }.distinct()
     }
@@ -190,7 +198,7 @@ fun Podcast(
     SearchEmptyFeedback(
         query = filter.orEmpty(),
         empty = visibleEpisodes.isEmpty(),
-        loading = showShimmer || podcastLoadState.status != PodcastPageStatus.Content,
+        loading = showShimmer,
     )
     val searchTargets = remember(visibleEpisodes) { visibleEpisodes.map { it.third } }
     fun targetEpisodes() = itemSelector.actionTargets(searchTargets, Song::id,
@@ -234,16 +242,13 @@ fun Podcast(
         enabled = !showShimmer && podcastLoadState.status == PodcastPageStatus.Content,
         collectionKey = browseId,
     )
-    val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
     val failedLoad = podcastLoadState.takeIf { it.status == PodcastPageStatus.Error && !forceShimmer }
-    val partialEpisodes = failedLoad?.partialEpisodes.orEmpty()
-    val hasPartialEpisodeTargets = partialEpisodes.any {
-        !parentalControlEnabled || !it.title.hasExplicitPrefix()
-    }
+    val hasPartialEpisodeTargets = failedLoad != null && hasEpisodeTargets
     val addToPlaylist = PlaylistsMenu.deferred(
         navController = navController,
         captureMediaItems = {
             if (hasPartialEpisodeTargets) {
+                val selected = targetEpisodes()
                 suspend {
                     if (!detailScope.isActive || currentLoader !== podcastLoader ||
                         podcastLoader.state.value !== failedLoad
@@ -251,7 +256,7 @@ fun Podcast(
                         null
                     } else {
                         val filterExplicit = context.preferences.getBoolean(parentalControlEnabledKey, false)
-                        partialEpisodes.filterNot { filterExplicit && it.title.hasExplicitPrefix() }
+                        selected.filterNot { filterExplicit && it.title.hasExplicitPrefix() }
                             .map { it.asPodcastMediaItem(browseId) }
                     }
                 }
@@ -374,7 +379,7 @@ fun Podcast(
         thumbnailContent = thumbnailContent,
         thumbnailContentPadding = rememberPageChromeContentPadding(),
     ) {
-        val downloadStatesMap by rememberPodcastEpisodeDownloadStates(browseId) { podcastPage }
+        val downloadStatesMap by rememberPodcastEpisodeDownloadStates(browseId, collectionEpisodes)
 
         Box(
             modifier = Modifier
@@ -383,13 +388,10 @@ fun Podcast(
                 .fillMaxWidth(),
             contentAlignment = Alignment.Center
         ) {
-            if (podcastPage == null && !initialLoading) {
+            if (podcastMetadata == null && !initialLoading && collectionEpisodes.isEmpty()) {
                 PodcastLoadingStatus(
                     status = podcastLoadState.status,
                     isOnline = isOnline,
-                    onPlaylistActions = (addAction::onShortClick).takeIf {
-                        hasPartialEpisodeTargets && ToolbarControl.ADD_TO_PLAYLIST in toolbarOrder
-                    },
                     onRetry = { retryAttempt++ },
                 )
             } else {
@@ -410,8 +412,8 @@ fun Podcast(
                         browseId = browseId,
                         podcastTitle = podcastTitle,
                         podcastAuthor = podcastAuthor,
-                        thumbnailUrl = { podcastPage?.thumbnail?.firstOrNull()?.url },
-                        episodeCount = podcastPage?.listEpisode.orEmpty().size,
+                        thumbnailUrl = { podcastMetadata?.thumbnail?.firstOrNull()?.url },
+                        episodeCount = collectionEpisodes.size,
                         totalPlayTimes = totalPlayTimes,
                         initialLoading = initialLoading,
                         showShimmer = showShimmer,
@@ -421,7 +423,7 @@ fun Podcast(
                 }
 
                 podcastActionItem(
-                    hasPage = { podcastPage != null },
+                    hasPage = { podcastMetadata != null || collectionEpisodes.isNotEmpty() },
                     toolbarButtons = toolbarButtons,
                     toolbarLoading = toolbarLoading,
                     enabledWhileLoading = addAction.takeIf { importStatus.canOpenImport },
@@ -431,15 +433,20 @@ fun Podcast(
                         browseId = browseId,
                         title = podcastPage?.title.orEmpty(),
                         episodes = podcastPage?.listEpisode.orEmpty().map { it.asPodcastMediaItem(browseId) },
-                        owner = owner,
-                        enabled = !forceShimmer,
+                        owner = podcastPage?.owner,
+                        enabled = podcastPage != null && !forceShimmer,
                         onExistingImport = importDialog::onShortClick,
                     )
                 }
 
+                if (failedLoad != null) {
+                    item(key = "partial-episode-status") {
+                        PodcastLoadError(isOnline, onRetry = { retryAttempt++ }, partial = true)
+                    }
+                }
                 podcastEpisodeRows(
                     showEmptyEpisodes = podcastLoadState.status == PodcastPageStatus.Empty,
-                    showLoadingEpisodes = initialLoading && podcastPage?.listEpisode.orEmpty().isEmpty(),
+                    showLoadingEpisodes = initialLoading,
                     showShimmer = showShimmer,
                     visibleEpisodes = visibleEpisodes,
                     browseId = browseId,
@@ -449,7 +456,7 @@ fun Podcast(
                     itemSelector = itemSelector,
                     onPlayNext = { binder?.player.playNextFromSwipe(it) },
                     onDownload = { startPlaylistRowDownload(context, it) },
-                    onEnqueue = { binder?.player?.enqueue(it) },
+                    onEnqueue = { binder?.player?.enqueueFromSwipe(it) },
                     onShowMenu = { episode, episodeMedia ->
                         menuState.display {
                             SongItemMenu(
@@ -461,13 +468,12 @@ fun Podcast(
                         }
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                     },
-                    onPlayEpisode = { sourceIndex ->
+                    onPlayEpisode = { index ->
                         search.clearAndClose()
-                        podcastPage?.listEpisode?.map { it.asPodcastMediaItem(browseId) }
-                            ?.let { mediaItems ->
-                                binder?.stopRadio()
-                                binder?.player?.forcePlayAtIndex(mediaItems, sourceIndex)
-                            }
+                        detailScope.launchMobileCollectionPlayback(
+                            context, { currentBinder }, collectionEpisodes, index,
+                            toMediaItem = { it.asPodcastMediaItem(browseId) },
+                        )
                     },
                 )
             }

@@ -68,7 +68,7 @@ internal fun ItemTextPlaceholder(
     width: Float = 0.6f,
     maxLines: Int = 1,
 ) {
-    if (text == null) {
+    if (text.isNullOrBlank()) {
         androidx.compose.foundation.text.BasicText(
             text = "",
             style = style,

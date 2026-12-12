@@ -3,6 +3,7 @@ package app.n_zik.android.ui.screens.playlist
 import app.n_zik.android.components.menu.playlist.toOnlinePlaylistMenuContent
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.PublicPlaylistPage
 import app.n_zik.innertube.clients.YouTubeLocale
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.requests.PlaylistContinuationPage
@@ -30,6 +31,35 @@ class PlaylistContinuationTest {
     }
 
     @Test
+    fun `finite playlist waits to display provider checkpoints during loading and retry`() {
+        val first = firstPage().copy(songsContinuation = null, declaredSongCount = 3)
+        val firstCheckpoint = PlaylistBrowseCache(null, first)
+        val webCheckpoint = firstCheckpoint.copy(
+            webProgress = PublicPlaylistProgress(listOf(song("A"), song("B")), 2, "web-next", null, emptySet()),
+        )
+        val failed = webCheckpoint.copy(stop = PlaylistContinuationStop.RequestFailed)
+        val finishedPage = first.copy(songs = listOf(song("A"), song("B"), song("C")), loadedEntries = 3)
+        val completed = firstCheckpoint.copy(page = finishedPage, finalized = true)
+
+        assertNull(firstCheckpoint.visiblePlaylistPage(isMix = false, loading = true))
+        assertNull(webCheckpoint.visiblePlaylistPage(isMix = false, loading = true))
+        assertEquals(1, firstCheckpoint.loadedEntries)
+        assertEquals(2, webCheckpoint.loadedEntries)
+        assertEquals(true, webCheckpoint.shouldResumeOnEntry(isMix = false))
+        assertEquals(false, failed.shouldResumeOnEntry(isMix = false))
+        assertEquals(listOf("A", "B"), failed.visiblePlaylistPage(isMix = false, loading = false)?.songs?.map { it.key })
+        assertNull(failed.visiblePlaylistPage(isMix = false, loading = true))
+        assertEquals(finishedPage, completed.visiblePlaylistPage(isMix = false, loading = false))
+    }
+
+    @Test
+    fun `mix keeps the published batch visible while loading another batch`() {
+        val published = PlaylistBrowseCache(null, firstPage(), stop = PlaylistContinuationStop.PageLimit)
+
+        assertEquals(published.page, published.visiblePlaylistPage(isMix = true, loading = true))
+    }
+
+    @Test
     fun `failed continuation keeps existing songs and resumes the same token`() = runTest {
         val initial = firstPage()
         var stop: PlaylistContinuationStop? = null
@@ -54,6 +84,50 @@ class PlaylistContinuationTest {
 
         assertEquals(listOf("A", "B", "C"), complete.songs.map { it.key })
         assertNull(complete.songsContinuation)
+    }
+
+    @Test
+    fun `interrupted Music browse resumes at its checkpoint with the same received count`() = runTest {
+        val scope = PlaylistBrowseScope(ProfileStorageIdentity("profile", "current"), 8)
+        val completedTokens = mutableSetOf<String>()
+        var checkpoint = PlaylistBrowseCache(scope, firstPage())
+        val interrupted = async {
+            try {
+                loadPlaylistContinuations(
+                    firstPage(),
+                    requestNextPage = { token ->
+                        when (token) {
+                            "second" -> Result.success(PlaylistContinuationPage(listOf(song("B")), "third", loadedEntries = 2))
+                            "third" -> throw CancellationException("Screen closed")
+                            else -> error("Unexpected token: $token")
+                        }
+                    },
+                    completedTokens = completedTokens,
+                    onCheckpoint = { checkpoint = PlaylistBrowseCache(scope, it, completedTokens.toSet()) },
+                )
+                false
+            } catch (_: CancellationException) {
+                true
+            }
+        }
+        assertEquals(true, interrupted.await())
+        assertEquals(3, checkpoint.loadedEntries)
+        assertEquals(listOf("A", "B"), checkpoint.page.songs.map { it.key })
+        assertEquals(setOf("second"), checkpoint.completedTokens)
+        assertEquals(true, checkpoint.shouldResumeOnEntry(isMix = false))
+        assertNull(checkpoint.visiblePlaylistPage(isMix = false, loading = true))
+
+        val resumed = loadPlaylistContinuations(
+            checkpoint.page,
+            requestNextPage = { token ->
+                assertEquals("third", token)
+                Result.success(PlaylistContinuationPage(listOf(song("C")), null))
+            },
+            completedTokens = checkpoint.completedTokens.toMutableSet(),
+        )
+        assertEquals(listOf("A", "B", "C"), resumed.songs.map { it.key })
+        assertEquals(4, resumed.loadedEntries)
+        assertNull(resumed.songsContinuation)
     }
 
     @Test
@@ -170,7 +244,7 @@ class PlaylistContinuationTest {
                         Result.success(reply.await())
                     },
                     completedTokens = completedTokens,
-                    onSongsLoaded = published::addAll,
+                    onCheckpoint = { published.addAll(it.songs) },
                     requestAllowed = { isCurrent },
                 )
                 "completed"
@@ -196,6 +270,59 @@ class PlaylistContinuationTest {
         assertEquals(tracks, complete.completeImportTracks())
         assertNull(firstPage().completeImportTracks())
         assertNull(complete.copy(guestBrowseLocale = YouTubeLocale("FR", "fr")).completeImportTracks())
+    }
+
+    @Test
+    fun `ordinary playlist follows continuations beyond the old page cap`() = runTest {
+        val page = loadPlaylistContinuations(firstPage(), requestNextPage = { token ->
+            val index = if (token == "second") 1 else token.toInt()
+            Result.success(PlaylistContinuationPage(listOf(song("track-$index")), if (index < 60) "${index + 1}" else null))
+        })
+
+        assertEquals(61, page.loadedEntries)
+        assertEquals(61, page.songs.size)
+        assertNull(page.songsContinuation)
+    }
+
+    @Test
+    fun `public fallback interleaves observed rows and retains an honest terminal shortfall`() = runTest {
+        val primary = firstPage().copy(
+            songs = listOf(song("A").copy(explicit = true), song("music-only"), song("B")),
+            songsContinuation = null,
+            loadedEntries = 3,
+            declaredSongCount = 8,
+            publicFallbackEligible = true,
+        )
+        var progress: PublicPlaylistProgress? = null
+        var stop: PlaylistContinuationStop? = null
+        val partial = loadPublicPlaylistFallback(
+            "PLfixture", primary, requestAllowed = { true }, onProgress = { progress = it },
+            onIncomplete = { stop = it },
+            requestPage = { token, visitor ->
+                if (token == null) {
+                    assertNull(visitor)
+                    Result.success(PublicPlaylistPage(listOf(song("A"), song("web-only")), 2, "resume", "guest"))
+                } else Result.failure(IOException("disconnected"))
+            },
+        )
+
+        assertEquals(primary, partial)
+        assertEquals(PlaylistContinuationStop.RequestFailed, stop)
+        val recovered = loadPublicPlaylistFallback(
+            "PLfixture", primary, saved = progress, requestAllowed = { true },
+            requestPage = { token, visitor ->
+                assertEquals("resume", token)
+                assertEquals("guest", visitor)
+                Result.success(PublicPlaylistPage(listOf(song("B"), song("last")), 4, null, null))
+            },
+        )
+
+        assertEquals(listOf("A", "web-only", "music-only", "B", "last"), recovered.songs.map { it.key })
+        assertEquals(true, recovered.songs.first().explicit)
+        assertEquals(setOf("web-only", "last"), recovered.songsRatingUnknownIds)
+        assertEquals(7, recovered.loadedEntries)
+        assertEquals(false, recovered.hasCompleteTracks)
+        assertNull(recovered.toOnlinePlaylistMenuContent().songs)
     }
 
     private fun firstPage() = PlaylistPage(
