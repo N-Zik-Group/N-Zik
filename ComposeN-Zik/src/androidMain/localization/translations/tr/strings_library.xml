@@ -259,6 +259,10 @@
     <string name="playlist_delete_multiple_dialog_title">Çalma listelerini sil</string>
     <string name="playlist_delete_selected_confirmation_count_format">Bu %d çalma listesini silmek istediğinizden emin misiniz?</string>
     <string name="playlist_error_action_on_all_disliked_songs">Tüm Şarkılar Beğenilmediğinde Bu İşlem Gerçekleştirilemez</string>
+    <string name="playlist_observed_count">%1$d yüklendi · %2$d gösterildi</string>
+    <string name="playlist_declared_and_observed_count">%1$d rapor edildi · %2$d yüklendi · %3$d gösterildi</string>
+    <string name="playlist_source_incomplete">Bu çalma listesinin yalnızca bir kısmı yüklenebildi.</string>
+    <string name="playlist_source_shortfall">Sağlayıcı bildirilenden daha az kayıt döndürdü.</string>
     <string name="playlist_error_action_on_disliked_song">Beğenilmeyen Şarkılarla Bu Eylem Gerçekleştirilemez</string>
     <string name="playlist_import_default_name">İçe aktarılan çalma listesi</string>
     <string name="playlist_import_youtube_incomplete">YouTube oynatma listesinin tamamını getirmedi. Lütfen tekrar deneyin.</string>
@@ -301,6 +305,7 @@
     <string name="playlist_youtube_song_limit_message">YouTube Çalma Listeleri 5000 şarkı ile sınırlıdır</string>
     <string name="playlist_youtube_title">YouTube Çalma Listesi</string>
     <!-- Podcast -->
+    <string name="podcast_episodes_incomplete">Bu podcast\'in yalnızca bir kısmı yüklenebildi.</string>
     <string name="podcast_episodes_title">Bölümler</string>
     <string name="podcast_title">Podcast\'ler</string>
     <!-- Radio -->
@@ -314,6 +319,7 @@
     <string name="radio_discovery_enabled_message">Keşif modu AÇIK (Bilinen şarkıları filtreler ve yeni keşifler ekler)</string>
     <string name="radio_discovery_requires_radio_or_autofill_message">Keşif özelliğini kullanmak için Radyo veya Otomatik Doldurma seçeneğini etkinleştirin</string>
     <string name="radio_fetch_empty_queue_preserved_message">Radyo: yüklenmiş şarkı yok (Kuyruk korunuyor)</string>
+    <string name="radio_queue_incomplete">Radyo kuyruğun tamamını yükleyemedi.</string>
     <string name="radio_stopped_message">Radyo durdu (Normal duruma geri dön)</string>
     <!-- Recognition -->
     <string name="recognition_action_more_details">Daha fazla ayrıntı</string>
