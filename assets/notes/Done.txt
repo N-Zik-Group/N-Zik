@@ -233,6 +233,15 @@ Fixed:
 - fix(youtube): keep account-specific results with their original session
   - Check the active profile and channel before manual requests. Discard stale Home, Related and Android Auto results after a session change.
   - Keep Browse and Search preferences independent. Leave automatic YouTube Music synchronization disabled by default.
+  - Route catalogue and queue requests through the selected channel. Reject stale pages after a change of account or consent and reject signed-out responses to authenticated playlist and podcast requests.
+- fix(playlists): protect local playlist membership when YouTube returns incomplete pages
+  - Check the reported total against raw entries across pages and preserve repeated tracks. Stop the refresh before removing associations if any entry lacks a usable identity.
+- fix(catalogue): keep loading related pages and preserve podcast progress on failure
+  - Follow Home, Search and Up Next continuations past empty or unavailable results. Skip recently processed tokens so a repeated cursor cannot block pending pages.
+  - Keep the validated podcast episodes in order and resume from the failed page when its cursor is usable.
+- fix(video): preserve subtitle choices on resume and adapt automatic quality to network changes
+  - Restore the track and translation for the same clip. Keep the selection on request errors and fall back only when the provider no longer offers it.
+  - Follow the audio position and pause state during quality changes. Keep manual quality selections independent of network changes.
 - fix(android): align player feedback, settings search and car playback with existing controls
   - Clear residual Glass stretch at the seek target. Find picture-in-picture settings by PiP and keep exact update matches.
   - Apply the Android Auto album queue policy separately from browsing the library.
