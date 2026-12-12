@@ -15,7 +15,17 @@ import app.n_zik.innertube.utils.from
 
 /** Maps the original track's clock to the official counterpart's clock. */
 class MusicVideoPositionMap internal constructor(private val segments: List<MusicVideoSegment>) {
-    fun mapPosition(positionMs: Long): Long {
+    private val reverseSegments = segments.map {
+        MusicVideoSegment(it.targetStartMs, it.sourceStartMs, it.durationMs)
+    }.sortedBy(MusicVideoSegment::sourceStartMs)
+
+    /** Resolves a song timestamp on the counterpart timeline. */
+    fun mapPosition(positionMs: Long): Long = translate(positionMs, segments)
+
+    /** Seeks a transcript cue in an unmapped gap to the next matching segment. */
+    fun unmapPosition(positionMs: Long): Long = translate(positionMs, reverseSegments)
+
+    private fun translate(positionMs: Long, segments: List<MusicVideoSegment>): Long {
         val position = positionMs.coerceAtLeast(0)
         for (segment in segments) {
             if (position < segment.sourceStartMs) return segment.targetStartMs
