@@ -1,6 +1,13 @@
 package app.n_zik.android.components.player.lyrics
 
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.lerp
+import androidx.media3.common.MediaMetadata
+import app.n_zik.android.components.player.rememberArtworkDisplayColors
+import app.n_zik.android.components.player.LocalPlayerArtworkPaint
+import app.n_zik.android.components.player.rememberPlayerColorFade
+import app.n_zik.android.components.theme.LocalPaletteFadeTarget
+import app.n_zik.android.components.theme.LocalAmbientArtworkPaint
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.Immutable
@@ -35,7 +42,7 @@ import app.n_zik.android.utils.playbackPositionClock
 internal fun LyricsRenderer(
     text: String,
     actualLyricsType: LyricsType?,
-    hasWordTimings: Boolean,
+    artwork: LyricsArtwork,
     playback: Player?,
     positionClock: PlaybackPositionClock?,
     lyricsOffsetState: State<Long>,
@@ -43,7 +50,6 @@ internal fun LyricsRenderer(
     isLandscape: Boolean,
     trailingContent: (@Composable () -> Unit)?,
     showBackgroundLyrics: Boolean,
-    coverBackground: Color?,
     coverScrim: Color,
     lyricsBackground: LyricsBackground,
     showSecondLine: Boolean,
@@ -60,7 +66,6 @@ internal fun LyricsRenderer(
     lyricsCustomColor: Int,
     isAutoScrollEnabled: Boolean,
     onAutoScrollEnabledChange: (Boolean) -> Unit,
-    dominantColor: Int,
     lyricsHighlight: LyricsHighlight,
     lyricsAlignment: LyricsAlignment,
     clickLyricsText: Boolean,
@@ -72,6 +77,9 @@ internal fun LyricsRenderer(
     showClipRectsDebug: Boolean,
     forceShimmer: Boolean,
 ) {
+    val (hasWordTimings, coverBackground, dominantColor) = rememberLyricsRenderInputs(
+        text, actualLyricsType, lyricsColor, artwork,
+    )
     when {
         actualLyricsType == LyricsType.Karaoke && hasWordTimings -> {
             val karaokeClock = playback?.playbackPositionClock()
@@ -191,33 +199,69 @@ internal data class LyricsRenderInputs(
 )
 
 @Composable
-internal fun rememberLyricsRenderInputs(
+private fun rememberLyricsRenderInputs(
     text: String,
     actualLyricsType: LyricsType?,
     lyricsColor: LyricsColor,
-    scopedArtworkPaint: State<PlayerArtworkPaint?>?,
-    ambientArtwork: State<AmbientArtworkPaint?>?,
-    useCoverBackground: Boolean,
-    coverBackgroundState: State<Color>?,
-    coverForegroundState: State<Color>?,
-    defaultCoverForeground: Color,
+    artwork: LyricsArtwork,
 ): LyricsRenderInputs {
     val hasWordTimings = remember(text) {
         text.lineSequence().any { it.trim().startsWith("<") && it.contains(":") && it.contains(">") }
     }
-    val paint = if (lyricsColor == LyricsColor.Cover) scopedArtworkPaint?.value else null
-    val ambientPaint = if (lyricsColor == LyricsColor.Cover && scopedArtworkPaint == null) {
-        ambientArtwork?.value
+    val paint = if (lyricsColor == LyricsColor.Cover) artwork.scopedArtworkPaint?.value else null
+    val ambientPaint = if (lyricsColor == LyricsColor.Cover && artwork.scopedArtworkPaint == null) {
+        artwork.ambientArtwork?.value
     } else null
     val coverBackground = when {
-        !useCoverBackground -> null
-        scopedArtworkPaint != null -> paint?.lyricsSurface?.takeIf { it.isSpecified } ?: colorPalette().accent
-        else -> ambientPaint?.lyricsSurface ?: coverBackgroundState?.value
+        !artwork.useCoverBackground -> null
+        artwork.scopedArtworkPaint != null -> paint?.lyricsSurface?.takeIf { it.isSpecified } ?: colorPalette().accent
+        else -> ambientPaint?.lyricsSurface ?: artwork.coverBackgroundState?.value
     }
     val coverForeground = paint?.lyricsForeground ?: ambientPaint?.lyricsForeground ?:
-        coverForegroundState?.value ?: defaultCoverForeground
+        artwork.coverForegroundState?.value ?: artwork.defaultCoverForeground
     val dominantColor = if (coverBackground != null && actualLyricsType != LyricsType.Unsynced) {
         glassPaneForeground(coverForeground, coverBackground, TextContrast, paletteDarkness()).toArgb()
     } else coverForeground.toArgb()
     return LyricsRenderInputs(hasWordTimings, coverBackground, dominantColor)
+}
+
+@Immutable
+internal data class LyricsArtwork(
+    val scopedArtworkPaint: State<PlayerArtworkPaint?>?,
+    val ambientArtwork: State<AmbientArtworkPaint?>?,
+    val useCoverBackground: Boolean,
+    val coverBackgroundState: State<Color>?,
+    val coverForegroundState: State<Color>?,
+    val defaultCoverForeground: Color,
+)
+
+@Composable
+internal fun rememberLyricsArtwork(
+    lyricsColor: LyricsColor,
+    showBackgroundLyrics: Boolean,
+    showlyricsthumbnail: Boolean,
+    mediaMetadata: MediaMetadata,
+    lightTheme: Boolean,
+): LyricsArtwork {
+    val defaultCoverForeground = Color(android.graphics.Color.DKGRAY)
+    val scopedArtworkPaint = LocalPlayerArtworkPaint.current
+    val ambientArtwork = LocalAmbientArtworkPaint.current
+    val useCoverBackground = lyricsColor == LyricsColor.Cover && showBackgroundLyrics && showlyricsthumbnail
+    val useStandaloneCoverColors = lyricsColor == LyricsColor.Cover && scopedArtworkPaint == null && ambientArtwork == null
+    val coverDisplay = if (useStandaloneCoverColors) rememberArtworkDisplayColors(
+        mediaMetadata.artworkUri?.toString(), !lightTheme, awaitArtworkMetadata = true,
+    ) else null
+    val coverBackgroundState = if (useStandaloneCoverColors && useCoverBackground) {
+        val themeAccent = LocalPaletteFadeTarget.current?.colorPalette?.accent ?: colorPalette().accent
+        val target = coverDisplay?.takeIf { it.forceDark }?.background ?: themeAccent
+        rememberPlayerColorFade(target, active = true, interpolate = ::lerp)
+    } else null
+    val coverForegroundState = if (useStandaloneCoverColors) {
+        val target = coverDisplay?.takeIf { it.colors != null || it.forceDark }?.foreground ?: defaultCoverForeground
+        rememberPlayerColorFade(target, active = true, interpolate = ::lerp)
+    } else null
+    return LyricsArtwork(
+        scopedArtworkPaint, ambientArtwork, useCoverBackground,
+        coverBackgroundState, coverForegroundState, defaultCoverForeground,
+    )
 }

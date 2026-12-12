@@ -29,7 +29,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import app.n_zik.android.components.theme.LocalNativeSurfaceMix
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -93,7 +92,6 @@ import app.n_zik.android.utils.lyricsCoverDimmingEnabledKey
 import app.n_zik.android.utils.lyricsCoverDimmingOpacityKey
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.song.EditLyricsDialog
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.components.glass.overlayViewportShape
@@ -107,11 +105,6 @@ import app.n_zik.android.playback.services.isCanonicalLocalPlaybackKey
 import app.n_zik.android.utils.resolvePlayerTrackName
 import app.n_zik.android.utils.resolveTrackArtistName
 import app.n_zik.android.components.dialog.player.ShowOffsetDialog
-import app.n_zik.android.components.player.rememberArtworkDisplayColors
-import app.n_zik.android.components.player.LocalPlayerArtworkPaint
-import app.n_zik.android.components.player.rememberPlayerColorFade
-import app.n_zik.android.components.theme.LocalPaletteFadeTarget
-import app.n_zik.android.components.theme.LocalAmbientArtworkPaint
 import dev.rebelonion.translator.Translator
 import app.n_zik.android.utils.contentTranslationLanguage
 import app.n_zik.android.utils.contentTranslationTarget
@@ -310,23 +303,9 @@ fun LyricsScreen(
         }
 
         var lyricsCustomColor by rememberPreference(lyricsCustomColorKey, android.graphics.Color.WHITE)
-        val defaultCoverForeground = Color(android.graphics.Color.DKGRAY)
-        val scopedArtworkPaint = LocalPlayerArtworkPaint.current
-        val ambientArtwork = LocalAmbientArtworkPaint.current
-        val useCoverBackground = lyricsColor == LyricsColor.Cover && showBackgroundLyrics && showlyricsthumbnail
-        val useStandaloneCoverColors = lyricsColor == LyricsColor.Cover && scopedArtworkPaint == null && ambientArtwork == null
-        val coverDisplay = if (useStandaloneCoverColors) rememberArtworkDisplayColors(
-            mediaMetadata.artworkUri?.toString(), !lightTheme, awaitArtworkMetadata = true,
-        ) else null
-        val coverBackgroundState = if (useStandaloneCoverColors && useCoverBackground) {
-            val themeAccent = LocalPaletteFadeTarget.current?.colorPalette?.accent ?: colorPalette().accent
-            val target = coverDisplay?.takeIf { it.forceDark }?.background ?: themeAccent
-            rememberPlayerColorFade(target, active = true, interpolate = ::lerp)
-        } else null
-        val coverForegroundState = if (useStandaloneCoverColors) {
-            val target = coverDisplay?.takeIf { it.colors != null || it.forceDark }?.foreground ?: defaultCoverForeground
-            rememberPlayerColorFade(target, active = true, interpolate = ::lerp)
-        } else null
+        val lyricsArtwork = rememberLyricsArtwork(
+            lyricsColor, showBackgroundLyrics, showlyricsthumbnail, mediaMetadata, lightTheme,
+        )
 
         LyricsFetcher(
             mediaId = mediaId,
@@ -399,21 +378,10 @@ fun LyricsScreen(
                     },
                     onEdit = { editLyricsDialog.onShortClick() },
                 ) { lyricsText ->
-                    val renderInputs = rememberLyricsRenderInputs(
-                        text = lyricsText,
-                        actualLyricsType = actualLyricsType,
-                        lyricsColor = lyricsColor,
-                        scopedArtworkPaint = scopedArtworkPaint,
-                        ambientArtwork = ambientArtwork,
-                        useCoverBackground = useCoverBackground,
-                        coverBackgroundState = coverBackgroundState,
-                        coverForegroundState = coverForegroundState,
-                        defaultCoverForeground = defaultCoverForeground,
-                    )
                     LyricsRenderer(
                         text = lyricsText,
                         actualLyricsType = actualLyricsType,
-                        hasWordTimings = renderInputs.hasWordTimings,
+                        artwork = lyricsArtwork,
                         playback = playback,
                         positionClock = positionClock,
                         lyricsOffsetState = lyricsOffsetState,
@@ -421,7 +389,6 @@ fun LyricsScreen(
                         isLandscape = isLandscape,
                         trailingContent = trailingContent,
                         showBackgroundLyrics = showBackgroundLyrics,
-                        coverBackground = renderInputs.coverBackground,
                         coverScrim = coverScrim,
                         lyricsBackground = lyricsBackground,
                         showSecondLine = showSecondLine,
@@ -438,7 +405,6 @@ fun LyricsScreen(
                         lyricsCustomColor = lyricsCustomColor,
                         isAutoScrollEnabled = isAutoScrollEnabled,
                         onAutoScrollEnabledChange = { isAutoScrollEnabled = it },
-                        dominantColor = renderInputs.dominantColor,
                         lyricsHighlight = lyricsHighlight,
                         lyricsAlignment = lyricsAlignment,
                         clickLyricsText = clickLyricsText,

@@ -20,12 +20,7 @@ import okhttp3.Response
 
 object LrcLib {
 
-    /**
-     * Root-level offline gate, wired by the app at startup (MainApplication).
-     * When non-null and it returns false, every outbound request short-circuits
-     * with a synthetic 503. Read live per request. Null until wired keeps the
-     * module self-contained for standalone/tests use.
-     */
+    /** App-wired offline gate, read on each outbound request. Null permits standalone use. */
     @Volatile
     var offlineGate: (() -> Boolean)? = null
 
@@ -44,8 +39,6 @@ object LrcLib {
                 }
 
                 json(feature)
-                //json(feature, ContentType.Text.Html)
-                //json(feature, ContentType.Text.Plain)
             }
 
             install(ContentEncoding) {
@@ -79,12 +72,12 @@ object LrcLib {
     }
 
 
-    private suspend fun queryLyrics(artist: String, title: String, album: String? = null) =
+    private suspend fun queryLyrics(artist: String, title: String, album: String?) =
         client.get("/api/search") {
             parameter("track_name", title)
             parameter("artist_name", artist)
             if (album != null) parameter("album_name", album)
-        }.body<List<Track>>() //.filter { it.syncedLyrics != null }
+        }.body<List<Track>>()
 
     data class LyricsVariants(val synced: Lyrics?, val plain: Lyrics?)
 
