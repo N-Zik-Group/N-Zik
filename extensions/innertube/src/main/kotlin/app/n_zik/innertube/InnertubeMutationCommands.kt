@@ -10,6 +10,24 @@ import io.ktor.http.isSuccess
 internal class InnertubeMutationCommands(private val innertube: Innertube) {
     private val shared get() = innertube.innerTubeX
 
+    suspend fun rate(source: InnerTube, videoId: String, rating: YouTubeRating) {
+        require(Regex("[A-Za-z0-9_-]{11}").matches(videoId))
+        val client = YouTubeClient.WEB_REMIX
+        val response = when (rating) {
+            YouTubeRating.Like -> source.likeVideo(client, videoId)
+            YouTubeRating.Neutral -> source.unlikeVideo(client, videoId)
+            YouTubeRating.Dislike -> source.dislikeVideo(client, videoId)
+        }
+        response.checkedYouTubeResult("rateVideo").requireMusicConfirmation()
+    }
+
+    suspend fun deletePrivate(source: InnerTube, track: PrivateTrack) {
+        val entity = requireNotNull(track.entityId)
+        require(entity.isNotBlank() && entity != track.videoId && entity.none(Char::isWhitespace))
+        source.deletePrivatelyOwnedEntity(YouTubeClient.WEB_REMIX, entity)
+            .checkedYouTubeResult("deletePrivate").requireMusicConfirmation()
+    }
+
     suspend fun createPlaylist(
         client: YouTubeClient,
         title: String,
