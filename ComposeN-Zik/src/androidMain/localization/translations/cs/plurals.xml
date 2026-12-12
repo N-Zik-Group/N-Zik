@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="player_queue_added_next_track_count">
+        <item quantity="one">%1$d skladba přidána k přehrání další</item>
+        <item quantity="few">%1$d skladeb přidáno k přehrávání další</item>
+        <item quantity="many">%1$d skladeb přidáno k přehrávání další</item>
+        <item quantity="other">%1$d skladeb přidáno k přehrávání další</item>
+    </plurals>
+    <plurals name="player_queue_added_track_count">
+        <item quantity="one">%1$d skladba přidána do fronty</item>
+        <item quantity="few">%1$d skladeb přidáno do fronty</item>
+        <item quantity="many">%1$d skladeb přidáno do fronty</item>
+        <item quantity="other">%1$d skladeb přidáno do fronty</item>
+    </plurals>
     <plurals name="artist_play_songs_queued">
         <item quantity="one">Přehrávání začalo s %1$d skladbou ve frontě.</item>
         <item quantity="few">Přehrávání začalo s %1$d skladeb ve frontě.</item>
@@ -241,11 +253,35 @@
         <item quantity="many">Obnoveno %1$d profilů: restartujte aplikaci</item>
         <item quantity="other">Obnoveno %1$d profilů: restartujte aplikaci</item>
     </plurals>
+    <plurals name="album_load_incomplete">
+        <item quantity="one">%1$d dostupná skladba. Album nelze načíst plně.</item>
+        <item quantity="few">%1$d dostupných skladeb. Album nelze načíst plně.</item>
+        <item quantity="many">%1$d dostupných skladeb. Album nelze načíst plně.</item>
+        <item quantity="other">%1$d dostupných skladeb. Album nelze načíst plně.</item>
+    </plurals>
     <plurals name="album_loading_song_count">
         <item quantity="one">Loading %1$d song…</item>
         <item quantity="few">Načítání %1$d skladeb…</item>
         <item quantity="many">Načítání %1$d skladeb…</item>
         <item quantity="other">Načítání %1$d skladeb…</item>
+    </plurals>
+    <plurals name="playlist_loading_alternative_count">
+        <item quantity="one">Kontrola druhého zdroje… %1$d přečtená skladba</item>
+        <item quantity="few">Kontrola druhého zdroje… %1$d čtení</item>
+        <item quantity="many">Kontrola druhého zdroje… %1$d čtení</item>
+        <item quantity="other">Kontrola druhého zdroje… %1$d čtení</item>
+    </plurals>
+    <plurals name="playlist_loading_count">
+        <item quantity="one">Načítání… %1$d trasy přijato</item>
+        <item quantity="few">Načítání… %1$d přijatých skladeb</item>
+        <item quantity="many">Načítání… %1$d přijatých skladeb</item>
+        <item quantity="other">Načítání… %1$d přijatých skladeb</item>
+    </plurals>
+    <plurals name="catalogue_loading_count">
+        <item quantity="one">Načítání… %1$d položky přijato</item>
+        <item quantity="few">Loading… %1$d items received</item>
+        <item quantity="many">Loading… %1$d items received</item>
+        <item quantity="other">Loading… %1$d items received</item>
     </plurals>
     <plurals name="artist_deduplication_result_count">
         <item quantity="one">Sloučený %1$d duplikát umělce s pravým umělcem</item>
