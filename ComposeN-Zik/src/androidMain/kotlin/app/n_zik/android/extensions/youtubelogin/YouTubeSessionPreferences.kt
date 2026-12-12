@@ -21,14 +21,18 @@ import app.n_zik.android.utils.ytVisitorDataKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YouTubeSession
 import app.n_zik.innertube.models.AccountInfo
+import app.n_zik.innertube.isDelegatedYouTubeId
+import app.n_zik.innertube.normalizeYouTubeDataSyncId
 import app.n_zik.innertube.normalizeYouTubeAuthUser
 
 internal fun SharedPreferences.readYouTubeSession(): YouTubeSession {
     val cookie = getString(ytCookieKey, null)?.takeIf(String::isNotBlank)
+    val route = cookie?.let { getString(ytDataSyncIdKey, null) }
     return YouTubeSession(
         cookie = cookie,
         visitorData = getString(ytVisitorDataKey, null)?.takeIf(String::isNotBlank),
-        dataSyncId = cookie?.let { getString(ytDataSyncIdKey, null)?.takeIf(String::isNotBlank) },
+        dataSyncId = normalizeYouTubeDataSyncId(route),
+        delegated = isDelegatedYouTubeId(route),
         authUser = cookie?.let { normalizeYouTubeAuthUser(getString(ytAuthUserKey, null)) },
     )
 }
@@ -36,7 +40,8 @@ internal fun SharedPreferences.readYouTubeSession(): YouTubeSession {
 internal fun SharedPreferences.Editor.putYouTubeSession(session: YouTubeSession) {
     putString(ytCookieKey, session.cookie)
     putString(ytVisitorDataKey, session.visitorData)
-    putString(ytDataSyncIdKey, session.dataSyncId)
+    // Keep YouTube's delegated page marker without persisting the parent account identifier.
+    putString(ytDataSyncIdKey, session.dataSyncId?.let { if (session.delegated) "$it||" else it })
     putString(ytAuthUserKey, session.authUser)
 }
 
@@ -49,9 +54,11 @@ internal fun saveVerifiedYouTubeSession(
 ) {
     val previous = prefs.readYouTubeSession()
     val changedAccount = previous.cookie != null && (
+        previous.delegated != session.delegated ||
         previous.dataSyncId != session.dataSyncId ||
             (previous.authUser ?: "0") != (session.authUser ?: "0") ||
-            previous.dataSyncId == null && previous.cookie != session.cookie
+            previous.delegated != session.delegated ||
+        previous.dataSyncId == null && previous.cookie != session.cookie
         )
     cancelAllSyncs()
     prefs.edit {

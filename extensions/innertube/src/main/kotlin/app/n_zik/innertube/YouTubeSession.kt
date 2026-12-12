@@ -1,6 +1,8 @@
 package app.n_zik.innertube
 
 import app.n_zik.innertube.models.AccountInfo
+import app.n_zik.innertube.models.ResponseContext
+import kotlinx.serialization.json.decodeFromJsonElement
 import app.n_zik.innertube.utils.parseCookieString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -14,6 +16,7 @@ data class YouTubeSession(
     val visitorData: String?,
     val dataSyncId: String?,
     val authUser: String?,
+    val delegated: Boolean = false,
 ) {
     override fun toString() = "YouTubeSession"
 }
@@ -29,6 +32,7 @@ data class YouTubeChannel internal constructor(
     val dataSyncId: String?,
     val authUser: String?,
     val signInUrl: String?,
+    val delegated: Boolean = false,
 ) {
     override fun toString() = "YouTubeChannel"
 }
@@ -41,6 +45,10 @@ data class YouTubeAccountDetails internal constructor(
 ) {
     override fun toString() = "YouTubeAccountDetails"
 }
+
+/** A composite ID with a non-empty first component selects a delegated channel. */
+fun isDelegatedYouTubeId(raw: String?): Boolean =
+    raw != null && "||" in raw && raw.substringBefore("||").isNotBlank()
 
 fun normalizeYouTubeDataSyncId(value: String?): String? = value?.trim()?.let {
     it.substringBefore("||").ifBlank { it.substringAfter("||", "").trim() }
@@ -78,6 +86,8 @@ fun parseYouTubeChannels(body: String): List<YouTubeChannel> {
                 endpoint?.value("sessionIndex") ?: endpoint?.value("authUser")
                     ?: account.value("sessionIndex") ?: token("accountIndexToken", "accountIndex")
             ),
+            delegated = isDelegatedYouTubeId(token("datasyncIdToken", "datasyncIdToken")) ||
+                token("pageIdToken", "pageId") != null,
             signInUrl = token("accountSigninToken", "signinUrl") ?: endpoint?.value("signinUrl"),
         )
     }.toList()
@@ -107,10 +117,13 @@ private fun JsonElement.accountItems(email: String? = null): Sequence<Pair<JsonO
     else -> emptySequence()
 }
 
+internal fun JsonObject.isSignedOutResponse(): Boolean =
+    obj("responseContext")?.let { innertubeResponseJson.decodeFromJsonElement<ResponseContext>(it).loggedOut } == true
+
 fun parseYouTubeAccountDetails(body: String): YouTubeAccountDetails? {
     val root = Json.parseToJsonElement(body) as? JsonObject ?: return null
     val context = root.obj("responseContext")?.obj("mainAppWebResponseContext")
-    if (context?.value("loggedOut") == "true") return null
+    if (root.isSignedOutResponse()) return null
     val header = root.objects().firstNotNullOfOrNull { it.obj("activeAccountHeaderRenderer") } ?: return null
     val name = header.text("accountName") ?: return null
     return YouTubeAccountDetails(

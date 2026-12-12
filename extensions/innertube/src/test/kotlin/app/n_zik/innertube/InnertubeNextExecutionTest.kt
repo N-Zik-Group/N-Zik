@@ -17,6 +17,7 @@ class InnertubeNextExecutionTest {
     @Test
     fun `shared WEB_REMIX receives every request argument`() = runTest {
         val shared = mockk<InnerTube>()
+        every { shared.sessionSnapshot() } returns InnerTube.SessionSnapshot()
         val response = mockk<HttpResponse>()
         coEvery {
             shared.next(
@@ -46,6 +47,7 @@ class InnertubeNextExecutionTest {
     fun `isolated WEB_REMIX inherits the country and closes on cancellation`() = runTest {
         val shared = mockk<InnerTube>()
         val isolated = mockk<InnerTube>(relaxUnitFun = true)
+        every { shared.sessionSnapshot() } returns InnerTube.SessionSnapshot(useLoginForBrowse = true)
         val cancelled = CancellationException("request cancelled")
         val expectedLocale = YouTubeLocale(gl = "CA", hl = "fr")
         every { shared.locale } returns YouTubeLocale(gl = "CA", hl = "en")

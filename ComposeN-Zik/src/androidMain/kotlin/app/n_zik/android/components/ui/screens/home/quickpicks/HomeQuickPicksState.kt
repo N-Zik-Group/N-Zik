@@ -151,7 +151,7 @@ internal class HomeQuickPicksState(
                     Innertube.discoverPage(forceRefresh = force)
                 } else null
                 val quickPicksDeferred = if (loadHome) async(NzikDispatchers.DATA) {
-                    if (isYouTubeLoggedIn() && Innertube.useLoginForBrowse) {
+                    if (isCurrentAccount() && isYouTubeLoggedIn() && Innertube.useLoginForBrowse) {
                         YtMusic.getHomeFirstPage(setLogin = true).getOrThrow()
                     } else null
                 } else null

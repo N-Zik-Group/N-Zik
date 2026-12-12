@@ -90,7 +90,7 @@ class YouTubeLoginSelectionTest {
         val target = channels[1]
         assertEquals("https://images.example/avatar.jpg", target.thumbnailUrl)
         val candidate = requireNotNull(target.currentOrDirectSession(initial))
-        assertEquals(initial.copy(dataSyncId = "brand"), candidate)
+        assertEquals(initial.copy(dataSyncId = "brand", delegated = true), candidate)
         val verified = verifyYouTubeChoice(
             candidate, target, freshlyCaptured = false, isCurrent = { true },
             fetchAccount = { session ->
@@ -134,7 +134,7 @@ class YouTubeLoginSelectionTest {
     fun matchingDisplayNamesCannotVerifyTheWrongAccount() = runTest {
         val choice = parseYouTubeChannels(accounts(channel("brand||one", "@brand"))).single()
         val result = verifyYouTubeChoice(
-            initial.copy(dataSyncId = "brand"), choice, freshlyCaptured = false, isCurrent = { true },
+            initial.copy(dataSyncId = "brand", delegated = true), choice, freshlyCaptured = false, isCurrent = { true },
             fetchAccount = { parseYouTubeAccountDetails(accountMenu("@first")) },
             fetchChoices = { listOf(choice) },
         )
@@ -217,6 +217,16 @@ class YouTubeLoginSelectionTest {
             val channel = parseYouTubeChannels(accounts(channel("||two", "@second", url))).single()
             assertNull(channel.navigationUrl())
         }
+    }
+
+    @Test
+    fun `delegation requires a consistent page identity and resets on the primary channel`() {
+        val raw = config(MUSIC_HOME, "0").replace("||two", "brand||two")
+        val brand = requireNotNull(parseYouTubePageSession(raw, MUSIC_HOME, initial.cookie))
+        assertTrue(brand.delegated)
+        assertNull(parseYouTubePageSession(raw.dropLast(1) + ""","delegatedSessionId":"other"}""", MUSIC_HOME, initial.cookie))
+        val primary = parseYouTubeChannels(accounts(channel("||two", "@two"))).single()
+        assertFalse(requireNotNull(primary.currentOrDirectSession(brand)).delegated)
     }
 
     private fun accounts(vararg items: String) = """

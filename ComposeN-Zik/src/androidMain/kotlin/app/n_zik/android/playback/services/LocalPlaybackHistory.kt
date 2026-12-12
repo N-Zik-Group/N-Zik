@@ -25,6 +25,8 @@ import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.utils.pauseListenHistoryKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.syncPushHistoryKey
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.innertube.Innertube
 
 @UnstableApi
 internal fun recordPlaybackStatsHistory(
@@ -44,8 +46,13 @@ internal fun recordPlaybackStatsHistory(
     if (totalPlayTimeMs > minTimeForEvent.asMillis && pushHistoryEnabled &&
         isYouTubeSyncEnabled() && canPushToYTM() && isNetworkConnected(context)
     ) {
+        val generation = Innertube.browseSessionGeneration.value
+        val profile = getActiveProfile(context)
         scope.launch(NzikDispatchers.DATA) {
-            publishYouTubePlaybackHistory(songId)
+            publishYouTubePlaybackHistory(songId, generation) {
+                profile == getActiveProfile(context) && context.preferences.getBoolean(syncPushHistoryKey, false) &&
+                    isYouTubeSyncEnabled() && canPushToYTM() && isNetworkConnected(context)
+            }
         }
     }
 }

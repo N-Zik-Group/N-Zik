@@ -392,7 +392,7 @@ object Innertube {
         params: String? = null,
         continuation: String? = null,
         hl: String? = null,
-        setLogin: Boolean = false,
+        setLogin: Boolean = hl == null,
     ): HttpResponse =
         transport.executeNext(videoId, playlistId, playlistSetVideoId, index, params, continuation, hl, setLogin)
 

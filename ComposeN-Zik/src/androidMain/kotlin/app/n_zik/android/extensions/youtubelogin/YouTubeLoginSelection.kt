@@ -4,6 +4,7 @@ import app.n_zik.innertube.YouTubeAccountDetails
 import app.n_zik.innertube.YouTubeChannel
 import app.n_zik.innertube.YouTubeSession
 import app.n_zik.innertube.hasYouTubeAuthCookie
+import app.n_zik.innertube.isDelegatedYouTubeId
 import app.n_zik.innertube.normalizeYouTubeAuthUser
 import app.n_zik.innertube.normalizeYouTubeDataSyncId
 import app.n_zik.innertube.utils.parseCookieString
@@ -74,10 +75,10 @@ internal fun YouTubeChannel.currentOrDirectSession(session: YouTubeSession): You
     if (selected && (expectedIndex == null || expectedIndex == currentIndex) &&
         (dataSyncId == null || dataSyncId == session.dataSyncId)
     ) {
-        return session
+        return if (delegated) session.copy(delegated = true) else session
     }
     if (expectedIndex != null && expectedIndex != currentIndex) return null
-    return dataSyncId?.let { session.copy(dataSyncId = it, authUser = expectedIndex ?: session.authUser) }
+    return dataSyncId?.let { session.copy(dataSyncId = it, delegated = delegated, authUser = expectedIndex ?: session.authUser) }
 }
 
 internal fun YouTubeChannel.matchesStoredSession(session: YouTubeSession): Boolean =
@@ -97,7 +98,9 @@ internal suspend fun verifyYouTubeChoice(
     val account = fetchAccount(session) ?: return null
     currentCoroutineContext().ensureActive()
     if (!isCurrent()) return null
+    if (account.dataSyncId != null && session.dataSyncId != null && account.dataSyncId != session.dataSyncId) return null
     if (channel == null) return account
+    if (channel.delegated && !session.delegated) return null
 
     val channelIdMatches = channel.channelId?.let { expected -> account.channelId?.let { it == expected } }
     val handleMatches = channel.handle?.let { expected ->
@@ -135,7 +138,9 @@ internal fun parseYouTubePageSession(
     if ((dataSyncId == null && (requireRoutingFields || rawDataSyncId != null)) ||
         (authUser == null && (requireRoutingFields || rawAuthUser != null))
     ) return null
-    return YouTubeSession(cookie, visitor, dataSyncId, authUser)
+    val pageId = value("delegatedSessionId")?.takeIf(String::isNotBlank)
+    if (pageId != null && pageId != dataSyncId) return null
+    return YouTubeSession(cookie, visitor, dataSyncId, authUser, pageId != null || isDelegatedYouTubeId(rawDataSyncId))
 }
 
 internal class YouTubeLoginPageGate {

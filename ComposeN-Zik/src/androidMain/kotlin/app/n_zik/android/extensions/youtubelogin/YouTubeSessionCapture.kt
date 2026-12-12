@@ -44,6 +44,7 @@ private val CAPTURE_CONFIG = """
             loggedIn: read("LOGGED_IN"),
             visitorData: read("VISITOR_DATA"),
             dataSyncId: read("DATASYNC_ID"),
+            delegatedSessionId: read("DELEGATED_SESSION_ID"),
             authUser: read("SESSION_INDEX")
         };
     })()

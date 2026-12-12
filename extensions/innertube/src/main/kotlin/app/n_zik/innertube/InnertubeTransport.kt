@@ -1,5 +1,6 @@
 package app.n_zik.innertube
 
+import java.io.IOException
 import java.net.Proxy
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -21,6 +22,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.Json
@@ -99,8 +101,13 @@ internal class InnertubeTransport(private val lock: Any) {
         recreateTransport()
     }
 
-    private fun createClient() = HttpClient(OkHttp) {
+    private fun createClient(
+        allowed: (() -> Boolean)? = null,
+        mutation: Boolean = false,
+        route: YouTubeRoute? = null,
+    ) = HttpClient(OkHttp) {
         expectSuccess = false
+        followRedirects = !mutation
         install(ContentNegotiation) {
             json(innertubeResponseJson)
         }
@@ -122,11 +129,17 @@ internal class InnertubeTransport(private val lock: Any) {
                 proxyAuthenticator(transportProxyAuthenticator)
                 // Enable HTTP/2 for better compatibility with YouTube servers
                 protocols(listOf(Protocol.HTTP_2, Protocol.HTTP_1_1))
-                // Retry on connection failure (like Metrolist)
-                retryOnConnectionFailure(true)
+                retryOnConnectionFailure(!mutation)
+                if (route != null) addInterceptor(route)
+                if (allowed != null) {
+                    addNetworkInterceptor { chain ->
+                        if (!allowed()) throw IOException("YouTube request expired")
+                        chain.proceed(chain.request())
+                    }
+                }
                 // Connection pool for better performance (like Metrolist)
                 connectionPool(ConnectionPool(10, 5, TimeUnit.MINUTES))
-                cache(transportCache)
+                if (allowed == null) cache(transportCache)
                 // OkHttp-level timeouts (like Metrolist)
                 connectTimeout(30, TimeUnit.SECONDS)
                 readTimeout(60, TimeUnit.SECONDS)
@@ -169,6 +182,9 @@ internal class InnertubeTransport(private val lock: Any) {
             header("Cache-Control", "no-cache")
         }
     }
+
+    fun guardedClient(allowed: () -> Boolean, mutation: Boolean, route: YouTubeRoute?) =
+        createClient(allowed, mutation, route)
 
     var client = createClient()
         private set
@@ -219,6 +235,7 @@ internal class InnertubeTransport(private val lock: Any) {
                 visitorData = session.visitorData,
                 dataSyncId = session.dataSyncId,
                 authUser = session.authUser,
+                delegatedSessionId = session.delegatedSessionId,
                 useLoginForBrowse = session.useLoginForBrowse,
             )
             replacement.regionOverrideActive = session.regionOverrideActive
@@ -237,27 +254,7 @@ internal class InnertubeTransport(private val lock: Any) {
         hl: String?,
         setLogin: Boolean,
     ): HttpResponse {
-        if (hl != null) {
-            val isolated = innerTubeX.createIsolatedSession(includeAccount = setLogin)
-            isolated.locale = InnerTubeLocale(
-                gl = innerTubeX.locale.gl,
-                hl = hl,
-            )
-            return try {
-                isolated.next(
-                    client = YouTubeClient.WEB_REMIX,
-                    videoId = videoId,
-                    playlistId = playlistId,
-                    playlistSetVideoId = playlistSetVideoId,
-                    index = index,
-                    params = params,
-                    continuation = continuation,
-                )
-            } finally {
-                isolated.close()
-            }
-        }
-        return innerTubeX.next(
+        suspend fun request(source: InnerTube) = source.next(
             client = YouTubeClient.WEB_REMIX,
             videoId = videoId,
             playlistId = playlistId,
@@ -266,6 +263,23 @@ internal class InnertubeTransport(private val lock: Any) {
             params = params,
             continuation = continuation,
         )
+        val generation = browseSessionGeneration.value
+        val source = innerTubeX
+        val session = source.sessionSnapshot()
+        val login = setLogin && session.useLoginForBrowse
+        if (session.delegatedSessionId != null) {
+            return readYouTubeSession(session, login && source.hasSapCookieAuth(session), hl ?: session.locale.hl, {
+                generation == browseSessionGeneration.value && source === innerTubeX && source.sessionSnapshot() == session
+            }, ::request)
+        }
+        if (hl == null && (setLogin || !session.useLoginForBrowse)) return request(source)
+        val isolated = source.createIsolatedSession(includeAccount = login)
+        return try {
+            if (hl != null) isolated.locale = InnerTubeLocale(gl = source.locale.gl, hl = hl)
+            request(isolated)
+        } finally {
+            isolated.close()
+        }
     }
 
     fun extractionTransport(): Innertube.ExtractionTransport =
@@ -317,7 +331,7 @@ internal class InnertubeTransport(private val lock: Any) {
     var cookieMap = emptyMap<String, String>()
 
     fun youtubeSessionSnapshot(): YouTubeSession = innerTubeX.sessionSnapshot().let { session ->
-        YouTubeSession(session.cookie, session.visitorData, session.dataSyncId, session.authUser)
+        YouTubeSession(session.cookie, session.visitorData, session.dataSyncId, session.authUser, session.delegatedSessionId != null)
     }
 
     fun replaceYouTubeSession(session: YouTubeSession) {
@@ -326,6 +340,7 @@ internal class InnertubeTransport(private val lock: Any) {
             visitorData = session.visitorData,
             dataSyncId = session.dataSyncId,
             authUser = session.authUser ?: "0",
+            delegatedSessionId = session.dataSyncId.takeIf { session.delegated },
             useLoginForBrowse = innerTubeX.useLoginForBrowse,
         )
         cookieMap = session.cookie?.let(::parseCookieString).orEmpty()
@@ -350,6 +365,7 @@ internal class InnertubeTransport(private val lock: Any) {
                 visitorData = session.visitorData,
                 dataSyncId = session.dataSyncId,
                 authUser = session.authUser ?: "0",
+                delegatedSessionId = session.dataSyncId.takeIf { session.delegated },
                 useLoginForBrowse = true,
             )
         }
@@ -368,15 +384,21 @@ internal class InnertubeTransport(private val lock: Any) {
     }
 
     suspend fun verifyYouTubeSession(session: YouTubeSession): YouTubeAccountDetails? {
-        val candidate = isolatedYouTubeSession(session)
+        val client = guardedClient({ true }, mutation = false, route = session.route())
+        val candidate = InnerTube(client)
         try {
+            candidate.locale = innerTubeX.locale
+            candidate.bindAccount(session)
             if (!candidate.hasSapCookieAuth(candidate.sessionSnapshot())) return null
             val response = candidate.accountMenu(YouTubeClient.WEB_REMIX)
             val body = response.bodyAsText()
             if (!response.status.isSuccess()) return null
-            return parseYouTubeAccountDetails(body)
+            return parseYouTubeAccountDetails(body)?.takeIf {
+                session.dataSyncId == null || it.dataSyncId == null || it.dataSyncId == session.dataSyncId
+            }
         } finally {
             candidate.close()
+            client.close()
         }
     }
 
@@ -446,9 +468,20 @@ internal class InnertubeTransport(private val lock: Any) {
     }
 
     suspend fun ensureVisitorData() {
-        if (visitorData.isNullOrBlank()) {
-            runCatching {
-                visitorData = innerTubeX.fetchFreshVisitorData()
+        if (!visitorData.isNullOrBlank()) return
+        val generation = browseSessionGeneration.value
+        val source = innerTubeX
+        val candidate = try {
+            source.fetchFreshVisitorData()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            InnertubeLogger.w("Innertube", "Visitor refresh unavailable")
+            return
+        }
+        synchronized(lock) {
+            if (source === innerTubeX && generation == browseSessionGeneration.value && visitorData.isNullOrBlank()) {
+                visitorData = candidate
             }
         }
     }

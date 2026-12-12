@@ -55,7 +55,7 @@ internal class InnertubeBrowseExecution(private val innertube: Innertube) {
         captureYouTubeHomeBrowseScope(innertube, setLogin)
 
     suspend fun browseHome(scope: HomeBrowseScope, continuation: String? = null): BrowseResponse =
-        browseYouTubeHomePage(scope, continuation) { innertube.extractionTransport().innerTube }
+        browseYouTubeHomePage(scope, continuation)
 }
 
 internal suspend fun Innertube.browseGuestMix(

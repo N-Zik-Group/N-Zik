@@ -3,6 +3,7 @@ package app.n_zik.innertube
 import com.metrolist.innertubex.InnerTube
 import io.ktor.client.statement.HttpResponse
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.runBlocking
@@ -32,6 +33,7 @@ class InnertubeSearchLoginTest {
 
     @BeforeEach
     fun setUp() {
+        every { innerTubeXStub.sessionSnapshot() } returns InnerTube.SessionSnapshot()
         val response = mockk<HttpResponse>()
         coEvery {
             innerTubeXStub.search(

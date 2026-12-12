@@ -91,7 +91,7 @@ class YouTubeSessionPreferencesTest {
         val personal = context.getSharedPreferences("personal", Context.MODE_PRIVATE)
         val other = context.getSharedPreferences("other", Context.MODE_PRIVATE)
         val first = YouTubeSession("SAPISID=fixture", "visitor-1", "channel-1", "0")
-        val second = YouTubeSession("SAPISID=fixture", "visitor-2", "channel-2", "2")
+        val second = YouTubeSession("SAPISID=fixture", "visitor-2", "channel-2", "2", delegated = true)
         personal.edit().apply { putYouTubeSession(first) }.apply()
         personal.edit().apply { putYouTubeSession(second) }.apply()
 
