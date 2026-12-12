@@ -5,78 +5,77 @@ import kotlin.math.abs
 import android.graphics.Rect
 import android.os.SystemClock
 import androidx.annotation.OptIn
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.State
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
-import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.delay
 import timber.log.Timber
 
-import app.n_zik.android.R
 import app.n_zik.android.colorPalette
+import app.n_zik.android.components.glass.effectiveSurfaceColor
+import app.n_zik.android.components.glass.forArea
 import app.n_zik.android.components.glass.GlassActionCellHeight
 import app.n_zik.android.components.glass.GlassArea
+import app.n_zik.android.components.glass.glassAreaContour
+import app.n_zik.android.components.glass.glassFilmColor
+import app.n_zik.android.components.glass.glassGroupPressMotion
 import app.n_zik.android.components.glass.GlassRippleProvider
 import app.n_zik.android.components.glass.GlassScope
 import app.n_zik.android.components.glass.LocalGlassBackdrop
 import app.n_zik.android.components.glass.LocalGlassRippleActive
-import app.n_zik.android.components.glass.SurfaceForegroundContent
-import app.n_zik.android.components.glass.effectiveSurfaceColor
-import app.n_zik.android.components.glass.forArea
-import app.n_zik.android.components.glass.glassAreaContour
-import app.n_zik.android.components.glass.glassFilmColor
-import app.n_zik.android.components.glass.glassGroupPressMotion
 import app.n_zik.android.components.glass.mode
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.retainGlassButtonGesture
+import app.n_zik.android.components.glass.SurfaceForegroundContent
 import app.n_zik.android.components.glass.surfaceGlyphColor
 import app.n_zik.android.components.glass.usesGlassMaterial
 import app.n_zik.android.components.navigation.nav.GlassNavigationTabs
@@ -93,7 +92,7 @@ import app.n_zik.android.playback.services.canResolvePlayerVideo
 import app.n_zik.android.playback.services.createPlayerVideoMediaSource
 import app.n_zik.android.playback.services.resolvePlayerVideo
 import app.n_zik.android.playback.services.videoQualityForNetwork
-import app.n_zik.android.utils.isConnectionMetered
+import app.n_zik.android.R
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.DEFAULT_VIDEO_QUALITY
 import app.n_zik.android.utils.playerLastModeWasVideoKey
@@ -125,16 +124,23 @@ internal class PlayerMusicVideo(
         val videoId: String,
         val height: Int?,
         val subtitles: Boolean?,
+        val trackId: String?,
+        val translation: String?,
     )
 
     fun suspendClip() {
-        retained = clip?.let { ClipChoices(it.mediaId, it.stream.videoId, it.overrideHeight, it.subtitles) }
+        val current = clip ?: return
+        retained = with(current) {
+            ClipChoices(mediaId, stream.videoId, overrideHeight, subtitles, trackId, translation)
+        }
         clip = null
     }
 
     fun resumeClip(current: ClipSession) {
         retained?.takeIf { it.mediaId == current.mediaId && it.videoId == current.stream.videoId }?.let {
             current.subtitles = it.subtitles
+            current.trackId = it.trackId
+            current.translation = it.translation
             current.overrideHeight = it.height
             it.height?.let(current::requestQuality)
         }
@@ -244,13 +250,14 @@ internal fun rememberPlayerMusicVideo(
         }
         val duration = audio.duration
         val initialQuality = quality
-        val stream = resolvePlayerVideo(current, duration, videoQualityForNetwork(initialQuality, context.isConnectionMetered()))
+        val metered = context.clipMetered() ?: false
+        val stream = resolvePlayerVideo(current, duration, videoQualityForNetwork(initialQuality, metered))
         if (current.mediaId != audio.currentMediaItem?.mediaId) return@LaunchedEffect
         if (stream == null) {
             session.unavailable()
             return@LaunchedEffect
         }
-        val clip = ClipSession(current.mediaId, stream, initialQuality)
+        val clip = ClipSession(current.mediaId, stream, initialQuality, metered)
         val video = ExoPlayer.Builder(context.applicationContext).build()
         val listener = object : Player.Listener {
             override fun onRenderedFirstFrame() {
@@ -271,8 +278,7 @@ internal fun rememberPlayerMusicVideo(
                     session.unavailable()
                     return
                 }
-                video.setMediaSource(createPlayerVideoMediaSource(fallback.source), fallback.positionForAudio(audio.currentPosition))
-                video.prepare()
+                video.prepareClip(createPlayerVideoMediaSource(fallback.source), fallback, audio)
             }
         }
         var lastVideoSeekMs = 0L
@@ -319,11 +325,10 @@ internal fun rememberPlayerMusicVideo(
             video.trackSelectionParameters = video.trackSelectionParameters.buildUpon()
                 .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
                 .build()
-            video.setMediaSource(createPlayerVideoMediaSource(stream.source))
             video.addListener(listener)
             audio.addListener(audioListener)
-            synchronize(forceSeek = true)
-            video.prepare()
+            video.playbackParameters = audio.playbackParameters
+            video.prepareClip(createPlayerVideoMediaSource(stream.source), stream, audio)
             session.player = video
             session.resumeClip(clip)
             while (true) {

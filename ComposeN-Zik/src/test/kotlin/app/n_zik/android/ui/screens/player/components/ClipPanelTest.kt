@@ -1,41 +1,49 @@
 package app.n_zik.android.ui.screens.player.components
 
 import android.app.Application
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.activity.OnBackPressedDispatcher
+import androidx.annotation.OptIn
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.R
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.typographyOf
-import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.performClick
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
-import androidx.activity.OnBackPressedDispatcher
-import androidx.activity.compose.BackHandler
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.test.core.app.ApplicationProvider
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verifyOrder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
-import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
+import org.junit.Test
 import org.robolectric.annotation.Config
+import org.robolectric.RobolectricTestRunner
 
 import app.n_zik.android.components.player.rememberOverlayButtons
 import app.n_zik.android.components.ui.app.MenuStackContent
+import app.n_zik.android.enums.FontType
 import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.playback.services.PlayerVideoStream
+import app.n_zik.android.R
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.typographyOf
+import app.n_zik.innertube.requests.CaptionSelectionUnavailable
+import app.n_zik.innertube.requests.ClipCaptions
 import app.n_zik.innertube.requests.ClipCue
 
 @RunWith(RobolectricTestRunner::class)
@@ -142,7 +150,10 @@ class ClipPanelTest {
         val original = mockk<PlayerVideoStream>()
         val replacement = mockk<PlayerVideoStream>()
         val clip = ClipSession("abcdefghijk", original, 720)
-        clip.prepareReplacement(replacement, 1080, 1080)
+        clip.requestQuality(1080)
+        val manual = clip.targetQuality(720)
+        assertTrue(clip.beginChange(manual))
+        clip.finishChange(replacement, manual)
         clip.requestQuality(360)
         assertNull(clip.requested)
         assertTrue(clip.changing)
@@ -151,7 +162,10 @@ class ClipPanelTest {
         assertEquals(720, clip.applied)
         clip.confirmFrame()
         assertFalse(clip.changing)
-        clip.prepareReplacement(replacement, 0, 0)
+        clip.requestQuality(0)
+        val auto = clip.targetQuality(720)
+        assertTrue(clip.beginChange(auto))
+        clip.finishChange(replacement, auto)
         clip.confirmFrame()
         assertEquals(0, clip.overrideHeight)
         assertFalse(clip.changing)
@@ -163,22 +177,129 @@ class ClipPanelTest {
         val stream = mockk<PlayerVideoStream> { every { videoId } returns "abcdefghijk" }
         val old = ClipSession("audio", stream, 720)
         old.subtitles = true
+        old.trackId = ".en"
+        old.translation = "fr"
         old.overrideHeight = 1080
         session.clip = old
         session.suspendClip()
         val resumed = ClipSession("audio", stream, 720)
         session.resumeClip(resumed)
         assertEquals(true, resumed.subtitles)
+        assertEquals(".en", resumed.trackId)
+        assertEquals("fr", resumed.translation)
         assertEquals(1080, resumed.requested)
         session.suspendClip()
         val next = ClipSession("next", stream, 720)
         session.resumeClip(next)
         assertNull(next.subtitles)
+        assertNull(next.trackId)
+        assertNull(next.translation)
         assertNull(next.requested)
         session.suspendClip()
         session.clearClip()
         session.resumeClip(ClipSession("next", stream, 720))
         assertNull(session.clip?.overrideHeight)
+    }
+
+    @Test
+    fun `a new counterpart for the same audio cannot inherit caption choices`() {
+        val session = PlayerMusicVideo()
+        val old = mockk<PlayerVideoStream> { every { videoId } returns "abcdefghijk" }
+        val other = mockk<PlayerVideoStream> { every { videoId } returns "lmnopqrstuv" }
+        session.clip = ClipSession("audio", old, 720).apply {
+            trackId = ".en"
+            translation = "fr"
+        }
+        session.suspendClip()
+        val resumed = ClipSession("audio", other, 720)
+        session.resumeClip(resumed)
+        assertNull(resumed.trackId)
+        assertNull(resumed.translation)
+    }
+
+    @Test
+    fun `restored captions fall back one level at a time without overriding manual selections`() {
+        val clip = ClipSession("audio", mockk(), 720)
+        clip.trackId = ".en"
+        clip.translation = "fr"
+        assertFalse(clip.fallbackRestoredCaption(IllegalStateException("Transport failed")))
+        assertEquals("fr", clip.translation)
+        assertEquals(".en", clip.trackId)
+        val missing = CaptionSelectionUnavailable()
+        assertTrue(clip.fallbackRestoredCaption(missing))
+        assertNull(clip.translation)
+        assertEquals(".en", clip.trackId)
+        assertTrue(clip.fallbackRestoredCaption(missing))
+        assertNull(clip.trackId)
+        assertFalse(clip.fallbackRestoredCaption(missing))
+        clip.captions = ClipCaptions(emptyList())
+        clip.trackId = ".de"
+        assertFalse(clip.fallbackRestoredCaption(missing))
+        assertEquals(".de", clip.trackId)
+    }
+
+    @Test
+    fun `auto follows metering and retries a failed limit only after a network change`() {
+        val original = mockk<PlayerVideoStream>()
+        val clip = ClipSession("audio", original, 0)
+        assertFalse(clip.beginChange(clip.targetQuality(0)))
+        clip.metered = true
+        val capped = clip.targetQuality(0)
+        assertEquals(ClipQuality(0, 144), capped)
+        assertTrue(clip.beginChange(capped))
+        clip.finishChange(mockk<PlayerVideoStream>(), capped)
+        assertEquals(original, clip.rollback())
+        assertFalse(clip.beginChange(capped))
+        clip.confirmFrame()
+        assertTrue(clip.qualityError)
+        assertFalse(clip.beginChange(capped))
+        clip.metered = false
+        assertFalse(clip.beginChange(clip.targetQuality(0)))
+        clip.metered = true
+        assertTrue(clip.beginChange(clip.targetQuality(0)))
+        clip.finishChange(null, capped)
+        assertEquals(original, clip.stream)
+        assertFalse(clip.beginChange(capped))
+        assertFalse(clip.changing)
+    }
+
+    @Test
+    fun `a manual choice survives network changes and temporary auto keeps following the network`() {
+        val stream = mockk<PlayerVideoStream>()
+        val clip = ClipSession("audio", stream, 720)
+        clip.metered = true
+        assertFalse(clip.beginChange(clip.targetQuality(720)))
+        clip.requestQuality(0)
+        val capped = clip.targetQuality(720)
+        assertTrue(clip.beginChange(capped))
+        clip.finishChange(mockk<PlayerVideoStream>(), capped)
+        clip.metered = false
+        clip.confirmFrame()
+        val uncapped = clip.targetQuality(720)
+        assertEquals(ClipQuality(0, 0), uncapped)
+        assertTrue(clip.beginChange(uncapped))
+        clip.finishChange(stream, uncapped)
+        clip.confirmFrame()
+        assertEquals(0, clip.overrideHeight)
+        assertFalse(clip.beginChange(clip.targetQuality(720)))
+    }
+
+    @Test
+    @OptIn(UnstableApi::class)
+    fun `preparing a clip uses the mapped position and respects paused audio`() {
+        val audio = mockk<Player> {
+            every { currentPosition } returns 12_345L
+            every { isPlaying } returns false
+        }
+        val video = mockk<ExoPlayer>(relaxed = true)
+        val stream = mockk<PlayerVideoStream> { every { positionForAudio(12_345L) } returns 23_456L }
+        val source = mockk<MediaSource>()
+        video.prepareClip(source, stream, audio)
+        verifyOrder {
+            video.playWhenReady = false
+            video.setMediaSource(source, 23_456L)
+            video.prepare()
+        }
     }
 
     @Test

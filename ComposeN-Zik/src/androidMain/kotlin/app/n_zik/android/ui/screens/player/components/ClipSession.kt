@@ -3,28 +3,32 @@ package app.n_zik.android.ui.screens.player.components
 import java.net.UnknownHostException
 import java.util.Locale
 
+import android.content.Context
+import android.net.ConnectivityManager
 import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.Stable
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.Player
-import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.VideoSize
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.MediaSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
-import app.n_zik.android.R
-import app.n_zik.android.playback.services.PlayerVideoStream
 import app.n_zik.android.playback.services.createPlayerVideoMediaSource
+import app.n_zik.android.playback.services.PlayerVideoStream
 import app.n_zik.android.playback.services.videoQualityForNetwork
+import app.n_zik.android.R
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.isConnectionMetered
@@ -32,23 +36,54 @@ import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.videoSubtitleLanguageKey
 import app.n_zik.android.utils.videoSubtitlesEnabledKey
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.ClipCue
-import app.n_zik.innertube.requests.ClipCaptions
 import app.n_zik.innertube.requests.clipCaptions
+import app.n_zik.innertube.requests.CaptionSelectionUnavailable
+import app.n_zik.innertube.requests.ClipCaptions
+import app.n_zik.innertube.requests.ClipCue
+
+internal fun Context.clipMetered(): Boolean? {
+    val manager = getSystemService(ConnectivityManager::class.java) ?: return null
+    return try {
+        if (manager.activeNetwork == null) null else manager.isActiveNetworkMetered || isConnectionMetered()
+    } catch (error: SecurityException) {
+        Timber.tag("ClipSession").w("Network status unavailable (%s)", error.javaClass.simpleName)
+        null
+    }
+}
+
+@OptIn(UnstableApi::class)
+internal fun ExoPlayer.prepareClip(source: MediaSource, stream: PlayerVideoStream, audio: Player) {
+    playWhenReady = audio.isPlaying
+    setMediaSource(source, stream.positionForAudio(audio.currentPosition))
+    prepare()
+}
+
+internal data class ClipQuality(val setting: Int, val limit: Int)
 
 @Stable
-internal class ClipSession(val mediaId: String, initial: PlayerVideoStream, initialQuality: Int) {
+internal class ClipSession(
+    val mediaId: String,
+    initial: PlayerVideoStream,
+    initialQuality: Int,
+    initialMetered: Boolean = false,
+) {
     var stream by mutableStateOf(initial)
     private var previous: PlayerVideoStream? = null
     private var pendingOverride: Int? = null
-    val awaitingFrame get() = previous != null || changing && qualityError
+    var awaitingFrame by mutableStateOf(false)
+        private set
     val menu = MenuState()
     var transcriptVisible by mutableStateOf(false)
-    var applied by mutableIntStateOf(initialQuality)
+    var metered by mutableStateOf(initialMetered)
+    private var activeQuality by mutableStateOf(
+        ClipQuality(initialQuality, videoQualityForNetwork(initialQuality, initialMetered)),
+    )
+    private var previousQuality = activeQuality
+    private var failedQuality by mutableStateOf<ClipQuality?>(null)
+    val applied get() = activeQuality.setting
+    val qualityError get() = failedQuality != null
     var overrideHeight by mutableStateOf<Int?>(null)
     var requested by mutableStateOf<Int?>(null)
-    private var previousQuality: Int = initialQuality
-    var qualityError by mutableStateOf(false)
     var changing by mutableStateOf(false)
     var subtitles by mutableStateOf<Boolean?>(null)
     var captions by mutableStateOf<ClipCaptions?>(null)
@@ -59,27 +94,74 @@ internal class ClipSession(val mediaId: String, initial: PlayerVideoStream, init
     var cueError by mutableStateOf<Int?>(null)
     var retry by mutableIntStateOf(0)
 
+    // Only the first load can contain choices restored from a previous clip instance.
+    fun fallbackRestoredCaption(error: Exception): Boolean {
+        if (error !is CaptionSelectionUnavailable || captions != null) return false
+        when {
+            translation != null -> translation = null
+            trackId != null -> trackId = null
+            else -> return false
+        }
+        return true
+    }
+
     fun requestQuality(height: Int) {
         if (!changing && requested == null) requested = height
     }
 
-    fun prepareReplacement(replacement: PlayerVideoStream, quality: Int, override: Int?) {
+    fun targetQuality(defaultQuality: Int): ClipQuality {
+        val setting = requested ?: overrideHeight ?: defaultQuality
+        return ClipQuality(setting, videoQualityForNetwork(setting, metered))
+    }
+
+    fun beginChange(target: ClipQuality): Boolean {
+        if (awaitingFrame) return false
+        changing = false
+        if (requested == null && target == activeQuality) {
+            if (failedQuality?.setting == target.setting) failedQuality = null
+            return false
+        }
+        if (requested == null && target == failedQuality) return false
+        failedQuality = null
+        changing = true
+        return true
+    }
+
+    fun finishChange(replacement: PlayerVideoStream?, target: ClipQuality) {
+        when {
+            replacement == null -> {
+                failedQuality = target
+                changing = false
+            }
+            replacement === stream -> {
+                activeQuality = target
+                requested?.let { overrideHeight = it }
+                changing = false
+            }
+            else -> prepareReplacement(replacement, target, requested ?: overrideHeight)
+        }
+        requested = null
+    }
+
+    private fun prepareReplacement(replacement: PlayerVideoStream, quality: ClipQuality, override: Int?) {
         check(previous == null)
-        previousQuality = applied
+        previousQuality = activeQuality
         previous = stream
         stream = replacement
         pendingOverride = override
-        applied = quality
-        changing = true
+        activeQuality = quality
+        awaitingFrame = true
     }
 
     fun confirmFrame() {
+        if (!awaitingFrame) return
+        awaitingFrame = false
         if (previous != null) {
             overrideHeight = pendingOverride
             previous = null
             pendingOverride = null
-            changing = false
-        } else if (qualityError) changing = false
+        }
+        changing = false
     }
 
     fun rollback(): PlayerVideoStream? {
@@ -87,8 +169,8 @@ internal class ClipSession(val mediaId: String, initial: PlayerVideoStream, init
         previous = null
         pendingOverride = null
         stream = fallback
-        applied = previousQuality
-        qualityError = true
+        failedQuality = activeQuality
+        activeQuality = previousQuality
         return fallback
     }
 }
@@ -111,37 +193,23 @@ internal fun clipError(error: Exception): Int {
 internal fun ClipEffects(clip: ClipSession, session: PlayerMusicVideo, audio: Player?, defaultQuality: Int) {
     val context = LocalContext.current
     val video = session.player ?: return
-    LaunchedEffect(clip.requested, defaultQuality) {
-        if (clip.awaitingFrame) return@LaunchedEffect
-        clip.changing = false
-        val requested = clip.requested
-        val request = requested ?: clip.overrideHeight ?: defaultQuality
-        if (audio == null || requested == null && (request == clip.applied || clip.qualityError)) return@LaunchedEffect
-        clip.qualityError = false
-        clip.changing = true
-        val replacement = clip.stream.withQuality(videoQualityForNetwork(request, context.isConnectionMetered()))
+    val target = clip.targetQuality(defaultQuality)
+    LaunchedEffect(clip, target.setting == 0) {
+        if (target.setting != 0) return@LaunchedEffect
+        while (true) {
+            context.clipMetered()?.let { clip.metered = it }
+            delay(3_000)
+        }
+    }
+    LaunchedEffect(clip.requested, target, clip.awaitingFrame) {
+        if (audio == null || !clip.beginChange(target)) return@LaunchedEffect
+        val replacement = clip.stream.withQuality(target.limit)
         if (session.clip !== clip || audio.currentMediaItem?.mediaId != clip.mediaId) return@LaunchedEffect
-        if (replacement == null) {
-            clip.changing = false
-            clip.qualityError = true
-            clip.requested = null
-            return@LaunchedEffect
-        }
-        if (replacement !== clip.stream) {
-            clip.prepareReplacement(replacement, request, requested)
+        clip.finishChange(replacement, target)
+        if (replacement != null && clip.awaitingFrame) {
             session.videoSize = VideoSize.UNKNOWN
-            video.setMediaSource(
-                createPlayerVideoMediaSource(replacement.source),
-                replacement.positionForAudio(audio.currentPosition),
-            )
-            video.playWhenReady = audio.isPlaying
-            video.prepare()
-        } else {
-            clip.changing = false
-            clip.applied = request
-            if (requested != null) clip.overrideHeight = request
+            video.prepareClip(createPlayerVideoMediaSource(replacement.source), replacement, audio)
         }
-        clip.requested = null
     }
 
     val enabled by rememberPreference(videoSubtitlesEnabledKey, false)
@@ -164,7 +232,8 @@ internal fun ClipEffects(clip: ClipSession, session: PlayerMusicVideo, audio: Pl
             clip.cues = result.cues
             loaded = selection
         } catch (error: Exception) {
-            clip.cueError = clipError(error)
+            val message = clipError(error)
+            if (!clip.fallbackRestoredCaption(error)) clip.cueError = message
         }
     }
     LaunchedEffect(needed, clip.cues, video) {

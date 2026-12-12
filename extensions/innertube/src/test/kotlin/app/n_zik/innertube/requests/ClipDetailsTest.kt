@@ -38,7 +38,17 @@ class ClipDetailsTest {
             resolveClipCues("abcdefghijk", "fr", { Json.parseToJsonElement("{}").jsonObject },
                 { error("No track") }, { listOf(ClipCue(0, 1, "wrong")) }, trackId = ".fr")
         }
-        assertTrue(result.exceptionOrNull() is IllegalStateException)
+        assertTrue(result.exceptionOrNull() is CaptionSelectionUnavailable)
+    }
+
+    @Test
+    fun `failed requests keep their original error for an explicit translation`() = runTest {
+        val failure = IllegalStateException("Transport failed")
+        val result = runCatching {
+            resolveClipCues("abcdefghijk", "en", { throw failure },
+                { error("No track") }, { error("No default transcript") }, trackId = ".en", translation = "fr")
+        }
+        assertTrue(result.exceptionOrNull() === failure)
     }
 
     @Test

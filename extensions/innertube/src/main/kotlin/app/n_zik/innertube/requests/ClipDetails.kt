@@ -49,6 +49,9 @@ internal fun JsonElement?.items(vararg path: String): List<JsonElement> =
 internal fun JsonElement?.label(): String? = string("simpleText")
     ?: items("runs").joinToString("") { it.string("text").orEmpty() }.takeIf(String::isNotBlank)
 
+/** The provider did not offer the requested track or translation on any client. */
+class CaptionSelectionUnavailable : IllegalStateException("Caption selection unavailable")
+
 data class ClipCaptionTrack(val id: String, val label: String, val code: String)
 data class ClipCaptions(
     val cues: List<ClipCue>,
@@ -122,6 +125,7 @@ internal suspend fun resolveClipCues(
                 val cues = parseTimedText(Json.parseToJsonElement(body))
                 if (cues.isNotEmpty()) return ClipCaptions(cues, tracks.map { it.first }, track.id, translations)
             }
+            if (trackId != null || translation != null) failure = IllegalStateException("Empty caption response")
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -129,7 +133,7 @@ internal suspend fun resolveClipCues(
             InnertubeLogger.d("ClipDetails", "Caption track unavailable")
         }
     }
-    if (trackId != null || translation != null) throw failure ?: IllegalStateException("Caption selection unavailable")
+    if (trackId != null || translation != null) throw failure ?: CaptionSelectionUnavailable()
     val cues = loadTranscript(YouTubeClient.WEB)
     if (cues.isEmpty() && failure != null) throw failure
     return ClipCaptions(cues.sortedBy(ClipCue::startMs))
