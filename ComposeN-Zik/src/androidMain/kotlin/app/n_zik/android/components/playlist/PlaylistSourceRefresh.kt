@@ -59,7 +59,7 @@ private suspend fun readPlaylistSource(browseId: String): PlaylistSourceRead? {
         return null
     }
     return collectPlaylistSourcePages(page) { token ->
-        YtMusic.getPlaylistContinuation(token).getOrElse {
+        YtMusic.getPlaylistContinuation(token, browseRequest = page.browseRequest).getOrElse {
             if (it is CancellationException) throw it
             null
         }
@@ -222,7 +222,7 @@ internal suspend fun refreshYouTubePlaylistMirror(
     browseId: String,
     mirrorAccountKey: String?,
     requested: Playlist? = null,
-    load: suspend (String) -> PlaylistPage = { YtMusic.getPlaylist(it).completed().getOrThrow() },
+    load: suspend (String) -> PlaylistPage = { YtMusic.getPlaylist(it, forceAccount = true).completed().getOrThrow() },
     accountStillCurrent: () -> Boolean = { true },
     update: (Playlist, PlaylistPage) -> Playlist,
 ): Boolean = syncYouTubePlaylistMirror(
@@ -235,7 +235,7 @@ internal suspend fun syncYouTubePlaylistMirror(
     browseId: String,
     mirrorAccountKey: String?,
     requested: Playlist? = null,
-    load: suspend (String) -> PlaylistPage = { YtMusic.getPlaylist(it).completed().getOrThrow() },
+    load: suspend (String) -> PlaylistPage = { YtMusic.getPlaylist(it, forceAccount = true).completed().getOrThrow() },
     accountStillCurrent: () -> Boolean = { true },
     automatic: Boolean = false,
     update: (Playlist, PlaylistPage) -> Playlist,

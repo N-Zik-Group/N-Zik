@@ -134,7 +134,7 @@ suspend fun importYTMLikedAlbums(force: Boolean = false, showDetails: Boolean = 
 
         if (showDetails) Toaster.i( R.string.sync_running_status, Toast.LENGTH_LONG )
 
-        val page = Innertube.library("FEmusic_liked_albums").completed().getOrThrowRetriable()
+        val page = Innertube.library("FEmusic_liked_albums", requireLibraryRenderer = true).completed().getOrThrowRetriable()
         if (page == null) {
             coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Text(R.string.sync_fetch_liked_albums_failed)
             if (showDetails) Toaster.e(R.string.sync_failed)

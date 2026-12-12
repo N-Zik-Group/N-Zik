@@ -3,12 +3,15 @@ package app.n_zik.android.utils
 import timber.log.Timber
 
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.PlaylistBrowseRequest
+import app.n_zik.innertube.requests.LibraryContinuationPage
 import app.n_zik.innertube.requests.LibraryPage
 import app.n_zik.innertube.requests.playlistPageContinuation
 
 @JvmName("ResultInnertubeItemsPageCompleted")
 suspend fun Result<Innertube.ItemsPage<Innertube.SongItem>?>.completed(
-    maxDepth: Int =  Int.MAX_VALUE
+    maxDepth: Int = Int.MAX_VALUE,
+    browseRequest: PlaylistBrowseRequest? = null,
 ): Result<Innertube.ItemsPage<Innertube.SongItem>?> = runCatching {
     val page = getOrThrow()
     val songs = page?.items.orEmpty().toMutableList()
@@ -21,8 +24,8 @@ suspend fun Result<Innertube.ItemsPage<Innertube.SongItem>?>.completed(
 
     while (continuation != null && depth++ < maxDepth) {
         val newSongs = Innertube
-            .playlistPageContinuation(continuation = continuation)
-            ?.getOrNull()
+            .playlistPageContinuation(continuation = continuation, browseRequest = browseRequest)
+            .getOrNull()
             ?.takeUnless { it.items.isNullOrEmpty() } ?: break
 
         newSongs.items?.let { songs += it.filter { it !in songs } }
@@ -47,27 +50,28 @@ suspend fun Result<Innertube.PlaylistOrAlbumPage>.completed(
     }.onFailure {
         Timber.tag("Utils").d("Innertube songsPage PlaylistOrAlbumPage>.completed ${it.stackTraceToString()}")
     }
-    val itemsPage = songsPage.completed(maxDepth).getOrThrow()
+    val itemsPage = songsPage.completed(maxDepth, browseRequest = page.browseRequest).getOrThrow()
     page.copy(songsPage = itemsPage)
 }.onFailure {
     Timber.tag("Utils").d("Innertube PlaylistOrAlbumPage>.completed ${it.stackTraceToString()}")
 }
 
-suspend fun Result<LibraryPage?>.completed(): Result<LibraryPage> = runCatching {
-    val page = getOrThrow()
-    val items = page?.items?.toMutableList()
-    var continuation = page?.continuation
-    while (continuation != null) {
-        val continuationPage = Innertube.libraryContinuation(continuation).getOrNull()
-        if (continuationPage != null)
-            if (items != null) {
-                items += continuationPage.items
-            }
-
-        continuation = continuationPage?.continuation
+suspend fun Result<LibraryPage?>.completed(
+    loadNext: suspend (String) -> Result<LibraryContinuationPage?> = { token ->
+        Innertube.libraryContinuation(token, requireLibraryRenderer = true)
+    },
+): Result<LibraryPage> = runCatching {
+    val page = requireNotNull(getOrThrow()) { "Missing library page" }
+    val items = page.items.toMutableList()
+    val visited = mutableSetOf<String>()
+    var token = page.continuation
+    while (token != null) {
+        require(token.isNotBlank() && visited.add(token)) {
+            "Invalid library continuation sequence"
+        }
+        val next = requireNotNull(loadNext(token).getOrThrow()) { "Missing library continuation" }
+        items += next.items
+        token = next.continuation
     }
-    LibraryPage(
-        items = items ?: emptyList(),
-        continuation = page?.continuation
-    )
-}
+    LibraryPage(items = items, continuation = null)
+}.onFailure { Timber.tag("ProviderPagination").w("Library pagination failed (%s)", it.javaClass.simpleName) }

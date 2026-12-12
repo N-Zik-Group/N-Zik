@@ -137,7 +137,7 @@ internal suspend fun addSongsToPlaylist(
             Toaster.e(R.string.sync_youtube_playlist_add_failed)
             return@withLock null
         }
-        val fetched = YtMusic.getPlaylist(remoteId).completed().getOrElse { error ->
+        val fetched = YtMusic.getPlaylist(remoteId, forceAccount = true).completed().getOrElse { error ->
             if (error is CancellationException) throw error
             Timber.tag("Utils").w("Could not check remote playlist before adding tracks (%s)", error.javaClass.simpleName)
             Toaster.e(R.string.sync_youtube_playlist_add_failed)

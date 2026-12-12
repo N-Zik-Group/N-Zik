@@ -111,7 +111,8 @@ internal suspend fun importPlaylistLink(
             val source = loadOnlinePlaylistContent(browseId, fetchAllowed = ::ownsSource)
             if (!ownsSource()) return@withContext PlaylistLinkImportResult.Failed
             if (source == null) return@withContext PlaylistLinkImportResult.Unavailable
-            val completeSongs = source.songs ?: return@withContext PlaylistLinkImportResult.Incomplete
+            val completeSongs = source.songs?.takeIf { source.songsRatingUnknownIds.isEmpty() }
+                ?: return@withContext PlaylistLinkImportResult.Incomplete
             if (completeSongs.isEmpty()) return@withContext PlaylistLinkImportResult.Empty
             val likedAt = System.currentTimeMillis().takeIf { likeImportedSongs }
             val songs = completeSongs.map { it.copy(totalPlayTimeMs = 1L, likedAt = likedAt ?: it.likedAt) }

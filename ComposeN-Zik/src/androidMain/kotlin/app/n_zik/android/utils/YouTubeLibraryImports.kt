@@ -27,7 +27,7 @@ internal suspend fun importYTMLibrarySongsWork(force: Boolean, showDetails: Bool
 
     if (showDetails) Toaster.i( R.string.sync_running_status, Toast.LENGTH_LONG )
 
-    val page = Innertube.library("FEmusic_liked_videos").completed().getOrThrowRetriable()
+    val page = Innertube.library("FEmusic_liked_videos", requireLibraryRenderer = true).completed().getOrThrowRetriable()
     if (page == null) {
         coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Text(R.string.sync_fetch_library_songs_failed)
         if (showDetails) Toaster.e(R.string.sync_failed)
@@ -61,7 +61,7 @@ internal suspend fun importYTMUploadedSongsWork(force: Boolean, showDetails: Boo
 
     if (showDetails) Toaster.i( R.string.sync_running_status, Toast.LENGTH_LONG )
 
-    val page = Innertube.library("FEmusic_library_privately_owned_tracks").completed().getOrThrowRetriable()
+    val page = Innertube.library("FEmusic_library_privately_owned_tracks", requireLibraryRenderer = true).completed().getOrThrowRetriable()
     if (page == null) {
         coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Text(R.string.sync_fetch_uploaded_songs_failed)
         if (showDetails) Toaster.e(R.string.sync_failed)
@@ -95,7 +95,7 @@ internal suspend fun importYTMUploadedAlbumsWork(force: Boolean, showDetails: Bo
 
     if (showDetails) Toaster.i( R.string.sync_running_status, Toast.LENGTH_LONG )
 
-    val page = Innertube.library("FEmusic_library_privately_owned_releases").completed().getOrThrowRetriable()
+    val page = Innertube.library("FEmusic_library_privately_owned_releases", requireLibraryRenderer = true).completed().getOrThrowRetriable()
     if (page == null) {
         coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Text(R.string.sync_fetch_uploaded_albums_failed)
         if (showDetails) Toaster.e(R.string.sync_failed)
@@ -155,7 +155,7 @@ internal suspend fun importYTMEpisodesForLaterWork(force: Boolean, showDetails: 
 
     if (showDetails) Toaster.i( R.string.sync_running_status, Toast.LENGTH_LONG )
 
-    val page = YtMusic.getPlaylist(playlistId = "SE").completed().getOrThrowRetriable()
+    val page = YtMusic.getPlaylist(playlistId = "SE", forceAccount = true).completed().getOrThrowRetriable()
     if (page == null) {
         coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Text(R.string.sync_fetch_episodes_failed)
         if (showDetails) Toaster.e(R.string.sync_failed)

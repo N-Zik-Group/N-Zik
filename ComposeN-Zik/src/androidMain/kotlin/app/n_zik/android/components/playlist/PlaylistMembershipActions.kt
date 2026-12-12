@@ -89,7 +89,7 @@ internal suspend fun removeStoredPlaylistSongs(
             return@withLock PlaylistRemovalResult(removed, mappings.size - removed)
         }
         if (!ownsSession() || !isNetworkConnected(context)) return@withLock unavailable()
-        val page = YtMusic.getPlaylist(remoteId).completed().getOrElse { error ->
+        val page = YtMusic.getPlaylist(remoteId, forceAccount = true).completed().getOrElse { error ->
             if (error is CancellationException) throw error
             Timber.tag("PlaylistMembership").w(error, "Unable to look up playlist occurrences")
             return@withLock unavailable()

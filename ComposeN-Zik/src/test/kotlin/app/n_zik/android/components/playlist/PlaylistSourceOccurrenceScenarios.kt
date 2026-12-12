@@ -41,7 +41,7 @@ internal fun PlaylistSourceRefreshTest.appliesExactRemoval() = runBlocking {
         PlaylistSourceTrackFixtures.remotePage(PlaylistSourceTrackFixtures.remoteSong("first", "first-exact"), PlaylistSourceTrackFixtures.remoteSong("second"))
     }) { current, _ -> current })
     mockkObject(YtMusic)
-    coEvery { YtMusic.getPlaylist("PLsource") } returns Result.success(page)
+    coEvery { YtMusic.getPlaylist("PLsource", forceAccount = true) } returns Result.success(page)
     coEvery { YtMusic.removePlaylistOccurrence("PLsource", "first", "first-exact") } returns Result.success(Unit)
 
     val result = removeStoredPlaylistSongs(row, listOf("first", "second"), owner)
@@ -82,7 +82,7 @@ internal fun PlaylistSourceRefreshTest.invalidatesRelinkedOccurrences() = runBlo
     assertEquals("other-occurrence", db.songPlaylistMapTable.findById("track", other.id).first()?.setVideoId)
 
     mockkObject(YtMusic)
-    coEvery { YtMusic.getPlaylist("PLsource") } returns Result.success(originalPage)
+    coEvery { YtMusic.getPlaylist("PLsource", forceAccount = true) } returns Result.success(originalPage)
     coEvery { YtMusic.removePlaylistOccurrence("PLsource", "track", "original-occurrence") } returns Result.success(Unit)
     assertEquals(PlaylistRemovalResult(1, 0), removeStoredPlaylistSongs(row, listOf("track"), owner))
     coVerify(exactly = 1) { YtMusic.removePlaylistOccurrence("PLsource", "track", "original-occurrence") }
@@ -101,7 +101,7 @@ internal fun PlaylistSourceRefreshTest.rejectsStaleOccurrence() = runBlocking {
         load = { PlaylistSourceTrackFixtures.remotePage(PlaylistSourceTrackFixtures.remoteSong("track", "stale-occurrence")) }) { current, _ -> current })
     val currentPage = PlaylistSourceTrackFixtures.remotePage(PlaylistSourceTrackFixtures.remoteSong("track", "current-occurrence"))
     mockkObject(YtMusic)
-    coEvery { YtMusic.getPlaylist("PLsource") } returns Result.success(currentPage)
+    coEvery { YtMusic.getPlaylist("PLsource", forceAccount = true) } returns Result.success(currentPage)
 
     assertEquals(PlaylistRemovalResult(0, 1), removeStoredPlaylistSongs(row, listOf("track"), owner))
     assertEquals(listOf("track"), ids(row))
