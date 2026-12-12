@@ -259,6 +259,10 @@
     <string name="playlist_delete_multiple_dialog_title">Slett spillelister</string>
     <string name="playlist_delete_selected_confirmation_count_format">Er du sikker på at du vil slette disse %d spillelistene?</string>
     <string name="playlist_error_action_on_all_disliked_songs">Kan ikke utføre denne handlingen når alle sanger ikke er interessert</string>
+    <string name="playlist_observed_count">%1$d lastet · %2$d vist</string>
+    <string name="playlist_declared_and_observed_count">%1$d rapportert · %2$d lastet · %3$d vises</string>
+    <string name="playlist_source_incomplete">Bare den delen av denne spillelisten kan lastes.</string>
+    <string name="playlist_source_shortfall">Leverandøren returnerte færre innlegg enn det den ble rapportert.</string>
     <string name="playlist_error_action_on_disliked_song">Kan ikke utføre denne handlingen med de mislykkede sangene</string>
     <string name="playlist_import_default_name">Importert Spilleliste</string>
     <string name="playlist_import_youtube_incomplete">YouTube returnerte ikke fullstendig spilleliste. Prøv igjen.</string>
@@ -301,6 +305,7 @@
     <string name="playlist_youtube_song_limit_message">Youtube Playlists er begrenset til 5000 sanger</string>
     <string name="playlist_youtube_title">YouTube Spilleliste</string>
     <!-- Podcast -->
+    <string name="podcast_episodes_incomplete">Bare en del av denne podagringen kan lastes.</string>
     <string name="podcast_episodes_title">Episoder</string>
     <string name="podcast_title">Podkaster</string>
     <!-- Radio -->
@@ -314,6 +319,7 @@
     <string name="radio_discovery_enabled_message">Oppdag modus PÅ (filtere kjente sanger og legg til nye oppdagelser)</string>
     <string name="radio_discovery_requires_radio_or_autofill_message">Aktiver radio eller auto-utfylling for å bruke Oppdag</string>
     <string name="radio_fetch_empty_queue_preserved_message">Radio: ingen sanger lastet (ventebehandling)</string>
+    <string name="radio_queue_incomplete">Radio kunne ikke laste hele køen.</string>
     <string name="radio_stopped_message">Radio stoppet (”Retun” til normal)</string>
     <!-- Recognition -->
     <string name="recognition_action_more_details">Mer detaljer</string>
