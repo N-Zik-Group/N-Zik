@@ -631,4 +631,16 @@
     <string name="settings_local_music_summary_description">Se upptäckt musik och mappar för denna profil.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
     <string name="settings_local_music_start_folder_path_example">Musik/Live</string>
+    <string name="video_quality">Videokvalitet</string>
+    <string name="video_quality_description">Automatiskt använder låg kvalitet på uppmätta nätverk och låter källan välja annars. Välj en upplösning för att sätta en gräns.</string>
+    <string name="video_subtitles">Video undertexter</string>
+    <string name="video_subtitles_enabled">Visa videoundertexter</string>
+    <string name="video_subtitles_enabled_description">Visa undertexter automatiskt när en musikvideo har dem.</string>
+    <string name="video_subtitle_language">Föredraget undertextspråk</string>
+    <string name="video_subtitle_language_description">Använd det här språket när videon har en matchande undertextsspår.</string>
+    <string name="video_subtitle_auto">Automatisk</string>
+    <string name="video_subtitle_size">Textstorlek för undertext</string>
+    <string name="video_subtitle_size_description">Justera storleken på undertexter på musikvideor.</string>
+    <string name="video_subtitle_background">Undertext bakgrund</string>
+    <string name="video_subtitle_background_description">Lägg till en mörk bakgrund bakom undertexter för bättre kontrast.</string>
 </resources>
