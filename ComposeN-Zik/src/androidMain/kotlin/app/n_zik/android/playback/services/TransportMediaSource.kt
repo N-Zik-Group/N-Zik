@@ -203,7 +203,8 @@ private fun createRemoteTransportChild(
     val failure = { cause: IOException -> PlaybackTransportLoadFailure(kind, occurrence, cause) }
     val source = when (transport) {
         PlaybackTransport.Hls -> {
-            val dataSource = hlsDataSourceFactory(stream).guardTransportReads(beforeOpen, failure)
+            val dataSource = remoteMediaDataSourceFactory(stream.url, stream.requestHeaders)
+                .guardTransportReads(beforeOpen, failure)
             createHlsAudioSource(item, stream.url, factory(dataSource, DefaultExtractorsFactory()))
         }
         is PlaybackTransport.Sabr -> {
@@ -299,22 +300,27 @@ private fun hlsTransportItem(item: MediaItem, manifestUrl: String): MediaItem =
 internal fun createHlsAudioSource(item: MediaItem, manifestUrl: String, factory: MediaSource.Factory): MediaSource =
     FilteringMediaSource(factory.createMediaSource(hlsTransportItem(item, manifestUrl)), C.TRACK_TYPE_AUDIO)
 
-private val crossOriginHlsHeaders = setOf("User-Agent", "Accept", "Accept-Language")
+private val crossOriginMediaHeaders = setOf("User-Agent", "Accept", "Accept-Language")
 
 private fun HttpUrl.hasSameOrigin(other: HttpUrl?): Boolean =
     other != null && scheme == other.scheme && host == other.host && port == other.port
 
+/** Shares profile network policy and redirect handling across HLS and progressive video. */
 @UnstableApi
-private fun hlsDataSourceFactory(stream: CachedStreamUrl): DataSource.Factory {
-    val origin = stream.url.toHttpUrlOrNull()
+internal fun remoteMediaDataSourceFactory(
+    url: String,
+    requestHeaders: Map<String, String>,
+    validateSession: () -> Unit = {},
+): DataSource.Factory {
+    val origin = url.toHttpUrlOrNull()
     val client = NetworkClientFactory.getCachelessClient().newBuilder()
         .followSslRedirects(false)
         .addNetworkInterceptor { chain ->
             val request = chain.request()
             if (request.url.hasSameOrigin(origin)) return@addNetworkInterceptor chain.proceed(request)
             val sanitized = request.newBuilder()
-            for (name in stream.requestHeaders.keys) {
-                if (crossOriginHlsHeaders.none { it.equals(name, ignoreCase = true) }) sanitized.removeHeader(name)
+            for (name in requestHeaders.keys) {
+                if (crossOriginMediaHeaders.none { it.equals(name, ignoreCase = true) }) sanitized.removeHeader(name)
             }
             chain.proceed(sanitized.build())
         }
@@ -324,10 +330,11 @@ private fun hlsDataSourceFactory(stream: CachedStreamUrl): DataSource.Factory {
         val source = factory.createDataSource()
         object : DataSource by source {
             override fun open(dataSpec: DataSpec): Long {
-                val url = dataSpec.uri.toString().toHttpUrlOrNull()
-                if (url?.isHttps != true) throw IOException("HLS media must use HTTPS")
-                val headers = if (url.hasSameOrigin(origin)) stream.requestHeaders else stream.requestHeaders.filterKeys {
-                    name -> crossOriginHlsHeaders.any { it.equals(name, ignoreCase = true) }
+                validateSession()
+                val target = dataSpec.uri.toString().toHttpUrlOrNull()
+                if (target?.isHttps != true) throw IOException("Remote media must use HTTPS")
+                val headers = if (target.hasSameOrigin(origin)) requestHeaders else requestHeaders.filterKeys { name ->
+                    crossOriginMediaHeaders.any { it.equals(name, ignoreCase = true) }
                 }
                 return source.open(dataSpec.withRequestHeaders(headers + dataSpec.httpRequestHeaders))
             }

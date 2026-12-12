@@ -136,13 +136,17 @@ internal class PlayerMusicVideo(
         clip = null
     }
 
+    fun initialQualityFor(mediaId: String, defaultQuality: Int): (String) -> Int {
+        val choices = retained?.takeIf { it.mediaId == mediaId }
+        return { videoId -> choices?.takeIf { it.videoId == videoId }?.height ?: defaultQuality }
+    }
+
     fun resumeClip(current: ClipSession) {
         retained?.takeIf { it.mediaId == current.mediaId && it.videoId == current.stream.videoId }?.let {
             current.subtitles = it.subtitles
             current.trackId = it.trackId
             current.translation = it.translation
             current.overrideHeight = it.height
-            it.height?.let(current::requestQuality)
         }
         retained = null
         clip = current
@@ -249,15 +253,17 @@ internal fun rememberPlayerMusicVideo(
             return@LaunchedEffect
         }
         val duration = audio.duration
-        val initialQuality = quality
+        val initialQuality = session.initialQualityFor(current.mediaId, quality)
         val metered = context.clipMetered() ?: false
-        val stream = resolvePlayerVideo(current, duration, videoQualityForNetwork(initialQuality, metered))
+        val stream = resolvePlayerVideo(current, duration) { videoId ->
+            videoQualityForNetwork(initialQuality(videoId), metered)
+        }
         if (current.mediaId != audio.currentMediaItem?.mediaId) return@LaunchedEffect
         if (stream == null) {
             session.unavailable()
             return@LaunchedEffect
         }
-        val clip = ClipSession(current.mediaId, stream, initialQuality, metered)
+        val clip = ClipSession(current.mediaId, stream, initialQuality(stream.videoId), metered)
         val video = ExoPlayer.Builder(context.applicationContext).build()
         val listener = object : Player.Listener {
             override fun onRenderedFirstFrame() {

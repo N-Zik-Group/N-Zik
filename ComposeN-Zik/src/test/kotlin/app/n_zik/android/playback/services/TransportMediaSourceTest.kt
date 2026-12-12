@@ -1,9 +1,13 @@
 package app.n_zik.android.playback.services
 
 import java.io.IOException
+import java.net.InetAddress
+import java.net.Proxy
+import java.net.ServerSocket
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.concurrent.thread
 
 import android.net.Uri
 import android.os.Looper
@@ -27,9 +31,12 @@ import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.slot
+import io.mockk.unmockkObject
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -41,8 +48,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.LooperMode
 
-import app.n_zik.android.playback.exceptions.ExplicitContentException
+import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.enums.AudioQualityFormat
+import app.n_zik.android.playback.exceptions.ExplicitContentException
 import app.n_zik.innertube.YouTubeSession
 
 @UnstableApi
@@ -54,6 +62,43 @@ class TransportMediaSourceTest {
         .setUri("abcdefghijk")
         .setCustomCacheKey("abcdefghijk")
         .build()
+
+    @Test
+    fun `direct video requests an HTTPS tunnel from the profile proxy`() {
+        ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
+            server.soTimeout = 5_000
+            val client = OkHttpClient.Builder()
+                .proxy(Proxy(Proxy.Type.HTTP, server.localSocketAddress))
+                .callTimeout(5, TimeUnit.SECONDS)
+                .build()
+            val request = AtomicReference<String>()
+            mockkObject(NetworkClientFactory)
+            try {
+                every { NetworkClientFactory.getCachelessClient() } returns client
+                val url = "https://video.invalid/stream"
+                val source = remoteMediaDataSourceFactory(url, emptyMap()).createDataSource()
+                val proxy = thread(name = "test-video-proxy") {
+                    server.accept().use { socket ->
+                        socket.soTimeout = 5_000
+                        request.set(socket.getInputStream().bufferedReader().readLine())
+                        socket.getOutputStream().write(
+                            "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n".encodeToByteArray(),
+                        )
+                    }
+                }
+                try {
+                    val error = runCatching { source.open(DataSpec(Uri.parse(url))) }.exceptionOrNull()
+                    assertTrue(error is IOException)
+                } finally {
+                    source.close()
+                    proxy.join()
+                }
+                assertEquals("CONNECT video.invalid:443 HTTP/1.1", request.get())
+            } finally {
+                unmockkObject(NetworkClientFactory)
+            }
+        }
+    }
 
     @Test
     fun `extensionless manifest opens with HLS and the timeline retains the original item`() {
@@ -200,6 +245,7 @@ class TransportMediaSourceTest {
 
     @Test
     fun `an attestation rejection invalidates the token before renewal or fallback`() = runBlocking {
+        // Bridge this suspend operation to the synchronous Robolectric test runner.
         val occurrence = PlaybackTransportOccurrence(item)
         val trace = mutableListOf<String>()
         val reload = PlaybackTransportLoadFailure(PlaybackTransportKind.Sabr, occurrence, SabrBootstrapExpiredException())
@@ -246,6 +292,7 @@ class TransportMediaSourceTest {
 
     @Test
     fun `parental refusal and eligible offline sources take precedence over extraction`() = runBlocking {
+        // Bridge this suspend operation to the synchronous Robolectric test runner.
         val routes = mutableListOf<String>()
         val remote = CachedStreamUrl("https://example.test/manifest", emptyMap(), "client", playbackTransport = PlaybackTransport.Hls)
 
@@ -279,6 +326,7 @@ class TransportMediaSourceTest {
 
     @Test
     fun `account or transport changes during extraction block publication`() = runBlocking {
+        // Bridge this suspend operation to the synchronous Robolectric test runner.
         val owner = PlaybackTransportSession(1, 1, YouTubeSession(null, null, null, "0"))
         val quality = PlaybackAudioSource.Quality(AudioQualityFormat.High, metered = false)
         val remote = CachedStreamUrl("https://example.test/manifest", emptyMap(), "client", playbackTransport = PlaybackTransport.Hls)
@@ -302,6 +350,7 @@ class TransportMediaSourceTest {
 
     @Test
     fun `stable extraction publishes the stream and validates the same owner at open`() = runBlocking {
+        // Bridge this suspend operation to the synchronous Robolectric test runner.
         var current = PlaybackTransportSession(1, 1, YouTubeSession(null, null, null, "0"))
         val quality = PlaybackAudioSource.Quality(AudioQualityFormat.High, metered = false)
         val remote = CachedStreamUrl("https://example.test/manifest", emptyMap(), "client", playbackTransport = PlaybackTransport.Hls)

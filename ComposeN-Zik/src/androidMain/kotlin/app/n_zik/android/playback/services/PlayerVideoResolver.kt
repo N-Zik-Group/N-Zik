@@ -84,7 +84,7 @@ internal fun canResolvePlayerVideo(mediaItem: MediaItem): Boolean =
 internal suspend fun resolvePlayerVideo(
     mediaItem: MediaItem,
     audioDurationMs: Long = C.TIME_UNSET,
-    maxHeight: Int,
+    heightForCandidate: (String) -> Int,
 ): PlayerVideoStream? = withContext(NzikDispatchers.DATA) {
     if (!canResolvePlayerVideo(mediaItem)) return@withContext null
 
@@ -93,7 +93,7 @@ internal suspend fun resolvePlayerVideo(
         val knownDuration = audioDurationMs.takeIf { it > 0 }
             ?: metadata.extras?.getString("durationText")?.let(::durationTextToMillis)
             ?: 0L
-        resolvePlayableVideo(mediaItem, knownDuration, maxHeight)
+        resolvePlayableVideo(mediaItem, knownDuration, heightForCandidate)
     } catch (error: CancellationException) {
         throw error
     } catch (error: Exception) {
@@ -103,7 +103,11 @@ internal suspend fun resolvePlayerVideo(
     }
 }
 
-private suspend fun resolvePlayableVideo(mediaItem: MediaItem, audioDurationMs: Long, maxHeight: Int): PlayerVideoStream? {
+private suspend fun resolvePlayableVideo(
+    mediaItem: MediaItem,
+    audioDurationMs: Long,
+    heightForCandidate: (String) -> Int,
+): PlayerVideoStream? {
     val sourceId = mediaItem.mediaId
     val attemptedIds = mutableSetOf<String>()
     val owner = capturePlaybackTransportSession()
@@ -114,7 +118,7 @@ private suspend fun resolvePlayableVideo(mediaItem: MediaItem, audioDurationMs: 
     ): PlayerVideoStream? {
         if (!attemptedIds.add(videoId)) return null
         val stream = tryVideoLookup("video stream") {
-            InnerTubeXPlayer.extractPlayerVideo(videoId, mediaItem.isExplicit, maxHeight)
+            InnerTubeXPlayer.extractPlayerVideo(videoId, mediaItem.isExplicit, heightForCandidate(videoId))
         } ?: return null
         if (stream.videoId != videoId) return null
         val source = playerVideoSource(stream, owner) ?: run {
@@ -200,11 +204,11 @@ internal fun selectAlbumVideoCounterpart(
     tracks: List<Innertube.SongItem>,
     attemptedIds: Set<String> = emptySet(),
 ): String? {
-    val trackTitle = coreVideoTitle(title)
+    val trackTitle = coreVideoTitle(title).takeIf(String::isNotBlank) ?: return null
     return tracks.filter { track ->
         track.key != sourceId && track.key !in attemptedIds && youtubeVideoId.matches(track.key) &&
             isPlayableMusicVideoType(track.info?.endpoint?.type) &&
-            (tracks.size == 1 || track.title?.let(::coreVideoTitle).equals(trackTitle, ignoreCase = true))
+            track.title?.let(::coreVideoTitle).equals(trackTitle, ignoreCase = true)
     }.map(Innertube.SongItem::key).distinct().singleOrNull()
 }
 

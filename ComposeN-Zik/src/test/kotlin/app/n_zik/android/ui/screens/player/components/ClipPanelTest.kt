@@ -179,15 +179,21 @@ class ClipPanelTest {
         old.subtitles = true
         old.trackId = ".en"
         old.translation = "fr"
-        old.overrideHeight = 1080
+        old.overrideHeight = 144
         session.clip = old
         session.suspendClip()
-        val resumed = ClipSession("audio", stream, 720)
+        val initialQuality = session.initialQualityFor("audio", 0)
+        assertEquals(144, initialQuality(stream.videoId))
+        assertEquals(0, initialQuality("lmnopqrstuv"))
+        assertEquals(720, session.initialQualityFor("next", 720)(stream.videoId))
+        val resumed = ClipSession("audio", stream, initialQuality(stream.videoId))
         session.resumeClip(resumed)
         assertEquals(true, resumed.subtitles)
         assertEquals(".en", resumed.trackId)
         assertEquals("fr", resumed.translation)
-        assertEquals(1080, resumed.requested)
+        assertEquals(144, resumed.overrideHeight)
+        assertNull(resumed.requested)
+        assertFalse(resumed.beginChange(resumed.targetQuality(0)))
         session.suspendClip()
         val next = ClipSession("next", stream, 720)
         session.resumeClip(next)

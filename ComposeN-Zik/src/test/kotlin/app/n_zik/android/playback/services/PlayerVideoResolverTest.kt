@@ -3,6 +3,7 @@ package app.n_zik.android.playback.services
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint.Endpoint.Browse
 import app.n_zik.innertube.models.NavigationEndpoint.Endpoint.Watch
@@ -64,6 +65,8 @@ class PlayerVideoResolverTest {
             selectAlbumVideoCounterpart("abcdefghijk", "The Song", listOf(source, clip, otherClip)),
         )
         assertNull(selectAlbumVideoCounterpart("abcdefghijk", "The Song", listOf(source)))
+        assertNull(selectAlbumVideoCounterpart("abcdefghijk", "The Song", listOf(otherClip)))
+        assertEquals(clip.key, selectAlbumVideoCounterpart("abcdefghijk", "The Song", listOf(clip)))
     }
 
     @Test
