@@ -15,7 +15,6 @@
     <string name="audio_output_this_phone_label">这个手机</string>
     <string name="audio_output_title">音频输出</string>
     <string name="audio_output_wired_headphones_label">有线耳机</string>
-    <string name="audio_quality_auto_effective_fmt">自动(%1$s)</string>
     <string name="audio_quality_auto_fmt">自动(检测到： %1$s)</string>
     <string name="audio_quality_automatic">自动</string>
     <string name="audio_quality_format">音频质量格式</string>
@@ -122,6 +121,7 @@
     <string name="lyrics_not_available">没有可用的歌词。请重试或手动输入歌词。</string>
     <string name="lyrics_offset">歌词偏移</string>
     <string name="lyrics_popup_messages_description">在播放器中显示与歌词相关的弹出消息。</string>
+    <string name="lyrics_provider_youtube_music_synced_label">%1$s (同步)</string>
     <string name="lyrics_provider_settings_title">歌词提供商</string>
     <string name="lyrics_provider_minimum_one">保持每个模式至少启用一个提供者。</string>
     <string name="lyrics_provider_format_word_timed">单词单词</string>
@@ -304,6 +304,8 @@
     <string name="player_queue_action_remove">从队列中删除</string>
     <string name="player_queue_added_next_message">已添加到接下来播放</string>
     <string name="player_queue_added_message">添加到队列</string>
+    <string name="player_queue_added_next_title_format">%1$s 已添加到下一个</string>
+    <string name="player_queue_added_title_format">%1$s 已添加到队列</string>
     <string name="player_queue_clear_confirmation">您真的想要清理队列吗？</string>
     <string name="player_queue_deleted_item_format">%1$s 已删除</string>
     <string name="player_queue_duration_visible_description">在播放队列中显示曲目的合并持续时间。</string>
@@ -396,6 +398,10 @@
     <string name="visualizer_animation_crazy_bars">疯狂条状</string>
     <string name="visualizer_animation_crazy_points">疯狂斑点</string>
     <string name="visualizer_artwork_visible_description">通过音频可视化保持专辑封面可见性。</string>
+    <string name="video_auto_hide_buttons_title">自动隐藏视频按钮</string>
+    <string name="video_auto_hide_buttons_description">在几秒钟内隐藏视频控制。</string>
+    <string name="lyrics_auto_hide_buttons_title">自动隐藏歌词按钮</string>
+    <string name="lyrics_auto_hide_buttons_description">在几秒钟内隐藏歌词控件。</string>
     <string name="visualizer_auto_hide_buttons_description">在播放器中显示音频可视化控件。</string>
     <string name="visualizer_auto_hide_buttons_title">自动隐藏可视化器按钮</string>
     <string name="visualizer_bar">可视化器栏</string>
@@ -440,4 +446,18 @@
     <string name="audio_output_devices_unavailable">无法加载音频设备。</string>
     <string name="visualizer_position_format">%1$d/%2$d</string>
     <string name="player_video_unavailable_search_hint">找不到视频。按住视频按钮手动搜索。</string>
+    <string name="clip_menu">视频选项</string>
+    <string name="clip_resolution">Video %1$d × %2$d</string>
+    <string name="clip_caption_track">字幕语言</string>
+    <string name="clip_subtitles">字幕</string>
+    <string name="clip_transcript">字幕</string>
+    <string name="clip_comments">评论</string>
+    <string name="clip_comments_disabled">此视频的评论被关闭。</string>
+    <string name="clip_comments_empty">无可用评论</string>
+    <string name="clip_comments_more">加载更多评论</string>
+    <string name="clip_no_captions">没有可用的标题</string>
+    <string name="clip_quality">视频质量</string>
+    <string name="clip_quality_height">%1$dp</string>
+    <string name="clip_quality_error">无法切换质量</string>
+    <string name="clip_quality_empty">无可用的其他格式</string>
 </resources>
