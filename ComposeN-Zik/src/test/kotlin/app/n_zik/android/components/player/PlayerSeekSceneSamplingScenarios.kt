@@ -29,6 +29,7 @@ import org.junit.Assert.assertTrue
 import app.n_zik.android.components.glass.GlassSettings
 import app.n_zik.android.components.glass.LocalGlassBackdrop
 import app.n_zik.android.components.glass.LocalGlassContainerBackdrop
+import app.n_zik.android.components.glass.LocalGlassPreviewSettings
 import app.n_zik.android.components.glass.backdrop.backdrops.LayerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
@@ -46,7 +47,7 @@ internal class PlayerSeekSceneSamplingScenarios(
             depth = 0f, amount = 0f, vibrancy = 0f)
         compose.setContent { AppearanceProvider {
             val player = rememberCanvasBackdrop { drawRect(Color.Blue) }
-            CompositionLocalProvider(LocalGlassContainerBackdrop provides player) {
+            CompositionLocalProvider(LocalGlassContainerBackdrop provides player, LocalGlassPreviewSettings provides optics) {
                 Box(Modifier.requiredWidth(320.dp).height(180.dp).background(Color.Blue)
                     .testTag("information.overlap.scene")) {
                     PlayerInformationGlassBlock(Modifier.padding(30.dp), optics, landscape = false) {

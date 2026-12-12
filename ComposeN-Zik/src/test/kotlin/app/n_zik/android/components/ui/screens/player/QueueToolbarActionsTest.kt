@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
+import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.R
 import app.n_zik.android.components.Sort
 import app.n_zik.android.components.player.PlayerTransportIconButton
@@ -54,25 +55,29 @@ import org.robolectric.annotation.Config
 class QueueToolbarActionsTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun `inline preference actions report the committed value once per click`() {
+    @Test fun `sorting confirms once and repeat exposes its new state without a second toast`() {
         val sort = Sort(MenuState(), mutableStateOf(AlbumSortBy.Title), mutableStateOf(SortOrder.Ascending),
             mutableStateOf(MenuStyle.List))
+        val context = ApplicationProvider.getApplicationContext<Application>()
         lateinit var repeat: Repeat
         compose.setContent {
             repeat = Repeat.init()
+            BasicText(repeat.menuStateDescription)
         }
+        val next = compose.runOnIdle { repeat.type.next() }
         mockkObject(Toaster)
         try {
             every { Toaster.s(any<Int>(), duration = any()) } just Runs
             compose.runOnIdle {
-                val next = repeat.type.next()
                 sort.onShortClick()
                 repeat.onShortClick()
                 assertEquals(SortOrder.Descending, sort.sortOrder)
                 assertEquals(next, repeat.type)
                 verify(exactly = 1) { Toaster.s(R.string.library_sorted_descending, duration = any()) }
-                verify(exactly = 1) { Toaster.s(next.labelRes, duration = any()) }
+                verify(exactly = 0) { Toaster.s(next.labelRes, duration = any()) }
+                verify(exactly = 1) { Toaster.s(any<Int>(), duration = any()) }
             }
+            compose.onNodeWithText(context.getString(next.labelRes)).assertExists()
         } finally {
             unmockkObject(Toaster)
         }

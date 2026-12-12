@@ -172,7 +172,7 @@ internal class PlayerPortraitControlsScenarios(
                 val transport = bounds("player.transport.row")
                 val actions = bounds("exact.actions")
                 val aboveHeight = with(compose.density) { 10.dp.toPx() }
-                val toolbarHeight = with(compose.density) { (if (enabled) 82.dp else 50.dp).toPx() }
+                val toolbarHeight = with(compose.density) { 82.dp.toPx() }
                 val available = viewport.bottom - bounds("exact.header").bottom
                 assertTrue("Natural controls measurement must contain real content $context", minimumControlsHeight > 0)
                 val minimumLower = minimumControlsHeight + aboveHeight + toolbarHeight
@@ -216,16 +216,14 @@ internal class PlayerPortraitControlsScenarios(
                     val baseline = native.putIfAbsent(tag, actual)
                     if (baseline != null) {
                         val expected = when {
-                            tag == "exact.actions" && enabled -> androidx.compose.ui.geometry.Rect(baseline.left,
-                                baseline.top - with(compose.density) { 32.dp.toPx() }, baseline.right, baseline.bottom)
                             tag.startsWith("player.") -> baseline.translate(0f, informationTop - nativeInformationTop)
                             else -> baseline
                         }
                         assertEquals("Measured artwork budget and exact Glass gap retain the internal grouping $tag $context", expected, actual)
                     }
                 }
-                assertEquals("Expanded layout restores the native action host when disabled $context",
-                    with(compose.density) { (if (enabled) 82.dp else 50.dp).toPx() }, actions.height, .5f)
+                assertEquals("Both materials reserve the 50dp action host plus 32dp for the taller toolbar $context",
+                    with(compose.density) { 82.dp.toPx() }, actions.height, .5f)
             }
         }
     }

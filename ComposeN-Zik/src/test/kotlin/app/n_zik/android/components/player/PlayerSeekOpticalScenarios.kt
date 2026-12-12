@@ -456,7 +456,8 @@ internal class PlayerSeekOpticalScenarios(
             assertTrue(motion.scaleX != motion.scaleY)
             motion.updateValue(.1f)
         }
-        compose.mainClock.advanceTimeBy(112)
+        // Velocity is itself spring-smoothed, so the first frame after reversal can still travel forward.
+        compose.mainClock.advanceTimeUntil(timeoutMillis = 250) { motion.velocity < 0f }
         compose.runOnIdle {
             assertTrue(motion.velocity < 0f)
             assertTrue(motion.opticalScaleX < motion.scaleX)
@@ -470,6 +471,7 @@ internal class PlayerSeekOpticalScenarios(
         compose.mainClock.advanceTimeBy(1200)
         compose.runOnIdle {
             assertEquals(.1f, motion.value, .001f)
+            assertEquals(0f, motion.velocity, .005f)
             assertEquals(0f, motion.pressProgress, .001f)
             assertEquals(14f / 36f, motion.opticalScaleX, .003f)
             assertEquals(14f / 36f, motion.opticalScaleY, .003f)

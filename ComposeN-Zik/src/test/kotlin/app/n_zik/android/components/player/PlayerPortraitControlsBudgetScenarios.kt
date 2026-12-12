@@ -166,7 +166,7 @@ internal class PlayerPortraitControlsBudgetScenarios(
                     }
                     val context = "height=$height info=$info player=$type glass=$enabled"
                     val available = bounds("parity.viewport").bottom - bounds("parity.header").bottom
-                    val toolbarHeight = with(compose.density) { (if (enabled) 82.dp else 50.dp).toPx() }
+                    val toolbarHeight = with(compose.density) { 82.dp.toPx() }
                     val nextHeight = if (nextTrack.value) with(compose.density) { 48.dp.toPx() } else 0f
                     assertTrue("Natural controls measurement must contain real content $context", minimumControlsHeight > 0)
                     val minimumLower = minimumControlsHeight + toolbarHeight + nextHeight
@@ -214,18 +214,16 @@ internal class PlayerPortraitControlsBudgetScenarios(
                         val original = native.putIfAbsent(tag, actual)
                         if (original != null) {
                             val expected = when {
-                                tag == "parity.toolbar" && enabled -> androidx.compose.ui.geometry.Rect(original.left,
-                                    original.top - with(compose.density) { 32.dp.toPx() }, original.right, original.bottom)
                                 tag.startsWith("player.") -> original.translate(0f, informationTop - nativeInformationTop)
                                 else -> original
                             }
                             assertEquals("Measured artwork budget and exact Glass gap retain the internal grouping $tag $context", expected, actual)
                         }
                     }
-                    assertEquals("The native 50dp action host gains exactly 32dp for Glass $context",
-                        with(compose.density) { (if (enabled) 82.dp else 50.dp).toPx() }, bounds("parity.toolbar").height, .5f)
-                    assertEquals("The visible lower row restores native padding when Glass is disabled $context",
-                        with(compose.density) { (if (enabled) 56.dp else 24.dp).toPx() },
+                    assertEquals("Both materials reserve the 50dp action host plus 32dp for the taller toolbar $context",
+                        with(compose.density) { 82.dp.toPx() }, bounds("parity.toolbar").height, .5f)
+                    assertEquals("Both action rows preserve the 56dp toolbar height $context",
+                        with(compose.density) { 56.dp.toPx() },
                         bounds(if (enabled) "player.actionToolbar.material" else "player.actionToolbar.native").height, .5f)
                     val metadata = bounds("player.informationRegion.info")
                     val artwork = bounds("parity.artwork")

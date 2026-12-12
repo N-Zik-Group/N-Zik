@@ -1,7 +1,6 @@
 package app.n_zik.android.components.player
 
 import android.app.Application
-import android.content.Context
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -13,12 +12,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.core.content.edit
 import androidx.media3.common.C
 import androidx.media3.common.Player
-import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.PauseBetweenSongs
 import app.n_zik.android.models.ui.UiMedia
 import app.n_zik.android.ui.screens.player.PlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
@@ -26,8 +22,6 @@ import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.utils.GetSeekBar
-import app.n_zik.android.utils.pauseBetweenSongsKey
-import app.n_zik.android.utils.preferences
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.LocalPlayerSheetState
 import app.n_zik.android.listentogether.listenTogetherGuestLock
@@ -294,36 +288,20 @@ class GetSeekBarPendingSeekTargetTest {
     }
 
     @Test
-    fun `the poll cache keeps ticking while the sheet is collapsed so pause between songs still fires`() {
-        // Phase 3.3 (gh-881) review (P3): pin the gate removal at a real call site — the
-        // collapsed sheet (progress below the hand-over threshold) used to gate
+    fun `collapsed timeline tracks remaining time and leaves boundary pauses to the service`() {
+        content(duration = MEDIA_DURATION_MS, sheetProgress = 0.1f)
+        assertLabelPresent("2:50")
+        fakePosition = MEDIA_DURATION_MS - 200L
+        composeRule.mainClock.advanceTimeBy(150)
+        composeRule.waitForIdle()
+        assertLabelPresent("3:19")
+        assertLabelPresent("0:01")
+        verify(exactly = 0) { mockPlayer.pause() }
+        composeRule.mainClock.advanceTimeBy(5_000)
+        composeRule.waitForIdle()
+        verify(exactly = 0) { mockPlayer.play() }
+    }
 
-        // DurationIndicator's position cache; re-gating it would freeze the time remaining
-        // and the pause-between-songs trigger (the cache's only consumer in GetSeekBar)
-
-        // would never fire. pauseBetweenSongs is a SharedPreferences-backed enum preference
-        // — seed it before composition.
-        ApplicationProvider.getApplicationContext<Context>()
-            .preferences
-            .edit { putString(pauseBetweenSongsKey, PauseBetweenSongs.`5`.name) }
-        content(duration = MEDIA_DURATION_MS, sheetProgress = 0.1f)
-
-        // Baseline: 30 s into a 200 s track — 2:50 remaining, the trigger is dormant.
-        assertLabelPresent("2:50")
-
-        // The player approaches the end: the cache must tick (the poll is unconditional) so
-        // the time remaining (200 ms) crosses under 500 ms and the trigger fires.
-        fakePosition = MEDIA_DURATION_MS - 200L
-        composeRule.mainClock.advanceTimeBy(150)
-        composeRule.waitForIdle()
-
-        verify(exactly = 1) { mockPlayer.pause() }
-        // pauseBetweenSongs = 5 s: the player resumes after the delay.
-        composeRule.mainClock.advanceTimeBy(5_000)
-        composeRule.waitForIdle()
-        verify(exactly = 1) { mockPlayer.play() }
-    }
-
     private companion object {
         const val STEP_MS = 5_000L
         const val BASE_POSITION_MS = 30_000L

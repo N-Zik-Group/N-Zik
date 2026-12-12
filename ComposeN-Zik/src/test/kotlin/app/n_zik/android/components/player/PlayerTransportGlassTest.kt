@@ -355,8 +355,12 @@ class PlayerTransportGlassTest {
         }
         for (variant in listOf(false, true)) for (glass in listOf(false, true)) {
             compose.runOnIdle { modern.value = variant; preferences.edit().putBoolean(glassEnabledKey, glass).commit() }
-            for (hasPrevious in listOf(false, true)) {
-                compose.runOnIdle { previousExists = hasPrevious; position = if (hasPrevious) 4000L else 0L }
+            // At the start there is nothing to restart. Below the threshold only a missing previous item restarts.
+            for ((hasPrevious, positionMs) in listOf(false to 0L, false to 1_000L, true to 4_000L)) {
+                compose.runOnIdle {
+                    previousExists = hasPrevious
+                    position = positionMs
+                }
                 compose.onAllNodes(hasClickAction())[if (variant) 0 else 1].performTouchInput { click() }
             }
         }

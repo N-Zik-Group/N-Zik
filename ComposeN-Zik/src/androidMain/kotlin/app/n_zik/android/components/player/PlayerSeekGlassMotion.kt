@@ -100,7 +100,9 @@ class PlayerSeekGlassMotion(
     private fun updateVelocity() {
         velocityTracker.addPosition(timeMillis(), Offset(value, 0f))
         // Values already use Square's normalized 0..1 range, so the range divisor is one.
-        val targetVelocity = velocityTracker.calculateVelocity().x
+        // The last sample still includes earlier movement. Once the position reaches its
+        // target no more samples arrive to clear that residual stretch.
+        val targetVelocity = if (value == targetValue) 0f else velocityTracker.calculateVelocity().x
         animationScope.launch { velocityAnimation.animateTo(targetVelocity, velocityAnimationSpec) }
     }
 }

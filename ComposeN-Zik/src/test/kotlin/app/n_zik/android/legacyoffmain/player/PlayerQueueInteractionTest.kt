@@ -12,7 +12,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -123,6 +127,7 @@ class PlayerQueueInteractionTest {
         every { LikeStateManager.getLikeStates(any()) } returns flowOf(emptyMap())
         every { PlaylistStateManager.getPlaylistStates(any()) } returns flowOf(emptyMap())
         every { timeline.windowCount } answers { live.size }
+        every { timeline.isEmpty } answers { live.isEmpty() }
         every { timeline.getWindow(any(), any()) } answers { live[firstArg()] }
         every { player.currentTimeline } returns timeline
         every { player.mediaItemCount } answers { live.size }
@@ -171,6 +176,14 @@ class PlayerQueueInteractionTest {
         verify(exactly = 1) { player.removeMediaItem(any()) }
     }
 
+    private fun startSelection() {
+        val select = QueueToolBarState.buttons.filterIsInstance<MenuIcon>().single {
+            it.toolbarIdentity == ItemSelector::class.java
+        }
+        assertTrue(select.isEnabled)
+        select.onShortClick()
+    }
+
     @Test fun `manage favorites requires a checked queue row`() {
         renderQueue()
         val context: Context = ApplicationProvider.getApplicationContext()
@@ -179,7 +192,7 @@ class PlayerQueueInteractionTest {
         }
         compose.runOnIdle {
             assertFalse(favorites().isEnabled)
-            QueueToolBarState.buttons.filterIsInstance<ItemSelector<*>>().single().onShortClick()
+            startSelection()
         }
         compose.runOnIdle { assertFalse(favorites().isEnabled) }
         val checkboxes = compose.onAllNodesWithContentDescription(context.getString(R.string.common_action_select))
@@ -188,17 +201,20 @@ class PlayerQueueInteractionTest {
             kotlin.math.abs(checkboxes[index].fetchSemanticsNode().boundsInRoot.center.y - titleY)
         }
         checkboxes[checkbox].performClick()
-        compose.runOnIdle {
-            val selector = QueueToolBarState.buttons.filterIsInstance<ItemSelector<*>>().single()
-            assertEquals(1, selector.size)
-        }
+        checkboxes[checkbox].assertIsOn()
+        compose.onAllNodes(hasContentDescription(context.getString(R.string.common_action_select)) and isOn())
+            .assertCountEquals(1)
         compose.waitUntil(timeoutMillis = 5_000) { favorites().isEnabled }
     }
 
     @Test fun `checked duplicate is the only occurrence removed after a queue reorder`() {
         every { Toaster.s(R.string.player_queue_deleted_item_format, formatArgs = *arrayOf("1")) } just Runs
+        every { player.removeMediaItem(any()) } answers {
+            val index = firstArg<Int>()
+            live = live.toMutableList().apply { removeAt(index) }
+        }
         renderQueue()
-        compose.runOnIdle { QueueToolBarState.buttons.filterIsInstance<ItemSelector<*>>().single().onShortClick() }
+        compose.runOnIdle { startSelection() }
         val context: Context = ApplicationProvider.getApplicationContext()
         val checkboxes = compose.onAllNodesWithContentDescription(context.getString(R.string.common_action_select))
         val titleY = row().fetchSemanticsNode().boundsInRoot.center.y
@@ -215,6 +231,8 @@ class PlayerQueueInteractionTest {
         verify(exactly = 1) { player.removeMediaItem(3) }
         verify(exactly = 1) { player.removeMediaItem(any()) }
         verify(exactly = 0) { player.clearMediaItems() }
+        assertEquals(listOf(first, third, fourth), live)
+        verify(exactly = 1) { Toaster.s(R.string.player_queue_deleted_item_format, formatArgs = *arrayOf("1")) }
     }
 
     @Test fun `retained duplicate row play next uses its live uid and vanished row does nothing`() {

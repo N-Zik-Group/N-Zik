@@ -39,6 +39,8 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
+import app.n_zik.android.utils.autoHideLyricsButtonsKey
+import app.n_zik.android.utils.currentVisualizerKey
 import app.n_zik.android.utils.lyricsTypeKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.romanizationEnabledKey
@@ -110,6 +112,7 @@ class PlayerStandaloneOverlayPlacementTest {
             .putBoolean(showvisthumbnailKey, true)
             .putBoolean(visualizerEnabledKey, true)
             .putBoolean(showVisualizerButtonsKey, false)
+            .putBoolean(autoHideLyricsButtonsKey, false)
             .putBoolean(romanizationEnabledKey, false)
             .putString(lyricsTypeKey, LyricsType.Unsynced.name).commit()
         val application = mockk<MainApplication>()
@@ -144,6 +147,8 @@ class PlayerStandaloneOverlayPlacementTest {
     }
 
     @Test fun `mounted visualizer reloads local cover at the same URI after artwork invalidation`() {
+        // The cover painter follows the 21 waveform presets. The default waveform never loads artwork.
+        context.preferences.edit().putInt(currentVisualizerKey, 21).commit()
         val bitmap = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888)
         val cover = File(context.filesDir, "visualizer-cover.png")
         cover.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -185,7 +190,11 @@ class PlayerStandaloneOverlayPlacementTest {
             }
         }
         settle()
-        compose.waitUntil(10_000) { requests.any { it.data == coverUri } }
+        compose.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            compose.mainClock.advanceTimeByFrame()
+            requests.any { it.data == coverUri }
+        }
         val initialRequest = requests.first { it.data == coverUri }
         val initialKey = requireNotNull(initialRequest.memoryCacheKey)
 

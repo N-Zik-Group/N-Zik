@@ -363,6 +363,7 @@ class PlayerInformationFavoriteActionTest {
             val viewport = compose.onNodeWithTag("badge.viewport")
             val bounds = viewport.fetchSemanticsNode().boundsInRoot
             val pixels = viewport.captureToImage().toPixelMap()
+            val ink = DefaultDarkColorPalette.accent
             var painted = 0
             val half = moved.size.width / 2f
             for (y in 0 until pixels.height) for (x in 0 until pixels.width) {
@@ -370,7 +371,8 @@ class PlayerInformationFavoriteActionTest {
                 if (point.y >= titleTop || kotlin.math.abs(point.x - center.x) > half ||
                     kotlin.math.abs(point.y - center.y) > half) continue
                 val pixel = pixels[x, y]
-                if (pixel.red > .5f && pixel.green > .5f && pixel.blue > .5f) painted++
+                if (abs(pixel.red - ink.red) < .1f && abs(pixel.green - ink.green) < .1f &&
+                    abs(pixel.blue - ink.blue) < .1f) painted++
             }
             assertTrue("The real E glyph paints beyond the title canvas: essential=$centered marquee=$marquee pixels=$painted",
                 painted > 2)
