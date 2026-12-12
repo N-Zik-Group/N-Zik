@@ -42,20 +42,25 @@ internal fun recordPlaybackStatsHistory(
 
     recordLocalPlaybackHistory(context, mediaItem, songId, totalPlayTimeMs, minTimeForEvent.asMillis)
 
-    val pushHistoryEnabled = context.preferences.getBoolean(syncPushHistoryKey, false)
-    if (totalPlayTimeMs > minTimeForEvent.asMillis && pushHistoryEnabled &&
-        isYouTubeSyncEnabled() && canPushToYTM() && isNetworkConnected(context)
-    ) {
+    fun canPublish() = context.preferences.getBoolean(syncPushHistoryKey, false) &&
+        isYouTubeSyncEnabled() && historyAllowed(context, mediaItem) && canPushToYTM() && isNetworkConnected(context)
+    if (totalPlayTimeMs > minTimeForEvent.asMillis && canPublish()) {
         val generation = Innertube.browseSessionGeneration.value
         val profile = getActiveProfile(context)
         scope.launch(NzikDispatchers.DATA) {
             publishYouTubePlaybackHistory(songId, generation) {
-                profile == getActiveProfile(context) && context.preferences.getBoolean(syncPushHistoryKey, false) &&
-                    isYouTubeSyncEnabled() && canPushToYTM() && isNetworkConnected(context)
+                profile == getActiveProfile(context) && canPublish()
             }
         }
     }
 }
+
+private fun historyAllowed(context: Context, mediaItem: MediaItem) =
+    ListenTogetherPlayerBridge.shouldRecordLocalHistory(
+        ListenTogetherPlayerBridge.isListenTogetherItem(mediaItem),
+        context.preferences.getBoolean(pauseListenHistoryKey, false),
+        DataStoreUtils.getBoolean(context, ListenTogetherClient.PREF_HISTORY, false),
+    )
 
 internal fun recordLocalPlaybackHistory(
     context: Context,
@@ -64,14 +69,8 @@ internal fun recordLocalPlaybackHistory(
     totalPlayTimeMs: Long,
     minTimeForEventMs: Long,
 ) {
-    val pauseHistory = context.preferences.getBoolean(pauseListenHistoryKey, false)
+    if (!historyAllowed(context, mediaItem)) return
     val isListenTogether = ListenTogetherPlayerBridge.isListenTogetherItem(mediaItem)
-    val listenTogetherHistoryEnabled =
-        DataStoreUtils.getBoolean(context, ListenTogetherClient.PREF_HISTORY, false)
-    if (!ListenTogetherPlayerBridge.shouldRecordLocalHistory(
-            isListenTogether, pauseHistory, listenTogetherHistoryEnabled
-        )
-    ) return
 
     Database.asyncTransaction {
         if (totalPlayTimeMs > 5000) {

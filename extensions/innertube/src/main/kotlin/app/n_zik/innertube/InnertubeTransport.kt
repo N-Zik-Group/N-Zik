@@ -33,10 +33,12 @@ import okhttp3.Cache
 import okhttp3.ConnectionPool
 import okhttp3.Interceptor
 import okhttp3.Protocol
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okio.Buffer
 
 import app.n_zik.innertube.clients.YouTubeLocale
+import app.n_zik.innertube.requests.chartFormBody
 import app.n_zik.innertube.utils.InnertubeLogger
 import app.n_zik.innertube.utils.parseCookieString
 import app.n_zik.innertube.utils.sha1
@@ -72,6 +74,10 @@ internal val WebRemixBrowseContinuation = Interceptor { chain ->
 
     val content = Buffer().also(body::writeTo).readUtf8()
     val payload = runCatching { Json.parseToJsonElement(content) }.getOrNull() as? JsonObject
+    payload?.chartFormBody()?.let { form ->
+        val outgoing = request.newBuilder().post(form.toRequestBody(body.contentType())).build()
+        return@Interceptor chain.proceed(outgoing)
+    }
     val token = (payload?.get("continuation") as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
     // WEB_REMIX can return metadata alone when the continuation is only in the body.
     val outgoing = if (token.isNullOrBlank()) request else {
@@ -332,7 +338,7 @@ internal class InnertubeTransport(private val lock: Any) {
         mutableBrowseSessionGeneration.value++
     }
 
-    fun isolatedYouTubeSession(session: YouTubeSession): InnerTube = synchronized(lock) {
+    private fun isolatedYouTubeSession(session: YouTubeSession): InnerTube = synchronized(lock) {
         innerTubeX.createIsolatedSession(includeAccount = false).apply {
             replaceSession(
                 cookie = session.cookie,
@@ -464,6 +470,3 @@ internal class InnertubeTransport(private val lock: Any) {
 internal var Innertube.innerTubeX: InnerTube
         get() = transport.innerTubeX
         set(value) { transport.innerTubeX = value }
-
-internal fun Innertube.isolatedYouTubeSession(session: YouTubeSession): InnerTube =
-    synchronized(this) { transport.isolatedYouTubeSession(session) }

@@ -3,6 +3,8 @@ package app.n_zik.innertube
 import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.models.YouTubeClient
 import io.ktor.client.call.body
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -46,11 +48,23 @@ internal object YouTubePublicationCommands {
     }
 
     suspend fun <T> withIsolatedSession(session: YouTubeSession, action: suspend (InnerTube) -> T): T {
-        val source = Innertube.isolatedYouTubeSession(session)
+        val context = currentCoroutineContext()
+        val generation = Innertube.browseSessionGeneration.value
+        val current = Innertube.youtubeSessionSnapshot()
+        check(hasYouTubeAuthCookie(session.cookie) &&
+            session.copy(visitorData = current.visitorData, authUser = session.authUser ?: "0") == current
+        ) { "Publication account changed" }
+        fun allowed() = context.isActive && generation == Innertube.browseSessionGeneration.value
+        check(allowed())
+        val client = Innertube.transport.guardedClient(::allowed, mutation = true, route = session.route())
+        val source = InnerTube(client)
         return try {
-            action(source)
+            source.locale = Innertube.innerTubeX.locale
+            source.bindAccount(current)
+            action(source).also { check(allowed()) }
         } finally {
             source.close()
+            client.close()
         }
     }
 

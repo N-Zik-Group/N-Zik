@@ -1,5 +1,6 @@
 package app.n_zik.innertube
 
+import com.metrolist.innertubex.models.YouTubeClient
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
@@ -11,6 +12,62 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 internal class InnertubeAccountPolicyTest : CatalogueRequestFixture() {
+    @Test
+    fun `only a second signed out response for the current authenticated account signals expiration`() = runTest {
+        val rejected = """{"responseContext":{"mainAppWebResponseContext":{"loggedOut":true}}}"""
+        val expired = mutableListOf<YouTubeSession>()
+        val previous = Innertube.onYouTubeSessionExpired
+        try {
+            Innertube.onYouTubeSessionExpired = { expired += it }
+            respond = { rejected }
+            Innertube.useLoginForBrowse = false
+            browseYouTubeHomePage(captureYouTubeHomeBrowseScope(Innertube, true), null)
+            assertEquals(1, requests.size)
+            assertTrue(expired.isEmpty())
+
+            Innertube.useLoginForBrowse = true
+            suspend fun rejectedHome() {
+                requests.clear()
+                val scope = captureYouTubeHomeBrowseScope(Innertube, true)
+                assertTrue(runCatching { browseYouTubeHomePage(scope, "next") }.isFailure)
+                assertEquals(2, requests.size)
+                requests.forEach { assertEquals(selected.dataSyncId, it.header("X-Goog-PageId")) }
+            }
+            respond = { if (requests.size == 1) rejected else "{}" }
+            rejectedHome()
+            respond = {
+                if (requests.size == 2) {
+                    Innertube.replaceYouTubeSession(selected.copy(delegated = false))
+                    Innertube.replaceYouTubeSession(selected)
+                }
+                rejected
+            }
+            rejectedHome()
+            assertTrue(expired.isEmpty())
+            respond = { rejected }
+            rejectedHome()
+            assertEquals(listOf(selected), expired)
+        } finally {
+            Innertube.onYouTubeSessionExpired = previous
+        }
+    }
+
+    @Test
+    fun `disabled publication makes no request and isolated account reads retain delegation`() = runTest {
+        Innertube.useLoginForBrowse = true
+        Innertube.publishPlayback("12345678901", "unused", false, Innertube.browseSessionGeneration.value) { false }
+        assertTrue(requests.isEmpty())
+        Innertube.useLoginForBrowse = false
+        YouTubePublicationCommands.withIsolatedSession(selected) { source ->
+            source.accountMenu(YouTubeClient.WEB_REMIX)
+        }
+        assertEquals(selected.dataSyncId, requests.single().header("X-Goog-PageId"))
+        assertEquals(selected.authUser, requests.single().header("X-Goog-AuthUser"))
+        assertTrue(runCatching {
+            YouTubePublicationCommands.withIsolatedSession(selected.copy(delegated = false)) { error("wrong account") }
+        }.exceptionOrNull()?.message == "Publication account changed")
+    }
+
     @Test
     fun `wire identity follows the owning preference on first and subsequent requests`() = runTest {
         val guest = YouTubeSession(null, "visitor", null, null)

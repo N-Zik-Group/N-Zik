@@ -69,6 +69,7 @@ import app.n_zik.android.utils.debug.installStartupDiagnostics
 import app.n_zik.android.utils.enableYouTubeLoginKey
 import app.n_zik.android.utils.encryptedPreferences
 import app.n_zik.android.utils.YouTubeArtistProvenance
+import app.n_zik.android.extensions.youtubelogin.expireYouTubeLogin
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.mbCircuitFailuresKey
 import app.n_zik.android.utils.mbCircuitOpenUntilKey
@@ -260,6 +261,13 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
             if (!regionOverride.isNullOrBlank()) {
                 Innertube.regionOverrideActive = true
                 Innertube.regionOverride = regionOverride
+            }
+            val sessionProfile = getActiveProfile(this)
+            val profilePreferences = preferences
+            Innertube.onYouTubeSessionExpired = { rejected ->
+                if (sessionProfile == getActiveProfile(this)) {
+                    profilePreferences.expireYouTubeLogin(encryptedPreferences, rejected)
+                }
             }
             val useLoginForBrowse = preferences.getBoolean(useLoginForBrowseKey, true)
             val youtubeLoginEnabled = encryptedPreferences.getBoolean(enableYouTubeLoginKey, false)

@@ -37,7 +37,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.rememberNavController
-import app.n_zik.innertube.Innertube
 import app.n_zik.lastfm.LastFm
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -50,8 +49,7 @@ import app.n_zik.android.utils.discordUsernameKey
 import app.n_zik.android.utils.encryptedPreferences
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberEncryptedPreference
-import app.n_zik.android.utils.useLoginForBrowseKey
-import app.n_zik.android.components.settings.applyUseLoginForSearch
+import app.n_zik.android.extensions.youtubelogin.restoreVerifiedYouTubeLogin
 import app.n_zik.android.utils.ytCookieExpiredKey
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.BuildConfig
@@ -170,7 +168,6 @@ fun OnboardingAccountsScreen(
     fun logOffYouTube() {
         clearSavedYouTubeSession(appContext().encryptedPreferences)
         appContext().preferences.edit().remove(ytCookieExpiredKey).apply()
-        appContext().preferences.edit().putBoolean(useLoginForBrowseKey, false).apply()
         MainApplication.cookieStatus = MainApplication.CookieStatus.NOT_LOGGED_IN
         ytLoggedIn = false
         ytName = ""
@@ -365,13 +362,7 @@ fun OnboardingAccountsScreen(
         YouTubeLogin(
             onLogin = {
                 loginYoutube = false
-                appContext().preferences.edit()
-                    .remove(ytCookieExpiredKey)
-                    .putBoolean(useLoginForBrowseKey, true)
-                    .apply()
-                MainApplication.cookieStatus = MainApplication.CookieStatus.VALID
-                Innertube.useLoginForBrowse = true
-                applyUseLoginForSearch(appContext())
+                appContext().preferences.restoreVerifiedYouTubeLogin()
                 ytLoggedIn = true
                 ytName = ytAccountName()
                 Toaster.i(R.string.account_youtube_login_success)

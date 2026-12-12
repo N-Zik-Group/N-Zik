@@ -4,12 +4,16 @@ import android.content.SharedPreferences
 
 import androidx.core.content.edit
 
+import app.n_zik.android.MainApplication
+import app.n_zik.android.components.settings.useLoginForSearchKey
 import app.n_zik.android.core.network.client.Store
 import app.n_zik.android.playback.services.clearStreamCaches
 import app.n_zik.android.utils.cancelAllSyncs
 import app.n_zik.android.utils.enableYouTubeLoginKey
 import app.n_zik.android.utils.enableYouTubeSyncKey
 import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
+import app.n_zik.android.utils.useLoginForBrowseKey
+import app.n_zik.android.utils.ytCookieExpiredKey
 import app.n_zik.android.utils.ytAccountChannelHandleKey
 import app.n_zik.android.utils.ytAccountEmailKey
 import app.n_zik.android.utils.ytAccountNameKey
@@ -45,6 +49,25 @@ internal fun SharedPreferences.Editor.putYouTubeSession(session: YouTubeSession)
     putString(ytAuthUserKey, session.authUser)
 }
 
+internal fun SharedPreferences.restoreVerifiedYouTubeLogin() {
+    edit { remove(ytCookieExpiredKey) }
+    MainApplication.cookieStatus = MainApplication.CookieStatus.VALID
+    Innertube.useLoginForBrowse = getBoolean(useLoginForBrowseKey, true)
+    Innertube.useLoginForSearch = getBoolean(useLoginForSearchKey, true)
+}
+
+internal fun SharedPreferences.expireYouTubeLogin(secure: SharedPreferences, rejected: YouTubeSession) {
+    val saved = secure.readYouTubeSession()
+    if (!secure.getBoolean(enableYouTubeLoginKey, false) || saved.cookie.isNullOrBlank() ||
+        saved.copy(visitorData = rejected.visitorData, authUser = saved.authUser ?: "0") != rejected
+    ) return
+    MainApplication.cookieStatus = MainApplication.CookieStatus.EXPIRED
+    edit { putBoolean(ytCookieExpiredKey, true) }
+    Store.setSession(YouTubeSession(null, rejected.visitorData, null, null))
+    Innertube.useLoginForBrowse = false
+    Innertube.useLoginForSearch = false
+}
+
 internal fun saveVerifiedYouTubeSession(
     prefs: SharedPreferences,
     session: YouTubeSession,
@@ -54,12 +77,11 @@ internal fun saveVerifiedYouTubeSession(
 ) {
     val previous = prefs.readYouTubeSession()
     val changedAccount = previous.cookie != null && (
-        previous.delegated != session.delegated ||
         previous.dataSyncId != session.dataSyncId ||
-            (previous.authUser ?: "0") != (session.authUser ?: "0") ||
-            previous.delegated != session.delegated ||
+        (previous.authUser ?: "0") != (session.authUser ?: "0") ||
+        previous.delegated != session.delegated ||
         previous.dataSyncId == null && previous.cookie != session.cookie
-        )
+    )
     cancelAllSyncs()
     prefs.edit {
         putYouTubeSession(session)
@@ -90,6 +112,7 @@ internal fun clearSavedYouTubeSession(prefs: SharedPreferences, clearWebSignIn: 
     }
     Store.setSession(guest)
     Innertube.useLoginForBrowse = false
+    Innertube.useLoginForSearch = false
     clearStreamCaches()
     encryptedPreferencesUpdateTrigger++
     if (clearWebSignIn) clearAllYouTubeBrowserProfiles()

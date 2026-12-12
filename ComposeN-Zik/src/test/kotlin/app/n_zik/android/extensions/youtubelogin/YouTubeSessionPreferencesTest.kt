@@ -3,6 +3,11 @@ package app.n_zik.android.extensions.youtubelogin
 import android.app.Application
 import android.content.Context
 
+import app.n_zik.android.MainApplication
+import app.n_zik.android.components.settings.useLoginForSearchKey
+import app.n_zik.android.utils.enableYouTubeLoginKey
+import app.n_zik.android.utils.useLoginForBrowseKey
+import app.n_zik.android.utils.ytCookieExpiredKey
 import app.n_zik.android.utils.ytCookieKey
 import app.n_zik.android.utils.ytDataSyncIdKey
 import app.n_zik.android.core.network.client.Store
@@ -23,6 +28,40 @@ import org.robolectric.annotation.Config
 class YouTubeSessionPreferencesTest {
     private val context: Application
         get() = RuntimeEnvironment.getApplication()
+
+    @Test
+    fun `verified expiration and reconnect preserve each profile choice`() {
+        val prefs = context.getSharedPreferences("login-policy", Context.MODE_PRIVATE)
+        val secure = context.getSharedPreferences("login-session", Context.MODE_PRIVATE)
+        val account = YouTubeSession("SAPISID=fixture", "visitor", "channel", "2", delegated = true)
+        secure.edit().apply { putYouTubeSession(account) }.putBoolean(enableYouTubeLoginKey, true).apply()
+        val previous = Innertube.youtubeSessionSnapshot()
+        val status = MainApplication.cookieStatus
+        val browseBefore = Innertube.useLoginForBrowse
+        val searchBefore = Innertube.useLoginForSearch
+        try {
+            for (browse in listOf(false, true)) for (search in listOf(false, true)) {
+                prefs.edit().putBoolean(useLoginForBrowseKey, browse).putBoolean(useLoginForSearchKey, search).apply()
+                Store.setSession(account)
+                prefs.expireYouTubeLogin(secure, account.copy(delegated = false))
+                assertEquals(account, Innertube.youtubeSessionSnapshot())
+                prefs.expireYouTubeLogin(secure, account)
+                assertEquals(true, prefs.getBoolean(ytCookieExpiredKey, false))
+                assertNull(Innertube.youtubeSessionSnapshot().cookie)
+                assertEquals(account, secure.readYouTubeSession())
+                Store.setSession(account)
+                prefs.restoreVerifiedYouTubeLogin()
+                assertEquals(false, prefs.getBoolean(ytCookieExpiredKey, false))
+                assertEquals(browse, Innertube.useLoginForBrowse)
+                assertEquals(search, Innertube.useLoginForSearch)
+            }
+        } finally {
+            Store.setSession(previous)
+            Innertube.useLoginForBrowse = browseBefore
+            Innertube.useLoginForSearch = searchBefore
+            MainApplication.cookieStatus = status
+        }
+    }
 
     @Test
     fun `discovery keeps a shared channel in its first Google account and preserves add order`() {

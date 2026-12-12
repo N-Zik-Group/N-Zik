@@ -35,6 +35,7 @@ import kotlinx.coroutines.launch
 
 import app.n_zik.android.extensions.youtubelogin.YouTubeLogin
 import app.n_zik.android.extensions.youtubelogin.clearSavedYouTubeSession
+import app.n_zik.android.extensions.youtubelogin.restoreVerifiedYouTubeLogin
 import app.n_zik.android.core.network.client.Store
 import app.n_zik.android.utils.autosyncAlbumsKey
 import app.n_zik.android.utils.autosyncArtistsKey
@@ -373,15 +374,11 @@ internal fun AccountsYouTubeCard(search: Search) {
                                 onLogin = {
                                     loginYouTube = false
                                     context.preferences.edit {
-                                        putBoolean(ytCookieExpiredKey, false)
-                                        if (!changingAccount) putBoolean(useLoginForBrowseKey, true)
                                         remove(quickPicsHomePageKey)
                                         remove(quickPicsYtmQuickPicksKey)
                                         remove(quickPicsDiscoverPageKey)
                                     }
-                                    MainApplication.cookieStatus = CookieStatus.VALID
-                                    Innertube.useLoginForBrowse = context.preferences.getBoolean(useLoginForBrowseKey, true)
-                                    applyUseLoginForSearch(context)
+                                    context.preferences.restoreVerifiedYouTubeLogin()
                                     Toaster.i(context.getString(R.string.account_youtube_login_success))
                                 },
                                 onCancel = { loginYouTube = false },
@@ -453,12 +450,8 @@ internal fun AccountsYouTubeCard(search: Search) {
                         if (showLogoutDialog) {
                             showLogoutDialog = false
                             clearSavedYouTubeSession(accountPreferences)
-                            applyUseLoginForSearch(context, isLoginEnabled = false)
-                            app.n_zik.android.MainApplication.cookieStatus = app.n_zik.android.MainApplication.CookieStatus.NOT_LOGGED_IN
-                            context.preferences.edit {
-                                remove(ytCookieExpiredKey)
-                                putBoolean(useLoginForBrowseKey, false)
-                            }
+                            MainApplication.cookieStatus = CookieStatus.NOT_LOGGED_IN
+                            context.preferences.edit { remove(ytCookieExpiredKey) }
                             requestPlayerRestart()
                             Toaster.done()
                         }

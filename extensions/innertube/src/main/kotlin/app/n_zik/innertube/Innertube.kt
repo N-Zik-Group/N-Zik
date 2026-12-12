@@ -35,6 +35,10 @@ object Innertube {
         get() = transport.offlineGate
         set(value) { transport.offlineGate = value }
 
+    /** Called under the session lock after an authenticated account check confirms sign-out. */
+    @Volatile
+    var onYouTubeSessionExpired: ((YouTubeSession) -> Unit)? = null
+
     /** The host owns the proxy and cache for the current profile. */
     @Synchronized
     fun configureTransport(proxy: Proxy?, proxyAuthenticator: Authenticator, cache: Cache?) =
