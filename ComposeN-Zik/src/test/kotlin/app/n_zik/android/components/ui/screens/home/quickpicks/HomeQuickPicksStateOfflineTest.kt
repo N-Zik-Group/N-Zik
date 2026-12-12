@@ -18,6 +18,7 @@ import app.n_zik.android.MainApplication
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.EventTable
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -372,6 +373,50 @@ class HomeQuickPicksStateOfflineTest {
         assertEquals(home, state.homePageInit.value)
         assertTrue(state.loadedData.value)
         awaitLocalPhase(state)
+    }
+
+    @Test
+    fun `a Home cache hit still retries failed Charts and Discover shelves`() {
+        enableNetwork()
+        val charts = mockk<Innertube.ChartsPage>()
+        val discover = mockk<Innertube.DiscoverPage>()
+        coEvery { Innertube.chartsPageComplete(any()) } returns Result.success(charts)
+        coEvery { Innertube.discoverPage(forceRefresh = any()) } returns Result.success(discover)
+        val cachedHome = HomePage(emptyList(), null)
+        val state = newState()
+        state.homePageInit.value = cachedHome
+        state.homePageResult.value = Result.success(cachedHome)
+        state.loadedData.value = true
+        state.relatedPageResult.value = Result.success(null)
+        state.chartsPageResult.value = Result.failure(offlineError)
+        state.discoverPageResult.value = Result.failure(offlineError)
+        assertTrue(state.hasVisibleLoadFailure())
+
+        assertTrue(runBlocking { state.loadData() })
+
+        assertEquals(cachedHome, state.homePageInit.value)
+        assertEquals(charts, state.chartsPageInit.value)
+        assertEquals(discover, state.discoverPageInit.value)
+        assertFalse(state.hasVisibleLoadFailure())
+        coVerify(exactly = 0) { YtMusic.getHomePage(any(), any()) }
+    }
+
+    @Test
+    fun `Home with unfinished pagination stays retryable after the last automatic attempt`() {
+        enableNetwork()
+        val incomplete = HomePage(emptyList(), emptyList(), isComplete = false)
+        coEvery { YtMusic.getHomePage(any(), any()) } returns Result.success(incomplete)
+        val state = newState()
+        state.relatedPageResult.value = Result.success(null)
+        state.chartsPageResult.value = Result.success(null)
+        state.discoverPageResult.value = Result.success(null)
+
+        assertTrue(runBlocking { state.loadData() })
+
+        assertEquals(incomplete, state.homePageInit.value)
+        assertFalse(state.loadedData.value)
+        assertTrue(state.hasVisibleLoadFailure())
+        coVerify(exactly = 3) { YtMusic.getHomePage(any(), any()) }
     }
 
     @Test

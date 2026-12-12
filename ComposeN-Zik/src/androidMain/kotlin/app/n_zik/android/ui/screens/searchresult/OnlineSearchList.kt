@@ -52,7 +52,7 @@ import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
-import app.n_zik.android.utils.enqueue
+import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.forcePlay
 import app.n_zik.android.utils.startPlaylistRowDownload
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -177,7 +177,7 @@ fun OnlineSearchList(
                     mediaItem = item.asMediaItem,
                     onPlayNext = { binder?.player.playNextFromSwipe(item.asMediaItem) },
                     onDownload = { if (!preview) startPlaylistRowDownload(context, item.asMediaItem) },
-                    onEnqueue = { binder?.player?.enqueue(item.asMediaItem) },
+                    onEnqueue = { binder?.player?.enqueueFromSwipe(item.asMediaItem) },
                     downloadStateParam = downloadsMapState[item.asMediaItem.mediaId]?.state ?: Download.STATE_STOPPED,
                     downloadedStateMediaParam = downloadStatesMap[item.asMediaItem.mediaId] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,
                     swipeLeftActionParam = playlistSwipeLeftAction,
@@ -202,7 +202,7 @@ fun OnlineSearchList(
                     mediaItem = item.asMediaItem,
                     onPlayNext = { binder?.player.playNextFromSwipe(item.asMediaItem) },
                     onDownload = { Toaster.w(R.string.search_video_download_unsupported_message) },
-                    onEnqueue = { binder?.player?.enqueue(item.asMediaItem) },
+                    onEnqueue = { binder?.player?.enqueueFromSwipe(item.asMediaItem) },
                     downloadStateParam = downloadsMapState[item.asMediaItem.mediaId]?.state ?: Download.STATE_STOPPED,
                     downloadedStateMediaParam = downloadStatesMap[item.asMediaItem.mediaId] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,
                     swipeLeftActionParam = playlistSwipeLeftAction,

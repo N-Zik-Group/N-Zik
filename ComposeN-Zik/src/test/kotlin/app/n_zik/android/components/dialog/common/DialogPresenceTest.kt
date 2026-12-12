@@ -3,6 +3,7 @@ package app.n_zik.android.components.dialog.common
 import android.app.Application
 import android.content.Context
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import androidx.annotation.OptIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.DisposableEffect
@@ -37,7 +38,11 @@ import app.n_zik.android.ui.screens.player.components.ManualVideoSearch
 import app.n_zik.android.components.dialog.playlist.NewPlaylistDialog
 import app.n_zik.android.components.dialog.updater.CheckForUpdateDialog
 import app.n_zik.android.components.settings.common.SettingsResetCard
+import app.n_zik.android.components.settings.useLoginForSearchKey
 import app.n_zik.android.R
+import app.n_zik.innertube.Innertube
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -423,6 +428,43 @@ class DialogPresenceTest {
         compose.runOnIdle {
             assertEquals(2, submissions)
             assertEquals(0, dismissals)
+        }
+    }
+
+    @OptIn(UnstableApi::class)
+    @Test fun `manual video search cancels the old request and restarts as a guest`() {
+        val original = Innertube.useLoginForSearch
+        val started = CompletableDeferred<Unit>()
+        val cancelled = CompletableDeferred<Unit>()
+        val restarted = AtomicReference<Pair<String, String?>?>()
+        try {
+            Innertube.useLoginForSearch = true
+            dialogPresenceAnimationScenarios.content {
+                ManualVideoSearch(initialQuery = "sample", onDismiss = {}, loadPage = { query, token ->
+                    if (Innertube.useLoginForSearch) {
+                        started.complete(Unit)
+                        try {
+                            awaitCancellation()
+                        } finally {
+                            cancelled.complete(Unit)
+                        }
+                    }
+                    restarted.set(query to token)
+                    Result.success(Innertube.ItemsPage<Innertube.VideoItem>(emptyList(), null))
+                })
+            }
+            compose.waitUntil(5_000) { started.isCompleted }
+            compose.runOnIdle {
+                Innertube.useLoginForSearch = false
+                context.preferences.edit().putBoolean(useLoginForSearchKey, false).apply()
+            }
+            compose.waitUntil(5_000) {
+                dialogPresenceAnimationScenarios.advance(32)
+                cancelled.isCompleted && restarted.get() != null
+            }
+            assertEquals("sample" to null, restarted.get())
+        } finally {
+            Innertube.useLoginForSearch = original
         }
     }
 

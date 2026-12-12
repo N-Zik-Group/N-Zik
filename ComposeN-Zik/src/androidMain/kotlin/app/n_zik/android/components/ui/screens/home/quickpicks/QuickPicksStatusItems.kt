@@ -30,9 +30,7 @@ internal fun LazyListScope.quickPicksStatusItems(
             Spacer(modifier = Modifier.height(50.dp))
             OfflineContent(modifier = Modifier.fillMaxWidth())
         }
-    } else if (state.relatedPageResult.value?.exceptionOrNull() != null ||
-        (state.homePageInit.value == null && state.homePageResult.value?.isFailure == true)
-    ) {
+    } else if (state.hasVisibleLoadFailure()) {
         item(key = "error_related") {
             Spacer(modifier = Modifier.height(50.dp))
             BasicText(text = stringResource(R.string.recommendations_load_failed_message), style = typography().s.secondary.center, modifier = Modifier.fillMaxWidth().padding(all = 16.dp).clickable(onClick = refresh))

@@ -90,6 +90,7 @@ import app.n_zik.android.ui.items.ArtistItem
 import app.n_zik.android.ui.items.PlaylistItem
 import app.n_zik.android.ui.items.VideoItem
 import app.n_zik.android.components.SongItem
+import app.n_zik.android.ui.screens.searchresult.rememberItemsPageScope
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.px
 import app.n_zik.android.utils.disableScrollingTextKey
@@ -135,18 +136,20 @@ fun OnlineSearch(
     }
 
     val suggestionQuery = textFieldValue.text
-    var suggestionResponse by remember {
+    val suggestionScope = rememberItemsPageScope(isSearch = true)
+    var suggestionResponse by remember(suggestionScope) {
         mutableStateOf<Pair<String, Result<Innertube.SearchSuggestions>?>?>(null)
     }
-    LaunchedEffect(suggestionQuery) {
+    LaunchedEffect(suggestionQuery, suggestionScope) {
         if (suggestionQuery.isBlank()) {
             suggestionResponse = null
         } else {
             delay(200)
+            if (!suggestionScope.isCurrent(context)) return@LaunchedEffect
             val result = withContext(NzikDispatchers.DATA) {
                 Innertube.searchSuggestionsWithItems(input = suggestionQuery)
             }
-            suggestionResponse = suggestionQuery to result
+            if (suggestionScope.isCurrent(context)) suggestionResponse = suggestionQuery to result
         }
     }
     val suggestionsPending = suggestionQuery.isNotBlank() && suggestionResponse?.first != suggestionQuery

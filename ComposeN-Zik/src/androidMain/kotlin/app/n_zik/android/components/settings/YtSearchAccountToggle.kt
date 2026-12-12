@@ -69,8 +69,8 @@ fun YtSearchAccountToggle(
 //
             // — never write the preference (or the in-memory flag) while logged out.
             if (isLoggedIn) {
-                useLoginForSearch = it
                 Innertube.useLoginForSearch = it
+                useLoginForSearch = it
             }
         },
         icon = R.drawable.person

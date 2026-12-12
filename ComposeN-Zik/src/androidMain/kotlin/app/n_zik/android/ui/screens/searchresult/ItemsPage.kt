@@ -28,9 +28,9 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -43,7 +43,7 @@ import app.n_zik.android.components.search.SearchEmptySpace
 import app.n_zik.android.components.search.SearchNoResults
 import app.n_zik.android.components.search.SearchResultContent
 import app.n_zik.android.components.search.rememberSearchResultOpacity
-import app.n_zik.android.components.ui.UiButton
+import app.n_zik.android.components.ui.screens.CollectionRetryStatus
 import app.n_zik.android.compose.persist.persist
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.utils.Toaster
@@ -57,13 +57,10 @@ import app.n_zik.innertube.Innertube
 
 @Composable
 private fun ItemsPageRetry(onRetry: () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().padding(vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(stringResource(R.string.common_load_failed))
-        UiButton(onClick = onRetry) { Text(stringResource(R.string.common_action_retry)) }
-    }
+    CollectionRetryStatus(
+        message = stringResource(R.string.common_load_failed),
+        onRetry = onRetry,
+    )
 }
 
 /** Chrome clearance is supplied by the page host and shared by loading and loaded content. */
@@ -85,6 +82,7 @@ internal fun <T : Innertube.Item> ItemsPage(
     searchQuery: String? = null,
     showEmptyMessage: (String) -> Unit = { Toaster.i(it) },
     searchTrackRows: OnlineSearchTrackRows? = null,
+    collectAllPages: Boolean = false,
 ) {
     val isOnline by NetworkQualityHelper.isNetworkAvailableComposable(LocalContext.current)
     val forceShimmer = forceLoadingShimmerPreview()
@@ -92,19 +90,23 @@ internal fun <T : Innertube.Item> ItemsPage(
     val lazyListState = key(tag, searchQuery) { rememberLazyListState() }
     val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
 
-    val pageState = key(tag, searchQuery) { persist<Innertube.ItemsPage<T>?>(tag) }
+    val requestScope = rememberItemsPageScope(isSearch = searchQuery != null)
+    val pageState = key(tag, searchQuery, requestScope) {
+        persist<Innertube.ItemsPage<T>?>(requestScope.cacheTag(tag))
+    }
     val itemsPage by pageState
     val rawItems = itemsPage?.items.orEmpty()
+    val awaitingCatalogue = collectAllPages && itemsPage?.continuation != null
     val (visibleItems, waitingForTrackRows) = remember(rawItems, parentalControlEnabled, filterContentType, searchTrackRows) {
         projectItemsPage(rawItems, filterContentType, parentalControlEnabled, searchTrackRows)
     }
-    var awaitingFirstPage by remember(tag, searchQuery, filterContentType) { mutableStateOf(itemsPage == null) }
+    var awaitingFirstPage by remember(tag, searchQuery, requestScope, filterContentType) { mutableStateOf(itemsPage == null) }
     val loadState = rememberItemsPageLoad(
-        tag, searchQuery, pageState, itemsPageProvider, isOnline, forceShimmer, waitingForTrackRows,
+        tag, searchQuery, pageState, requestScope, itemsPageProvider, isOnline, forceShimmer, waitingForTrackRows,
     ) {
         val layout = lazyListState.layoutInfo
         val lastVisible = layout.visibleItemsInfo.lastOrNull()?.index ?: -1
-        layout.totalItemsCount > 0 && lastVisible >= 0 && lastVisible >= layout.totalItemsCount - 20
+        collectAllPages || (layout.totalItemsCount > 0 && lastVisible >= 0 && lastVisible >= layout.totalItemsCount - 20)
     }
 
     LaunchedEffect(lazyListState, itemsPage != null) {
@@ -114,8 +116,8 @@ internal fun <T : Innertube.Item> ItemsPage(
         }
     }
 
-    LaunchedEffect(rawItems, loadedItemsState) {
-        loadedItemsState?.value = rawItems
+    LaunchedEffect(rawItems, loadedItemsState, awaitingCatalogue) {
+        loadedItemsState?.value = rawItems.takeUnless { awaitingCatalogue }.orEmpty()
     }
 
     val resultOpacity = rememberSearchResultOpacity(searchQuery == null || (itemsPage != null && !forceShimmer))
@@ -162,6 +164,32 @@ internal fun <T : Innertube.Item> ItemsPage(
                             )
                         } else {
                             OfflineContent(Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+                return@LazyColumn
+            }
+
+            if (awaitingCatalogue) {
+                when {
+                    forceShimmer || isOnline && !loadState.continuationFailed -> {
+                        item(key = "catalogue_loading_count") {
+                            Text(
+                                pluralStringResource(R.plurals.catalogue_loading_count, rawItems.size, rawItems.size),
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            )
+                        }
+                        items(initialPlaceholderCount, key = { "loading_catalogue_$it" }) {
+                            itemPlaceholderContent(null)
+                        }
+                    }
+                    !isOnline -> item(key = "catalogue_offline") {
+                        OfflineContent(Modifier.fillMaxWidth())
+                    }
+                    else -> item(key = "catalogue_retry") {
+                        ItemsPageRetry {
+                            loadState.continuationFailed = false
+                            loadState.continuationRetry++
                         }
                     }
                 }
@@ -237,15 +265,18 @@ internal fun <T : Innertube.Item> ItemsGridPage(
     val lazyGridState = key(tag, searchQuery) { rememberLazyGridState() }
     val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
 
-    val pageState = key(tag, searchQuery) { persist<Innertube.ItemsPage<T>?>(tag) }
+    val requestScope = rememberItemsPageScope(isSearch = searchQuery != null)
+    val pageState = key(tag, searchQuery, requestScope) {
+        persist<Innertube.ItemsPage<T>?>(requestScope.cacheTag(tag))
+    }
     val itemsPage by pageState
     val rawItems = itemsPage?.items.orEmpty()
     val (visibleItems, waitingForTrackRows) = remember(rawItems, parentalControlEnabled, filterContentType, searchTrackRows) {
         projectItemsPage(rawItems, filterContentType, parentalControlEnabled, searchTrackRows)
     }
-    var awaitingFirstPage by remember(tag, searchQuery, filterContentType) { mutableStateOf(itemsPage == null) }
+    var awaitingFirstPage by remember(tag, searchQuery, requestScope, filterContentType) { mutableStateOf(itemsPage == null) }
     val loadState = rememberItemsPageLoad(
-        tag, searchQuery, pageState, itemsPageProvider, isOnline, forceShimmer, waitingForTrackRows,
+        tag, searchQuery, pageState, requestScope, itemsPageProvider, isOnline, forceShimmer, waitingForTrackRows,
     ) {
         val layout = lazyGridState.layoutInfo
         val lastVisible = layout.visibleItemsInfo.lastOrNull()?.index ?: -1

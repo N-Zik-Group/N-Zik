@@ -44,10 +44,12 @@ import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.screens.player.PlayerSheetState
 import app.n_zik.android.ui.screens.searchresult.ItemsGridPage
 import app.n_zik.android.ui.screens.searchresult.ItemsPage
+import app.n_zik.android.ui.screens.searchresult.ItemsPageScope
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
+import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.LocalPlayerSheetState
 import io.mockk.every
@@ -89,7 +91,10 @@ class ItemsPageEmptyFeedbackTest {
 
     private class PageContext(base: Context, page: MutableState<Innertube.ItemsPage<Innertube.VideoItem>?>) :
         ContextWrapper(base), PersistMapOwner {
-        override val persistMap: PersistMap = hashMapOf("test-page" to page)
+        override val persistMap: PersistMap = listOf(null, false, true).associateTo(hashMapOf()) { searchMode ->
+            val scope = ItemsPageScope(getActiveProfile(base), Innertube.browseSessionGeneration.value, searchMode)
+            scope.cacheTag("test-page") to page
+        }
     }
 
     @Composable
@@ -99,6 +104,7 @@ class ItemsPageEmptyFeedbackTest {
         header: @Composable () -> Unit = {},
         query: String? = "missing",
         provider: (suspend (String?) -> Result<Innertube.ItemsPage<Innertube.VideoItem>?>?)? = null,
+        collectAllPages: Boolean = false,
     ) {
         val base = LocalContext.current
         val context = remember { PageContext(base, page) }
@@ -127,10 +133,11 @@ class ItemsPageEmptyFeedbackTest {
                     searchQuery = query,
                     headerContent = { header() },
                     contentPadding = contentPadding,
-                    itemContent = { Box(Modifier.height(20.dp)) },
+                    itemContent = { Box(Modifier.fillMaxWidth().height(20.dp).testTag("loaded-row")) },
                     itemPlaceholderContent = { Box(Modifier.height(20.dp).testTag("pending-page")) },
                     emptyItemsText = "Collection is empty",
                     itemsPageProvider = provider,
+                    collectAllPages = collectAllPages,
                     showEmptyMessage = { messages += it },
                 )
             }
@@ -175,8 +182,11 @@ class ItemsPageEmptyFeedbackTest {
         val firstResult = CompletableDeferred<Result<Innertube.ItemsPage<Innertube.VideoItem>?>>()
         val provider: suspend (String?) -> Result<Innertube.ItemsPage<Innertube.VideoItem>?> = { token ->
             check(token == "next-page")
-            if (calls.incrementAndGet() == 1) firstResult.await()
-            else Result.success(null)
+            when (calls.incrementAndGet()) {
+                1 -> firstResult.await()
+                2 -> Result.success(null)
+                else -> Result.success(Innertube.ItemsPage(emptyList(), null))
+            }
         }
         val context = ApplicationProvider.getApplicationContext<Context>()
         val retry = context.getString(R.string.common_action_retry)
@@ -198,11 +208,69 @@ class ItemsPageEmptyFeedbackTest {
             }
             composeRule.onAllNodesWithTag("pending-page").assertCountEquals(0)
             composeRule.onNodeWithText(retry).performClick()
+            composeRule.waitUntil("Unrecognized page remains retryable", timeoutMillis = 5_000) {
+                calls.get() == 2 && composeRule.onAllNodesWithText(retry).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.runOnIdle { assertEquals("next-page", page.value?.continuation) }
+            composeRule.onNodeWithText(retry).performClick()
             composeRule.waitUntil(timeoutMillis = 5_000) { page.value?.continuation == null }
             composeRule.runOnIdle {
-                assertEquals(2, calls.get())
+                assertEquals(3, calls.get())
                 assertEquals(listOf(item), page.value?.items)
             }
+        } finally {
+            unmockkObject(NetworkQualityHelper)
+        }
+    }
+
+    @Test
+    fun completeCatalogueKeepsRowsHiddenAndUpdatesCountBetweenPages() {
+        fun video(id: String) = mockk<Innertube.VideoItem> {
+            every { key } returns id
+            every { isUserGeneratedContent } returns false
+        }
+        val firstVideo = video("first")
+        val secondVideo = video("second")
+        page.value = Innertube.ItemsPage(listOf(firstVideo), "next", "Artist videos")
+        val firstBatch = CompletableDeferred<Innertube.ItemsPage<Innertube.VideoItem>>()
+        val lastRequested = CompletableDeferred<Unit>()
+        val secondBatch = CompletableDeferred<Innertube.ItemsPage<Innertube.VideoItem>>()
+        val provider: suspend (String?) -> Result<Innertube.ItemsPage<Innertube.VideoItem>?> = { token ->
+            Result.success(when (token) {
+                "next" -> firstBatch.await()
+                "last" -> {
+                    lastRequested.complete(Unit)
+                    secondBatch.await()
+                }
+                else -> error("Unexpected cursor: $token")
+            })
+        }
+        val resources = ApplicationProvider.getApplicationContext<Context>().resources
+        val count = resources.getQuantityString(R.plurals.catalogue_loading_count, 2, 2)
+        mockkObject(NetworkQualityHelper)
+        try {
+            every { NetworkQualityHelper.isNetworkConnected(any()) } returns true
+            every { NetworkQualityHelper.observeConnection(any()) } returns flowOf(true)
+            composeRule.setContent { content(grid = false, query = null, provider = provider, collectAllPages = true) }
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                composeRule.onAllNodesWithTag("pending-page").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onAllNodesWithTag("loaded-row").assertCountEquals(0)
+
+            firstBatch.complete(Innertube.ItemsPage(listOf(secondVideo), "last"))
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                composeRule.onAllNodesWithText(count).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onAllNodesWithTag("loaded-row").assertCountEquals(0)
+
+            advance(300)
+            composeRule.waitUntil("Last catalogue page requested", timeoutMillis = 5_000) { lastRequested.isCompleted }
+            secondBatch.complete(Innertube.ItemsPage(emptyList(), null))
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                composeRule.onAllNodesWithTag("loaded-row").fetchSemanticsNodes().size == 2
+            }
+            composeRule.runOnIdle { assertEquals("Artist videos", page.value?.title) }
+            composeRule.onAllNodesWithTag("pending-page").assertCountEquals(0)
         } finally {
             unmockkObject(NetworkQualityHelper)
         }

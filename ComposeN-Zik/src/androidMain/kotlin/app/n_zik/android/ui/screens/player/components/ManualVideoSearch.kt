@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
@@ -45,6 +46,7 @@ import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.ui.items.VideoItem
 import app.n_zik.android.ui.items.VideoItemPlaceholder
+import app.n_zik.android.ui.screens.searchresult.rememberItemsPageScope
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.utils.asMediaItem
@@ -100,13 +102,15 @@ internal fun ManualVideoSearch(
     }
     var query by rememberSaveable(initialQuery) { mutableStateOf(initialQuery.trim()) }
     var submission by remember { mutableStateOf(0) }
-    var results by remember(query, submission) { mutableStateOf(emptyList<Innertube.VideoItem>()) }
-    var continuation by remember(query, submission) { mutableStateOf<String?>(null) }
-    var requestedPage by remember(query, submission) { mutableStateOf<String?>(null) }
-    val completedPages = remember(query, submission) { mutableSetOf<String>() }
-    var retry by remember(query, submission) { mutableStateOf(0) }
-    var failed by remember(query, submission) { mutableStateOf(false) }
-    var loading by remember(query, submission) { mutableStateOf(query.isNotBlank()) }
+    val context = LocalContext.current.applicationContext
+    val requestScope = rememberItemsPageScope(isSearch = true)
+    var results by remember(query, submission, requestScope) { mutableStateOf(emptyList<Innertube.VideoItem>()) }
+    var continuation by remember(query, submission, requestScope) { mutableStateOf<String?>(null) }
+    var requestedPage by remember(query, submission, requestScope) { mutableStateOf<String?>(null) }
+    val completedPages = remember(query, submission, requestScope) { mutableSetOf<String>() }
+    var retry by remember(query, submission, requestScope) { mutableStateOf(0) }
+    var failed by remember(query, submission, requestScope) { mutableStateOf(false) }
+    var loading by remember(query, submission, requestScope) { mutableStateOf(query.isNotBlank()) }
     val submitSearch = {
         if (input.text.isNotBlank()) {
             query = input.text.trim()
@@ -115,15 +119,18 @@ internal fun ManualVideoSearch(
         }
     }
 
-    LaunchedEffect(query, submission, requestedPage, retry) {
-        if (query.isBlank()) return@LaunchedEffect
+    LaunchedEffect(query, submission, requestScope, requestedPage, retry) {
+        if (query.isBlank() || !requestScope.isCurrent(context)) return@LaunchedEffect
         val pageToken = requestedPage
         loading = true
         failed = false
         val term = query
         try {
-            val result = withContext(NzikDispatchers.DATA) { loadPage(term, pageToken) }
-                ?: error("Video search did not return a result")
+            val result = withContext(NzikDispatchers.DATA) {
+                if (requestScope.isCurrent(context)) loadPage(term, pageToken) else null
+            }
+            if (!requestScope.isCurrent(context)) return@LaunchedEffect
+            if (result == null) error("Video search did not return a result")
             val page = result.getOrThrow()
             results = (results + page?.items.orEmpty()).distinctBy { it.key }
             pageToken?.let(completedPages::add)
@@ -131,6 +138,7 @@ internal fun ManualVideoSearch(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
+            if (!requestScope.isCurrent(context)) return@LaunchedEffect
             Timber.tag("ManualVideoSearch").w(error, "Could not load video search results")
             failed = true
         } finally {
