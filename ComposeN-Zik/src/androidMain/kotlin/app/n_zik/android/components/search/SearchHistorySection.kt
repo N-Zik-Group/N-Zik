@@ -25,20 +25,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.ui.components.themed.TitleMiniSection
-import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
-import app.n_zik.android.utils.secondary
+
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.GlassArea
@@ -48,12 +46,15 @@ import app.n_zik.android.components.glass.GlassSectionActions
 import app.n_zik.android.components.glass.GlassTitleActionRow
 import app.n_zik.android.components.glass.NativeSectionIconAction
 import app.n_zik.android.components.glass.PageButton
-import app.n_zik.android.components.navigation.header.HeaderActionCanvasSize
-import app.n_zik.android.components.glass.glassOverflowFade
 import app.n_zik.android.components.glass.glassNativeActionContour
+import app.n_zik.android.components.glass.glassOverflowFade
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.navigation.header.HeaderActionCanvasSize
 import app.n_zik.android.typography
+import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
+import app.n_zik.android.ui.components.themed.TitleMiniSection
+import app.n_zik.android.utils.secondary
 
 /** Filtered saved searches with animated entry and exit, query recall, and deletion. */
 @OptIn(ExperimentalAnimationApi::class, ExperimentalFoundationApi::class)
@@ -67,6 +68,10 @@ fun SearchHistorySection(
     onQueryEdit: ((String) -> Unit)? = null,
     shimmer: Boolean = false,
     allQueries: List<String> = queries,
+    title: String = stringResource(R.string.search_saved_history_title),
+    clearLabel: String = stringResource(R.string.search_history_clear_all_button),
+    canDelete: (String) -> Boolean = { true },
+    clearAvailable: Boolean = true,
 ) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -88,9 +93,8 @@ fun SearchHistorySection(
                 (if (overflow) ExitTransition.None else fadeOut(tween(150))),
         ) {
             GlassControlOverflowColumn(if (overflow) glassOverflowFade(200, 150) else Modifier) {
-                // Inset one step inside the search bar's margins (24dp)
                 TitleMiniSection(
-                    title = stringResource(R.string.search_saved_history_title),
+                    title = title,
                     modifier = Modifier.padding(start = 24.dp)
                 )
 
@@ -99,7 +103,6 @@ fun SearchHistorySection(
                     val rowEnabled = canInteract && query in queries
                     key(query) {
                         SearchHeaderVisibility(matches) {
-                            // Row block inset inside the search bar's width (24dp margins)
                             GlassTitleActionRow(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalPadding = 16.dp,
@@ -141,10 +144,10 @@ fun SearchHistorySection(
                                 if (glassSettings.usesGlassMaterial(GlassArea.ActionButtons)) {
                                     GlassSectionActions(
                                         actions = buildList {
-                                            add(GlassSectionAction(
+                                            if (canDelete(query)) add(GlassSectionAction(
                                                 icon = R.drawable.trash,
                                                 contentDescription = stringResource(R.string.common_action_delete),
-                                                onLongClick = onQueryDeleteAll,
+                                                onLongClick = onQueryDeleteAll.takeIf { clearAvailable },
                                                 enabled = rowEnabled,
                                                 onClick = { onQueryDelete(query) },
                                             ))
@@ -160,14 +163,14 @@ fun SearchHistorySection(
                                         settings = glassSettings,
                                     )
                                 } else {
-                                    NativeSectionIconAction(
+                                    if (canDelete(query)) NativeSectionIconAction(
                                         icon = R.drawable.trash,
                                         contentDescription = stringResource(R.string.common_action_delete),
                                         canvasSize = HeaderActionCanvasSize,
                                         color = colorPalette().textDisabled,
                                         settings = glassSettings,
                                         onClick = { onQueryDelete(query) },
-                                        onLongClick = onQueryDeleteAll,
+                                        onLongClick = onQueryDeleteAll.takeIf { clearAvailable },
                                         enabled = rowEnabled,
                                     )
                                     if (onQueryEdit != null) {
@@ -186,7 +189,7 @@ fun SearchHistorySection(
                         }
                     }
                 }
-                if (displayedQueries.isNotEmpty()) {
+                if (clearAvailable && displayedQueries.isNotEmpty()) {
                     val canClear = visible && queries.isNotEmpty() && !shimmer
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.Center) {
                         PageButton(
@@ -196,7 +199,7 @@ fun SearchHistorySection(
                             modifier = Modifier.testTag("search.history.clear.all"),
                         ) {
                             Text(
-                                stringResource(R.string.search_history_clear_all_button),
+                                clearLabel,
                                 style = typography().s.copy(color = LocalContentColor.current),
                             )
                         }

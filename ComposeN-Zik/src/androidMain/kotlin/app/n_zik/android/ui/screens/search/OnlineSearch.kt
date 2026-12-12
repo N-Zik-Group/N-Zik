@@ -1,16 +1,5 @@
 package app.n_zik.android.ui.screens.search
 
-import app.n_zik.android.components.glass.glassGlobalIndication
-
-import androidx.compose.ui.unit.Dp
-
-import app.n_zik.android.components.search.SearchSuggestionEditAction
-import app.n_zik.android.components.navigation.header.HeaderNativeActionIconSize
-
-import androidx.compose.ui.draw.clip
-
-import app.n_zik.android.uiRoundnessShape
-
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -29,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,9 +28,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -50,49 +39,55 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
-import app.n_zik.android.R
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.searchSuggestionsWithItems
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
 import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.R
 import app.n_zik.android.colorPalette
+import app.n_zik.android.components.SongItem
+import app.n_zik.android.components.menu.album.OnlineAlbumItemMenu
+import app.n_zik.android.components.menu.artist.OnlineArtistItemMenu
+import app.n_zik.android.components.menu.playlist.OnlinePlaylistItemMenu
+import app.n_zik.android.components.menu.video.VideoItemMenu
+import app.n_zik.android.components.navigation.header.HeaderNativeActionIconSize
+import app.n_zik.android.components.navigation.onlinePlaylistRoute
 import app.n_zik.android.components.search.SearchBarBubble
-import app.n_zik.android.components.search.hasContent
-import app.n_zik.android.components.search.filterSearchHistory
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchEmptySpace
-import app.n_zik.android.components.search.SearchNoResults
-import app.n_zik.android.components.search.SearchResultsViewport
 import app.n_zik.android.components.search.SearchHistorySection
 import app.n_zik.android.components.search.SearchHistoryStore
+import app.n_zik.android.components.search.SearchNoResults
+import app.n_zik.android.components.search.SearchResultsViewport
+import app.n_zik.android.components.search.SearchSuggestionEditAction
 import app.n_zik.android.components.search.UnifiedSearchBar
-import app.n_zik.android.components.settings.common.SettingsSearchBarPadding
+import app.n_zik.android.components.search.filterSearchHistory
+import app.n_zik.android.components.search.hasContent
 import app.n_zik.android.components.search.rememberSearchHistory
-import app.n_zik.android.components.navigation.onlinePlaylistRoute
+import app.n_zik.android.components.settings.common.SettingsSearchBarPadding
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.SearchDisplayOrder
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
-import app.n_zik.android.components.menu.album.OnlineAlbumItemMenu
-import app.n_zik.android.components.menu.artist.OnlineArtistItemMenu
-import app.n_zik.android.components.menu.playlist.OnlinePlaylistItemMenu
-import app.n_zik.android.components.menu.video.VideoItemMenu
-import app.n_zik.android.utils.asSong
-import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.ui.components.themed.TitleMiniSection
 import app.n_zik.android.ui.items.AlbumItem
 import app.n_zik.android.ui.items.ArtistItem
 import app.n_zik.android.ui.items.PlaylistItem
 import app.n_zik.android.ui.items.VideoItem
-import app.n_zik.android.components.SongItem
 import app.n_zik.android.ui.screens.searchresult.rememberItemsPageScope
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.px
+import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.forcePlay
 import app.n_zik.android.utils.pauseSearchHistoryKey
@@ -100,11 +95,10 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.searchDisplayOrderKey
 import app.n_zik.android.utils.secondary
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.requests.searchSuggestionsWithItems
 
+/** Online search with independent local and YouTube histories. */
 @UnstableApi
 @ExperimentalFoundationApi
 @ExperimentalAnimationApi
@@ -118,19 +112,16 @@ fun OnlineSearch(
     onSearch: (String) -> Unit,
     actionBubbles: List<SearchBarBubble>,
 ) {
-    // Settings
     val isHistoryPaused by rememberPreference( pauseSearchHistoryKey, false )
     val searchDisplayOrder by rememberPreference( searchDisplayOrderKey, SearchDisplayOrder.SuggestionsFirst )
 
-    // Saved searches: this tab's own store (not shared with the other screens)
     val context = LocalContext.current
     val history = rememberSearchHistory( SearchHistoryStore.PAGE_ONLINE, isHistoryPaused )
     val historyMatches = filterSearchHistory(history.value, textFieldValue.text)
 
-    // Opening the online tab should land the user in the search (keyboard up)
     val barFocusRequester = remember { FocusRequester() }
 
-    // Record only explicit submissions; fetching suggestions never persists input.
+    // Only explicit submissions belong in local history.
     fun recordOnlineQuery(input: String = textFieldValue.text) {
         recordOnlineSearchQuery(context, history, isHistoryPaused, input)
     }
@@ -157,19 +148,6 @@ fun OnlineSearch(
         suggestionQuery.isNotBlank() && (!suggestionsPending || it.isSuccess)
     }
 
-    /*
-    val playlistId = remember(textFieldValue.text) {
-        val isPlaylistUrl = listOf(
-            "https://www.youtube.com/playlist?",
-            "https://youtube.com/playlist?",
-            "https://music.youtube.com/playlist?",
-            "https://m.youtube.com/playlist?"
-        ).any(textFieldValue.text::startsWith)
-
-        if (isPlaylistUrl) textFieldValue.text.toUri().getQueryParameter("list") else null
-    }
-    */
-
     val forceShimmer = forceLoadingShimmerPreview()
     val showSuggestionPlaceholders = suggestionsPending &&
         suggestionsResult?.getOrNull()?.hasContent() != true
@@ -178,8 +156,6 @@ fun OnlineSearch(
         empty = suggestionsResult?.getOrNull()?.hasContent() == false && historyMatches.isEmpty(),
         loading = forceShimmer || suggestionsPending
     )
-
-    val rippleIndication = glassGlobalIndication(ripple(bounded = false))
 
     val coroutineScope = rememberCoroutineScope()
 
@@ -191,6 +167,12 @@ fun OnlineSearch(
     }
 
     LaunchedEffect(Unit) { focusSearchBar() }
+
+    val remoteHistory = if (
+        suggestionQuery.isEmpty() && !isHistoryPaused && !forceShimmer && suggestionScope.searchWithAccount == true
+    ) {
+        rememberRemoteSearchHistory(suggestionScope, onSearch)
+    } else null
 
     val searchHistoryContent: @Composable () -> Unit = {
         SearchHistorySection(
@@ -215,11 +197,6 @@ fun OnlineSearch(
         )
     }
 
-    //val navigationBarPosition by rememberPreference(navigationBarPositionKey, NavigationBarPosition.BottomFloating)
-    //val contentWidth = context.preferences.getFloat(contentWidthKey,0.8f)
-    var downloadState by remember {
-        mutableStateOf(Download.STATE_STOPPED)
-    }
     val songThumbnailSizeDp = Dimensions.thumbnails.song
     val songThumbnailSizePx = songThumbnailSizeDp.px
     val menuState = LocalMenuState.current
@@ -287,6 +264,9 @@ fun OnlineSearch(
             }
             if (searchDisplayOrder == SearchDisplayOrder.SavedSearchesFirst) {
                 item(key = "search_history", contentType = "history") { searchHistoryContent() }
+            }
+            if (remoteHistory != null) {
+                item(key = "youtube_history", contentType = "youtube_history") { remoteHistory() }
             }
             suggestionsResult?.getOrNull()?.takeIf { it.hasContent() }?.let { suggestions ->
                 item(key = "search_suggestions_title", contentType = "section_title") {
