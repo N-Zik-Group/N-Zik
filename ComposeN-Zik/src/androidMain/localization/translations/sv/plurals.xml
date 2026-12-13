@@ -93,13 +93,21 @@
         <item quantity="one">%1$d låt hörde</item>
         <item quantity="other">%1$d låtar hörde</item>
     </plurals>
+    <plurals name="history_tracks_played">
+        <item quantity="one">%1$d låt spelad</item>
+        <item quantity="other">%1$d låtar spelade</item>
+    </plurals>
+    <plurals name="history_tracks_added">
+        <item quantity="one">%1$d låt tillagd</item>
+        <item quantity="other">%1$d låtar tillagda</item>
+    </plurals>
     <plurals name="history_delete_search_query_count">
         <item quantity="one">Ta bort %1$d sökfråga</item>
         <item quantity="other">Ta bort %1$d sökfrågor</item>
     </plurals>
     <plurals name="history_delete_playback_event_count">
-        <item quantity="one">Ta bort %1$d uppspelningshändelse</item>
-        <item quantity="other">Ta bort %1$d uppspelningshändelser</item>
+        <item quantity="one">Ta bort %1$d historikpost</item>
+        <item quantity="other">Ta bort %1$d historik poster</item>
     </plurals>
     <plurals name="podcast_episode_count_with_duration">
         <item quantity="one">%1$d avsnitt · %2$s</item>
