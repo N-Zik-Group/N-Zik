@@ -288,7 +288,7 @@
     <string name="player_notification_second_action_description">Wählen Sie die zweite konfigurierbare Aktion in der Wiedergabebenachrichtigung.</string>
     <string name="player_pause_between_songs_description">Markierte Pause zwischen aufeinanderfolgenden Tracks einfügen.</string>
     <string name="player_pause_listen_history">Pausieren des Hörverlaufs</string>
-    <string name="player_pause_listen_history_info">Speichert keine Wiedergabe-Ereignisse, die für die Statistik, den Verlauf und Vorschläge in Entdecken verwendet werden</string>
+    <string name="player_pause_listen_history_info">Stoppt die Aufzeichnung von Wiedergabelisten für Geschichte, Statistiken und Home. Hinzufügungen zu Favoriten und Wiedergabelisten bleiben auch außerhalb der Geschichte.</string>
     <string name="player_pause_on_volume_zero">Pausieren bei Lautstärke Null</string>
     <string name="player_picture_in_picture_content_description">Wählen Sie den Inhalt aus, der im Bildfenster angezeigt wird.</string>
     <string name="player_picture_in_picture_fixed_content_description">Das Bildfenster zeigt das Titelbild an.</string>
@@ -422,9 +422,12 @@
     <string name="widget_action_play_pause">Wiedergabe / Pause</string>
     <string name="widget_action_tap_to_play">Zum Abspielen tippen</string>
     <string name="widget_configuration_choose_item_hint">Wählen Sie etwas unten</string>
+    <string name="widget_home_empty">N-Zik öffnen, um Musik zu finden</string>
     <string name="widget_music_player_description">N-Zik Musikplayer</string>
     <string name="widget_not_playing_status">Nicht abspielen</string>
     <string name="widget_playlists_description">N-Zik Playlists</string>
+    <string name="widget_quick_access_description">Öffnen Sie Ihre Home-Verknüpfungen und Empfehlungen.</string>
+    <string name="widget_quick_picks_description">Spiele Songs von Ihren Home Schnellauswahlen ab.</string>
     <string name="widget_turntable_description">N-Zik Turntable</string>
     <string name="audio_device_battery_format">Akku: %1$d%%</string>
     <string name="audio_output_bluetooth_device_label">Bluetooth-Gerät</string>
