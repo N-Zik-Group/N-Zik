@@ -7,7 +7,8 @@ En flerspråklig YouTube Music frontend for Android, fokusert på ytelse, UI/UX-
 🎨 <b>Tilpassbart brukergrensesnitt</b>
 - Jetpack Compose interface
 - Temaer: AMOLED, Dyp Dark, Crisp Light + tinted accents
-- 3D Karousel Spiller, Hjem-moduler, enhetlig spiller og mini spiller
+– 3D Karusell og mini-spiller
+- Widgets: Musikk, Skifrer, Spilleliste, Hurtigaksess, Hurtigplukker
 – Artistens profiler, Oppdagelse og humør, sammenleggbare husoverskrifter
 
 🎨 <b>tema butikk (BETA)</b>
