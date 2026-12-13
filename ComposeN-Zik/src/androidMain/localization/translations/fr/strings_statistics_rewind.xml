@@ -196,7 +196,7 @@
     <string name="rewind_monthly_peak_month">MOIS DE POINTE</string>
     <string name="rewind_monthly_peak_sub">%1$s FRAPPE LE PLUS FORT.</string>
     <string name="rewind_notification_title">Votre rétrospective %1$s est prête</string>
-    <string name="rewind_open_desc">Ouvrir l\'écran d\'accueil de « Rétrospective »</string>
+    <string name="rewind_open_desc">Ouvrez l\'écran d\'accueil de « Rétrospective »</string>
     <string name="rewind_peak_time_by_day">ÉCOUTER EN JOURNÉE</string>
     <string name="rewind_peak_time_heading">VOTRE TEMPS\nD\'ÉCOUTE MAXIMUM.</string>
     <string name="rewind_peak_time_kicker">QUAND VOUS AVEZ ÉCOUTÉ • %1$s</string>
