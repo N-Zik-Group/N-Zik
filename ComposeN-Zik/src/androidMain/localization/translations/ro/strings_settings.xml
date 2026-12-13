@@ -163,7 +163,7 @@
     <string name="settings_cache_private_location_description">Locație cache privată, nu poate fi curățată de sistem</string>
     <string name="settings_cache_song_size_limit_label">Dimensiunea maximă a cache-ului de melodii</string>
     <string name="settings_cache_title">Geocutie</string>
-    <string name="settings_category_ai">AI / Alegeri Rapide</string>
+    <string name="settings_category_ai_home">Casa &amp; recomandări</string>
     <string name="settings_category_audio">Audio</string>
     <string name="settings_category_behavior">Comportament</string>
     <string name="settings_category_interface">Tema &amp; Interfata</string>
@@ -254,11 +254,11 @@
     <string name="settings_group_background_style">Stilul și culorile fundalului</string>
     <string name="settings_group_fullscreen_elements">Elemente pe ecran</string>
     <string name="settings_group_notification_controls">Comenzi notificare</string>
-    <string name="settings_group_recommendation_sources">Disponibilitatea Listelor Rapide</string>
-    <string name="settings_group_quick_picks_content">Conținut Liste Rapide</string>
+    <string name="settings_group_home_availability">Disponibilitatea casei</string>
+    <string name="settings_group_home_content">Conținut acasă</string>
     <string name="settings_group_suggestion_strategy">Strategie de sugestii</string>
     <string name="settings_group_recommendation_data">Reîmprospătare sugestii</string>
-    <string name="settings_section_quick_picks_visibility_title">Vizibilitatea Listelor Rapide</string>
+    <string name="settings_section_home_visibility_title">Vizibilitate acasă</string>
     <string name="settings_section_quick_picks_refresh_title">Reîmprospătare recomandare</string>
     <string name="settings_group_listening_insights">Ascultare perspective</string>
     <string name="settings_group_playlist_rankings">Clasament pe lista de redare</string>
@@ -393,7 +393,7 @@
     <string name="settings_network_quality_title">Calitate</string>
     <string name="settings_network_title">Rețea</string>
     <string name="settings_page_about_description">Aflați despre N-Zik, despre contribuitorii săi și despre modalitățile de a sprijini proiectul.</string>
-    <string name="settings_page_ai_description">Personalizează recomandările, Listele Rapide și ascultarea detaliilor.</string>
+    <string name="settings_page_home_recommendations_description">Personalizați recomandări, informații Acasă și ascultare.</string>
     <string name="settings_page_audio_description">Reglaţi procesarea sunetului şi efectele audio.</string>
     <string name="settings_page_behavior_description">Personalizați gesturile și acțiunile în timp ce navigați și ascultați.</string>
     <string name="settings_page_data_description">Gestionați muzica locală, geocutiile, copiile de rezervă și datele aplicațiilor stocate.</string>
@@ -527,8 +527,8 @@
     <string name="settings_proxy_port_label">Port Proxy</string>
     <string name="settings_proxy_username">Utilizator Proxy</string>
     <string name="settings_queue_management_title">Gestionare coadă</string>
-    <string name="settings_recommendations_quick_picks_enabled_label">Activează pagina „Selecții rapide”</string>
-    <string name="settings_recommendations_song_count_description">Alegeți câte melodii recomandate să fie afișate în Liste Rapide</string>
+    <string name="settings_home_tab_enabled_label">Activează fila principală</string>
+    <string name="quick_picks_song_count_label">Numărul de melodii în Listele Rapide</string>
     <string name="settings_recommendations_title">Recomandări AI</string>
     <string name="settings_region_override">Suprascrie regiunea</string>
     <string name="settings_reset">Resetează</string>
