@@ -13,6 +13,7 @@ internal suspend fun AppWidgetManager.publishPlaybackWidget(
     widgetId: Int,
     options: Bundle,
     timingUpdates: MutableList<WidgetTimingUpdate>?,
+    stillCurrent: () -> Boolean = { true },
     createViews: suspend (Bundle) -> RemoteViews,
 ) {
     val templates = mutableListOf<RemoteViews>()
@@ -27,9 +28,10 @@ internal suspend fun AppWidgetManager.publishPlaybackWidget(
         }
     }
     currentCoroutineContext().ensureActive()
+    if (!stillCurrent()) return
     updateAppWidget(widgetId, views)
     if (templates.any { it.layoutId != R.layout.widget_compact_square }) {
-        timingUpdates?.add(WidgetTimingUpdate(widgetId, Bundle(options), templates))
+        timingUpdates?.add(WidgetTimingUpdate(widgetId, Bundle(options), templates, stillCurrent))
     }
 }
 
@@ -37,8 +39,10 @@ internal class WidgetTimingUpdate(
     private val widgetId: Int,
     private val options: Bundle,
     private val templates: List<RemoteViews>,
+    private val stillCurrent: () -> Boolean,
 ) {
     suspend fun publish(manager: AppWidgetManager, packageName: String, playback: WidgetPlaybackSnapshot) {
+        if (!stillCurrent()) return
         val updateChronometer = playback.chronometerBaseAt(SystemClock.elapsedRealtime()) == null
         if (!updateChronometer && templates.none { it.layoutId.hasProgressBar() }) return
 
@@ -66,7 +70,8 @@ internal class WidgetTimingUpdate(
 private fun RemoteViews.copyForTiming(): RemoteViews =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) RemoteViews(this) else clone()
 
-private fun Int.hasProgressBar(): Boolean = this == R.layout.widget_music_player || this == R.layout.widget_playlist
+private fun Int.hasProgressBar(): Boolean =
+    this == R.layout.widget_music_player || this == R.layout.widget_playlist || this == R.layout.widget_home
 
 private fun RemoteViews.applyPlaybackTiming(playback: WidgetPlaybackSnapshot, updateChronometer: Boolean) {
     when (layoutId) {
@@ -79,7 +84,7 @@ private fun RemoteViews.applyPlaybackTiming(playback: WidgetPlaybackSnapshot, up
         R.layout.widget_turntable -> setWidgetPlaybackTiming(
             playback, R.id.widget_turntable_chronometer, updateChronometer = updateChronometer,
         )
-        R.layout.widget_playlist -> setWidgetPlaybackTiming(
+        R.layout.widget_playlist, R.layout.widget_home -> setWidgetPlaybackTiming(
             playback, R.id.widget_playlist_chronometer, R.id.widget_playlist_progress_fill, updateChronometer,
         )
     }

@@ -38,7 +38,8 @@ object NZikWidgetManager {
             isPlaying = false,
             likeState = null,
             duration = 0,
-            currentPosition = 0
+            currentPosition = 0,
+            idle = true,
         )
     }
 
@@ -55,6 +56,7 @@ object NZikWidgetManager {
         playback: WidgetPlaybackSnapshot =
             WidgetPlaybackSnapshot(duration, currentPosition, SystemClock.elapsedRealtime(), isPlaying),
         timingUpdates: MutableList<WidgetTimingUpdate>? = null,
+        idle: Boolean = false,
     ) {
         if (!withContext(NzikDispatchers.DATA) { WidgetAppearance.hasWidgets(context) }) return
         val (albumArt, snapshot) = withContext(NzikDispatchers.MEDIA) {
@@ -119,7 +121,7 @@ object NZikWidgetManager {
         PlaylistWidgetManager.updateWidgets(
             context = context,
             title = title,
-            artist = if (artworkBitmap == null) ContextCompat.getString(context, R.string.widget_configuration_choose_item_hint) else artist,
+            artist = if (idle) ContextCompat.getString(context, R.string.widget_configuration_choose_item_hint) else artist,
             artworkBitmap = albumArt,
             isPlaying = isPlaying,
             likeState = likeState,

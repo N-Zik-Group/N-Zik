@@ -4,13 +4,8 @@ import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
-import androidx.core.content.ContextCompat
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -18,100 +13,64 @@ import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import androidx.compose.ui.graphics.toArgb
-import kotlinx.coroutines.CancellationException
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
-import app.n_zik.android.cleanPrefix
-import app.n_zik.android.ui.styling.ColorPalette
-import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.MainActivity
 import app.n_zik.android.R
+import app.n_zik.android.cleanPrefix
 import app.n_zik.android.components.player.ArtworkColorSnapshot
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.components.ui.screens.home.quickpicks.HomeShortcut
+import app.n_zik.android.components.ui.screens.home.quickpicks.widgetShortcuts
+import app.n_zik.android.core.backup.LibraryStartupException
+import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.getActiveProfile
 
 object PlaylistWidgetManager {
 
-    data class QuickPick(
+    internal data class QuickPick(
         val title: String,
         val artworkBitmap: Bitmap?,
         val targetIntent: PendingIntent,
         val isArtist: Boolean = false,
         val artworkSource: String? = null,
+        val badges: WidgetBadges? = null,
     )
 
-    private data class QuickPickCache(val selection: List<PlaylistQuickPickSource.Entry>, val picks: List<QuickPick>)
+    private data class QuickPickCache(
+        val profile: String,
+        val accent: Int,
+        val heart: Int,
+        val selection: List<HomeShortcut>,
+        val picks: List<QuickPick>,
+    )
+
     @Volatile private var quickPickCache: QuickPickCache? = null
 
     internal suspend fun getQuickPicks(context: Context, accentArgb: Int): List<QuickPick> = withContext(NzikDispatchers.DATA) {
-        val selection = PlaylistQuickPickSource.shared.load(context)
-        val playableSelection = selection.filterNot { (target) ->
-            target is PlaylistQuickPickSource.Target.Track && target.song.isLocal
+        val profile = getActiveProfile(context)
+        val selection = try {
+            widgetShortcuts(context, recommendationsOnly = true)
+        } catch (_: LibraryStartupException) {
+            Timber.tag("PlaylistWidget").w("Library unavailable, deferring recommendations")
+            PlaylistWidgetRefreshWorker.schedule(context)
+            return@withContext emptyList()
         }
-        val cached = quickPickCache
-        if (cached != null && cached.selection === selection) {
-            return@withContext cached.picks.mapIndexed { index, pick ->
-                if (playableSelection[index].target == PlaylistQuickPickSource.Target.Favorites)
-                    pick.copy(artworkBitmap = getLikedBitmap(context, accentArgb)) else pick
-            }
+        if (profile != getActiveProfile(context)) return@withContext emptyList()
+        val heart = context.widgetLikedIcon()
+        val picks = quickPickCache?.takeIf {
+            it.profile == profile && it.accent == accentArgb && it.heart == heart && it.selection === selection
+        }?.picks ?: widgetCards(context, profile, selection, accentArgb).also {
+            if (profile != getActiveProfile(context) || it.size != selection.size) return@withContext emptyList()
+            quickPickCache = QuickPickCache(profile, accentArgb, heart, selection, it)
         }
-        val picks = playableSelection.map { entry ->
-            val (destination, requestCode) = when (val target = entry.target) {
-                PlaylistQuickPickSource.Target.Favorites -> "nzik://app/playFavorites" to "Favorites".hashCode()
-                is PlaylistQuickPickSource.Target.Playlist -> "nzik://app/localPlaylist/${target.id}" to target.id.hashCode()
-                is PlaylistQuickPickSource.Target.Artist -> "nzik://app/channel/${target.id}" to target.id.hashCode()
-                is PlaylistQuickPickSource.Target.Album -> "nzik://app/album/${target.id}" to target.id.hashCode()
-                is PlaylistQuickPickSource.Target.Track -> "nzik://app/watch?v=${target.song.id}" to target.song.id.hashCode()
-            }
-            val intent = Intent(context, MainActivity::class.java).apply {
-                action = Intent.ACTION_VIEW
-                data = Uri.parse(destination)
-            }
-            val pending = PendingIntent.getActivity(context, requestCode, intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            val artwork = if (entry.target == PlaylistQuickPickSource.Target.Favorites)
-                getLikedBitmap(context, accentArgb) else loadBitmap(entry.artworkSource)
-            QuickPick(entry.title, artwork, pending, entry.target is PlaylistQuickPickSource.Target.Artist, entry.artworkSource)
-        }
-        quickPickCache = QuickPickCache(selection, picks)
-        picks
-    }
-
-    private suspend fun loadBitmap(url: String?): Bitmap? {
-        if (url.isNullOrEmpty()) return null
-        return try {
-            ImageCacheFactory.loadBitmap(url)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.tag("PlaylistWidgetManager").w(e, "Unable to load widget artwork")
-            null
-        }
-    }
-
-    private fun getLikedBitmap(context: Context, accentColor: Int): Bitmap {
-        val size = 256
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val paint = Paint().apply {
-            color = accentColor
-            isAntiAlias = true
-        }
-        canvas.drawRect(0f, 0f, size.toFloat(), size.toFloat(), paint)
-
-        val drawable = context.getDrawable(R.drawable.ic_widget_heart_nav)
-        if (drawable != null) {
-            drawable.setTint(Color.WHITE)
-            val iconSize = (size * 0.5f).toInt()
-            val offset = (size - iconSize) / 2
-            drawable.setBounds(offset, offset, offset + iconSize, offset + iconSize)
-            drawable.draw(canvas)
-        }
-        return bitmap
+        val badges = widgetBadges(context, selection)
+        if (profile != getActiveProfile(context)) return@withContext emptyList()
+        picks.mapIndexed { index, pick -> pick.copy(badges = badges[index]) }
     }
 
     @Volatile
@@ -124,7 +83,7 @@ object PlaylistWidgetManager {
         ids: IntArray,
     ) {
         if (ids.isEmpty()) return
-        if (lastWidgetState == null) {
+        if (lastWidgetState?.profileId != getActiveProfile(context)) {
             updateIdleWidgets(context)
             return
         }
@@ -156,10 +115,13 @@ object PlaylistWidgetManager {
         }
         withContext(NzikDispatchers.MEDIA) {
             val appWidgetManager = AppWidgetManager.getInstance(context)
+            if (state.profileId != getActiveProfile(context)) {
+                updateIdleWidgets(context)
+                return@withContext
+            }
             val albumArt = state.artworkBitmap
-            val snapshot = if (state.profileId == getActiveProfile(context)) state.artworkColors
-                else loadWidgetArtworkColors(context, state.artworkUri, null)
-            val palette = widgetArtworkPalette(context, snapshot)
+            val palette = widgetArtworkPalette(context, state.artworkColors)
+            val picks = getQuickPicks(context, palette.accent.toArgb())
             val views = WidgetAppearance.responsive(options) { sizedOptions -> createRemoteViews(
                 context = context,
                 options = sizedOptions,
@@ -173,9 +135,10 @@ object PlaylistWidgetManager {
                 palette = palette,
                 artworkUri = state.artworkUri,
                 playback = state.playback,
+                preparedPicks = picks,
             ) }
             currentCoroutineContext().ensureActive()
-            appWidgetManager.updateAppWidget(appWidgetId, views)
+            if (state.profileId == getActiveProfile(context)) appWidgetManager.updateAppWidget(appWidgetId, views)
         }
     }
 
@@ -202,6 +165,8 @@ object PlaylistWidgetManager {
                 else artworkColors ?: loadWidgetArtworkColors(context, artworkUri, artworkBitmap)
             source to profile
         }
+        val app = context.applicationContext
+        if (profileId != withContext(NzikDispatchers.DATA) { getActiveProfile(app) }) return
         lastWidgetState = WidgetState(
             title = title,
             artist = artist,
@@ -216,14 +181,18 @@ object PlaylistWidgetManager {
         val appWidgetManager = AppWidgetManager.getInstance(context)
         val componentName = ComponentName(context, PlaylistWidgetReceiver::class.java)
         val widgetIds = appWidgetManager.getAppWidgetIds(componentName)
+        publishHomeWidgets(context, appWidgetManager, playbackUpdate = true, timingUpdates = timingUpdates)
         if (widgetIds.isEmpty()) return
 
         withContext(NzikDispatchers.MEDIA) {
             val resolvedPalette = palette ?: widgetArtworkPalette(context, snapshot)
+            val picks = getQuickPicks(context, resolvedPalette.accent.toArgb())
 
             widgetIds.forEach { widgetId ->
                 val options = appWidgetManager.getAppWidgetOptions(widgetId)
-                appWidgetManager.publishPlaybackWidget(widgetId, options, timingUpdates) { sizedOptions -> createRemoteViews(
+                appWidgetManager.publishPlaybackWidget(
+                    widgetId, options, timingUpdates, stillCurrent = { profileId == getActiveProfile(app) },
+                ) { sizedOptions -> createRemoteViews(
                     context = context,
                     options = sizedOptions,
                     title = title,
@@ -236,6 +205,7 @@ object PlaylistWidgetManager {
                     palette = resolvedPalette,
                     artworkUri = artworkUri,
                     playback = playback,
+                    preparedPicks = picks,
                 ) }
             }
         }
@@ -255,8 +225,74 @@ object PlaylistWidgetManager {
         artworkUri: String?,
         playback: WidgetPlaybackSnapshot =
             WidgetPlaybackSnapshot(duration, currentPosition, SystemClock.elapsedRealtime(), isPlaying),
+        preparedPicks: List<QuickPick>? = null,
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_playlist)
+        bindPlayer(context, views, options, title, artist, isPlaying, likeState, duration, palette, playback)
+
+        views.setViewVisibility(R.id.widget_playlist_quick_picks_section, View.VISIBLE)
+        val widgetMaxHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+        views.setViewVisibility(R.id.widget_playlist_row_2, if (widgetMaxHeight >= 320) View.VISIBLE else View.GONE)
+
+        val quickPicks = preparedPicks ?: getQuickPicks(context, palette.accent.toArgb())
+        val cardIds = listOf(
+            R.id.widget_playlist_card_1, R.id.widget_playlist_card_2, R.id.widget_playlist_card_3, R.id.widget_playlist_card_4,
+            R.id.widget_playlist_card_5, R.id.widget_playlist_card_6, R.id.widget_playlist_card_7, R.id.widget_playlist_card_8
+        )
+        val titleIds = listOf(
+            R.id.widget_playlist_card_1_title, R.id.widget_playlist_card_2_title, R.id.widget_playlist_card_3_title, R.id.widget_playlist_card_4_title,
+            R.id.widget_playlist_card_5_title, R.id.widget_playlist_card_6_title, R.id.widget_playlist_card_7_title, R.id.widget_playlist_card_8_title
+        )
+        val artIds = listOf(
+            R.id.widget_playlist_card_1_art, R.id.widget_playlist_card_2_art, R.id.widget_playlist_card_3_art, R.id.widget_playlist_card_4_art,
+            R.id.widget_playlist_card_5_art, R.id.widget_playlist_card_6_art, R.id.widget_playlist_card_7_art, R.id.widget_playlist_card_8_art
+        )
+        val playIds = listOf(
+            R.id.widget_playlist_card_1_play_container, R.id.widget_playlist_card_2_play_container, R.id.widget_playlist_card_3_play_container, R.id.widget_playlist_card_4_play_container,
+            R.id.widget_playlist_card_5_play_container, R.id.widget_playlist_card_6_play_container, R.id.widget_playlist_card_7_play_container, R.id.widget_playlist_card_8_play_container
+        )
+
+        for (i in 0 until 8) {
+            if (i < quickPicks.size) {
+                val pick = quickPicks[i]
+                views.setViewVisibility(cardIds[i], View.VISIBLE)
+                views.setTextViewText(titleIds[i], widgetDisplayTitle(pick.title))
+                views.setOnClickPendingIntent(cardIds[i], pick.targetIntent)
+                views.setViewVisibility(playIds[i], View.GONE)
+            } else {
+                views.setViewVisibility(cardIds[i], View.INVISIBLE)
+            }
+        }
+
+        titleIds.forEach { views.setTextColor(it, widgetTextArgb(palette)) }
+        val artwork = mutableMapOf(R.id.widget_playlist_album_art to WidgetArtwork(albumArt, source = artworkUri))
+        quickPicks.take(artIds.size).forEachIndexed { index, pick ->
+            artwork[artIds[index]] = WidgetArtwork(pick.artworkBitmap, pick.isArtist, pick.artworkSource, pick.badges)
+        }
+        WidgetAppearance.apply(context, views, options, duration > 0, artwork, badgePalette = palette)
+        return views
+    }
+
+    internal fun currentPlayer(context: Context, profile: String): WidgetState =
+        lastWidgetState?.takeIf { it.profileId == profile } ?: WidgetState(
+            ContextCompat.getString(context, R.string.widget_not_playing_status),
+            ContextCompat.getString(context, R.string.widget_configuration_choose_item_hint),
+            null, null, WidgetPlaybackSnapshot(0, 0, SystemClock.elapsedRealtime(), false),
+            profileId = profile,
+        )
+
+    internal fun bindPlayer(
+        context: Context,
+        views: RemoteViews,
+        options: Bundle,
+        title: String,
+        artist: String,
+        isPlaying: Boolean,
+        likeState: Boolean?,
+        duration: Long,
+        palette: ColorPalette,
+        playback: WidgetPlaybackSnapshot,
+    ) {
         views.setPlaybackDescriptions(
             context,
             R.id.widget_playlist_album_art,
@@ -307,27 +343,6 @@ object PlaylistWidgetManager {
             getMusicWidgetIntent(context, MusicWidgetReceiver.ACTION_LIKE, 504),
         )
 
-        // Unhide quick picks (let them be visible by default)
-        views.setViewVisibility(R.id.widget_playlist_quick_picks_section, View.VISIBLE)
-
-        // Responsive layout based on available height:
-        // ~320dp needed for player + 2 rows, ~220dp for player + 1 row, ~120dp for player only
-        // Real device values: Pixel large=345, Xiaomi large=291, Pixel small=226, Xiaomi small=189
-        val widgetMaxHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
-
-        when {
-            widgetMaxHeight >= 320 -> {
-                // Large widget (Pixel 4x3 = 345dp): show both rows
-                views.setViewVisibility(R.id.widget_playlist_row_2, View.VISIBLE)
-            }
-            else -> {
-                // Medium/small widget: show row 1 only
-                views.setViewVisibility(R.id.widget_playlist_row_2, View.GONE)
-            }
-        }
-
-        // Responsive width: shrink player controls when widget is narrow
-        // Xiaomi narrow = maxW 255dp, controls need ~170dp but only ~227dp available with padding
         val widgetMaxWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)
         if (widgetMaxWidth in 1..299 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val smallBtn = 28f
@@ -342,47 +357,8 @@ object PlaylistWidgetManager {
             views.setViewLayoutHeight(R.id.widget_playlist_like_container, smallBtn, TypedValue.COMPLEX_UNIT_DIP)
         }
 
-        // Use pre-extracted accent color for Favorites icon
-        val accentArgb = palette.accent.toArgb()
-
-        val quickPicks = getQuickPicks(context, accentArgb)
-        val cardIds = listOf(
-            R.id.widget_playlist_card_1, R.id.widget_playlist_card_2, R.id.widget_playlist_card_3, R.id.widget_playlist_card_4,
-            R.id.widget_playlist_card_5, R.id.widget_playlist_card_6, R.id.widget_playlist_card_7, R.id.widget_playlist_card_8
-        )
-        val titleIds = listOf(
-            R.id.widget_playlist_card_1_title, R.id.widget_playlist_card_2_title, R.id.widget_playlist_card_3_title, R.id.widget_playlist_card_4_title,
-            R.id.widget_playlist_card_5_title, R.id.widget_playlist_card_6_title, R.id.widget_playlist_card_7_title, R.id.widget_playlist_card_8_title
-        )
-        val artIds = listOf(
-            R.id.widget_playlist_card_1_art, R.id.widget_playlist_card_2_art, R.id.widget_playlist_card_3_art, R.id.widget_playlist_card_4_art,
-            R.id.widget_playlist_card_5_art, R.id.widget_playlist_card_6_art, R.id.widget_playlist_card_7_art, R.id.widget_playlist_card_8_art
-        )
-        val playIds = listOf(
-            R.id.widget_playlist_card_1_play_container, R.id.widget_playlist_card_2_play_container, R.id.widget_playlist_card_3_play_container, R.id.widget_playlist_card_4_play_container,
-            R.id.widget_playlist_card_5_play_container, R.id.widget_playlist_card_6_play_container, R.id.widget_playlist_card_7_play_container, R.id.widget_playlist_card_8_play_container
-        )
-
-        for (i in 0 until 8) {
-            if (i < quickPicks.size) {
-                val pick = quickPicks[i]
-                views.setViewVisibility(cardIds[i], View.VISIBLE)
-                views.setTextViewText(titleIds[i], widgetDisplayTitle(pick.title))
-                views.setOnClickPendingIntent(cardIds[i], pick.targetIntent)
-                views.setViewVisibility(playIds[i], View.GONE)
-            } else {
-                views.setViewVisibility(cardIds[i], View.INVISIBLE)
-            }
-        }
-
-        applyWidgetTheme(views, palette, titleIds)
-        val artwork = mutableMapOf(R.id.widget_playlist_album_art to WidgetArtwork(albumArt, source = artworkUri))
-        quickPicks.take(artIds.size).forEachIndexed { index, pick ->
-            artwork[artIds[index]] = WidgetArtwork(pick.artworkBitmap, pick.isArtist, pick.artworkSource)
-        }
-        WidgetAppearance.apply(context, views, options, duration > 0, artwork)
+        applyWidgetTheme(views, palette)
         views.setWidgetPlaybackTiming(playback, R.id.widget_playlist_chronometer, R.id.widget_playlist_progress_fill)
-        return views
     }
 
     private fun getOpenAppIntent(context: Context): PendingIntent {
@@ -411,7 +387,7 @@ object PlaylistWidgetManager {
         )
     }
 
-    private data class WidgetState(
+    internal data class WidgetState(
         val title: String,
         val artist: String,
         val artworkBitmap: Bitmap?,
@@ -422,39 +398,28 @@ object PlaylistWidgetManager {
         val profileId: String? = null,
     )
 
-    private fun applyWidgetTheme(views: RemoteViews, palette: ColorPalette, titleIds: List<Int>) {
+    private fun applyWidgetTheme(views: RemoteViews, palette: ColorPalette) {
         val bgArgb = palette.background1.toArgb()
-        // Keyed on the effective palette tone, not isSystemInDarkMode (spec-achromatic-ramp-luminance-cap)
         val textPrimaryArgb = widgetTextArgb(palette)
         val textSecondaryArgb = widgetSecondaryTextArgb(palette)
         val iconTintArgb = widgetIconTintArgb(palette)
 
-        // Background
         views.setInt(R.id.widget_bg_image, "setColorFilter", bgArgb)
 
-        // Text colors
         views.setTextColor(R.id.widget_playlist_song_title, textPrimaryArgb)
         views.setTextColor(R.id.widget_playlist_artist_name, textSecondaryArgb)
         views.setTextColor(R.id.widget_playlist_total_duration, textSecondaryArgb)
         views.setTextColor(R.id.widget_playlist_chronometer, textSecondaryArgb)
 
-        // Button backgrounds & accent tint
         views.setInt(R.id.widget_playlist_play_pause_bg_image, "setColorFilter", palette.accent.toArgb())
         views.setInt(R.id.widget_playlist_like_button_bg_image, "setColorFilter", palette.accent.toArgb())
 
-        // Progress bar
         views.setInt(R.id.widget_progress_track, "setColorFilter", palette.background2.toArgb())
         views.setInt(R.id.widget_playlist_progress_fill, "setColorFilter", palette.accent.toArgb())
 
-        // Icon tints - always apply
         views.setInt(R.id.widget_playlist_play_pause, "setColorFilter", iconTintArgb)
         views.setInt(R.id.widget_playlist_like_button, "setColorFilter", iconTintArgb)
         views.setInt(R.id.widget_playlist_prev_icon, "setColorFilter", iconTintArgb)
         views.setInt(R.id.widget_playlist_next_icon, "setColorFilter", iconTintArgb)
-
-        // Quick Picks Titles
-        for (titleId in titleIds) {
-            views.setTextColor(titleId, textPrimaryArgb)
-        }
     }
 }

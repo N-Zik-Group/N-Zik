@@ -2,6 +2,7 @@ package app.n_zik.android.widget
 
 import android.app.Application
 import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.ContextWrapper
 import android.os.Bundle
@@ -93,7 +94,10 @@ class PlaylistWidgetRefreshWorkerTest {
         val ready = CompletableDeferred<Unit>()
         val currentIds = intArrayOf(18, 25)
         coEvery { app.awaitLibraryReady() } coAnswers { ready.await() }
-        every { widgetManager.getAppWidgetIds(any()) } returns currentIds
+        every { widgetManager.getAppWidgetIds(any()) } returns intArrayOf()
+        every {
+            widgetManager.getAppWidgetIds(ComponentName(context, PlaylistWidgetReceiver::class.java))
+        } returns currentIds
         coEvery { PlaylistWidgetManager.refreshIdleWidgets(context, widgetManager, currentIds) } returns Unit
         val worker = PlaylistWidgetRefreshWorker(context, mockk<WorkerParameters>(relaxed = true))
 

@@ -75,7 +75,7 @@
             android:ellipsize="end" />
 
         <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="36dp"
             android:layout_marginTop="8dp"
             android:orientation="horizontal"
@@ -83,6 +83,7 @@
 
             <FrameLayout
                 android:id="@+id/widget_playlist_prev_container"
+                android:layout_weight="1"
                 android:layout_width="36dp"
                 android:layout_height="36dp">
                 <ImageView
@@ -96,6 +97,7 @@
 
             <FrameLayout
                 android:id="@+id/widget_playlist_play_pause_container"
+                android:layout_weight="1"
                 android:layout_width="48dp"
                 android:layout_height="36dp"
                 android:layout_marginStart="4dp"
@@ -119,6 +121,7 @@
 
             <FrameLayout
                 android:id="@+id/widget_playlist_next_container"
+                android:layout_weight="1"
                 android:layout_width="36dp"
                 android:layout_height="36dp">
                 <ImageView
@@ -132,6 +135,7 @@
 
             <FrameLayout
                 android:id="@+id/widget_playlist_like_container"
+                android:layout_weight="1"
                 android:layout_width="36dp"
                 android:layout_height="36dp"
                 android:layout_marginStart="6dp">

@@ -155,6 +155,10 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
         refreshShortcutLanguage(ContextCompat.getContextForLanguage(this), refreshWidgets = false)
 
         libraryStartup.start()
+        NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
+            awaitLibraryReady()
+            app.n_zik.android.widget.refreshHomeWidgets(applicationContext)
+        }
     }
 
     private fun initializeMainProcess() {

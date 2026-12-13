@@ -13,7 +13,7 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.withContext
 
-/** Refreshes installed playlist widgets after a startup recovery, even across process restarts. */
+/** Refreshes installed library widgets after a startup recovery, even across process restarts. */
 internal class PlaylistWidgetRefreshWorker(context: Context, params: WorkerParameters) :
     CoroutineWorker(context, params) {
 
@@ -24,6 +24,7 @@ internal class PlaylistWidgetRefreshWorker(context: Context, params: WorkerParam
         return withContext(NzikDispatchers.DATA) {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, PlaylistWidgetReceiver::class.java))
+            publishHomeWidgets(context, manager)
             PlaylistWidgetManager.refreshIdleWidgets(context, manager, ids)
             Result.success()
         }

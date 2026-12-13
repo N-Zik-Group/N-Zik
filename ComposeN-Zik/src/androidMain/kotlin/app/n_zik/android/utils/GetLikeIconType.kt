@@ -9,15 +9,17 @@ import app.n_zik.android.enums.IconLikeType
 fun getLikedIcon(): Int {
     val iconLikeType by rememberPreference(iconLikeTypeKey, IconLikeType.Essential)
 
-    return when (iconLikeType) {
-        IconLikeType.Essential -> R.drawable.heart
-        IconLikeType.Gift -> R.drawable.heart_gift
-        IconLikeType.Apple -> R.drawable.heart_apple
-        IconLikeType.Brilliant -> R.drawable.heart_brilliant
-        IconLikeType.Shape -> R.drawable.heart_shape
-        IconLikeType.Breaked -> R.drawable.heart_breaked_no
-        IconLikeType.Striped -> R.drawable.heart_striped
-    }
+    return likedIconResource(iconLikeType)
+}
+
+internal fun likedIconResource(iconLikeType: IconLikeType): Int = when (iconLikeType) {
+    IconLikeType.Essential -> R.drawable.heart
+    IconLikeType.Gift -> R.drawable.heart_gift
+    IconLikeType.Apple -> R.drawable.heart_apple
+    IconLikeType.Brilliant -> R.drawable.heart_brilliant
+    IconLikeType.Shape -> R.drawable.heart_shape
+    IconLikeType.Breaked -> R.drawable.heart_breaked_no
+    IconLikeType.Striped -> R.drawable.heart_striped
 }
 
 @Composable
@@ -39,5 +41,3 @@ fun getUnlikedIcon(): Int {
 fun getDislikedIcon(): Int {
     return R.drawable.heart_dislike
 }
-
-

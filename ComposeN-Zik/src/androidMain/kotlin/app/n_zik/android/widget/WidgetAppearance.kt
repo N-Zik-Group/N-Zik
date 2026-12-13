@@ -29,8 +29,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 import app.n_zik.android.ui.styling.BoundedCornerSize
+import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.utils.artistThumbnailRoundnessDpKey
 import app.n_zik.android.utils.cropVideoThumbnailsKey
+import app.n_zik.android.utils.iconLikeTypeKey
+import app.n_zik.android.utils.playEventsTypeKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.thumbnailRoundnessDpKey
 import app.n_zik.android.utils.uiRoundnessDpKey
@@ -40,7 +43,12 @@ import app.n_zik.android.core.coil.displayArtworkSource
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
-internal data class WidgetArtwork(val bitmap: Bitmap?, val artist: Boolean = false, val source: String? = null)
+internal data class WidgetArtwork(
+    val bitmap: Bitmap?,
+    val artist: Boolean = false,
+    val source: String? = null,
+    val badges: WidgetBadges? = null,
+)
 
 /** Uses the same preference defaults and bounded corner sizes as the in-app appearance. */
 internal data class WidgetRoundness(val ui: Float, val thumbnail: Float, val artist: Float) {
@@ -98,6 +106,7 @@ internal object WidgetAppearance {
         if (observedPreferences === preferences) return
         preferenceListener?.let { observedPreferences?.unregisterOnSharedPreferenceChangeListener(it) }
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == iconLikeTypeKey || key == playEventsTypeKey) refreshHomeWidgets(app)
             if ((key == null || key in setOf(uiRoundnessDpKey, thumbnailRoundnessDpKey, artistThumbnailRoundnessDpKey, cropVideoThumbnailsKey)) &&
                 !PlayerServiceModern.isRunning && hasWidgets(app)) {
                 NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
@@ -112,7 +121,10 @@ internal object WidgetAppearance {
 
     internal fun hasWidgets(context: Context): Boolean {
         val manager = AppWidgetManager.getInstance(context)
-        return listOf(MusicWidgetReceiver::class.java, PlaylistWidgetReceiver::class.java, TurntableWidgetReceiver::class.java)
+        return listOf(
+            MusicWidgetReceiver::class.java, PlaylistWidgetReceiver::class.java, TurntableWidgetReceiver::class.java,
+            QuickAccessWidgetReceiver::class.java, QuickPicksWidgetReceiver::class.java,
+        )
             .any { manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty() }
     }
 
@@ -145,6 +157,7 @@ internal object WidgetAppearance {
     suspend fun apply(
         context: Context, views: RemoteViews, options: Bundle, durationVisible: Boolean,
         artwork: Map<Int, WidgetArtwork>,
+        badgePalette: ColorPalette? = null,
     ) {
         observeIdlePreferences(context)
         val appContext = context.applicationContext
@@ -179,7 +192,9 @@ internal object WidgetAppearance {
                     val radius = if (id == R.id.widget_turntable_album_art) minOf(width, height) / 2f
                         else roundness.radius(width.toFloat(), height.toFloat(), density, true, image.artist)
                     val crop = image.artist || !isVideoArtwork(displayArtworkSource(image.source)) || cropVideo
-                    views.setImageViewBitmap(id, artworkBitmap(context, image.bitmap, width, height, radius, crop))
+                    val rendered = artworkBitmap(context, image.bitmap, width, height, radius, crop)
+                    if (badgePalette != null) image.badges?.draw(context, rendered, badgePalette)
+                    views.setImageViewBitmap(id, rendered)
                 } else if (id in backgroundIds) {
                     val radius = roundness.radius(size.width.toFloat(), size.height.toFloat(), density, false)
                     val cacheKey = "${size.width}:${size.height}:$radius"

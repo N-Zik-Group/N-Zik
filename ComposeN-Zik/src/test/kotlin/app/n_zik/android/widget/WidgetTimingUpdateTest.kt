@@ -23,6 +23,7 @@ class WidgetTimingUpdateTest {
     private val manager = mockk<AppWidgetManager>(relaxed = true)
 
     @Test
+    // The test joins suspend widget updates before checking manager calls.
     fun `single layout advances progress with a partial update`() = runBlocking {
         val timing = mutableListOf<WidgetTimingUpdate>()
         manager.publishPlaybackWidget(1, Bundle(), timing) {
@@ -35,6 +36,7 @@ class WidgetTimingUpdateTest {
     }
 
     @Test
+    // The test joins suspend widget updates before checking manager calls.
     fun `chronometer only layout uses host timing until playback speed changes`() = runBlocking {
         val timing = mutableListOf<WidgetTimingUpdate>()
         manager.publishPlaybackWidget(1, Bundle(), timing) {
@@ -48,6 +50,7 @@ class WidgetTimingUpdateTest {
     }
 
     @Test
+    // The test joins suspend widget updates before checking manager calls.
     fun `multiple layouts keep their static views across timing updates`() = runBlocking {
         val options = Bundle().apply {
             putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 140)
@@ -66,6 +69,35 @@ class WidgetTimingUpdateTest {
         assertEquals(2, staticRenders)
         verify(exactly = 3) { manager.updateAppWidget(1, any()) }
         verify(exactly = 0) { manager.partiallyUpdateAppWidget(1, any()) }
+    }
+
+    @Test
+    // Exercise both the initial render and the cached update on the same thread.
+    fun `profile changes invalidate in flight and cached playlist views`() = runBlocking {
+        val timing = mutableListOf<WidgetTimingUpdate>()
+        var current = true
+        manager.publishPlaybackWidget(1, Bundle(), timing, stillCurrent = { current }) {
+            RemoteViews(packageName, R.layout.widget_playlist)
+        }
+        current = false
+        timing.single().publish(manager, packageName, playback(speed = 1f))
+        manager.publishPlaybackWidget(1, Bundle(), timing, stillCurrent = { current }) {
+            RemoteViews(packageName, R.layout.widget_playlist)
+        }
+        assertEquals(1, timing.size)
+        verify(exactly = 1) { manager.updateAppWidget(1, any()) }
+        verify(exactly = 0) { manager.partiallyUpdateAppWidget(1, any()) }
+    }
+
+    @Test
+    // The test joins suspend widget updates before checking manager calls.
+    fun `home player advances progress without rebuilding the recommendations`() = runBlocking {
+        val timing = mutableListOf<WidgetTimingUpdate>()
+        manager.publishPlaybackWidget(1, Bundle(), timing) {
+            RemoteViews(packageName, R.layout.widget_home)
+        }
+        timing.single().publish(manager, packageName, playback(speed = 1f))
+        verify(exactly = 1) { manager.partiallyUpdateAppWidget(1, any()) }
     }
 
     @Test

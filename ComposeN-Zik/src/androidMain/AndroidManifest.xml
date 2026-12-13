@@ -227,6 +227,30 @@
                 android:resource="@xml/playlist_widget_info" />
         </receiver>
 
+        <receiver
+            android:name=".widget.QuickAccessWidgetReceiver"
+            android:label="@string/recommendations_quick_access"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quick_access_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.QuickPicksWidgetReceiver"
+            android:label="@string/recommendations_quick_picks_title"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quick_picks_widget_info" />
+        </receiver>
+
         <!-- NEW PLAYER SERVICE -->
         <service
             android:name="app.n_zik.android.playback.services.PlayerServiceModern"
