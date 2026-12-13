@@ -63,7 +63,7 @@ private fun JsonElement.descendants(key: String, depth: Int = 0): Sequence<JsonO
     if (depth >= 32) return@sequence
     when (val node = this@descendants) {
         is JsonObject -> {
-            (node[key] as? JsonObject)?.let { yield(it) }
+            node[key]?.let { yield(checkNotNull(it as? JsonObject)) }
             for (child in node.values) yieldAll(child.descendants(key, depth + 1))
         }
         is JsonArray -> for (child in node) yieldAll(child.descendants(key, depth + 1))
@@ -71,21 +71,47 @@ private fun JsonElement.descendants(key: String, depth: Int = 0): Sequence<JsonO
     }
 }
 
+private fun JsonElement?.text(): String? =
+    (this as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()?.takeIf(String::isNotEmpty)
+
+private fun JsonElement?.suggestionText(): String? =
+    field("simpleText").text() ?: items("runs").joinToString("") {
+        checkNotNull((it.field("text") as? JsonPrimitive)?.takeIf { value -> value.isString }?.content)
+    }.trim().takeIf(String::isNotEmpty)
+
 internal fun parseSearchHistory(response: JsonObject): Map<String, String?> {
+    val sections = checkNotNull(response["contents"] as? JsonArray)
+    val suggestions = sections.flatMap { section ->
+        checkNotNull(section.field("searchSuggestionsSectionRenderer", "contents") as? JsonArray)
+    }
     val rows = linkedMapOf<String, String?>()
     val seen = mutableSetOf<String>()
-    for (renderer in listOf("historySuggestionRenderer", "searchSuggestionRenderer")) {
-        for (row in response.descendants(renderer)) {
-            val tokens = row.descendants("feedbackEndpoint")
-                .mapNotNull { (it["feedbackToken"] as? JsonPrimitive)?.takeIf { value -> value.isString }?.content }
-                .filter { it.isNotBlank() && it.length <= 16_384 }
-                .distinct().toList()
-            val icon = row.string("icon", "iconType")
-            if (renderer == "searchSuggestionRenderer" && icon != "HISTORY" && icon != "SEARCH_HISTORY" && tokens.isEmpty()) continue
-            val query = (row.field("suggestion").label() ?: row.string("navigationEndpoint", "searchEndpoint", "query"))
-                ?.trim()?.takeIf(String::isNotEmpty) ?: continue
-            if (seen.add(query.lowercase())) rows[query] = tokens.singleOrNull()
+    // Prefer explicit history entries over duplicate legacy search suggestions.
+    for (entry in suggestions.sortedBy { it.field("historySuggestionRenderer") == null }) {
+        val history = entry.field("historySuggestionRenderer")
+        val search = entry.field("searchSuggestionRenderer")
+        if (history == null && search == null) {
+            val item = entry.field("musicResponsiveListItemRenderer")
+            val title = item.items("flexColumns").firstOrNull()
+                .field("musicResponsiveListItemFlexColumnRenderer", "text").suggestionText()
+            check(!title.isNullOrBlank()) { "Unknown suggestion row" }
+            continue
         }
+        check(history == null || search == null)
+        val row = checkNotNull((history ?: search) as? JsonObject)
+        val query = checkNotNull(
+            row.field("suggestion").suggestionText() ?: row.field("navigationEndpoint", "searchEndpoint", "query").text()
+        ) { "Unreadable search suggestion" }
+        val tokens = row.descendants("feedbackEndpoint").map { endpoint ->
+            val token = endpoint["feedbackToken"] as? JsonPrimitive
+            check(token != null && token.isString && token.content.isNotBlank() && token.content.length <= 16_384) {
+                "Invalid search feedback token"
+            }
+            token.content
+        }.distinct().toList()
+        val icon = row.string("icon", "iconType")
+        if (history == null && icon != "HISTORY" && icon != "SEARCH_HISTORY" && tokens.isEmpty()) continue
+        if (seen.add(query.lowercase())) rows[query] = tokens.singleOrNull()
     }
     return rows
 }

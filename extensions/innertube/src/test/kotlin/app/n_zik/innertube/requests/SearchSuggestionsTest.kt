@@ -25,12 +25,73 @@ class SearchSuggestionsTest {
     @Test
     fun `modern searches take precedence and ordinary suggestions stay out of remote history`() = runTest {
         val sent = mutableListOf<String>()
-        val snapshot = loadSearchHistory({ true }, { page }) { sent += it }
+        val snapshot = loadSearchHistory({ true }, { if (sent.isEmpty()) page else empty }) { sent += it }
         assertEquals(listOf("first", "Second", "Third"), snapshot.queries)
         assertFalse(snapshot.canRemove("Third"))
         assertTrue(runCatching { snapshot.removeQuery("Third") }.isFailure)
-        snapshot.removeQuery("Second")
+        assertTrue(snapshot.removeQuery("Second").queries.isEmpty())
         assertTrue(runCatching { snapshot.removeQuery("Second") }.isFailure)
+        assertEquals(listOf("two"), sent)
+    }
+
+    private fun section(row: String) = Json.parseToJsonElement(
+        """{"contents":[{"searchSuggestionsSectionRenderer":{"contents":[$row]}}]}"""
+    ).jsonObject
+
+    private fun music(title: String) = section("""
+        {"musicResponsiveListItemRenderer":{"flexColumns":[
+          {"musicResponsiveListItemFlexColumnRenderer":{"text":$title}}
+        ]}}
+    """)
+
+    @Test
+    fun `explicitly empty sections and ordinary suggestions finish without history`() = runTest {
+        val ordinary = section("""{"searchSuggestionRenderer":{"suggestion":{"simpleText":"Suggested"}}}""")
+        for (response in listOf(empty, section(""), ordinary, music("""{"runs":[{"text":"Track"}]}"""))) {
+            val history = loadSearchHistory({ true }, { response }) { error("Unexpected feedback") }
+            assertTrue(history.queries.isEmpty())
+            history.clear()
+        }
+    }
+
+    @Test
+    fun `unknown pages and broken history rows fail before and after feedback without resubmission`() = runTest {
+        val invalid = listOf(
+            Json.parseToJsonElement("""{"other":[]}""").jsonObject,
+            Json.parseToJsonElement("""{"contents":[{}]}""").jsonObject,
+            section("""{"unknownRenderer":{}}"""),
+            music("""{"simpleText":42}"""),
+            music("""{"runs":[{"text":"Track"},{"text":false}]}"""),
+            section("""{"searchSuggestionRenderer":{"suggestion":{"simpleText":"Legacy"},
+                "serviceEndpoint":{"feedbackEndpoint":{"feedbackToken":42}}}}"""),
+            section("""{"searchSuggestionRenderer":{"suggestion":{"simpleText":"Legacy"},
+                "serviceEndpoint":{"feedbackEndpoint":{"feedbackToken":" "}}}}"""),
+            section("""{"historySuggestionRenderer":{"suggestion":{"simpleText":42}}}"""),
+            section("""{"searchSuggestionRenderer":{"icon":{"iconType":"HISTORY"}}}"""),
+            section("""{"searchSuggestionRenderer":{"suggestion":{"simpleText":"OK"}}},{"historySuggestionRenderer":{}}"""),
+        )
+        for (response in invalid) {
+            assertTrue(runCatching { loadSearchHistory({ true }, { response }) {} }.isFailure)
+            for (single in listOf(false, true)) {
+                val sent = mutableListOf<String>()
+                var reads = 0
+                val history = loadSearchHistory({ true }, { if (reads++ == 0) page else response }) { sent += it }
+                repeat(2) {
+                    assertTrue(runCatching { if (single) history.removeQuery("Second") else history.clear() }.isFailure)
+                }
+                assertEquals(if (single) listOf("two") else listOf("one", "two"), sent)
+                assertEquals(2, reads)
+            }
+        }
+    }
+
+    @Test
+    fun `a stale single removal cannot be replayed and a fresh read is allowed`() = runTest {
+        val sent = mutableListOf<String>()
+        val snapshot = loadSearchHistory({ true }, { page }) { sent += it }
+        repeat(2) { assertTrue(runCatching { snapshot.removeQuery("Second") }.isFailure) }
+        val retry = loadSearchHistory({ true }, { empty }) { sent += it }
+        assertTrue(retry.queries.isEmpty())
         assertEquals(listOf("two"), sent)
     }
 

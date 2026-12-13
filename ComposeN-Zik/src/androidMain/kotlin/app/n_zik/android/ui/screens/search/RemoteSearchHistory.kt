@@ -64,9 +64,8 @@ internal fun rememberRemoteSearchHistory(scope: ItemsPageScope, onSearch: (Strin
                     when (command) {
                         is Removal.One -> checkNotNull(previous).removeQuery(command.query)
                         Removal.All -> checkNotNull(previous).clear()
-                        null -> Unit
+                        null -> account.searchHistory(allowed)
                     }
-                    account.searchHistory(allowed)
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled

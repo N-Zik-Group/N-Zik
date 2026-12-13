@@ -230,6 +230,15 @@ Updater, build and diagnostics:
   - Retain the existing network client for unchanged configuration. Sample unchanged storage totals at longer intervals and resume promptly on changes.
 
 Fixed:
+- fix(video): respect auto-hide preferences in fullscreen
+  - Cancel the pending five-second timer when auto-hide is disabled or playback pauses.
+  - Restart the timer only when the controls are visible and playback is active without an open menu or interaction.
+- fix(library): distinguish private tracks before deletion
+  - Show the same available artist, album and duration details in the track list and confirmation.
+  - Block deletion for ambiguous labels and shared targets, including targets referenced by untitled rows.
+- fix(search): verify YouTube history after removal
+  - Distinguish an empty history from unreadable suggestions and malformed feedback tokens.
+  - Refresh the history after removal and let users retry the read without resending the deletion.
 - fix(youtube): verify session expiry and preserve account preferences
   - Keep Browse disabled across reconnects and confirm sign-out on the active account before expiring its session.
   - Respect paused history and the selected channel for delegated requests.

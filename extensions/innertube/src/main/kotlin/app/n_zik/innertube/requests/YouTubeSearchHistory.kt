@@ -47,21 +47,26 @@ class YouTubeSearchHistory internal constructor(
         check(current())
     }
 
-    /** Removes only a confirmed entry. */
-    suspend fun removeQuery(query: String) {
+    private fun snapshot(page: Map<String, String?>) = YouTubeSearchHistory(page, current, refresh, remove)
+
+    /** Returns the verified history after removing a confirmed entry. */
+    suspend fun removeQuery(query: String): YouTubeSearchHistory {
         require(canRemove(query))
         check(used.compareAndSet(false, true))
         send(requireNotNull(rows[query]))
+        val page = refresh()
+        check(page.keys.none { it.equals(query, ignoreCase = true) }) { "Search removal not confirmed" }
+        return snapshot(page)
     }
 
     /** Clears only YouTube searches. Guard against cached pages and repeated tokens. */
-    suspend fun clear() {
+    suspend fun clear(): YouTubeSearchHistory {
         check(used.compareAndSet(false, true))
         val sent = mutableSetOf<String>()
         var page = rows
         var stale = 0
         repeat(100) {
-            if (page.isEmpty()) return
+            if (page.isEmpty()) return snapshot(page)
             val tokens = page.values.filterNotNull()
             check(tokens.size == tokens.toSet().size) { "Ambiguous search history tokens" }
             val pending = tokens.filterNot(sent::contains)
@@ -78,5 +83,6 @@ class YouTubeSearchHistory internal constructor(
             page = refresh()
         }
         check(page.isEmpty())
+        return snapshot(page)
     }
 }
