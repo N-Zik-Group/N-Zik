@@ -236,6 +236,8 @@ Updater, build and diagnostics:
   - Retain the existing network client for unchanged configuration. Sample unchanged storage totals at longer intervals and resume promptly on changes.
 
 Fixed:
+- fix(innertube): resolve related tracks from the correct tab
+  - Prefer the similar tab in Next and skip the lyrics endpoint when falling back to the third tab.
 - fix(video): enforce clip policy and stop stale lookups
   - Respect the destination clip's explicit badge and manual profile marking during selection, quality changes and SABR recovery. Keep audio playing if a clip is denied.
   - Stop album and search fallbacks after a session change. Keep the three-field MusicVideoCounterpart copy contract.

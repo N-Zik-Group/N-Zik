@@ -12,16 +12,9 @@ private typealias Tab = NextResponse.Contents.SingleColumnMusicWatchNextResultsR
 private typealias TabRenderer = NextResponse.Contents.SingleColumnMusicWatchNextResultsRenderer
     .TabbedRenderer.WatchNextTabbedResultsRenderer.Tab.TabRenderer
 
-/**
- * YouTube inserted a "Lyrics" tab at index 1 of the `next()` response, which
- * shifted the related (MPTR) tab from index 2 to index 3 and broke the old
- * hard-coded `tabs.getOrNull(2)` lookup. Selection must now rely on the stable
- * `MPTR` browseId prefix, for both the new and the legacy tab orders, and must
- * ignore tabs without an MPTR browseId.
- */
 class RelatedSongsTabSelectionTest {
 
-    private fun tab(browseId: String?): Tab = Tab(
+    private fun tab(browseId: String?, title: String? = null): Tab = Tab(
         tabRenderer = TabRenderer(
             content = null,
             endpoint = browseId?.let {
@@ -32,9 +25,24 @@ class RelatedSongsTabSelectionTest {
                     searchEndpoint = null,
                 )
             },
-            title = null,
+            title = title,
         )
     )
+
+    @Test
+    fun `related page prefers a titleless fourth MPTR tab over legacy targets`() {
+        val tabs = listOf(tab(null), tab("by-title", "Related"), tab("by-index"), tab("MPTRfourth"))
+        assertEquals("MPTRfourth", findRelatedPageBrowseId(tabs))
+        assertEquals("by-title", findRelatedPageBrowseId(tabs.take(3)))
+        assertEquals("by-index", findRelatedPageBrowseId(listOf(tab(null), tab(" ", "Related"), tab("by-index"))))
+    }
+
+    @Test
+    fun `related page ignores missing blank and lyrics targets`() {
+        assertNull(findRelatedPageBrowseId(emptyList()))
+        assertNull(findRelatedPageBrowseId(listOf(tab(null), tab(null, "Related"), tab(" "))))
+        assertNull(findRelatedPageBrowseId(listOf(tab(null), tab(null), tab("MPLYtlyrics"))))
+    }
 
     @Test
     fun `lyrics follow the endpoint and never use a related tab at index one`() {

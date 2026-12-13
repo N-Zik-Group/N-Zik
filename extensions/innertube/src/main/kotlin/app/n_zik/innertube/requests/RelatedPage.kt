@@ -13,7 +13,7 @@ import app.n_zik.innertube.utils.findSectionByTitle
 import app.n_zik.innertube.utils.from
 import app.n_zik.innertube.utils.runCatchingNonCancellable
 
-
+/** Loads the related shelves for the selected video. */
 suspend fun Innertube.relatedPage(videoId: String, setLogin: Boolean = false) = runCatchingNonCancellable {
     val scope = browseExecution.homeBrowseScope(setLogin)
     scope.read { source ->
@@ -27,13 +27,7 @@ suspend fun Innertube.relatedPage(videoId: String, setLogin: Boolean = false) = 
             ?.watchNextTabbedResultsRenderer
             ?.tabs
 
-        val tab = tabs?.find { it.tabRenderer?.title?.contains("Related", ignoreCase = true) == true } ?: tabs?.getOrNull(2)
-
-        val browseId = tab
-            ?.tabRenderer
-            ?.endpoint
-            ?.browseEndpoint
-            ?.browseId
+        val browseId = tabs?.let(::findRelatedPageBrowseId)
             ?: return@read null
 
         check(scope.current())
@@ -72,4 +66,17 @@ suspend fun Innertube.relatedPage(videoId: String, setLogin: Boolean = false) = 
                 ?.mapNotNull(Innertube.ArtistItem::from),
         )
     }
+}
+
+internal fun findRelatedPageBrowseId(
+    tabs: List<NextResponse.Contents.SingleColumnMusicWatchNextResultsRenderer
+        .TabbedRenderer.WatchNextTabbedResultsRenderer.Tab>,
+): String? {
+    findSimilarTabBrowseId(tabs)?.let { return it }
+    val renderers = tabs.map { it.tabRenderer }
+    return renderers.firstNotNullOfOrNull { renderer ->
+        renderer?.takeIf { it.title?.contains("Related", ignoreCase = true) == true }
+            ?.endpoint?.browseEndpoint?.browseId?.takeIf(String::isNotBlank)
+    } ?: renderers.getOrNull(2)?.endpoint?.browseEndpoint?.browseId
+        ?.takeIf { it.isNotBlank() && it != findLyricsTabBrowseId(tabs) }
 }
