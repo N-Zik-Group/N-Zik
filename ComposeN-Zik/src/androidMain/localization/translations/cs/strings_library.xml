@@ -501,6 +501,16 @@
     <string name="playlist_youtube_cover_remove">Odstranit obal</string>
     <string name="playlist_youtube_cover_confirm">Odstranit obal z %1$s na YouTube jako %2$s?</string>
     <string name="playlist_youtube_description_confirm">Vymazat popis %1$s na YouTube jako %2$s?</string>
+    <string name="playlist_youtube_select_tracks">Vybrat skladby</string>
+    <string name="playlist_youtube_select">Vybrané skladby · %1$d</string>
+    <string name="playlist_youtube_row">%1$d. %2$s</string>
+    <string name="playlist_youtube_move_group">Přesunout</string>
+    <string name="playlist_youtube_copy_group">Kopírovat</string>
+    <string name="playlist_youtube_remove_group">Odstranit výběr (%1$d) z %2$s na YouTube jako %3$s?</string>
+    <string name="playlist_youtube_copy_selection">Zkopírovat výběr (%1$d) z %2$s do %3$s jako %4$s?</string>
+    <string name="library_yt_upload_progress">%1$d. %2$s · %3$d%%</string>
+    <string name="library_yt_upload_unconfirmed">%1$d. %2$s · Nepotvrzeno</string>
+    <string name="library_yt_upload_skipped">%1$d. Neodesláno</string>
     <string name="playlist_youtube_move">Přesunout skladbu</string>
     <string name="playlist_youtube_from">Aktuální pozice (1 do %1$d)</string>
     <string name="playlist_youtube_to">Nová pozice (1 do %1$d)</string>
