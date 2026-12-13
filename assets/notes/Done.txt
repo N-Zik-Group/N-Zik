@@ -240,6 +240,8 @@ Fixed:
   - Prefer the similar tab in Next and skip the lyrics endpoint when falling back to the third tab.
 - fix(home): keep smart shuffle suggestions in their session
   - Clear stale positions in Home and Bridge when the source changes. Check the Browse session again before inserting suggestions into the queue.
+- fix(swipe): respect album gestures and queue ratings
+  - Use album preferences for gestures and dispatch bookmarks to the album. Keep the queue heart in sync with the current row and dislike visibility.
 - fix(video): enforce clip policy and stop stale lookups
   - Respect the destination clip's explicit badge and manual profile marking during selection, quality changes and SABR recovery. Keep audio playing if a clip is denied.
   - Stop album and search fallbacks after a session change. Keep the three-field MusicVideoCounterpart copy contract.

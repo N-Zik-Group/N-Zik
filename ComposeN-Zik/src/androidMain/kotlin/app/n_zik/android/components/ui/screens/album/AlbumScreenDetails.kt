@@ -86,7 +86,7 @@ import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.Languages
-import app.n_zik.android.enums.PlaylistSwipeAction
+import app.n_zik.android.enums.AlbumSwipeAction
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.LocalMenuState
@@ -109,8 +109,8 @@ import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.player.launchMobileCollectionPlayback
 import app.n_zik.android.utils.player.playNextFromSwipe
-import app.n_zik.android.utils.playlistSwipeLeftActionKey
-import app.n_zik.android.utils.playlistSwipeRightActionKey
+import app.n_zik.android.utils.albumSwipeLeftActionKey
+import app.n_zik.android.utils.albumSwipeRightActionKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showFloatingIconKey
 import app.n_zik.innertube.Innertube
@@ -328,8 +328,7 @@ fun AlbumDetails(
                     }
                 }
 
-                val playlistSwipeLeftAction by rememberPreference(playlistSwipeLeftActionKey, PlaylistSwipeAction.Favourite)
-                val playlistSwipeRightAction by rememberPreference(playlistSwipeRightActionKey, PlaylistSwipeAction.PlayNext)
+                val (albumSwipeLeftAction, albumSwipeRightAction) = rememberAlbumSwipeActions(preview != null)
 
                 CompositionLocalProvider(LocalDownloadStatesMap provides downloadStatesMap) {
                     LazyColumn(
@@ -438,12 +437,11 @@ fun AlbumDetails(
                             playbackTracks = { visibleSongs.map(selection::albumMediaItem) },
                             isLiked = { likeStatesMap[it] },
                             inPlaylist = { playlistStatesMap[it] },
-                            downloadState = { downloadsMapState[it]?.state ?: Download.STATE_STOPPED },
-                            downloadedState = { downloadStatesMap[it] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED },
-                            swipeLeftAction = { playlistSwipeLeftAction },
-                            swipeRightAction = { playlistSwipeRightAction },
-                            onPlayNext = { binder?.player.playNextFromSwipe(it) },
-                            onEnqueue = { binder?.player.enqueueFromSwipe(it, appContext()) },
+                            bookmark = bookmark,
+                            swipeLeftAction = albumSwipeLeftAction,
+                            swipeRightAction = albumSwipeRightAction,
+                            onPlayNext = { currentBinder?.player.playNextFromSwipe(it) },
+                            onEnqueue = { currentBinder?.player.enqueueFromSwipe(it, appContext()) },
                             onPlay = { index ->
                                 coroutineScope.launchMobileCollectionPlayback(
                                     appContext(), { currentBinder }, visibleSongs, index, selection::albumMediaItem,
@@ -482,4 +480,12 @@ fun AlbumDetails(
             }
         }
     }
+}
+
+@Composable
+internal fun rememberAlbumSwipeActions(preview: Boolean): Pair<AlbumSwipeAction, AlbumSwipeAction> {
+    if (preview) return AlbumSwipeAction.NoAction to AlbumSwipeAction.NoAction
+    val left by rememberPreference(albumSwipeLeftActionKey, AlbumSwipeAction.PlayNext)
+    val right by rememberPreference(albumSwipeRightActionKey, AlbumSwipeAction.Bookmark)
+    return left to right
 }

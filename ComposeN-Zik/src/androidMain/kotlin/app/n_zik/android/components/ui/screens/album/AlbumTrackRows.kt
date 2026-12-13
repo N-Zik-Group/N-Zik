@@ -19,14 +19,17 @@ import app.n_zik.android.components.ui.CollectionRecommendationSong
 import app.n_zik.android.components.ui.CollectionSmartShuffle
 import app.n_zik.android.components.ui.CollectionTrackRow
 import app.n_zik.android.components.ui.screens.CollectionRetryStatus
-import app.n_zik.android.enums.DownloadedStateMedia
-import app.n_zik.android.enums.PlaylistSwipeAction
+import app.n_zik.android.enums.AlbumSwipeAction
 import app.n_zik.android.models.Song
 import app.n_zik.android.typography
-import app.n_zik.android.ui.components.SwipeablePlaylistItem
+import app.n_zik.android.ui.components.SwipeableContent
+import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.utils.align
 import app.n_zik.android.utils.semiBold
+
+internal fun AlbumSwipeAction.trackIcon(bookmarkIcon: Int): Int? =
+    if (this == AlbumSwipeAction.Bookmark) bookmarkIcon else getStateIcon(null)
 
 @OptIn(ExperimentalFoundationApi::class)
 internal fun LazyListScope.albumTrackRows(
@@ -45,10 +48,9 @@ internal fun LazyListScope.albumTrackRows(
     playbackTracks: () -> List<MediaItem>,
     isLiked: (String) -> Boolean?,
     inPlaylist: (String) -> Boolean?,
-    downloadState: (String) -> Int,
-    downloadedState: (String) -> DownloadedStateMedia,
-    swipeLeftAction: () -> PlaylistSwipeAction,
-    swipeRightAction: () -> PlaylistSwipeAction,
+    bookmark: MenuIcon,
+    swipeLeftAction: AlbumSwipeAction,
+    swipeRightAction: AlbumSwipeAction,
     onPlayNext: (MediaItem) -> Unit,
     onEnqueue: (MediaItem) -> Unit,
     onPlay: (Int) -> Unit,
@@ -80,17 +82,21 @@ internal fun LazyListScope.albumTrackRows(
             return@itemsIndexed
         }
 
-        SwipeablePlaylistItem(
-            mediaItem = albumMediaItem(song),
+        fun swipe(action: AlbumSwipeAction) {
+            when (action) {
+                AlbumSwipeAction.PlayNext -> onPlayNext(albumMediaItem(song))
+                AlbumSwipeAction.Enqueue -> onEnqueue(albumMediaItem(song))
+                AlbumSwipeAction.Bookmark -> bookmark.onShortClick()
+                AlbumSwipeAction.NoAction -> Unit
+            }
+        }
+
+        SwipeableContent(
+            swipeToLeftIcon = swipeLeftAction.trackIcon(bookmark.iconId),
+            swipeToRightIcon = swipeRightAction.trackIcon(bookmark.iconId),
+            onSwipeToLeft = { swipe(swipeLeftAction) },
+            onSwipeToRight = { swipe(swipeRightAction) },
             modifier = Modifier.animateItem(),
-            onPlayNext = {
-                onPlayNext(albumMediaItem(song))
-            },
-            onEnqueue = { onEnqueue(albumMediaItem(song)) },
-            downloadStateParam = downloadState(song.id),
-            downloadedStateMediaParam = downloadedState(song.id),
-            swipeLeftActionParam = swipeLeftAction(),
-            swipeRightActionParam = swipeRightAction()
         ) {
             SongItem(
                 song = song,
