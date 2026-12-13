@@ -143,7 +143,7 @@ Join the N-Zik Discord:
 - 🎤 **Voice Search**: Search for music using your voice with animated overlay.
 - 📱 **On-Device Music**: Play local music files stored directly on your device.
 - 📺 **Wide Platform Support**: Compatible with Android Auto, Android Automotive, Android TV, and YouTube video playback.
-- 🪟 **Widgets**: New widgets for your home screen (Compact, Turntable, and Playlist).
+- 🪟 **Widgets**: Control playback with Music or Turntable. Browse automatic suggestions in Playlist, mirror your Home shortcuts in Quick access, or start a recommended song from Quick picks.
 - 🧩 **Extensions**: Heavy features are delivered as small, downloadable modules that add capability without bloating every APK. Manage them from the burger menu → **Extensions**, which opens the Extensions page in Settings with **Installed** (state, size, update/uninstall) and **Marketplace** (browse + download available extensions) tabs. The first extension is **FFmpeg**, which unlocks **Media Export** and the **Metadata Editor**, the app's only FFmpeg-powered features; regular playback, streaming and downloads never use it. It downloads automatically on first use (≈ 25 MB, SHA-256 verified, app-update-style progress notification), updates and uninstalls independently of the app, and is version-pinned to the app. _(Note: the FFmpeg extension is not available on x86 32-bit devices.)_
 - 📤 **Media Export**: Export cached or downloaded music to external storage with full metadata (title, artist, album, cover art, copyright, etc.) powered by FFmpeg. _(Note: requires the **FFmpeg extension**; see the [Extensions](#-features) entry in the Features list. Managed in Settings → Extensions. Not available on x86 32-bit devices.)_
 - 🛠️ **[Automatic Metadata Repair](#automatic-metadata-repair)** looks up missing artist credits and album links during online playback and checks the library at startup.
@@ -268,14 +268,39 @@ Glass builds on [Square / Convx Project](https://github.com/Lelonio/Square) (GPL
     <img alt="Android Tablet" src="assets/design/preview/img/32.png" height="200px" />
     <br><br>
     <h3>🪟 Widgets</h3>
-    <img width="220" src="https://github.com/user-attachments/assets/d1ebf277-433d-4ed4-b3c7-4cff067c5cb9" alt="Compact Widget Preview 1"/>
-    <img width="220" src="https://github.com/user-attachments/assets/60f49cd0-5e8e-47c2-b66e-aa05ba389d35" alt="Compact Widget Preview 2"/>
-    <br>
-    <img width="180" src="https://github.com/user-attachments/assets/cdeec72a-7263-4f2a-acf2-b009727af56e" alt="Turntable Widget Preview 1"/>
-    <img width="180" src="https://github.com/user-attachments/assets/6bc819fa-dd9e-43cb-b527-5e1f86b4d004" alt="Turntable Widget Preview 2"/>
-    <br>
-    <img width="180" src="https://github.com/user-attachments/assets/d68d397d-18c8-4137-abfa-8116a9aa97e9" alt="Playlist Widget Preview 1"/>
-    <img width="180" src="https://github.com/user-attachments/assets/d24f97d0-5e9c-45a7-9f44-1ee5be61e22a" alt="Playlist Widget Preview 2"/>
+    <p>Each widget follows your theme. Music, Playlist, Quick access and Quick picks show their compact and expanded layouts below. Turntable has a fixed 2 &times; 2 layout.</p>
+    <table>
+      <thead>
+        <tr><th>Widget</th><th>Light</th><th>Dark</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th>Music</th>
+          <td><img width="290" src="fastlane/metadata/android/en-US/images/phoneScreenshots/33.png" alt="Music widget in light mode" /></td>
+          <td><img width="290" src="fastlane/metadata/android/en-US/images/phoneScreenshots/32.png" alt="Music widget in dark mode" /></td>
+        </tr>
+        <tr>
+          <th>Turntable</th>
+          <td><img width="150" src="fastlane/metadata/android/en-US/images/phoneScreenshots/37.png" alt="Turntable widget in light mode" /></td>
+          <td><img width="150" src="fastlane/metadata/android/en-US/images/phoneScreenshots/36.png" alt="Turntable widget in dark mode" /></td>
+        </tr>
+        <tr>
+          <th>Playlist</th>
+          <td><img width="260" src="fastlane/metadata/android/en-US/images/phoneScreenshots/35.png" alt="Playlist widget in light mode" /></td>
+          <td><img width="260" src="fastlane/metadata/android/en-US/images/phoneScreenshots/34.png" alt="Playlist widget in dark mode" /></td>
+        </tr>
+        <tr>
+          <th>Quick access</th>
+          <td><img width="260" src="fastlane/metadata/android/en-US/images/phoneScreenshots/39.png" alt="Quick access widget in light mode" /></td>
+          <td><img width="260" src="fastlane/metadata/android/en-US/images/phoneScreenshots/38.png" alt="Quick access widget in dark mode" /></td>
+        </tr>
+        <tr>
+          <th>Quick picks</th>
+          <td><img width="260" src="fastlane/metadata/android/en-US/images/phoneScreenshots/41.png" alt="Quick picks widget in light mode" /></td>
+          <td><img width="260" src="fastlane/metadata/android/en-US/images/phoneScreenshots/40.png" alt="Quick picks widget in dark mode" /></td>
+        </tr>
+      </tbody>
+    </table>
 </div>
 
 # 🌐 Translations

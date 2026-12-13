@@ -2516,3 +2516,12 @@ Fixed:
   - Show the playing indicator and accent on the active tile. Keep hearts and bookmarks outside the Glass clipping layer.
 - fix(widget): keep Home player backgrounds rounded after resize
   - Size the Quick access and Quick picks backgrounds to the measured content in HomeWidgetViews and WidgetAppearance.
+- fix(widget): keep all five widgets readable at startup
+  - Give Music, Turntable, Playlist, Quick access and Quick picks a dark initial layout with visible controls before the first playback update.
+  - Center the Music controls in widget_music_initial and restore the Home widget headings when HomeWidgetViews binds the content.
+  - Keep the current cover and progress when playback pauses. Cover startup, resizing and playback transitions in WidgetIdleLayoutTest and TurntableWidgetGeometryTest.
+
+Improved:
+- improve(widget): show light and dark previews with Theme Store artwork
+  - Render compact and expanded layouts with WidgetPreviewTest, using the fixed 2 x 2 layout for Turntable and the default automatic selection for Quick access.
+  - Use the same opaque gray background in the Android picker, README and Fastlane screenshots 32 through 41.
