@@ -79,8 +79,8 @@
     <string name="glass_effect_ripple_size_description">Cât de mare se întinde lumina în interiorul butonului.</string>
     <string name="glass_effect_role_details_actions">Album, artist, playlist, podcast · acțiuni</string>
     <string name="glass_effect_role_details_actions_description">Butoanele de pe un album, un artist, o listă de redare sau o pagină de podcast</string>
-    <string name="glass_effect_role_details_cards">Detalii · antet listă de redare locală</string>
-    <string name="glass_effect_role_details_cards_description">Cardul din partea de sus a unei liste locale de redare, cu coperta și numărul de melodii.</string>
+    <string name="glass_effect_role_details_cards">Detalii · carduri</string>
+    <string name="glass_effect_role_details_cards_description">Cardurile cu antetul listei locale de redare, albumul și artistul Insights și cardurile cu statistici media.</string>
     <string name="glass_effect_role_home_actions">Acțiuni și filtre acasă ·</string>
     <string name="glass_effect_role_home_actions_description">Butoanele şi filtrele de pe Acasă, inclusiv Play, Amestecare şi Setări.</string>
     <string name="glass_effect_role_home_cards">Acasă · carduri de descoperire</string>
@@ -96,7 +96,7 @@
     <string name="glass_effect_role_onboarding_cards">Prima lansare · cărți</string>
     <string name="glass_effect_role_onboarding_cards_description">Cardurile afișate în timpul configurării aplicației, cum ar fi conturi și permisiuni.</string>
     <string name="glass_effect_role_player_actions">Jucător · alte acțiuni</string>
-    <string name="glass_effect_role_player_actions_description">Rândul de butoane suplimentare din partea de jos a playerului complet.</string>
+    <string name="glass_effect_role_player_actions_description">Butoanele suplimentare din partea de jos a player-ului complet și a selectorului audio/video.</string>
     <string name="glass_effect_role_player_favorite">Jucător · favorit lângă titlu</string>
     <string name="glass_effect_role_player_favorite_description">Inima de lângă titlul cântecului, independent de panoul informativ și de comenzile de redare.</string>
     <string name="glass_effect_role_player_header">Panou de informare jucător</string>
