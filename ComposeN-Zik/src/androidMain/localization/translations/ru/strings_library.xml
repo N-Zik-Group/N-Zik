@@ -501,6 +501,16 @@
     <string name="playlist_youtube_cover_remove">Удалить обложку</string>
     <string name="playlist_youtube_cover_confirm">Удалить обложку из %1$s на YouTube как %2$s?</string>
     <string name="playlist_youtube_description_confirm">Очистить описание %1$s на YouTube как %2$s?</string>
+    <string name="playlist_youtube_select_tracks">Выберите песни</string>
+    <string name="playlist_youtube_select">Выбранные песни · %1$d</string>
+    <string name="playlist_youtube_row">%1$d. %2$s</string>
+    <string name="playlist_youtube_move_group">Переместить</string>
+    <string name="playlist_youtube_copy_group">Копировать</string>
+    <string name="playlist_youtube_remove_group">Удалить выделение (%1$d) из %2$s на YouTube как %3$s?</string>
+    <string name="playlist_youtube_copy_selection">Скопировать выделение (%1$d) из %2$s в %3$s как %4$s?</string>
+    <string name="library_yt_upload_progress">%1$d. %2$s · %3$d%%</string>
+    <string name="library_yt_upload_unconfirmed">%1$d. %2$s · Не подтверждено</string>
+    <string name="library_yt_upload_skipped">%1$dне отправлено</string>
     <string name="playlist_youtube_move">Переместить песню</string>
     <string name="playlist_youtube_from">Текущая позиция (1 до %1$d)</string>
     <string name="playlist_youtube_to">Новая позиция (1 до %1$d)</string>
