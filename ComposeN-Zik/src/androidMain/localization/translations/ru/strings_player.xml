@@ -288,7 +288,7 @@
     <string name="player_notification_second_action_description">Выберите второе настраиваемое действие в уведомлении о воспроизведении.</string>
     <string name="player_pause_between_songs_description">Вставить выбранную паузу между последовательными дорожками.</string>
     <string name="player_pause_listen_history">Приостановить историю прослушивания</string>
-    <string name="player_pause_listen_history_info">Не показывать и не сохранять новую историю воспроизведения</string>
+    <string name="player_pause_listen_history_info">Остановить запись воспроизведения истории, статистики и дома. Добавления в избранное и плейлисты также останутся вне истории.</string>
     <string name="player_pause_on_volume_zero">Пауза при нулевой громкости</string>
     <string name="player_picture_in_picture_content_description">Выберите содержимое, отображаемое в окне изображения в изображении.</string>
     <string name="player_picture_in_picture_fixed_content_description">Окно изображения в картинке отображает обложку дорожки.</string>
@@ -422,9 +422,12 @@
     <string name="widget_action_play_pause">Воспроизведение / Пауза</string>
     <string name="widget_action_tap_to_play">Коснитесь, чтобы играть</string>
     <string name="widget_configuration_choose_item_hint">Выберите что-нибудь ниже</string>
+    <string name="widget_home_empty">Откройте N-Zik, чтобы найти музыку</string>
     <string name="widget_music_player_description">Музыкальный плеер N-Zik</string>
     <string name="widget_not_playing_status">Не играет</string>
     <string name="widget_playlists_description">Плейлисты N-Zik</string>
+    <string name="widget_quick_access_description">Откройте ярлыки и рекомендации на главном экране.</string>
+    <string name="widget_quick_picks_description">Слушайте песни из быстрого выбора Дома.</string>
     <string name="widget_turntable_description">Огнестойка N-Zik</string>
     <string name="audio_device_battery_format">Батарея: %1$d%%</string>
     <string name="audio_output_bluetooth_device_label">Устройство Bluetooth</string>
