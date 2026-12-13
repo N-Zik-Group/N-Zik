@@ -501,6 +501,16 @@
     <string name="playlist_youtube_cover_remove">Retirer la pochette</string>
     <string name="playlist_youtube_cover_confirm">Retirer la pochette de %1$s sur YouTube pour %2$s ?</string>
     <string name="playlist_youtube_description_confirm">Supprimer la description de %1$s sur YouTube en tant que %2$s ?</string>
+    <string name="playlist_youtube_select_tracks">Sélectionner des chansons</string>
+    <string name="playlist_youtube_select">Chansons sélectionnées · %1$d</string>
+    <string name="playlist_youtube_row">%1$d %2$s</string>
+    <string name="playlist_youtube_move_group">Déplacer</string>
+    <string name="playlist_youtube_copy_group">Copier</string>
+    <string name="playlist_youtube_remove_group">Supprimer la sélection (%1$d) de %2$s sur YouTube en tant que %3$s?</string>
+    <string name="playlist_youtube_copy_selection">Copier la sélection (%1$d) de %2$s vers %3$s en %4$s?</string>
+    <string name="library_yt_upload_progress">%1$d %2$s · %3$d%%</string>
+    <string name="library_yt_upload_unconfirmed">%1$d. %2$s · Non confirmé</string>
+    <string name="library_yt_upload_skipped">%1$d. Non envoyé</string>
     <string name="playlist_youtube_move">Déplacer un titre</string>
     <string name="playlist_youtube_from">Position actuelle (1 à %1$d)</string>
     <string name="playlist_youtube_to">Nouvelle position (1 à %1$d)</string>
