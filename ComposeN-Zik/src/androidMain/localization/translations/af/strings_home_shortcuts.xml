@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_shortcuts_all_songs">All songs</string>
+    <string name="home_shortcuts_youtube_playlists">YouTube playlists</string>
+    <string name="home_shortcuts_mode">Quick access mode</string>
+    <string name="home_shortcuts_mode_value">Mode: %1$s</string>
+    <string name="home_shortcuts_auto">Outomaties</string>
+    <string name="home_shortcuts_manual">Manual</string>
+    <string name="home_shortcuts_mixed">Mixed</string>
+    <string name="home_shortcuts_auto_hint">Show suggestions from your listening history and library. Pin a shortcut to switch to mixed mode.</string>
+    <string name="home_shortcuts_manual_hint">Show only your pins. Drag to reorder or uncheck to remove on Apply.</string>
+    <string name="home_shortcuts_mixed_hint">Show pins first and fill the remaining spaces with suggestions. Drag to reorder or uncheck to remove on Apply.</string>
+    <string name="home_shortcuts_pin">Pin shortcut</string>
+    <string name="home_shortcuts_edit">Edit shortcuts</string>
+    <string name="home_shortcuts_add">Add shortcut</string>
+    <string name="home_shortcuts_count">Add shortcut (%1$d/%2$d)</string>
+    <string name="home_shortcuts_settings">Choose and arrange shortcuts for Home and the Quick access widget.</string>
+</resources>
