@@ -94,6 +94,18 @@ class YtSearchAccountToggleTest {
         }
     }
 
+    @Test
+    fun `paused history disables account search without clearing the choice`() {
+        context.preferences.edit {
+            putBoolean(useLoginForSearchKey, true)
+            putBoolean(pauseSearchHistoryKey, true)
+        }
+        showToggle(true, true, "")
+        onRowSwitch().assertIsNotEnabled().assertIsOff().performClick()
+        composeRule.onNodeWithText(context.getString(R.string.settings_youtube_search_paused_description)).assertIsDisplayed()
+        assertTrue(context.preferences.getBoolean(useLoginForSearchKey, false))
+    }
+
     private fun showToggle(
         isYouTubeLoginEnabled: Boolean,
         isLoggedIn: Boolean,

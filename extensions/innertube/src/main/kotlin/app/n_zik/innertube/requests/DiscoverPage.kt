@@ -1,15 +1,17 @@
 package app.n_zik.innertube.requests
 
+import com.metrolist.innertubex.models.YouTubeClient
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CancellationException
+
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.innertubeBody
 import app.n_zik.innertube.InnertubeHttpException
+import app.n_zik.innertube.innertubeBody
 import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.models.MusicTwoRowItemRenderer
 import app.n_zik.innertube.models.oddElements
 import app.n_zik.innertube.models.splitBySeparator
-import com.metrolist.innertubex.models.YouTubeClient
-import io.ktor.http.HttpStatusCode
-import kotlinx.coroutines.CancellationException
+import app.n_zik.innertube.readCatalogueSession
 
 private val explorePages = ExplorePageCache()
 
@@ -21,10 +23,10 @@ suspend fun Innertube.discoverPage(forceRefresh: Boolean = false): Result<Innert
     val initialSession = transport.sessionSnapshot()
     if (initialSession.visitorData.isNullOrBlank()) transport.fetchFreshVisitorData(initialSession)
     val session = transport.sessionSnapshot()
+    val generation = browseSessionGeneration.value
     fun requireCurrentRequest() {
-        // Browse takes its own snapshot at entry. A change followed by a restoration
-        // still advances the generation, so neither can publish under the old identity.
-        if (extractionTransport().innerTube !== transport || transport.sessionSnapshot() != session) {
+        if (generation != browseSessionGeneration.value ||
+            extractionTransport().innerTube !== transport || transport.sessionSnapshot() != session) {
             throw CancellationException("YouTube Explore session changed")
         }
     }
@@ -32,8 +34,15 @@ suspend fun Innertube.discoverPage(forceRefresh: Boolean = false): Result<Innert
     val key = ExploreCacheKey(extraction.generation, session.generation)
     val page = explorePages.load(key, forceRefresh, ::requireCurrentRequest) {
         requireCurrentRequest()
-        val response = transport.browse(client = YouTubeClient.WEB_REMIX, browseId = "FEmusic_explore")
-        parseExplorePage(response.innertubeBody())
+        readCatalogueSession(permitted = {
+            requireCurrentRequest()
+            true
+        }) { isolated, authenticated ->
+            val response = isolated.browse(
+                client = YouTubeClient.WEB_REMIX, browseId = "FEmusic_explore", setLogin = authenticated,
+            )
+            parseExplorePage(response.innertubeBody())
+        }
     }
     requireCurrentRequest()
     Result.success(page)

@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
+import app.n_zik.innertube.requests.discoverPage
+
 internal class InnertubeAccountPolicyTest : CatalogueRequestFixture() {
     @Test
     fun `only a second signed out response for the current authenticated account signals expiration`() = runTest {
@@ -109,13 +111,14 @@ internal class InnertubeAccountPolicyTest : CatalogueRequestFixture() {
                 val playlist = Innertube.capturePlaylistBrowseRequest()
                 Innertube.browsePlaylist(playlist, browseId = "VLPLtest")
                 Innertube.browsePlaylist(playlist, continuation = "playlist-cursor")
+                Innertube.discoverPage(forceRefresh = true).getOrThrow()
                 Innertube.search(query = "query")
                 Innertube.search(continuation = "search-cursor")
                 Innertube.getSearchSuggestions("query")
 
-                assertEquals(10, requests.size)
+                assertEquals(11, requests.size)
                 requests.forEachIndexed { index, request ->
-                    val login = session.cookie != null && (if (index < 7) browse else search)
+                    val login = session.cookie != null && (if (index < 8) browse else search)
                     val page = session.dataSyncId.takeIf { login && session.delegated }
                     assertEquals(login, request.header("Authorization") != null)
                     assertEquals(login, request.header("Cookie")?.contains("SAPISID=mock-cookie") == true)

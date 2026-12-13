@@ -236,6 +236,8 @@ Updater, build and diagnostics:
   - Retain the existing network client for unchanged configuration. Sample unchanged storage totals at longer intervals and resume promptly on changes.
 
 Fixed:
+- fix(youtube): isolate Explore and reflect paused account search
+  - Keep Explore on the selected channel and show guest search during a history pause without clearing the account preference.
 - fix(ui): share swipe backgrounds and fade exposed icons
   - Use the same swipe setting, threshold and reveal for lists, the queue, notifications and the mini-player. Keep rounded corners and fade the visible part of each icon with its background.
 - fix(queue): apply Glass to radio filters

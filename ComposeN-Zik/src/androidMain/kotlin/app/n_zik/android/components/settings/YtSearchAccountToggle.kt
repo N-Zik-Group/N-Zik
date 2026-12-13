@@ -1,44 +1,25 @@
 package app.n_zik.android.components.settings
 
-import app.n_zik.android.components.settings.common.settingsSearchTarget
-
-import androidx.compose.ui.Modifier
-
 import android.content.Context
 import android.content.SharedPreferences
-import app.n_zik.android.utils.pauseSearchHistoryKey
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+
+import app.n_zik.android.R
 import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry
+import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.utils.pauseSearchHistoryKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.R
 import app.n_zik.innertube.Innertube
 
 /** SharedPreferences key of the "Use account for searches" toggle (Accounts tab). */
 const val useLoginForSearchKey = "useLoginForSearch"
 
-/**
- * "Use account for searches" row of the Accounts tab, embedded directly under the
- * "Login for Browse" row.
- *
- * ON (default): searches are sent with the connected account's credentials. OFF: every
- * search (automatic metadata lookups and the user's online search alike) is sent as a
- * guest — no account cookie, no auth headers, no dataSyncId — so it stays out of the
- * account's YouTube search history and suggestions.
- *
- * Hidden when the YouTube login is disabled, greyed out (with a "connect first" hint)
- * when the login is enabled but no account is connected — like the row above it.
- *
- * @param isYouTubeLoginEnabled whether the YouTube login is enabled at all; renders
- *   nothing when false.
- * @param isLoggedIn whether a YouTube account is currently connected; the row is
- *   disabled (and never writes the preference) when false.
- * @param searchQuery the Accounts tab search filter — hides the row when it matches
- *   neither the title nor the description.
- */
+/** Displays the effective account policy without overwriting a paused preference. */
 @Composable
 fun YtSearchAccountToggle(
     isYouTubeLoginEnabled: Boolean,
@@ -63,16 +44,16 @@ fun YtSearchAccountToggle(
     OtherSwitchSettingEntry(
         modifier = Modifier.settingsSearchTarget("embedded.youtube.use_account_for_searches"),
         title = title,
-        text = if (!isLoggedIn) stringResource(R.string.settings_youtube_connection_required_description) else description,
-        isChecked = isLoggedIn && useLoginForSearch,
-        enabled = isLoggedIn,
+        text = when {
+            !isLoggedIn -> stringResource(R.string.settings_youtube_connection_required_description)
+            historyPaused -> stringResource(R.string.settings_youtube_search_paused_description)
+            else -> description
+        },
+        isChecked = isLoggedIn && !historyPaused && useLoginForSearch,
+        enabled = isLoggedIn && !historyPaused,
         onCheckedChange = {
-            // OtherSwitchSettingEntry's inner Switch does not receive `enabled`, so a
-            // semantic (accessibility) click can still fire this on the greyed-out row
-//
-            // — never write the preference (or the in-memory flag) while logged out.
-            if (isLoggedIn) {
-                Innertube.useLoginForSearch = it && !historyPaused
+            if (isLoggedIn && !historyPaused) {
+                Innertube.useLoginForSearch = it
                 useLoginForSearch = it
             }
         },
