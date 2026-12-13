@@ -93,13 +93,21 @@
         <item quantity="one">%1$d Lied gehört</item>
         <item quantity="other">%1$d Lieder gefunden</item>
     </plurals>
+    <plurals name="history_tracks_played">
+        <item quantity="one">%1$d gespielter Song</item>
+        <item quantity="other">%1$d gespielte Lieder</item>
+    </plurals>
+    <plurals name="history_tracks_added">
+        <item quantity="one">%1$d Song hinzugefügt</item>
+        <item quantity="other">%1$d Songs hinzugefügt</item>
+    </plurals>
     <plurals name="history_delete_search_query_count">
         <item quantity="one">%1$d Suchabfrage löschen</item>
         <item quantity="other">%1$d Suchabfragen löschen</item>
     </plurals>
     <plurals name="history_delete_playback_event_count">
-        <item quantity="one">%1$d Wiedergabe-Ereignis löschen</item>
-        <item quantity="other">%1$d Wiedergabe-Ereignisse löschen</item>
+        <item quantity="one">Lösche %1$d Verlaufseintrag</item>
+        <item quantity="other">%1$d Verlaufseinträge löschen</item>
     </plurals>
     <plurals name="podcast_episode_count_with_duration">
         <item quantity="one">%1$d Episode · %2$s</item>
