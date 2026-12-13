@@ -187,14 +187,7 @@ Join the N-Zik Discord:
 
 Glass is optional and **disabled on fresh installations**. Enable it in Settings, then choose native, contour-only or Glass presentation by category and adjust the rendering quality. Glass can increase rendering work and battery use; lower the quality or disable it to suit your device.
 
-<div align="center">
-  <img alt="Glass demonstration in the existing phone frame" src="assets/design/preview/framed_videos/glass-demo.gif" height="300px" />
-  <br><br>
-  <img alt="Glass settings and quality controls" src="assets/design/preview/img/04.png" height="300px" />
-  <img alt="Home with Glass enabled" src="assets/design/preview/img/05.png" height="300px" />
-  <img alt="Player with Glass enabled" src="assets/design/preview/img/06.png" height="300px" />
-  <img alt="Carousel player with Glass enabled" src="assets/design/preview/img/07.png" height="300px" />
-</div>
+[View the Glass demo and screenshots](#glass-gallery)
 
 Glass builds on [Square / Convx Project](https://github.com/Lelonio/Square) (GPL-3.0) and [Kyant0 AndroidLiquidGlass / Backdrop](https://github.com/Kyant0/AndroidLiquidGlass) (Apache-2.0). Full attribution and license notices appear under [N-Zik credits](ComposeN-Zik/src/androidMain/res/raw/credits.md).
 
@@ -202,71 +195,196 @@ Glass builds on [Square / Convx Project](https://github.com/Lelonio/Square) (GPL
 
 <div align="center">
     <h3>🎬 Demos</h3>
-    <img alt="Home Demo" src="assets/design/preview/framed_videos/home.gif" height="300px" />
-    <img alt="Carousel Demo" src="assets/design/preview/framed_videos/carrousel.gif" height="300px" />
-    <img alt="Lyrics Demo" src="assets/design/preview/framed_videos/lyrics.gif" height="300px" />
-    <img alt="Artist Demo" src="assets/design/preview/framed_videos/artist.gif" height="300px" />
-    <img alt="Songs Demo" src="assets/design/preview/framed_videos/songs.gif" height="300px" />
-    <img alt="Search Demo" src="assets/design/preview/framed_videos/search.gif" height="300px" />
-    <img alt="Settings Demo" src="assets/design/preview/framed_videos/settings.gif" height="300px" />
-    <img alt="OTA Demo" src="assets/design/preview/framed_videos/ota.gif" height="300px" />
-    <img alt="VZ Demo" src="assets/design/preview/framed_videos/vz.gif" height="300px" />
-    <br><br>
-    <h3>🏠 Main</h3>
-    <img alt="Home (Light)" src="assets/design/preview/img/01.png" height="300px" />
-    <img alt="Home (Dark)" src="assets/design/preview/img/02.png" height="300px" />
-    <img alt="Home (AMOLED)" src="assets/design/preview/img/03.png" height="300px" />
-    <br><br>
+    <table>
+      <thead>
+        <tr><th>Home</th><th>Carousel</th><th>Lyrics</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><img alt="Home Demo" src="assets/design/preview/framed_videos/home.gif" height="300px" /></td>
+          <td><img alt="Carousel Demo" src="assets/design/preview/framed_videos/carrousel.gif" height="300px" /></td>
+          <td><img alt="Lyrics Demo" src="assets/design/preview/framed_videos/lyrics.gif" height="300px" /></td>
+        </tr>
+        <tr><th>Artist</th><th>Songs</th><th>Search</th></tr>
+        <tr>
+          <td><img alt="Artist Demo" src="assets/design/preview/framed_videos/artist.gif" height="300px" /></td>
+          <td><img alt="Songs Demo" src="assets/design/preview/framed_videos/songs.gif" height="300px" /></td>
+          <td><img alt="Search Demo" src="assets/design/preview/framed_videos/search.gif" height="300px" /></td>
+        </tr>
+        <tr><th>Settings</th><th>App updates</th><th>Visualizer</th></tr>
+        <tr>
+          <td><img alt="Settings Demo" src="assets/design/preview/framed_videos/settings.gif" height="300px" /></td>
+          <td><img alt="OTA Demo" src="assets/design/preview/framed_videos/ota.gif" height="300px" /></td>
+          <td><img alt="Visualizer demo" src="assets/design/preview/framed_videos/vz.gif" height="300px" /></td>
+        </tr>
+      </tbody>
+    </table>
+    <a id="glass-gallery"></a>
+    <h3>🫧 Glass</h3>
+    <table>
+      <thead>
+        <tr><th>Demo</th><th>Settings</th><th>Home</th><th>Player</th><th>Carousel</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><img alt="Glass effect in motion" src="assets/design/preview/framed_videos/glass-demo.gif" height="300px" /></td>
+          <td><img alt="Glass settings and quality controls" src="assets/design/preview/img/04.png" height="300px" /></td>
+          <td><img alt="Home with Glass enabled" src="assets/design/preview/img/05.png" height="300px" /></td>
+          <td><img alt="Player with Glass enabled" src="assets/design/preview/img/06.png" height="300px" /></td>
+          <td><img alt="Carousel player with Glass enabled" src="assets/design/preview/img/07.png" height="300px" /></td>
+        </tr>
+      </tbody>
+    </table>
+    <h3>🏠 Home</h3>
+    <table>
+      <thead>
+        <tr><th>Light</th><th>Dark</th><th>AMOLED</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><img alt="Home (Light)" src="assets/design/preview/img/01.png" height="300px" /></td>
+          <td><img alt="Home (Dark)" src="assets/design/preview/img/02.png" height="300px" /></td>
+          <td><img alt="Home (AMOLED)" src="assets/design/preview/img/03.png" height="300px" /></td>
+        </tr>
+      </tbody>
+    </table>
     <h3>▶️ Player</h3>
-    <img alt="Player" src="assets/design/preview/img/08.png" height="300px" />
-    <img alt="Player (Cover Animation)" src="assets/design/preview/img/09.png" height="300px" />
-    <img alt="Player (Audio Bar)" src="assets/design/preview/img/10.png" height="300px" />
-    <img alt="Player (Lyrics)" src="assets/design/preview/img/11.png" height="300px" />
-    <br><br>
-    <h3>📃 Player - queue</h3>
-    <img alt="Player Queue" src="assets/design/preview/img/12.png" height="300px" />
-    <img alt="Player Queue2" src="assets/design/preview/img/13.png" height="300px" />
-    <br><br>
+    <table>
+      <thead>
+        <tr><th>Player</th><th>Animated cover</th><th>Audio bar</th><th>Lyrics</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><img alt="Player" src="assets/design/preview/img/08.png" height="300px" /></td>
+          <td><img alt="Player (Cover Animation)" src="assets/design/preview/img/09.png" height="300px" /></td>
+          <td><img alt="Player (Audio Bar)" src="assets/design/preview/img/10.png" height="300px" /></td>
+          <td><img alt="Player (Lyrics)" src="assets/design/preview/img/11.png" height="300px" /></td>
+        </tr>
+      </tbody>
+    </table>
+    <h3>📃 Queue</h3>
+    <table>
+      <thead>
+        <tr><th>Queue with artwork</th><th>Expanded queue</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><img alt="Queue with artwork" src="assets/design/preview/img/12.png" height="300px" /></td>
+          <td><img alt="Expanded queue" src="assets/design/preview/img/13.png" height="300px" /></td>
+        </tr>
+      </tbody>
+    </table>
     <h3>🎵 Library</h3>
-    <img alt="Playlist" src="assets/design/preview/img/14.png" height="300px" />
-    <img alt="Artist" src="assets/design/preview/img/15.png" height="300px" />
-    <br><br>
+    <table>
+      <thead>
+        <tr><th>Playlist</th><th>Artist</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><img alt="Playlist" src="assets/design/preview/img/14.png" height="300px" /></td>
+          <td><img alt="Artist" src="assets/design/preview/img/15.png" height="300px" /></td>
+        </tr>
+      </tbody>
+    </table>
     <h3>🔍 Search</h3>
-    <img alt="Search" src="assets/design/preview/img/16.png" height="300px" />
-    <img alt="Voice Search" src="assets/design/preview/img/17.png" height="300px" />
-    <img alt="Song Recognition" src="assets/design/preview/img/18.png" height="300px" />
-    <br><br>
+    <table>
+      <thead>
+        <tr><th>Search</th><th>Voice search</th><th>Song recognition</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><img alt="Search" src="assets/design/preview/img/16.png" height="300px" /></td>
+          <td><img alt="Voice Search" src="assets/design/preview/img/17.png" height="300px" /></td>
+          <td><img alt="Song Recognition" src="assets/design/preview/img/18.png" height="300px" /></td>
+        </tr>
+      </tbody>
+    </table>
     <h3>📊 History</h3>
-    <img alt="History" src="assets/design/preview/img/19.png" height="300px" />
-    <img alt="Stats" src="assets/design/preview/img/20.png" height="300px" />
-    <br><br>
+    <table>
+      <thead>
+        <tr><th>History</th><th>Statistics</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><img alt="History" src="assets/design/preview/img/19.png" height="300px" /></td>
+          <td><img alt="Stats" src="assets/design/preview/img/20.png" height="300px" /></td>
+        </tr>
+      </tbody>
+    </table>
     <h3>⚙️ Settings</h3>
-    <img alt="Settings" src="assets/design/preview/img/21.png" height="300px" />
-    <img alt="Profiles" src="assets/design/preview/img/22.png" height="300px" />
-    <img alt="Accounts" src="assets/design/preview/img/23.png" height="300px" />
-    <br><br>
+    <table>
+      <thead>
+        <tr><th>Settings</th><th>Profiles</th><th>Accounts</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><img alt="Settings" src="assets/design/preview/img/21.png" height="300px" /></td>
+          <td><img alt="Profiles" src="assets/design/preview/img/22.png" height="300px" /></td>
+          <td><img alt="Accounts" src="assets/design/preview/img/23.png" height="300px" /></td>
+        </tr>
+      </tbody>
+    </table>
     <h3>🕹️ Discord</h3>
-    <img alt="Discord RPC (Settings)" src="assets/design/preview/img/24.png" height="300px" />
-    <img alt="Discord RPC (Live)" src="assets/design/preview/img/25.png" height="300px" />
-    <br>
-    <img width="280" height="100" alt="Discord Rich Presence Preview 1" src="https://github.com/user-attachments/assets/f820686e-8e24-4ac1-8133-505dd94550cc" />
-    <img width="280" height="100" alt="Discord Rich Presence Preview 2" src="https://github.com/user-attachments/assets/8d03df13-3114-40d4-a403-f7d57524787c" />
-    <br>
-    <img width="320" height="207" alt="Discord Rich Presence Preview 3" src="https://github.com/user-attachments/assets/f9d0c5a7-b334-45df-a35a-810813ddd26a" />
-    <br><br>
+    <table>
+      <thead>
+        <tr><th>Settings</th><th>Live status</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><img alt="Discord RPC (Settings)" src="assets/design/preview/img/24.png" height="300px" /></td>
+          <td><img alt="Discord RPC (Live)" src="assets/design/preview/img/25.png" height="300px" /></td>
+        </tr>
+        <tr><th colspan="2">Rich Presence examples</th></tr>
+        <tr>
+          <td colspan="2" align="center">
+            <img width="280" height="100" alt="Discord Rich Presence Preview 1" src="https://github.com/user-attachments/assets/f820686e-8e24-4ac1-8133-505dd94550cc" />
+            <img width="280" height="100" alt="Discord Rich Presence Preview 2" src="https://github.com/user-attachments/assets/8d03df13-3114-40d4-a403-f7d57524787c" />
+            <br>
+            <img width="320" height="207" alt="Discord Rich Presence Preview 3" src="https://github.com/user-attachments/assets/f9d0c5a7-b334-45df-a35a-810813ddd26a" />
+          </td>
+        </tr>
+      </tbody>
+    </table>
     <h3>⬇️ Auto Update</h3>
-    <img alt="OTA Updates" src="assets/design/preview/img/26.png" height="300px" />
-    <br><br>
+    <table>
+      <thead>
+        <tr><th>Over-the-air updates</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><img alt="OTA Updates" src="assets/design/preview/img/26.png" height="300px" /></td>
+        </tr>
+      </tbody>
+    </table>
     <h3>🗓️ Rewind</h3>
-    <img alt="Rewind" src="assets/design/preview/img/27.png" height="300px" />
-    <img alt="Rewind (Intro)" src="assets/design/preview/img/28.png" height="300px" />
-    <br><br>
+    <table>
+      <thead>
+        <tr><th>Rewind</th><th>Intro</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><img alt="Rewind" src="assets/design/preview/img/27.png" height="300px" /></td>
+          <td><img alt="Rewind (Intro)" src="assets/design/preview/img/28.png" height="300px" /></td>
+        </tr>
+      </tbody>
+    </table>
     <h3>📺 Other Android Platforms</h3>
-    <img alt="Android Auto" src="assets/design/preview/img/29.png" height="200px" />
-    <img alt="Android Automotive" src="assets/design/preview/img/30.png" height="200px" />
-    <img alt="Android TV" src="assets/design/preview/img/31.png" height="200px" />
-    <img alt="Android Tablet" src="assets/design/preview/img/32.png" height="200px" />
-    <br><br>
+    <table>
+      <thead>
+        <tr><th>Android Auto</th><th>Android Automotive</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><img alt="Android Auto" src="assets/design/preview/img/29.png" height="200px" /></td>
+          <td><img alt="Android Automotive" src="assets/design/preview/img/30.png" height="200px" /></td>
+        </tr>
+        <tr><th>Android TV</th><th>Tablet</th></tr>
+        <tr>
+          <td><img alt="Android TV" src="assets/design/preview/img/31.png" height="200px" /></td>
+          <td><img alt="Android Tablet" src="assets/design/preview/img/32.png" height="200px" /></td>
+        </tr>
+      </tbody>
+    </table>
     <h3>🪟 Widgets</h3>
     <p>Each widget follows your theme. Music, Playlist, Quick access and Quick picks show their compact and expanded layouts below. Turntable has a fixed 2 &times; 2 layout.</p>
     <table>
