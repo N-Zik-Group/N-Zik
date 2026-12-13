@@ -79,6 +79,11 @@
     <string name="library_filter_nzik_origin_label">Тільки N-Зик</string>
     <string name="library_filter_online_songs_label">Онлайн пісні</string>
     <string name="library_filter_unmatched_songs_label">Неспівпадаючі пісні</string>
+    <string name="history_activity">Активність</string>
+    <string name="history_activity_playlist">Плейліст</string>
+    <string name="history_activity_album">Альбом</string>
+    <string name="history_activity_artist">Виконавець</string>
+    <string name="history_activity_description">%1$s · %2$s</string>
     <string name="library_history_title">Історія</string>
     <string name="library_layout_grid_label">Сітка</string>
     <string name="library_layout_list_label">Список</string>
@@ -301,7 +306,7 @@
     <string name="playlist_song_already_present">Пісня Присутня в одному із Плейлістів</string>
     <string name="playlist_top">Найпопулярніший список відтворення</string>
     <string name="playlist_top_maximum_items_description">Обмежити кількість пісень включених в плейліст з вашим топ відтворенням.</string>
-    <string name="playlist_top_show_description">Показувати список з найактивнішим відтворенням на швидких виборах.</string>
+    <string name="home_top_playlist_description">Показати ваш плейліст зверху на головній сторінці.</string>
     <string name="playlist_youtube_song_limit_message">YouTube плейлисти обмежені 5000 піснями</string>
     <string name="playlist_youtube_title">YouTube Плейліст</string>
     <!-- Podcast -->
@@ -329,22 +334,24 @@
     <string name="recognition_listening_duration">Analysing %1$ds of audio</string>
     <string name="recognition_ready_message">Тримай телефон біля музики</string>
     <!-- Recommendations -->
-    <string name="recommendations_action_reset_quick_picks">Скидання налаштувань</string>
+    <string name="home_feed_action_reset">Скинути домашню сторінку</string>
     <string name="recommendations_adaptive">Адаптивний колір</string>
     <string name="recommendations_adaptive_description">Адаптивно: Масштаб зі розміром списку відтворення (10-150 рекомендацій)</string>
     <string name="recommendations_albums_for_you_title">Альбоми для вас</string>
     <string name="recommendations_all_hits_title">Всі запити</string>
     <string name="recommendations_charts_title">Чарти</string>
     <string name="recommendations_community_title">За співтовариством</string>
-    <string name="recommendations_content">Швидкий набір частин</string>
+    <string name="home_sections_title">Домашні секції</string>
     <string name="recommendations_content_description">Виберіть, які розділи з\'являються на головній сторінці</string>
     <string name="recommendations_covers_and_remixes_title">Обкладинка й мікшування</string>
     <string name="recommendations_daily_discover_title">Їде ваш день</string>
-    <string name="recommendations_description">Розділ швидкого вибору містить настройки для сторінки швидких опцій та AI з живленням рекомендації</string>
+    <string name="home_feed_description">Налаштування домашніх груп та персоналізованих рекомендацій.</string>
     <string name="recommendations_featured_playlists_title">Рекомендовані плейлисти для вас</string>
     <string name="recommendations_followed_artists_new_albums_title">Нові альбоми від ваших виконавців</string>
     <string name="recommendations_followed_artists_no_new_releases">Немає нових релізів для вашого улюбленого виконавця</string>
-    <string name="recommendations_for_you_title">Для вас</string>
+    <string name="recommendations_quick_access">Швидкий доступ</string>
+    <string name="recommendations_replace_shortcut">Замінити ярлик</string>
+    <string name="recommendations_quick_picks_title">Швидкий набір</string>
     <string name="recommendations_forgotten_favorites_title">Забуті обрані</string>
     <string name="recommendations_fresh_finds_old_favorites_title">Свіжі знайди, старі улюблені</string>
     <string name="recommendations_fresh_new_music_title">Свіжа нова музика</string>
@@ -361,17 +368,17 @@
     <string name="recommendations_new_albums_title">Нові альбоми</string>
     <string name="recommendations_new_releases_title">Нові релізи</string>
     <string name="recommendations_number">Кількість рекомендацій</string>
-    <string name="recommendations_page_enabled_description">Показуйте сторінку швидких наборів з рекомендаціями на основі вашої прослуховуваної діяльності.</string>
+    <string name="home_feed_enabled_description">Показувати головну вкладку з рекомендаціями на основі вашої активності прослуховування.</string>
     <string name="recommendations_personal_top_title">Моя вершина</string>
     <string name="recommendations_playlists_title">Плейлисти які можуть вам сподобатися</string>
-    <string name="recommendations_reset_complete">Швидкий вибір очищено</string>
+    <string name="home_feed_reset_complete">Домашні рекомендації очищені</string>
     <string name="recommendations_reset_content_description">Перезавантажте швидкі піки з свіжими рекомендаціями. Ваш прослуховування збережений.</string>
     <string name="recommendations_section_other_youtube_title">Інші розділи</string>
     <string name="recommendations_smart_shuffle_add_failed">Smart Shuffle не вдалося додати жодного треку.</string>
     <string name="recommendations_section_visibility_description">Вимкніть, якщо ви не хочете бачити</string>
     <string name="recommendations_show_section_label">Показати</string>
     <string name="recommendations_smart_song_count_description">Встановіть кількість розумних рекомендацій, або дозвольте програмі налаштувати їх автоматично.</string>
-    <string name="recommendations_title">Швидке виділення</string>
+    <string name="home_feed_title">Домашній екран</string>
     <string name="recommendations_todays_biggest_hits_title">Сьогоднішні найбільші хіти</string>
     <string name="recommendations_top_music_videos_title">Топ музичних відео</string>
     <string name="recommendations_trending_community_playlists_title">Популярні плейлісти спільнот</string>
@@ -534,4 +541,5 @@
     <string name="library_yt_neutral">Видалити оцінку</string>
     <string name="library_yt_dislike">Dislike</string>
     <string name="library_yt_updated">YouTube підтвердив зміни.</string>
+    <string name="home_songs_tab_required">Увімкнути вкладку \"Пісні\", щоб відкрити цю збірку.</string>
 </resources>
