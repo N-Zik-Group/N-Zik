@@ -2,6 +2,7 @@ package app.n_zik.android.playback.services.automotive.session
 
 import android.app.Application
 import android.content.Context
+import app.n_zik.android.playback.services.automotive.browse.handlers.SearchBrowseHandler
 import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.offline.Download
@@ -92,6 +93,14 @@ class AutoPlaybackRequestResolverTest {
         MyDownloadHelper.downloads.value = mapOf(id to complete)
         every { songs.findAllTitleArtistContains("match") } returns flowOf(listOf(song("unavailable"), song(id)))
         assertEquals(listOf(id), resolver.resolve(query("match")).map { it.mediaId })
+        val handler = SearchBrowseHandler(online = { false }, profile = { "test" })
+        val rows = handler.getChildren(
+            "${AutoSessionConstants.ID_SEARCH_SONGS}/match", context, Database, MyDownloadHelper, null,
+        )
+        assertEquals(listOf(id), rows.map { AutoAccessPolicy.canonicalId(it) })
+        assertTrue(handler.getChildren(
+            "${AutoSessionConstants.ID_SEARCH_ALBUMS}/match", context, Database, MyDownloadHelper, null,
+        ).isEmpty())
         every { songs.findById(id) } returns flowOf(song(id))
         assertEquals(id, resolver.resolve(link("https://youtu.be/$id")).single().mediaId)
         assertTrue(resolver.resolve(link("https://untrusted.invalid/$id")).isEmpty())

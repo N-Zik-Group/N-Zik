@@ -1,6 +1,9 @@
 package app.n_zik.android.playback.services.automotive.browse.handlers
 
 import android.content.Context
+import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.session.AutoPlaybackRequestResolver
+import app.n_zik.android.playback.services.automotive.browse.isUnmatchedPlaylistImport
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -51,8 +54,21 @@ class SearchBrowseHandler(
         downloadHelper: MyDownloadHelper,
         binder: PlayerServiceModern.Binder?,
     ): List<MediaItem> {
-        if (!online(context)) { windows.clear(); return emptyList() }
         val requestOwner = searchOwner(context)
+        if (!online(context)) {
+            windows.clear()
+            if (parentId.substringBefore('/') != AutoSessionConstants.ID_SEARCH_SONGS) return emptyList()
+            val query = parentId.substringAfter('/', "").trim()
+            val access = AutoAccessPolicy(context, database, downloadHelper, binder)
+            val matches = AutoPlaybackRequestResolver(context, database, access).libraryMatches(query)
+                .filterNot { it.isUnmatchedPlaylistImport() }
+            val rows = access.availableSongs(matches).map { song ->
+                CancellableAutoMediaItemMapper.mapSongToMediaItem(
+                    song, AutoSessionConstants.ID_SEARCH_SONGS, loadArtwork = song.isLocal,
+                )
+            }
+            return if (!online(context) && requestOwner == searchOwner(context)) rows else emptyList()
+        }
         val token = AutoMediaIdContract.parseSearchContinuation(parentId)
         val parent = if (token != null) windows.parentFor(token, requestOwner) ?: return emptyList() else parentId
         val separator = parent.indexOf('/')
@@ -136,16 +152,19 @@ class SearchBrowseHandler(
     }
 }
 
-internal fun autoSearchCategories(context: Context, query: String): List<MediaItem> {
+internal fun autoSearchCategories(context: Context, query: String, online: Boolean = true): List<MediaItem> {
     val labels = appTextResources()
-    return listOf(
+    val songs =
         browsableMediaItem(
             "${AutoSessionConstants.ID_SEARCH_SONGS}/$query",
             labels.getString(R.string.library_songs_title),
             null,
             drawableUri(context, R.drawable.musical_notes),
             MediaMetadata.MEDIA_TYPE_FOLDER_MIXED,
-        ),
+        )
+    if (!online) return listOf(songs)
+    return listOf(
+        songs,
         browsableMediaItem(
             "${AutoSessionConstants.ID_SEARCH_ALBUMS}/$query",
             labels.getString(R.string.library_albums_title),

@@ -11,7 +11,6 @@ import androidx.media3.session.SessionError
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
-import timber.log.Timber
 
 import app.n_zik.android.playback.services.automotive.browse.handlers.autoSearchCategories
 import app.n_zik.android.utils.getActiveProfile
@@ -29,10 +28,8 @@ internal class AutoSearchResults(
         query: String,
         params: LibraryParams?,
     ): ListenableFuture<LibraryResult<Void>> {
-        if (!isOnline()) return Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_NOT_SUPPORTED))
-        Timber.tag("AutoSessionCallback").d("onSearch: $query")
         browseTree.clearCache()
-        session.notifySearchResultChanged(browser, query, autoSearchCategories(context, query).size, params)
+        session.notifySearchResultChanged(browser, query, autoSearchCategories(context, query, isOnline()).size, params)
         return Futures.immediateFuture(LibraryResult.ofVoid(params))
     }
 
@@ -43,10 +40,9 @@ internal class AutoSearchResults(
         params: LibraryParams?,
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
         if (page < 0 || pageSize <= 0) return Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE))
-        if (!isOnline()) return Futures.immediateFuture(LibraryResult.ofItemList(ImmutableList.of(), params))
         return synchronized(selectionRequestLock) {
             val profile = getActiveProfile(context)
-            val results = PaginationHelper.slice(autoSearchCategories(context, query), page, pageSize)
+            val results = PaginationHelper.slice(autoSearchCategories(context, query, isOnline()), page, pageSize)
             browseTree.retainFolders(results, profile)
             Futures.immediateFuture(LibraryResult.ofItemList(ImmutableList.copyOf(results), params))
         }

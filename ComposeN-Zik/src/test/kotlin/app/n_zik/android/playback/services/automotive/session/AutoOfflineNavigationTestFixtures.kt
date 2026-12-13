@@ -7,8 +7,8 @@ import org.junit.Assert.assertTrue
 
 internal object AutoOfflineNavigationTestFixtures {
     fun assertSearch(commands: SessionCommands, online: Boolean) {
-        assertEquals(online, commands.contains(SessionCommand.COMMAND_CODE_LIBRARY_SEARCH))
-        assertEquals(online, commands.contains(SessionCommand.COMMAND_CODE_LIBRARY_GET_SEARCH_RESULT))
+        assertTrue(commands.contains(SessionCommand.COMMAND_CODE_LIBRARY_SEARCH))
+        assertTrue(commands.contains(SessionCommand.COMMAND_CODE_LIBRARY_GET_SEARCH_RESULT))
         assertEquals(online, commands.contains(AutoSessionConstants.CommandSearch))
         assertTrue(commands.contains(AutoSessionConstants.CommandToggleLike))
     }

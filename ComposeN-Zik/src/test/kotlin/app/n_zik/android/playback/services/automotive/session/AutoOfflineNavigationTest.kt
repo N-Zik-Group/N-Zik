@@ -7,7 +7,6 @@ import android.net.NetworkCapabilities
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
-import androidx.media3.session.SessionError
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.Dependencies
@@ -121,7 +120,7 @@ class AutoOfflineNavigationTest {
             PlayerServiceModern.ALBUM, PlayerServiceModern.PLAYLIST), rootIds())
     }
 
-    @Test fun `physical offline preserves discovery tab while reconnect restores library search commands`() =
+    @Test fun `physical offline preserves discovery and local library search`() =
         assertPolicyRoundTrip(forced = false)
 
     @Test fun `forced offline with validated wifi removes discovery and disabling restores capabilities`() =
@@ -251,15 +250,16 @@ class AutoOfflineNavigationTest {
         if (forced) assertLocalRoots() else assertTrue(rootIds().contains(AutoSessionConstants.ID_QUICK_PICKS))
         callback.invalidateAccess(session)
         verify { session.setAvailableCommands(controller, match { commands ->
-            !commands.contains(SessionCommand.COMMAND_CODE_LIBRARY_SEARCH) &&
-                !commands.contains(SessionCommand.COMMAND_CODE_LIBRARY_GET_SEARCH_RESULT) &&
+            commands.contains(SessionCommand.COMMAND_CODE_LIBRARY_SEARCH) &&
+                commands.contains(SessionCommand.COMMAND_CODE_LIBRARY_GET_SEARCH_RESULT) &&
                 !commands.contains(AutoSessionConstants.CommandSearch)
         }, any()) }
         verify { session.notifyChildrenChanged(PlayerServiceModern.ROOT, if (forced) 4 else 5, null) }
         assertSearch(callback.onConnectAsync(session, controller).get().availableSessionCommands, false)
-        assertEquals(SessionError.ERROR_NOT_SUPPORTED, callback.onSearch(session, controller, "queen", null).get().resultCode)
-        assertTrue(callback.onGetSearchResult(session, controller, "queen", 0, 20, null).get().value.orEmpty().isEmpty())
-        verify(exactly = 0) { session.notifySearchResultChanged(any(), any(), any(), any()) }
+        assertEquals(0, callback.onSearch(session, controller, "queen", null).get().resultCode)
+        val results = callback.onGetSearchResult(session, controller, "queen", 0, 20, null).get().value.orEmpty()
+        assertEquals(listOf("${AutoSessionConstants.ID_SEARCH_SONGS}/queen"), results.map { it.mediaId })
+        verify { session.notifySearchResultChanged(controller, "queen", 1, null) }
         if (forced) app.preferences.edit().putBoolean(fullOfflineModeKey, false).commit()
         else setPhysicalOnline(true)
         callback.invalidateAccess(session)

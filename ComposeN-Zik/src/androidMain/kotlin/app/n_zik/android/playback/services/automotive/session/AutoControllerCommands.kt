@@ -4,7 +4,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
-import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionCommands
 
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
@@ -68,10 +67,6 @@ internal class AutoControllerCommands(private val accessPolicy: () -> AutoAccess
         val access = accessPolicy()
         return commands.buildUpon().apply {
             NETWORK_COMMANDS.filterNot { access.allowsCommand(it.customAction) }.forEach { remove(it) }
-            if (!access.online) {
-                remove(SessionCommand.COMMAND_CODE_LIBRARY_SEARCH)
-                remove(SessionCommand.COMMAND_CODE_LIBRARY_GET_SEARCH_RESULT)
-            }
         }.build()
     }
 

@@ -1,4 +1,6 @@
 Added:
+- feat(auto): search local songs offline
+  - Search playable local songs in Android Auto without a connection while respecting parental controls.
 - feat(radio): filter upcoming tracks from the queue
   - Show the available radio filters inside the queue. Keep playback history and the current track when changing filters. Handle mixed Next pages and retry a single-track seed once.
 - feat(youtube): manage playlists and personal music on the selected channel

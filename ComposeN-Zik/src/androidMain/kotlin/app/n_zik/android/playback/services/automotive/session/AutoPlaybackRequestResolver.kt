@@ -41,18 +41,7 @@ internal class AutoPlaybackRequestResolver(
         } else {
             val query = metadata.searchQuery?.trim().orEmpty()
             if (query.isBlank()) emptyList() else {
-                val matches = database.songTable.findAllTitleArtistContains(query).first()
-                    .filter { song ->
-                        // The shared DAO uses LIKE, where these characters are wildcards.
-                        query.none { it == '%' || it == '_' } ||
-                            song.cleanTitle().contains(query, ignoreCase = true) ||
-                            song.cleanArtistsText().contains(query, ignoreCase = true)
-                    }
-                    .sortedBy { if (it.cleanTitle().equals(query, ignoreCase = true)) 0 else 1 }
-                val visible = if (matches.any(Song::isLocal)) {
-                    projectHomeLibrarySongs(matches, context.scanDeviceLibrary().songIds)
-                } else matches
-                val local = eligible(visible)
+                val local = eligible(libraryMatches(query))
                 if (local.isNotEmpty() || !access.online) local else {
                     val songs = Innertube.searchPage<Innertube.SongItem>(query, Innertube.SearchFilter.Song.value) {
                         Innertube.SongItem.from(it)
@@ -66,6 +55,22 @@ internal class AutoPlaybackRequestResolver(
     } catch (error: Exception) {
         Timber.tag("AutoPlaybackRequestResolver").w(error, "Unable to resolve automotive playback request")
         throw error
+    }
+
+    /** Shared matching keeps voice and browse results consistent without a remote fallback. */
+    internal suspend fun libraryMatches(query: String): List<Song> {
+        if (query.isBlank()) return emptyList()
+        val matches = database.songTable.findAllTitleArtistContains(query).first()
+            .filter { song ->
+                // The shared DAO uses LIKE, where these characters are wildcards.
+                query.none { it == '%' || it == '_' } ||
+                    song.cleanTitle().contains(query, ignoreCase = true) ||
+                    song.cleanArtistsText().contains(query, ignoreCase = true)
+            }
+            .sortedBy { if (it.cleanTitle().equals(query, ignoreCase = true)) 0 else 1 }
+        return if (matches.any(Song::isLocal)) {
+            projectHomeLibrarySongs(matches, context.scanDeviceLibrary().songIds)
+        } else matches
     }
 
     private suspend fun eligible(songs: List<Song>): List<MediaItem> {

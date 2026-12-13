@@ -172,8 +172,8 @@ class AutoRealSessionQueueOwnershipTest {
         callback.invalidateAccess(session)
         pumpUntil { !first.availableSessionCommands.contains(AutoSessionConstants.CommandSearch) }
         browseCommands.forEach { assertTrue(first.availableSessionCommands.contains(it)) }
-        assertFalse(first.availableSessionCommands.contains(SessionCommand.COMMAND_CODE_LIBRARY_SEARCH))
-        assertFalse(first.availableSessionCommands.contains(SessionCommand.COMMAND_CODE_LIBRARY_GET_SEARCH_RESULT))
+        assertTrue(first.availableSessionCommands.contains(SessionCommand.COMMAND_CODE_LIBRARY_SEARCH))
+        assertTrue(first.availableSessionCommands.contains(SessionCommand.COMMAND_CODE_LIBRARY_GET_SEARCH_RESULT))
         assertFalse(first.availableSessionCommands.contains(AutoSessionConstants.CommandStartRadio))
         assertFalse(first.availableSessionCommands.contains(AutoSessionConstants.CommandToggleDownload))
         assertTrue(first.availableSessionCommands.contains(AutoSessionConstants.CommandToggleLike))
