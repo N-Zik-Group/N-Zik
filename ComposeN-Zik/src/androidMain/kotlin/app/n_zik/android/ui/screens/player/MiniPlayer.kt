@@ -40,6 +40,8 @@ import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.usesGlassMaterial
 import app.n_zik.android.components.glass.rememberGlassSettings
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import app.n_zik.android.components.ui.shapedPressIndication
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -361,12 +363,13 @@ fun MiniPlayer(
                     else Modifier,
                 )
                 .combinedClickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = shapedPressIndication(shape),
                     onLongClick = {
                         requestQueue?.invoke() ?: navController?.navigate(NavRoutes.queue.name)
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                     },
                     onClick = {
-                        //if (showPlayer != null)
                         showPlayer()
                         //else
                         //    navController?.navigate("player")

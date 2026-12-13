@@ -27,8 +27,8 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.DrawModifierNode
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
@@ -50,17 +50,21 @@ internal fun Modifier.horizontalLayoutOutset(outset: Dp): Modifier =
 
 /** Clips only the feedback while clicks and content keep the full entry bounds. */
 @Composable
-internal fun insetPressIndication(shape: Shape = uiRoundnessShape()): Indication {
+internal fun insetPressIndication(shape: Shape = uiRoundnessShape()): Indication =
+    shapedPressIndication(HorizontallyInsetShape(shape))
+
+@Composable
+internal fun shapedPressIndication(shape: Shape): Indication {
     val current = LocalIndication.current
     val configuration = LocalRippleConfiguration.current
     val glass = current as? GlassHighlightIndication
     if (glass == null && configuration == null) return current
     val color = configuration?.color?.takeIf { it.isSpecified } ?: LocalContentColor.current
     val alpha = configuration?.rippleAlpha ?: RippleDefaults.RippleAlpha
-    return remember(shape, glass, color, alpha) { InsetPressIndication(shape, glass, color, alpha) }
+    return remember(shape, glass, color, alpha) { ShapedPressIndication(shape, glass, color, alpha) }
 }
 
-private data class InsetPressIndication(
+private data class ShapedPressIndication(
     val shape: Shape,
     val glass: GlassHighlightIndication?,
     val color: Color,
@@ -75,16 +79,15 @@ private data class InsetPressIndication(
             rippleAlpha = { alpha },
         )
         if (feedback !is DrawModifierNode) return feedback
-        return InsetPressFeedback(feedback, shape)
+        return ShapedPressFeedback(feedback, shape)
     }
 }
 
-internal class InsetPressFeedback(
+internal class ShapedPressFeedback(
     feedback: DrawModifierNode,
-    shape: Shape,
+    private val feedbackShape: Shape,
 ) : DelegatingNode(), DrawModifierNode {
     private val feedbackNode = delegate(feedback)
-    private val feedbackShape = HorizontallyInsetShape(shape)
 
     override fun ContentDrawScope.draw() {
         drawContent()

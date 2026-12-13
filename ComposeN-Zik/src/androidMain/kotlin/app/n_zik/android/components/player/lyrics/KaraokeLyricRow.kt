@@ -3,7 +3,6 @@ package app.n_zik.android.components.player.lyrics
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LongState
@@ -23,9 +21,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.SpanStyle
@@ -36,11 +39,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-
+import app.n_zik.android.components.ui.shapedPressIndication
 import app.n_zik.android.enums.lyrics.LyricsAlignment
 import app.n_zik.android.enums.lyrics.LyricsHighlight
+import app.n_zik.android.uiRoundnessShape
 
 @Composable
 internal fun KaraokeLyricRow(
@@ -64,6 +69,7 @@ internal fun KaraokeLyricRow(
     onDismiss: () -> Unit,
 ) {
     val currentPositionMs by positionState
+    val lineShape = uiRoundnessShape()
 
     // Agent-based alignment: v1=Left, v2=Right, bg/v1000=Center
     val lineAlignment = when {
@@ -126,7 +132,7 @@ internal fun KaraokeLyricRow(
             }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = if (clickLyricsText) LocalIndication.current else null,
+                indication = if (clickLyricsText) shapedPressIndication(KaraokePressShape(lineShape)) else null,
                 enabled = !showShimmer,
                 onClick = {
                     if (clickLyricsText) onSeekTo(line.timeMs) else onDismiss()
@@ -138,12 +144,12 @@ internal fun KaraokeLyricRow(
                 val targetHeight = (placeable.height * heightFraction).toInt().coerceAtLeast(0)
                 layout(placeable.width, targetHeight) { placeable.place(0, 0) }
             }
-            .padding(vertical = 4.dp, horizontal = 32.dp)
+            .padding(vertical = KaraokeVerticalPadding, horizontal = KaraokeHorizontalPadding)
             .background(
                 if (isActiveLine && !line.isBackground && lyricsHighlight == LyricsHighlight.White) Color.White.copy(0.5f)
                 else if (isActiveLine && !line.isBackground && lyricsHighlight == LyricsHighlight.Black) Color.Black.copy(0.5f)
                 else Color.Transparent,
-                RoundedCornerShape(8.dp)
+                lineShape
             ),
         horizontalAlignment = lineAlignment
     ) {
@@ -392,5 +398,23 @@ internal fun KaraokeLyricRow(
                 )
             )
         }
+    }
+}
+
+private val KaraokeHorizontalPadding = 32.dp
+private val KaraokeVerticalPadding = 4.dp
+
+/** The seek target includes both gutters but the highlighted line does not. */
+internal data class KaraokePressShape(private val shape: Shape) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val x = with(density) { KaraokeHorizontalPadding.roundToPx().toFloat() }
+        val y = with(density) { KaraokeVerticalPadding.roundToPx().toFloat() }
+        val path = Path()
+        if (size.width > 2 * x && size.height > 2 * y) {
+            val inner = Size(size.width - 2 * x, size.height - 2 * y)
+            path.addOutline(shape.createOutline(inner, layoutDirection, density))
+            path.translate(Offset(x, y))
+        }
+        return Outline.Generic(path)
     }
 }
