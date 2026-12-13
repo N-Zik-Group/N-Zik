@@ -201,21 +201,21 @@ Glass builds on [Square / Convx Project](https://github.com/Lelonio/Square) (GPL
       </thead>
       <tbody>
         <tr>
-          <td><img alt="Home Demo" src="assets/design/preview/framed_videos/home.gif" height="300px" /></td>
-          <td><img alt="Carousel Demo" src="assets/design/preview/framed_videos/carrousel.gif" height="300px" /></td>
-          <td><img alt="Lyrics Demo" src="assets/design/preview/framed_videos/lyrics.gif" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Home Demo" src="assets/design/preview/framed_videos/home.gif" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Carousel Demo" src="assets/design/preview/framed_videos/carrousel.gif" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Lyrics Demo" src="assets/design/preview/framed_videos/lyrics.gif" height="300px" /></td>
         </tr>
         <tr><th>Artist</th><th>Songs</th><th>Search</th></tr>
         <tr>
-          <td><img alt="Artist Demo" src="assets/design/preview/framed_videos/artist.gif" height="300px" /></td>
-          <td><img alt="Songs Demo" src="assets/design/preview/framed_videos/songs.gif" height="300px" /></td>
-          <td><img alt="Search Demo" src="assets/design/preview/framed_videos/search.gif" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Artist Demo" src="assets/design/preview/framed_videos/artist.gif" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Songs Demo" src="assets/design/preview/framed_videos/songs.gif" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Search Demo" src="assets/design/preview/framed_videos/search.gif" height="300px" /></td>
         </tr>
         <tr><th>Settings</th><th>App updates</th><th>Visualizer</th></tr>
         <tr>
-          <td><img alt="Settings Demo" src="assets/design/preview/framed_videos/settings.gif" height="300px" /></td>
-          <td><img alt="OTA Demo" src="assets/design/preview/framed_videos/ota.gif" height="300px" /></td>
-          <td><img alt="Visualizer demo" src="assets/design/preview/framed_videos/vz.gif" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Settings Demo" src="assets/design/preview/framed_videos/settings.gif" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="OTA Demo" src="assets/design/preview/framed_videos/ota.gif" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Visualizer demo" src="assets/design/preview/framed_videos/vz.gif" height="300px" /></td>
         </tr>
       </tbody>
     </table>
@@ -227,11 +227,11 @@ Glass builds on [Square / Convx Project](https://github.com/Lelonio/Square) (GPL
       </thead>
       <tbody>
         <tr>
-          <td><img alt="Glass effect in motion" src="assets/design/preview/framed_videos/glass-demo.gif" height="300px" /></td>
-          <td><img alt="Glass settings and quality controls" src="assets/design/preview/img/04.png" height="300px" /></td>
-          <td><img alt="Home with Glass enabled" src="assets/design/preview/img/05.png" height="300px" /></td>
-          <td><img alt="Player with Glass enabled" src="assets/design/preview/img/06.png" height="300px" /></td>
-          <td><img alt="Carousel player with Glass enabled" src="assets/design/preview/img/07.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Glass effect in motion" src="assets/design/preview/framed_videos/glass-demo.gif" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Glass settings and quality controls" src="assets/design/preview/img/04.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Home with Glass enabled" src="assets/design/preview/img/05.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Player with Glass enabled" src="assets/design/preview/img/06.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Carousel player with Glass enabled" src="assets/design/preview/img/07.png" height="300px" /></td>
         </tr>
       </tbody>
     </table>
@@ -242,9 +242,9 @@ Glass builds on [Square / Convx Project](https://github.com/Lelonio/Square) (GPL
       </thead>
       <tbody>
         <tr>
-          <td><img alt="Home (Light)" src="assets/design/preview/img/01.png" height="300px" /></td>
-          <td><img alt="Home (Dark)" src="assets/design/preview/img/02.png" height="300px" /></td>
-          <td><img alt="Home (AMOLED)" src="assets/design/preview/img/03.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Home (Light)" src="assets/design/preview/img/01.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Home (Dark)" src="assets/design/preview/img/02.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Home (AMOLED)" src="assets/design/preview/img/03.png" height="300px" /></td>
         </tr>
       </tbody>
     </table>
@@ -255,10 +255,10 @@ Glass builds on [Square / Convx Project](https://github.com/Lelonio/Square) (GPL
       </thead>
       <tbody>
         <tr>
-          <td><img alt="Player" src="assets/design/preview/img/08.png" height="300px" /></td>
-          <td><img alt="Player (Cover Animation)" src="assets/design/preview/img/09.png" height="300px" /></td>
-          <td><img alt="Player (Audio Bar)" src="assets/design/preview/img/10.png" height="300px" /></td>
-          <td><img alt="Player (Lyrics)" src="assets/design/preview/img/11.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Player" src="assets/design/preview/img/08.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Player (Cover Animation)" src="assets/design/preview/img/09.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Player (Audio Bar)" src="assets/design/preview/img/10.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Player (Lyrics)" src="assets/design/preview/img/11.png" height="300px" /></td>
         </tr>
       </tbody>
     </table>
@@ -269,8 +269,8 @@ Glass builds on [Square / Convx Project](https://github.com/Lelonio/Square) (GPL
       </thead>
       <tbody>
         <tr>
-          <td><img alt="Queue with artwork" src="assets/design/preview/img/12.png" height="300px" /></td>
-          <td><img alt="Expanded queue" src="assets/design/preview/img/13.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Queue with artwork" src="assets/design/preview/img/12.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Expanded queue" src="assets/design/preview/img/13.png" height="300px" /></td>
         </tr>
       </tbody>
     </table>
@@ -281,8 +281,8 @@ Glass builds on [Square / Convx Project](https://github.com/Lelonio/Square) (GPL
       </thead>
       <tbody>
         <tr>
-          <td><img alt="Playlist" src="assets/design/preview/img/14.png" height="300px" /></td>
-          <td><img alt="Artist" src="assets/design/preview/img/15.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Playlist" src="assets/design/preview/img/14.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Artist" src="assets/design/preview/img/15.png" height="300px" /></td>
         </tr>
       </tbody>
     </table>
@@ -293,9 +293,9 @@ Glass builds on [Square / Convx Project](https://github.com/Lelonio/Square) (GPL
       </thead>
       <tbody>
         <tr>
-          <td><img alt="Search" src="assets/design/preview/img/16.png" height="300px" /></td>
-          <td><img alt="Voice Search" src="assets/design/preview/img/17.png" height="300px" /></td>
-          <td><img alt="Song Recognition" src="assets/design/preview/img/18.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Search" src="assets/design/preview/img/16.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Voice Search" src="assets/design/preview/img/17.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Song Recognition" src="assets/design/preview/img/18.png" height="300px" /></td>
         </tr>
       </tbody>
     </table>
@@ -306,8 +306,8 @@ Glass builds on [Square / Convx Project](https://github.com/Lelonio/Square) (GPL
       </thead>
       <tbody>
         <tr>
-          <td><img alt="History" src="assets/design/preview/img/19.png" height="300px" /></td>
-          <td><img alt="Stats" src="assets/design/preview/img/20.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="History" src="assets/design/preview/img/19.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Stats" src="assets/design/preview/img/20.png" height="300px" /></td>
         </tr>
       </tbody>
     </table>
@@ -318,9 +318,9 @@ Glass builds on [Square / Convx Project](https://github.com/Lelonio/Square) (GPL
       </thead>
       <tbody>
         <tr>
-          <td><img alt="Settings" src="assets/design/preview/img/21.png" height="300px" /></td>
-          <td><img alt="Profiles" src="assets/design/preview/img/22.png" height="300px" /></td>
-          <td><img alt="Accounts" src="assets/design/preview/img/23.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Settings" src="assets/design/preview/img/21.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Profiles" src="assets/design/preview/img/22.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Accounts" src="assets/design/preview/img/23.png" height="300px" /></td>
         </tr>
       </tbody>
     </table>
@@ -331,12 +331,12 @@ Glass builds on [Square / Convx Project](https://github.com/Lelonio/Square) (GPL
       </thead>
       <tbody>
         <tr>
-          <td><img alt="Discord RPC (Settings)" src="assets/design/preview/img/24.png" height="300px" /></td>
-          <td><img alt="Discord RPC (Live)" src="assets/design/preview/img/25.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Discord RPC (Settings)" src="assets/design/preview/img/24.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Discord RPC (Live)" src="assets/design/preview/img/25.png" height="300px" /></td>
         </tr>
         <tr><th colspan="2">Rich Presence examples</th></tr>
         <tr>
-          <td colspan="2" align="center">
+          <td colspan="2" align="center" valign="middle">
             <img width="280" height="100" alt="Discord Rich Presence Preview 1" src="https://github.com/user-attachments/assets/f820686e-8e24-4ac1-8133-505dd94550cc" />
             <img width="280" height="100" alt="Discord Rich Presence Preview 2" src="https://github.com/user-attachments/assets/8d03df13-3114-40d4-a403-f7d57524787c" />
             <br>
@@ -352,7 +352,7 @@ Glass builds on [Square / Convx Project](https://github.com/Lelonio/Square) (GPL
       </thead>
       <tbody>
         <tr>
-          <td><img alt="OTA Updates" src="assets/design/preview/img/26.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="OTA Updates" src="assets/design/preview/img/26.png" height="300px" /></td>
         </tr>
       </tbody>
     </table>
@@ -363,8 +363,8 @@ Glass builds on [Square / Convx Project](https://github.com/Lelonio/Square) (GPL
       </thead>
       <tbody>
         <tr>
-          <td><img alt="Rewind" src="assets/design/preview/img/27.png" height="300px" /></td>
-          <td><img alt="Rewind (Intro)" src="assets/design/preview/img/28.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Rewind" src="assets/design/preview/img/27.png" height="300px" /></td>
+          <td align="center" valign="middle"><img alt="Rewind (Intro)" src="assets/design/preview/img/28.png" height="300px" /></td>
         </tr>
       </tbody>
     </table>
@@ -375,13 +375,13 @@ Glass builds on [Square / Convx Project](https://github.com/Lelonio/Square) (GPL
       </thead>
       <tbody>
         <tr>
-          <td><img alt="Android Auto" src="assets/design/preview/img/29.png" height="200px" /></td>
-          <td><img alt="Android Automotive" src="assets/design/preview/img/30.png" height="200px" /></td>
+          <td align="center" valign="middle"><img alt="Android Auto" src="assets/design/preview/img/29.png" height="200px" /></td>
+          <td align="center" valign="middle"><img alt="Android Automotive" src="assets/design/preview/img/30.png" height="200px" /></td>
         </tr>
         <tr><th>Android TV</th><th>Tablet</th></tr>
         <tr>
-          <td><img alt="Android TV" src="assets/design/preview/img/31.png" height="200px" /></td>
-          <td><img alt="Android Tablet" src="assets/design/preview/img/32.png" height="200px" /></td>
+          <td align="center" valign="middle"><img alt="Android TV" src="assets/design/preview/img/31.png" height="200px" /></td>
+          <td align="center" valign="middle"><img alt="Android Tablet" src="assets/design/preview/img/32.png" height="200px" /></td>
         </tr>
       </tbody>
     </table>
@@ -394,28 +394,28 @@ Glass builds on [Square / Convx Project](https://github.com/Lelonio/Square) (GPL
       <tbody>
         <tr>
           <th>Music</th>
-          <td><img width="290" src="fastlane/metadata/android/en-US/images/phoneScreenshots/33.png" alt="Music widget in light mode" /></td>
-          <td><img width="290" src="fastlane/metadata/android/en-US/images/phoneScreenshots/32.png" alt="Music widget in dark mode" /></td>
+          <td align="center" valign="middle"><img width="290" src="fastlane/metadata/android/en-US/images/phoneScreenshots/33.png" alt="Music widget in light mode" /></td>
+          <td align="center" valign="middle"><img width="290" src="fastlane/metadata/android/en-US/images/phoneScreenshots/32.png" alt="Music widget in dark mode" /></td>
         </tr>
         <tr>
           <th>Turntable</th>
-          <td><img width="150" src="fastlane/metadata/android/en-US/images/phoneScreenshots/37.png" alt="Turntable widget in light mode" /></td>
-          <td><img width="150" src="fastlane/metadata/android/en-US/images/phoneScreenshots/36.png" alt="Turntable widget in dark mode" /></td>
+          <td align="center" valign="middle"><img width="150" src="fastlane/metadata/android/en-US/images/phoneScreenshots/37.png" alt="Turntable widget in light mode" /></td>
+          <td align="center" valign="middle"><img width="150" src="fastlane/metadata/android/en-US/images/phoneScreenshots/36.png" alt="Turntable widget in dark mode" /></td>
         </tr>
         <tr>
           <th>Playlist</th>
-          <td><img width="260" src="fastlane/metadata/android/en-US/images/phoneScreenshots/35.png" alt="Playlist widget in light mode" /></td>
-          <td><img width="260" src="fastlane/metadata/android/en-US/images/phoneScreenshots/34.png" alt="Playlist widget in dark mode" /></td>
+          <td align="center" valign="middle"><img width="260" src="fastlane/metadata/android/en-US/images/phoneScreenshots/35.png" alt="Playlist widget in light mode" /></td>
+          <td align="center" valign="middle"><img width="260" src="fastlane/metadata/android/en-US/images/phoneScreenshots/34.png" alt="Playlist widget in dark mode" /></td>
         </tr>
         <tr>
           <th>Quick access</th>
-          <td><img width="260" src="fastlane/metadata/android/en-US/images/phoneScreenshots/39.png" alt="Quick access widget in light mode" /></td>
-          <td><img width="260" src="fastlane/metadata/android/en-US/images/phoneScreenshots/38.png" alt="Quick access widget in dark mode" /></td>
+          <td align="center" valign="middle"><img width="260" src="fastlane/metadata/android/en-US/images/phoneScreenshots/39.png" alt="Quick access widget in light mode" /></td>
+          <td align="center" valign="middle"><img width="260" src="fastlane/metadata/android/en-US/images/phoneScreenshots/38.png" alt="Quick access widget in dark mode" /></td>
         </tr>
         <tr>
           <th>Quick picks</th>
-          <td><img width="260" src="fastlane/metadata/android/en-US/images/phoneScreenshots/41.png" alt="Quick picks widget in light mode" /></td>
-          <td><img width="260" src="fastlane/metadata/android/en-US/images/phoneScreenshots/40.png" alt="Quick picks widget in dark mode" /></td>
+          <td align="center" valign="middle"><img width="260" src="fastlane/metadata/android/en-US/images/phoneScreenshots/41.png" alt="Quick picks widget in light mode" /></td>
+          <td align="center" valign="middle"><img width="260" src="fastlane/metadata/android/en-US/images/phoneScreenshots/40.png" alt="Quick picks widget in dark mode" /></td>
         </tr>
       </tbody>
     </table>
