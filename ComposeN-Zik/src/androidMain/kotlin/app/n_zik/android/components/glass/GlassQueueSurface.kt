@@ -294,6 +294,18 @@ fun Modifier.glassQueueListBackground(originalColor: Color, settings: GlassSetti
 @Suppress("UNUSED_PARAMETER") // Legacy queue owners still pass their scoped settings.
 internal fun queueContentBackground(originalColor: Color, settings: GlassSettings): Color = originalColor
 
+/** Filter chips sample the queue fill without sampling their own rendered layer. */
+@Composable
+internal fun QueueFilterSurface(content: @Composable () -> Unit) {
+    val fill = LocalQueueRowBackdrop.current
+    CompositionLocalProvider(
+        LocalNativeQueueRows provides false,
+        LocalGlassContainerBackdrop provides (fill ?: LocalGlassContainerBackdrop.current),
+        LocalGlassMaterialSource provides (fill ?: LocalGlassMaterialSource.current),
+        content = content,
+    )
+}
+
 /** Always keep the same content group when toggling Glass so queue state is retained. */
 @Composable
 fun NativeQueueRows(

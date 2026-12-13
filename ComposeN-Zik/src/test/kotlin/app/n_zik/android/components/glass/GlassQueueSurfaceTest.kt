@@ -216,6 +216,26 @@ class GlassQueueSurfaceTest {
     @Test fun `hosted and standalone queue preserve the same single native fill in every Menus mode`() =
         glassQueueLayerScenarios.`hosted and standalone queue preserve the same single native fill in every Menus mode`()
 
+    @Test fun `radio filters sample the queue fill without changing song row policy`() {
+        var chipUsesFill = false
+        var rowsStayNative = false
+        compose.setContent {
+            NativeQueueRows(GlassSettings(enabled = true)) {
+                val fill = rememberQueueRowGlassBackdrop(Color.Black, GlassSettings(enabled = true))
+                CompositionLocalProvider(LocalQueueRowBackdrop provides fill) {
+                    QueueFilterSurface {
+                        chipUsesFill = !LocalNativeQueueRows.current && LocalGlassContainerBackdrop.current === fill
+                    }
+                    rowsStayNative = LocalNativeQueueRows.current
+                }
+            }
+        }
+        compose.runOnIdle {
+            assertTrue(chipUsesFill)
+            assertTrue(rowsStayNative)
+        }
+    }
+
     @Test fun `master changes retain queue state and row policy does not disable menu settings or fixed siblings`() {
         ApplicationProvider.getApplicationContext<Application>()
             .preferences.edit().putBoolean(glassEnabledKey, true).commit()

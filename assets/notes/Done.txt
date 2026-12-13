@@ -236,6 +236,8 @@ Updater, build and diagnostics:
   - Retain the existing network client for unchanged configuration. Sample unchanged storage totals at longer intervals and resume promptly on changes.
 
 Fixed:
+- fix(queue): apply Glass to radio filters
+  - Use the queue background behind radio filters while keeping native song rows.
 - fix(player): position toasts above the bottom toolbar
   - Measure the bottom action bar and its queue preview to keep toast messages clear of controls.
 - fix(queue): restore Discover visibility and feedback
