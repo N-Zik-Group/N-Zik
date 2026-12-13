@@ -79,8 +79,8 @@
     <string name="glass_effect_ripple_size_description">Quelle est l\'étendue de la lumière à l\'intérieur du bouton ?</string>
     <string name="glass_effect_role_details_actions">Album, artiste, playlist, podcast · actions</string>
     <string name="glass_effect_role_details_actions_description">Les boutons sur une page d\'album, d\'artiste, de playlist ou de podcast.</string>
-    <string name="glass_effect_role_details_cards">Détails · entête locale de la playlist</string>
-    <string name="glass_effect_role_details_cards_description">La carte en haut d\'une playlist locale, avec son nombre de couvertures et de chansons.</string>
+    <string name="glass_effect_role_details_cards">Détails · cartes</string>
+    <string name="glass_effect_role_details_cards_description">En-tête de la playlist locale, cartes de l\'album et de l\'artiste Insights et cartes de statistiques des médias.</string>
     <string name="glass_effect_role_home_actions">Accueil · actions et filtres</string>
     <string name="glass_effect_role_home_actions_description">Les boutons et les filtres de la page d\'accueil, y compris la lecture, la lecture aléatoire et les paramètres.</string>
     <string name="glass_effect_role_home_cards">Accueil · cartes de découverte</string>
@@ -96,7 +96,7 @@
     <string name="glass_effect_role_onboarding_cards">Premier lancement · cartes</string>
     <string name="glass_effect_role_onboarding_cards_description">Les cartes affichées lors de la configuration de l\'application, telles que les comptes et les autorisations.</string>
     <string name="glass_effect_role_player_actions">Lecteur · autres actions</string>
-    <string name="glass_effect_role_player_actions_description">La rangée de boutons supplémentaires en bas du lecteur complet.</string>
+    <string name="glass_effect_role_player_actions_description">Les boutons supplémentaires en bas du lecteur complet et le sélecteur audio/vidéo.</string>
     <string name="glass_effect_role_player_favorite">Lecteur · favori à côté du titre</string>
     <string name="glass_effect_role_player_favorite_description">Le cœur à côté du titre de la chanson, indépendamment du panneau d\'information et des commandes de lecture.</string>
     <string name="glass_effect_role_player_header">Lecteur · panneau d\'information</string>
