@@ -288,7 +288,7 @@
     <string name="player_notification_second_action_description">Elija la segunda acción configurable en la notificación de reproducción.</string>
     <string name="player_pause_between_songs_description">Inserte la pausa seleccionada entre pistas consecutivas.</string>
     <string name="player_pause_listen_history">Pausar historial de escucha</string>
-    <string name="player_pause_listen_history_info">No guarda los eventos de reproducción utilizados para estadísticas, historial y sugerencias en selecciones rápidas</string>
+    <string name="player_pause_listen_history_info">Dejar de grabar reproducciones para historia, estadísticas y hogar. Además, las listas de reproducción y favoritos también permanecerán fuera del historial.</string>
     <string name="player_pause_on_volume_zero">Pausar con volumen cero</string>
     <string name="player_picture_in_picture_content_description">Elija el contenido que se muestra en la ventana de la imagen.</string>
     <string name="player_picture_in_picture_fixed_content_description">La ventana de imagen en imagen muestra la portada de la pista.</string>
@@ -422,9 +422,12 @@
     <string name="widget_action_play_pause">Reproducir / Pausar</string>
     <string name="widget_action_tap_to_play">Toca para jugar</string>
     <string name="widget_configuration_choose_item_hint">Elige algo abajo</string>
+    <string name="widget_home_empty">Abrir N-Zik para encontrar música</string>
     <string name="widget_music_player_description">Reproductor de música N-Zik</string>
     <string name="widget_not_playing_status">No reproduciendo</string>
     <string name="widget_playlists_description">Listas de N-Zik</string>
+    <string name="widget_quick_access_description">Abre tus atajos y recomendaciones de inicio.</string>
+    <string name="widget_quick_picks_description">Reproduce canciones de tus selecciones rápidas en casa.</string>
     <string name="widget_turntable_description">Tabla N-Zik</string>
     <string name="audio_device_battery_format">Batería: %1$d%%</string>
     <string name="audio_output_bluetooth_device_label">Dispositivo Bluetooth</string>
