@@ -196,6 +196,8 @@ val Innertube.VideoItem.asMediaItem: MediaItem
                         "isOfficialMusicVideo" to isOfficialMusicVideo,
                         "isUserGeneratedContent" to isUserGeneratedContent,
                         "isVideo" to true,
+                        EXPLICIT_BUNDLE_TAG to explicit,
+                        EXTRAS_KEY_IS_EXPLICIT to explicit,
                     ).apply { putTrackArtists(authors) }
                 )
                 .build()
@@ -257,7 +259,7 @@ val Song.asMediaItem: MediaItem
 val Innertube.VideoItem.asSong: Song
     get() = Song (
         id = key,
-        title = info?.name.orEmpty().withoutUntrustedExplicitClearPrefix(),
+        title = (if (explicit) EXPLICIT_PREFIX else "") + info?.name.orEmpty().withoutUntrustedExplicitClearPrefix(),
         // Keep provider author entry names whole to match stored names.
         artistsText = authors.artistEntryNames().joinToString(", "),
         durationText = durationText,

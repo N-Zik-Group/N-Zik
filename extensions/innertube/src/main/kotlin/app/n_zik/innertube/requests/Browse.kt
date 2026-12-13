@@ -126,6 +126,7 @@ fun MusicTwoRowItemRenderer.toItem(): Innertube.Item? {
     val browse = navigationEndpoint?.browseEndpoint ?: titleRun?.navigationEndpoint?.browseEndpoint
     val watch = navigationEndpoint?.watchEndpoint ?: titleRun?.navigationEndpoint?.watchEndpoint
     val artwork = thumbnailRenderer?.musicThumbnailRenderer?.thumbnail?.thumbnails?.lastOrNull()
+    val explicit = subtitleBadges.orEmpty().any { it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE" }
     val authorRuns = subtitle?.runs.orEmpty().filter { it.navigationEndpoint?.browseEndpoint != null }
     val authors = authorRuns.map { Innertube.Info(it.text, it.navigationEndpoint?.browseEndpoint) }.ifEmpty { null }
     return when {
@@ -140,12 +141,12 @@ fun MusicTwoRowItemRenderer.toItem(): Innertube.Item? {
         watch?.videoId == null -> null
         watch.type.isCategoryVideo() || !isSong -> Innertube.VideoItem(
             info = Innertube.Info(titleRun?.text, watch), authors = authors, thumbnail = artwork,
-            viewsText = null, durationText = null,
+            viewsText = null, durationText = null, explicit = explicit,
         )
         else -> Innertube.SongItem(
             info = Innertube.Info(titleRun?.text, watch), authors = authors, thumbnail = artwork,
             album = null, durationText = null,
-            explicit = subtitleBadges.orEmpty().any { it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE" },
+            explicit = explicit,
         )
     }
 }
@@ -165,13 +166,14 @@ internal fun MusicResponsiveListItemRenderer.toCategoryItem(): Innertube.Item? {
     }
     if (isAlbum) return Innertube.AlbumItem.from(content)
     if (isArtist) return Innertube.ArtistItem.from(content)
+    val explicit = badges.orEmpty().any { it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE" }
     val watch = title?.navigationEndpoint?.watchEndpoint ?: navigationEndpoint?.watchEndpoint
         ?: playlistItemData?.let { NavigationEndpoint.Endpoint.Watch(videoId = it.videoId) }
     if (watch?.videoId == null) return null
     return if (watch.type.isCategoryVideo() || navigationEndpoint?.watchEndpoint?.type.isCategoryVideo()) {
         Innertube.VideoItem.from(content) ?: Innertube.VideoItem(
             info = Innertube.Info(title?.text, watch), authors = null, thumbnail = content.thumbnail,
-            viewsText = null, durationText = null,
+            viewsText = null, durationText = null, explicit = explicit,
         )
     } else {
         Innertube.SongItem.from(this) ?: Innertube.SongItem(
@@ -180,7 +182,7 @@ internal fun MusicResponsiveListItemRenderer.toCategoryItem(): Innertube.Item? {
                 .map { Innertube.Info(it.text, it.navigationEndpoint?.browseEndpoint) }.ifEmpty { null },
             thumbnail = content.thumbnail, album = null,
             durationText = fixedColumns?.firstOrNull()?.musicResponsiveListItemFlexColumnRenderer?.text?.text,
-            explicit = badges.orEmpty().any { it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE" },
+            explicit = explicit,
         )
     }
 }
