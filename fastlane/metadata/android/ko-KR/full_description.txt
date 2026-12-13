@@ -7,7 +7,8 @@
 🎨 <b>맞춤 설정 가능한 UI</b>
 - Jetpack Compose interface
 - 테마: AMOLED, Deep Dark, Crisp Light + 색상 강조
-- 3D Carousel Player, 홈 위젯, 통합 플레이어와 미니 플레이어
+- 3D Carousel and mini-player
+- Widgets: Music, Turntable, Playlist, Quick access, Quick picks
 - 아티스트 프로필, Discovery와 무드, 접이식 홈 헤더
 
 🎨 <b>Theme Store (BETA)</b>
