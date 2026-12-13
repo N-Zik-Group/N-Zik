@@ -79,8 +79,8 @@
     <string name="glass_effect_ripple_size_description">Hur brett ljuset sprider sig inuti knappen.</string>
     <string name="glass_effect_role_details_actions">Album, artist, spellista, podcast · åtgärder</string>
     <string name="glass_effect_role_details_actions_description">Knapparna på ett album, artist, spellista eller podcast-sida.</string>
-    <string name="glass_effect_role_details_cards">Detaljer · lokal spellista header</string>
-    <string name="glass_effect_role_details_cards_description">Kortet högst upp i en lokal spellista, med omslag och låträkning.</string>
+    <string name="glass_effect_role_details_cards">Detaljer · kort</string>
+    <string name="glass_effect_role_details_cards_description">Den lokala spellista header, album och artist Insights kort och media statistikkort.</string>
     <string name="glass_effect_role_home_actions">Hem · åtgärder och filter</string>
     <string name="glass_effect_role_home_actions_description">Knapparna och filtren på Home, inklusive Spela, Blanda och Inställningar.</string>
     <string name="glass_effect_role_home_cards">Hem · Upptäcktskort</string>
@@ -96,7 +96,7 @@
     <string name="glass_effect_role_onboarding_cards">Första lanseringen · kort</string>
     <string name="glass_effect_role_onboarding_cards_description">Korten som visas när appen konfigureras, till exempel konton och behörigheter.</string>
     <string name="glass_effect_role_player_actions">Spelare · andra åtgärder</string>
-    <string name="glass_effect_role_player_actions_description">Raden med extra knappar längst ner på den fullständiga spelaren.</string>
+    <string name="glass_effect_role_player_actions_description">De extra knapparna längst ner på hela spelaren och ljud-/videoväljaren.</string>
     <string name="glass_effect_role_player_favorite">Spelare · favorit bredvid titeln</string>
     <string name="glass_effect_role_player_favorite_description">Hjärtat bredvid låttiteln, oberoende av informationspanelen och uppspelningskontroller.</string>
     <string name="glass_effect_role_player_header">Spelare · informationspanel</string>
