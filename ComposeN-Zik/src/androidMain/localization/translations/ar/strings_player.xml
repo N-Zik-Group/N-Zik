@@ -288,7 +288,7 @@
     <string name="player_notification_second_action_description">اختر الإجراء الثاني القابل للتكوين في إشعار التشغيل.</string>
     <string name="player_pause_between_songs_description">إدراج الإيقاف المؤقت المحدد بين المسارات المتتالية.</string>
     <string name="player_pause_listen_history">إيقاف مؤقت لسماع التاريخ</string>
-    <string name="player_pause_listen_history_info">لا تحفظ أحداث التشغيل المستخدمة للإحصائيات، التاريخ والاقتراحات في صور سريعة</string>
+    <string name="player_pause_listen_history_info">إيقاف مسرحيات التسجيل للتاريخ والإحصاءات والبيت. الإضافات إلى المفضلة وقوائم التشغيل ستبقى أيضا خارج التاريخ.</string>
     <string name="player_pause_on_volume_zero">إيقاف عند مستوى الصوت صفر</string>
     <string name="player_picture_in_picture_content_description">اختر المحتوى المعروض في نافذة الصورة في الصورة.</string>
     <string name="player_picture_in_picture_fixed_content_description">وتعرض نافذة الصورة في الصورة غلاف المسار.</string>
@@ -422,9 +422,12 @@
     <string name="widget_action_play_pause">تشغيل / إيقاف مؤقت</string>
     <string name="widget_action_tap_to_play">انقر للعب</string>
     <string name="widget_configuration_choose_item_hint">اختر شيئا أدناه</string>
+    <string name="widget_home_empty">افتح N-Zik للعثور على الموسيقى</string>
     <string name="widget_music_player_description">مشغل موسيقى N-Zik</string>
     <string name="widget_not_playing_status">لا يلعب</string>
     <string name="widget_playlists_description">قوائم التشغيل N-Zik</string>
+    <string name="widget_quick_access_description">افتح الاختصارات والتوصيات الرئيسية الخاصة بك.</string>
+    <string name="widget_quick_picks_description">تشغيل الأغاني من المنتقيات السريعة لبيتك.</string>
     <string name="widget_turntable_description">ان-زيك دوري</string>
     <string name="audio_device_battery_format">البطارية: %1$d%%</string>
     <string name="audio_output_bluetooth_device_label">جهاز البلوتوث</string>
