@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
-    <string name="glass_effect_action_play_all">Reproducir todas las selecciones rápidas</string>
-    <string name="glass_effect_action_shuffle">Mezclar selecciones rápidas</string>
+    <string name="home_action_play_all">Jugar todo</string>
+    <string name="home_action_shuffle">Aleatorio</string>
     <string name="glass_effect_active_tab_indicator">Pestaña activa</string>
     <string name="glass_effect_back">Atrás</string>
     <string name="glass_effect_color_vibrancy">Color</string>
@@ -79,8 +79,8 @@
     <string name="glass_effect_ripple_size_description">Cuán ancho se extiende la luz dentro del botón.</string>
     <string name="glass_effect_role_details_actions">Álbum, artista, lista de reproducción, podcast · acciones</string>
     <string name="glass_effect_role_details_actions_description">Los botones de un álbum, artista, lista de reproducción o página de podcast.</string>
-    <string name="glass_effect_role_details_cards">Detalles · tarjetas</string>
-    <string name="glass_effect_role_details_cards_description">El encabezado de la lista de reproducción local, las tarjetas de álbum y artista Insights y las tarjetas de estadísticas de los medios.</string>
+    <string name="glass_effect_role_details_cards">Detalles · encabezado de lista de reproducción local</string>
+    <string name="glass_effect_role_details_cards_description">La carta en la parte superior de una lista de reproducción local, con su tapa y el recuento de canciones.</string>
     <string name="glass_effect_role_home_actions">Inicio · acciones y filtros</string>
     <string name="glass_effect_role_home_actions_description">Los botones y filtros en el hogar, incluyendo Reproducir, Aleatorio y Configuración.</string>
     <string name="glass_effect_role_home_cards">Inicio · tarjetas de descubrimiento</string>
@@ -96,7 +96,7 @@
     <string name="glass_effect_role_onboarding_cards">Primer lanzamiento · tarjetas</string>
     <string name="glass_effect_role_onboarding_cards_description">Las tarjetas que se muestran al configurar la aplicación, como cuentas y permisos.</string>
     <string name="glass_effect_role_player_actions">Jugador · otras acciones</string>
-    <string name="glass_effect_role_player_actions_description">Los botones extra en la parte inferior del reproductor completo y el selector de audio y vídeo.</string>
+    <string name="glass_effect_role_player_actions_description">La fila de botones extra en la parte inferior del jugador completo.</string>
     <string name="glass_effect_role_player_favorite">Jugador · favorito al lado del título</string>
     <string name="glass_effect_role_player_favorite_description">El corazón junto al título de la canción, independientemente del panel de información y los controles de reproducción.</string>
     <string name="glass_effect_role_player_header">Panel de información del jugador ·</string>
