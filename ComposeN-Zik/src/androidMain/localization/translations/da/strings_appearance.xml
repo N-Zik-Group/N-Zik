@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
-    <string name="glass_effect_action_play_all">Afspil alle hurtige valg</string>
-    <string name="glass_effect_action_shuffle">Bland hurtige valg</string>
+    <string name="home_action_play_all">Afspil alle</string>
+    <string name="home_action_shuffle">Bland</string>
     <string name="glass_effect_active_tab_indicator">Aktiv fane</string>
     <string name="glass_effect_back">Tilbage</string>
     <string name="glass_effect_color_vibrancy">Farve</string>
@@ -79,8 +79,8 @@
     <string name="glass_effect_ripple_size_description">Hvor bredt lyset breder sig inde i knappen.</string>
     <string name="glass_effect_role_details_actions">Album, kunstner, spilleliste, podcast · handlinger</string>
     <string name="glass_effect_role_details_actions_description">Knapperne på et album, kunstner, spilleliste eller podcast- side.</string>
-    <string name="glass_effect_role_details_cards">Detaljer · kort</string>
-    <string name="glass_effect_role_details_cards_description">Den lokale spilleliste header, album og kunstner Insights kort og medier statistik kort.</string>
+    <string name="glass_effect_role_details_cards">Detaljer · lokal afspilningslisteoverskrift</string>
+    <string name="glass_effect_role_details_cards_description">Kortet øverst på en lokal spilleliste, med dens omslag og sang tæller.</string>
     <string name="glass_effect_role_home_actions">Hjem · handlinger og filtre</string>
     <string name="glass_effect_role_home_actions_description">Knapper og filtre på Hjem, herunder Afspil, Shuffle og Indstillinger.</string>
     <string name="glass_effect_role_home_cards">Hjem · opdagelse kort</string>
@@ -96,7 +96,7 @@
     <string name="glass_effect_role_onboarding_cards">Første start · kort</string>
     <string name="glass_effect_role_onboarding_cards_description">De viste kort under opsætning af appen, såsom konti og tilladelser.</string>
     <string name="glass_effect_role_player_actions">Spiller · andre handlinger</string>
-    <string name="glass_effect_role_player_actions_description">De ekstra knapper nederst på den fulde afspiller og lyd/videovælgeren.</string>
+    <string name="glass_effect_role_player_actions_description">Rækken med ekstra knapper nederst på den fulde afspiller.</string>
     <string name="glass_effect_role_player_favorite">Spiller · favorit ved siden af titlen</string>
     <string name="glass_effect_role_player_favorite_description">Hjertet ved siden af sang titel, uafhængigt af informationspanelet og afspilning kontrol.</string>
     <string name="glass_effect_role_player_header">Spiller · informationspanel</string>
