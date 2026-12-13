@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
+import app.n_zik.android.components.ui.screens.home.loadHomeSongRecommendations
 import app.n_zik.android.enums.RecommendationsNumber
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
@@ -133,6 +134,34 @@ class LocalPlaylistRecommendationsTest {
             )
             assertTrue(stale.isEmpty())
             coVerify(exactly = 1) { Innertube.relatedSongs(any()) }
+        } finally {
+            unmockkStatic(relatedSongsClass)
+        }
+    }
+
+    @Test
+    fun `smart shuffle drops early and late responses when a second session takes over`() = runTest {
+        val tracks = List(101) { Song.makePlaceholder("seed-$it") }
+        val relatedSongsClass = "app.n_zik.innertube.requests.RelatedSongsKt"
+        mockkStatic(relatedSongsClass)
+        try {
+            for (home in listOf(true, false)) {
+                var generation = 1
+                val isCurrent = { generation == 1 }
+                var calls = 0
+                coEvery { Innertube.relatedSongs(any()) } coAnswers {
+                    calls++
+                    if (calls == 2) generation++
+                    response(candidate("response-$calls"))
+                }
+                val result = if (home) {
+                    loadHomeSongRecommendations(tracks, tracks, 5, false, isCurrent)
+                } else {
+                    loadLocalPlaylistRecommendations(tracks, RecommendationsNumber.`5`, isCurrent = isCurrent).keys
+                }
+                assertTrue(result.isEmpty())
+                assertEquals(2, calls)
+            }
         } finally {
             unmockkStatic(relatedSongsClass)
         }

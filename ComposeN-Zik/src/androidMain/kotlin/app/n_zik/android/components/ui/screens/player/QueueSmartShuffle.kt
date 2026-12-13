@@ -40,6 +40,7 @@ import app.n_zik.android.utils.player.withFilteredQueueItems
 import app.n_zik.android.utils.podcastBrowseId
 import app.n_zik.android.utils.recommendationsNumberKey
 import app.n_zik.android.utils.rememberPreference
+import app.n_zik.innertube.Innertube
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -218,13 +219,16 @@ internal fun rememberQueueSmartShuffle(binder: PlayerServiceModern.Binder?): Que
             val seeds = (0 until player.mediaItemCount).asSequence().map(player::getMediaItemAt)
                 .filter(MediaItem::canSeedQueueRecommendations).map(MediaItem::asSong).distinctBy { it.id }.toList()
             if (seeds.isEmpty()) return@toggle
+            val generation = Innertube.browseSessionGeneration.value
+            val isCurrent = { generation == Innertube.browseSessionGeneration.value }
             request = scope.launch {
                 try {
                     val recommended = withContext(NzikDispatchers.DATA) {
-                        loadLocalPlaylistRecommendations(seeds, amount) {
+                        loadLocalPlaylistRecommendations(seeds, amount, isCurrent = isCurrent) {
                             !parentalControl || !it.title.hasExplicitPrefix()
                         }.keys.map { it.asMediaItem.asSmartShuffleRecommendation(true, queueRecommendationOwner) }
                     }
+                    if (!isCurrent()) return@launch
                     var addedCount = 0
                     withFilteredQueueItems(recommended, context, { binder.player.takeIf { it === player } }) { livePlayer, eligible ->
                         val liveTimeline = livePlayer.currentTimeline
@@ -242,19 +246,22 @@ internal fun rememberQueueSmartShuffle(binder: PlayerServiceModern.Binder?): Que
                             val split = order.indexOf(current) + 1
                             if (split == 0) return@withFilteredQueueItems false
                             val mixed = insertQueueRecommendations(order.drop(split), additions.indices.map { count + it })
+                            if (!isCurrent()) return@withFilteredQueueItems false
                             livePlayer.addMediaItems(additions)
                             binder.setQueueSmartShuffleOrder(livePlayer, (order.take(split) + mixed).toIntArray())
                         } else {
                             val start = current + 1
                             val upcoming = (start until count).map(livePlayer::getMediaItemAt)
                             // Publish a single edit while keeping the playing window.
-                            livePlayer.replaceMediaItems(start, count, insertQueueRecommendations(upcoming, additions))
+                            val mixed = insertQueueRecommendations(upcoming, additions)
+                            if (!isCurrent()) return@withFilteredQueueItems false
+                            livePlayer.replaceMediaItems(start, count, mixed)
                         }
                         addedCount = (livePlayer.mediaItemCount - count).coerceAtLeast(0)
                         state = livePlayer.currentTimeline.queueRecommendationState(livePlayer.shuffleModeEnabled)
                         addedCount > 0
                     }
-                    showSmartShuffleResult(addedCount)
+                    if (isCurrent()) showSmartShuffleResult(addedCount)
                 } finally {
                     request = null
                 }

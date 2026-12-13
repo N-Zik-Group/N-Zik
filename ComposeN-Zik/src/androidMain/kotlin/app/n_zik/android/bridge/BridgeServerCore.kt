@@ -112,7 +112,7 @@ internal class BridgeServerCore(
     /** The phone's UI settings of `GET /ui/settings` (contract §10.5, since 1.10.0); the phone's defaults without a phone. */
     private val uiSettings: suspend () -> UiSettingsDto = { UiSettingsDto() },
     /** The smart-shuffle recommendations of the phone's Songs tab (contract §10.1, since 1.12.0, `library.recommendations`): what its `HomeSongs` published, nothing while it is off. */
-    private val songRecommendations: () -> SongRecommendationsState = { SongRecommendations.state.value },
+    private val songRecommendations: () -> SongRecommendationsState = { SongRecommendations.current() },
 ) {
     private val stopping = AtomicBoolean(false)
 

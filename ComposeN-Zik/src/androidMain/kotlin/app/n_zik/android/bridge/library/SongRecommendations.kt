@@ -1,10 +1,12 @@
 package app.n_zik.android.bridge.library
 
-import app.n_zik.android.enums.BuiltInPlaylist
-import app.n_zik.android.models.Song
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+
+import app.n_zik.android.enums.BuiltInPlaylist
+import app.n_zik.android.models.Song
+import app.n_zik.innertube.Innertube
 
 /** One song the phone's smart shuffle inserted in its Songs tab, at [position] of the tab's list. */
 internal data class RecommendedSong(val position: Int, val song: Song)
@@ -20,35 +22,42 @@ internal data class SongRecommendationsState(
     }
 }
 
-/**
- * The phone's Songs-tab smart shuffle, shared with the PC bridge (contract §10.1
- * `GET /library/songs/recommendations`, feature `library.recommendations`, since 1.12.0).
- *
- * The phone's `HomeSongs` publishes its own recommendations here once it has computed their positions,
- * and clears them when the smart shuffle is switched off or the screen leaves; the algorithm stays the
- * phone's own. Every change of [state] calls [changeListener] — the bridge's `libraryChanged` `songs`.
- */
+/** Shares the Songs tab positions with Bridge while their browse session is current. */
 internal object SongRecommendations {
-
     private val _state = MutableStateFlow(SongRecommendationsState.EMPTY)
     val state: StateFlow<SongRecommendationsState> = _state.asStateFlow()
+    private var owner: Any? = null
+    private var generation: Long? = null
 
-    /** Called after every change of [state]; `null` while no bridge listens. */
     @Volatile
     var changeListener: (() -> Unit)? = null
 
-    /** The phone's [tab] shows [positions] (each recommended song at its position in the tab's list). */
-    fun publish(tab: BuiltInPlaylist, positions: Map<Song, Int>) {
-        set(
-            SongRecommendationsState(
-                filter = filterOf(tab),
-                items = positions.map { (song, position) -> RecommendedSong(position, song) },
-            ),
-        )
+    /** A backgrounded screen may not have observed the new session yet. */
+    @Synchronized
+    fun current(): SongRecommendationsState =
+        if (generation == Innertube.browseSessionGeneration.value) state.value else SongRecommendationsState.EMPTY
+
+    /** Returns a cleanup action scoped to this publication, even for identical successive lists. */
+    @Synchronized
+    fun publish(
+        tab: BuiltInPlaylist,
+        positions: Map<Song, Int>,
+        session: Long = Innertube.browseSessionGeneration.value,
+    ): () -> Unit {
+        if (session != Innertube.browseSessionGeneration.value) return {}
+        val token = Any()
+        owner = token
+        generation = session
+        set(SongRecommendationsState(filterOf(tab), positions.map { (song, position) -> RecommendedSong(position, song) }))
+        return { synchronized(this) { if (owner === token) clear() } }
     }
 
-    /** The smart shuffle is off, or the Songs screen left: nothing recommended any more. */
-    fun clear() = set(SongRecommendationsState.EMPTY)
+    @Synchronized
+    fun clear() {
+        owner = null
+        generation = null
+        set(SongRecommendationsState.EMPTY)
+    }
 
     private fun set(value: SongRecommendationsState) {
         val previous = _state.value

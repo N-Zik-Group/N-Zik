@@ -5,6 +5,8 @@ import app.n_zik.android.utils.asSong
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.relatedSongs
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import timber.log.Timber
 
@@ -14,7 +16,8 @@ internal suspend fun loadHomeSongRecommendations(
     items: List<Song>,
     remoteSongs: List<Song>,
     targetRecommendations: Int,
-    parentalControlEnabled: () -> Boolean,
+    parentalControlEnabled: Boolean,
+    isCurrent: () -> Boolean,
 ): List<Song> {
     val allRelatedSongs = mutableListOf<Song>()
     val existingSongIds = items.map { it.id }.toSet()
@@ -30,8 +33,13 @@ internal suspend fun loadHomeSongRecommendations(
     val seedSongs = remoteSongs.shuffled().take(numberOfRequests)
 
     for (seedSong in seedSongs) {
+        currentCoroutineContext().ensureActive()
+        if (!isCurrent()) return emptyList()
         try {
-            val relatedSongsResult = when (val result = Innertube.relatedSongs(videoId = seedSong.id)) {
+            val result = Innertube.relatedSongs(videoId = seedSong.id)
+            currentCoroutineContext().ensureActive()
+            if (!isCurrent()) return emptyList()
+            val relatedSongsResult = when (result) {
                 null -> {
                     // null result only happens on cancellation
                     Timber.tag(TAG).w("relatedSongs was cancelled for seed %s", seedSong.id)
@@ -54,7 +62,7 @@ internal suspend fun loadHomeSongRecommendations(
                         songItem.info?.let { info ->
                             info.endpoint?.videoId?.let { videoId ->
                                 if (!existingSongIds.contains(videoId)) {
-                                    if (parentalControlEnabled() && songItem.explicit) return@let
+                                    if (parentalControlEnabled && songItem.explicit) return@let
                                     val song = songItem.asSong
 
                                     if (!allRelatedSongs.any { it.id == song.id }) {
@@ -77,5 +85,6 @@ internal suspend fun loadHomeSongRecommendations(
         }
     }
 
-    return allRelatedSongs.take(targetRecommendations)
+    currentCoroutineContext().ensureActive()
+    return if (isCurrent()) allRelatedSongs.take(targetRecommendations) else emptyList()
 }

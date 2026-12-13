@@ -59,6 +59,8 @@ import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.player.launchMobileCollectionPlayback
 import app.n_zik.android.utils.recommendationsNumberKey
 import app.n_zik.android.utils.rememberPreference
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.n_zik.innertube.Innertube
 import kotlinx.coroutines.withContext
 
 internal class CollectionSmartShuffle(
@@ -123,8 +125,9 @@ internal fun rememberCollectionSmartShuffle(
     var active by remember(key) { mutableStateOf(initiallyActive) }
     var loading by remember(key) { mutableStateOf(false) }
     var reportResult by remember(key) { mutableStateOf(false) }
-    var suggestions by remember(key) { mutableStateOf(emptyList<Song>()) }
-    LaunchedEffect(key, available, active, seedIds, source.size, amount, parentalControl, fetchRecommendations, player) {
+    val generation = Innertube.browseSessionGeneration.collectAsStateWithLifecycle(context = NzikDispatchers.DATA).value
+    var suggestions by remember(key, generation, seedIds, active, available, parentalControl) { mutableStateOf(emptyList<Song>()) }
+    LaunchedEffect(key, generation, available, active, seedIds, source.size, amount, parentalControl, fetchRecommendations, player) {
         suggestions = emptyList()
         if (!available || !active || !fetchRecommendations) {
             loading = false
@@ -137,16 +140,23 @@ internal fun rememberCollectionSmartShuffle(
         }
         loading = true
         try {
-            suggestions = withContext(NzikDispatchers.DATA) {
-                val matches = loadLocalPlaylistRecommendations(loadSource?.invoke() ?: source, amount) {
+            val isCurrent = { generation == Innertube.browseSessionGeneration.value }
+            val result = withContext(NzikDispatchers.DATA) {
+                if (!isCurrent()) return@withContext emptyList<Song>()
+                val tracks = loadSource?.invoke() ?: source
+                if (!isCurrent()) return@withContext emptyList<Song>()
+                val matches = loadLocalPlaylistRecommendations(tracks, amount, isCurrent = isCurrent) {
                     !parentalControl || !it.title.hasExplicitPrefix()
                 }.keys.toList()
+                if (!isCurrent()) return@withContext emptyList<Song>()
                 if (player == null || matches.isEmpty()) matches else {
                     val allowedIds = player.excludeMediaItems(matches.map(Song::asMediaItem), context)
                         .mapTo(HashSet(), MediaItem::mediaId)
                     matches.filter { it.id in allowedIds }
                 }
             }
+            if (!isCurrent()) return@LaunchedEffect
+            suggestions = result
             if (reportResult) {
                 reportResult = false
                 showSmartShuffleResult(suggestions.size)

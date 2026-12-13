@@ -144,7 +144,6 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
     var reportRecommendationResult by remember(builtInPlaylist) { mutableStateOf(false) }
     val showRecommendations = isRecommendationEnabled && !offlineMode &&
         "smart_shuffle" in HomeSongsToolbarSettingsDialog.tabAvailableIds[builtInPlaylist].orEmpty()
-    var recommendationCount by remember { mutableStateOf(0) }
     var isRecommendationsLoading by remember { mutableStateOf(false) }
 
     var hiddenMatchRequestId by remember { mutableStateOf<String?>(null) }
@@ -158,7 +157,7 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
     var songsRefreshKey by remember { mutableIntStateOf(0) }
 
     val itemsOnDisplayState = remember { mutableStateListOf<Song>() }
-    val recommendationsOnDisplay = remember(builtInPlaylist) { mutableStateOf(emptySet<String>()) }
+    val recommendationsOnDisplay = remember { mutableStateOf(emptySet<String>()) }
 
     val itemSelector = ItemSelector<Song>()
     fun visibleSongs() = visibleHomeSongSources(itemsOnDisplayState, builtInPlaylist, includeDeviceSongs)
@@ -399,7 +398,7 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
             songCount = { itemsOnDisplayState.size },
             showRecommendations = showRecommendations,
             isRecommendationsLoading = isRecommendationsLoading,
-            recommendationCount = recommendationCount,
+            recommendationCount = recommendationsOnDisplay.value.size,
             buttons = buttons,
             builtInPlaylist = builtInPlaylist,
             showOnDeviceChip = showOnDeviceChip,
@@ -454,7 +453,6 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
                             HomeSongs(
                                 navController, builtInPlaylist, lazyListState, itemSelector, search, buttons, itemsOnDisplayState,
                                 recommendationsOnDisplay = recommendationsOnDisplay,
-                                onRecommendationCountChange = { count -> recommendationCount = count },
                                 onRecommendationsLoadingChange = { loading -> isRecommendationsLoading = loading },
                                 isRecommendationEnabled = showRecommendations,
                                 onRecommendationLoadFinished = { count ->

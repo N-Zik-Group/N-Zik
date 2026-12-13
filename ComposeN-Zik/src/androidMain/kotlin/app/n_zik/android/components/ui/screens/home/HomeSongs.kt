@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -102,7 +101,7 @@ import app.n_zik.android.playback.services.isUnmatched
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.utils.playlistSwipeLeftActionKey
 import app.n_zik.android.utils.playlistSwipeRightActionKey
-import app.n_zik.innertube.requests.relatedSongs
+import app.n_zik.innertube.Innertube
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
@@ -136,7 +135,6 @@ fun HomeSongs(
     itemsOnDisplay: SnapshotStateList<Song>,
     recommendationsOnDisplay: MutableState<Set<String>>,
     matchButton: Button? = null,
-    onRecommendationCountChange: (Int) -> Unit = {},
     onRecommendationsLoadingChange: (Boolean) -> Unit = {},
     isRecommendationEnabled: Boolean = false,
     onRecommendationLoadFinished: (Int) -> Unit = {},
@@ -194,7 +192,7 @@ fun HomeSongs(
         }
     }
 
-    var isLoading by remember { mutableStateOf(true) }
+    var isLoading by remember(builtInPlaylist, sourceFilter, includeDeviceSongs) { mutableStateOf(true) }
 
     LaunchedEffect( itemSelector.isActive ) {
         if( itemSelector.isActive )
@@ -242,22 +240,24 @@ fun HomeSongs(
             }
     }
 
-    val recommendations = rememberHomeSongRecommendations(
+    val generation = Innertube.browseSessionGeneration.collectAsStateWithLifecycle(context = NzikDispatchers.DATA).value
+    val relatedSongsPositions = rememberHomeSongRecommendations(
+        generation = generation,
+        itemsOnDisplay = itemsOnDisplay,
+        recommendationsOnDisplay = recommendationsOnDisplay,
         builtInPlaylist = builtInPlaylist,
         isRecommendationEnabled = isRecommendationEnabled,
         items = items,
         isLoading = isLoading,
-        parentalControlEnabled = { parentalControlEnabled },
+        parentalControlEnabled = parentalControlEnabled,
         onRecommendationsLoadingChange = onRecommendationsLoadingChange,
         onRecommendationLoadFinished = onRecommendationLoadFinished,
     )
-    val relatedSongs by recommendations.songs
-    val relatedSongsPositions by recommendations.positions
 
     var completedSearchQuery by remember { mutableStateOf<String?>(null) }
     var hasCompletedSongProjection by persist("home/streamed-songs/loaded", false)
     val filterScrollAnchor = persist("home/streamed-songs/filter-scroll", HomeFilterScrollAnchor()).value
-    val recommendationIds = remember(relatedSongs) { relatedSongs.map(Song::id) }
+    val recommendationIds = remember(relatedSongsPositions) { relatedSongsPositions.keys.map(Song::id) }
     val storedRecommendations by rememberSongRowMetadata(recommendationIds)
     val displayRecommendations = remember(relatedSongsPositions, storedRecommendations) {
         relatedSongsPositions.mapKeys { (song, _) -> resolveSongDisplayMetadata(song, storedRecommendations[song.id]) }
@@ -271,20 +271,26 @@ fun HomeSongs(
     )
     var baseSongs by remember { mutableStateOf(emptyList<Song>()) }
     var baseRecommendationIds by remember { mutableStateOf(emptySet<String>()) }
-    var baseReady by remember(baseInput, isLoading) { mutableStateOf(false) }
-    LaunchedEffect(baseInput, isLoading) {
+    var baseReady by remember(baseInput, isLoading, generation) { mutableStateOf(false) }
+    LaunchedEffect(baseInput, isLoading, generation) {
         if (isLoading) return@LaunchedEffect
-        baseSongs = projectHomeSongsBase(baseInput)
+        val projected = projectHomeSongsBase(baseInput)
+        if (generation != Innertube.browseSessionGeneration.value) return@LaunchedEffect
+        baseSongs = projected
         baseRecommendationIds = if (baseInput.recommendationsEnabled) {
             smartShuffleRecommendationIds(baseInput.items, baseInput.recommendations)
         } else emptySet()
         baseReady = true
     }
     val query = search.filterQuery
-    LaunchedEffect(baseReady, baseSongs, baseRecommendationIds, query) {
+    LaunchedEffect(baseReady, baseSongs, baseRecommendationIds, query, generation) {
         if (!baseReady) return@LaunchedEffect
         val candidates = baseSongs
         val newItems = searchHomeSongs(candidates, query)
+        if (generation != Innertube.browseSessionGeneration.value) return@LaunchedEffect
+        val visibleIds = if (baseRecommendationIds.isEmpty()) emptySet() else {
+            newItems.mapNotNullTo(HashSet<String>()) { it.id.takeIf(baseRecommendationIds::contains) }
+        }
         if (itemsOnDisplay != newItems) {
             val index = lazyListState.firstVisibleItemIndex
             filterScrollAnchor.update(
@@ -299,17 +305,9 @@ fun HomeSongs(
                 itemsOnDisplay.clear()
                 itemsOnDisplay.addAll(newItems)
             }
-            recommendationsOnDisplay.value = baseRecommendationIds
+            recommendationsOnDisplay.value = visibleIds
             completedSearchQuery = query
             hasCompletedSongProjection = true
-        }
-    }
-
-    LaunchedEffect( relatedSongs.size, isRecommendationEnabled ) {
-        if (isRecommendationEnabled) {
-            onRecommendationCountChange(relatedSongs.size)
-        } else {
-            onRecommendationCountChange(0)
         }
     }
 

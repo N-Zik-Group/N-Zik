@@ -23,6 +23,8 @@ internal suspend fun loadLocalPlaylistRecommendations(
     isCurrent: () -> Boolean = { true },
     allowSong: (Song) -> Boolean = { true },
 ): Map<Song, Int> {
+    val generation = Innertube.browseSessionGeneration.value
+    fun ownsBatch() = generation == Innertube.browseSessionGeneration.value && isCurrent()
     val remoteTracks = items.filter(Song::isSmartShuffleSeed)
     if (items.isEmpty() || (remoteTracks.isEmpty() && linkedSuggestions == null)) return emptyMap()
 
@@ -39,7 +41,7 @@ internal suspend fun loadLocalPlaylistRecommendations(
         }
     }
 
-    if (linkedSuggestions != null && isCurrent()) {
+    if (linkedSuggestions != null && ownsBatch()) {
         val suggestions = try {
             linkedSuggestions()
         } catch (cancelled: CancellationException) {
@@ -49,7 +51,7 @@ internal suspend fun loadLocalPlaylistRecommendations(
             emptyList()
         }
         currentCoroutineContext().ensureActive()
-        if (!isCurrent()) return emptyMap()
+        if (!ownsBatch()) return emptyMap()
         collect(suggestions)
     }
 
@@ -65,12 +67,12 @@ internal suspend fun loadLocalPlaylistRecommendations(
     val seedSongs = if (allRelatedSongs.isEmpty()) remoteTracks.shuffled().take(numberOfRequests) else emptyList()
 
     for (seedSong in seedSongs) {
-        if (!isCurrent()) return emptyMap()
+        if (!ownsBatch()) return emptyMap()
         try {
             val relatedSongsResult = Innertube.relatedSongs(videoId = seedSong.id)?.getOrNull()
 
             currentCoroutineContext().ensureActive()
-            if (!isCurrent()) return emptyMap()
+            if (!ownsBatch()) return emptyMap()
             collect(relatedSongsResult?.songs.orEmpty())
 
             if (numberOfRequests > 1) delay(200L)
@@ -78,13 +80,13 @@ internal suspend fun loadLocalPlaylistRecommendations(
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (e: Exception) {
-            // Continue with other requests even if one fails
+            Timber.tag("SmartShuffle").w("Related songs failed (%s)", e.javaClass.simpleName)
             continue
         }
     }
 
-    // The service may return fewer distinct candidates than the target.
-    if (!isCurrent()) return emptyMap()
+    currentCoroutineContext().ensureActive()
+    if (!ownsBatch()) return emptyMap()
     val candidates = allRelatedSongs.take(targetRecommendations)
     val positions = smartShuffleInsertionPositions(items.size, candidates)
     return candidates.associateWith(positions::getValue)

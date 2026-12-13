@@ -84,13 +84,15 @@ internal fun localPlaylistSmartShuffleAction(
 
         isRecommendationsLoading = true
         try {
-            relatedSongs = loadLocalPlaylistRecommendations(
+            val matches = loadLocalPlaylistRecommendations(
                 items, recommendationsNumber,
                 linkedSuggestions = suggestions?.let { it::load },
                 isCurrent = { generation == Innertube.browseSessionGeneration.value },
             ) {
                 !parentalControlEnabled || !it.title.hasExplicitPrefix()
             }
+            if (generation != Innertube.browseSessionGeneration.value) return@LaunchedEffect
+            relatedSongs = matches
             positionLock.isFirstIcon = true
             if (reportRecommendationResult) {
                 reportRecommendationResult = false
