@@ -79,6 +79,11 @@
     <string name="library_filter_nzik_origin_label">Vain N-Zik</string>
     <string name="library_filter_online_songs_label">Verkossa olevat kappaleet</string>
     <string name="library_filter_unmatched_songs_label">Vastaamattomat Kappaleet</string>
+    <string name="history_activity">Toiminta</string>
+    <string name="history_activity_playlist">Soittolista</string>
+    <string name="history_activity_album">Albumi</string>
+    <string name="history_activity_artist">Artisti</string>
+    <string name="history_activity_description">%1$s · %2$s</string>
     <string name="library_history_title">Historia</string>
     <string name="library_layout_grid_label">Ruudukko</string>
     <string name="library_layout_list_label">Lista</string>
@@ -301,7 +306,7 @@
     <string name="playlist_song_already_present">Kappale on yhdellä soittolistalla</string>
     <string name="playlist_top">Ylin Soittolista</string>
     <string name="playlist_top_maximum_items_description">Rajoita kuinka monta kappaletta on sisällytetty top-soittolistaasi.</string>
-    <string name="playlist_top_show_description">Näytä top-soittolistasi pikavalinnoissa. @ info: whatsthis</string>
+    <string name="home_top_playlist_description">Näytä top-soittolistasi kotiin.</string>
     <string name="playlist_youtube_song_limit_message">YouTube-soittolistat on rajoitettu 5000 kappaleeseen</string>
     <string name="playlist_youtube_title">YouTube-Soittolista</string>
     <!-- Podcast -->
@@ -329,22 +334,24 @@
     <string name="recognition_listening_duration">Analysoidaan ääntä %1$ds</string>
     <string name="recognition_ready_message">Pidä puhelinta lähellä musiikkia</string>
     <!-- Recommendations -->
-    <string name="recommendations_action_reset_quick_picks">Nollaa Pikavalinnat</string>
+    <string name="home_feed_action_reset">Nollaa Koti</string>
     <string name="recommendations_adaptive">Mukautuva</string>
     <string name="recommendations_adaptive_description">Adaptive: Soittolistan kokoiset vaa\'at (10-150 suositusta)</string>
     <string name="recommendations_albums_for_you_title">Albumit sinulle</string>
     <string name="recommendations_all_hits_title">Kaikki osumat</string>
     <string name="recommendations_charts_title">Musiikkilista</string>
     <string name="recommendations_community_title">Yhteisöstä alkaen</string>
-    <string name="recommendations_content">Pikavalinnat osiot</string>
+    <string name="home_sections_title">Kotisivun osat</string>
     <string name="recommendations_content_description">Valitse mitkä kohdat näkyvät kotisivulla</string>
     <string name="recommendations_covers_and_remixes_title">Kansikuva ja remixes</string>
     <string name="recommendations_daily_discover_title">Päivittäinen löytösi</string>
-    <string name="recommendations_description">Pikavalintaosio sisältää asetukset pikavalintasivulle ja tekoälyn käyttöisille suosituksille</string>
+    <string name="home_feed_description">Mukauta aloitusosioita ja yksilöllisiä suosituksia.</string>
     <string name="recommendations_featured_playlists_title">Nostetut soittolistat sinulle</string>
     <string name="recommendations_followed_artists_new_albums_title">Uudet albumit artisteistasi</string>
     <string name="recommendations_followed_artists_no_new_releases">Suosikkiartisteillesi ei ole uusia julkaisuja</string>
-    <string name="recommendations_for_you_title">Sinulle</string>
+    <string name="recommendations_quick_access">Nopea käyttö</string>
+    <string name="recommendations_replace_shortcut">Korvaa pikakuvake</string>
+    <string name="recommendations_quick_picks_title">Nopeat poistot</string>
     <string name="recommendations_forgotten_favorites_title">Unohtuneet suosikit</string>
     <string name="recommendations_fresh_finds_old_favorites_title">Tuoreet löytöt, vanhat suosikit</string>
     <string name="recommendations_fresh_new_music_title">Tuore uusi musiikki</string>
@@ -361,17 +368,17 @@
     <string name="recommendations_new_albums_title">Uudet albumit</string>
     <string name="recommendations_new_releases_title">Uudet julkaisut</string>
     <string name="recommendations_number">Suositusten määrä</string>
-    <string name="recommendations_page_enabled_description">Näytä Quick Picks -sivulle suosituksia, jotka perustuvat kuunteluun.</string>
+    <string name="home_feed_enabled_description">Näytä aloitusvälilehti suosituksilla, jotka perustuvat kuunteluun aktiivisuutesi.</string>
     <string name="recommendations_personal_top_title">Minun Ylhäällä</string>
     <string name="recommendations_playlists_title">Soittolistat joista saatat pitää</string>
-    <string name="recommendations_reset_complete">Pikavalinnat nollattu</string>
+    <string name="home_feed_reset_complete">Etusivu suositukset tyhjennetty</string>
     <string name="recommendations_reset_content_description">Lataa pikavalinnat tuoreilla suosituksilla. Kuunteluhistoriasi on säilytetty.</string>
     <string name="recommendations_section_other_youtube_title">Muut osat</string>
     <string name="recommendations_smart_shuffle_add_failed">Smart Shuffle ei voinut lisätä yhtään kappaletta.</string>
     <string name="recommendations_section_visibility_description">Poista käytöstä, jos et halua nähdä</string>
     <string name="recommendations_show_section_label">Näytä</string>
     <string name="recommendations_smart_song_count_description">Aseta älykkäiden suositusten määrä tai anna sovelluksen säätää sitä automaattisesti.</string>
-    <string name="recommendations_title">Nopeat Valinnat</string>
+    <string name="home_feed_title">Koti</string>
     <string name="recommendations_todays_biggest_hits_title">Tämän päivän suurimmat osumat</string>
     <string name="recommendations_top_music_videos_title">Parhaat musiikkivideot</string>
     <string name="recommendations_trending_community_playlists_title">Suositut yhteisön soittolistat</string>
@@ -534,4 +541,5 @@
     <string name="library_yt_neutral">Poista arvostelu</string>
     <string name="library_yt_dislike">Dislike</string>
     <string name="library_yt_updated">YouTube vahvisti muutoksen.</string>
+    <string name="home_songs_tab_required">Salli kappaleiden välilehti avataksesi tämän kokoelman.</string>
 </resources>
