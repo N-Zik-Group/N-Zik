@@ -614,6 +614,7 @@
     <string name="settings_youtube_authenticated_browsing_description">Utilizează autentificarea pentru a răsfoi cererile (acasă, explorare, etc.)</string>
     <string name="settings_youtube_authenticated_browsing_label">Autentificare pentru navigare</string>
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
+    <string name="settings_youtube_search_paused_description">Căutările folosesc modul vizitator în timp ce istoricul căutărilor este pauzat. Alegerea dvs. va fi restaurată atunci când istoricul va fi reluat.</string>
     <string name="settings_youtube_authenticated_search_label">Utilizați contul pentru căutări</string>
     <string name="settings_youtube_logout_confirmation">Deconectează-te de pe YouTube Music în N-Zik? Biblioteca și descărcările tale locale vor rămâne pe acest dispozitiv.</string>
     <string name="settings_youtube_connection_required_description">Conectați-vă mai întâi la YouTube pentru a activa această opțiune</string>
