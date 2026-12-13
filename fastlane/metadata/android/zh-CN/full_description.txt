@@ -7,7 +7,8 @@ Android的多语言YouTube音乐前端，侧重于性能，UI/UX精炼，功能�
 :artis_调色板: <b>可自定义UI</b>
 - Jetpack Compose 接口
 - 主题: AMOLEDD, 深深暗，Crisp Light + 细分的音调
-- 3D 旋转滚珠、家居小部件、统一玩家和小型播放器
+- 3D 旋转盘和小型播放器
+- 小部件：音乐、旋转、播放列表、快速访问、快速选择
 - 艺术家的简档、发现和心情，可折叠的主页头
 
 🎨 <b>Theme Store (BETA)</b>
