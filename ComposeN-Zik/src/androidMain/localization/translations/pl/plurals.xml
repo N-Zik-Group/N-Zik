@@ -139,6 +139,18 @@
         <item quantity="many">%1$d utworów słyszanych</item>
         <item quantity="other">%1$d utworów słyszanych</item>
     </plurals>
+    <plurals name="history_tracks_played">
+        <item quantity="one">%1$d odtwarzany utwór</item>
+        <item quantity="few">%1$d utworów odtwarzanych</item>
+        <item quantity="many">%1$d utworów odtwarzanych</item>
+        <item quantity="other">%1$d utworów odtwarzanych</item>
+    </plurals>
+    <plurals name="history_tracks_added">
+        <item quantity="one">%1$d utwór dodany</item>
+        <item quantity="few">%1$d utworów dodanych</item>
+        <item quantity="many">%1$d utworów dodanych</item>
+        <item quantity="other">%1$d utworów dodanych</item>
+    </plurals>
     <plurals name="history_delete_search_query_count">
         <item quantity="one">Usuń zapytanie %1$d</item>
         <item quantity="few">Usuń %1$d zapytania</item>
@@ -146,10 +158,10 @@
         <item quantity="other">Usuń %1$d zapytania</item>
     </plurals>
     <plurals name="history_delete_playback_event_count">
-        <item quantity="one">Usuń %1$d zdarzenie odtwarzania</item>
-        <item quantity="few">Usuń %1$d zdarzenia odtwarzania</item>
-        <item quantity="many">Usuń %1$d zdarzenia odtwarzania</item>
-        <item quantity="other">Usuń %1$d zdarzenia odtwarzania</item>
+        <item quantity="one">Usuń %1$d wpis historii</item>
+        <item quantity="few">Usuń historię %1$d</item>
+        <item quantity="many">Usuń historię %1$d</item>
+        <item quantity="other">Usuń historię %1$d</item>
     </plurals>
     <plurals name="podcast_episode_count_with_duration">
         <item quantity="one">%1$d odcinek · %2$s</item>
