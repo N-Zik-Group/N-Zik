@@ -55,8 +55,9 @@ internal fun Context.clipMetered(): Boolean? {
 
 @OptIn(UnstableApi::class)
 internal fun ExoPlayer.prepareClip(source: MediaSource, stream: PlayerVideoStream, audio: Player) {
-    playWhenReady = audio.isPlaying
-    setMediaSource(source, stream.positionForAudio(audio.currentPosition))
+    val position = audio.currentPosition
+    playWhenReady = audio.isPlaying && !stream.holdsFrameAt(position)
+    setMediaSource(source, stream.positionForAudio(position))
     prepare()
 }
 

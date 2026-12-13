@@ -3,10 +3,30 @@ package app.n_zik.innertube.requests
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class MusicVideoCounterpartTest {
+    @Test
+    fun `mapped clock holds the next frame between segments and the last frame after them`() {
+        val map = MusicVideoPositionMap(
+            listOf(MusicVideoSegment(500, 300, 500), MusicVideoSegment(9_000, 2_000, 1_000)),
+        )
+        assertTrue(map.isGap(499))
+        assertFalse(map.isGap(500))
+        assertFalse(map.isGap(999))
+        for (time in listOf(1_000L, 5_000L, 8_999L)) {
+            assertTrue(map.isGap(time))
+            assertEquals(2_000L, map.mapPosition(time))
+        }
+        assertFalse(map.isGap(9_000))
+        assertEquals(2_001L, map.mapPosition(9_001))
+        assertTrue(map.isGap(10_000))
+        assertEquals(3_000L, map.mapPosition(10_000))
+    }
+
     @Test
     fun `resolves a counterpart and maps the position in either direction`() {
         val response = response(

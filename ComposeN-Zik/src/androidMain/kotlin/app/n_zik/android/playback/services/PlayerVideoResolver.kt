@@ -103,6 +103,10 @@ internal class PlayerVideoStream(
     fun positionForVideo(videoPositionMs: Long): Long =
         positionMap?.unmapPosition(videoPositionMs) ?: videoPositionMs.coerceAtLeast(0)
 
+    val hasMappedSegments get() = positionMap != null
+
+    fun holdsFrameAt(audioPositionMs: Long): Boolean = positionMap?.isGap(audioPositionMs.coerceAtLeast(0)) == true
+
     fun positionForAudio(audioPositionMs: Long): Long {
         val audioPosition = audioPositionMs.coerceAtLeast(0)
         val position = positionMap?.mapPosition(audioPosition) ?: audioPosition

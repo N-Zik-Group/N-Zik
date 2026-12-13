@@ -2,11 +2,15 @@ package app.n_zik.android.playback.services
 
 import java.io.EOFException
 import java.io.IOException
+import java.net.SocketException
+import java.net.SocketTimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
 
 import com.metrolist.innertubex.sabr.ExperimentalSabrApi
 import com.metrolist.innertubex.sabr.SabrBootstrap
 import com.metrolist.innertubex.sabr.SabrChunk
+import com.metrolist.innertubex.sabr.SabrProtocolException
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -14,8 +18,11 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.selectUnbiased
 import timber.log.Timber
@@ -30,6 +37,27 @@ internal class SabrStreamAttempt(
     val chunksAt: (Long) -> Flow<SabrChunk>,
     val isTokenless: () -> Boolean = { bootstrap.poToken?.isNotEmpty() != true },
 )
+
+// SDK 0.14.0 makes three attempts. Only restart a cold stream before it has delivered any bytes.
+@OptIn(ExperimentalSabrApi::class)
+internal fun Flow<SabrChunk>.retrySabrStartup(checkCurrent: () -> Unit): Flow<SabrChunk> = flow {
+    var started = false
+    emitAll(this@retrySabrStartup.onEach { started = true }.retryWhen { failure, attempt ->
+        if (started || attempt != 0L || failure.isPlaybackCancellation() || failure.isFatalCustomException()) {
+            return@retryWhen false
+        }
+        val transient = when (failure) {
+            is SabrProtocolException -> failure.httpStatusCode in setOf(408, 425, 500, 502, 503, 504)
+            is SocketException, is SocketTimeoutException, is HttpRequestTimeoutException -> true
+            else -> false
+        }
+        if (!transient) return@retryWhen false
+        checkCurrent()
+        delay(1_000L)
+        checkCurrent()
+        true
+    })
+}
 
 /** Stages a tokenless replacement while the original still supplies audio. */
 @OptIn(ExperimentalSabrApi::class)

@@ -22,6 +22,11 @@ class MusicVideoPositionMap internal constructor(private val segments: List<Musi
     /** Resolves a song timestamp on the counterpart timeline. */
     fun mapPosition(positionMs: Long): Long = translate(positionMs, segments)
 
+    /** The mapped time is fixed outside a matching segment, even while the song plays. */
+    fun isGap(positionMs: Long): Boolean = segments.isNotEmpty() && segments.none {
+        positionMs >= it.sourceStartMs && positionMs - it.sourceStartMs < it.durationMs
+    }
+
     /** Seeks a transcript cue in an unmapped gap to the next matching segment. */
     fun unmapPosition(positionMs: Long): Long = translate(positionMs, reverseSegments)
 

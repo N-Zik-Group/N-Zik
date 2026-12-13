@@ -196,7 +196,7 @@ object InnerTubeXPlayer {
                             httpClient, bootstrap, initialPlayerTimeMs = startMs, tokenSupplier = supplier,
                         ).chunks()
                     }
-                    emitAll(chunks)
+                    emitAll(chunks.retrySabrStartup(::checkOwner))
                 }.catch { failure ->
                     if (failure !is Exception || SabrPlaybackDataSource.producerFailure(failure) !is SabrAttestationRejectedException) {
                         throw failure

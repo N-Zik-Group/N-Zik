@@ -38,6 +38,12 @@ import org.junit.Test
 import org.robolectric.annotation.Config
 import org.robolectric.RobolectricTestRunner
 
+import app.n_zik.android.components.glass.GlassArea
+import app.n_zik.android.components.glass.GlassAreaMode
+import app.n_zik.android.components.glass.GlassContextArea
+import app.n_zik.android.components.glass.GlassScope
+import app.n_zik.android.components.glass.GlassSettings
+import app.n_zik.android.components.glass.mode
 import app.n_zik.android.components.player.OverlayButtonVisibility
 import app.n_zik.android.components.player.rememberOverlayButtons
 import app.n_zik.android.components.ui.app.MenuStackContent
@@ -65,6 +71,25 @@ class ClipPanelTest {
         typography = typographyOf(Color.White, true, false, FontType.Rubik),
         thumbnailShape = CircleShape, uiRoundnessShape = CircleShape, artistThumbnailShape = CircleShape,
     )
+
+    @Test
+    fun `audio video switch follows player actions while only the scrolling toolbar suppresses motion`() {
+        val actions = GlassContextArea(GlassScope.PlayerActions, GlassArea.ActionButtons)
+        for (mode in GlassAreaMode.entries) {
+            val glass = GlassSettings(
+                scope = GlassScope.PlayerActions,
+                contextModes = mapOf(actions to mode),
+                areaModes = mapOf(GlassArea.Nav to GlassAreaMode.Disabled),
+            )
+            val top = glass.audioVideoTabs(bottomToolbar = false, scrollingToolbar = true)
+            assertEquals(mode, top.mode(GlassArea.Nav))
+            assertEquals(if (mode.hasContour) glass.rim else 0f, top.rim, 0f)
+            assertTrue(top.jellyEnabled)
+            val toolbar = glass.audioVideoTabs(bottomToolbar = true, scrollingToolbar = true)
+            assertEquals(mode, toolbar.mode(GlassArea.Nav))
+            assertFalse(toolbar.jellyEnabled)
+        }
+    }
 
     @Test
     fun onlyLongCommentsExpandIndependently() {
@@ -457,6 +482,32 @@ class ClipPanelTest {
         verifyOrder {
             video.playWhenReady = false
             video.setMediaSource(source, 23_456L)
+            video.prepare()
+        }
+    }
+
+    @Test
+    @OptIn(UnstableApi::class)
+    fun `preparing a clip in a gap holds the frame even with audio playing`() {
+        val audio = mockk<Player> {
+            every { currentPosition } returns 5_000L
+            every { isPlaying } returns true
+        }
+        val video = mockk<ExoPlayer>(relaxed = true)
+        val stream = mockk<PlayerVideoStream> {
+            every { positionForAudio(5_000L) } returns 12_000L
+            every { holdsFrameAt(5_000L) } returns true
+        }
+        val source = mockk<MediaSource>()
+        video.prepareClip(source, stream, audio)
+        every { stream.holdsFrameAt(5_000L) } returns false
+        video.prepareClip(source, stream, audio)
+        verifyOrder {
+            video.playWhenReady = false
+            video.setMediaSource(source, 12_000L)
+            video.prepare()
+            video.playWhenReady = true
+            video.setMediaSource(source, 12_000L)
             video.prepare()
         }
     }

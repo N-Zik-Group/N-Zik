@@ -3,6 +3,7 @@ package app.n_zik.android.playback.services
 import java.io.EOFException
 import java.io.IOException
 import java.io.InterruptedIOException
+import java.net.SocketTimeoutException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
@@ -205,6 +206,33 @@ class SabrPlaybackDataSourceTest {
         }).toList()
         assertEquals(2, attempts)
         assertEquals("abcde", result.joinToString("") { it.data.decodeToString() })
+    }
+
+    @Test
+    fun `SABR startup retries once before bytes and never replays a delivered prefix`() = runTest {
+        val first = chunk(0, "a", initialization = true)
+        var calls = 0
+        val stream = flow {
+            if (++calls == 1) throw SocketTimeoutException()
+            emit(first)
+        }
+        assertEquals(listOf(first), stream.retrySabrStartup {}.toList())
+        assertEquals(2, calls)
+
+        for (started in listOf(false, true)) {
+            calls = 0
+            val delivered = mutableListOf<SabrChunk>()
+            val error = runCatching {
+                flow {
+                    calls++
+                    if (started) emit(first)
+                    throw SocketTimeoutException()
+                }.retrySabrStartup {}.toList(delivered)
+            }
+            assertTrue(error.exceptionOrNull() is SocketTimeoutException)
+            assertEquals(if (started) 1 else 2, calls)
+            assertEquals(if (started) listOf(first) else emptyList(), delivered)
+        }
     }
 
     @Test

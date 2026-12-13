@@ -72,6 +72,7 @@ import app.n_zik.android.components.glass.glassFilmColor
 import app.n_zik.android.components.glass.glassGroupPressMotion
 import app.n_zik.android.components.glass.GlassRippleProvider
 import app.n_zik.android.components.glass.GlassScope
+import app.n_zik.android.components.glass.GlassSettings
 import app.n_zik.android.components.glass.LocalGlassBackdrop
 import app.n_zik.android.components.glass.LocalGlassRippleActive
 import app.n_zik.android.components.glass.mode
@@ -308,20 +309,25 @@ internal fun rememberPlayerMusicVideo(
         }
         var lastVideoSeekMs = 0L
         var autoSeekUsed = false
+        var heldPosition: Long? = null
         fun synchronize(forceSeek: Boolean) {
-            val position = clip.stream.positionForAudio(audio.currentPosition.coerceAtLeast(0))
+            val audioPosition = audio.currentPosition.coerceAtLeast(0)
+            val position = clip.stream.positionForAudio(audioPosition)
+            val hold = clip.stream.holdsFrameAt(audioPosition)
+            val alignBoundary = if (hold) heldPosition != position else heldPosition != null
+            heldPosition = position.takeIf { hold }
             val nowMs = SystemClock.elapsedRealtime()
             val driftMs = position - video.currentPosition
-            val audioPlaying = audio.isPlaying
+            val audioPlaying = audio.isPlaying && !hold
             val canCatchUp = audioPlaying && video.playbackState == Player.STATE_READY
             val elapsedSinceSeek = nowMs - lastVideoSeekMs
-            if (forceSeek || canCatchUp && abs(driftMs) <= 180L && elapsedSinceSeek >= 3_000L) {
+            if (forceSeek || alignBoundary || canCatchUp && abs(driftMs) <= 180L && elapsedSinceSeek >= 3_000L) {
                 autoSeekUsed = false
             }
             // A seek flushes the decoder. Allow one per drift episode before relying on rate correction.
             val needsSeek = canCatchUp && !autoSeekUsed && abs(driftMs) > 800L && elapsedSinceSeek >= 2_000L
             val audioParameters = audio.playbackParameters
-            if (forceSeek || needsSeek) {
+            if (forceSeek || needsSeek || alignBoundary && driftMs != 0L) {
                 video.seekTo(position)
                 lastVideoSeekMs = nowMs
                 autoSeekUsed = !forceSeek && needsSeek
@@ -356,13 +362,19 @@ internal fun rememberPlayerMusicVideo(
             session.player = video
             session.resumeClip(clip)
             video.prepareClip(createPlayerVideoMediaSource(stream.source), stream, audio)
+            var lastCheck = SystemClock.elapsedRealtime()
             while (true) {
-                delay(750)
-                val valid = clip.stream.ownsSession()
+                delay(if (clip.stream.hasMappedSegments && audio.isPlaying) 100L else 750L)
                 if (!currentClip()) break
-                if (!valid) {
-                    session.unavailable()
-                    break
+                val now = SystemClock.elapsedRealtime()
+                if (now - lastCheck >= 750L) {
+                    lastCheck = now
+                    val valid = clip.stream.ownsSession()
+                    if (!currentClip()) break
+                    if (!valid) {
+                        session.unavailable()
+                        break
+                    }
                 }
                 synchronize(forceSeek = false)
             }
@@ -387,6 +399,14 @@ internal fun rememberPlayerMusicVideo(
     return session
 }
 
+internal fun GlassSettings.audioVideoTabs(bottomToolbar: Boolean, scrollingToolbar: Boolean): GlassSettings {
+    val tabs = copy(
+        areaModes = areaModes + (GlassArea.Nav to mode(GlassArea.ActionButtons)),
+        jellyEnabled = jellyEnabled && !(bottomToolbar && scrollingToolbar),
+    )
+    return if (bottomToolbar) tabs else tabs.forArea(GlassArea.Nav)
+}
+
 // UI reference: Metrolist KMP (GPL-3.0), classic player mode selector and MusicVideoSurface.
 @Composable
 internal fun PlayerAudioVideoToggle(
@@ -401,17 +421,11 @@ internal fun PlayerAudioVideoToggle(
     val scrollingToolbar = LocalPlayerToolbarScrolling.current
     val palette = colorPalette()
     val glass = rememberGlassSettings(GlassScope.PlayerActions)
-    val navbarGlass = if (bottomToolbar) {
-        glass.copy(
-            areaModes = glass.areaModes + (GlassArea.Nav to glass.mode(GlassArea.ActionButtons)),
-            jellyEnabled = glass.jellyEnabled && !scrollingToolbar,
-        )
-    } else rememberGlassSettings().forArea(GlassArea.Nav)
+    val navbarGlass = glass.audioVideoTabs(bottomToolbar, scrollingToolbar)
     val useGlass = navbarGlass.usesGlassMaterial(GlassArea.Nav)
     val sampling = LocalPlayerBackdropSampling.current
     var toggleBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
-    // The header can have a different background than the title/transport union. Do not register
-    // this region in that union: sample its retained background without changing the shared decision.
+    // Sample the header separately to keep the shared title and transport background unchanged.
     val header = toggleBounds?.let { sampling?.colorAt(it) }
     val plate = if (useGlass) glassFilmColor(navbarGlass, role = null, menu = false)
         else if (bottomToolbar) Color.Transparent else palette.background2
