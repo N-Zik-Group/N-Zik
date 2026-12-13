@@ -12,7 +12,7 @@ internal fun Innertube.Item.shelfKey(): String? = when (this) {
 }
 
 /** Preserve shelf order and merge overlapping responses from retries by item identity. */
-internal fun mergeQuickPicksHome(previous: HomePage?, update: HomePage): HomePage {
+internal fun mergeHomeFeed(previous: HomePage?, update: HomePage): HomePage {
     val sections = previous?.sections.orEmpty().toMutableList()
     for (incoming in update.sections) {
         if (incoming.title.contains("Quick picks", ignoreCase = true)) continue

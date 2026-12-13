@@ -1,8 +1,10 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -15,27 +17,88 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.R
+import app.n_zik.android.components.shuffleButtonIcon
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.GlassSectionAction
 import app.n_zik.android.components.glass.GlassSectionActions
 import app.n_zik.android.components.glass.GlassTitleActionRow
 import app.n_zik.android.typography
-import app.n_zik.android.components.navigation.header.sectionHeaderPadding
 import app.n_zik.android.components.navigation.LocalSideRailContentInsets
+import app.n_zik.android.components.navigation.header.sectionHeaderPadding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import androidx.media3.common.MediaItem
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.playback.utils.Shuffler
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.forcePlayFromBeginning
+import app.n_zik.android.appContext
+import app.n_zik.android.enums.MaxSongs
+import app.n_zik.android.utils.getEnum
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.maxSongsInQueueKey
+import timber.log.Timber
+import app.n_zik.android.utils.isExplicit
+import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.rememberPreference
 
-/** Home section navigation keeps its native heading click and single trailing action. */
+internal val homeSectionSpacing = 12.dp
+
+internal typealias ShelfTracks = suspend () -> List<MediaItem>
 @Composable
 internal fun HomeSectionTitle(
     title: String,
     verticalPadding: Dp = 12.dp,
-    onClick: () -> Unit,
+    sectionSpacing: Dp = homeSectionSpacing,
+    onClick: (() -> Unit)? = null,
+    settingsAction: Boolean = false,
+    tracks: ShelfTracks? = null,
 ) {
-    val arrowScaleX = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
+    val arrowScaleX = if (!settingsAction && LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
+    val actionLabel = if (settingsAction) stringResource(R.string.home_shortcuts_edit) else title
+    val binder = LocalPlayerServiceBinder.current
+    val scope = rememberCoroutineScope()
+    var loading by remember { mutableStateOf(false) }
+    val parental = if (binder != null) rememberPreference(parentalControlEnabledKey, false) else null
+    fun start(shuffle: Boolean) {
+        if (loading || binder == null || tracks == null) return
+        val owner = currentHomeAccountIdentity()
+        loading = true
+        scope.launch {
+            try {
+                val songs = withContext(NzikDispatchers.DATA) { tracks() }
+                if (owner != currentHomeAccountIdentity()) return@launch
+                val playable = songs.filterNot { parental?.value == true && it.isExplicit }
+                    .map { it.fromSurface(PlaybackSurface.Home, title) }
+                if (playable.isEmpty()) Toaster.e(R.string.player_no_song_found)
+                else if (shuffle) Shuffler.play(binder, playable)
+                else {
+                    binder.stopRadio()
+                    binder.player.forcePlayFromBeginning(playable.take(homeQueueLimit()))
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag("HomePlayback").w("Shelf failed: %s", error.javaClass.simpleName)
+                Toaster.e(R.string.common_load_failed)
+            } finally {
+                loading = false
+            }
+        }
+    }
     GlassTitleActionRow(
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth().padding(top = sectionSpacing)
             .padding(LocalSideRailContentInsets.current.asPaddingValues()),
         verticalPadding = verticalPadding,
-        hasTrailingActions = true,
+        hasTrailingActions = tracks != null || onClick != null,
         contentPadding = sectionHeaderPadding(verticalPadding),
         onClick = onClick,
     ) {
@@ -49,16 +112,27 @@ internal fun HomeSectionTitle(
             ),
             modifier = Modifier.weight(1f),
         )
-        GlassSectionActions(
-            actions = listOf(
-                GlassSectionAction(
-                    icon = R.drawable.arrow_forward,
-                    contentDescription = title,
-                    iconModifier = Modifier.scale(scaleX = arrowScaleX, scaleY = 1f),
-                    nativeColor = colorPalette().text,
-                    onClick = onClick,
-                ),
-            ),
-        )
+        val tint = colorPalette().text
+        val shuffleLabel = stringResource(R.string.home_action_shuffle)
+        val playLabel = stringResource(R.string.home_action_play_all)
+        val shuffleIcon = shuffleButtonIcon()
+        GlassSectionActions(actions = buildList {
+            if (tracks != null) {
+                add(GlassSectionAction(R.drawable.play, playLabel, nativeColor = tint,
+                    enabled = !loading, loading = loading, onClick = { start(false) }))
+                add(GlassSectionAction(shuffleIcon, shuffleLabel, nativeColor = tint,
+                    enabled = !loading, onClick = { start(true) }))
+            }
+            if (onClick != null) add(GlassSectionAction(
+                icon = if (settingsAction) R.drawable.settings else R.drawable.arrow_forward,
+                contentDescription = actionLabel,
+                iconModifier = Modifier.scale(scaleX = arrowScaleX, scaleY = 1f),
+                nativeColor = tint,
+                separateBefore = tracks != null,
+                onClick = onClick,
+            ))
+        })
     }
 }
+
+internal fun homeQueueLimit() = appContext().preferences.getEnum(maxSongsInQueueKey, MaxSongs.Unlimited).toInt()

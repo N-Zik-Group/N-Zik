@@ -15,7 +15,7 @@ import androidx.navigation.NavController
 import app.n_zik.android.R
 import app.n_zik.innertube.requests.HomePage
 
-private data class YtmShelf(
+internal data class YtmShelf(
     val title: Int,
     val terms: List<String>,
     val excludedTerm: String? = null,
@@ -27,7 +27,7 @@ private data class YtmShelf(
             excludedTerm?.let { title.contains(it, ignoreCase = true) } != true
 }
 
-private val youtubeShelves = mapOf(
+internal val youtubeShelves = mapOf(
     "playlists_might_like" to YtmShelf(
         R.string.recommendations_playlists_title, listOf("Playlist you might like"),
         placeholder = YtmShelfPlaceholderKind.Playlist,
@@ -92,7 +92,7 @@ private val dedicatedTitles = listOf(
     "Quick picks", "Charts", "New albums", "Related albums", "Similar artists", "Moods", "Genre",
 )
 
-internal fun HomePage?.quickPicksShelvesPending(refreshing: Boolean, hasResult: Boolean): Boolean =
+internal fun HomePage?.homeShelvesPending(refreshing: Boolean, hasResult: Boolean): Boolean =
     !hasResult && (this == null || refreshing && !isComplete)
 
 internal fun HomePage.availableShelves(): HomePage = copy(
@@ -113,7 +113,7 @@ internal fun HomePage.genericShelves(): HomePage = copy(
 internal fun pendingGenericShelfCount(received: Int, pending: Boolean): Int =
     if (pending) (4 - received).coerceAtLeast(0) else 0
 
-internal class QuickPicksYtmShelves(
+internal class HomeYtmShelves(
     private val sections: List<HomePage.Section>,
     private val showShelf: Map<String, () -> Boolean>,
     private val homePending: Boolean,
@@ -162,7 +162,7 @@ internal class QuickPicksYtmShelves(
                     onArtistClick = onArtistClick,
                     onPlaylistClick = onPlaylistClick,
                     displayedSectionTitles = displayedSectionTitles,
-                    isLoading = homePending && !available,
+                    isLoading = homePending,
                     showTitle = true,
                     emptyPlaceholderKind = shelf.placeholder,
                     emptyMetadataLines = shelf.metadataLines,

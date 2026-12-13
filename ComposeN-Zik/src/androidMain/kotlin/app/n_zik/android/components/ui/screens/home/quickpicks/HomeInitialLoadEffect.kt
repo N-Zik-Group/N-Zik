@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 
 @Composable
-internal fun QuickPicksInitialLoadEffect(
+internal fun HomeInitialLoadEffect(
     stateKey: Any,
     resolveLoggedIn: suspend () -> Boolean,
     onLoggedInResolved: (Boolean) -> Unit,

@@ -45,6 +45,8 @@ import app.n_zik.android.models.toUiMood
 import app.n_zik.android.components.navigation.rememberTopContentInsetProvider
 import app.n_zik.android.components.navigation.Skeleton
 import app.n_zik.android.utils.closeWithBackButtonKey
+import app.n_zik.android.enums.BuiltInPlaylist
+import app.n_zik.android.utils.builtInPlaylistKey
 import app.n_zik.android.utils.enableQuickPicksPageKey
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.homeScreenTabIndexKey
@@ -54,17 +56,13 @@ import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.transitionEffectKey
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.components.ui.screens.home.quickpicks.HomeQuickPicks
+import app.n_zik.android.components.ui.screens.home.quickpicks.HomeFeed
 import app.n_zik.android.utils.homeTabsOrderKey
 import app.n_zik.android.components.dialog.settings.HomeTabsSettingsDialog
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 
-// Shared scope for fire-and-forget background work started from this screen (issue #606):
-// SupervisorJob (via NzikDispatchers.fireAndForget) so one failure doesn't cancel
-//
-// unrelated future launches on the same scope.
 internal val homeScreenScope = NzikDispatchers.fireAndForget(NzikDispatchers.DATA)
 
 internal const val HomePlaceholderCount = 12
@@ -100,9 +98,7 @@ fun HomeScreen(
     val enableAlbumsTab by rememberPreference("hometab_albums_enabled", true)
     val enablePlaylistsTab by rememberPreference("hometab_playlists_enabled", true)
 
-    // Full offline mode (spec-full-offline-mode): the quickpicks tab leaves the nav
-    // bar; if it was the active tab when the mode turned on, force-switch to the
-    // first local tab so the user is never left on a removed surface.
+    // Preserve the selected tab identity when offline mode hides Quick Picks.
     val offlineMode by OfflineMode.rememberEnabled()
 
     val homeTabsOrderSerialized by rememberPreference(homeTabsOrderKey, "")
@@ -122,7 +118,23 @@ fun HomeScreen(
         )
     }
 
+    val songFilter = rememberPreference(builtInPlaylistKey, BuiltInPlaylist.All)
     var (tabIndex, onTabChanged) = rememberPreference(homeScreenTabIndexKey, initialtabIndex)
+
+    val homeEntry = navController.currentBackStackEntryAsState().value
+    LaunchedEffect(homeEntry, preview, activeTabs) {
+        if (preview != null || homeEntry?.destination?.route != NavRoutes.home.name) return@LaunchedEffect
+        val handle = homeEntry.savedStateHandle
+        handle.getStateFlow<String?>("homeSongShortcut", null).collect { request ->
+            val filter = BuiltInPlaylist.entries.firstOrNull { it.name == request } ?: return@collect
+            handle["homeSongShortcut"] = null as String?
+            val songsIndex = activeTabs.indexOf("songs")
+            if (songsIndex >= 0) {
+                songFilter.value = filter
+                onTabChanged(songsIndex)
+            } else app.n_zik.android.core.utils.Toaster.w(app.n_zik.android.R.string.home_songs_tab_required)
+        }
+    }
 
     // Check if services are ready
     val binder = LocalPlayerServiceBinder.current
@@ -153,13 +165,7 @@ fun HomeScreen(
         if (openTabFromShortcut == OPEN_SEARCH_SHORTCUT) onShortcutConsumed(shortcutDelivery)
     }
 
-    // Tab shortcuts (songs/albums/artists/library) only drove the tab index once, via the
-    // `openTabFromShortcut1` snapshot above -- a shortcut tapped while the app (and this
-//
-    // composable) is already running never switched tabs, unlike search's dedicated effect.
-    // Redundant on the very first composition (the snapshot already applied the same value); a
-//
-    // no-op once the sentinel is consumed back to -1 by MainActivity.
+    // A second shortcut can arrive while Home is still composed.
     LaunchedEffect(openTabFromShortcut, shortcutDelivery) {
         if (shouldSwitchTabFromShortcut(openTabFromShortcut)) {
             tabIdForIndex(openTabFromShortcut)?.let { targetTabId ->
@@ -170,11 +176,7 @@ fun HomeScreen(
         }
     }
 
-    // Full offline mode (spec-full-offline-mode): quickpicks leaves the list on mode-on
-    // and re-enters it on mode-off — in both directions the tabs after it shift one
-    // position, so preserve the tab identity across the flip (quickpicks maps to the
-    // first local tab). The previous-mode guard keeps the effect from acting on the
-    // initial composition, where no flip has happened yet.
+    // Preserve the selected tab identity when offline mode hides Quick Picks.
     var previousOfflineMode by remember { mutableStateOf(offlineMode) }
     LaunchedEffect(offlineMode) {
         if (previousOfflineMode == offlineMode) return@LaunchedEffect
@@ -236,7 +238,7 @@ fun HomeScreen(
             navBarContent = { Item ->
                 activeTabs.forEachIndexed { index, id ->
                     when (id) {
-                        "quickpicks" -> Item(index, stringResource(R.string.recommendations_title), R.drawable.sparkles)
+                        "quickpicks" -> Item(index, stringResource(R.string.home_title), R.drawable.floating_dock_home)
                         "songs" -> Item(index, stringResource(R.string.library_songs_title), R.drawable.musical_notes)
                         "artists" -> Item(index, stringResource(R.string.library_artists_title), R.drawable.people)
                         "albums" -> Item(index, stringResource(R.string.library_albums_title), R.drawable.album)
@@ -271,7 +273,7 @@ fun HomeScreen(
                 }
                 Box(Modifier.fillMaxSize().then(startupPlacement)) {
                 when (currentTabId) {
-                    "quickpicks" -> HomeQuickPicks(
+                    "quickpicks" -> HomeFeed(
                         topContentInsetProvider = topContentInset,
                         onAlbumClick = {
                             navController.navigate(route = "${NavRoutes.album.name}/$it")
@@ -316,11 +318,9 @@ fun HomeScreen(
                             navController.navigate(route = "${NavRoutes.artist.name}/${it.id}")
                         },
                         onSearchClick = {
-                            //searchRoute("")
                             navController.navigate(NavRoutes.search.name)
                         },
                         onSettingsClick = {
-                            //settingsRoute()
                             navController.navigate(NavRoutes.settings.name)
                         }
                     )
@@ -330,15 +330,12 @@ fun HomeScreen(
                         topContentInsetProvider = topContentInset,
                         scrollContentInsetProvider = homeScrollInset,
                         onAlbumClick = {
-                            //albumRoute(it.id)
                             navController.navigate(route = "${NavRoutes.album.name}/${it.id}")
                         },
                         onSearchClick = {
-                            //searchRoute("")
                             navController.navigate(NavRoutes.search.name)
                         },
                         onSettingsClick = {
-                            //settingsRoute()
                             navController.navigate(NavRoutes.settings.name)
                         }
                     )
@@ -348,15 +345,12 @@ fun HomeScreen(
                         topContentInsetProvider = topContentInset,
                         scrollContentInsetProvider = homeScrollInset,
                         onPlaylistClick = {
-                            //localPlaylistRoute(it.id)
                             navController.navigate(route = "${NavRoutes.localPlaylist.name}/${it.id}")
                         },
                         onSearchClick = {
-                            //searchRoute("")
                             navController.navigate(NavRoutes.search.name)
                         },
                         onSettingsClick = {
-                            //settingsRoute()
                             navController.navigate(NavRoutes.settings.name)
                         }
 

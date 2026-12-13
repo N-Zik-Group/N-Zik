@@ -18,9 +18,9 @@ import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.center
 import app.n_zik.android.utils.secondary
 
-internal fun LazyListScope.quickPicksStatusItems(
+internal fun LazyListScope.homeStatusItems(
     isOnline: Boolean,
-    state: HomeQuickPicksState,
+    state: HomeFeedState,
     currentYouTubeLoggedIn: Boolean,
     refresh: () -> Unit,
     onSettingsClick: () -> Unit,

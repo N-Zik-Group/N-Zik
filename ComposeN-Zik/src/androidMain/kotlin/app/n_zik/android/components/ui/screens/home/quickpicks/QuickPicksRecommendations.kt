@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -34,8 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -46,8 +43,12 @@ import kotlinx.coroutines.flow.flowOf
 
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.R
+import app.n_zik.android.components.shuffleButtonIcon
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.SongItem
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.fromSurface
 import app.n_zik.android.components.glass.GlassActionGroup
 import app.n_zik.android.components.glass.GlassActionGroupItem
 import app.n_zik.android.components.glass.GlassActionIconSize
@@ -75,7 +76,6 @@ import app.n_zik.android.typography
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.ui.items.SongItemPlaceholders
-import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.semiBold
@@ -84,7 +84,7 @@ import app.n_zik.android.utils.semiBold
 fun QuickPicksHeader(
     playEventType: PlayEventsType,
     onPlayEventTypeChange: (PlayEventsType) -> Unit,
-    onDiceClick: () -> Unit,
+    onShuffleClick: () -> Unit,
     onPlayAllClick: () -> Unit,
     isLoading: Boolean = false,
     modifier: Modifier = Modifier,
@@ -92,84 +92,73 @@ fun QuickPicksHeader(
     val menuState = LocalMenuState.current
     val glass = rememberGlassSettings()
 
-    Column(modifier) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(sectionHeaderPadding(12.dp))
-        ) {
-            Text(
-                text = stringResource(R.string.recommendations_for_you_title),
-                style = TextStyle(
-                    fontSize = typography().l.semiBold.fontSize,
-                    fontWeight = typography().l.semiBold.fontWeight,
-                    color = colorPalette().text,
-                    textAlign = TextAlign.Start
-                ),
-                modifier = Modifier.weight(1f)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier.fillMaxWidth().padding(top = homeSectionSpacing).padding(sectionHeaderPadding(12.dp))
+    ) {
+        Column(Modifier.weight(1f)) {
+            BasicText(
+                text = stringResource(R.string.recommendations_quick_picks_title),
+                style = typography().l.semiBold.copy(color = colorPalette().text)
             )
-
-            val onSortClick: () -> Unit = {
-                menuState.display {
-                    SelectionMenu(
-                        title = stringResource(R.string.library_sort_order_title),
-                        choices = PlayEventsType.entries,
-                        selectedChoice = playEventType,
-                        label = { it.text },
-                        icon = { it.iconId },
-                    ) { type ->
-                        onPlayEventTypeChange(type)
-                        menuState.hide()
-                    }
-                }
-            }
-            if (glass.usesGlassMaterial(GlassArea.ActionButtons)) {
-                CompositionLocalProvider(LocalGlassActionCellSize provides HeaderActionCellSize) {
-                    GlassActionGroup(glass, GlassArea.ActionButtons, separatorBefore = setOf(2)) {
-                        if (isLoading) {
-                            Box(Modifier.size(HeaderActionCanvasSize * 2, HeaderActionCanvasSize), contentAlignment = Alignment.Center) {
-                                InlineCircularLoader(Modifier.size(GlassActionIconSize), color = colorPalette().textSecondary)
-                            }
-                        } else {
-                            GlassActionGroupItem(onClick = onDiceClick) {
-                                Icon(painterResource(R.drawable.dice), stringResource(R.string.glass_effect_action_shuffle), tint = colorPalette().text, modifier = Modifier.size(GlassActionIconSize))
-                            }
-                            GlassActionGroupItem(onClick = onPlayAllClick) {
-                                Icon(painterResource(R.drawable.play), stringResource(R.string.glass_effect_action_play_all), tint = colorPalette().text, modifier = Modifier.size(GlassActionIconSize))
-                            }
-                        }
-                        GlassActionGroupItem(onClick = onSortClick) {
-                            Icon(painterResource(R.drawable.settings), stringResource(R.string.library_sort_order_title), tint = colorPalette().text, modifier = Modifier.size(GlassActionIconSize))
-                        }
-                    }
-                }
-            } else {
-                if (isLoading) {
-                    Box(Modifier.size(HeaderActionCanvasSize * 2, HeaderActionCanvasSize), contentAlignment = Alignment.Center) {
-                        InlineCircularLoader(Modifier.size(24.dp), color = colorPalette().textSecondary)
-                    }
-                } else {
-                    NativeSectionIconAction(R.drawable.dice, stringResource(R.string.glass_effect_action_shuffle),
-                        endSpacing = 12.dp, color = colorPalette().text,
-                        settings = glass, canvasSize = HeaderActionCanvasSize, onClick = onDiceClick)
-                    NativeSectionIconAction(R.drawable.play, stringResource(R.string.glass_effect_action_play_all),
-                        endSpacing = 12.dp, color = colorPalette().text,
-                        settings = glass, canvasSize = HeaderActionCanvasSize, onClick = onPlayAllClick)
-                }
-                NativeSectionIconAction(R.drawable.settings, stringResource(R.string.library_sort_order_title),
-                        color = colorPalette().text,
-                        settings = glass, canvasSize = HeaderActionCanvasSize, onClick = onSortClick)
-            }
+            BasicText(
+                text = playEventType.text,
+                style = typography().xxs.secondary,
+                modifier = Modifier.padding(top = 2.dp)
+            )
         }
 
-        BasicText(
-            text = playEventType.text,
-            style = typography().xxs.secondary,
-            modifier = Modifier
-                .padding(horizontal = 12.dp)
-                .padding(bottom = 8.dp)
-        )
+        val onSortClick: () -> Unit = {
+            menuState.display {
+                SelectionMenu(
+                    title = stringResource(R.string.library_sort_order_title),
+                    choices = PlayEventsType.entries,
+                    selectedChoice = playEventType,
+                    label = { it.text },
+                    icon = { it.iconId },
+                ) { type ->
+                    onPlayEventTypeChange(type)
+                    menuState.hide()
+                }
+            }
+        }
+        if (glass.usesGlassMaterial(GlassArea.ActionButtons)) {
+            CompositionLocalProvider(LocalGlassActionCellSize provides HeaderActionCellSize) {
+                GlassActionGroup(glass, GlassArea.ActionButtons, separatorBefore = setOf(2)) {
+                    if (isLoading) {
+                        Box(Modifier.size(HeaderActionCanvasSize * 2, HeaderActionCanvasSize), contentAlignment = Alignment.Center) {
+                            InlineCircularLoader(Modifier.size(GlassActionIconSize), color = colorPalette().textSecondary)
+                        }
+                    } else {
+                        GlassActionGroupItem(onClick = onPlayAllClick) {
+                            Icon(painterResource(R.drawable.play), stringResource(R.string.home_action_play_all), tint = colorPalette().text, modifier = Modifier.size(GlassActionIconSize))
+                        }
+                        GlassActionGroupItem(onClick = onShuffleClick) {
+                            Icon(painterResource(shuffleButtonIcon()), stringResource(R.string.home_action_shuffle), tint = colorPalette().text, modifier = Modifier.size(GlassActionIconSize))
+                        }
+                    }
+                    GlassActionGroupItem(onClick = onSortClick) {
+                        Icon(painterResource(R.drawable.settings), stringResource(R.string.library_sort_order_title), tint = colorPalette().text, modifier = Modifier.size(GlassActionIconSize))
+                    }
+                }
+            }
+        } else {
+            if (isLoading) {
+                Box(Modifier.size(HeaderActionCanvasSize * 2, HeaderActionCanvasSize), contentAlignment = Alignment.Center) {
+                    InlineCircularLoader(Modifier.size(24.dp), color = colorPalette().textSecondary)
+                }
+            } else {
+                NativeSectionIconAction(R.drawable.play, stringResource(R.string.home_action_play_all),
+                    endSpacing = 12.dp, color = colorPalette().text,
+                    settings = glass, canvasSize = HeaderActionCanvasSize, onClick = onPlayAllClick)
+                NativeSectionIconAction(shuffleButtonIcon(), stringResource(R.string.home_action_shuffle),
+                    endSpacing = 12.dp, color = colorPalette().text,
+                    settings = glass, canvasSize = HeaderActionCanvasSize, onClick = onShuffleClick)
+            }
+            NativeSectionIconAction(R.drawable.settings, stringResource(R.string.library_sort_order_title),
+                    color = colorPalette().text,
+                    settings = glass, canvasSize = HeaderActionCanvasSize, onClick = onSortClick)
+        }
     }
 }
 
@@ -225,8 +214,9 @@ fun QuickPicksGrid(
         }
     }
 
+    val initialTrigger = remember { scrollToStartTrigger }
     LaunchedEffect(scrollToStartTrigger) {
-        if (scrollToStartTrigger > 0) {
+        if (scrollToStartTrigger != initialTrigger) {
             quickPicksLazyGridState.animateScrollToItem(0)
         }
     }
@@ -237,7 +227,7 @@ fun QuickPicksGrid(
             rows = GridCells.Fixed(rows),
             flingBehavior = ScrollableDefaults.flingBehavior(),
             contentPadding = endPaddingValues,
-            modifier = Modifier.fillMaxWidth().height(Dimensions.itemsVerticalPadding * rows * 9)
+            modifier = Modifier.fillMaxWidth().height(quickPicksRowHeight * rows)
         ) {
             items(
                 count = slotCount,
@@ -260,6 +250,7 @@ fun QuickPicksGrid(
                         SongItemPlaceholder(title = song.title, artist = song.artistsText)
                     } else key(song.id) {
                         SongItem(
+                            sourceMediaItem = { song.asMediaItem.fromSurface(PlaybackSurface.QuickPicks) },
                             song = resolveSongDisplayMetadata(song, storedRows[song.id]),
                             observeStoredMetadata = false,
                             artistCredits = linkedCredits[song.id].orEmpty(),

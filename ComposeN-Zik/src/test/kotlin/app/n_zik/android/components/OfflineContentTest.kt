@@ -41,7 +41,7 @@ import app.n_zik.android.components.musicbrainz.insights.AlbumInsightsScreen
 import app.n_zik.android.components.musicbrainz.insights.AlbumInsightsViewModel
 import app.n_zik.android.components.musicbrainz.insights.ArtistInsightsScreen
 import app.n_zik.android.components.musicbrainz.insights.ArtistInsightsViewModel
-import app.n_zik.android.components.ui.screens.home.quickpicks.HomeQuickPicksContent
+import app.n_zik.android.components.ui.screens.home.quickpicks.HomeFeedContent
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -81,7 +81,7 @@ import kotlin.math.abs
  * (DB row present → local content renders, existing behavior kept).
  *
  * The offline branch is tested through the seams the spec requires:
- * [HomeQuickPicksContent] (parameterized by `isOnline` + `refresh`) and
+ * [HomeFeedContent] (parameterized by `isOnline` + `refresh`) and
  * [OfflineAwareLoader] (the ArtistScreen/legacy-screen branch); the real
  * network read (`isNetworkAvailableComposable`) stays at screen level.
  *
@@ -130,7 +130,7 @@ class OfflineContentTest {
     fun setUp() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         offlineMessage = app.getString(R.string.common_load_failed_no_connection)
-        tipsTitle = app.getString(R.string.recommendations_for_you_title)
+        tipsTitle = app.getString(R.string.recommendations_quick_picks_title)
         mixedForYouTitle = app.getString(R.string.recommendations_mixed_for_you_title)
         unableToLoad = app.getString(R.string.common_load_failed)
         val mainApplication = mockk<MainApplication>()

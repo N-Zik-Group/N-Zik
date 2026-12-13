@@ -1,5 +1,7 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.ScrollableDefaults
@@ -14,7 +16,6 @@ import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -30,6 +31,8 @@ import timber.log.Timber
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
+import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.models.toUiMood
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.menu.playlist.LocalPlaylistItemMenu
 import app.n_zik.android.components.rememberSongRowArtistCredits
@@ -40,16 +43,13 @@ import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.models.Song
-import app.n_zik.android.typography
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.ShimmerHost
-import app.n_zik.android.ui.components.themed.Title
 import app.n_zik.android.ui.items.PlaylistItem
 import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.semiBold
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.HomePage
 
@@ -79,12 +79,11 @@ fun MyTopSection(
 
     if (showMyTopPlaylist) {
         if (forcePlaceholder || myTopSongs.isNotEmpty()) {
-            Timber.tag("HomeQuickPicksSections").d("Local Section found: My Top (${myTopSongs.size} items)")
+            Timber.tag("HomeFeedSections").d("Local Section found: My Top (${myTopSongs.size} items)")
             Column {
-                BasicText(
-                    text = stringResource(R.string.recommendations_personal_top_title),
-                    style = typography().l.semiBold,
-                    modifier = sectionTextModifier
+                HomeSectionTitle(
+                    title = stringResource(R.string.recommendations_personal_top_title),
+                    tracks = if (forcePlaceholder) null else { -> myTopSongs.map { it.asMediaItem.fromSurface(PlaybackSurface.Top) } },
                 )
 
                 LazyRow(contentPadding = endPaddingValues) {
@@ -95,17 +94,25 @@ fun MyTopSection(
                         key = { it.id },
                         contentType = { "song" }
                     ) { song ->
-                        SongItem(
-                            song = resolveSongDisplayMetadata(song, storedRows[song.id]),
-                            observeStoredMetadata = false,
-                            artistCredits = linkedCredits[song.id].orEmpty(),
-                            isLiked = likeStatesMap[song.id],
-                            inPlaylist = playlistStatesMap[song.id],
-                            navController = navController,
-                            onClick = { binder?.startRadio(song, true) },
-                    modifier = Modifier.width(itemInHorizontalGridWidth).animateItem(),
-                        )
-                }
+                        ProgressiveShelfItem(
+                            song.id, modifier = Modifier.animateItem(),
+                            placeholder = {
+                                SongItemPlaceholders(count = 1, modifier = Modifier.width(itemInHorizontalGridWidth))
+                            },
+                        ) {
+                            SongItem(
+                                sourceMediaItem = { song.asMediaItem.fromSurface(PlaybackSurface.Top) },
+                                song = resolveSongDisplayMetadata(song, storedRows[song.id]),
+                                observeStoredMetadata = false,
+                                artistCredits = linkedCredits[song.id].orEmpty(),
+                                isLiked = likeStatesMap[song.id],
+                                inPlaylist = playlistStatesMap[song.id],
+                                navController = navController,
+                                onClick = { binder?.startRadio(song.asMediaItem.fromSurface(PlaybackSurface.Top), true) },
+                                modifier = Modifier.width(itemInHorizontalGridWidth),
+                            )
+                        }
+                    }
                 }
             } // Column
         }
@@ -129,12 +136,15 @@ fun RewindSection(
     val menuState = LocalMenuState.current
     if (showRewind) {
         if (forcePlaceholder || rewindPlaylists.isNotEmpty()) {
-            Timber.tag("HomeQuickPicksSections").d("Local Section found: Rewind (${rewindPlaylists.size} items)")
+            Timber.tag("HomeFeedSections").d("Local Section found: Rewind (${rewindPlaylists.size} items)")
             Column {
-                BasicText(
-                    text = stringResource(R.string.rewind_title),
-                    style = typography().l.semiBold,
-                    modifier = sectionTextModifier
+                HomeSectionTitle(
+                    title = stringResource(R.string.rewind_title),
+                    tracks = if (forcePlaceholder) null else { ->
+                        shortcutTracks(rewindPlaylists.map {
+                            HomeShortcut("playlist", it.playlist.id.toString(), it.playlist.cleanName())
+                        })
+                    },
                 )
 
                 if (forcePlaceholder) {
@@ -146,32 +156,40 @@ fun RewindSection(
                         key = { it.playlist.id },
                         contentType = { "rewindPlaylist" }
                     ) { preview ->
-                        // Reuse the library card for the cover collage and origin badge.
-                        PlaylistItem(
-                            playlist = preview,
-                            thumbnailSizePx = playlistThumbnailSizePx,
-                            thumbnailSizeDp = playlistThumbnailSizeDp,
-                            alternative = true,
-                            modifier = Modifier
-                                .clip(uiRoundnessShape())
-                                .combinedClickable(
-                                    onClick = {
-                                        navController.navigate("${NavRoutes.localPlaylist.name}/${preview.playlist.id}")
-                                    },
-                                    onLongClick = {
-                                        menuState.display {
-                                            LocalPlaylistItemMenu(
-                                                navController = navController,
-                                                playlistPreview = preview
-                                            ).MenuComponent()
-                                        }
-                                    }
+                        ProgressiveShelfItem(
+                            preview.playlist.id, modifier = Modifier.animateItem(),
+                            placeholder = {
+                                YtmShelfCardPlaceholder(
+                                    YtmShelfCard(YtmShelfPlaceholderKind.Playlist), playlistThumbnailSizeDp, playlistThumbnailSizeDp,
                                 )
-                                .animateItem(),
-                            isYoutubePlaylist = preview.playlist.isYoutubePlaylist,
-                            isEditable = preview.playlist.isEditable,
-                            disableScrollingText = disableScrollingText
-                        )
+                            },
+                        ) {
+                            // Reuse the library card for the cover collage and origin badge.
+                            PlaylistItem(
+                                playlist = preview,
+                                thumbnailSizePx = playlistThumbnailSizePx,
+                                thumbnailSizeDp = playlistThumbnailSizeDp,
+                                alternative = true,
+                                modifier = Modifier
+                                    .clip(uiRoundnessShape())
+                                    .combinedClickable(
+                                        onClick = {
+                                            navController.navigate("${NavRoutes.localPlaylist.name}/${preview.playlist.id}")
+                                        },
+                                        onLongClick = {
+                                            menuState.display {
+                                                LocalPlaylistItemMenu(
+                                                    navController = navController,
+                                                    playlistPreview = preview
+                                                ).MenuComponent()
+                                            }
+                                        }
+                                    ),
+                                isYoutubePlaylist = preview.playlist.isYoutubePlaylist,
+                                isEditable = preview.playlist.isEditable,
+                                disableScrollingText = disableScrollingText
+                            )
+                        }
                     }
                 }
             } // Column
@@ -186,6 +204,7 @@ fun MoodsSection(
     onChipClick: (Innertube.Chip) -> Unit,
     gridsContentPadding: PaddingValues,
     displayedSectionTitles: MutableSet<String>,
+    pendingItems: Boolean = false,
     forcePlaceholder: Boolean = false,
 ) {
     if (forcePlaceholder || homePageInit?.chips != null) {
@@ -193,9 +212,10 @@ fun MoodsSection(
         if (forcePlaceholder || chips.isNotEmpty()) {
             displayedSectionTitles.add("Moods")
             Column {
-                Title(
+                HomeSectionTitle(
                     title = stringResource(R.string.recommendations_moods_title),
-                    verticalPadding = 16.dp,
+                    tracks = if (forcePlaceholder) null else { -> moodTracks(chips.map { it.toUiMood() }) },
+                    verticalPadding = 12.dp,
                 )
 
                 LazyHorizontalGrid(
@@ -210,6 +230,9 @@ fun MoodsSection(
                         MoodCardPlaceholder(title = chips.getOrNull(index)?.title)
                     } else items(chips, key = { it.hashCode() }, contentType = { "chip" }) { chip ->
                         ChipItemColored(chip = chip, onClick = { onChipClick(chip) }, modifier = Modifier.animateItem())
+                    }
+                    if (!forcePlaceholder) items(pendingShelfSlots(chips.size, 8, pendingItems)) {
+                        MoodCardPlaceholder()
                     }
                 }
             }
@@ -236,8 +259,9 @@ fun MoodsAndGenresSection(
             Column {
                 HomeSectionTitle(
                     title = stringResource(R.string.recommendations_moods_and_genres_title),
+                    tracks = if (forcePlaceholder) null else { -> moodTracks(moods.map { it.toUiMood() }) },
                     onClick = { navController.navigate(NavRoutes.moodsPage.name) },
-                    verticalPadding = 16.dp,
+                    verticalPadding = 12.dp,
                 )
 
                 val moodAngGenresLazyGridState = rememberLazyGridState()

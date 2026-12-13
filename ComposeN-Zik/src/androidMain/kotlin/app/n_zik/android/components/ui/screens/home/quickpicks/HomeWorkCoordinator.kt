@@ -12,13 +12,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Session identity stays in memory and never appears in diagnostics. */
-internal data class QuickPicksAccountIdentity(
+internal data class HomeAccountIdentity(
     private val session: String?,
     val useLoginForBrowse: Boolean,
     private val channel: String?,
     private val authUser: String?,
 ) {
-    override fun toString(): String = "QuickPicksAccountIdentity(redacted)"
+    override fun toString(): String = "HomeAccountIdentity(redacted)"
 }
 
 internal fun quickPicksAccountIdentity(
@@ -26,14 +26,14 @@ internal fun quickPicksAccountIdentity(
     useLoginForBrowse: Boolean,
     channel: String? = null,
     authUser: String? = null,
-): QuickPicksAccountIdentity {
+): HomeAccountIdentity {
     val cookies = parseCookieString(cookie)
     val session = cookies["SAPISID"] ?: cookies["__Secure-3PAPISID"] ?: cookies["__Secure-1PAPISID"]
-    return QuickPicksAccountIdentity(session, useLoginForBrowse, channel, authUser)
+    return HomeAccountIdentity(session, useLoginForBrowse, channel, authUser)
 }
 
 /** Reentry shares work; refresh and changed request parameters queue the latest load. */
-internal class QuickPicksLoadCoordinator(private val scope: CoroutineScope) {
+internal class HomeLoadCoordinator(private val scope: CoroutineScope) {
     private data class Request(
         val identity: Any,
         val manualRefresh: Boolean,
@@ -71,7 +71,7 @@ internal class QuickPicksLoadCoordinator(private val scope: CoroutineScope) {
         val nextJob = scope.launch(start = CoroutineStart.LAZY) {
             load(force)
             while (true) {
-                val next = synchronized(this@QuickPicksLoadCoordinator) {
+                val next = synchronized(this@HomeLoadCoordinator) {
                     pending.also {
                         pending = null
                         if (it == null) job = null else activeIdentity = it.identity
@@ -95,7 +95,7 @@ internal class QuickPicksLoadCoordinator(private val scope: CoroutineScope) {
 }
 
 /** Observer replacement fences old publications and preserves the complete cleanup chain. */
-internal class QuickPicksObservationOwner(private val scope: CoroutineScope) {
+internal class HomeObservationOwner(private val scope: CoroutineScope) {
     private var owner: Any? = null
     private var publication: Any? = null
     private var job: Job? = null
@@ -139,7 +139,7 @@ internal class QuickPicksObservationOwner(private val scope: CoroutineScope) {
 internal const val QUICK_PICKS_HOME_SECTION_TARGET = 15
 
 /** Only failed or incomplete pagination warrants another pass. */
-internal suspend fun loadQuickPicksHomeAttempts(attempt: suspend () -> Boolean) {
+internal suspend fun loadHomeFeedAttempts(attempt: suspend () -> Boolean) {
     for (index in 0 until 3) {
         if (attempt()) break
     }

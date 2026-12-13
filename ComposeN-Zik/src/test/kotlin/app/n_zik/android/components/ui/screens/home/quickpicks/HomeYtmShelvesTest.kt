@@ -9,18 +9,18 @@ import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.requests.HomePage
 
-class QuickPicksYtmShelvesTest {
+class HomeYtmShelvesTest {
     @Test
     fun `missing shelves remain pending only until home terminates`() {
         val cold: HomePage? = null
         val partial = HomePage(listOf(shelf("Mixed for you", song)), chips = null, isComplete = false)
 
-        assertTrue(cold.quickPicksShelvesPending(refreshing = false, hasResult = false))
-        assertTrue(partial.quickPicksShelvesPending(refreshing = true, hasResult = false))
-        assertFalse(partial.quickPicksShelvesPending(refreshing = true, hasResult = true))
-        assertFalse(partial.quickPicksShelvesPending(refreshing = false, hasResult = false))
-        assertFalse(partial.copy(isComplete = true).quickPicksShelvesPending(refreshing = true, hasResult = false))
-        assertFalse(cold.quickPicksShelvesPending(refreshing = false, hasResult = true))
+        assertTrue(cold.homeShelvesPending(refreshing = false, hasResult = false))
+        assertTrue(partial.homeShelvesPending(refreshing = true, hasResult = false))
+        assertFalse(partial.homeShelvesPending(refreshing = true, hasResult = true))
+        assertFalse(partial.homeShelvesPending(refreshing = false, hasResult = false))
+        assertFalse(partial.copy(isComplete = true).homeShelvesPending(refreshing = true, hasResult = false))
+        assertFalse(cold.homeShelvesPending(refreshing = false, hasResult = true))
     }
 
     @Test

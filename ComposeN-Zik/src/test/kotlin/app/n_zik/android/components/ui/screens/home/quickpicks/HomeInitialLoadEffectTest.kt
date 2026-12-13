@@ -13,7 +13,7 @@ import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
-class QuickPicksInitialLoadEffectTest {
+class HomeInitialLoadEffectTest {
     @get:Rule val composeRule = createComposeRule()
 
     @Test
@@ -26,7 +26,7 @@ class QuickPicksInitialLoadEffectTest {
 
         composeRule.setContent {
             Text("${loggedIn.value}/${renderedEmission.intValue}")
-            QuickPicksInitialLoadEffect(
+            HomeInitialLoadEffect(
                 stateKey = stateKey,
                 resolveLoggedIn = { accountReads++; true },
                 onLoggedInResolved = { loggedIn.value = it },

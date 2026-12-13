@@ -52,7 +52,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowNetworkCapabilities
 
 /**
- * Robolectric unit tests for the offline gating in [HomeQuickPicksState]:
+ * Robolectric unit tests for the offline gating in [HomeFeedState]:
  * while the network is down, load/refresh must run the local-only phase (event
  * table) and skip the charts, discover, quick-picks and home-page requests —
  * while still marking the load as done (loadedData is what the revisit skip
@@ -68,7 +68,7 @@ import org.robolectric.shadows.ShadowNetworkCapabilities
 @OptIn(UnstableApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
-class HomeQuickPicksStateOfflineTest {
+class HomeFeedStateOfflineTest {
 
     private lateinit var app: Application
     private lateinit var eventTable: EventTable
@@ -139,7 +139,7 @@ class HomeQuickPicksStateOfflineTest {
     }
 
     /** A fresh state instance: plain mutable states stand in for the persisted ones. */
-    private fun newState(account: QuickPicksAccountIdentity = currentQuickPicksAccountIdentity()) = HomeQuickPicksState(
+    private fun newState(account: HomeAccountIdentity = currentHomeAccountIdentity()) = HomeFeedState(
         trendingList = mutableStateOf(emptyList()),
         trending = mutableStateOf(null),
         trendingInit = null,
@@ -173,7 +173,7 @@ class HomeQuickPicksStateOfflineTest {
         Thread.sleep(SETTLE_MS)
     }
 
-    private fun awaitLocalPhase(state: HomeQuickPicksState, timeoutMs: Long = 10_000) {
+    private fun awaitLocalPhase(state: HomeFeedState, timeoutMs: Long = 10_000) {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             if (state.loadedQuickPicks.value) return

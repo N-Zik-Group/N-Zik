@@ -1,7 +1,5 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
-import kotlin.time.Duration.Companion.days
-
 import android.annotation.SuppressLint
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableIntStateOf
@@ -18,7 +16,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.supervisorScope
 import timber.log.Timber
 
-import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.appContext
 import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn
 import app.n_zik.android.core.database.Database
@@ -26,9 +23,10 @@ import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.enums.Countries
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.repository.QuickPicksRepository
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.HomePage
@@ -37,7 +35,7 @@ import app.n_zik.innertube.requests.discoverPage
 import app.n_zik.innertube.requests.relatedPage
 
 @UnstableApi
-internal class HomeQuickPicksState(
+internal class HomeFeedState(
     var trendingList: MutableState<List<Song>>,
     var trending: MutableState<Song?>,
     val trendingInit: Song?,
@@ -58,32 +56,38 @@ internal class HomeQuickPicksState(
     var ytmQuickPicks: MutableState<List<Song>>,
     var refreshing: MutableState<Boolean>,
     var refreshKey: MutableState<Int>,
-    private val account: QuickPicksAccountIdentity = currentQuickPicksAccountIdentity(),
+    private val account: HomeAccountIdentity = currentHomeAccountIdentity(),
     val manualRefreshRevision: MutableState<Int> = mutableIntStateOf(0),
     private val resetRevision: Int = 0,
+    val shelfMemory: HomeShelfMemory = HomeShelfMemory(),
+    private val profile: String = getActiveProfile(appContext()),
+    private val generation: Long = Innertube.browseSessionGeneration.value,
 ) {
     companion object {
         // Navigation must not cancel a shared network load.
         private val loadScope = NzikDispatchers.fireAndForget(NzikDispatchers.DATA)
 
-        private val loads = QuickPicksLoadCoordinator(loadScope)
-        private val observations = QuickPicksObservationOwner(loadScope)
+        private val loads = HomeLoadCoordinator(loadScope)
+        private val observations = HomeObservationOwner(loadScope)
     }
 
-    private val from = 18250.days.inWholeMilliseconds
+    internal val source = QuickPicksRepository.Source(playEventType, localCount, parentalControlEnabled)
     private val observationToken = Any()
     private var observationActivated = false
 
     private data class LoadIdentity(
         val playEventType: PlayEventsType,
         val country: Countries,
-        val account: QuickPicksAccountIdentity,
+        val account: HomeAccountIdentity,
         val resetRevision: Int,
+        val profile: String,
+        val generation: Long,
     )
 
-    private fun loadIdentity() = LoadIdentity(playEventType, selectedCountryCode, account, resetRevision)
+    private fun loadIdentity() = LoadIdentity(playEventType, selectedCountryCode, account, resetRevision, profile, generation)
 
-    internal fun isCurrentAccount(): Boolean = account == currentQuickPicksAccountIdentity()
+    internal fun isCurrentAccount(): Boolean = account == currentHomeAccountIdentity() &&
+        generation == Innertube.browseSessionGeneration.value && profile == getActiveProfile(appContext())
 
     internal fun onlineRecommendationsPending(online: Boolean, loggedIn: Boolean): Boolean =
         online && (relatedPageResult.value == null ||
@@ -104,10 +108,25 @@ internal class HomeQuickPicksState(
             (chartsPageInit.value == null && chartsPageResult.value?.isFailure == true) ||
             (discoverPageInit.value == null && discoverPageResult.value?.isFailure == true)
 
-    internal fun publishRecommendations(revision: Int, slots: List<Song?>) {
+    private var initialPicks: List<Song>? = null
+
+    internal fun initialRecommendations(online: Boolean): List<Song> {
+        if (manualRefreshRevision.value != 0 || resetRevision != 0 || !isCurrentAccount()) return emptyList()
+        return initialPicks ?: QuickPicksRepository.currentSongs(online).also { initialPicks = it }
+    }
+
+    internal fun publishRecommendations(
+        revision: Int,
+        slots: List<Song?>,
+        online: Boolean = NetworkQualityHelper.isNetworkConnected(appContext()),
+    ) {
         synchronized(manualRefreshRevision) {
             if (revision == manualRefreshRevision.value && isCurrentAccount()) {
                 recommendations.value = slots
+                QuickPicksRepository.publishHome(
+                    account, generation, profile, source, online, trendingList.value, slots,
+                    pending = !loadedQuickPicks.value || slots.any { it == null },
+                )
             }
         }
     }
@@ -137,7 +156,7 @@ internal class HomeQuickPicksState(
         // Offline loads retain local observation and skip network phases.
         val online = NetworkQualityHelper.isNetworkConnected(appContext())
 
-        Timber.tag("HomeQuickPicksState").d("Starting loadData... (online=$online)")
+        Timber.tag("HomeFeedState").d("Starting loadData... (online=$online)")
 
         runCatching {
             if (online) supervisorScope {
@@ -168,12 +187,12 @@ internal class HomeQuickPicksState(
         }.onFailure { e ->
             if (e is CancellationException) {
                 // Keep the cache flags consistent after cancellation.
-                Timber.tag("HomeQuickPicksState").d("LoadData cancelled, flags reset")
+                Timber.tag("HomeFeedState").d("LoadData cancelled, flags reset")
                 loadedData.value = false
                 if (isCurrentAccount() && trendingList.value.isEmpty()) loadedQuickPicks.value = false
                 currentCoroutineContext().ensureActive()
             } else {
-                Timber.tag("HomeQuickPicksState").e(e, "Failed to load Quick Picks")
+                Timber.tag("HomeFeedState").e(e, "Failed to load Quick Picks")
                 if (homePageInit.value?.isComplete != true) homePageResult.value = Result.failure(e)
                 if (chartsPageResult.value == null) chartsPageResult.value = Result.failure(e)
                 if (discoverPageResult.value == null) discoverPageResult.value = Result.failure(e)
@@ -194,25 +213,17 @@ internal class HomeQuickPicksState(
         }
         observations.start(observationToken, restart = restart) { publication ->
             var relatedRequested = false
-            val songsFlow = when (playEventType) {
-                PlayEventsType.MostPlayed -> Database.eventTable
-                    .findSongsMostPlayedBetween(from = from, limit = localCount)
-                PlayEventsType.LastPlayed -> Database.eventTable.findSongsLastPlayed(limit = localCount)
-                PlayEventsType.CasualPlayed -> Database.eventTable
-                    .findSongsMostPlayedBetween(from = 0, limit = 100)
-            }
-            songsFlow.distinctUntilChanged().catch { error ->
-                Timber.tag("HomeQuickPicksState").w(error, "Could not read local history")
+            source.history(Database).distinctUntilChanged().catch { error ->
+                Timber.tag("HomeFeedState").w(error, "Could not read local history")
                 observations.publish(publication) {
                     loadedQuickPicks.value = true
                     if (relatedPageResult.value == null) relatedPageResult.value = Result.failure(error)
                 }
             }.collect { songs ->
-                val filtered = songs.distinctBy { it.id }
-                    .filter { !parentalControlEnabled || !it.title.startsWith(EXPLICIT_PREFIX, true) }
-                val selected = if (playEventType == PlayEventsType.CasualPlayed) {
-                    filtered.shuffled().take(localCount)
-                } else filtered.take(localCount)
+                val previous = if (restart) emptyList() else trendingList.value.ifEmpty {
+                    QuickPicksRepository.previousHistory(source)
+                }
+                val selected = source.select(songs, previous)
                 observations.publish(publication) {
                     trendingList.value = selected
                     trending.value = selected.firstOrNull()
@@ -222,13 +233,13 @@ internal class HomeQuickPicksState(
                     relatedRequested = true
                     val related = try {
                         Innertube.relatedPage(
-                            videoId = selected.firstOrNull { !it.isLocal }?.id ?: "4NRXx6U8ABQ",
+                            videoId = QuickPicksRepository.relatedSeed(selected),
                             setLogin = isYouTubeLoggedIn() && Innertube.useLoginForBrowse,
                         )
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (error: Exception) {
-                        Timber.tag("HomeQuickPicksState").w(error, "Could not load related music")
+                        Timber.tag("HomeFeedState").w(error, "Could not load related music")
                         Result.failure(error)
                     }
                     observations.publish(publication) {
@@ -255,7 +266,7 @@ internal class HomeQuickPicksState(
 
         fun publish(page: HomePage) {
             checkAccount()
-            val merged = mergeQuickPicksHome(accumulated, page)
+            val merged = mergeHomeFeed(accumulated, page)
             accumulated = merged
             if (login) {
                 personalized = mergePersonalizedPicks(personalized, page)
@@ -265,7 +276,7 @@ internal class HomeQuickPicksState(
         }
 
         var lastFailure: Throwable? = null
-        loadQuickPicksHomeAttempts {
+        loadHomeFeedAttempts {
             checkAccount()
             val result = try {
                 YtMusic.getHomePage(setLogin = login, onProgress = ::publish)
@@ -287,7 +298,7 @@ internal class HomeQuickPicksState(
         } else if (!keepComplete) {
             lastFailure?.let { homePageResult.value = Result.failure(it) }
         }
-        Timber.tag("HomeQuickPicksState").d("YouTube Music sections loaded: ${homePageInit.value?.sections?.size ?: 0}")
+        Timber.tag("HomeFeedState").d("YouTube Music sections loaded: ${homePageInit.value?.sections?.size ?: 0}")
     }
 
     fun load(invalidate: Boolean = false) {
@@ -315,6 +326,7 @@ internal class HomeQuickPicksState(
                 if (force && refresh != Refresh.Reconnect) refreshKey.value++
                 if (manualReset) manualRefreshRevision.value++
                 if (reset) {
+                    initialPicks = emptyList()
                     trendingList.value = emptyList()
                     ytmQuickPicks.value = emptyList()
                     recommendations.value = emptyList()
@@ -385,27 +397,49 @@ internal fun shouldReplaceCachedQuickPicksHome(cached: HomePage, refreshed: Home
         refreshedCount >= countUsableQuickPicksSections(cached.sections)
 }
 
-internal fun currentQuickPicksAccountIdentity(): QuickPicksAccountIdentity {
+internal fun currentHomeAccountIdentity(): HomeAccountIdentity {
     val session = Innertube.youtubeSessionSnapshot()
     return quickPicksAccountIdentity(
         session.cookie.orEmpty(), Innertube.useLoginForBrowse, session.dataSyncId, session.authUser,
     )
 }
 
-internal class QuickPicksAccountCache {
-    private var owner: QuickPicksAccountIdentity? = null
-    private var data: QuickPicksAccountData = QuickPicksAccountData()
+internal class HomeAccountCache {
+    private var owner: HomeAccountIdentity? = null
+    private var ownerProfile: String? = null
+    private var ownerGeneration: Long? = null
+    private var data: HomeAccountData = HomeAccountData()
 
-    fun forAccount(account: QuickPicksAccountIdentity): QuickPicksAccountData {
-        if (owner != account) {
+    fun forAccount(account: HomeAccountIdentity, profile: String = "", generation: Long = 0): HomeAccountData {
+        if (owner != account || ownerProfile != profile || ownerGeneration != generation) {
+            ownerProfile = profile
+            ownerGeneration = generation
             owner = account
-            data = QuickPicksAccountData()
+            data = HomeAccountData()
         }
         return data
     }
 }
 
-internal class QuickPicksAccountData {
+internal class HomeShelfMemory {
+    var recent: HomeActivityData? = null
+    var scope: List<Any?>? = null
+    var reveals = ShelfReveals()
+    private var revision = -1
+    fun forRevision(value: Int): ShelfReveals {
+        if (revision != value) {
+            revision = value
+            reveals = ShelfReveals()
+        }
+        return reveals
+    }
+}
+
+internal class HomeAccountData {
+    val history = mutableStateOf<List<Song>>(emptyList())
+    val historyLoaded = mutableStateOf(false)
+    val trending = mutableStateOf<Song?>(null)
+    val shelfMemory = HomeShelfMemory()
     val relatedPageResult = mutableStateOf<Result<Innertube.RelatedPage?>?>(null)
     val homePageResult = mutableStateOf<Result<HomePage?>?>(null)
     val homePage = mutableStateOf<HomePage?>(null)

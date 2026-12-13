@@ -1,5 +1,7 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
@@ -14,11 +16,11 @@ import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.utils.Shuffler
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.forcePlay
+import app.n_zik.android.utils.forcePlayFromBeginning
 
 @UnstableApi
 internal fun LazyListScope.quickPicksTipsItems(
-    state: HomeQuickPicksState,
+    state: HomeFeedState,
     binder: PlayerServiceModern.Binder?,
     scope: CoroutineScope,
     railPadding: PaddingValues,
@@ -33,7 +35,7 @@ internal fun LazyListScope.quickPicksTipsItems(
             modifier = Modifier.padding(railPadding),
             playEventType = playEventType,
             onPlayEventTypeChange = onPlayEventTypeChange,
-            onDiceClick = {
+            onShuffleClick = {
                 scope.launch {
                     setLoading(true)
 
@@ -42,8 +44,7 @@ internal fun LazyListScope.quickPicksTipsItems(
                     var shufflerWillClear = false
                     try {
                         delay(50)
-                        val relatedInit = state.relatedPageResult.value?.getOrNull()
-                        val allItems = listOfNotNull(state.trending.value?.asMediaItem) + (relatedInit?.songs?.map { it.asMediaItem } ?: emptyList())
+                        val allItems = state.recommendations.value.filterNotNull().map { it.asMediaItem.fromSurface(PlaybackSurface.QuickPicks) }
                         val b = binder
                         if (b != null) {
                             shufflerWillClear = true
@@ -57,12 +58,12 @@ internal fun LazyListScope.quickPicksTipsItems(
             onPlayAllClick = {
                 scope.launch {
                     setLoading(true)
-                    delay(50)
                     try {
-                        binder?.stopRadio()
-                        state.trending.value?.let { binder?.player?.forcePlay(it.asMediaItem) }
-                        val relatedInit = state.relatedPageResult.value?.getOrNull()
-                        binder?.player?.addMediaItems(relatedInit?.songs?.map { it.asMediaItem } ?: emptyList())
+                        val songs = state.recommendations.value.filterNotNull().take(homeQueueLimit()).map { it.asMediaItem.fromSurface(PlaybackSurface.QuickPicks) }
+                        if (songs.isNotEmpty()) {
+                            binder?.stopRadio()
+                            binder?.player?.forcePlayFromBeginning(songs)
+                        }
                     } finally {
                         setLoading(false)
                     }

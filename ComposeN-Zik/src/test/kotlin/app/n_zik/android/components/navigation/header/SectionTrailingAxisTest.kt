@@ -1,7 +1,12 @@
 package app.n_zik.android.components.navigation.header
 
 import android.app.Application
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -24,12 +29,16 @@ import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.*
+import app.n_zik.android.components.glass.GlassQuality
+import app.n_zik.android.components.glass.GlassRippleProvider
+import app.n_zik.android.components.glass.GlassSettings
+import app.n_zik.android.components.glass.LocalGlassPreviewSettings
 import app.n_zik.android.components.ui.screens.home.quickpicks.HomeSectionTitle
 import app.n_zik.android.components.ui.screens.home.quickpicks.QuickPicksHeader
 import app.n_zik.android.enums.PlayEventsType
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,8 +55,8 @@ class SectionTrailingAxisTest {
         val loading = mutableStateOf(false)
         val clicks = IntArray(2)
         val app = ApplicationProvider.getApplicationContext<Application>()
-        val diceLabel = app.getString(R.string.glass_effect_action_shuffle)
-        val playLabel = app.getString(R.string.glass_effect_action_play_all)
+        val shuffleLabel = app.getString(R.string.home_action_shuffle)
+        val playLabel = app.getString(R.string.home_action_play_all)
         val sortLabel = app.getString(R.string.library_sort_order_title)
         compose.setContent {
             val settings = GlassSettings(enabled = glass.value, quality = GlassQuality.Performance)
@@ -61,6 +70,7 @@ class SectionTrailingAxisTest {
                             isLoading = loading.value,
                         )
                         HomeSectionTitle("Home section", onClick = {})
+                        HomeSectionTitle("Quick access", onClick = {}, settingsAction = true)
                         Title("Other section", onClick = {})
                         Box(Modifier.fillMaxWidth().padding(end = headerActionEndPadding(glass.value)),
                             contentAlignment = Alignment.CenterEnd) {
@@ -73,26 +83,32 @@ class SectionTrailingAxisTest {
         for (enabled in listOf(false, true)) {
             compose.runOnIdle { glass.value = enabled }
             val glyphSize = if (enabled) 20.dp else 24.dp
-            for (label in listOf(diceLabel, playLabel, sortLabel)) {
+            for (label in listOf(playLabel, shuffleLabel, sortLabel)) {
                 compose.onNodeWithContentDescription(label)
                     .assertWidthIsEqualTo(36.dp).assertHeightIsEqualTo(36.dp)
                 compose.onNodeWithContentDescription(label, useUnmergedTree = true)
                     .assertWidthIsEqualTo(glyphSize).assertHeightIsEqualTo(glyphSize)
             }
-            compose.onNodeWithContentDescription(diceLabel).performTouchInput { click(Offset(width - 1f, center.y)) }
+            compose.onNodeWithContentDescription(shuffleLabel).performTouchInput { click(Offset(width - 1f, center.y)) }
             compose.onNodeWithContentDescription(playLabel).performTouchInput { click(Offset(1f, center.y)) }
             val settings = compose.onNodeWithContentDescription(sortLabel, useUnmergedTree = true).getUnclippedBoundsInRoot()
+            val play = compose.onNodeWithContentDescription(playLabel).getUnclippedBoundsInRoot()
+            val shuffle = compose.onNodeWithContentDescription(shuffleLabel).getUnclippedBoundsInRoot()
+            assertTrue(play.left < shuffle.left && shuffle.left < settings.left)
             val expectedCenter = (settings.left + settings.right) / 2
             for (label in listOf("Home section", "Other section")) {
                 val arrow = compose.onNodeWithContentDescription(label, useUnmergedTree = true).getUnclippedBoundsInRoot()
                 assertEquals(label, expectedCenter, (arrow.left + arrow.right) / 2)
             }
+            val gear = compose.onNodeWithContentDescription(app.getString(R.string.home_shortcuts_edit))
+                .getUnclippedBoundsInRoot()
+            assertEquals(expectedCenter, (gear.left + gear.right) / 2)
             val header = compose.onNodeWithTag("profile-canvas").getUnclippedBoundsInRoot()
             assertEquals(expectedCenter, (header.left + header.right) / 2)
             compose.runOnIdle { loading.value = true }
             assertEquals(settings,
                 compose.onNodeWithContentDescription(sortLabel, useUnmergedTree = true).getUnclippedBoundsInRoot())
-            compose.onNodeWithContentDescription(diceLabel).assertDoesNotExist()
+            compose.onNodeWithContentDescription(shuffleLabel).assertDoesNotExist()
             compose.onNodeWithContentDescription(playLabel).assertDoesNotExist()
             compose.runOnIdle { loading.value = false }
         }

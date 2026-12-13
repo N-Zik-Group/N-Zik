@@ -151,6 +151,7 @@ internal object ArtworkPresentation {
         }
 
         val loading = remember(currentUrl) { mutableStateOf(true) }
+        LocalArtworkLoadingGroup.current?.Track(loading)
 
         val request = thumbnailRequest(
             validUrl,
@@ -285,6 +286,7 @@ internal object ArtworkPresentation {
         }
 
         val loading = remember(currentUrl) { mutableStateOf(true) }
+        LocalArtworkLoadingGroup.current?.Track(loading)
 
         val request = thumbnailRequest(
             validUrl,
@@ -372,6 +374,7 @@ internal object ArtworkPresentation {
             cacheKey?.let { "$ownerKey-$it" } ?: ownerKey
         }
         val loading = remember(scopedModel, scopedKey) { mutableStateOf(true) }
+        LocalArtworkLoadingGroup.current?.Track(loading)
 
         val request = ImageRequest.Builder(appContext())
             .data(scopedModel)

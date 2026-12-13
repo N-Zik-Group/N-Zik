@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-class QuickPicksLoadGuardTest {
+class HomeLoadGuardTest {
     @Test
     fun `reset discards only the Quick Picks cache and increments its revision`() {
         val activeCache = PersistMap().apply {
@@ -38,7 +38,7 @@ class QuickPicksLoadGuardTest {
     fun `account changes detach cached home data and late results`() {
         val first = quickPicksAccountIdentity("SAPISID=test-account-a", true)
         val second = quickPicksAccountIdentity("SAPISID=test-account-b", true)
-        val owner = QuickPicksAccountCache()
+        val owner = HomeAccountCache()
         val firstCache = owner.forAccount(first)
         firstCache.homePage.value = homeWithSections(20)
         firstCache.loaded.value = true

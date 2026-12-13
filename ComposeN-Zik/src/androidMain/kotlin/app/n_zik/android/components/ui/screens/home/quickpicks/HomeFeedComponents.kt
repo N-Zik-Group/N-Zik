@@ -1,5 +1,7 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
 import kotlin.random.Random
 
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -63,10 +65,10 @@ import app.n_zik.android.thumbnailShape
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
-import app.n_zik.android.ui.components.themed.Title
 import app.n_zik.android.ui.items.AlbumItem
 import app.n_zik.android.ui.items.ArtistItem
 import app.n_zik.android.ui.items.PlaylistItem
+import app.n_zik.android.ui.components.ShimmerHost
 import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.ui.items.VideoItem
 import app.n_zik.android.ui.styling.Dimensions
@@ -101,6 +103,7 @@ fun YtmSectionItems(
     onArtistClick: (String) -> Unit,
     onPlaylistClick: (String) -> Unit,
     showTitle: Boolean = true,
+    pendingItems: Boolean = false,
     forcePlaceholder: Boolean = false,
 ) {
     if (section.items.isNotEmpty() && section.items.firstOrNull()?.key != null) {
@@ -113,11 +116,10 @@ fun YtmSectionItems(
 
         Column {
             if (showTitle) {
-                Title(
+                HomeSectionTitle(
                     title = titleOverride ?: section.title,
-                    enableClick = false,
-                    onClick = null,
-                    verticalPadding = 16.dp
+                    tracks = if (forcePlaceholder) null else { -> shelfTracks(section.items) },
+                    verticalPadding = 12.dp
                 )
             }
 
@@ -161,31 +163,39 @@ fun YtmSectionItems(
                     ) {
                         items(songItems, key = { it.key }, contentType = { "song" }) { item ->
                             val song = item.asSong
-                            if (forcePlaceholder) {
+                            val placeholder: @Composable () -> Unit = {
                                 SongItemPlaceholder(
-                                    modifier = Modifier.width(itemInHorizontalGridWidth).animateItem(),
+                                    modifier = Modifier.width(itemInHorizontalGridWidth),
                                     title = song?.cleanTitle(),
                                     artist = song?.cleanArtistsText(),
                                 )
-                                return@items
                             }
-                            val binder = LocalPlayerServiceBinder.current
-                            SongItem(
-                                song = resolveSongDisplayMetadata(song ?: Song.makePlaceholder(""), storedRows[item.key]),
-                                observeStoredMetadata = false,
-                                artistCredits = linkedCredits[item.key].orEmpty(),
-                                sourceMediaItem = { item.asMediaItem },
-                                isLiked = sectionLikeStatesMap[item.key],
-                                inPlaylist = sectionPlaylistStatesMap[item.key],
-                                navController = navController,
-                                onClick = {
-                                    val mediaItem = item.asMediaItem
-                                    binder?.stopRadio()
-                                    binder?.player?.forcePlay(mediaItem)
-                                    binder?.player?.addMediaItems(songItems.map { s -> s.asMediaItem })
-                                },
-                                modifier = Modifier.width(itemInHorizontalGridWidth).animateItem()
-                            )
+                            if (forcePlaceholder) placeholder() else ProgressiveShelfItem(
+                                item.key, modifier = Modifier.animateItem(), placeholder = placeholder,
+                            ) {
+                                val binder = LocalPlayerServiceBinder.current
+                                SongItem(
+                                    song = resolveSongDisplayMetadata(song ?: Song.makePlaceholder(""), storedRows[item.key]),
+                                    observeStoredMetadata = false,
+                                    artistCredits = linkedCredits[item.key].orEmpty(),
+                                    sourceMediaItem = { item.asMediaItem.fromSurface(PlaybackSurface.Home, titleOverride ?: section.title) },
+                                    isLiked = sectionLikeStatesMap[item.key],
+                                    inPlaylist = sectionPlaylistStatesMap[item.key],
+                                    navController = navController,
+                                    onClick = {
+                                        val mediaItem = item.asMediaItem
+                                        binder?.stopRadio()
+                                        binder?.player?.forcePlay(mediaItem.fromSurface(PlaybackSurface.Home, titleOverride ?: section.title))
+                                        binder?.player?.addMediaItems(songItems.remainingShelfItems(item).map { s -> s.asMediaItem.fromSurface(PlaybackSurface.Home, titleOverride ?: section.title) })
+                                    },
+                                    modifier = Modifier.width(itemInHorizontalGridWidth)
+                                )
+                            }
+                        }
+                        items(pendingShelfSlots(songItems.size, 9, pendingItems), contentType = { "placeholder" }) {
+                            ShimmerHost {
+                                SongItemPlaceholder(modifier = Modifier.width(itemInHorizontalGridWidth))
+                            }
                         }
                     }
                 }
@@ -210,124 +220,132 @@ fun YtmSectionItems(
                 val entries = section.items.filterNotNull()
                 LazyRow(contentPadding = endPaddingValues) {
                     items(entries, key = { it.key }, contentType = { "item" }) { item ->
-                        if (forcePlaceholder) {
+                        val placeholder: @Composable () -> Unit = {
                             YtmShelfCardPlaceholder(
                                 ytmShelfCards(listOf(item)).single(), albumThumbnailSizeDp, playlistThumbnailSizeDp,
-                                Modifier.animateItem(), item = item,
+                                item = item,
                             )
-                            return@items
                         }
-                        when (item) {
-                            is Innertube.SongItem -> {
-                                val binder = LocalPlayerServiceBinder.current
-                                val menuState = LocalMenuState.current
-                                val mediaItem = remember(item) { item.asMediaItem }
-                                val song = resolveSongDisplayMetadata(item.asSong ?: Song.makePlaceholder(""), storedRows[item.key])
-                                AlbumItem(
-                                    thumbnailUrl = item.thumbnail?.url,
-                                    title = song.cleanTitle(),
-                                    authors = songArtistDisplayLabel(song, linkedCredits[item.key].orEmpty(), mediaItem),
-                                    year = null,
-                                    thumbnailSizePx = albumThumbnailSizePx,
-                                    thumbnailSizeDp = albumThumbnailSizeDp,
-                                    alternative = true,
-                                    showAuthors = true,
-                                    modifier = Modifier
-                                        .clip(uiRoundnessShape())
-                                        .combinedClickable(
-                                            onClick = {
-                                                binder?.stopRadio()
-                                                binder?.player?.forcePlay(mediaItem)
-                                            },
-                                            onLongClick = {
-                                                menuState.display { SongItemMenu(navController = navController, song = song, sourceMediaItem = { mediaItem }).MenuComponent() }
-                                            }
-                                        ).animateItem(),
-                                    disableScrollingText = disableScrollingText
-                                )
+                        if (forcePlaceholder) placeholder() else ProgressiveShelfItem(
+                            item.key, modifier = Modifier.animateItem(), placeholder = placeholder,
+                        ) {
+                            when (item) {
+                                is Innertube.SongItem -> {
+                                    val binder = LocalPlayerServiceBinder.current
+                                    val menuState = LocalMenuState.current
+                                    val mediaItem = remember(item) { item.asMediaItem }
+                                    val song = resolveSongDisplayMetadata(item.asSong ?: Song.makePlaceholder(""), storedRows[item.key])
+                                    AlbumItem(
+                                        thumbnailUrl = item.thumbnail?.url,
+                                        title = song.cleanTitle(),
+                                        authors = songArtistDisplayLabel(song, linkedCredits[item.key].orEmpty(), mediaItem),
+                                        year = null,
+                                        thumbnailSizePx = albumThumbnailSizePx,
+                                        thumbnailSizeDp = albumThumbnailSizeDp,
+                                        alternative = true,
+                                        showAuthors = true,
+                                        modifier = Modifier
+                                            .clip(uiRoundnessShape())
+                                            .combinedClickable(
+                                                onClick = {
+                                                    binder?.stopRadio()
+                                                    binder?.player?.forcePlay(mediaItem.fromSurface(PlaybackSurface.Home, titleOverride ?: section.title))
+                                                },
+                                                onLongClick = {
+                                                    menuState.display { SongItemMenu(navController = navController, song = song, sourceMediaItem = { mediaItem.fromSurface(PlaybackSurface.Home, titleOverride ?: section.title) }).MenuComponent() }
+                                                }
+                                            ),
+                                        disableScrollingText = disableScrollingText
+                                    )
+                                }
+                                is Innertube.AlbumItem -> {
+                                    val menuState = LocalMenuState.current
+                                    AlbumItem(
+                                        album = item,
+                                        thumbnailSizePx = albumThumbnailSizePx,
+                                        thumbnailSizeDp = albumThumbnailSizeDp,
+                                        alternative = true,
+                                        bookmarkState = sectionAlbumBookmarkStatesMap[item.key],
+                                        observeBookmarkState = false,
+                                        modifier = Modifier
+                                            .clip(uiRoundnessShape())
+                                            .combinedClickable(
+                                                onClick = { onAlbumClick(item.key) },
+                                                onLongClick = {
+                                                    menuState.display { OnlineAlbumItemMenu(navController = navController, album = item).MenuComponent() }
+                                                }
+                                            ),
+                                        disableScrollingText = disableScrollingText
+                                    )
+                                }
+                                is Innertube.ArtistItem -> {
+                                    val menuState = LocalMenuState.current
+                                    ArtistItem(
+                                        artist = item,
+                                        thumbnailSizePx = albumThumbnailSizePx,
+                                        thumbnailSizeDp = albumThumbnailSizeDp,
+                                        alternative = true,
+                                        bookmarkState = sectionArtistBookmarkStatesMap[item.key],
+                                        observeBookmarkState = false,
+                                        modifier = Modifier
+                                            .clip(uiRoundnessShape())
+                                            .combinedClickable(
+                                                onClick = { onArtistClick(item.key) },
+                                                onLongClick = {
+                                                    menuState.display { OnlineArtistItemMenu(navController = navController, artist = item).MenuComponent() }
+                                                }
+                                            ),
+                                        disableScrollingText = disableScrollingText
+                                    )
+                                }
+                                is Innertube.PlaylistItem -> {
+                                    val menuState = LocalMenuState.current
+                                    PlaylistItem(
+                                        playlist = item,
+                                        thumbnailSizePx = playlistThumbnailSizePx,
+                                        thumbnailSizeDp = playlistThumbnailSizeDp,
+                                        alternative = true,
+                                        showSongsCount = false,
+                                        isYoutubePlaylist = true,
+                                        isBookmarked = sectionPlaylistBookmarkStatesMap[item.key],
+                                        modifier = Modifier
+                                            .clip(uiRoundnessShape())
+                                            .combinedClickable(
+                                                onClick = { onPlaylistClick(item.key) },
+                                                onLongClick = {
+                                                    menuState.display { OnlinePlaylistItemMenu(navController = navController, playlist = item).MenuComponent() }
+                                                }
+                                            ),
+                                        disableScrollingText = disableScrollingText
+                                    )
+                                }
+                                is Innertube.VideoItem -> {
+                                    val binder = LocalPlayerServiceBinder.current
+                                    val menuState = LocalMenuState.current
+                                    VideoItem(
+                                        video = item,
+                                        thumbnailHeightDp = albumThumbnailSizeDp,
+                                        thumbnailWidthDp = (albumThumbnailSizeDp * 16 / 9),
+                                        likeState = sectionVideoLikeStatesMap[item.key],
+                                        disableScrollingText = disableScrollingText,
+                                        alternative = true,
+                                        modifier = Modifier
+                                            .clip(uiRoundnessShape())
+                                            .combinedClickable(
+                                                onClick = {
+                                                    binder?.stopRadio()
+                                                    binder?.player?.forcePlay(item.asMediaItem.fromSurface(PlaybackSurface.Home, titleOverride ?: section.title))
+                                                },
+                                                onLongClick = { menuState.display { VideoItemMenu(navController = navController, mediaItem = item.asMediaItem.fromSurface(PlaybackSurface.Home, titleOverride ?: section.title)).MenuComponent() } }
+                                            )
+                                    )
+                                }
                             }
-                            is Innertube.AlbumItem -> {
-                                val menuState = LocalMenuState.current
-                                AlbumItem(
-                                    album = item,
-                                    thumbnailSizePx = albumThumbnailSizePx,
-                                    thumbnailSizeDp = albumThumbnailSizeDp,
-                                    alternative = true,
-                                    bookmarkState = sectionAlbumBookmarkStatesMap[item.key],
-                                    observeBookmarkState = false,
-                                    modifier = Modifier
-                                        .clip(uiRoundnessShape())
-                                        .combinedClickable(
-                                            onClick = { onAlbumClick(item.key) },
-                                            onLongClick = {
-                                                menuState.display { OnlineAlbumItemMenu(navController = navController, album = item).MenuComponent() }
-                                            }
-                                        ).animateItem(),
-                                    disableScrollingText = disableScrollingText
-                                )
-                            }
-                            is Innertube.ArtistItem -> {
-                                val menuState = LocalMenuState.current
-                                ArtistItem(
-                                    artist = item,
-                                    thumbnailSizePx = albumThumbnailSizePx,
-                                    thumbnailSizeDp = albumThumbnailSizeDp,
-                                    alternative = true,
-                                    bookmarkState = sectionArtistBookmarkStatesMap[item.key],
-                                    observeBookmarkState = false,
-                                    modifier = Modifier
-                                        .clip(uiRoundnessShape())
-                                        .combinedClickable(
-                                            onClick = { onArtistClick(item.key) },
-                                            onLongClick = {
-                                                menuState.display { OnlineArtistItemMenu(navController = navController, artist = item).MenuComponent() }
-                                            }
-                                        ).animateItem(),
-                                    disableScrollingText = disableScrollingText
-                                )
-                            }
-                            is Innertube.PlaylistItem -> {
-                                val menuState = LocalMenuState.current
-                                PlaylistItem(
-                                    playlist = item,
-                                    thumbnailSizePx = playlistThumbnailSizePx,
-                                    thumbnailSizeDp = playlistThumbnailSizeDp,
-                                    alternative = true,
-                                    showSongsCount = false,
-                                    isYoutubePlaylist = true,
-                                    isBookmarked = sectionPlaylistBookmarkStatesMap[item.key],
-                                    modifier = Modifier
-                                        .clip(uiRoundnessShape())
-                                        .combinedClickable(
-                                            onClick = { onPlaylistClick(item.key) },
-                                            onLongClick = {
-                                                menuState.display { OnlinePlaylistItemMenu(navController = navController, playlist = item).MenuComponent() }
-                                            }
-                                        ).animateItem(),
-                                    disableScrollingText = disableScrollingText
-                                )
-                            }
-                            is Innertube.VideoItem -> {
-                                val binder = LocalPlayerServiceBinder.current
-                                val menuState = LocalMenuState.current
-                                VideoItem(
-                                    video = item,
-                                    thumbnailHeightDp = albumThumbnailSizeDp,
-                                    thumbnailWidthDp = (albumThumbnailSizeDp * 16 / 9),
-                                    likeState = sectionVideoLikeStatesMap[item.key],
-                                    disableScrollingText = disableScrollingText,
-                                    alternative = true,
-                                    modifier = Modifier
-                                        .clip(uiRoundnessShape())
-                                        .combinedClickable(
-                                            onClick = {
-                                                binder?.stopRadio()
-                                                binder?.player?.forcePlay(item.asMediaItem)
-                                            },
-                                            onLongClick = { menuState.display { VideoItemMenu(navController = navController, mediaItem = item.asMediaItem).MenuComponent() } }
-                                        ).animateItem()
-                                )
-                            }
+                        }
+                    }
+                    items(pendingShelfSlots(entries.size, 5, pendingItems), contentType = { "placeholder" }) {
+                        ShimmerHost {
+                            YtmShelfCardPlaceholder(ytmShelfCards(entries.take(1)).first(), albumThumbnailSizeDp, playlistThumbnailSizeDp)
                         }
                     }
                 }

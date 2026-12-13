@@ -1,6 +1,11 @@
 package app.n_zik.android.components
 
 import android.os.Looper
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import androidx.core.content.edit
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.components.ui.screens.home.quickpicks.showQuickAccessKey
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.WindowInsets
@@ -22,8 +27,8 @@ import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.models.Artist
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.components.ui.screens.home.quickpicks.HomeQuickPicksContent
-import app.n_zik.android.components.ui.screens.home.quickpicks.HomeQuickPicksState
+import app.n_zik.android.components.ui.screens.home.quickpicks.HomeFeedContent
+import app.n_zik.android.components.ui.screens.home.quickpicks.HomeFeedState
 import io.mockk.mockk
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.BrowseEndpoint
@@ -119,12 +124,12 @@ internal class OfflineQuickPicksScenarios(
         )
 
     /**
-     * [HomeQuickPicksState] with plain states (no DataStore persistence): the
+     * [HomeFeedState] with plain states (no DataStore persistence): the
      * content composable never calls load()/refresh() itself — the screen-level
      * `refresh` lambda is what the tests observe.
      */
-    private fun quickPicksState(loadedData: Boolean, homePageInit: HomePage?): HomeQuickPicksState =
-        HomeQuickPicksState(
+    private fun quickPicksState(loadedData: Boolean, homePageInit: HomePage?): HomeFeedState =
+        HomeFeedState(
             trendingList = mutableStateOf(emptyList()),
             trending = mutableStateOf(null),
             trendingInit = null,
@@ -149,14 +154,14 @@ internal class OfflineQuickPicksScenarios(
 
     private fun quickPicksContent(
         isOnline: Boolean,
-        state: HomeQuickPicksState,
+        state: HomeFeedState,
         refresh: () -> Unit = {},
     ) {
-        // No marquee/animation frames to pump: the texts are asserted as-is.
+        // Each scenario advances the frames needed by its own shelf.
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             CompositionLocalProvider(LocalAppearance provides appearance) {
-                HomeQuickPicksContent(
+                HomeFeedContent(
                     state = state,
                     scrollState = rememberLazyListState(),
                     isOnline = isOnline,
@@ -196,11 +201,16 @@ internal class OfflineQuickPicksScenarios(
     }
 
     fun quickPicksOnlineWithLoadedDataShowsTheContent() {
+        // The same artist can also appear in Quick Access. Assert the Mixed for you card itself.
+        ApplicationProvider.getApplicationContext<Context>().preferences.edit { putBoolean(showQuickAccessKey, false) }
         quickPicksContent(
             isOnline = true,
             state = quickPicksState(loadedData = true, homePageInit = mixedForYouPage()),
         )
 
+        composeWaitUntil(10_000) {
+            composeRule.onAllNodesWithText("Test Artist").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithText("Test Artist").assertIsDisplayed()
         assertNoText(offlineMessage, "online with loaded data must not show the offline message")
     }
@@ -222,7 +232,7 @@ internal class OfflineQuickPicksScenarios(
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             CompositionLocalProvider(LocalAppearance provides appearance) {
-                HomeQuickPicksContent(
+                HomeFeedContent(
                     state = quickPicksState(loadedData = true, homePageInit = mixedForYouPage()),
                     scrollState = rememberLazyListState(),
                     isOnline = isOnline,

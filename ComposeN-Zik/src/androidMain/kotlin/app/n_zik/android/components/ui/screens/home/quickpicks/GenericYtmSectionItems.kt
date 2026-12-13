@@ -5,6 +5,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import app.n_zik.innertube.requests.HomePage
 
+internal fun genericShelfSlot(index: Int) = "generic_ytm_section_$index"
+
 /** Gives every generic carousel its own lazy slot so offscreen rows stay uncomposed. */
 internal fun LazyListScope.genericYtmSectionItems(
     homePage: HomePage,
@@ -12,7 +14,7 @@ internal fun LazyListScope.genericYtmSectionItems(
 ) {
     itemsIndexed(
         items = homePage.sections,
-        key = { index, section -> "generic_ytm_section_${section.title}_$index" },
+        key = { index, _ -> genericShelfSlot(index) },
         contentType = { _, _ -> "generic_ytm_section" }
     ) { _, section ->
         content(homePage.copy(sections = listOf(section)))

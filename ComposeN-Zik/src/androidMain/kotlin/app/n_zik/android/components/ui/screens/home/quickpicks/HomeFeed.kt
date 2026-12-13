@@ -48,7 +48,7 @@ import app.n_zik.innertube.requests.queue
 @ExperimentalComposeUiApi
 @UnstableApi
 @Composable
-fun HomeQuickPicks(
+fun HomeFeed(
     navController: NavController,
     onAlbumClick: (String) -> Unit,
     onArtistClick: (String) -> Unit,
@@ -75,7 +75,7 @@ fun HomeQuickPicks(
         )
         val localCount = localRecommandationsNumber.value
 
-        val state = rememberHomeQuickPicksState(
+        val state = rememberHomeFeedState(
             playEventType = playEventType,
             selectedCountryCode = selectedCountryCode,
             parentalControlEnabled = parentalControlEnabled,
@@ -87,7 +87,7 @@ fun HomeQuickPicks(
         var lastSelectedCountry by rememberSaveable { mutableStateOf(selectedCountryCode) }
         var currentYouTubeLoggedIn by rememberSaveable { mutableStateOf(false) }
 
-        if (preview == null) QuickPicksInitialLoadEffect(
+        if (preview == null) HomeInitialLoadEffect(
             stateKey = state,
             resolveLoggedIn = { withContext(NzikDispatchers.DATA) { isYouTubeLoggedIn() } },
             onLoggedInResolved = { currentYouTubeLoggedIn = it },
@@ -140,7 +140,7 @@ fun HomeQuickPicks(
             isRefreshing = state.refreshing.value,
             onRefresh = { if (preview == null) state.refresh() }
         ) {
-            HomeQuickPicksContent(
+            HomeFeedContent(
                 state = state,
                 scrollState = scrollState,
                 isOnline = isOnline,

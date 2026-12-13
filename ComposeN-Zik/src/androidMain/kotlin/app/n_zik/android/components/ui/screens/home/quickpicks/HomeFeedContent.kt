@@ -37,6 +37,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.Dp
@@ -45,7 +46,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import timber.log.Timber
 
-import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
@@ -58,18 +58,19 @@ import app.n_zik.android.components.settings.appearance.preview.LocalThemePrevie
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.enums.Countries
 import app.n_zik.android.enums.PlayEventsType
-import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.px
 import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.WelcomeMessage
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.forcePlay
+import app.n_zik.android.utils.fromSurface
 import app.n_zik.android.utils.isLandscape
 import app.n_zik.android.utils.rememberDataStoreBooleanPreference
 import app.n_zik.android.utils.rememberPreference
@@ -114,8 +115,8 @@ import app.n_zik.innertube.Innertube
 @ExperimentalComposeUiApi
 @UnstableApi
 internal @Composable
-fun HomeQuickPicksContent(
-    state: HomeQuickPicksState,
+fun HomeFeedContent(
+    state: HomeFeedState,
     scrollState: LazyListState,
     isOnline: Boolean,
     refresh: () -> Unit,
@@ -143,7 +144,16 @@ fun HomeQuickPicksContent(
     val forceShimmer = forceLoadingShimmerPreview()
 
     val home = state.homePageInit.value
-    val homePending = preview == null && isOnline && home.quickPicksShelvesPending(
+    if (preview == null && isOnline) {
+        val context = LocalContext.current
+        val pages = AutoHomePages(
+            home, state.discoverPageInit.value, state.chartsPageInit.value, state.relatedPageResult.value?.getOrNull(),
+        )
+        LaunchedEffect(state, pages) {
+            if (state.isCurrentAccount()) publishAutoHomePages(context, state.selectedCountryCode, pages)
+        }
+    }
+    val homePending = preview == null && isOnline && home.homeShelvesPending(
         refreshing = state.refreshing.value,
         hasResult = state.homePageResult.value != null,
     )
@@ -157,7 +167,7 @@ fun HomeQuickPicksContent(
     var wasOnline by remember { mutableStateOf(true) }
     LaunchedEffect(isOnline) {
         if (isOnline && !wasOnline) {
-            Timber.tag("HomeQuickPicks").d("Network restored, refreshing Quick Picks")
+            Timber.tag("HomeFeed").d("Network restored, refreshing Quick Picks")
             refresh()
         }
         wasOnline = isOnline
@@ -170,7 +180,11 @@ fun HomeQuickPicksContent(
     val sectionTextModifier = Modifier.padding(horizontal = 12.dp).padding(top = 16.dp, bottom = 8.dp).padding(endPaddingValues)
     val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
 
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+    ProgressiveShelfHost(
+        reveals = state.shelfMemory.forRevision(state.manualRefreshRevision.value),
+        loading = homeRevealPending(state.refreshing.value || homePending),
+    ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val itemInHorizontalGridWidth = maxWidth * (if (isLandscape && maxWidth * 0.475f >= 320.dp) 0.375f else 0.7f)
             val gridDirection = LocalLayoutDirection.current
             val viewportWidth = maxWidth - endPaddingValues.calculateStartPadding(gridDirection) -
@@ -182,23 +196,25 @@ fun HomeQuickPicksContent(
             val personalized = state.ytmQuickPicks.value
             val historyPending = !state.loadedQuickPicks.value
             val onlinePending = state.onlineRecommendationsPending(isOnline, currentYouTubeLoggedIn)
-            LaunchedEffect(state, history, related, personalized, historyPending, onlinePending, manualRevision, initialSlots) {
+            LaunchedEffect(state, history, related, personalized, historyPending, onlinePending, manualRevision, initialSlots, isOnline) {
                 if (preview != null) return@LaunchedEffect
-                val suggestions = (personalized + related?.getOrNull()?.songs.orEmpty().map { it.asSong })
-                    .filter { !parentalControlEnabled || !it.title.startsWith(EXPLICIT_PREFIX, true) }
-                val slots = fillQuickPicksRecommendationSlots(
-                    previous = state.recommendations.value,
+                val initial = state.initialRecommendations(isOnline)
+                val suggestions = if (isOnline) {
+                    personalized + related?.getOrNull()?.songs.orEmpty().map { it.asSong } +
+                        if (onlinePending || historyPending) initial else emptyList()
+                } else emptyList()
+                val slots = state.source.slots(
+                    previous = state.recommendations.value.ifEmpty { initial },
                     history = history,
-                    online = suggestions,
+                    suggestions = suggestions,
                     historyPending = historyPending,
                     onlinePending = onlinePending,
-                    keepFirstHistorySong = playEventType != PlayEventsType.CasualPlayed,
-                    seed = history.map(Song::id).hashCode() xor manualRevision,
+                    revision = manualRevision,
                     initialSlots = initialSlots,
                 )
-                state.publishRecommendations(manualRevision, slots)
+                state.publishRecommendations(manualRevision, slots, isOnline)
             }
-            val albumThumbnailSizeDp = 108.dp
+            val albumThumbnailSizeDp = homeShelfCoverSize
             val albumThumbnailSizePx = albumThumbnailSizeDp.px
             val artistThumbnailSizeDp = 92.dp
             val artistThumbnailSizePx = artistThumbnailSizeDp.px
@@ -210,6 +226,13 @@ fun HomeQuickPicksContent(
             val showTips by rememberPreference(showTipsKey, true)
             val displayedSectionTitles = remember(manualRevision) { mutableSetOf<String>() }
             val availableHome = remember(home) { home?.availableShelves() }
+            val activityShelves = homeActivityShelves(
+                availableHome, isOnline, parentalControlEnabled, railPadding, navController, disableScrollingText, manualRevision, state.shelfMemory,
+                trendingIds = remember(history, playEventType) {
+                    if (playEventType == PlayEventsType.CasualPlayed) emptySet()
+                    else history.mapTo(mutableSetOf()) { it.id }
+                },
+            )
             val genericHome = remember(availableHome) { availableHome?.genericShelves() }
 
             val artistsResult = rememberQuickPicksFollowedArtists(preview, manualRevision)
@@ -234,7 +257,7 @@ fun HomeQuickPicksContent(
                 RewindPlaylists.visibleInLibrary(item.playlist.name, rewindEnabled, rewindMonthlyEnabled, rewindYearlyEnabled)
             }
 
-            val sectionOrder = rememberQuickPicksSectionOrder()
+            val sectionOrder = rememberHomeSectionOrder()
             val showCharts by rememberPreference(showChartsKey, true)
             val showRelatedAlbums by rememberPreference(showRelatedAlbumsKey, true)
             val showSimilarArtists by rememberPreference(showSimilarArtistsKey, true)
@@ -264,7 +287,7 @@ fun HomeQuickPicksContent(
             val showMoods by rememberPreference(showMoodsKey, true)
             val showGenericYtmSections by rememberPreference(showGenericYtmSectionsKey, true)
 
-            val ytmShelves = QuickPicksYtmShelves(
+            val ytmShelves = HomeYtmShelves(
                 sections = availableHome?.sections.orEmpty(),
                 showShelf = mapOf(
                     "playlists_might_like" to { showPlaylistMightLike },
@@ -319,44 +342,62 @@ fun HomeQuickPicksContent(
                     Box(Modifier.padding(railPadding)) { WelcomeMessage() }
                 }
 
-
-                if (showTips) {
-                    quickPicksTipsItems(
-                        state = state,
-                        binder = binder,
-                        scope = scope,
-                        railPadding = railPadding,
-                        playEventType = playEventType,
-                        onPlayEventTypeChange = onPlayEventTypeChange,
-                        isLoading = { isQuickPicksLoading },
-                        setLoading = { isQuickPicksLoading = it },
-                    ) {
-                    QuickPicksGrid(
-                        recommendations = state.recommendations.value,
-                        trendingList = state.trendingList.value,
-                        playEventType = playEventType,
-                        itemInHorizontalGridWidth = itemInHorizontalGridWidth,
-                        navController = navController,
-                        endPaddingValues = endPaddingValues,
-                        isLoading = preview == null && (historyPending || onlinePending),
-                        initialSlots = initialSlots,
-                        forcePlaceholder = forceShimmer,
-                        onSongClick = { song ->
-                            if (song.isLocal) {
-                                binder?.stopRadio()
-                                binder?.player?.forcePlay(song.asMediaItem)
-                            } else {
-                                binder?.startRadio(song, true)
-                            }
-                        },
-                        scrollToStartTrigger = state.refreshKey.value
-                    )
-                    }
-                }
-
                 sectionOrder.filter { isOnline || it in localSectionIds }.forEach { sectionId ->
                     when (sectionId) {
-                        "tips", "generic_ytm_sections" -> Unit
+                        "generic_ytm_sections" -> if (showGenericYtmSections) {
+                            if (genericHome != null) {
+                                genericYtmSectionItems(genericHome) { sectionPage ->
+                                    GenericYtmSections(
+                                        sectionPage, displayedSectionTitles, itemInHorizontalGridWidth,
+                                        albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp,
+                                        playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues,
+                                        navController, onAlbumClick, onArtistClick, onPlaylistClick, pendingItems = homePending, forcePlaceholder = forceShimmer,
+                                    )
+                                }
+                            }
+                            val received = genericHome?.sections?.size ?: 0
+                            items(
+                                count = pendingGenericShelfCount(received, homePending || (forceShimmer && received == 0)),
+                                key = { genericShelfSlot(received + it) },
+                                contentType = { "generic_ytm_section" },
+                            ) {
+                                GenericYtmShelfPlaceholder(endPaddingValues, albumThumbnailSizeDp, playlistThumbnailSizeDp)
+                            }
+                        }
+                        "quick_access", "history" -> activityShelves(sectionId)
+                        "tips" -> if (showTips) {
+                            quickPicksTipsItems(
+                                state = state,
+                                binder = binder,
+                                scope = scope,
+                                railPadding = railPadding,
+                                playEventType = playEventType,
+                                onPlayEventTypeChange = onPlayEventTypeChange,
+                                isLoading = { isQuickPicksLoading },
+                                setLoading = { isQuickPicksLoading = it },
+                            ) {
+                                QuickPicksGrid(
+                                    recommendations = state.recommendations.value,
+                                    trendingList = state.trendingList.value,
+                                    playEventType = playEventType,
+                                    itemInHorizontalGridWidth = itemInHorizontalGridWidth,
+                                    navController = navController,
+                                    endPaddingValues = endPaddingValues,
+                                    isLoading = preview == null && (historyPending || onlinePending),
+                                    initialSlots = initialSlots,
+                                    forcePlaceholder = forceShimmer,
+                                    onSongClick = { song ->
+                                        if (song.isLocal) {
+                                            binder?.stopRadio()
+                                            binder?.player?.forcePlay(song.asMediaItem.fromSurface(PlaybackSurface.QuickPicks))
+                                        } else {
+                                            binder?.startRadio(song.asMediaItem.fromSurface(PlaybackSurface.QuickPicks), true)
+                                        }
+                                    },
+                                    scrollToStartTrigger = state.refreshKey.value
+                                )
+                            }
+                        }
                         "charts" -> {
                             item(key = "charts") {
                                 AnimatedVisibility(visible = showCharts, modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
@@ -434,7 +475,7 @@ fun HomeQuickPicksContent(
                                 AnimatedVisibility(visible = showMoods && (hasMoods || forceShimmer || homePending), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                                     MoodsSection(
                                         home, onChipClick, gridsContentPadding, displayedSectionTitles,
-                                        forcePlaceholder = forceShimmer || (homePending && !hasMoods),
+                                        pendingItems = homePending, forcePlaceholder = forceShimmer || (homePending && !hasMoods),
                                     )
                                 }
                             }
@@ -443,28 +484,7 @@ fun HomeQuickPicksContent(
                     }
                 }
 
-                if (isOnline && showGenericYtmSections) {
-                    if (genericHome != null) {
-                        genericYtmSectionItems(genericHome) { sectionPage ->
-                            GenericYtmSections(
-                                sectionPage, displayedSectionTitles, itemInHorizontalGridWidth,
-                                albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp,
-                                playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues,
-                                navController, onAlbumClick, onArtistClick, onPlaylistClick, forcePlaceholder = forceShimmer,
-                            )
-                        }
-                    }
-                    val received = genericHome?.sections?.size ?: 0
-                    items(
-                        count = pendingGenericShelfCount(received, homePending || (forceShimmer && received == 0)),
-                        key = { "generic_ytm_pending_${received + it}" },
-                        contentType = { "generic_ytm_placeholder" },
-                    ) {
-                        GenericYtmShelfPlaceholder(endPaddingValues, albumThumbnailSizeDp, playlistThumbnailSizeDp)
-                    }
-                }
-
-                quickPicksStatusItems(isOnline, state, currentYouTubeLoggedIn, refresh, onSettingsClick)
+                homeStatusItems(isOnline, state, currentYouTubeLoggedIn, refresh, onSettingsClick)
             }
 
             GlassFloatingActions(floatingBackdrop) {
@@ -476,5 +496,6 @@ fun HomeQuickPicksContent(
             }
         }
     }
+}
 
-private val localSectionIds = setOf("my_top", "rewind")
+private val localSectionIds = setOf("quick_access", "tips", "history", "my_top", "rewind")

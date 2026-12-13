@@ -4,16 +4,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
-import app.n_zik.android.components.settings.appearance.preview.themePreviewQuickPicksPage
+import app.n_zik.android.components.settings.appearance.preview.themePreviewHomePage
 import app.n_zik.android.compose.persist.persist
-import app.n_zik.android.compose.persist.persistList
+import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.enums.Countries
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.models.Song
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.useLoginForBrowseKey
@@ -22,28 +24,29 @@ import app.n_zik.innertube.requests.HomePage
 
 @UnstableApi
 @Composable
-internal fun rememberHomeQuickPicksState(
+internal fun rememberHomeFeedState(
     playEventType: PlayEventsType,
     selectedCountryCode: Countries,
     parentalControlEnabled: Boolean,
     localCount: Int,
     resetRevision: Int = 0,
-): HomeQuickPicksState {
+): HomeFeedState {
     val preview = LocalThemePreview.current
-    val trendingList = if (preview == null) persistList<Song>("home/quickpicks/trending_list")
-        else remember { mutableStateOf(ThemePreviewDemo.songs.take(8)) }
-    val trending = persist<Song?>("home/quickpicks/trending")
-    val trendingInit = persist<Song?>(tag = "home/quickpicks/trending_init").value
-
+    val profile = ImageCacheFactory.rememberArtworkProfile()
+    val generation = Innertube.browseSessionGeneration.collectAsStateWithLifecycle(context = NzikDispatchers.DATA).value
     val useAuthenticatedBrowse = rememberPreference(useLoginForBrowseKey, true).value
-    val account = remember(useAuthenticatedBrowse, encryptedPreferencesUpdateTrigger) {
-        currentQuickPicksAccountIdentity()
+    val account = remember(useAuthenticatedBrowse, encryptedPreferencesUpdateTrigger, generation) {
+        currentHomeAccountIdentity()
     }
-    val initialAccountCache = remember { QuickPicksAccountCache() }
+    val initialAccountCache = remember { HomeAccountCache() }
     val accountCache = persist("home/quickpicks/account-cache", initialAccountCache).value
-    val accountData = remember(accountCache, account) { accountCache.forAccount(account) }
+    val accountData = remember(accountCache, account, profile, generation) {
+        accountCache.forAccount(account, profile, generation)
+    }
+    val trendingList = if (preview == null) accountData.history
+        else remember { mutableStateOf(ThemePreviewDemo.songs.take(8)) }
     val homePageInit = if (preview == null) accountData.homePage
-        else remember { mutableStateOf<HomePage?>(themePreviewQuickPicksPage()) }
+        else remember { mutableStateOf<HomePage?>(themePreviewHomePage()) }
 
     val discoverPageResult = persist<Result<Innertube.DiscoverPage?>?>("home/quickpicks/discoveryAlbumsResult")
     val discoverPageInit = persist<Innertube.DiscoverPage?>("home/quickpicks/discoveryAlbumsInit")
@@ -51,7 +54,7 @@ internal fun rememberHomeQuickPicksState(
     val chartsPageResult = persist<Result<Innertube.ChartsPage?>?>("home/quickpicks/chartsPageResult")
     val chartsPageInit = persist<Innertube.ChartsPage?>("home/quickpicks/chartsPageInit")
 
-    val loadedQuickPicks = persist("home/quickpicks/loadedQuickPicks", preview != null)
+    val loadedQuickPicks = if (preview == null) accountData.historyLoaded else remember { mutableStateOf(true) }
     val loadedData = if (preview == null) accountData.loaded else remember { mutableStateOf(true) }
 
     val recommendations = if (preview == null) accountData.recommendations
@@ -60,10 +63,10 @@ internal fun rememberHomeQuickPicksState(
     val refreshKey = remember { mutableIntStateOf(0) }
 
     val state = remember(accountData, playEventType, selectedCountryCode, parentalControlEnabled, localCount) {
-        HomeQuickPicksState(
+        HomeFeedState(
             trendingList = trendingList,
-            trending = trending,
-            trendingInit = trendingInit,
+            trending = accountData.trending,
+            trendingInit = null,
             relatedPageResult = accountData.relatedPageResult,
             discoverPageResult = discoverPageResult,
             discoverPageInit = discoverPageInit,
@@ -82,7 +85,10 @@ internal fun rememberHomeQuickPicksState(
             refreshing = refreshing,
             refreshKey = refreshKey,
             account = account,
+            generation = generation,
+            profile = profile,
             manualRefreshRevision = accountData.manualRefreshRevision,
+            shelfMemory = accountData.shelfMemory,
             resetRevision = resetRevision,
         )
     }

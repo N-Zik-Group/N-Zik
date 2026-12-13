@@ -16,10 +16,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class QuickPicksWorkCoordinatorTest {
+class HomeWorkCoordinatorTest {
     @Test
     fun `authenticated startup shares one fetch and manual refresh and account switch still fetch`() = runTest {
-        val coordinator = QuickPicksLoadCoordinator(backgroundScope)
+        val coordinator = HomeLoadCoordinator(backgroundScope)
         val firstAccount = quickPicksAccountIdentity("SAPISID=test-account-a; VISITOR_INFO1_LIVE=first", true, "personal", "0")
         val firstFinished = CompletableDeferred<Unit>()
         var cached = false
@@ -70,27 +70,27 @@ class QuickPicksWorkCoordinatorTest {
     @Test
     fun `home attempts stop after the first complete response regardless of size`() = runTest {
         var requests = 0
-        loadQuickPicksHomeAttempts { requests++; true }
+        loadHomeFeedAttempts { requests++; true }
         assertEquals(1, requests)
     }
 
     @Test
     fun `home attempts retain three tries for incomplete responses`() = runTest {
         var requests = 0
-        loadQuickPicksHomeAttempts { requests++; false }
+        loadHomeFeedAttempts { requests++; false }
         assertEquals(3, requests)
     }
 
     @Test
     fun `home attempts stop when a later request reaches the end`() = runTest {
         var requests = 0
-        loadQuickPicksHomeAttempts { requests++; requests == 2 }
+        loadHomeFeedAttempts { requests++; requests == 2 }
         assertEquals(2, requests)
     }
 
     @Test
     fun `ordinary reentry never queues another load`() = runTest {
-        val coordinator = QuickPicksLoadCoordinator(backgroundScope)
+        val coordinator = HomeLoadCoordinator(backgroundScope)
         val finish = CompletableDeferred<Unit>()
         var loads = 0
         coordinator.request { loads++; finish.await() }
@@ -106,7 +106,7 @@ class QuickPicksWorkCoordinatorTest {
 
     @Test
     fun `explicit refreshes coalesce to one deferred refresh with the latest owner`() = runTest {
-        val coordinator = QuickPicksLoadCoordinator(backgroundScope)
+        val coordinator = HomeLoadCoordinator(backgroundScope)
         val finish = CompletableDeferred<Unit>()
         val calls = mutableListOf<String>()
         var resets = 0
@@ -127,8 +127,8 @@ class QuickPicksWorkCoordinatorTest {
 
     @Test
     fun `same identity replacement keeps a queued refresh with the current observer owner`() = runTest {
-        val coordinator = QuickPicksLoadCoordinator(backgroundScope)
-        val observations = QuickPicksObservationOwner(backgroundScope)
+        val coordinator = HomeLoadCoordinator(backgroundScope)
+        val observations = HomeObservationOwner(backgroundScope)
         val finish = CompletableDeferred<Unit>()
         val callbacks = mutableListOf<String>()
         var localResults = emptyList<String>()
@@ -172,7 +172,7 @@ class QuickPicksWorkCoordinatorTest {
 
     @Test
     fun `idle explicit refresh resets once and forces the load`() = runTest {
-        val coordinator = QuickPicksLoadCoordinator(backgroundScope)
+        val coordinator = HomeLoadCoordinator(backgroundScope)
         var resets = 0
         coordinator.request(refresh = true, manualRefresh = true, onStart = { _, manualRefresh ->
             assertTrue(manualRefresh)
@@ -187,7 +187,7 @@ class QuickPicksWorkCoordinatorTest {
 
     @Test
     fun `three replacements preserve the cleanup barrier and fence stale publications`() = runTest {
-        val observations = QuickPicksObservationOwner(backgroundScope)
+        val observations = HomeObservationOwner(backgroundScope)
         val old = observations.claim()
         val finishCleanup = CompletableDeferred<Unit>()
         val published = mutableListOf<String>()
@@ -229,7 +229,7 @@ class QuickPicksWorkCoordinatorTest {
 
     @Test
     fun `changed request identity queues only the latest parameters after active work`() = runTest {
-        val coordinator = QuickPicksLoadCoordinator(backgroundScope)
+        val coordinator = HomeLoadCoordinator(backgroundScope)
         val finish = CompletableDeferred<Unit>()
         val calls = mutableListOf<String>()
         val starts = mutableListOf<Boolean>()
@@ -252,7 +252,7 @@ class QuickPicksWorkCoordinatorTest {
 
     @Test
     fun `same identity invalidation is replayed once after the active load`() = runTest {
-        val coordinator = QuickPicksLoadCoordinator(backgroundScope)
+        val coordinator = HomeLoadCoordinator(backgroundScope)
         val finish = CompletableDeferred<Unit>()
         var cachePresent = false
         coordinator.request {
@@ -271,7 +271,7 @@ class QuickPicksWorkCoordinatorTest {
 
     @Test
     fun `ordinary observation start is idempotent and explicit restart replaces it`() = runTest {
-        val observations = QuickPicksObservationOwner(backgroundScope)
+        val observations = HomeObservationOwner(backgroundScope)
         val owner = observations.claim()
         var starts = 0
         var stops = 0

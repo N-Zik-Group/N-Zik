@@ -1,0 +1,133 @@
+package app.n_zik.android.components.ui.screens.home.quickpicks
+
+import java.time.LocalDate
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.media3.common.util.UnstableApi
+import androidx.navigation.NavController
+
+import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.R
+import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
+import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.ui.screens.history.HistoryActivity
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.forcePlay
+import app.n_zik.android.utils.fromSurface
+import app.n_zik.android.utils.rememberPreference
+import app.n_zik.innertube.requests.HomePage
+
+@UnstableApi
+@Composable
+internal fun homeActivityShelves(
+    availableHome: HomePage?,
+    isOnline: Boolean,
+    parentalControlEnabled: Boolean,
+    railPadding: PaddingValues,
+    navController: NavController,
+    disableScrollingText: Boolean,
+    manualRevision: Int,
+    memory: HomeShelfMemory,
+    trendingIds: Set<String>,
+): LazyListScope.(String) -> Unit {
+    val binder = LocalPlayerServiceBinder.current
+    val preview = LocalThemePreview.current
+    val showQuickAccess by rememberPreference(showQuickAccessKey, true)
+    val showHistory by rememberPreference(showHomeHistoryKey, true)
+    val context = LocalContext.current
+    val profile = ImageCacheFactory.rememberArtworkProfile()
+    val config = if (preview == null) rememberShortcutConfig(profile) else ShortcutConfig()
+    val activity = if (preview == null) rememberHomeActivity(
+        profile = profile,
+        memory = memory,
+        manualRevision = manualRevision,
+        access = showQuickAccess,
+        history = showHistory,
+        parental = parentalControlEnabled,
+        config = config,
+    ) else {
+        val favorites = stringResource(R.string.library_favorites_title)
+        remember(favorites) { previewHomeActivity(favorites) }
+    }
+    val suggestions = remember(availableHome) { homeSuggestions(availableHome) }
+    val pool = remember(activity, suggestions, isOnline, parentalControlEnabled, showQuickAccess, config, context) {
+        if (activity == null || !showQuickAccess) emptyList()
+        else activity.selection(config, context.builtInShortcuts(), suggestions, isOnline, parentalControlEnabled)
+    }
+    if (preview == null && activity != null) {
+        LaunchedEffect(profile, suggestions, pool, activity.library, activity.recent.firstOrNull()?.key) {
+            publishHomeShortcuts(context, profile, suggestions)
+        }
+    }
+    var editing by remember(profile) { mutableStateOf(false) }
+    var replacing by remember(profile) { mutableStateOf<String?>(null) }
+    if (editing && preview == null) {
+        ShortcutEditor(profile, config, replacing, onDismiss = { editing = false })
+    }
+    return { sectionId ->
+        when (sectionId) {
+            "quick_access" -> if (pool.isNotEmpty() || (showQuickAccess && config.mode == ShortcutMode.Manual)) {
+                item(key = sectionId, contentType = sectionId) {
+                    QuickAccessSection(
+                        pool = pool,
+                        trendingIds = trendingIds,
+                        padding = railPadding,
+                        disableScrollingText = disableScrollingText,
+                        onOpen = { if (preview == null) navController.openHomeShortcut(it) },
+                        config = config,
+                        onEdit = if (preview == null) ({ key ->
+                            replacing = key
+                            editing = true
+                        }) else null,
+                        onChange = { if (preview == null) saveShortcuts(context, profile, it) },
+                    )
+                }
+            }
+            "history" -> if (showHistory && activity != null && activity.recent.isNotEmpty()) {
+                item(key = sectionId, contentType = sectionId) {
+                    HomeHistorySection(
+                        activities = activity.recent,
+                        padding = railPadding,
+                        disableScrollingText = disableScrollingText,
+                        onShowAll = { if (preview == null) navController.navigate(NavRoutes.history.name) },
+                        onPlay = play@{ song ->
+                            if (preview != null) return@play
+                            binder?.stopRadio()
+                            binder?.player?.forcePlay(song.asMediaItem.fromSurface(PlaybackSurface.History))
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun previewHomeActivity(favorites: String): HomeActivityData {
+    val albums = ThemePreviewDemo.albums
+    val recent = albums.mapIndexedNotNull { index, album ->
+        val songs = ThemePreviewDemo.songsForAlbum(album.id)
+        if (songs.isEmpty()) return@mapIndexedNotNull null
+        HistoryActivity(
+            key = album.id, day = LocalDate.now(), sourceType = "album", sourceId = album.id,
+            sourceTitle = album.title, sourceThumbnail = album.thumbnailUrl,
+            added = false, timestamp = -index.toLong(), songs = songs,
+        )
+    }
+    return HomeActivityData(
+        recent = recent,
+        library = listOf(HomeShortcut("favorites", "", favorites)) +
+            albums.map { HomeShortcut("album", it.id, it.title.orEmpty(), it.thumbnailUrl) },
+    )
+}

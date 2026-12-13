@@ -1,5 +1,7 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
 import java.util.Locale
 
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -7,7 +9,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,9 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,12 +52,13 @@ import app.n_zik.android.core.database.BookmarkStateManager
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.enums.Countries
-import app.n_zik.android.models.Song
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.LocalMenuState
+import app.n_zik.android.ui.components.ShimmerHost
 import app.n_zik.android.ui.items.ArtistItem
 import app.n_zik.android.ui.items.ArtistItemPlaceholder
 import app.n_zik.android.ui.items.PlaylistItem
+import app.n_zik.android.ui.items.PlaylistItemPlaceholder
 import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.uiRoundnessShape
@@ -74,11 +73,17 @@ import app.n_zik.android.utils.semiBold
 import app.n_zik.innertube.Innertube
 
 @Composable
-private fun RankedChartRow(index: Int, rankWidth: Dp, contentWidth: Dp, content: @Composable () -> Unit) {
+private fun RankedChartRow(
+    index: Int,
+    rankWidth: Dp,
+    contentWidth: Dp,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(start = 16.dp),
+        modifier = modifier.padding(start = 16.dp),
     ) {
         BasicText(
             text = "${index + 1}",
@@ -91,6 +96,7 @@ private fun RankedChartRow(index: Int, rankWidth: Dp, contentWidth: Dp, content:
     }
 }
 
+/** Displays country charts with independent loading states for each card. */
 @OptIn(ExperimentalFoundationApi::class)
 @UnstableApi
 @Composable
@@ -126,8 +132,11 @@ fun ChartsSection(
     val menuState = LocalMenuState.current
     if (showCharts) {
         displayedSectionTitles.add("Charts")
-        Column {
+        ShimmerHost {
             HomeSectionTitle(
+                tracks = if (forcePlaceholder || chartsPageInit == null) null else { ->
+                    shelfTracks(chartsPageInit.playbackCards())
+                },
                 title = stringResource(R.string.recommendations_charts_country_format, stringResource(R.string.recommendations_charts_title), selectedCountryCode.displayLabel()),
                 onClick = {
                     menuState.display {
@@ -143,7 +152,7 @@ fun ChartsSection(
                         }
                     }
                 },
-                verticalPadding = 16.dp,
+                verticalPadding = 12.dp,
             )
 
             chartsPageInit?.playlists.orEmpty().let { playlists ->
@@ -153,32 +162,50 @@ fun ChartsSection(
                         BookmarkStateManager.getPlaylistBookmarkStates(chartPlaylistKeys)
                     }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
-                    if (forcePlaceholder) {
-                        ShelfCardPlaceholders(playlists, YtmShelfPlaceholderKind.Playlist, playlistThumbnailSizeDp, endPaddingValues)
-                    } else LazyRow(contentPadding = endPaddingValues) {
+                    val distinctPlaylists = remember(playlists) { playlists.distinctBy { it.key } }
+                    LazyRow(contentPadding = endPaddingValues) {
                         items(
-                            items = playlists.distinctBy { it.key },
-                            key = Innertube.PlaylistItem::key,
-                            contentType = { "playlist" }
-                        ) { playlist ->
-                            PlaylistItem(
-                                playlist = playlist,
-                                thumbnailSizePx = playlistThumbnailSizePx,
-                                thumbnailSizeDp = playlistThumbnailSizeDp,
-                                alternative = true,
-                                showSongsCount = false,
-                                isBookmarked = chartPlaylistBookmarkStatesMap[playlist.key],
-                                modifier = Modifier
-                                    .clip(uiRoundnessShape()).combinedClickable(
-                                        onClick = { onPlaylistClick(playlist.key) },
-                                        onLongClick = { menuState.display { OnlinePlaylistItemMenu(navController = navController, playlist = playlist).MenuComponent() } }
-                                    ).animateItem(),
-                                disableScrollingText = disableScrollingText
-                            )
+                            count = if (forcePlaceholder && distinctPlaylists.isEmpty()) 5 else distinctPlaylists.size,
+                            key = { index -> distinctPlaylists.getOrNull(index)?.key ?: "chart-playlist-$index" },
+                            contentType = { "playlist" },
+                        ) { index ->
+                            val playlist = distinctPlaylists.getOrNull(index)
+                            val placeholder: @Composable () -> Unit = {
+                                PlaylistItemPlaceholder(
+                                    playlistThumbnailSizeDp,
+                                    alternative = true,
+                                    showChannel = !playlist?.channel?.name.isNullOrBlank(),
+                                    showTitle = playlist == null || !playlist.title.isNullOrBlank(),
+                                    title = playlist?.title,
+                                    channel = playlist?.channel?.name,
+                                )
+                            }
+                            if (forcePlaceholder || playlist == null) {
+                                placeholder()
+                            } else ProgressiveShelfItem(
+                                playlist.key,
+                                modifier = Modifier.animateItem(),
+                                placeholder = placeholder,
+                            ) {
+                                PlaylistItem(
+                                    playlist = playlist,
+                                    thumbnailSizePx = playlistThumbnailSizePx,
+                                    thumbnailSizeDp = playlistThumbnailSizeDp,
+                                    alternative = true,
+                                    showSongsCount = false,
+                                    isBookmarked = chartPlaylistBookmarkStatesMap[playlist.key],
+                                    modifier = Modifier
+                                        .clip(uiRoundnessShape()).combinedClickable(
+                                            onClick = { onPlaylistClick(playlist.key) },
+                                            onLongClick = { menuState.display { OnlinePlaylistItemMenu(navController = navController, playlist = playlist).MenuComponent() } }
+                                        ),
+                                    disableScrollingText = disableScrollingText
+                                )
+                            }
                         }
                     }
                 }
-            } // end playlists let
+            }
 
             chartsPageInit?.songs.orEmpty().let { songs ->
                 if (forcePlaceholder || songs.isNotEmpty()) {
@@ -207,34 +234,38 @@ fun ChartsSection(
                             .fillMaxWidth(),
                         flingBehavior = ScrollableDefaults.flingBehavior(),
                     ) {
-                        val rankedSongs = songs.filter { !parentalControlEnabled || !it.asSong.title.startsWith(EXPLICIT_PREFIX) }
+                        val rankedSongs = songs.filter { !parentalControlEnabled || !it.asSong.title.startsWith(EXPLICIT_PREFIX, ignoreCase = true) }
                             .distinctBy { it.key }
-                        if (forcePlaceholder) items(rankedSongs.size.takeIf { it > 0 } ?: 9) { index ->
+                        items(
+                            count = if (forcePlaceholder && rankedSongs.isEmpty()) 9 else rankedSongs.size,
+                            key = { index -> rankedSongs.getOrNull(index)?.key ?: "chart-song-$index" },
+                            contentType = { "song" },
+                        ) { index ->
+                            val song = rankedSongs.getOrNull(index)
                             RankedChartRow(index, rankWidth, itemInHorizontalGridWidth) {
-                                val song = rankedSongs.getOrNull(index)?.asSong
-                                SongItemPlaceholder(title = song?.title, artist = song?.artistsText)
-                            }
-                        } else itemsIndexed(
-                            items = rankedSongs,
-                            key = { _, song -> song.key },
-                            contentType = { _, _ -> "song" }
-                        ) { index, song ->
-                            RankedChartRow(index, rankWidth, itemInHorizontalGridWidth) {
-                                SongItem(
-                                    song = resolveSongDisplayMetadata(song.asSong ?: Song.makePlaceholder(""), storedRows[song.key]),
-                                    observeStoredMetadata = false,
-                                    artistCredits = linkedCredits[song.key].orEmpty(),
-                                    sourceMediaItem = { song.asMediaItem },
-                                    isLiked = chartLikeStatesMap[song.key],
-                                    inPlaylist = chartPlaylistStatesMap[song.key],
-                                    navController = navController,
-                                    onClick = {
-                                        val mediaItem = song.asMediaItem
-                                        binder?.stopRadio()
-                                        binder?.player?.forcePlay(mediaItem)
-                                        binder?.player?.addMediaItems(songs.map { it.asMediaItem })
-                                    }
-                                )
+                                val placeholder: @Composable () -> Unit = {
+                                    val metadata = song?.asSong
+                                    SongItemPlaceholder(title = metadata?.title, artist = metadata?.artistsText)
+                                }
+                                if (forcePlaceholder || song == null) {
+                                    placeholder()
+                                } else ProgressiveShelfItem(song.key, placeholder = placeholder) {
+                                    SongItem(
+                                        song = resolveSongDisplayMetadata(song.asSong, storedRows[song.key]),
+                                        observeStoredMetadata = false,
+                                        artistCredits = linkedCredits[song.key].orEmpty(),
+                                        sourceMediaItem = { song.asMediaItem.fromSurface(PlaybackSurface.Charts) },
+                                        isLiked = chartLikeStatesMap[song.key],
+                                        inPlaylist = chartPlaylistStatesMap[song.key],
+                                        navController = navController,
+                                        onClick = {
+                                            val mediaItem = song.asMediaItem
+                                            binder?.stopRadio()
+                                            binder?.player?.forcePlay(mediaItem.fromSurface(PlaybackSurface.Charts))
+                                            binder?.player?.addMediaItems(rankedSongs.remainingShelfItems(song).map { it.asMediaItem.fromSurface(PlaybackSurface.Charts) })
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
@@ -264,38 +295,41 @@ fun ChartsSection(
                         flingBehavior = ScrollableDefaults.flingBehavior(),
                     ) {
                         val rankedArtists = artists.distinctBy { it.key }
-                        if (forcePlaceholder) items(rankedArtists.size.takeIf { it > 0 } ?: 9) { index ->
-                            RankedChartRow(index, rankWidth, 200.dp) {
-                                val artist = rankedArtists.getOrNull(index)
-                                ArtistItemPlaceholder(
-                                    songThumbnailSizeDp,
-                                    title = artist?.title,
-                                    subscribers = artist?.subscribersCountText,
-                                    showSubscribers = artist == null || artist.subscribersCountText != null,
-                                )
-                            }
-                        } else itemsIndexed(
-                            items = rankedArtists,
-                            key = { _, artist -> artist.key },
-                            contentType = { _, _ -> "artist" }
-                        ) { index, artist ->
-                            RankedChartRow(index, rankWidth, 200.dp) {
-                                ArtistItem(
-                                    artist = artist,
-                                    thumbnailSizePx = songThumbnailSizePx,
-                                    thumbnailSizeDp = songThumbnailSizeDp,
-                                    alternative = false,
-                                    bookmarkState = chartArtistBookmarkStatesMap[artist.key],
-                                    observeBookmarkState = false,
-                                    modifier = Modifier
-                                        .clip(uiRoundnessShape()).combinedClickable(
-                                            onClick = { onArtistClick(artist.key) },
-                                            onLongClick = {
-                                                menuState.display { OnlineArtistItemMenu(navController = navController, artist = artist).MenuComponent() }
-                                            }
-                                        ).animateItem(),
-                                    disableScrollingText = disableScrollingText
-                                )
+                        items(
+                            count = if (forcePlaceholder && rankedArtists.isEmpty()) 9 else rankedArtists.size,
+                            key = { index -> rankedArtists.getOrNull(index)?.key ?: "chart-artist-$index" },
+                            contentType = { "artist" },
+                        ) { index ->
+                            val artist = rankedArtists.getOrNull(index)
+                            RankedChartRow(index, rankWidth, 200.dp, Modifier.animateItem()) {
+                                val placeholder: @Composable () -> Unit = {
+                                    ArtistItemPlaceholder(
+                                        songThumbnailSizeDp,
+                                        title = artist?.title,
+                                        subscribers = artist?.subscribersCountText,
+                                        showSubscribers = artist == null || artist.subscribersCountText != null,
+                                    )
+                                }
+                                if (forcePlaceholder || artist == null) {
+                                    placeholder()
+                                } else ProgressiveShelfItem(artist.key, placeholder = placeholder) {
+                                    ArtistItem(
+                                        artist = artist,
+                                        thumbnailSizePx = songThumbnailSizePx,
+                                        thumbnailSizeDp = songThumbnailSizeDp,
+                                        alternative = false,
+                                        bookmarkState = chartArtistBookmarkStatesMap[artist.key],
+                                        observeBookmarkState = false,
+                                        modifier = Modifier
+                                            .clip(uiRoundnessShape()).combinedClickable(
+                                                onClick = { onArtistClick(artist.key) },
+                                                onLongClick = {
+                                                    menuState.display { OnlineArtistItemMenu(navController = navController, artist = artist).MenuComponent() }
+                                                }
+                                            ),
+                                        disableScrollingText = disableScrollingText
+                                    )
+                                }
                             }
                         }
                     }

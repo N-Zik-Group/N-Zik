@@ -35,11 +35,11 @@ internal fun rememberQuickPicksFollowedArtists(preview: ThemePreviewSession?, ma
     val artistsFlow = remember(preview) {
         if (preview != null) flowOf(emptyList())
         else Database.artistTable.sortFollowingByName().distinctUntilChanged().catch { error ->
-            Timber.tag("HomeQuickPicks").w(error, "Could not read followed artists")
+            Timber.tag("HomeFeed").w(error, "Could not read followed artists")
             emit(artistsState.value.orEmpty())
         }
     }
-    return collectQuickPicksLocalShelf("artists", manualRevision, artistsState, artistsFlow)
+    return collectHomeLocalShelf("artists", manualRevision, artistsState, artistsFlow)
 }
 
 @Composable
@@ -53,11 +53,11 @@ internal fun rememberQuickPicksTopSongs(preview: ThemePreviewSession?, manualRev
             from = 0L,
             limit = maxTopPlaylistItems.toInt(maxTopPlaylistItemsCustomValue),
         ).catch { error ->
-            Timber.tag("HomeQuickPicks").w(error, "Could not read top songs")
+            Timber.tag("HomeFeed").w(error, "Could not read top songs")
             emit(myTopSongsState.value.orEmpty())
         }
     }
-    return collectQuickPicksLocalShelf("myTopSongs", manualRevision, myTopSongsState, myTopSongsFlow)
+    return collectHomeLocalShelf("myTopSongs", manualRevision, myTopSongsState, myTopSongsFlow)
 }
 
 @Composable
@@ -75,15 +75,15 @@ internal fun rememberQuickPicksRewindPlaylists(preview: ThemePreviewSession?, ma
             }
             .distinctUntilChanged()
             .catch { error ->
-                Timber.tag("HomeQuickPicks").w(error, "Could not read Rewind playlists")
+                Timber.tag("HomeFeed").w(error, "Could not read Rewind playlists")
                 emit(rewindState.value.orEmpty())
             }
     }
-    return collectQuickPicksLocalShelf("rewind", manualRevision, rewindState, rewindFlow)
+    return collectHomeLocalShelf("rewind", manualRevision, rewindState, rewindFlow)
 }
 
 @Composable
-private fun <T> collectQuickPicksLocalShelf(
+private fun <T> collectHomeLocalShelf(
     slot: String,
     revision: Int,
     cache: MutableState<T?>,
