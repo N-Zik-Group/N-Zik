@@ -79,8 +79,8 @@
     <string name="glass_effect_ripple_size_description">Πόσο ευρύ είναι το φως που απλώνεται μέσα στο κουμπί.</string>
     <string name="glass_effect_role_details_actions">Άλμπουμ, καλλιτέχνης, playlist, podcast · ενέργειες</string>
     <string name="glass_effect_role_details_actions_description">Τα κουμπιά σε ένα άλμπουμ, καλλιτέχνη, λίστα αναπαραγωγής ή podcast σελίδα.</string>
-    <string name="glass_effect_role_details_cards">Λεπτομέρειες · τοπική κεφαλίδα λίστας αναπαραγωγής</string>
-    <string name="glass_effect_role_details_cards_description">Η κάρτα στο πάνω μέρος μιας τοπικής λίστας αναπαραγωγής με το εξώφυλλο και την αρίθμηση τραγουδιών.</string>
+    <string name="glass_effect_role_details_cards">Λεπτομέρειες · κάρτες</string>
+    <string name="glass_effect_role_details_cards_description">Η κεφαλίδα της τοπικής λίστας αναπαραγωγής, άλμπουμ και καλλιτέχνη Insights κάρτες, και στατιστικά δελτία πολυμέσων.</string>
     <string name="glass_effect_role_home_actions">Αρχική σελίδα · ενέργειες και φίλτρα</string>
     <string name="glass_effect_role_home_actions_description">Τα κουμπιά και τα φίλτρα στην Αρχική σελίδα, συμπεριλαμβανομένων του παιχνιδιού, του Τυχαία σειρά και των ρυθμίσεων.</string>
     <string name="glass_effect_role_home_cards">Home · κάρτες εξεύρεσης</string>
@@ -96,7 +96,7 @@
     <string name="glass_effect_role_onboarding_cards">Πρώτη έναρξη · κάρτες</string>
     <string name="glass_effect_role_onboarding_cards_description">Οι κάρτες που εμφανίζονται κατά τη δημιουργία της εφαρμογής, όπως λογαριασμοί και δικαιώματα.</string>
     <string name="glass_effect_role_player_actions">Παίκτης · άλλες ενέργειες</string>
-    <string name="glass_effect_role_player_actions_description">Η σειρά των επιπλέον κουμπιών στο κάτω μέρος του πλήρους παίκτη.</string>
+    <string name="glass_effect_role_player_actions_description">Τα επιπλέον κουμπιά στο κάτω μέρος του full player και του επιλογέα ήχου/βίντεο.</string>
     <string name="glass_effect_role_player_favorite">Παίκτης · αγαπημένο δίπλα στον τίτλο</string>
     <string name="glass_effect_role_player_favorite_description">Η καρδιά δίπλα στον τίτλο του τραγουδιού, ανεξάρτητα από τον πίνακα πληροφοριών και τους ελέγχους αναπαραγωγής.</string>
     <string name="glass_effect_role_player_header">Παίκτης · πίνακας πληροφοριών</string>
