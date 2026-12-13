@@ -12,6 +12,56 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 internal class PrivateMusicTest : CatalogueRequestFixture() {
+    @Test
+    fun `delayed uploads replace snapshots without replaying or counting duplicate ids`() = runTest {
+        val action = requireNotNull(Innertube.manualYouTubeAction("@channel") { true })
+        fun track(id: String) = PrivateTrack(action, "Song", "Song", id, null)
+        val old = track("old")
+        val first = track("first")
+        val second = track("second")
+        var reads = 0
+        val rows = awaitPrivateTracks(listOf(old), 2, action::isCurrent) {
+            when (++reads) {
+                1 -> listOf(old)
+                2 -> listOf(old, first, first)
+                else -> listOf(old, first, second)
+            }
+        }
+        assertEquals(3, reads)
+        assertEquals(listOf(old, first, second), rows)
+        reads = 0
+        awaitPrivateTracks(rows, 1, action::isCurrent) {
+            reads++
+            rows
+        }
+        assertEquals(4, reads)
+        val late = track("late")
+        val refreshed = awaitPrivateTracks(emptyList(), 0, action::isCurrent) {
+            reads++
+            rows + late + late
+        }
+        assertEquals(5, reads)
+        assertEquals(rows + late, refreshed)
+    }
+
+    @Test
+    fun `refresh keeps distinct uploads and unidentified rows while guarding ambiguous deletion`() = runTest {
+        val action = requireNotNull(Innertube.manualYouTubeAction("@channel") { true })
+        val unknown = row("", "Unknown")
+        respond = {
+            when (requests.size) {
+                1 -> account
+                2 -> """{"musicShelfRenderer":{"contents":[${row("one", "A")},${row("one", "A")},
+                    ${row("two", "A")},${row("one", "B")},$unknown,$unknown]}}"""
+                else -> error("Unexpected request")
+            }
+        }
+        val tracks = action.refreshedPrivateTracks(emptyList(), 0)
+        assertEquals(listOf("one", "two", "one", null, null), tracks.map { it.entityId })
+        assertTrue(tracks.none { it.canDelete })
+        assertEquals(2, requests.size)
+    }
+
     private val account = """{"activeAccountHeaderRenderer":{"accountName":"Channel","channelHandle":"@channel"}}"""
 
     private fun row(entity: String, artist: String) = """

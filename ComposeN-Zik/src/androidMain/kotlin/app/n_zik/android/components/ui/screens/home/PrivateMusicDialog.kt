@@ -90,7 +90,11 @@ private fun PrivateMusicDialog(action: YouTubeAction, dismiss: () -> Unit) {
     var operation by remember { mutableStateOf<Job?>(null) }
     var picking by remember { mutableStateOf(false) }
     val title = stringResource(R.string.library_yt_uploads) + " · " + action.channel
-    fun refresh() {
+    var previous by remember { mutableStateOf(emptyList<PrivateTrack>()) }
+    var confirmed by remember { mutableIntStateOf(0) }
+    fun refresh(imported: Int = 0) {
+        previous = if (imported > 0) tracks.orEmpty() else emptyList()
+        confirmed = imported
         tracks = null
         error = 0
         revision++
@@ -98,7 +102,8 @@ private fun PrivateMusicDialog(action: YouTubeAction, dismiss: () -> Unit) {
 
     LaunchedEffect(revision) {
         try {
-            tracks = loadPrivateTracks(action)
+            tracks = loadPrivateTracks(action, previous, confirmed)
+            previous = emptyList()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -150,8 +155,8 @@ private fun PrivateMusicDialog(action: YouTubeAction, dismiss: () -> Unit) {
         uploads.isNotEmpty() -> {
             fun finish() {
                 if (operation != null) operation?.cancel() else {
+                    refresh(uploads.count { it?.percent == 100 })
                     uploads.clear()
-                    refresh()
                 }
             }
             DialogFrame(
@@ -191,16 +196,16 @@ private fun PrivateMusicDialog(action: YouTubeAction, dismiss: () -> Unit) {
             title = title,
             onDismiss = dismiss,
             footer = {
-                ButtonRow(listOf(
-                    DialogButton(stringResource(R.string.common_action_close), dismiss),
-                    if (error != 0) DialogButton(stringResource(R.string.library_yt_refresh), ::refresh)
-                    else DialogButton(stringResource(R.string.library_yt_upload), {
+                ButtonRow(buildList {
+                    add(DialogButton(stringResource(R.string.common_action_close), dismiss))
+                    add(DialogButton(stringResource(R.string.library_yt_refresh), { refresh() }, enabled = !picking))
+                    if (error == 0) add(DialogButton(stringResource(R.string.library_yt_upload), {
                         if (!picking) {
                             picking = true
                             picker.launch(arrayOf("audio/*"))
                         }
-                    }, primary = true, enabled = !picking),
-                ))
+                    }, primary = true, enabled = !picking))
+                })
             },
         ) {
             val rows = tracks.orEmpty()

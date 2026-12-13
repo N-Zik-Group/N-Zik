@@ -18,13 +18,14 @@ import app.n_zik.android.models.Album
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YouTubeAction
-import app.n_zik.innertube.privateTracks
+import app.n_zik.innertube.PrivateTrack
+import app.n_zik.innertube.refreshedPrivateTracks
 import app.n_zik.innertube.uploadPrivateTrack
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.utils.completed
 
-internal suspend fun loadPrivateTracks(action: YouTubeAction) =
-    withContext(NzikDispatchers.DATA) { action.privateTracks() }
+internal suspend fun loadPrivateTracks(action: YouTubeAction, previous: List<PrivateTrack>, confirmed: Int) =
+    withContext(NzikDispatchers.DATA) { action.refreshedPrivateTracks(previous, confirmed) }
 
 internal suspend fun uploadPrivateTrack(
     action: YouTubeAction,

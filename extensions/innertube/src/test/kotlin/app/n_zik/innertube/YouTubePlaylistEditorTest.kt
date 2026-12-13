@@ -14,6 +14,14 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 internal class YouTubePlaylistEditorTest : CatalogueRequestFixture() {
+    @Test
+    fun `whole and selected copies must fit without truncation`() {
+        assertTrue(fitsPlaylistCopy(4998, 2))
+        assertTrue(!fitsPlaylistCopy(4998, 3))
+        assertTrue(!fitsPlaylistCopy(5000, 1))
+        assertTrue(!fitsPlaylistCopy(1, Int.MAX_VALUE))
+    }
+
     private val account = """{"activeAccountHeaderRenderer":{"accountName":"Channel","channelHandle":"@channel"}}"""
 
     private fun playlist(ids: List<String>): String {

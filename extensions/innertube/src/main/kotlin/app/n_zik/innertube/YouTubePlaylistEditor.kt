@@ -32,6 +32,9 @@ class YouTubePlaylistEditor internal constructor(
         validOrder(occurrences, page.declaredSongCount)
     val canMove = editable && canSelect && occurrences.size > 1
 
+    /** Checks a complete snapshot before either kind of copy. */
+    fun fitsCopy(count: Int): Boolean = fitsPlaylistCopy(videos.size, count)
+
     /** Changes the remote title only. */
     suspend fun rename(value: String) {
         val name = value.trim()
@@ -85,7 +88,7 @@ class YouTubePlaylistEditor internal constructor(
     suspend fun copyFrom(source: YouTubePlaylistEditor, indices: Set<Int>) {
         require(source.action === action && source.id != id)
         val selected = source.selectedRows(indices)
-        require(selected.size + videos.size <= YtMusic.PLAYLIST_SIZE_LIMIT && validOrder(occurrences, null))
+        require(fitsCopy(selected.size) && validOrder(occurrences, null))
         var expected = occurrences.zip(videos)
         selected.forEachIndexed { index, (_, video) ->
             val command = if (index == 0) submission else PlaylistSubmission(action::isCurrent)
@@ -113,6 +116,7 @@ class YouTubePlaylistEditor internal constructor(
     /** Copies a distinct source into this editable destination. */
     suspend fun addFrom(source: YouTubePlaylistEditor) {
         require(source.action === action && source.id != id)
+        require(fitsCopy(source.videos.size))
         submit(source = source) { it.addPlaylistToPlaylist(YouTubeClient.WEB_REMIX, id, source.id) }
     }
 
@@ -171,6 +175,9 @@ internal class PlaylistSubmission(private val current: () -> Boolean) {
         check(current())
     }
 }
+
+internal fun fitsPlaylistCopy(size: Int, count: Int) =
+    size in 0..YtMusic.PLAYLIST_SIZE_LIMIT && count in 1..(YtMusic.PLAYLIST_SIZE_LIMIT - size)
 
 private fun validCount(declared: Int?, size: Int) = declared == null || declared == size
 

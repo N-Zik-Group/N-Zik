@@ -303,7 +303,7 @@ private fun PlaylistEditorDialog(
                     val candidate = destinationPlaylistId(input, id)
                     EditorButton(R.string.playlist_youtube_check, candidate != null) { candidate?.let { load(it) } }
                 } else if (selection.isNotEmpty()) {
-                    val fits = selection.size + dest.titles.size <= YtMusic.PLAYLIST_SIZE_LIMIT
+                    val fits = dest.fitsCopy(selection.size)
                     EditorText(stringResource(
                         R.string.playlist_youtube_copy_selection, selection.size, page.title, dest.title, account.channel,
                     ))
@@ -315,7 +315,9 @@ private fun PlaylistEditorDialog(
                     EditorText(stringResource(
                         R.string.playlist_youtube_copy_confirm, page.title, dest.title, dest.titles.size, account.channel,
                     ))
-                    EditorButton(R.string.common_action_confirm) { load(dest.id) { dest.addFrom(page) } }
+                    val fits = dest.fitsCopy(page.titles.size)
+                    if (!fits) EditorText(stringResource(R.string.playlist_youtube_song_limit_message))
+                    EditorButton(R.string.common_action_confirm, fits) { load(dest.id) { dest.addFrom(page) } }
                 }
             }
             edit == Edit.Move -> {

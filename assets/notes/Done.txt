@@ -236,6 +236,8 @@ Updater, build and diagnostics:
   - Retain the existing network client for unchanged configuration. Sample unchanged storage totals at longer intervals and resume promptly on changes.
 
 Fixed:
+- fix(youtube): check playlist capacity and refresh private imports
+  - Check available space for both whole and partial playlist copies. Refresh the library after uploads without submitting the files twice.
 - fix(lyrics): follow selected providers for offline lyrics
   - Find the lyrics tab by its endpoint and use the selected providers for download lookups while preserving edited lyrics.
 - fix(radio): recover single-track radio panels

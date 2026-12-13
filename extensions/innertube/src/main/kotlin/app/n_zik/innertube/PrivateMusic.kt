@@ -9,6 +9,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
@@ -124,6 +125,40 @@ suspend fun YouTubeAction.privateTracks(): List<PrivateTrack> = execute { source
         }
     }
     tracks
+}
+
+/** Polls only reads after finalization. Each complete snapshot replaces its predecessor. */
+suspend fun YouTubeAction.refreshedPrivateTracks(
+    previous: List<PrivateTrack>,
+    confirmed: Int,
+): List<PrivateTrack> = awaitPrivateTracks(previous, confirmed, ::isCurrent) { privateTracks() }
+
+internal suspend fun awaitPrivateTracks(
+    previous: List<PrivateTrack>,
+    confirmed: Int,
+    current: () -> Boolean,
+    read: suspend () -> List<PrivateTrack>,
+): List<PrivateTrack> {
+    fun ids(rows: List<PrivateTrack>) = rows.mapNotNullTo(mutableSetOf()) { track ->
+        track.entityId?.let { it to null } ?: track.videoId?.let { null to it }
+    }
+    val known = ids(previous)
+    repeat(4) { attempt ->
+        if (attempt > 0) delay(500L shl (attempt - 1))
+        currentCoroutineContext().ensureActive()
+        check(current())
+        val rows = read()
+        check(current())
+        if (confirmed == 0 || attempt == 3 || (ids(rows) - known).size >= confirmed) {
+            // Keep the original ambiguity decisions, including targets from unparseable rows.
+            val seen = mutableSetOf<Triple<String?, String?, String>>()
+            return rows.filter { track ->
+                (track.entityId == null && track.videoId == null) ||
+                    seen.add(Triple(track.entityId, track.videoId, track.displayLabel))
+            }
+        }
+    }
+    error("Missing private music snapshot")
 }
 
 /** Deletes a confirmed private occurrence on its original channel. */
