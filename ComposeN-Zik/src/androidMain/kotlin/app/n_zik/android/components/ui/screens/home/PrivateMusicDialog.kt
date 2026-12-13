@@ -2,6 +2,7 @@ package app.n_zik.android.components.ui.screens.home
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -12,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -20,12 +22,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
+import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.ButtonRow
@@ -36,17 +40,25 @@ import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.InProgressDialog
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.core.youtube.rememberYouTubeAction
+import app.n_zik.android.models.Song
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.forcePlay
 import app.n_zik.android.utils.loadPrivateTracks
+import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.uploadPrivateTrack
+import app.n_zik.innertube.uploadSelection
 import app.n_zik.innertube.PrivateTrack
 import app.n_zik.innertube.YouTubeAction
 import app.n_zik.innertube.deletePrivateTrack
 
 @Composable
 internal fun privateMusicButton(): MenuIcon? {
+    val parentalControl by rememberPreference(parentalControlEnabledKey, false)
+    if (parentalControl) return null
     val action = rememberYouTubeAction() ?: return null
     var visible by remember(action) { mutableStateOf(false) }
     key(action) {
@@ -64,15 +76,17 @@ internal fun privateMusicButton(): MenuIcon? {
     }
 }
 
+@OptIn(UnstableApi::class)
 @Composable
 private fun PrivateMusicDialog(action: YouTubeAction, dismiss: () -> Unit) {
+    val binder = LocalPlayerServiceBinder.current
     val resolver = LocalContext.current.contentResolver
     val scope = rememberCoroutineScope()
     var tracks by remember { mutableStateOf<List<PrivateTrack>?>(null) }
     var selection by remember { mutableStateOf<PrivateTrack?>(null) }
     var revision by remember { mutableIntStateOf(0) }
     var error by remember { mutableIntStateOf(0) }
-    var progress by remember { mutableIntStateOf(-1) }
+    val uploads = remember { mutableStateListOf<UploadStatus?>() }
     var operation by remember { mutableStateOf<Job?>(null) }
     var picking by remember { mutableStateOf(false) }
     val title = stringResource(R.string.library_yt_uploads) + " · " + action.channel
@@ -93,14 +107,16 @@ private fun PrivateMusicDialog(action: YouTubeAction, dismiss: () -> Unit) {
         }
     }
 
-    fun submit(upload: Boolean, change: suspend () -> Unit) {
+    fun submit(change: suspend () -> Unit) {
         if (operation != null || error != 0 || tracks == null) return
-        progress = if (upload) 0 else -1
+        uploads.clear()
         operation = scope.launch {
             try {
                 withContext(NzikDispatchers.DATA) { change() }
-                Toaster.s(R.string.library_yt_updated)
-                refresh()
+                if (uploads.isEmpty()) {
+                    Toaster.s(R.string.library_yt_updated)
+                    refresh()
+                }
             } catch (cancelled: CancellationException) {
                 error = R.string.library_yt_failed
                 throw cancelled
@@ -113,17 +129,54 @@ private fun PrivateMusicDialog(action: YouTubeAction, dismiss: () -> Unit) {
         }
     }
 
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (picking && uri != null) {
-            submit(true) { uploadPrivateTrack(action, resolver, uri) { progress = it } }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { result ->
+        if (picking && result.isNotEmpty()) {
+            val files = result.distinct()
+            submit {
+                uploads.addAll(List(files.size) { null })
+                action.uploadSelection(files.size, upload = { index ->
+                    uploadPrivateTrack(action, resolver, files[index]) { name, percent ->
+                        uploads[index] = UploadStatus(name, percent)
+                    }
+                }, completed = { index, confirmed ->
+                    uploads[index] = UploadStatus(uploads[index]?.name.orEmpty(), if (confirmed) 100 else -1)
+                })
+            }
         }
         picking = false
     }
     val selected = selection
     when {
+        uploads.isNotEmpty() -> {
+            fun finish() {
+                if (operation != null) operation?.cancel() else {
+                    uploads.clear()
+                    refresh()
+                }
+            }
+            DialogFrame(
+                title = title,
+                onDismiss = ::finish,
+                footer = {
+                    val label = if (operation == null) R.string.library_yt_refresh else R.string.common_action_cancel
+                    ButtonRow(listOf(DialogButton(stringResource(label), ::finish, primary = true)))
+                },
+            ) {
+                LazyColumn(Modifier.fillMaxWidth()) {
+                    itemsIndexed(uploads, key = { index, _ -> index }, contentType = { _, _ -> "upload" }) { index, status ->
+                        val label = when {
+                            status == null -> stringResource(R.string.library_yt_upload_skipped, index + 1)
+                            status.percent < 0 -> stringResource(R.string.library_yt_upload_unconfirmed, index + 1, status.name)
+                            else -> stringResource(R.string.library_yt_upload_progress, index + 1, status.name, status.percent)
+                        }
+                        BasicText(label, Modifier.padding(12.dp), style = typography().s.copy(color = colorPalette().text))
+                    }
+                }
+            }
+        }
         operation != null || tracks == null && error == 0 -> InProgressDialog(
-            total = if (progress < 0) 0 else 100,
-            done = progress.coerceAtLeast(0),
+            total = 0,
+            done = 0,
             text = title,
             onDismiss = { if (operation == null) dismiss() else operation?.cancel() },
         )
@@ -132,7 +185,7 @@ private fun PrivateMusicDialog(action: YouTubeAction, dismiss: () -> Unit) {
             text = stringResource(R.string.library_yt_delete, selected.displayLabel, action.channel),
             confirmText = stringResource(R.string.common_action_delete),
             onDismiss = { selection = null },
-            onConfirm = { submit(false) { action.deletePrivateTrack(selected) } },
+            onConfirm = { submit { action.deletePrivateTrack(selected) } },
         )
         else -> DialogFrame(
             title = title,
@@ -164,12 +217,25 @@ private fun PrivateMusicDialog(action: YouTubeAction, dismiss: () -> Unit) {
                             modifier = Modifier.padding(12.dp),
                             style = typography().s.copy(color = colorPalette().text),
                         )
-                        if (track.canDelete) ButtonRow(listOf(
-                            DialogButton(stringResource(R.string.common_action_delete), { selection = track }, danger = true),
-                        ))
+                        val playable = track.hasPlaybackId
+                        if (playable || track.canDelete) ButtonRow(buildList {
+                            if (playable) add(DialogButton(stringResource(R.string.player_action_play), {
+                                val id = track.playbackId()
+                                if (id != null && binder != null) {
+                                    val song = Song(id, track.title, durationText = null, thumbnailUrl = null, isYoutubeSong = true)
+                                    binder.stopRadio()
+                                    binder.player.forcePlay(song.asMediaItem)
+                                    dismiss()
+                                }
+                            }, enabled = binder != null, primary = true))
+                            if (track.canDelete) add(DialogButton(stringResource(R.string.common_action_delete),
+                                { selection = track }, danger = true))
+                        })
                     }
                 }
             }
         }
     }
 }
+
+private data class UploadStatus(val name: String, val percent: Int)

@@ -1,4 +1,6 @@
 Added:
+- feat(youtube): import multiple files and edit playlist selections
+  - Play uploaded songs and select multiple files to import. Copy, move or remove selected playlist entries by occurrence without enabling automatic sync.
 - feat(auto): search local songs offline
   - Search playable local songs in Android Auto without a connection while respecting parental controls.
 - feat(radio): filter upcoming tracks from the queue

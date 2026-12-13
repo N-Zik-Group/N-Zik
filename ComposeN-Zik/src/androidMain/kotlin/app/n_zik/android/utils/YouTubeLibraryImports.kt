@@ -7,6 +7,7 @@ import android.widget.Toast
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+
 import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
@@ -29,7 +30,7 @@ internal suspend fun uploadPrivateTrack(
     action: YouTubeAction,
     resolver: ContentResolver,
     uri: Uri,
-    progress: (Int) -> Unit,
+    progress: (String, Int) -> Unit,
 ) = withContext(NzikDispatchers.DATA) {
     require(uri.scheme == ContentResolver.SCHEME_CONTENT)
     val fields = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
@@ -37,9 +38,11 @@ internal suspend fun uploadPrivateTrack(
         check(cursor.moveToFirst())
         requireNotNull(cursor.getString(0)) to cursor.getLong(1)
     }
+    require(name.isNotBlank() && name.none { it.isISOControl() || it in "/\\" })
+    progress(name, 0)
     require(name.substringAfterLast('.').lowercase() in setOf("mp3", "m4a", "flac", "ogg", "wma"))
     action.uploadPrivateTrack(name, size, { checkNotNull(resolver.openInputStream(uri)) }) { sent ->
-        progress((100.0 * sent / size).toInt().coerceAtMost(99))
+        progress(name, (100.0 * sent / size).toInt().coerceAtMost(99))
     }
 }
 

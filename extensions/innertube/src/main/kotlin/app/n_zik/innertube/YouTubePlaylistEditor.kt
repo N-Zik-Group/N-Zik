@@ -11,20 +11,26 @@ import kotlinx.serialization.json.JsonObject
 
 import app.n_zik.innertube.requests.PlaylistPage
 
+/** Keep the playlist binding live during pagination and every step of a batch. */
+fun YouTubeAction.forPlaylistEditor(ownsSource: () -> Boolean): YouTubeAction = restricted(ownsSource)
+
 /** A single-use snapshot. A failed submission also requires a fresh read before retrying. */
 class YouTubePlaylistEditor internal constructor(
     private val action: YouTubeAction,
     val id: String,
     page: PlaylistPage,
 ) {
+    private val channelId = page.playlist.channel?.endpoint?.browseId
     val title = requireNotNull(page.playlist.title?.takeIf(String::isNotBlank))
     val description = page.description.orEmpty()
     val editable = page.isEditable == true
     val titles = page.songs.map { it.title.orEmpty() }
     private val occurrences = page.songs.map { it.setVideoId }
+    private val videos = page.songs.map { it.key }
     private val submission = PlaylistSubmission(action::isCurrent)
-    val canMove = editable && occurrences.size > 1 && titles.none(String::isBlank) &&
+    val canSelect = titles.isNotEmpty() && titles.none(String::isBlank) && videos.none(String::isBlank) &&
         validOrder(occurrences, page.declaredSongCount)
+    val canMove = editable && canSelect && occurrences.size > 1
 
     /** Changes the remote title only. */
     suspend fun rename(value: String) {
@@ -40,11 +46,57 @@ class YouTubePlaylistEditor internal constructor(
         submit(requireOwner = text.isEmpty()) { it.setPlaylistDescription(YouTubeClient.WEB_REMIX, id, text) }
     }
 
-    /** Moves an occurrence using zero-based indices in the full server order. */
-    suspend fun move(from: Int, to: Int) {
+    /** Uses zero-based positions in the complete playlist. */
+    suspend fun move(from: Int, to: Int) = move(setOf(from), to)
+
+    /** Moves selected occurrences as a contiguous block in original playlist order. */
+    suspend fun move(indices: Set<Int>, to: Int) {
         require(canMove)
-        val (item, successor) = playlistMove(occurrences, from, to)
-        submit { it.movePlaylistSong(YouTubeClient.WEB_REMIX, id, item, successor) }
+        val steps = playlistMoves(occurrences, indices, to)
+        require(steps.isNotEmpty())
+        var expected = occurrences.zip(videos)
+        steps.forEachIndexed { index, (item, successor) ->
+            val command = if (index == 0) submission else PlaylistSubmission(action::isCurrent)
+            submit(command = command, expected = expected) {
+                it.movePlaylistSong(YouTubeClient.WEB_REMIX, id, item, successor)
+            }
+            expected = expected.toMutableList().apply {
+                val moved = removeAt(indexOfFirst { it.first == item })
+                add(if (successor == null) size else indexOfFirst { it.first == successor }, moved)
+            }
+        }
+        action.execute { verify(it, expected) }
+    }
+
+    /** Removes exact occurrences in one request. */
+    suspend fun remove(indices: Set<Int>) {
+        val selected = selectedRows(indices)
+        submit { it.removePlaylistSongs(YouTubeClient.WEB_REMIX, id, selected) }
+        val removed = selected.map { it.first }.toSet()
+        action.execute { verify(it, occurrences.zip(videos).filterNot { row -> row.first in removed }) }
+    }
+
+    private fun selectedRows(indices: Set<Int>): List<Pair<String, String>> {
+        require(canSelect && indices.isNotEmpty() && indices.all { it in occurrences.indices })
+        return indices.sorted().map { requireNotNull(occurrences[it]) to videos[it] }
+    }
+
+    /** Appends in source order. A lost response or unexpected destination stops the batch. */
+    suspend fun copyFrom(source: YouTubePlaylistEditor, indices: Set<Int>) {
+        require(source.action === action && source.id != id)
+        val selected = source.selectedRows(indices)
+        require(selected.size + videos.size <= YtMusic.PLAYLIST_SIZE_LIMIT && validOrder(occurrences, null))
+        var expected = occurrences.zip(videos)
+        selected.forEachIndexed { index, (_, video) ->
+            val command = if (index == 0) submission else PlaylistSubmission(action::isCurrent)
+            submit(command = command, expected = expected, source = source) {
+                it.addToPlaylist(YouTubeClient.WEB_REMIX, id, video)
+            }
+            val updated = action.execute { readRows(it) }
+            check(updated.size == expected.size + 1 && updated.last().second == video &&
+                updated.dropLast(1) == expected && validOrder(updated.map { it.first }, null))
+            expected = updated
+        }
     }
 
     /** Uploads a selected cover without changing local artwork. */
@@ -61,10 +113,26 @@ class YouTubePlaylistEditor internal constructor(
     /** Copies a distinct source into this editable destination. */
     suspend fun addFrom(source: YouTubePlaylistEditor) {
         require(source.action === action && source.id != id)
-        submit { it.addPlaylistToPlaylist(YouTubeClient.WEB_REMIX, id, source.id) }
+        submit(source = source) { it.addPlaylistToPlaylist(YouTubeClient.WEB_REMIX, id, source.id) }
+    }
+
+    private suspend fun readRows(client: InnerTube, requireEditable: Boolean = true): List<Pair<String?, String>> {
+        val fresh = YouTubePublicationCommands.readComplete(client, id, action::isCurrent)
+        check(!requireEditable || fresh.isEditable == true)
+        check(fresh.playlist.channel?.endpoint?.browseId == channelId)
+        check(fresh.playlist.title == title && fresh.description.orEmpty() == description)
+        check(validCount(fresh.declaredSongCount, fresh.songs.size))
+        return fresh.songs.map { it.setVideoId to it.key }
+    }
+
+    private suspend fun verify(client: InnerTube, expected: List<Pair<String?, String>>) {
+        check(readRows(client) == expected)
     }
 
     private suspend fun submit(
+        command: PlaylistSubmission = submission,
+        expected: List<Pair<String?, String>> = occurrences.zip(videos),
+        source: YouTubePlaylistEditor? = null,
         requireOwner: Boolean = false,
         cover: Boolean = false,
         send: suspend (InnerTube) -> HttpResponse,
@@ -72,13 +140,14 @@ class YouTubePlaylistEditor internal constructor(
         check(editable)
         val owner = if (requireOwner) action.verifiedChannelId() else null
         action.execute { client ->
-            submission.run(
+            command.run(
                 cover = cover,
                 verify = {
-                    val fresh = YouTubePublicationCommands.readComplete(client, id, action::isCurrent)
-                    check(fresh.isEditable == true && fresh.playlist.title == title && fresh.description.orEmpty() == description)
-                    check(fresh.songs.map { it.setVideoId } == occurrences && validCount(fresh.declaredSongCount, occurrences.size))
-                    if (requireOwner) check(!owner.isNullOrBlank() && owner == fresh.playlist.channel?.endpoint?.browseId)
+                    if (source != null) {
+                        check(source.readRows(client, requireEditable = false) == source.occurrences.zip(source.videos))
+                    }
+                    verify(client, expected)
+                    if (requireOwner) check(!owner.isNullOrBlank() && owner == channelId)
                 },
                 post = { send(client).checkedYouTubeResult("playlistEdit") },
             )
@@ -112,4 +181,24 @@ internal fun playlistMove(ids: List<String?>, from: Int, to: Int): Pair<String, 
     require(validOrder(ids, null) && from in ids.indices && to in ids.indices && from != to)
     val successor = if (to < from) to else to + 1
     return requireNotNull(ids[from]) to ids.getOrNull(successor)
+}
+
+internal fun playlistMoves(ids: List<String?>, indices: Set<Int>, to: Int): List<Pair<String, String?>> {
+    require(validOrder(ids, null) && indices.isNotEmpty() && indices.all { it in ids.indices })
+    require(to in 0..(ids.size - indices.size))
+    val order = ids.map { requireNotNull(it) }.toMutableList()
+    val selected = indices.sorted().map { order[it] }
+    var successor = order.filterIndexed { index, _ -> index !in indices }.getOrNull(to)
+    return buildList {
+        for (item in selected.asReversed()) {
+            val from = order.indexOf(item)
+            val target = successor?.let(order::indexOf) ?: order.size
+            if (from + 1 != target) {
+                val position = if (from < target) target - 1 else target
+                add(playlistMove(order, from, position))
+                order.add(position, order.removeAt(from))
+            }
+            successor = item
+        }
+    }
 }

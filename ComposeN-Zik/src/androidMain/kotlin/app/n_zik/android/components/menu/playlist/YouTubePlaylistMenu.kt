@@ -7,7 +7,12 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
@@ -20,10 +25,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -37,9 +45,11 @@ import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.components.dialog.common.DefaultDialog
 import app.n_zik.android.components.dialog.common.DialogButton
+import app.n_zik.android.components.dialog.common.DialogFrame
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.media.extractYouTubePlaylistId
 import app.n_zik.android.components.glass.GlassTextField
+import app.n_zik.android.components.ui.NzikCheckbox
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.core.youtube.rememberYouTubeAction
 import app.n_zik.android.typography
@@ -50,8 +60,9 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.innertube.YouTubeAction
 import app.n_zik.innertube.YouTubePlaylistEditor
 import app.n_zik.innertube.YtMusic
+import app.n_zik.innertube.forPlaylistEditor
 
-private enum class Edit { Options, Rename, Describe, Move, Copy, SetCover, RemoveCover, ClearDescription }
+private enum class Edit { Options, Select, Remove, Rename, Describe, Move, Copy, SetCover, RemoveCover, ClearDescription }
 
 internal fun destinationPlaylistId(input: String, sourceId: String): String? {
     val value = input.trim()
@@ -66,8 +77,9 @@ internal fun rememberPlaylistEditor(id: String, ownsSource: () -> Boolean, onEdi
     return key(id, account) {
         var open by remember { mutableStateOf(false) }
         val current by rememberUpdatedState(ownsSource)
+        val guarded = remember { account.forPlaylistEditor { current() } }
         DialogPresence(visible = open) {
-            PlaylistEditorDialog(account, id, { current() && account.isCurrent() }, onEdited) { open = false }
+            PlaylistEditorDialog(guarded, id, guarded::isCurrent, onEdited) { open = false }
         }
         remember {
             object : MenuIcon, Descriptive, Clickable {
@@ -97,6 +109,7 @@ private fun PlaylistEditorDialog(
     var destination by remember { mutableStateOf<YouTubePlaylistEditor?>(null) }
     var edit by remember { mutableStateOf(Edit.Options) }
     var input by remember { mutableStateOf("") }
+    var selection by remember { mutableStateOf(emptySet<Int>()) }
     var target by remember { mutableStateOf("") }
     var selectedCover by remember { mutableStateOf<Uri?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -156,6 +169,57 @@ private fun PlaylistEditorDialog(
     }
     val page = source
     val issue = error
+    if (!busy && issue == null && page != null && edit == Edit.Select) {
+        DialogFrame(
+            title = stringResource(R.string.playlist_youtube_select, selection.size),
+            onDismiss = { edit = Edit.Options },
+            footer = {
+                ButtonRow(buildList {
+                    add(DialogButton(stringResource(R.string.common_action_back), { edit = Edit.Options }))
+                    if (page.canMove && selection.size < page.titles.size) {
+                        add(DialogButton(stringResource(R.string.playlist_youtube_move_group), {
+                            target = ""
+                            edit = Edit.Move
+                        }, enabled = selection.isNotEmpty()))
+                    }
+                    add(DialogButton(stringResource(R.string.playlist_youtube_copy_group), {
+                        input = ""
+                        edit = Edit.Copy
+                    }, enabled = selection.isNotEmpty()))
+                    if (page.editable) add(DialogButton(stringResource(R.string.common_action_remove),
+                        { edit = Edit.Remove }, danger = true, enabled = selection.isNotEmpty()))
+                })
+            },
+        ) {
+            EditorText(page.title)
+            LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
+                itemsIndexed(page.titles, key = { index, _ -> index }, contentType = { _, _ -> "track" }) { index, title ->
+                    val checked = index in selection
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Checkbox) {
+                            selection = if (it) selection + index else selection - index
+                        },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        NzikCheckbox(checked, onCheckedChange = null)
+                        EditorText(stringResource(R.string.playlist_youtube_row, index + 1, title))
+                    }
+                }
+            }
+        }
+        return
+    }
+    if (!busy && issue == null && page != null && edit == Edit.Remove) {
+        ConfirmationDialog(
+            title = stringResource(R.string.playlist_youtube_edit),
+            text = stringResource(R.string.playlist_youtube_remove_group, selection.size, page.title, account.channel),
+            confirmText = stringResource(R.string.common_action_remove),
+            onDismiss = { edit = Edit.Select },
+            dismissOnConfirm = false,
+            onConfirm = { load(write = { page.remove(selection) }) },
+        )
+        return
+    }
     if (!busy && issue == null && page != null && edit in listOf(Edit.RemoveCover, Edit.ClearDescription)) {
         val cover = edit == Edit.RemoveCover
         ConfirmationDialog(
@@ -179,7 +243,7 @@ private fun PlaylistEditorDialog(
             val back = edit != Edit.Options && !busy
             EditorButton(if (back) R.string.common_action_back else R.string.common_action_close) {
                 if (!back || issue == R.string.playlist_youtube_changed) dismiss() else {
-                    edit = Edit.Options
+                    edit = if (selection.isEmpty()) Edit.Options else Edit.Select
                     destination = null
                     if (issue == R.string.playlist_youtube_read_error) error = null
                 }
@@ -192,10 +256,10 @@ private fun PlaylistEditorDialog(
             issue != null -> {
                 EditorText(stringResource(issue))
                 EditorButton(R.string.playlist_youtube_refresh) {
-                    val copyId = if (edit == Edit.Copy) destination?.id else null
-                    if (edit == Edit.Move || edit == Edit.RemoveCover || edit == Edit.ClearDescription) {
-                        edit = Edit.Options
-                    }
+                    val copyId = destination?.id.takeIf { issue == R.string.playlist_youtube_changed }
+                    selection = emptySet()
+                    destination = null
+                    edit = Edit.Options
                     load(copyId)
                 }
             }
@@ -210,17 +274,17 @@ private fun PlaylistEditorDialog(
                         input = page.description
                         edit = Edit.Describe
                     }
-                    if (page.canMove) EditorButton(R.string.playlist_youtube_move) {
-                        input = ""
-                        target = ""
-                        edit = Edit.Move
-                    }
                     EditorButton(R.string.playlist_youtube_cover) {
                         picker.launch(arrayOf("image/jpeg", "image/png"))
                     }
                     EditorButton(R.string.playlist_youtube_cover_remove) { edit = Edit.RemoveCover }
                 }
+                if (page.canSelect) EditorButton(R.string.playlist_youtube_select_tracks) {
+                    selection = emptySet()
+                    edit = Edit.Select
+                }
                 EditorButton(R.string.playlist_youtube_copy) {
+                    selection = emptySet()
                     input = ""
                     edit = Edit.Copy
                 }
@@ -238,6 +302,15 @@ private fun PlaylistEditorDialog(
                     EditorField(input, stringResource(R.string.playlist_youtube_destination)) { input = it }
                     val candidate = destinationPlaylistId(input, id)
                     EditorButton(R.string.playlist_youtube_check, candidate != null) { candidate?.let { load(it) } }
+                } else if (selection.isNotEmpty()) {
+                    val fits = selection.size + dest.titles.size <= YtMusic.PLAYLIST_SIZE_LIMIT
+                    EditorText(stringResource(
+                        R.string.playlist_youtube_copy_selection, selection.size, page.title, dest.title, account.channel,
+                    ))
+                    if (!fits) EditorText(stringResource(R.string.playlist_youtube_song_limit_message))
+                    EditorButton(R.string.common_action_confirm, fits) {
+                        load(dest.id) { dest.copyFrom(page, selection) }
+                    }
                 } else {
                     EditorText(stringResource(
                         R.string.playlist_youtube_copy_confirm, page.title, dest.title, dest.titles.size, account.channel,
@@ -246,15 +319,13 @@ private fun PlaylistEditorDialog(
                 }
             }
             edit == Edit.Move -> {
-                val size = page.titles.size
-                val from = input.toIntOrNull()?.takeIf { it in 1..size }
+                val size = page.titles.size - selection.size + 1
                 val to = target.toIntOrNull()?.takeIf { it in 1..size }
-                EditorField(input, stringResource(R.string.playlist_youtube_from, size), number = true) { input = it }
-                from?.let { EditorText(page.titles[it - 1]) }
+                EditorText(stringResource(R.string.playlist_youtube_select, selection.size))
                 EditorField(target, stringResource(R.string.playlist_youtube_to, size), number = true) { target = it }
-                to?.let { EditorText(page.titles[it - 1]) }
-                EditorButton(R.string.common_action_save, from != null && to != null && from != to) {
-                    if (from != null && to != null) load(write = { page.move(from - 1, to - 1) })
+                val unchanged = to != null && selection == (to - 1 until to - 1 + selection.size).toSet()
+                EditorButton(R.string.common_action_save, to != null && !unchanged) {
+                    if (to != null) load(write = { page.move(selection, to - 1) })
                 }
             }
             else -> {

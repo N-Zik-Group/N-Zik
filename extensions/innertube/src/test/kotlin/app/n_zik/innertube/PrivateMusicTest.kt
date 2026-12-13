@@ -1,6 +1,10 @@
 package app.n_zik.innertube
 
+import java.io.IOException
+
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -21,6 +25,39 @@ internal class PrivateMusicTest : CatalogueRequestFixture() {
           "menu":{"deletePrivatelyOwnedEntityEndpoint":{"entityId":"$entity"}}
         }}
     """
+
+    @Test
+    fun `a failed document does not replay a successful one or block the next file`() = runTest {
+        val action = requireNotNull(Innertube.manualYouTubeAction("@channel") { true })
+        val opened = mutableListOf<Int>()
+        val outcomes = mutableListOf<Pair<Int, Boolean>>()
+        action.uploadSelection(3, upload = {
+            opened += it
+            if (it == 1) throw IOException()
+        }, completed = { index, confirmed -> outcomes += index to confirmed })
+        assertEquals(listOf(0, 1, 2), opened)
+        assertEquals(listOf(0 to true, 1 to false, 2 to true), outcomes)
+    }
+
+    @Test
+    fun `a session switch stops the remaining documents and invalidates playback`() = runTest {
+        var current = true
+        val action = requireNotNull(Innertube.manualYouTubeAction("@channel") { current })
+        fun track(video: String) = requireNotNull(privateTrack(action, Json.parseToJsonElement("""
+            {"flexColumns":[{"text":{"simpleText":"Track"}}],"playlistItemData":{"videoId":"$video"},
+             "menu":{"deletePrivatelyOwnedEntityEndpoint":{"entityId":"12345678901"}}}
+        """).jsonObject))
+        val playable = track("abc12345678")
+        assertEquals("abc12345678", playable.playbackId())
+        assertEquals(null, track("").playbackId())
+        val opened = mutableListOf<Int>()
+        val result = runCatching {
+            action.uploadSelection(2, upload = { opened += it }, completed = { _, _ -> current = false })
+        }
+        assertTrue(result.isFailure)
+        assertEquals(listOf(0), opened)
+        assertEquals(null, playable.playbackId())
+    }
 
     @Test
     fun `details distinguish uploads while deletion uses the selected opaque entity`() = runTest {

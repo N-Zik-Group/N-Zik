@@ -5,7 +5,9 @@ import java.io.InputStream
 import com.metrolist.innertubex.models.YouTubeClient
 import io.ktor.utils.io.ByteChannel
 import io.ktor.utils.io.writeFully
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -18,6 +20,7 @@ import kotlinx.serialization.json.contentOrNull
 import app.n_zik.innertube.requests.field
 import app.n_zik.innertube.requests.items
 import app.n_zik.innertube.requests.label
+import app.n_zik.innertube.utils.InnertubeLogger
 
 /** The remote rating is independent of the local favorite state. */
 enum class YouTubeRating { Like, Neutral, Dislike }
@@ -30,6 +33,12 @@ class PrivateTrack internal constructor(
     internal val videoId: String?,
     internal val entityId: String?,
 ) {
+    /** Playback never uses a private entity ID as a video ID. */
+    val hasPlaybackId = videoId?.matches(Regex("[A-Za-z0-9_-]{11}")) == true
+
+    /** Rejects a click from a previous session. */
+    fun playbackId(): String? = videoId?.takeIf { hasPlaybackId && owner.isCurrent() }
+
     var canDelete = entityId != null
         private set
 
@@ -67,7 +76,10 @@ private fun privateTrack(owner: YouTubeAction, row: JsonObject, targets: Set<Str
     val details = columns.drop(1).filterNotNull() +
         row.items("fixedColumns").mapNotNull { it.column("musicResponsiveListItemFixedColumnRenderer") }
     val label = (listOf(title) + details).joinToString(" · ")
-    val video = (row["playlistItemData"] as? JsonObject)?.get("videoId")?.textValue()
+    val video = (row.field("playlistItemData", "videoId")
+        ?: row.field("navigationEndpoint", "watchEndpoint", "videoId")
+        ?: row.field("overlay", "musicItemThumbnailOverlayRenderer", "content", "musicPlayButtonRenderer",
+            "playNavigationEndpoint", "watchEndpoint", "videoId"))?.textValue()
     val entity = targets.singleOrNull()?.takeIf { it.isNotBlank() && it != video && it.none(Char::isWhitespace) }
     return PrivateTrack(owner, title, label, video, entity)
 }
@@ -184,6 +196,29 @@ suspend fun YouTubeAction.uploadPrivateTrack(
             }
             check(producer != null && (result.nodes("uploadState").any { it.textValue() == "FINALIZED" } ||
                 result.nodes("state").any { it.textValue() == "FINALIZED" }))
+        }
+    }
+}
+
+/** Each document is attempted once. Failed acknowledgements do not replay earlier files. */
+suspend fun YouTubeAction.uploadSelection(
+    count: Int,
+    upload: suspend (Int) -> Unit,
+    completed: (Int, Boolean) -> Unit,
+) {
+    repeat(count) { index ->
+        currentCoroutineContext().ensureActive()
+        check(isCurrent())
+        var confirmed = false
+        try {
+            upload(index)
+            confirmed = true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            InnertubeLogger.w("PrivateMusic", "Document upload not confirmed")
+        } finally {
+            completed(index, confirmed)
         }
     }
 }

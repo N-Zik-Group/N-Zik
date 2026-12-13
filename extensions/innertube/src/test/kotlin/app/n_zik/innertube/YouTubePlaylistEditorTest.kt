@@ -4,13 +4,99 @@ import java.io.IOException
 
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-class YouTubePlaylistEditorTest {
+internal class YouTubePlaylistEditorTest : CatalogueRequestFixture() {
+    private val account = """{"activeAccountHeaderRenderer":{"accountName":"Channel","channelHandle":"@channel"}}"""
+
+    private fun playlist(ids: List<String>): String {
+        val rows = ids.joinToString { id ->
+            """{"musicResponsiveListItemRenderer":{
+                "flexColumns":[{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Track"}]}}}],
+                "playlistItemData":{"videoId":"12345678901","playlistSetVideoId":"$id"}}}"""
+        }
+        return """{"contents":{"twoColumnBrowseResultsRenderer":{
+            "tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{"contents":[
+                {"musicEditablePlaylistDetailHeaderRenderer":{"editHeader":{},"header":{
+                    "musicResponsiveHeaderRenderer":{"title":{"runs":[{"text":"Playlist"}]},"subtitle":{}}}}}
+            ]}}}}],
+            "secondaryContents":{"sectionListRenderer":{"contents":[{"musicPlaylistShelfRenderer":{"contents":[$rows]}}]}}
+        }}}"""
+    }
+
+    @Test
+    fun `one removal sends only the selected occurrences and preserves the third duplicate`() = runTest {
+        val action = requireNotNull(Innertube.manualYouTubeAction("@channel") { true })
+        val removed = mutableListOf<String>()
+        respond = { request ->
+            when {
+                "account" in request.url.encodedPath -> account
+                request.url.encodedPath.endsWith("/browse") -> playlist(listOf("one", "two", "three") - removed.toSet())
+                else -> {
+                    removed += request.payload().getValue("actions").jsonArray.map {
+                        it.jsonObject.getValue("setVideoId").jsonPrimitive.content
+                    }
+                    """{"status":"STATUS_SUCCEEDED"}"""
+                }
+            }
+        }
+        val editor = YtMusic.openPlaylistEditor(action, "PLsource")
+        editor.remove(setOf(2, 0))
+        assertEquals(listOf("one", "three"), removed)
+        assertTrue(runCatching { editor.remove(setOf(0)) }.isFailure)
+        assertTrue(requests.all { it.header("X-Goog-PageId") == selected.dataSyncId })
+    }
+
+    @Test
+    fun `copy keeps identical video ids and stops after the first missing acknowledgement`() = runTest {
+        val action = requireNotNull(Innertube.manualYouTubeAction("@channel") { true })
+        val added = mutableListOf<String>()
+        respond = { request ->
+            when {
+                "account" in request.url.encodedPath -> account
+                request.url.encodedPath.endsWith("/browse") -> {
+                    val id = request.payload().getValue("browseId").jsonPrimitive.content
+                    if (id == "VLPLsource") playlist(listOf("a", "b", "c"))
+                    else playlist(added.indices.map { "copy$it" })
+                }
+                else -> {
+                    val edit = request.payload().getValue("actions").jsonArray.single().jsonObject
+                    added += edit.getValue("addedVideoId").jsonPrimitive.content
+                    if (added.size == 1) """{"status":"STATUS_SUCCEEDED"}""" else "{}"
+                }
+            }
+        }
+        val source = YtMusic.openPlaylistEditor(action, "PLsource")
+        val destination = YtMusic.openPlaylistEditor(action, "PLdestination")
+        repeat(2) { assertTrue(runCatching { destination.copyFrom(source, setOf(0, 1, 2)) }.isFailure) }
+        assertEquals(listOf("12345678901", "12345678901"), added)
+    }
+
+    @Test
+    fun `noncontiguous selections keep source order at the start middle and end`() {
+        val ids = listOf("first", "copy-a", "middle", "copy-b", "last")
+        for (target in 0..3) {
+            val actual = ids.toMutableList()
+            playlistMoves(ids, setOf(3, 1), target).forEach { (item, successor) ->
+                assertTrue(actual.remove(item))
+                actual.add(successor?.let(actual::indexOf) ?: actual.size, item)
+            }
+            val expected = mutableListOf("first", "middle", "last")
+            expected.addAll(target, listOf("copy-a", "copy-b"))
+            assertEquals(expected, actual)
+        }
+        assertTrue(playlistMoves(ids, setOf(1, 2), 1).isEmpty())
+        assertThrows(IllegalArgumentException::class.java) { playlistMoves(ids, setOf(1, 3), 4) }
+        assertThrows(IllegalArgumentException::class.java) { playlistMoves(ids, emptySet(), 1) }
+    }
+
     @Test
     fun `an occurrence moves before the successor remaining after removal including the last position`() {
         val ids = listOf("duplicate-one", "second", "duplicate-two", "last")
