@@ -7,7 +7,8 @@ Ett flerspråkigt YouTube Music-skal för Android, fokuserat på prestanda, UI/U
 🎨 <b>Anpassningsbart användargränssnitt</b>
 - Jetpack Komponera gränssnitt
 - Teman: AMOLED, Deep Dark, Crisp Light + tonade accenter
-- 3D Carousel Player, hemwidgets, enhetlig spelare och minispelare
+- 3D karusell och minispelare
+- Widgets: Musik, Turntable, Spellista, Snabb åtkomst, Snabbval
 - Konstnärsprofiler, Upptäckt och stämningar, kollapsbara hem rubriker
 
 🎨 <b>Temabutik (BETA)</b>
