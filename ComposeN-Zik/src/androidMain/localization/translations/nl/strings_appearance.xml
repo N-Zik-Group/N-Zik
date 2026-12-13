@@ -79,8 +79,8 @@
     <string name="glass_effect_ripple_size_description">Hoe breed de lamp zich binnen de knop verspreidt.</string>
     <string name="glass_effect_role_details_actions">Album, artiest, afspeellijst, podcast · acties</string>
     <string name="glass_effect_role_details_actions_description">De knoppen op een album, artiest, afspeellijst of podcast pagina.</string>
-    <string name="glass_effect_role_details_cards">Details · lokale afspeellijst header</string>
-    <string name="glass_effect_role_details_cards_description">De kaart bovenaan een lokale afspeellijst, met dekking en nummer.</string>
+    <string name="glass_effect_role_details_cards">Details · kaarten</string>
+    <string name="glass_effect_role_details_cards_description">De lokale afspeellijst header, album en artiest Insights kaarten, en media statistieken kaarten.</string>
     <string name="glass_effect_role_home_actions">Home · acties en filters</string>
     <string name="glass_effect_role_home_actions_description">De knoppen en filters op Thuis, zoals Play, Shuffle en Instellingen.</string>
     <string name="glass_effect_role_home_cards">Thuis · ontdekking kaarten</string>
@@ -96,7 +96,7 @@
     <string name="glass_effect_role_onboarding_cards">Eerste lancering · kaarten</string>
     <string name="glass_effect_role_onboarding_cards_description">De kaarten die getoond worden tijdens het instellen van de app, zoals accounts en rechten.</string>
     <string name="glass_effect_role_player_actions">Speler · andere acties</string>
-    <string name="glass_effect_role_player_actions_description">De rij met extra knopen onderaan de volledige speler.</string>
+    <string name="glass_effect_role_player_actions_description">De extra knoppen onderaan de volledige speler en de audio/video selector.</string>
     <string name="glass_effect_role_player_favorite">Speler · favoriet naast de titel</string>
     <string name="glass_effect_role_player_favorite_description">Het hart naast de titel van het nummer, onafhankelijk van het informatiescherm en de bedieningselementen van het nummer.</string>
     <string name="glass_effect_role_player_header">Speler · informatiepaneel</string>
