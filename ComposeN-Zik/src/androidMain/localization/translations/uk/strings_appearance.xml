@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
-    <string name="glass_effect_action_play_all">Відтворити усі швидкі налаштування</string>
-    <string name="glass_effect_action_shuffle">Перемішати швидкі піки</string>
+    <string name="home_action_play_all">Відтворити усі</string>
+    <string name="home_action_shuffle">Перемішати</string>
     <string name="glass_effect_active_tab_indicator">Вкладка активного</string>
     <string name="glass_effect_back">Відмінити</string>
     <string name="glass_effect_color_vibrancy">Колір</string>
@@ -79,8 +79,8 @@
     <string name="glass_effect_ripple_size_description">Як розмахується світло всередині кнопки.</string>
     <string name="glass_effect_role_details_actions">Альбум, художник, список відтворення, подкаст · дії</string>
     <string name="glass_effect_role_details_actions_description">Кнопки на альбомі, виконавці, список відтворення або сторінці подкастів.</string>
-    <string name="glass_effect_role_details_cards">Деталі · Картки</string>
-    <string name="glass_effect_role_details_cards_description">Локальні заголовки, альбом і художник переглядає карти мультимедіа.</string>
+    <string name="glass_effect_role_details_cards">Деталі · Локальні заголовки плейлиста</string>
+    <string name="glass_effect_role_details_cards_description">Картка у верхній частині локального плейлісту з кількістю пісень та обкладинок.</string>
     <string name="glass_effect_role_home_actions">Домашній екран · Дії та фільтри</string>
     <string name="glass_effect_role_home_actions_description">Кнопки та фільтри на Домі, включаючи відтворення, змішування та налаштування.</string>
     <string name="glass_effect_role_home_cards">Домашня сторінка · Пошук карток</string>
@@ -96,7 +96,7 @@
     <string name="glass_effect_role_onboarding_cards">Перший запуск картки</string>
     <string name="glass_effect_role_onboarding_cards_description">Картки, що показуються під час налаштування додатку, таких як рахунки та дозволи.</string>
     <string name="glass_effect_role_player_actions">Гравець · Інші дії</string>
-    <string name="glass_effect_role_player_actions_description">Додаткові кнопки в нижній частині повного плеєра і селектора аудіо/відео.</string>
+    <string name="glass_effect_role_player_actions_description">Рядок додаткових кнопок в нижній частині повного плеєра.</string>
     <string name="glass_effect_role_player_favorite">Гравець · Улюблений поруч із назвою</string>
     <string name="glass_effect_role_player_favorite_description">Серце поруч із назвою пісні, незалежно від інформаційної панелі та елементів керування відтворенням.</string>
     <string name="glass_effect_role_player_header">Гравець · інформаційна панель</string>
