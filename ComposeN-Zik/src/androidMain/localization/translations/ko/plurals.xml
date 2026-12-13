@@ -70,11 +70,17 @@
     <plurals name="statistics_songs_heard_count">
         <item quantity="other">%1$d songs heard</item>
     </plurals>
+    <plurals name="history_tracks_played">
+        <item quantity="other">%1$d songs played</item>
+    </plurals>
+    <plurals name="history_tracks_added">
+        <item quantity="other">%1$d songs added</item>
+    </plurals>
     <plurals name="history_delete_search_query_count">
         <item quantity="other">Delete %1$d search queries</item>
     </plurals>
     <plurals name="history_delete_playback_event_count">
-        <item quantity="other">Delete %1$d playback events</item>
+        <item quantity="other">Delete %1$d history entries</item>
     </plurals>
     <plurals name="podcast_episode_count_with_duration">
         <item quantity="other">%1$d episodes · %2$s</item>
