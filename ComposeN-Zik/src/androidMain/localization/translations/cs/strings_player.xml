@@ -288,7 +288,7 @@
     <string name="player_notification_second_action_description">Vyberte druhou konfigurovatelnou akci v oznámení o přehrávání.</string>
     <string name="player_pause_between_songs_description">Vložte vybranou pauzu mezi po sobě jdoucími stopami.</string>
     <string name="player_pause_listen_history">Pozastavit historii poslechu</string>
-    <string name="player_pause_listen_history_info">Neukládat přehrávané záznamy, které se používají pro statistiky, historii a návrhy v rychlém výběru</string>
+    <string name="player_pause_listen_history_info">Zastavit nahrávání her pro historii, statistiky a Domů. Přidání oblíbených a playlistů také zůstane mimo historii.</string>
     <string name="player_pause_on_volume_zero">Pozastavit při nulové hlasitosti</string>
     <string name="player_picture_in_picture_content_description">Vyberte obsah zobrazený v okně obrázku v obrázku.</string>
     <string name="player_picture_in_picture_fixed_content_description">Okno obrázku v obraze zobrazuje obal skladby.</string>
@@ -422,9 +422,12 @@
     <string name="widget_action_play_pause">Přehrát / pozastavit</string>
     <string name="widget_action_tap_to_play">Klepnutím přehrajete</string>
     <string name="widget_configuration_choose_item_hint">Vyberte něco níže</string>
+    <string name="widget_home_empty">Otevřete N-Zik a najděte hudbu</string>
     <string name="widget_music_player_description">N-Zik přehrávač hudby</string>
     <string name="widget_not_playing_status">Nepřehrává se</string>
     <string name="widget_playlists_description">N-Zik playlisty</string>
+    <string name="widget_quick_access_description">Otevřete zkratky a doporučení domovské obrazovky.</string>
+    <string name="widget_quick_picks_description">Přehrávejte písně z rychlého výběru domova.</string>
     <string name="widget_turntable_description">Tabulka N-Zik</string>
     <string name="audio_device_battery_format">Baterie: %1$d%%</string>
     <string name="audio_output_bluetooth_device_label">Bluetooth zařízení</string>
