@@ -2,6 +2,7 @@ package app.n_zik.android.playback.services
 
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 import android.content.Context
@@ -131,7 +132,7 @@ internal data class TransportChild(
 internal class PlaybackTransportOccurrence(private val originalItem: MediaItem) {
     private val rejected = AtomicBoolean()
     private val refreshedTransport = AtomicBoolean()
-    private val proactiveSabrRequested = AtomicBoolean()
+    private val proactiveSabrAttempts = AtomicInteger()
     private val pendingAttestation = AtomicReference<(suspend () -> Unit)?>(null)
     @Volatile var item: MediaItem = originalItem
 
@@ -147,7 +148,8 @@ internal class PlaybackTransportOccurrence(private val originalItem: MediaItem) 
         return true
     }
 
-    fun tryProactiveSabrRenewal(): Boolean = !progressiveOnly && proactiveSabrRequested.compareAndSet(false, true)
+    fun tryProactiveSabrRenewal(): Boolean =
+        !progressiveOnly && proactiveSabrAttempts.getAndIncrement() < MAX_PROACTIVE_SABR_ATTEMPTS
 
     suspend fun refreshRejectedAttestation() {
         val refresh = pendingAttestation.get() ?: return

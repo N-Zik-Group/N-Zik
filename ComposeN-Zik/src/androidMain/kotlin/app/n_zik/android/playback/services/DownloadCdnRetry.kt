@@ -22,7 +22,7 @@ internal class DownloadCdnRetry(
     private var rejection: IOException? = null
     private var terminal: IOException? = null
     private var rangeRefreshed = false
-    private var proactiveSabrRenewed = false
+    private var proactiveSabrAttempts = 0
     private var pendingSabrRefresh: DownloadSabrRefresh? = null
 
     fun validateSession() {
@@ -57,12 +57,12 @@ internal class DownloadCdnRetry(
         }
     }
 
-    /** Allows one optional SABR renewal independently of rejection recovery. */
+    /** Keeps proactive attempts separate from rejection recovery. */
     @Synchronized
     fun beforeSabrRenewal(checkOwner: () -> Unit): Set<String>? {
         checkOwner()
-        if (proactiveSabrRenewed) return null
-        proactiveSabrRenewed = true
+        if (proactiveSabrAttempts >= MAX_PROACTIVE_SABR_ATTEMPTS) return null
+        proactiveSabrAttempts++
         return rejectedClients.toSet()
     }
 

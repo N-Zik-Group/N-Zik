@@ -13,6 +13,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSourceException
 import com.metrolist.innertubex.sabr.ExperimentalSabrApi
 import com.metrolist.innertubex.sabr.SabrChunk
+import io.mockk.every
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
@@ -173,6 +174,76 @@ class SabrPlaybackDataSourceTest {
             }).toList()
             assertEquals("abcde", result.joinToString("") { it.data.decodeToString() })
             assertEquals(1, attempts)
+        }
+    }
+
+    @Test
+    fun `a second proactive candidate can finish verification after the original disconnects`() = runTest {
+        val bootstrap = renewalBootstrap()
+        every { bootstrap.durationMs } returns 90_000L
+        val first = chunk(1, "b", 0).copy(sequenceNumber = 1, durationMs = 20_000L)
+        val second = chunk(2, "c", 20_000).copy(sequenceNumber = 2, durationMs = 5_000L)
+        val original = SabrStreamAttempt(bootstrap, {
+            flow {
+                emit(chunk(0, "a", initialization = true))
+                emit(first)
+                delay(100)
+                emit(second)
+                throw IOException("Disconnected")
+            }
+        })
+        var attempts = 0
+        val result = original.chunksWithRenewal(0L, renew = {
+            if (++attempts == 1) null else SabrStreamAttempt(bootstrap, { startMs ->
+                assertEquals(19_000L, startMs)
+                flow {
+                    delay(100)
+                    emit(second)
+                    emit(chunk(3, "de", 25_000).copy(sequenceNumber = 3, durationMs = 65_000L))
+                }
+            })
+        }).toList()
+        assertEquals(2, attempts)
+        assertEquals("abcde", result.joinToString("") { it.data.decodeToString() })
+    }
+
+    @Test
+    fun `download resume requires the exact rendition overlap and next sequence`() = runTest {
+        val bootstrap = renewalBootstrap()
+        val init = chunk(0, "a", initialization = true)
+        val anchor = chunk(1, "bc", 2_000).copy(sequenceNumber = 1, durationMs = 3_000L)
+        val tail = chunk(3, "de", 5_000).copy(sequenceNumber = 2, durationMs = 5_000L)
+        val original = SabrStreamAttempt(bootstrap, {
+            flow {
+                emit(init)
+                emit(anchor)
+                throw IOException("Disconnected")
+            }
+        })
+        val captured = original.downloadChunks({}, { null }) {
+            SabrStreamAttempt(bootstrap, { startMs ->
+                assertEquals(1_000L, startMs)
+                flowOf(init, anchor, tail)
+            })
+        }.toList()
+        val format = Format(bootstrap.videoId, itag = 251, mimeType = "audio/webm")
+        checkNotNull(SabrDurableCapture.create(folder.newFolder(), format, bootstrap, "HIGH", 5L)).use { capture ->
+            captured.forEach { assertTrue(capture.append(it)) }
+            capture.finish { assertArrayEquals("abcde".encodeToByteArray(), it.readBytes()) }.use { audio ->
+                assertEquals("HIGH", audio.rendition.quality)
+            }
+        }
+
+        for (replacement in listOf(
+            SabrStreamAttempt(renewalBootstrap(456L), { flowOf(anchor, tail) }),
+            SabrStreamAttempt(bootstrap, { flowOf(anchor.copy(data = "bx".encodeToByteArray()), tail) }),
+            SabrStreamAttempt(bootstrap, { flowOf(tail) }),
+            SabrStreamAttempt(bootstrap, { flowOf(anchor, tail.copy(sequenceNumber = 3)) }),
+        )) {
+            val delivered = mutableListOf<SabrChunk>()
+            val error = runCatching { original.downloadChunks({}, { null }) { replacement }.toList(delivered) }
+            assertTrue(error.exceptionOrNull() is IOException)
+            assertEquals("abc", delivered.joinToString("") { it.data.decodeToString() })
         }
     }
 

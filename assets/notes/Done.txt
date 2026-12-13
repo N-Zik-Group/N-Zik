@@ -230,6 +230,8 @@ Updater, build and diagnostics:
   - Retain the existing network client for unchanged configuration. Sample unchanged storage totals at longer intervals and resume promptly on changes.
 
 Fixed:
+- fix(playback): renew SABR audio and resume verified downloads
+  - Refresh expiring SABR sessions before playback stalls and verify the audio format and saved ranges before continuing interrupted downloads.
 - fix(video): renew expired SABR clips without restarting audio
   - Retry once for the current clip and profile. Preserve pause and playback position, and restore the previous quality if a change fails before the first frame.
 - fix(video): respect auto-hide preferences in fullscreen

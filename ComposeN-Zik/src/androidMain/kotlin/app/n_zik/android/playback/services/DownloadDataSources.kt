@@ -295,13 +295,25 @@ private fun DataSpec.processForDownload(
                             val httpClient = Innertube.extractionTransport().httpClient
                             checkSession()
                             val initial = InnerTubeXPlayer.sabrAttempt(httpClient, bootstrap, checkSession)
-                            val chunks = initial.chunksWithRenewal(0L, renew = renew@{
-                                val excluded = retry.beforeSabrRenewal(checkSession) ?: return@renew null
+                            suspend fun replacement(excluded: Set<String>): SabrStreamAttempt? {
                                 val response = resolve(allowSabr = true, excluded = excluded)
                                 checkSession()
+                                response.exceptionOrNull()?.rethrowDownloadInterruption()
                                 val renewed = response.getOrNull()?.transport as? PlaybackTransport.Sabr
-                                renewed?.let { InnerTubeXPlayer.sabrAttempt(httpClient, it.bootstrap, checkSession) }
-                            }, checkCurrent = checkSession)
+                                return renewed?.let { InnerTubeXPlayer.sabrAttempt(httpClient, it.bootstrap, checkSession) }
+                            }
+                            val chunks = initial.downloadChunks(
+                                checkCurrent = checkSession,
+                                renew = { retry.beforeSabrRenewal(checkSession)?.let { replacement(it) } },
+                                resume = resume@{ failure ->
+                                    failure.rethrowDownloadInterruption()
+                                    if (!retry.hasRemainingResolutions()) return@resume null
+                                    val error = SabrPlaybackDataSource.producerFailure(failure)
+                                    (error as? SabrAttestationRejectedException)?.refreshAttestation?.invoke()
+                                    replacement(retry.beforeExtraction(checkSession))
+                                        ?: throw IOException("No compatible SABR download source")
+                                },
+                            )
                             collectVerifiedSabrAudio(chunks, capture, checkSession)
                         } catch (failure: Exception) {
                             failure.rethrowDownloadInterruption()
@@ -333,6 +345,7 @@ private fun DataSpec.processForDownload(
                             stored = storedRepresentation,
                             resolved = representation,
                         )
+                        if (hasCachedSpans) verified?.verifySavedRanges(downloadCache, cacheKey, checkSession)
                         val downloadFormat = DownloadStreamFormat(
                             format, representation, playbackData.audioConfig?.perceptualLoudnessDb,
                             playbackData.playbackTracking?.videostatsPlaybackUrl?.baseUrl,
@@ -404,9 +417,13 @@ internal fun verifyRestoredDownload(videoId: String, cache: Cache, key: String) 
     val expectedLength = identity?.let { formatFromRepresentation(videoId, it)?.contentLength }
         ?: throw DownloadRepresentationMismatch()
     val cacheLength = ContentMetadata.getContentLength(metadata)
-    if (identity.substringAfterLast('|').startsWith("sabr:") &&
-        (!DownloadValidator.hasValidDownload(cache, key, expectedLength) || !cache.matchesSabrDigest(key, identity))
-    ) throw DownloadRepresentationMismatch()
+    expectedSabrDigest(identity)?.let { digest ->
+        if (digest.length != 64 || digest.any { it !in "0123456789abcdef" }) throw DownloadRepresentationMismatch()
+        // Partial bytes are compared with the verified source before remote writes and hashed at completion.
+        if (DownloadValidator.hasValidDownload(cache, key, expectedLength) && !cache.matchesSabrDigest(key, identity)) {
+            throw DownloadRepresentationMismatch()
+        }
+    }
     if (cacheLength > 0L && cacheLength != expectedLength || spans.any {
             it.position < 0L || it.length <= 0L || it.length > expectedLength - it.position ||
                 it.file?.length() != it.length

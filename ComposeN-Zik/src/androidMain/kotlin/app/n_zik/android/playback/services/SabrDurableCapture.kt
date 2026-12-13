@@ -67,6 +67,35 @@ internal class VerifiedSabrAudio(
         }
     }
 
+    @UnstableApi
+    fun verifySavedRanges(cache: Cache, key: String, checkCurrent: () -> Unit) {
+        val saved = ByteArray(DEFAULT_BUFFER_SIZE)
+        val expected = ByteArray(DEFAULT_BUFFER_SIZE)
+        RandomAccessFile(stage.file, "r").use { source ->
+            for (span in cache.getCachedSpans(key)) {
+                val file = span.file ?: throw DownloadRepresentationMismatch()
+                if (span.position < 0L || span.length <= 0L || span.length > length - span.position ||
+                    file.length() != span.length
+                ) throw DownloadRepresentationMismatch()
+                source.seek(span.position)
+                RandomAccessFile(file, "r").use { input ->
+                    var remaining = span.length
+                    while (remaining > 0L) {
+                        checkCurrent()
+                        if (Thread.currentThread().isInterrupted) throw InterruptedIOException("SABR verification interrupted")
+                        val count = minOf(saved.size.toLong(), remaining).toInt()
+                        input.readFully(saved, 0, count)
+                        source.readFully(expected, 0, count)
+                        for (index in 0 until count) {
+                            if (saved[index] != expected[index]) throw DownloadRepresentationMismatch()
+                        }
+                        remaining -= count
+                    }
+                }
+            }
+        }
+    }
+
     /** Keeps the verified stage alive until Media3 closes the alternate input. */
     @UnstableApi
     fun dataSource(): DataSource {

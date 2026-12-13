@@ -73,6 +73,22 @@ class DurableAudioCacheTest {
     }
 
     @Test
+    fun `verified SABR resume checks partial cache bytes before appending`() {
+        completeCapture().use { audio ->
+            withCache { cache ->
+                writeCacheSpan(cache, SONG_ID, byteArrayOf(1, 2, 3))
+                val saved = checkNotNull(cache.getCachedSpans(SONG_ID).single().file)
+                audio.verifySavedRanges(cache, SONG_ID) {}
+                assertArrayEquals(byteArrayOf(1, 2, 3), saved.readBytes())
+                saved.writeBytes(byteArrayOf(1, 9, 3))
+                assertThrows(DownloadRepresentationMismatch::class.java) {
+                    audio.verifySavedRanges(cache, SONG_ID) {}
+                }
+            }
+        }
+    }
+
+    @Test
     fun `verified capture replaces an idle partial rendition and persists its exact bytes after reopening`() {
         completeCapture().use { audio ->
             withCache { cache ->

@@ -216,7 +216,7 @@ class DownloadResolutionRetryTest {
     fun `real SABR expiry after proactive renewal can use the third normal extraction`() {
         val retry = DownloadCdnRetry()
         repeat(2) { clientsForResolution(retry) }
-        assertEquals(emptySet<String>(), retry.beforeSabrRenewal {})
+        repeat(3) { assertEquals(emptySet<String>(), retry.beforeSabrRenewal {}) }
         assertNull(retry.beforeSabrRenewal {})
         assertTrue(retry.hasRemainingResolutions())
 
@@ -267,7 +267,7 @@ class DownloadResolutionRetryTest {
         assertSame(ownerChanged, assertThrows(PlaybackTransportSessionChangedException::class.java) {
             retry.beforeSabrRenewal { throw ownerChanged }
         })
-        assertEquals(setOf("rejected-client"), retry.beforeSabrRenewal {})
+        repeat(3) { assertEquals(setOf("rejected-client"), retry.beforeSabrRenewal {}) }
         assertNull(retry.beforeSabrRenewal {})
     }
 

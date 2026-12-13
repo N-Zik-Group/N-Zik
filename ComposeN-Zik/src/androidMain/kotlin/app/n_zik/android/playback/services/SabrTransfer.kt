@@ -1,5 +1,6 @@
 package app.n_zik.android.playback.services
 
+import java.io.EOFException
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -12,12 +13,14 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.selectUnbiased
 import timber.log.Timber
 
+internal const val MAX_PROACTIVE_SABR_ATTEMPTS = 3
 private const val MAX_RENEWAL_HISTORY_BYTES = 8 * 1024 * 1024
 private const val MAX_RENEWAL_HISTORY_CHUNKS = 64
 
@@ -33,8 +36,8 @@ internal class SabrStreamAttempt(
 internal fun SabrStreamAttempt.chunksWithRenewal(
     initialTimeMs: Long,
     renew: suspend () -> SabrStreamAttempt?,
-    renewalAfterMs: Long = 60_000L,
-    renewalTimeoutMs: Long = 10_000L,
+    renewalAfterMs: Long = 20_000L,
+    renewalTimeoutMs: Long = 6_000L,
     checkCurrent: () -> Unit = {},
 ): Flow<SabrChunk> = flow {
     coroutineScope {
@@ -44,7 +47,9 @@ internal fun SabrStreamAttempt.chunksWithRenewal(
         var candidate: SabrProducer<SabrChunk>? = null
         var deadline: Job? = null
         var preparation: SabrHandoff? = null
-        var renewalStarted = false
+        var attempts = 0
+        var nextRenewalMs = renewalAfterMs
+        var originalFailure: Throwable? = null
         var initialization: SabrChunk? = null
         var frontier = 0L
         var cutover = false
@@ -58,7 +63,7 @@ internal fun SabrStreamAttempt.chunksWithRenewal(
 
         try {
             var reading = true
-            while (reading && !cutover) {
+            while ((reading || candidate != null) && !cutover) {
                 selectUnbiased<Unit> {
                     val staged = candidate
                     val handoff = preparation
@@ -91,12 +96,16 @@ internal fun SabrStreamAttempt.chunksWithRenewal(
                             }
                         }
                     }
-                    original.chunks.onReceiveCatching { result ->
+                    if (reading) original.chunks.onReceiveCatching { result ->
                         checkCurrent()
-                        result.exceptionOrNull()?.let { throw it }
+                        result.exceptionOrNull()?.let { failure ->
+                            if (!failure.canResumeSabr()) throw failure
+                            originalFailure = failure
+                        }
                         val originalChunk = result.getOrNull()
                         if (originalChunk == null) {
                             reading = false
+                            if (frontier == bootstrap.contentLengthBytes) discardCandidate()
                         } else {
                             val chunk = originalChunk.chunk
                             emit(chunk)
@@ -106,8 +115,12 @@ internal fun SabrStreamAttempt.chunksWithRenewal(
                                 frontier = chunk.endRangeExclusive
                                 if (handoff != null) {
                                     if (!handoff.remember(chunk, previousFrontier)) discardCandidate()
-                                } else if (!renewalStarted && canRenew(chunk, initialTimeMs, renewalAfterMs) && originalChunk.tokenless) {
-                                    renewalStarted = true
+                                } else if (originalChunk.tokenless && attempts < MAX_PROACTIVE_SABR_ATTEMPTS &&
+                                    canRenew(chunk, initialTimeMs, nextRenewalMs)
+                                ) {
+                                    val progress = checkNotNull(chunk.mediaEndTimeMs()) - initialTimeMs
+                                    nextRenewalMs = progress + (5_000L shl attempts)
+                                    attempts++
                                     val startMs = checkNotNull(chunk.startMs)
                                     val restart = (startMs - SabrPlaybackDataSource.SEEK_PREROLL_MS).coerceAtLeast(0L)
                                     val replacement = SabrProducer(this@coroutineScope) {
@@ -127,6 +140,7 @@ internal fun SabrStreamAttempt.chunksWithRenewal(
                 }
             }
 
+            if (!cutover) originalFailure?.let { throw it }
             if (cutover) {
                 for (chunk in checkNotNull(candidate).chunks) {
                     checkCurrent()
@@ -145,6 +159,63 @@ internal fun SabrStreamAttempt.chunksWithRenewal(
             discardCandidate()
         }
     }
+}
+
+private fun Throwable.canResumeSabr(): Boolean =
+    this is Exception && this !is PlaybackTransportSessionChangedException &&
+        !isPlaybackCancellation() && !isFatalCustomException() &&
+        (this is IOException || SabrPlaybackDataSource.producerFailure(this) is SabrBootstrapExpiredException)
+
+/** Keeps a download stage open across one interrupted request, including after a proactive switch. */
+@OptIn(ExperimentalSabrApi::class)
+internal fun SabrStreamAttempt.downloadChunks(
+    checkCurrent: () -> Unit,
+    renew: suspend () -> SabrStreamAttempt?,
+    resume: suspend (Exception) -> SabrStreamAttempt?,
+): Flow<SabrChunk> = flow {
+    var initialization: SabrChunk? = null
+    var lastMedia: SabrChunk? = null
+    var interruption: Exception? = null
+    chunksWithRenewal(0L, renew, checkCurrent = checkCurrent)
+        .catch { failure ->
+            if (failure !is Exception || !failure.canResumeSabr()) throw failure
+            interruption = failure
+        }.collect { chunk ->
+            emit(chunk)
+            if (chunk.isInitialization) {
+                if (initialization == null && chunk.data.isNotEmpty()) initialization = chunk
+            } else if (chunk.hasValidRange() && chunk.endRangeExclusive > (lastMedia?.endRangeExclusive ?: 0L)) {
+                lastMedia = chunk
+            }
+        }
+
+    val anchor = lastMedia
+    val incomplete = anchor != null && (bootstrap.contentLengthBytes?.let { anchor.endRangeExclusive < it }
+        ?: ((anchor.mediaEndTimeMs() ?: 0L) < bootstrap.durationMs))
+    if (!incomplete || anchor == null || anchor.startMs == null) {
+        interruption?.let { throw it }
+        return@flow
+    }
+    checkCurrent()
+    val failure = interruption ?: EOFException("SABR download ended prematurely")
+    val replacement = resume(failure) ?: throw failure
+    checkCurrent()
+    if (!bootstrap.hasSameAudio(replacement.bootstrap)) throw IOException("SABR download changed representation")
+    val handoff = SabrHandoff(anchor)
+    val restart = (checkNotNull(anchor.startMs) - SabrPlaybackDataSource.SEEK_PREROLL_MS).coerceAtLeast(0L)
+    var resumed = false
+    replacement.chunksAt(restart).collect { chunk ->
+        checkCurrent()
+        if (resumed) {
+            emit(chunk)
+        } else {
+            handoff.verify(chunk, initialization, bootstrap.contentLengthBytes)?.let {
+                emit(it)
+                resumed = true
+            }
+        }
+    }
+    if (!resumed) throw EOFException("SABR download could not verify the resume boundary")
 }
 
 @OptIn(ExperimentalSabrApi::class)

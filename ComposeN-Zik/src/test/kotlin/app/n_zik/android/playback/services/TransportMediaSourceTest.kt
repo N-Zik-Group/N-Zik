@@ -199,7 +199,7 @@ class TransportMediaSourceTest {
             PlaybackTransportKind.Sabr, fallback, SabrBootstrapExpiredException(),
         )
 
-        assertTrue(fallback.tryProactiveSabrRenewal())
+        repeat(3) { assertTrue(fallback.tryProactiveSabrRenewal()) }
         assertFalse(fallback.tryProactiveSabrRenewal())
         assertTrue(failure.shouldRetry())
         assertFalse(fallback.progressiveOnly)
