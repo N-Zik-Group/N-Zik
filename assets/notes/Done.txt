@@ -2486,3 +2486,19 @@ Updater, build and diagnostics:
   - Remove runner timezone overrides without changing cron expressions; normalize dev release-day checks to UTC.
   - Migrate metric timestamps using the verified 735-record original UTC prefix and legacy local records, preserving download values.
   - Add an explicit-policy migration utility and production-reader regression coverage; 27 targeted CI tests pass.
+- feat(home): organize Home around Quick access, Quick picks and History
+  - Configure automatic, mixed or manual shortcuts, reorder sections and refresh Home with a downward swipe. Keep loaded cards in place when returning to the page.
+  - Reveal waiting cards individually and retain the active tab icon when the navigation strip collapses.
+- feat(history): show recent collections and listening activity
+  - Record the playback source, page and section separately from additions to favorites and playlists. Keep older listens without inventing their origin.
+  - Group activity by day and collection. Give Albums, Artists and Playlists their own History filters and retain the latest listen per song in Songs.
+- feat(auto): share Home sections and recent collections with Android Auto
+  - Respect section order and visibility, preserve native More navigation and keep the existing folders for large song lists.
+  - Show playlist artwork and provide Play All and Shuffle for playable groups.
+- feat(widget): add Quick access and Quick picks with playback controls
+  - Center the content when resized, keep titles close to their covers and share artwork badges with the app.
+- fix(playback): preserve queue context and recognize nested search suggestions
+  - Keep automatic radio refill tied to the active queue and validate completed downloads before reusing them.
+  - Read nested YouTube Music suggestion shelves and keep the browse context for continuation requests.
+- feat(themes): include Home and history controls in V3
+  - Keep earlier schema versions compatible and preserve existing section choices.
