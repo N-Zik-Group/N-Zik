@@ -70,11 +70,17 @@
     <plurals name="statistics_songs_heard_count">
         <item quantity="other">%1$d 首歌曲</item>
     </plurals>
+    <plurals name="history_tracks_played">
+        <item quantity="other">%1$d 首歌曲已播放</item>
+    </plurals>
+    <plurals name="history_tracks_added">
+        <item quantity="other">%1$d 首歌曲已添加</item>
+    </plurals>
     <plurals name="history_delete_search_query_count">
         <item quantity="other">删除 %1$d 搜索查询</item>
     </plurals>
     <plurals name="history_delete_playback_event_count">
-        <item quantity="other">删除 %1$d 回放事件</item>
+        <item quantity="other">删除 %1$d 历史记录</item>
     </plurals>
     <plurals name="podcast_episode_count_with_duration">
         <item quantity="other">%1$d 剧集 · %2$s</item>
