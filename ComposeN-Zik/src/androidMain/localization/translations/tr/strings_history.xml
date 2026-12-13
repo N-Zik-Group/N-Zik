@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="history_youtube_remove">Remove from YouTube listening history</string>
-    <string name="history_youtube_confirm">Remove this play of %1$s (%2$s) from the YouTube history of %3$s? Your local history will stay unchanged.</string>
-    <string name="history_youtube_incomplete">Only part of your YouTube history loaded. Refresh to see the rest.</string>
-    <string name="history_youtube_remove_failed">YouTube did not confirm removal. Refresh the history before trying again.</string>
+    <string name="history_youtube_remove">YouTube dinleme geçmişinden kaldır</string>
+    <string name="history_youtube_confirm">%1$s (%2$s) adlı bu videoyu %3$s YouTube geçmişinden silmek istiyor musunuz? Yerel geçmişinizde herhangi bir değişiklik olmayacaktır.</string>
+    <string name="history_youtube_incomplete">YouTube geçmişinizin yalnızca bir kısmı yüklendi. Geri kalanını görmek için sayfayı yenileyin.</string>
+    <string name="history_youtube_remove_failed">YouTube içeriğin kaldırıldığını doğrulamadı. Tekrar denemeden önce geçmişi yenileyin.</string>
 </resources>
