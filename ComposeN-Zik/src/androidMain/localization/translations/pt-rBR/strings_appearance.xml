@@ -79,8 +79,8 @@
     <string name="glass_effect_ripple_size_description">Quão largo a luz espalha dentro do botão.</string>
     <string name="glass_effect_role_details_actions">Álbum, artista, playlist, podcast · ações</string>
     <string name="glass_effect_role_details_actions_description">Os botões de uma página de álbum, artista, playlist ou podcast.</string>
-    <string name="glass_effect_role_details_cards">Detalhes · cabeçalho de playlist local</string>
-    <string name="glass_effect_role_details_cards_description">O cartão no topo de uma lista de reprodução local, com sua contagem de capa e música.</string>
+    <string name="glass_effect_role_details_cards">Detalhes · cartões</string>
+    <string name="glass_effect_role_details_cards_description">O cabeçalho da playlist local, álbum e artista Insights cartões e estatísticas de mídia.</string>
     <string name="glass_effect_role_home_actions">Início · Ações e filtros</string>
     <string name="glass_effect_role_home_actions_description">Os botões e filtros na Tela inicial, incluindo Reproduzir, Misturar e Configurações.</string>
     <string name="glass_effect_role_home_cards">Meu Site · Cartões de descoberta</string>
@@ -96,7 +96,7 @@
     <string name="glass_effect_role_onboarding_cards">Primeiro lançamento · cartões</string>
     <string name="glass_effect_role_onboarding_cards_description">Os cartões mostrados durante a configuração do aplicativo, como contas e permissões.</string>
     <string name="glass_effect_role_player_actions">Jogador · Outras ações</string>
-    <string name="glass_effect_role_player_actions_description">A linha de botões extras na parte inferior do jogador completo.</string>
+    <string name="glass_effect_role_player_actions_description">Os botões extras na parte inferior do reprodutor completo e o seletor de áudio/vídeo.</string>
     <string name="glass_effect_role_player_favorite">Jogador · favorito ao lado do título</string>
     <string name="glass_effect_role_player_favorite_description">O coração ao lado do título da música, independentemente do painel de informações e controles de reprodução.</string>
     <string name="glass_effect_role_player_header">Jogador · painel de informações</string>
