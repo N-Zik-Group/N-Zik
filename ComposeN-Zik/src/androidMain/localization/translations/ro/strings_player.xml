@@ -288,7 +288,7 @@
     <string name="player_notification_second_action_description">Alegeți a doua acțiune configurabilă din notificarea de redare.</string>
     <string name="player_pause_between_songs_description">Introduceți pauza selectată între piesele consecutive.</string>
     <string name="player_pause_listen_history">Întrerupe istoricul ascultărilor</string>
-    <string name="player_pause_listen_history_info">Nu salvează evenimentele de redare utilizate pentru statistici, istoric și sugestii în „Selecții rapide”</string>
+    <string name="player_pause_listen_history_info">Oprirea înregistrărilor pentru istorie, statistici și Home. Adăugările la favorite și listele de redare vor rămâne, de asemenea, în afara istoriei.</string>
     <string name="player_pause_on_volume_zero">Pauză la volum zero</string>
     <string name="player_picture_in_picture_content_description">Alegeți conținutul afișat în fereastra imagine-în-imagine.</string>
     <string name="player_picture_in_picture_fixed_content_description">Fereastra fotografie afișează coperta piesei.</string>
@@ -422,9 +422,12 @@
     <string name="widget_action_play_pause">Redare / pauză</string>
     <string name="widget_action_tap_to_play">Atingeți pentru a reda</string>
     <string name="widget_configuration_choose_item_hint">Alege ceva mai jos</string>
+    <string name="widget_home_empty">Deschide N-Zik pentru a găsi muzică</string>
     <string name="widget_music_player_description">Jucător de muzică N-Zik</string>
     <string name="widget_not_playing_status">Nu se joacă</string>
     <string name="widget_playlists_description">N-Zik Playlisturi</string>
+    <string name="widget_quick_access_description">Deschideți scurtăturile și recomandările pe Acasă.</string>
+    <string name="widget_quick_picks_description">Redă melodii de pe selectările rapide de Acasă.</string>
     <string name="widget_turntable_description">N-Zik Turntable</string>
     <string name="audio_device_battery_format">Baterie: %1$d%</string>
     <string name="audio_output_bluetooth_device_label">Dispozitiv Bluetooth</string>
