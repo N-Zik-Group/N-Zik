@@ -1993,6 +1993,8 @@ Refactor:
   - Move Android Auto queue resolution into AutoQueueSelection. Keep profile, access and queue limit checks before publication.
 - refactor(innertube): delegate transport preferences
   - Keep the existing Innertube settings API and delegate its session and network properties to InnertubeTransport.
+- refactor(player): separate video controls and mini-player layout
+  - Move the audio and video toggle and folding layout into dedicated player components. Remove the unused findPlayerWindow helper.
 - refactor(innertube): remove dated names from podcast and chart models
   - Move the serializers out of v0624 while retaining distinct chart and podcast namespaces and their response fields.
 

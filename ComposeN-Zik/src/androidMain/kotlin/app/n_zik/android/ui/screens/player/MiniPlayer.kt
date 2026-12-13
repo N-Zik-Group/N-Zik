@@ -1,64 +1,30 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 package app.n_zik.android.ui.screens.player
 
-import androidx.compose.ui.platform.testTag
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
-import app.n_zik.android.components.player.rememberMiniPlayerProgress
-import app.n_zik.android.components.rememberSongRowArtistCredits
-import app.n_zik.android.components.rememberSongRowMetadata
-import app.n_zik.android.components.song.songArtistDisplayLabel
-import app.n_zik.android.utils.asSong
-import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.utils.displayTrackTitle
-import app.n_zik.android.utils.localTrackTag
-import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
-import app.n_zik.android.uiRoundnessShape
 import androidx.compose.animation.core.LinearEasing
-import app.n_zik.android.components.ui.screens.player.LocalQueueSmartShuffle
-import app.n_zik.android.components.ui.screens.player.showPlayerSmartShuffle
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.runtime.CompositionLocalProvider
-import app.n_zik.android.components.glass.rememberGlassArtwork
-import app.n_zik.android.components.glass.LocalGlassBackdrop
-import app.n_zik.android.components.glass.LocalGlassContainerBackdrop
-import app.n_zik.android.components.glass.LocalGlassMaterialSource
-import app.n_zik.android.components.glass.LocalGlassOverlayBackdrop
-import app.n_zik.android.components.glass.glassSceneOverlayBackdrop
-import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
-import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.components.glass.LocalGlassMenuHost
-import app.n_zik.android.components.glass.glassMiniPlayerBackground
-import app.n_zik.android.components.glass.glassMiniPlayerBodyVisibility
-import app.n_zik.android.core.navigation.LocalMiniPlayerQueueRequest
-import app.n_zik.android.components.glass.LocalEmbeddedQueueMini
-import app.n_zik.android.components.glass.rememberMiniPlayerControlBackdrop
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.usesGlassMaterial
-import app.n_zik.android.components.glass.rememberGlassSettings
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import app.n_zik.android.components.ui.shapedPressIndication
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import app.n_zik.android.components.navigation.dock.LocalCompactMiniPlayerProgress
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExperimentalMaterial3Api
-import app.n_zik.android.ui.components.NzikSwipeActionBox
-import app.n_zik.android.components.glass.miniPlayerSwipeBackgroundColor
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -70,67 +36,97 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import app.n_zik.android.utils.rememberPreference
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.constrainHeight
-import androidx.compose.ui.unit.constrainWidth
-import androidx.compose.ui.unit.offset
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
-import androidx.compose.runtime.derivedStateOf
 import androidx.navigation.NavController
-import app.n_zik.android.R
-import app.n_zik.android.core.database.Database
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+
+import app.n_zik.android.LocalPendingMiniPlayerAction
 import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.LocalPlayerSheetState
+import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.surfaceColor
+import app.n_zik.android.components.glass.GlassArea
+import app.n_zik.android.components.glass.LocalEmbeddedQueueMini
+import app.n_zik.android.components.glass.LocalGlassBackdrop
+import app.n_zik.android.components.glass.LocalGlassContainerBackdrop
+import app.n_zik.android.components.glass.LocalGlassMaterialSource
+import app.n_zik.android.components.glass.LocalGlassMenuHost
+import app.n_zik.android.components.glass.LocalGlassOverlayBackdrop
+import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
+import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
+import app.n_zik.android.components.glass.glassMiniPlayerBackground
+import app.n_zik.android.components.glass.glassMiniPlayerBodyVisibility
+import app.n_zik.android.components.glass.glassSceneOverlayBackdrop
+import app.n_zik.android.components.glass.miniPlayerSwipeBackgroundColor
+import app.n_zik.android.components.glass.rememberGlassArtwork
+import app.n_zik.android.components.glass.rememberGlassSettings
+import app.n_zik.android.components.glass.rememberMiniPlayerControlBackdrop
+import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.navigation.dock.LocalCompactMiniPlayerProgress
+import app.n_zik.android.components.player.MiniPlayerRestingButtonSpacing
+import app.n_zik.android.components.player.monochromeControlsColor
+import app.n_zik.android.components.player.rememberArtworkDisplayColors
+import app.n_zik.android.components.player.rememberMiniPlayerProgress
+import app.n_zik.android.components.player.rememberMiniPlayerSheetGestureState
+import app.n_zik.android.components.player.rememberPlayerColorFade
+import app.n_zik.android.components.rememberSongRowArtistCredits
+import app.n_zik.android.components.rememberSongRowMetadata
+import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.song.songArtistDisplayLabel
+import app.n_zik.android.components.theme.LocalAmbientArtworkPaint
+import app.n_zik.android.components.theme.LocalNativeSurfaceMix
+import app.n_zik.android.components.theme.LocalPaletteFadeTarget
+import app.n_zik.android.components.ui.screens.player.LocalQueueSmartShuffle
+import app.n_zik.android.components.ui.screens.player.showPlayerSmartShuffle
+import app.n_zik.android.components.ui.shapedPressIndication
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.navigation.LocalMiniPlayerQueueRequest
+import app.n_zik.android.core.sync.YouTubeSync
 import app.n_zik.android.enums.BackgroundProgress
+import app.n_zik.android.enums.ColorPaletteMode
+import app.n_zik.android.enums.ColorPaletteName
+import app.n_zik.android.enums.MiniPlayerButton
 import app.n_zik.android.enums.MiniPlayerType
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.enums.MiniPlayerButton
-import app.n_zik.android.LocalPendingMiniPlayerAction
-import app.n_zik.android.LocalPlayerSheetState
+import app.n_zik.android.enums.PlayerControlsColors
+import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.surfaceColor
 import app.n_zik.android.ui.components.LocalMenuState
+import app.n_zik.android.ui.components.NzikSwipeActionBox
+import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.favoritesOverlay
+import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.backgroundProgressKey
-import app.n_zik.android.utils.conditional
-import app.n_zik.android.utils.disableClosingPlayerSwipingDownKey
-import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.effectRotationKey
-import app.n_zik.android.utils.miniPlayerTypeKey
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
-import app.n_zik.android.core.sync.YouTubeSync
-import androidx.compose.runtime.LaunchedEffect
-import app.n_zik.android.components.player.MiniPlayerRestingButtonSpacing
-import app.n_zik.android.components.player.rememberMiniPlayerSheetGestureState
-import app.n_zik.android.components.player.monochromeControlsColor
-import androidx.compose.foundation.isSystemInDarkTheme
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.utils.colorPaletteModeKey
 import app.n_zik.android.utils.colorPaletteNameKey
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
-import app.n_zik.android.enums.PlayerControlsColors
-import app.n_zik.android.utils.playerControlsColorsKey
-import androidx.compose.ui.platform.LocalDensity
+import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.components.player.rememberArtworkDisplayColors
-import app.n_zik.android.components.player.rememberPlayerColorFade
-import app.n_zik.android.components.theme.LocalPaletteFadeTarget
-import app.n_zik.android.components.theme.LocalAmbientArtworkPaint
-import androidx.compose.ui.graphics.lerp
-import app.n_zik.android.components.theme.LocalNativeSurfaceMix
+import app.n_zik.android.utils.disableClosingPlayerSwipingDownKey
+import app.n_zik.android.utils.disableScrollingTextKey
+import app.n_zik.android.utils.displayTrackTitle
+import app.n_zik.android.utils.effectRotationKey
+import app.n_zik.android.utils.localTrackTag
+import app.n_zik.android.utils.miniPlayerTypeKey
+import app.n_zik.android.utils.playerControlsColorsKey
+import app.n_zik.android.utils.rememberPreference
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
@@ -157,7 +153,7 @@ fun MiniPlayer(
 
     val pendingMiniPlayerAction = LocalPendingMiniPlayerAction.current
     val requestQueue = LocalMiniPlayerQueueRequest.current
-    
+
     val playerUpdateTrigger by (binder?.playerUpdateTrigger?.collectAsStateWithLifecycle(0, context = NzikDispatchers.DATA) ?: remember { mutableStateOf(0) })
 
     val playback = rememberMiniPlayerPlayback(player, playerUpdateTrigger)
@@ -473,31 +469,4 @@ fun MiniPlayer(
         }
         }
     }
-}
-
-internal fun miniFoldSpacing(resting: Dp, progress: () -> Float): Arrangement.Horizontal =
-    object : Arrangement.Horizontal {
-        override val spacing: Dp get() = resting * (1f - progress())
-
-        override fun Density.arrange(totalSize: Int, sizes: IntArray, layoutDirection: LayoutDirection, outPositions: IntArray) {
-            with(Arrangement.spacedBy(spacing)) { arrange(totalSize, sizes, layoutDirection, outPositions) }
-        }
-    }
-
-internal fun Modifier.miniFoldSize(
-    width: (() -> Dp)? = null,
-    height: (() -> Dp)? = null,
-    square: Boolean = false,
-): Modifier = layout { measurable, constraints ->
-    val widthPx = width?.invoke()?.roundToPx()
-    val heightPx = if (square) widthPx else height?.invoke()?.roundToPx()
-    val fittedWidth = widthPx?.let(constraints::constrainWidth)
-    val fittedHeight = heightPx?.let(constraints::constrainHeight)
-    val child = measurable.measure(constraints.copy(
-        minWidth = fittedWidth ?: constraints.minWidth,
-        maxWidth = fittedWidth ?: constraints.maxWidth,
-        minHeight = fittedHeight ?: constraints.minHeight,
-        maxHeight = fittedHeight ?: constraints.maxHeight,
-    ))
-    layout(child.width, child.height) { child.placeRelative(0, 0) }
 }
