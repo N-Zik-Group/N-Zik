@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_shortcuts_all_songs">Όλα τα τραγούδια</string>
+    <string name="home_shortcuts_youtube_playlists">Λίστες αναπαραγωγής YouTube</string>
+    <string name="home_shortcuts_mode">Λειτουργία γρήγορης πρόσβασης</string>
+    <string name="home_shortcuts_mode_value">Λειτουργία: %1$s</string>
+    <string name="home_shortcuts_auto">Αυτόματο</string>
+    <string name="home_shortcuts_manual">Χειροκίνητα</string>
+    <string name="home_shortcuts_mixed">Μεικτό</string>
+    <string name="home_shortcuts_auto_hint">Εμφάνιση προτάσεων από το ιστορικό ακρόασης και τη βιβλιοθήκη. Καρφιτσώστε μια συντόμευση για να μεταβείτε σε μικτή λειτουργία.</string>
+    <string name="home_shortcuts_manual_hint">Εμφάνιση μόνο των καρφιτσών σας. Σύρετε για αναδιάταξη ή καταργήστε την επιλογή για κατάργηση στην εφαρμογή.</string>
+    <string name="home_shortcuts_mixed_hint">Εμφάνιση καρφιτσών πρώτα και συμπληρώστε τα εναπομείναντα κενά με προτάσεις. Σύρετε για αναδιάταξη ή αποεπιλέξτε για αφαίρεση από την εφαρμογή.</string>
+    <string name="home_shortcuts_pin">Καρφίτσωμα συντόμευσης</string>
+    <string name="home_shortcuts_edit">Επεξεργασία συντομεύσεων</string>
+    <string name="home_shortcuts_add">Προσθήκη συντόμευσης</string>
+    <string name="home_shortcuts_count">Προσθήκη συντόμευσης (%1$d/%2$d)</string>
+    <string name="home_shortcuts_settings">Επιλέξτε και οργανώστε συντομεύσεις για την Αρχική σελίδα και το γραφικό συστατικό Γρήγορης πρόσβασης.</string>
+</resources>
