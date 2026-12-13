@@ -236,6 +236,8 @@ Updater, build and diagnostics:
   - Retain the existing network client for unchanged configuration. Sample unchanged storage totals at longer intervals and resume promptly on changes.
 
 Fixed:
+- fix(lyrics): follow selected providers for offline lyrics
+  - Find the lyrics tab by its endpoint and use the selected providers for download lookups while preserving edited lyrics.
 - fix(radio): recover single-track radio panels
   - Retry implicit single-track panels as a mix while preserving the original song and explicit playlists.
 - fix(youtube): isolate Explore and reflect paused account search

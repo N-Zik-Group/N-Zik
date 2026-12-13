@@ -30,6 +30,44 @@ import app.n_zik.lrclib.LrcLib
 class LyricsFetchWorkerTest {
 
     @Test
+    fun `Auto download upgrades cached plain lyrics only through enabled missing formats`() = runTest {
+        fixture.setupMocks()
+        var calls = 0
+        fixture.timedLyrics = {
+            calls++
+            "[00:01.00]First line"
+        }
+        val worker = fixture.worker(testScheduler)
+        val plain = setOf(LyricsType.Unsynced.name)
+        suspend fun preload(provider: LyricsProvider, cache: Set<String>) = worker.preload(
+            LyricsType.Auto, setOf(provider), "abcdefghijk", "Artist", "Title", 3000L, cache,
+        )
+        assertEquals(LyricsType.Synced.name, preload(LyricsProvider.YouTubeMusic, plain)?.type)
+        assertEquals(null, preload(LyricsProvider.YouTubeMusic, plain + LyricsType.Synced.name))
+        assertEquals(null, preload(LyricsProvider.YouTube, plain))
+        assertEquals(1, calls)
+        assertEquals(0, fixture.innertubeLyricsCalls)
+        assertEquals(0, fixture.lrcLibSearchCalls)
+        assertEquals(0, fixture.kuGouLyricsCalls)
+    }
+
+    @Test
+    fun `download respects both YouTube only selections and rejects local ids`() = runTest {
+        fixture.setupMocks()
+        fixture.timedLyrics = { "[00:01.00]First line" }
+        fixture.innertubeLyricsResult = Result.success("Plain")
+        val worker = fixture.worker(testScheduler)
+        suspend fun preload(provider: LyricsProvider, id: String = "abcdefghijk") =
+            worker.preload(LyricsType.Auto, setOf(provider), id, "Artist", "Title", 3000L)
+        assertEquals(LyricsType.Synced.name, preload(LyricsProvider.YouTubeMusic)?.type)
+        assertEquals("Plain", preload(LyricsProvider.YouTube)?.data)
+        assertEquals(null, preload(LyricsProvider.YouTube, "local:123"))
+        assertEquals(1, fixture.innertubeLyricsCalls)
+        assertEquals(0, fixture.lrcLibSearchCalls)
+        assertEquals(0, fixture.kuGouLyricsCalls)
+    }
+
+    @Test
     fun `YouTube Music is independently selectable and saves line timing by video ID`() = runTest {
         fixture.setupMocks()
         LyricsFetchWorkerRequestFixture.resetGlobals()

@@ -1,43 +1,44 @@
 package app.n_zik.innertube.requests
 
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.innerTubeX
 import com.metrolist.innertubex.pages.SyncedLyrics
 import com.metrolist.innertubex.pages.syncedLyricsForVideo
+
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.innerTubeX
 import app.n_zik.innertube.innertubeBody
 import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.models.NextResponse
 import app.n_zik.innertube.utils.runCatchingNonCancellable
 
+/** Returns timed lyrics for the active account. */
 suspend fun Innertube.timedLyrics(videoId: String): SyncedLyrics? {
     val generation = browseSessionGeneration.value
     ensureVisitorData()
     return innerTubeX.syncedLyricsForVideo(videoId)?.takeIf { generation == browseSessionGeneration.value }
 }
 
+internal fun findLyricsTabBrowseId(
+    tabs: List<NextResponse.Contents.SingleColumnMusicWatchNextResultsRenderer
+        .TabbedRenderer.WatchNextTabbedResultsRenderer.Tab>,
+): String? {
+    val renderers = tabs.mapNotNull { it.tabRenderer }
+    val endpoints = renderers.mapNotNull { it.endpoint?.browseEndpoint }
+    return endpoints.firstOrNull { it.browseId?.startsWith("MPLYt") == true }?.browseId
+        ?: endpoints.firstOrNull { it.type == "MUSIC_PAGE_TYPE_TRACK_LYRICS" }?.browseId
+        ?: renderers.firstOrNull { it.title == "Lyrics" }?.endpoint?.browseEndpoint?.browseId
+}
+
+/** Resolves plain lyrics without assuming a fixed tab position. */
 suspend fun Innertube.lyrics(videoId: String): Result<String?>? = runCatchingNonCancellable {
+    ensureVisitorData()
+    val cursor = CatalogueCursor(search = false)
     val nextResponse = next(videoId = videoId).innertubeBody<NextResponse>()
-
-    val browseId = nextResponse
-        .contents
-        ?.singleColumnMusicWatchNextResultsRenderer
-        ?.tabbedRenderer
-        ?.watchNextTabbedResultsRenderer
-        ?.tabs
-        ?.getOrNull(1)
-        ?.tabRenderer
-        ?.endpoint
-        ?.browseEndpoint
-        ?.browseId
-        ?: return@runCatchingNonCancellable null
-
+    cursor.checkCurrent()
+    val tabs = nextResponse.contents?.singleColumnMusicWatchNextResultsRenderer
+        ?.tabbedRenderer?.watchNextTabbedResultsRenderer?.tabs.orEmpty()
+    val browseId = findLyricsTabBrowseId(tabs) ?: return@runCatchingNonCancellable null
     val response = browse(browseId = browseId).innertubeBody<BrowseResponse>()
-
-    response.contents
-        ?.sectionListRenderer
-        ?.contents
-        ?.firstOrNull()
-        ?.musicDescriptionShelfRenderer
-        ?.description
-        ?.text
+    cursor.checkCurrent()
+    response.contents?.sectionListRenderer?.contents
+        ?.firstNotNullOfOrNull { it.musicDescriptionShelfRenderer?.description?.text }
 }

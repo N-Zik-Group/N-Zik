@@ -37,6 +37,13 @@ class RelatedSongsTabSelectionTest {
     )
 
     @Test
+    fun `lyrics follow the endpoint and never use a related tab at index one`() {
+        val unrelated = listOf(tab(null), tab("MPTRother"))
+        assertNull(findLyricsTabBrowseId(unrelated))
+        assertEquals("MPLYtnew", findLyricsTabBrowseId(unrelated + tab("MPLYtnew")))
+    }
+
+    @Test
     fun `new tab order still selects the MPTR tab even when it is at index 3`() {
         val tabs = listOf(
             tab(browseId = null),        // Up next (no browse endpoint)

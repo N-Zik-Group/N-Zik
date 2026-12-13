@@ -223,6 +223,37 @@ class LyricsFetchWorker(
         }
     }
 
+    /** A single download lookup must not update playback attempts or observe Room indefinitely. */
+    internal suspend fun preload(
+        mode: LyricsType,
+        enabled: Set<LyricsProvider>,
+        mediaId: String,
+        artist: String,
+        title: String,
+        duration: Long,
+        cached: Set<String> = emptySet(),
+    ): Lyrics? {
+        fun missing(type: LyricsType) = (mode == LyricsType.Auto || mode == type) && type.name !in cached
+        val needs = FetchNeeds(
+            currentLyrics = null,
+            needKaraokeFetch = missing(LyricsType.Karaoke),
+            needSyncedFetch = missing(LyricsType.Synced),
+            needUnsyncedFetch = missing(LyricsType.Unsynced),
+        )
+        var variants: LrcLib.LyricsVariants? = null
+        for (lookup in lookupsFor(mode, needs)) {
+            if (lookup.provider !in enabled) continue
+            if (lookup == Lookup.YouTubeMusicSynced || lookup == Lookup.YouTubeUnsynced) {
+                if (!mediaId.isCanonicalRemotePlaybackKey()) continue
+            } else if (title.isBlank()) continue
+            val result = lookupLyrics(lookup, mode, mediaId, artist, title, null, duration) {
+                variants ?: searchLrcLib(artist, title, null)?.getOrThrow()?.also { variants = it }
+            }
+            if (result != null && result.type !in cached) return result
+        }
+        return null
+    }
+
     private fun lookupsFor(type: LyricsType, needs: FetchNeeds): List<Lookup> = buildList {
         if ((type == LyricsType.Auto || type == LyricsType.Karaoke) && needs.needKaraokeFetch) {
             add(Lookup.BetterKaraoke)
