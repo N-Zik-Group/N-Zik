@@ -501,6 +501,16 @@
     <string name="playlist_youtube_cover_remove">Poista kansi</string>
     <string name="playlist_youtube_cover_confirm">Poista kansi %1$s YouTubessa nimellä %2$s?</string>
     <string name="playlist_youtube_description_confirm">Tyhjennetäänkö kuvaus %1$s YouTubessa nimellä %2$s?</string>
+    <string name="playlist_youtube_select_tracks">Valitse kappaleet</string>
+    <string name="playlist_youtube_select">Valitut kappaleet · %1$d</string>
+    <string name="playlist_youtube_row">%1$d. %2$s</string>
+    <string name="playlist_youtube_move_group">Siirrä</string>
+    <string name="playlist_youtube_copy_group">Kopioi</string>
+    <string name="playlist_youtube_remove_group">Poistetaanko valinta (%1$d) kohteesta %2$s YouTubessa nimellä %3$s?</string>
+    <string name="playlist_youtube_copy_selection">Kopioi valinta (%1$d) %2$s %3$s nimellä %4$s?</string>
+    <string name="library_yt_upload_progress">%1$d. %2$s · %3$d%%</string>
+    <string name="library_yt_upload_unconfirmed">%1$d. %2$s · Ei vahvistettu</string>
+    <string name="library_yt_upload_skipped">%1$d. Ei lähetetty</string>
     <string name="playlist_youtube_move">Siirrä kappaletta</string>
     <string name="playlist_youtube_from">Nykyinen sijainti (1 - %1$d)</string>
     <string name="playlist_youtube_to">Uusi sijainti (1 kohteeseen %1$d)</string>
