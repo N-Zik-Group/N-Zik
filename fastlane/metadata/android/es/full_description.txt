@@ -7,7 +7,8 @@ Frontend multilingüe de YouTube Music para Android enfocado en rendimiento, UI/
 🎨 <b>Interfaz personalizable</b>
 - Interfaz Componer Jetpack
 - Temas: AMOLED, Deep Dark, Crisp Light + acentos de color
-- 3D Carousel Player, widgets de inicio, reproductor y mini-reproductor unificados
+- Carrusel 3D y minijugador
+- Widgets: Música, giratoria, lista de reproducción, acceso rápido, selección rápida
 - Perfiles de artistas, Descubrimiento y moods, cabeceras plegables
 
 <b>Nota:</b> N-Zik comenzó como proyecto personal.
