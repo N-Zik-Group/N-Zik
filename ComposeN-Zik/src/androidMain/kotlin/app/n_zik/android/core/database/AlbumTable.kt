@@ -7,12 +7,13 @@ import androidx.room.Query
 import androidx.room.RewriteQueriesToDropUnusedColumns
 import androidx.room.Update
 import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
 import app.n_zik.android.enums.AlbumSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Song
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 
 data class AlbumBookmarkState(
     val albumId: String,
@@ -308,6 +309,30 @@ interface AlbumTable {
         LIMIT :limit
     """)
     fun allDisliked( limit: Int = Int.MAX_VALUE ): Flow<List<Album>>
+
+    @Query("""
+        SELECT A.*, E.sourceId AS originId, E.sourceTitle AS originTitle,
+            E.sourceThumbnail AS originArtwork, MAX(E.timestamp) AS playedAt
+        FROM Event E LEFT JOIN Album A ON A.id = E.sourceId
+        WHERE E.sourceType = 'album' AND TRIM(E.sourceId) != ''
+        GROUP BY E.sourceId
+        ORDER BY playedAt, E.sourceId DESC
+    """)
+    fun historyAlbums(): Flow<List<HistoryAlbumRow>>
+
+    @Query("""
+        SELECT sourceId AS albumId, COUNT(*) AS playCount, SUM(playTime) AS totalPlayTimeMs
+        FROM Event WHERE sourceType = 'album' AND TRIM(sourceId) != ''
+        GROUP BY sourceId
+    """)
+    fun historyListeningTotals(): Flow<List<AlbumListening>>
+
+    @Query("""
+        SELECT M.albumId, S.durationText FROM SongAlbumMap M
+        JOIN Song S ON S.id = M.songId
+        WHERE M.albumId IN (SELECT sourceId FROM Event WHERE sourceType = 'album')
+    """)
+    fun historyAlbumTracks(): Flow<List<HistoryAlbumTrack>>
 
     @Query("""
         SELECT A.* FROM Album A

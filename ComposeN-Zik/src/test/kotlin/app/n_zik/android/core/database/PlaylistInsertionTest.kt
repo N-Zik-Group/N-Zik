@@ -10,6 +10,7 @@ import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
+import app.n_zik.android.utils.pauseListenHistoryKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.setActiveProfile
 import app.n_zik.android.utils.writeProfileEntries
@@ -22,6 +23,8 @@ import app.n_zik.android.core.sync.FavoriteAction
 import app.n_zik.android.core.sync.YouTubeSync
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.models.Event
+import app.n_zik.android.models.HistoryAddition
+import app.n_zik.android.ui.screens.history.historyActivities
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.playlist.PlaylistInsertionPosition
 import app.n_zik.android.utils.playlist.PlaylistInsertionPreferences
@@ -79,6 +82,57 @@ class PlaylistInsertionTest {
         setActiveProfile("default", context)
     }
 
+    @Test
+    fun `paused history retains new memberships without logging additions`() {
+        // JUnit awaits the complete transaction before checking the two independent tables.
+        runBlocking {
+            db.playlistTable.insert(playlist)
+            context.preferences.edit().putBoolean(pauseListenHistoryKey, true).commit()
+            Database.addTracksToStoredPlaylist(playlist.id, listOf(Song.makePlaceholder("A")))
+            db.songTable.likeState("A", true)
+            Database.recordFavoriteAddition(context, "A")
+            assertEquals(listOf("A"), ids())
+            assertTrue(Database.historyAdditions().first().isEmpty())
+            context.preferences.edit().putBoolean(pauseListenHistoryKey, false).commit()
+            db.songTable.likeState("A", null)
+            db.songTable.likeState("A", true)
+            Database.recordFavoriteAddition(context, "A")
+            val favorite = Database.historyAdditions().first().single().addition
+            assertEquals("favorites", favorite.sourceType)
+            assertEquals(db.songTable.getLikedAt("A"), favorite.timestamp)
+        }
+    }
+
+    @Test
+    fun `whole playlist and album keep distinct titles across the Home activity limit`() = runBlocking<Unit> {
+        val songs = List(107) { Song.makePlaceholder("track-$it") }
+        db.songTable.upsert(songs)
+        val time = java.time.LocalDate.now().atTime(12, 0).atZone(java.time.ZoneId.systemDefault())
+            .toInstant().toEpochMilli()
+        suspend fun play(song: Song, offset: Int, type: String) {
+            db.eventTable.insertIgnore(Event(songId = song.id, timestamp = time + offset, playTime = 5000,
+                sourceType = type, sourceId = if (type == "album") "album" else "playlist"))
+        }
+        songs.forEachIndexed { index, song -> play(song, index, "playlist") }
+        play(songs.first(), 108, "playlist")
+        play(songs.first(), 109, "album")
+        play(songs.last(), 110, "album")
+        play(songs.last(), 111, "album")
+        db.eventTable.insertAdditions(songs.map {
+            HistoryAddition(songId = it.id, timestamp = time, sourceType = "playlist", sourceId = "playlist")
+        })
+        val plays = db.eventTable.recentWithSong(2).first()
+        val additions = db.eventTable.historyAdditions(1).first()
+        val rows = historyActivities(plays, additions)
+        assertEquals(111, plays.size)
+        assertEquals(3, rows.size)
+        assertEquals(107, rows.single { it.added }.songs.size)
+        val playlistRow = rows.single { !it.added && it.sourceType == "playlist" }
+        assertEquals(songs.map { it.id }.toSet(), playlistRow.songs.map { it.id }.toSet())
+        assertEquals(107, playlistRow.songs.size)
+        assertEquals(listOf("track-106", "track-0"), rows.single { it.sourceType == "album" }.songs.map { it.id })
+    }
+
     private fun add(vararg ids: String) = scenarios.add(*ids)
     private fun begin() = scenarios.begin()
     private fun ids() = scenarios.ids()
@@ -88,6 +142,7 @@ class PlaylistInsertionTest {
         val source = Playlist(name = "Online import", browseId = "VLPLfixture")
         val songs = listOf("A", "B", "A").map { Song.makePlaceholder(it) }
         Database.importOnlinePlaylist(source, songs)
+        assertTrue(Database.historyAdditions().first().isEmpty())
         val stored = db.playlistTable.getAll().single { it.name == source.name }
         assertEquals(listOf("A", "B"), db.songPlaylistMapTable.songsByPositionDirect(stored.id).map { it.id })
     }
@@ -240,6 +295,9 @@ class PlaylistInsertionTest {
 
         assertEquals(PlaylistAddResult.Added, Database.addTracksToStoredPlaylist(playlist.id, listOf(first, first, second)))
         assertEquals(PlaylistAddResult.AlreadyPresent, Database.addTracksToStoredPlaylist(playlist.id, listOf(first, second)))
+        val additions = Database.historyAdditions().first()
+        assertEquals(listOf("B", "A"), additions.map { it.song.id })
+        assertTrue(additions.all { it.addition.sourceId == playlist.id.toString() })
         assertEquals(PlaylistAddResult.Empty, Database.addTracksToStoredPlaylist(playlist.id, emptyList()))
         assertEquals(listOf("A", "B"), ids())
     }

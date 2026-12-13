@@ -15,6 +15,7 @@ import timber.log.Timber
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.appContext
+import app.n_zik.android.core.database.ext.HistoryAdditionWithSong
 import app.n_zik.android.core.ondevice.isDeviceAlbumId
 import app.n_zik.android.core.ondevice.isDeviceArtistId
 import app.n_zik.android.core.utils.PropUtils
@@ -53,14 +54,8 @@ object Database {
     internal fun observeSavedPlaylistChanges(): Flow<Set<String>> =
         _internal.invalidationTracker.createFlow("Playlist", "SongPlaylistMap", emitInitialState = false)
 
-    // Contract §10.3 (bridge, since 1.7.3, feature `library.live`): the library DAOs
-    // below are transparent proxies that notify [libraryWriteNotifier] with the changed
-    // entity per write, whatever the origin (phone UI, client §10.2 writes, imports,
-    // play counters). The album/artist map tables are wrapped too: the client-visible
-    // `trackCount` is derived from their rows, so a standalone map write (match,
-    // unmatch, redirect during playback) changes it without touching the main table.
-    // The other DAOs (queue, lyrics, search, import) are left unwrapped: the queue
-    // already has its `queueChanged` delta; the rest is not library listings (§10.3).
+    // Bridge library.live also tracks album and artist mappings because they affect track counts.
+    // The queue has its own delta, and lyrics, search and import are not library listings.
 
     /** Receives the changed library entity after a successful write when a Bridge listener is active. */
     @Volatile
@@ -77,7 +72,7 @@ object Database {
         writes: Set<String> = libraryTableWrites[daoClass].orEmpty(),
     ): T = LibraryWriteTracking.libraryWrites(dao, daoClass, kinds, writes)
 
-    /** One library DAO behind its write proxy, following the underlying instance: in production the Room DAO is process-stable (one proxy), and a test that swaps [DatabaseInitializer.Instance] for a fresh in-memory database gets a fresh proxy; a stale DAO (of a closed database) is never called. */
+    /** Rebuilds the proxy when a test replaces the underlying Room instance. */
     private class TrackedDao<T : Any>(
         private val dao: () -> T,
         private val daoClass: Class<T>,
@@ -109,6 +104,12 @@ object Database {
     private val eventTableDao = TrackedDao({ _internal.eventTable }, EventTable::class.java)
     val eventTable: EventTable
         get() = eventTableDao.get()
+
+    fun historyAdditions(limit: Int = Int.MAX_VALUE): Flow<List<HistoryAdditionWithSong>> =
+        eventTable.historyAdditions(limit)
+
+    suspend fun deleteHistoryAddition(id: Long) = eventTable.deleteHistoryAddition(id)
+
     private val formatTableDao = TrackedDao({ _internal.formatTable }, FormatTable::class.java)
     val formatTable: FormatTable
         get() = formatTableDao.get()
@@ -340,7 +341,11 @@ object Database {
     }
 
     /** Returns the number of mappings created by the normal playlist insertion path. */
-    internal suspend fun mapMissingPlaylistSongs(playlist: Playlist, songs: List<Song>): Int {
+    internal suspend fun mapMissingPlaylistSongs(
+        playlist: Playlist,
+        songs: List<Song>,
+        recordAddition: Boolean = false,
+    ): Int {
         if (songs.isEmpty()) return 0
 
         val position = if (playlist.supportsInsertionPosition())
@@ -348,7 +353,7 @@ object Database {
         else PlaylistInsertionPosition.End
 
         var insertedCount = 0
-        transaction { insertedCount = insertMissingPlaylistMappings(playlist, songs, position) }
+        transaction { insertedCount = insertMissingPlaylistMappings(playlist, songs, position, recordAddition) }
         return insertedCount
     }
 
@@ -410,10 +415,7 @@ object Database {
                                          if( it.moveToFirst() ) it.getInt( 0 ) else -1
                                      }
 
-    /**
-     * True once [close] has run. The database cannot be used again until the process restarts,
-     * so UI that would be recomposed over it (e.g. an activity recreation) must check this first.
-     */
+    /** A closed database cannot be reopened in this process. */
     @Volatile
     var isClosed: Boolean = false
         private set

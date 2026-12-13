@@ -21,8 +21,11 @@ data class Event(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(index = true) val songId: String,
     var timestamp: Long,
-    val playTime: Long
+    val playTime: Long,
+    val sourceType: String? = null,
+    val sourceId: String? = null,
+    val sourceTitle: String? = null,
+    val sourceThumbnail: String? = null,
+    val sourcePage: String? = null,
+    val sourceSection: String? = null,
 )
-
-
-

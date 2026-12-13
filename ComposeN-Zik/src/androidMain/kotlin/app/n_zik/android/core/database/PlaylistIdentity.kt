@@ -129,6 +129,7 @@ internal suspend fun Database.addTracksToStoredPlaylist(
     playlistId: Long,
     songs: List<Song>,
     localDestinationsOnly: Boolean = false,
+    recordAddition: Boolean = true,
 ): PlaylistAddResult {
     if (songs.isEmpty()) return PlaylistAddResult.Empty
     var result = PlaylistAddResult.Unavailable
@@ -136,7 +137,7 @@ internal suspend fun Database.addTracksToStoredPlaylist(
         val playlist = playlistTable.findById(playlistId).first() ?: return@transaction
         if (!canAddTracksToPlaylist(playlist, localDestinationsOnly || songs.any(Song::isLocal))) return@transaction
 
-        result = if (mapMissingPlaylistSongs(playlist, songs) > 0) {
+        result = if (mapMissingPlaylistSongs(playlist, songs, recordAddition) > 0) {
             PlaylistAddResult.Added
         } else {
             PlaylistAddResult.AlreadyPresent

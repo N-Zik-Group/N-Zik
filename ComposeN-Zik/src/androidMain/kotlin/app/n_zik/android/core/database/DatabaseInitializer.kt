@@ -42,6 +42,7 @@ import app.n_zik.android.core.database.migration.From8To9Migration
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Event
+import app.n_zik.android.models.HistoryAddition
 import app.n_zik.android.models.Format
 import app.n_zik.android.models.Lyrics
 import app.n_zik.android.models.Playlist
@@ -67,6 +68,7 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
         QueuedMediaItem::class,
         Format::class,
         Event::class,
+        HistoryAddition::class,
         Lyrics::class,
         ImportSong::class,
     ],
@@ -95,6 +97,8 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
         AutoMigration(from = 20, to = 21, spec = From20To21Migration::class),
         AutoMigration(from = 21, to = 22, spec = From21To22Migration::class),
         AutoMigration(from = 28, to = 29),
+        AutoMigration(from = 46, to = 47),
+        AutoMigration(from = 47, to = 48),
     ],
 )
 @TypeConverters(Converters::class)

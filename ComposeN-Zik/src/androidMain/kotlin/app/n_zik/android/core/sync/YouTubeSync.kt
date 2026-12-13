@@ -11,6 +11,7 @@ import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.recordFavoriteAddition
 import app.n_zik.android.core.database.collectionFavoriteSongId
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
@@ -102,6 +103,7 @@ object YouTubeSync {
                 if (desired == previous) return@transaction
                 insertIgnore(item)
                 check(songTable.likeState(id, desired) > 0) { "Favorite row could not be updated for $id" }
+                if (desired == true) recordFavoriteAddition(context, id)
                 change = FavoriteChange(previous, desired)
             }
             change?.let { (previous, current) ->

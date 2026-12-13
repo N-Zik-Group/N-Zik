@@ -24,19 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * Upgrade 40 -> 42 through the real Room builder, not a direct `migrate()` call: Room must find
- * the registered 40 -> 41 and 41 -> 42 migrations, apply them, and pass post-migration schema
- * verification (tables, column defaults, indexes, foreign keys and views).
- *
- * Two starting states are covered:
- * - a deployed v40 database (frozen `schemas/.../40.json`, no column defaults) — production users
- * - a dev v40 database already carrying the entity-declared column defaults — the device state
- *   behind the 2026-09-18 crash log
- *
- * The fixtures are copies of the frozen schema files (deployed schemas are never edited).
- * Uses JUnit 4 annotations because Robolectric's @RunWith is a JUnit 4 concept.
- */
+/** Upgrades both deployed and development v40 schemas through the current Room builder. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class DatabaseUpgrade40To41Test {
@@ -101,7 +89,7 @@ class DatabaseUpgrade40To41Test {
             .build()
 
         try {
-            assertEquals(46, db.query("PRAGMA user_version", null).use { it.moveToFirst(); it.getInt(0) })
+            assertEquals(47, db.query("PRAGMA user_version", null).use { it.moveToFirst(); it.getInt(0) })
 
             db.query("SELECT songId, type, data, isEdited, lastFetchedAt FROM Lyrics", null).use { c ->
                 assertEquals(1, c.count)

@@ -10,17 +10,49 @@ import androidx.room.Transaction
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Event
+import app.n_zik.android.models.HistoryAddition
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.models.Song
 import kotlinx.coroutines.flow.Flow
 import app.n_zik.android.core.database.ext.AlbumListeningStat
 import app.n_zik.android.core.database.ext.ArtistListeningStat
 import app.n_zik.android.core.database.ext.EventWithSong
+import app.n_zik.android.core.database.ext.HistoryAdditionWithSong
 import app.n_zik.android.core.database.ext.PlaylistListeningStat
 
 @Dao
 @RewriteQueriesToDropUnusedColumns
 interface EventTable : RewindEventSource {
+
+    @Transaction
+    @Query("""
+        SELECT * FROM Event
+        WHERE timestamp >= (
+            SELECT MIN(firstTime) FROM (
+                SELECT MIN(timestamp) AS firstTime FROM Event
+                GROUP BY date(timestamp / 1000, 'unixepoch', 'localtime'), sourceType,
+                    CASE WHEN sourceType = 'favorites' THEN '' ELSE COALESCE(sourceId, songId) END
+                ORDER BY MAX(timestamp) DESC LIMIT :limit
+            )
+        )
+        ORDER BY timestamp DESC, id DESC
+    """)
+    fun recentWithSong(limit: Int): Flow<List<EventWithSong>>
+
+    @Query("SELECT (SELECT COUNT(*) FROM Event) + (SELECT COUNT(*) FROM HistoryAddition)")
+    fun countHistoryEntries(): Flow<Long>
+
+    @Query("""
+        SELECT P.id FROM Playlist P JOIN (
+            SELECT sourceId, sourceType, MAX(timestamp) AS lastPlayed FROM Event
+            WHERE sourceType IN ('playlist', 'rewindPlaylist', 'youtubePlaylist') AND sourceId IS NOT NULL AND sourceId != ''
+            GROUP BY sourceType, sourceId
+        ) E ON (E.sourceType IN ('playlist', 'rewindPlaylist') AND E.sourceId = CAST(P.id AS TEXT))
+            OR (E.sourceType = 'youtubePlaylist' AND P.browseId != '' AND
+                (P.browseId = E.sourceId OR 'VL' || P.browseId = E.sourceId OR P.browseId = 'VL' || E.sourceId))
+        GROUP BY P.id ORDER BY MAX(E.lastPlayed) DESC, P.id ASC
+    """)
+    fun historyPlaylistIds(): Flow<List<Long>>
 
     @Query("SELECT COUNT(*) FROM Event")
     fun countAll(): Flow<Long>
@@ -29,14 +61,16 @@ interface EventTable : RewindEventSource {
     @Query("SELECT DISTINCT * FROM Event LIMIT :limit")
     fun allWithSong( limit: Int = Int.MAX_VALUE ): Flow<List<EventWithSong>>
 
-    /**
-     * Songs listened to at least once within [from, to] (default [to]: now),
-     * sorted from most to least listened (total play time), trimmed to [limit].
-     *
-     * @param from beginning of period in epoch millis
-     * @param to end of period in epoch millis
-     * @param limit trim the result to this maximum size
-     */
+    @Query("""
+        SELECT S.* FROM Song S
+        JOIN Event E ON E.songId = S.id
+        WHERE S.likedAt IS NULL OR S.likedAt >= 0
+        GROUP BY S.id
+        ORDER BY MAX(E.timestamp) DESC, S.id ASC
+    """)
+    fun songsByLastPlayed(): Flow<List<Song>>
+
+    /** Returns songs ranked by listening time in the selected window. */
     @Query("""
         SELECT DISTINCT S.*
         FROM Song S
@@ -53,14 +87,7 @@ interface EventTable : RewindEventSource {
         limit: Int = Int.MAX_VALUE
     ): Flow<List<Song>>
 
-    /**
-     * Artists whose songs were listened to at least once within [from, to]
-     * (default [to]: now), sorted by total play time descending, trimmed to [limit].
-     *
-     * @param from beginning of period in epoch millis
-     * @param to end of period in epoch millis
-     * @param limit trim the result to this maximum size
-     */
+    /** Returns artists ranked by listening time in the selected window. */
     @Query("""
         SELECT DISTINCT A.*
         FROM Artist A
@@ -78,19 +105,7 @@ interface EventTable : RewindEventSource {
         limit: Int = Int.MAX_VALUE
     ): Flow<List<Artist>>
 
-    /**
-     * Return artists whose songs were listened to within `[from, to]`, with the windowed
-     * total play time and distinct song count.
-     *
-     * Same contract as [RewindEventSource.findSongListeningStatsBetween]: disliked artists
-     * are excluded, results are ordered by total play time, then song count, then id, and
-     * trimmed to [limit] — the deck's Top Artists slide reads this query directly
-     * (spec GH-275, re-review: disliked exclusion aligned with the sibling queries).
-     *
-     * @param from beginning of period in epoch millis
-     * @param to end of period in epoch millis
-     * @param limit trim the result to this maximum size
-     */
+    /** Returns listening time and distinct songs for each eligible artist. */
     @Query("""
         SELECT A.*, SUM(E.playtime) AS playTimeMs, COUNT(DISTINCT E.songId) AS songCount
         FROM Artist A
@@ -112,14 +127,7 @@ interface EventTable : RewindEventSource {
         limit: Int = Int.MAX_VALUE
     ): Flow<List<ArtistListeningStat>>
 
-    /**
-     * Albums whose songs were listened to at least once within [from, to]
-     * (default [to]: now), sorted by total play time descending, trimmed to [limit].
-     *
-     * @param from beginning of period in epoch millis
-     * @param to end of period in epoch millis
-     * @param limit trim the result to this maximum size
-     */
+    /** Returns albums ranked by listening time in the selected window. */
     @Query("""
         SELECT DISTINCT A.*
         FROM Album A
@@ -137,19 +145,7 @@ interface EventTable : RewindEventSource {
         limit: Int = Int.MAX_VALUE
     ): Flow<List<Album>>
 
-    /**
-     * Return albums whose songs were listened to within `[from, to]`, with the windowed
-     * total play time and distinct song count.
-     *
-     * Same contract as [RewindEventSource.findSongListeningStatsBetween]: disliked albums
-     * are excluded, results are ordered by total play time, then song count, then id, and
-     * trimmed to [limit] — the deck's Top Albums slide reads this query directly
-     * (spec GH-275, re-review: disliked exclusion aligned with the sibling queries).
-     *
-     * @param from beginning of period in epoch millis
-     * @param to end of period in epoch millis
-     * @param limit trim the result to this maximum size
-     */
+    /** Returns listening time and distinct songs for each eligible album. */
     @Query("""
         SELECT A.*, SUM(E.playtime) AS playTimeMs, COUNT(DISTINCT E.songId) AS songCount
         FROM Album A
@@ -171,24 +167,7 @@ interface EventTable : RewindEventSource {
         limit: Int = Int.MAX_VALUE
     ): Flow<List<AlbumListeningStat>>
 
-    /**
-     * Playlists whose songs were listened to at least once within [from, to]
-     * (default [to]: now), as [PlaylistPreview], sorted by total play time
-     * descending, trimmed to [limit].
-     *
-     * The generated `rewind-*` playlists are excluded (user decision, 2026-10-24,
-     * same rationale as [findPlaylistListeningStatsBetween]): they hold the user's
-     * most-played songs and would always rank first, making the statistics ranking
-     * self-referential. The exclusion is deliberately broader than
-     * `RewindPlaylists.isRewind`: any `rewind-` prefix is dropped (SQLite's LIKE is
-     * case-insensitive over ASCII), covering the three generated name forms
-     * (`rewind-monthly:`, `rewind-yearly:`, `rewind-alltime`) plus any user-created
-     * playlist that reuses that namespace.
-     *
-     * @param from beginning of period in epoch millis
-     * @param to end of period in epoch millis
-     * @param limit trim the result to this maximum size
-     */
+    /** Excludes generated rewind playlists to avoid ranking past recommendations. */
     @Query("""
         SELECT DISTINCT P.*, COUNT(SPM.songId) AS songCount
         FROM Playlist P
@@ -206,23 +185,7 @@ interface EventTable : RewindEventSource {
         limit: Int = Int.MAX_VALUE
     ): Flow<List<PlaylistPreview>>
 
-    /**
-     * Return a list of playlists with their listening totals inside the period.
-     *
-     * Same join as [findPlaylistMostPlayedBetweenAsPreview] but also aggregates the
-     * total play time so callers can rank and display real minutes per playlist.
-     *
-     * The generated `rewind-*` playlists are excluded (user decision, 2026-09-24):
-     * they contain the user's most-played songs and would always rank first, making
-     * the Rewind deck's top-playlist story self-referential. All three generated name
-     * forms share the `rewind-` prefix (`rewind-monthly:`, `rewind-yearly:`,
-     * `rewind-alltime`); SQLite's LIKE is case-insensitive over ASCII, matching the
-     * ignoreCase predicate of `RewindPlaylists.isRewind`.
-     *
-     * @param from beginning of period in epoch millis
-     * @param to end of period in epoch millis
-     * @param limit trim the result to this maximum size
-     */
+    /** Returns listening totals for eligible playlists in the selected window. */
     @Query("""
         SELECT P.*, SUM(E.playtime) AS playTimeMs, COUNT(DISTINCT SPM.songId) AS songCount
         FROM Playlist P
@@ -240,12 +203,7 @@ interface EventTable : RewindEventSource {
         limit: Int = Int.MAX_VALUE
     ): Flow<List<PlaylistListeningStat>>
 
-    /**
-     * Return a list of songs sorted by last played timestamp (most recently played first).
-     *
-     * @param limit maximum number of results
-     * @return [Song]s sorted by last played date (descending)
-     */
+    /** Returns songs in descending order of last playback. */
     @Query("""
         SELECT S.*
         FROM Song S
@@ -262,23 +220,44 @@ interface EventTable : RewindEventSource {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIgnore( event: Event )
 
-    @Query("DELETE FROM Event")
-    suspend fun deleteAll(): Int
+    @Transaction
+    @Query("""
+        SELECT * FROM HistoryAddition
+        WHERE timestamp >= (
+            SELECT MIN(firstTime) FROM (
+                SELECT MIN(timestamp) AS firstTime FROM HistoryAddition
+                GROUP BY date(timestamp / 1000, 'unixepoch', 'localtime'), sourceType,
+                    CASE WHEN sourceType = 'favorites' THEN '' ELSE COALESCE(sourceId, songId) END
+                ORDER BY MAX(timestamp) DESC LIMIT :limit
+            )
+        )
+        ORDER BY timestamp DESC, id DESC
+    """)
+    fun historyAdditions(limit: Int): Flow<List<HistoryAdditionWithSong>>
 
-    /**
-     * Total playtime for all songs over [from, to], summed in SQL instead of in memory.
-     *
-     * @return sum of playtime in ms
-     */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAdditions(rows: List<HistoryAddition>)
+
+    @Query("DELETE FROM HistoryAddition WHERE id = :id")
+    suspend fun deleteHistoryAddition(id: Long)
+
+    @Query("DELETE FROM HistoryAddition")
+    suspend fun clearAdditions()
+
+    @Query("DELETE FROM Event")
+    suspend fun clearPlays(): Int
+
+    @Transaction
+    suspend fun deleteAll(): Int {
+        clearAdditions()
+        return clearPlays()
+    }
+
+    /** Sums playback duration in milliseconds over the selected window. */
     @Query("SELECT IFNULL(SUM(E.playtime), 0) FROM Event E WHERE E.timestamp BETWEEN :from AND :to")
     fun getTotalPlayTimeBetween(from: Long, to: Long = System.currentTimeMillis()): Flow<Long>
 
-    /**
-     * Number of distinct songs played in [from, to] — unlike
-     * [findSongsMostPlayedBetween], not affected by any limit.
-     *
-     * @return number of distinct songs played in the period
-     */
+    /** Counts distinct songs heard in the selected window. */
     @Query("SELECT COUNT(DISTINCT E.songId) FROM Event E WHERE E.timestamp BETWEEN :from AND :to")
     fun countDistinctSongsPlayedBetween(from: Long, to: Long = System.currentTimeMillis()): Flow<Int>
 
@@ -352,7 +331,16 @@ interface EventTable : RewindEventSource {
     fun getPlaylistListeningTotals(): Flow<List<PlaylistListening>>
 
     @Query("UPDATE Event SET songId = :newId WHERE songId = :oldId")
-    suspend fun updateSongId(oldId: String, newId: String)
+    suspend fun updatePlaySongId(oldId: String, newId: String)
+
+    @Query("UPDATE HistoryAddition SET songId = :newId WHERE songId = :oldId")
+    suspend fun updateAdditionSongId(oldId: String, newId: String)
+
+    @Transaction
+    suspend fun updateSongId(oldId: String, newId: String) {
+        updatePlaySongId(oldId, newId)
+        updateAdditionSongId(oldId, newId)
+    }
 
     @Query("DELETE FROM Event WHERE songId IN (:songIds)")
     suspend fun deleteBySongIds(songIds: List<String>): Int
@@ -386,5 +374,3 @@ data class PlaylistListening(
     val playCount: Int,
     val totalPlayTimeMs: Long
 )
-
-

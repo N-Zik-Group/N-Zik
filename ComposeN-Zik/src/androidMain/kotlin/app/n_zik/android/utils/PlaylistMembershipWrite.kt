@@ -63,6 +63,7 @@ internal suspend fun addPlaylistItemsFromMenu(
         confirmedPlaylist,
         mediaItems.map(MediaItem::asSong),
         owner,
+        recordAddition = true,
         localDestinationsOnly = localDestinationsOnly || mediaItems.any(MediaItem::isLocal),
         requestAllowed = requestAllowed,
     ) { songs ->
@@ -76,6 +77,7 @@ internal suspend fun addSongsToPlaylist(
     owner: ProfileStorageIdentity? = ProfileWorkOwner.capture(appContext()),
     localDestinationsOnly: Boolean = songs.any(Song::isLocal),
     mergeExistingMetadata: Boolean = false,
+    recordAddition: Boolean = false,
     requestAllowed: () -> Boolean = { true },
     beforeStore: suspend Database.(List<Song>) -> Unit = {},
 ): PlaylistAddResult? {
@@ -109,7 +111,7 @@ internal suspend fun addSongsToPlaylist(
                         !canAddTracksToPlaylist(latest, localDestinationsOnly)) return@transaction
                     beforeStore(metadata)
                     result = if (songsToAdd.isEmpty()) PlaylistAddResult.AlreadyPresent
-                        else addTracksToStoredPlaylist(playlistId, songsToAdd, localDestinationsOnly)
+                        else addTracksToStoredPlaylist(playlistId, songsToAdd, localDestinationsOnly, recordAddition)
                     if (result == PlaylistAddResult.Added && occurrence != null) {
                         val map = songPlaylistMapTable.findById(songsToAdd.single().id, playlistId).first()
                         if (map != null) songPlaylistMapTable.updateReplace(listOf(map.copy(setVideoId = occurrence)))

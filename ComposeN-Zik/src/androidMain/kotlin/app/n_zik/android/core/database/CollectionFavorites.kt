@@ -103,7 +103,10 @@ internal object CollectionFavorites {
                     if (currentlyLiked != change.like) {
                         if (existingSong == null) insertIgnore(item, autoFix = false)
                         val newState = true.takeIf { change.like }
-                        if (songTable.likeState(id, newState) > 0) changed.add(item)
+                        if (songTable.likeState(id, newState) > 0) {
+                            if (change.like) recordFavoriteAddition(context, id)
+                            changed.add(item)
+                        }
                     }
                 }
             }

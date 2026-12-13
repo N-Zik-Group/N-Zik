@@ -9,13 +9,14 @@ import androidx.room.RewriteQueriesToDropUnusedColumns
 import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
 import app.n_zik.android.enums.ArtistSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 
 data class ArtistBookmarkState(
     val artistId: String,
@@ -400,6 +401,23 @@ interface ArtistTable {
         LIMIT :limit
     """)
     fun allDisliked( limit: Int = Int.MAX_VALUE ): Flow<List<Artist>>
+
+    @Query("""
+        SELECT A.*, E.sourceId AS originId, E.sourceTitle AS originTitle,
+            E.sourceThumbnail AS originArtwork, MAX(E.timestamp) AS playedAt
+        FROM Event E LEFT JOIN Artist A ON A.id = E.sourceId
+        WHERE E.sourceType = 'artist' AND TRIM(E.sourceId) != ''
+        GROUP BY E.sourceId
+        ORDER BY playedAt, E.sourceId DESC
+    """)
+    fun historyArtists(): Flow<List<HistoryArtistRow>>
+
+    @Query("""
+        SELECT sourceId AS artistId, COUNT(*) AS playCount, SUM(playTime) AS totalPlayTimeMs
+        FROM Event WHERE sourceType = 'artist' AND TRIM(sourceId) != ''
+        GROUP BY sourceId
+    """)
+    fun historyListeningTotals(): Flow<List<ArtistListening>>
 
     @Query("""
         SELECT A.* FROM Artist A

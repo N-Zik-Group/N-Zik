@@ -28,7 +28,7 @@ internal fun AlbumTable.sortDisliked(sortBy: AlbumSortBy, order: SortOrder): Flo
             rows.sortedBy { durations[it.id] ?: 0L }
         }
         AlbumSortBy.PlayCount, AlbumSortBy.ListeningTime -> sortDislikedByPlayback(sortBy == AlbumSortBy.PlayCount)
-        AlbumSortBy.DateAdded -> allDisliked().map { rows -> rows.sortedBy(Album::timestamp) }
+        AlbumSortBy.LastPlayed, AlbumSortBy.DateAdded -> allDisliked().map { rows -> rows.sortedBy(Album::timestamp) }
         AlbumSortBy.Year -> allDisliked().map { rows -> rows.sortedBy { it.year?.toIntOrNull() } }
         AlbumSortBy.Custom -> allDisliked().map { rows -> rows.sortedBy(Album::position) }
     }
@@ -41,7 +41,7 @@ internal fun ArtistTable.sortDisliked(sortBy: ArtistSortBy, order: SortOrder): F
             rows.sortedBy { it.cleanName().lowercase() }
         }
         ArtistSortBy.PlayCount, ArtistSortBy.ListeningTime -> sortDislikedByPlayback(sortBy == ArtistSortBy.PlayCount)
-        ArtistSortBy.DateAdded -> allDisliked().map { rows -> rows.sortedBy(Artist::timestamp) }
+        ArtistSortBy.LastPlayed, ArtistSortBy.DateAdded -> allDisliked().map { rows -> rows.sortedBy(Artist::timestamp) }
         ArtistSortBy.Custom -> allDisliked().map { rows -> rows.sortedBy(Artist::position) }
     }
     return sorted.map(order::applyTo)

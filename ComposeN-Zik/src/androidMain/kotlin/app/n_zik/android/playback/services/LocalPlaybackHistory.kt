@@ -14,12 +14,12 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.enums.ExoPlayerMinTimeForEvent
 import app.n_zik.android.listentogether.ListenTogetherClient
 import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
-import app.n_zik.android.models.Event
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.canPushToYTM
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.exoPlayerMinTimeForEventKey
+import app.n_zik.android.utils.historyEvent
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.utils.pauseListenHistoryKey
@@ -72,7 +72,10 @@ internal fun recordLocalPlaybackHistory(
     if (!historyAllowed(context, mediaItem)) return
     val isListenTogether = ListenTogetherPlayerBridge.isListenTogetherItem(mediaItem)
 
+    val profile = getActiveProfile(context)
+    val timestamp = System.currentTimeMillis()
     Database.asyncTransaction {
+        if (getActiveProfile(context) != profile || !historyAllowed(context, mediaItem)) return@asyncTransaction
         if (totalPlayTimeMs > 5000) {
             songTable.updateTotalPlayTime(songId, totalPlayTimeMs, true)
         }
@@ -85,13 +88,7 @@ internal fun recordLocalPlaybackHistory(
                 insertIgnore(mediaItem)
             }
 
-            eventTable.insertIgnore(
-                Event(
-                    songId = songId,
-                    timestamp = System.currentTimeMillis(),
-                    playTime = totalPlayTimeMs
-                )
-            )
+            eventTable.insertIgnore(mediaItem.historyEvent(songId, timestamp, totalPlayTimeMs, isListenTogether))
         }
     }
 }

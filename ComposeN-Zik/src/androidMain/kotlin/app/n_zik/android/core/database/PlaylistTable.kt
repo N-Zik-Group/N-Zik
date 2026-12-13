@@ -318,7 +318,7 @@ interface PlaylistTable {
         PlaylistSortBy.ListeningTime -> sortPreviewsByListeningTime( limit )
         PlaylistSortBy.PlayCount              -> sortPreviewsByPlayCount()
         PlaylistSortBy.OnDevice, PlaylistSortBy.Name         -> sortPreviewsByName()
-        PlaylistSortBy.DateAdded    -> allAsPreview()       // Already sorted by ROWID
+        PlaylistSortBy.LastPlayed, PlaylistSortBy.DateAdded    -> allAsPreview()       // Already sorted by ROWID
         PlaylistSortBy.SongCount    -> sortPreviewsBySongCount()
         PlaylistSortBy.Custom       -> sortPreviewsByPosition( limit )
     }.map( sortOrder::applyTo ).take( limit )

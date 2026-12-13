@@ -15,7 +15,7 @@ internal fun AlbumTable.dispatchBookmarkedAlbums(
 ): Flow<List<Album>> = when( sortBy ) {
     AlbumSortBy.OnDevice, AlbumSortBy.Title       -> sortBookmarkedByTitle()
     AlbumSortBy.Year        -> sortBookmarkedByYear()
-    AlbumSortBy.DateAdded   -> allBookmarked()       // Already sorted by ROWID
+    AlbumSortBy.LastPlayed, AlbumSortBy.DateAdded   -> allBookmarked()       // Already sorted by ROWID
     AlbumSortBy.Artist      -> sortBookmarkedByArtist()
     AlbumSortBy.Songs       -> sortBookmarkedBySongsCount()
     AlbumSortBy.Duration    -> sortBookmarkedByDuration()
@@ -32,7 +32,7 @@ internal fun AlbumTable.dispatchLibraryAlbums(
 ): Flow<List<Album>> = when( sortBy ) {
     AlbumSortBy.OnDevice, AlbumSortBy.Title       -> sortInLibraryByTitle()
     AlbumSortBy.Year        -> sortInLibraryByYear()
-    AlbumSortBy.DateAdded   -> allInLibrary()        // Already sorted by ROWID
+    AlbumSortBy.LastPlayed, AlbumSortBy.DateAdded   -> allInLibrary()        // Already sorted by ROWID
     AlbumSortBy.Artist      -> sortInLibraryByArtist()
     AlbumSortBy.Songs       -> sortInLibraryBySongsCount(includeDeviceGroups = includeDeviceGroups)
     AlbumSortBy.Duration    -> sortInLibraryByDuration(includeDeviceGroups = includeDeviceGroups)

@@ -14,7 +14,7 @@ internal fun ArtistTable.dispatchFollowedArtists(
     includeDeviceGroups: Boolean,
 ): Flow<List<Artist>> = when( sortBy ) {
     ArtistSortBy.OnDevice, ArtistSortBy.Name       -> sortFollowingByName()
-    ArtistSortBy.DateAdded  -> allFollowing()
+    ArtistSortBy.LastPlayed, ArtistSortBy.DateAdded  -> allFollowing()
     ArtistSortBy.PlayCount -> sortFollowingByPlayCount(limit, includeDeviceGroups)
     ArtistSortBy.ListeningTime -> sortFollowingByListeningTime(limit, includeDeviceGroups)
     ArtistSortBy.Custom    -> sortFollowingByPosition( limit )
@@ -27,7 +27,7 @@ internal fun ArtistTable.dispatchLibraryArtists(
     includeDeviceGroups: Boolean,
 ): Flow<List<Artist>> = when( sortBy ) {
     ArtistSortBy.OnDevice, ArtistSortBy.Name       -> sortInLibraryByName()
-    ArtistSortBy.DateAdded  -> allInLibrary()     // Already sorted by ROWID
+    ArtistSortBy.LastPlayed, ArtistSortBy.DateAdded  -> allInLibrary()     // Already sorted by ROWID
     ArtistSortBy.PlayCount -> sortInLibraryByPlayCount(limit, includeDeviceGroups)
     ArtistSortBy.ListeningTime -> sortInLibraryByListeningTime(limit, includeDeviceGroups)
     ArtistSortBy.Custom    -> sortInLibraryByPosition(limit, includeDeviceGroups)
