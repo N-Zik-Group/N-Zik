@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
-    <string name="glass_effect_action_play_all">Riproduci tutte le selezioni rapide</string>
-    <string name="glass_effect_action_shuffle">Mischia selezioni rapide</string>
+    <string name="home_action_play_all">Riproduci tutti</string>
+    <string name="home_action_shuffle">Casuale</string>
     <string name="glass_effect_active_tab_indicator">Scheda attiva</string>
     <string name="glass_effect_back">Indietro</string>
     <string name="glass_effect_color_vibrancy">Colore</string>
@@ -79,8 +79,8 @@
     <string name="glass_effect_ripple_size_description">Quanto la luce si diffonde all\'interno del pulsante.</string>
     <string name="glass_effect_role_details_actions">Album, artista, playlist, podcast · azioni</string>
     <string name="glass_effect_role_details_actions_description">I pulsanti su una pagina album, artista, playlist o podcast.</string>
-    <string name="glass_effect_role_details_cards">Dettagli · carte</string>
-    <string name="glass_effect_role_details_cards_description">L\'intestazione della playlist locale, album e artisti Insights card e schede statistiche multimediali.</string>
+    <string name="glass_effect_role_details_cards">Dettagli · intestazione della scaletta locale</string>
+    <string name="glass_effect_role_details_cards_description">La carta in cima a una playlist locale, con la sua copertina e il conteggio delle canzoni.</string>
     <string name="glass_effect_role_home_actions">Home · azioni e filtri</string>
     <string name="glass_effect_role_home_actions_description">I pulsanti e filtri su Home, tra cui Gioco, Mischia e Impostazioni.</string>
     <string name="glass_effect_role_home_cards">Home · carte di scoperta</string>
@@ -96,7 +96,7 @@
     <string name="glass_effect_role_onboarding_cards">Primo lancio · carte</string>
     <string name="glass_effect_role_onboarding_cards_description">Le carte mostrate durante la configurazione dell\'app, come account e permessi.</string>
     <string name="glass_effect_role_player_actions">Giocatore · altre azioni</string>
-    <string name="glass_effect_role_player_actions_description">I pulsanti extra in fondo al lettore completo e al selettore audio/video.</string>
+    <string name="glass_effect_role_player_actions_description">La riga di pulsanti extra in fondo al giocatore completo.</string>
     <string name="glass_effect_role_player_favorite">Giocatore · preferito accanto al titolo</string>
     <string name="glass_effect_role_player_favorite_description">Il cuore accanto al titolo del brano, indipendentemente dal pannello delle informazioni e dai controlli di riproduzione.</string>
     <string name="glass_effect_role_player_header">Riproduttore · pannello informazioni</string>
