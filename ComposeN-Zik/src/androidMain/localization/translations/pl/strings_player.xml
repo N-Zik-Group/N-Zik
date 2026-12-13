@@ -288,7 +288,7 @@
     <string name="player_notification_second_action_description">Wybierz drugą konfigurowalną akcję w powiadomieniu odtwarzania.</string>
     <string name="player_pause_between_songs_description">Wstaw wybraną pauzę pomiędzy kolejnymi utworami.</string>
     <string name="player_pause_listen_history">Wstrzymaj historię odtwarzania</string>
-    <string name="player_pause_listen_history_info">Nie zapisuj odtworzeń do statystyk, historii i sugestii w szybkim wyborze</string>
+    <string name="player_pause_listen_history_info">Zatrzymaj nagrywanie odtwarzaczy dla historii, statystyk i domu. Dodanie do ulubionych i playlist pozostanie poza historią.</string>
     <string name="player_pause_on_volume_zero">Wstrzymaj przy zerowej głośności</string>
     <string name="player_picture_in_picture_content_description">Wybierz zawartość wyświetlaną w oknie obrazka w obrazku.</string>
     <string name="player_picture_in_picture_fixed_content_description">Zdjęcie w obrazku wyświetla okno utworu.</string>
@@ -422,9 +422,12 @@
     <string name="widget_action_play_pause">Odtwórz / Zatrzymaj</string>
     <string name="widget_action_tap_to_play">Dotknij, aby zagrać</string>
     <string name="widget_configuration_choose_item_hint">Wybierz coś poniżej</string>
+    <string name="widget_home_empty">Otwórz N-Zik, aby znaleźć muzykę</string>
     <string name="widget_music_player_description">Odtwarzacz muzyki N-Zik</string>
     <string name="widget_not_playing_status">Nie gra</string>
     <string name="widget_playlists_description">N-Zik Playlist</string>
+    <string name="widget_quick_access_description">Otwórz skróty i rekomendacje w domu.</string>
+    <string name="widget_quick_picks_description">Odtwarzaj piosenki z Twojego Domowego szybkiego wyboru.</string>
     <string name="widget_turntable_description">Obrót N-Zik</string>
     <string name="audio_device_battery_format">Bateria: %1$d%%</string>
     <string name="audio_output_bluetooth_device_label">Urządzenie Bluetooth</string>
