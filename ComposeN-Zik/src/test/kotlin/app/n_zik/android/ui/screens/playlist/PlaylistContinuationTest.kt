@@ -1,5 +1,15 @@
 package app.n_zik.android.ui.screens.playlist
 
+import java.io.IOException
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
+
 import app.n_zik.android.components.menu.playlist.toOnlinePlaylistMenuContent
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.innertube.Innertube
@@ -8,14 +18,6 @@ import app.n_zik.innertube.clients.YouTubeLocale
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.requests.PlaylistContinuationPage
 import app.n_zik.innertube.requests.PlaylistPage
-import java.io.IOException
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.async
-import kotlinx.coroutines.test.runTest
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Test
 
 class PlaylistContinuationTest {
     @Test
@@ -339,6 +341,23 @@ class PlaylistContinuationTest {
         assertEquals(true, merged.hasCompleteTracks)
         assertEquals(music, music.useCompatiblePublicTracks(web.copy(songs = web.songs.reversed())))
         assertEquals(music, music.useCompatiblePublicTracks(web.copy(continuation = "pending")))
+    }
+
+    @Test
+    fun `same title with different catalogue ids keeps both occurrences without filling missing rows`() {
+        fun homonym(id: String) = song(id).let { it.copy(info = it.info?.copy(name = "Same")) }
+        val music = firstPage().copy(
+            songs = listOf(song("A"), homonym("music"), song("A")),
+            loadedEntries = 3, declaredSongCount = 6, songsContinuation = null,
+        )
+        val web = PublicPlaylistProgress(
+            listOf(song("A"), homonym("web"), song("A"), homonym("web")), 4, null, null, emptySet(),
+        )
+        val merged = music.useCompatiblePublicTracks(web)
+        assertEquals(listOf("A", "web", "music", "A", "web"), merged.songs.map { it.key })
+        assertEquals(5, merged.loadedEntries)
+        assertEquals(false, merged.hasCompleteTracks)
+        assertNull(merged.completeImportTracks())
     }
 
     private fun firstPage() = PlaylistPage(
