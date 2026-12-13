@@ -63,12 +63,15 @@ internal suspend fun loadUpNextPages(
     playlistId: String?,
     cursor: RadioPageCursor?,
     params: String? = null,
+    initialPage: suspend (String?) -> Result<Innertube.NextPage>? = { id ->
+        Innertube.nextPage(videoId = videoId, playlistId = id, params = params)
+    },
     ownsRequest: suspend () -> Boolean,
 ): RadioPageBatch {
     if (!ownsRequest()) throw CancellationException("Up Next scope changed")
     var requestedPlaylistId = playlistId
     suspend fun loadInitial(): Result<Innertube.NextPage>? {
-        val result = Innertube.nextPage(videoId = videoId, playlistId = requestedPlaylistId, params = params)
+        val result = initialPage(requestedPlaylistId)
         currentCoroutineContext().ensureActive()
         if (!ownsRequest()) throw CancellationException("Up Next scope changed")
         val error = result?.exceptionOrNull()
@@ -84,11 +87,17 @@ internal suspend fun loadUpNextPages(
             seed.itemsPage?.continuation == null && songs.isNotEmpty()
         ) {
             val discovered = songs.singleOrNull()?.info?.endpoint?.playlistId?.takeIf(String::isNotBlank)
-            if (songs.all { it.key == videoId } && isGeneratedFeed(seed.playlistId) && seed.playlistId != "RDAMVM$videoId") {
+            if (songs.all { it.key == videoId } && seed.playlistId != "RDAMVM$videoId") {
                 requestedPlaylistId = "RDAMVM$videoId"
                 val mix = loadInitial()?.getOrNull()
                 if (mix != null && (mix.itemsPage?.continuation != null || mix.itemsPage?.items.orEmpty().any { it.key != videoId })) {
-                    result = Result.success(mix.copy(radioFilters = mix.radioFilters.ifEmpty { seed.radioFilters }))
+                    val page = requireNotNull(mix.itemsPage)
+                    val tracks = listOf(songs.first()) + page.items.orEmpty().filterNot { it.key == videoId }
+                    result = Result.success(mix.copy(
+                        itemsPage = page.copy(items = tracks),
+                        playlistId = requestedPlaylistId,
+                        radioFilters = mix.radioFilters.ifEmpty { seed.radioFilters },
+                    ))
                 } else {
                     requestedPlaylistId = null
                 }

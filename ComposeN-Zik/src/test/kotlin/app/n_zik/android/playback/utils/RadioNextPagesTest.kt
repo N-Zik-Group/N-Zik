@@ -11,6 +11,23 @@ import app.n_zik.innertube.models.NavigationEndpoint
 
 class RadioNextPagesTest {
     @Test
+    fun `only implicit seed panels try a mix and keep the seed once`() = runTest {
+        val calls = mutableListOf<String?>()
+        val seed = Innertube.NextPage(page("seed", null), "atypical")
+        val next = requireNotNull(page("new", null).items).single()
+        val first = requireNotNull(seed.itemsPage?.items).single()
+        suspend fun load(id: String?) = loadUpNextPages("seed", id, null, initialPage = { requested ->
+            calls += requested
+            Result.success(if (requested == "RDAMVMseed") {
+                Innertube.NextPage(Innertube.ItemsPage(listOf(next, first, first), null), "odd")
+            } else seed)
+        }) { true }
+        assertEquals(listOf("seed", "new"), load(null).songs.map { it.key })
+        assertEquals(listOf("seed"), load("PLfixed").songs.map { it.key })
+        assertEquals(listOf(null, "RDAMVMseed", "PLfixed"), calls)
+    }
+
+    @Test
     fun `an anonymous song after another track is a new occurrence`() = runTest {
         fun song(id: String) = requireNotNull(page(id, null).items).single()
         val initial = Innertube.ItemsPage(listOf(song("A"), song("B")), "next")
