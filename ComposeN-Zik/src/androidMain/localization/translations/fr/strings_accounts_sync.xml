@@ -178,7 +178,7 @@
     <string name="profile_name_source_local">Nom du profil</string>
     <string name="profile_never_used">Jamais</string>
     <string name="profile_no_data">Aucune donnée</string>
-    <string name="profile_open_desc">Ouvrir l\'écran des profils</string>
+    <string name="profile_open_desc">Ouvrez l\'écran des profils</string>
     <string name="profile_photo">Photo de profil</string>
     <string name="profile_photo_description">Choisissez une photo pour l\'avatar du profil local actuel ou supprimez-la avec le bouton corbeille.</string>
     <string name="profile_photo_failed">Impossible d\'enregistrer la photo</string>
