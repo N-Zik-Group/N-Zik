@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
-    <string name="glass_effect_action_play_all">Tüm hızlı seçimleri oynat</string>
-    <string name="glass_effect_action_shuffle">Hızlı seçimleri karıştır</string>
+    <string name="home_action_play_all">Play all</string>
+    <string name="home_action_shuffle">Karıştır</string>
     <string name="glass_effect_active_tab_indicator">Etkin sekme</string>
     <string name="glass_effect_back">Geri</string>
     <string name="glass_effect_color_vibrancy">Renk</string>
