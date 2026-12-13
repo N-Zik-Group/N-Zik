@@ -79,6 +79,15 @@ class PlayerVideoResolverTest {
             target.isAllowed(true) { marker }
         }
         var refreshed = false
+        val directSource = PlayerVideoSource.Direct(mockk(), emptyMap(), "video/mp4", owner, 720, listOf(720))
+        val direct = PlayerVideoStream(PlayerVideoCandidate(id, true), directSource, 50_000L, map) { true }
+        val replacement = direct.renew(null, 1080) { requestedId, _, height ->
+            assertEquals(id, requestedId)
+            assertEquals(720, height)
+            fresh
+        }
+        assertEquals(3_000L, checkNotNull(replacement).positionForAudio(1_000L))
+        assertNull(clip.renew(null, 720) { _, _, _ -> error("SABR requires its own renewal signal") })
         val renewed = clip.renew(SabrAttestationRejectedException { refreshed = true }, 0) { videoId, explicit, height ->
             assertTrue(refreshed)
             assertEquals(id, videoId)

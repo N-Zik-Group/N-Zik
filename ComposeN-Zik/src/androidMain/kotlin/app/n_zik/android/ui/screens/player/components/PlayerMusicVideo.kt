@@ -26,6 +26,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
@@ -257,7 +258,9 @@ internal fun rememberPlayerMusicVideo(
                     .filterIsInstance<SabrBootstrapExpiredException>().firstOrNull()
                 session.ready = false
                 launch(start = CoroutineStart.UNDISPATCHED) {
-                    clip.recoverVideo(expired, ::currentClip, session::unavailable) { replacement ->
+                    val forbidden = generateSequence<Throwable>(error) { it.cause }.take(16)
+                        .any { it is HttpDataSource.InvalidResponseCodeException && it.responseCode == 403 }
+                    clip.recoverVideo(expired, ::currentClip, session::unavailable, directForbidden = forbidden) { replacement ->
                         video.prepareClip(createPlayerVideoMediaSource(replacement.source), replacement, audio)
                     }
                 }

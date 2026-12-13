@@ -1,8 +1,12 @@
 package app.n_zik.android.playback.utils
 
+import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+
+import app.n_zik.android.playback.services.playbackWindowUid
 
 // Crossfade clones the playlist into a second player, where window UIDs can change.
 internal data class RadioQueueEntry(val index: Int, val item: MediaItem)
@@ -12,18 +16,26 @@ internal data class RadioQueueTail(
     val firstItem: MediaItem,
     val itemCount: Int,
     val shuffleEnabled: Boolean,
-)
+    val seedWindow: Any?,
+) {
+    // Metadata edits preserve the window. Selecting the same song again creates a new one.
+    fun matchesFill(other: RadioQueueTail?): Boolean =
+        this == other || (other != null && seedWindow != null && seedWindow == other.seedWindow &&
+            entry.item.mediaId == other.entry.item.mediaId && shuffleEnabled == other.shuffleEnabled)
+}
 
 internal data class RadioAutoFillPosition(val tail: RadioQueueTail, val remaining: Int, val hasPreviousBoundary: Boolean)
 
 internal fun radioCurrentQueueEntry(player: Player): RadioQueueEntry? =
     player.currentMediaItem?.let { RadioQueueEntry(player.currentMediaItemIndex, it) }
 
-internal fun radioQueueTail(player: Player, index: Int): RadioQueueTail = RadioQueueTail(
+@OptIn(UnstableApi::class)
+internal fun radioQueueTail(player: Player, index: Int, forFill: Boolean = false): RadioQueueTail = RadioQueueTail(
     RadioQueueEntry(index, player.getMediaItemAt(index)),
     player.getMediaItemAt(0),
     player.mediaItemCount,
     player.shuffleModeEnabled,
+    if (forFill && player.mediaItemCount == 1) player.playbackWindowUid() else null,
 )
 
 internal fun findRadioAutoFillPosition(
@@ -52,7 +64,7 @@ internal fun findRadioAutoFillPosition(
             (index + 1).takeIf { it < count } ?: C.INDEX_UNSET
         }
         if (next == C.INDEX_UNSET) {
-            return RadioAutoFillPosition(radioQueueTail(player, index), remaining, hasPreviousBoundary)
+            return RadioAutoFillPosition(radioQueueTail(player, index, forFill = true), remaining, hasPreviousBoundary)
         }
         index = next
     }

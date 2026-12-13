@@ -122,7 +122,6 @@ internal class PlaybackServiceEvents(
         service.recovery.offlinePlaybackRecovery.cancel()
         service.recovery.playbackRetry.cancel()
         service.boundaries.refreshTrackBoundaryPause()
-        // P16 (2026-10-23): refresh the main-thread locality snapshot read by the load gate.
         val wasLocal = service.recovery.currentMediaIsLocal
         service.recovery.currentMediaIsLocal = mediaItem?.isLocal == true
         if ((wasLocal != service.recovery.currentMediaIsLocal || (mediaItem == null) != (service.currentMediaItem.value == null)) &&
@@ -149,10 +148,7 @@ internal class PlaybackServiceEvents(
 
         service.recovery.playbackRetry.onItemTransition(service.player.playbackWindowUid(), mediaItem, reason)
 
-        // S2 (Phase 1 download fix, 2026-10-21): a track may be marked downloaded in
-        // the index while its files were wiped by the OS/OEM (see DownloadValidator) -
-        // [selfHealStaleDownloadEntry] re-checks the files at transition and removes
-        // the stale index entry before the playback attempt; the transition still proceeds.
+        // A download can remain indexed after its files have been evicted.
         mediaItem?.let { item ->
             selfHealStaleDownloadEntry(service, item, service.downloadCache)
         }
@@ -223,12 +219,7 @@ internal class PlaybackServiceEvents(
     fun onIsPlayingChanged(isPlaying: Boolean) {
         if (isPlaying) service.recovery.offlinePlaybackRecovery.resetOnlineRetry()
         if (isPlaying) {
-            val player = service.player
-            service.coroutineScope.launch(NzikDispatchers.UI.immediate) {
-                if (player.awaitCollectionSelection() && service.player === player && player.isPlaying) {
-                    service.radioOrNull?.onPlaybackStarted()
-                }
-            }
+            fillPlayingQueue()
             service.preparation.scheduleCrossfade()
             service.widgets.startUpdates()
         } else {
@@ -287,10 +278,23 @@ internal class PlaybackServiceEvents(
         }
     }
 
-    private fun loadFromRadio( reason: Int ) {
-        val isRepeatTransition = reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
-        if (!isRepeatTransition && service.player.mediaItemCount > 1) {
+    private fun loadFromRadio(reason: Int) {
+        if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return
+        val player = service.player
+        if (player.mediaItemCount > 1) {
             service.nzikRadio.autoFillQueue()
+        } else if (player.mediaItemCount == 1 && player.isPlaying) {
+            // A ready-to-ready transition need not emit another isPlaying callback.
+            fillPlayingQueue()
+        }
+    }
+
+    private fun fillPlayingQueue() {
+        val player = service.player
+        service.coroutineScope.launch(NzikDispatchers.UI.immediate) {
+            if (player.awaitCollectionSelection() && service.player === player && player.isPlaying) {
+                service.radioOrNull?.onPlaybackStarted()
+            }
         }
     }
 
@@ -300,9 +304,6 @@ internal class PlaybackServiceEvents(
         reason: Int,
     ) {
         Timber.tag("PlayerServiceModern").d("onPositionDiscontinuity oldPosition ${oldPosition.mediaItemIndex} newPosition ${newPosition.mediaItemIndex} reason $reason")
-        // Issue #881 (gh-881): full discontinuity journal (spec S2) - positions in ms + the NAMED
-        // reason (media3 1.10.1: SEEK=1, SEEK_ADJUSTMENT=2, … - the legacy line above prints the
-        // raw int and the index only, which reads misleadingly).
         Timber.tag(PLAYBACK_DIAG_TAG).d(
             "DISCONTINUITY old=%d@%d new=%d@%d reason=%s playerIdentity=%d",
             oldPosition.mediaItemIndex,

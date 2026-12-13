@@ -9,6 +9,14 @@ import app.n_zik.android.playback.services.PlaybackSourceType
 
 class StatsForNerdsSourceTest {
     @Test
+    fun `only complete cache reports one hundred percent`() {
+        assertEquals(99, cacheProgressPercent(996, 1000))
+        assertEquals(99, cacheProgressPercent(Long.MAX_VALUE - 1, Long.MAX_VALUE))
+        assertEquals(100, cacheProgressPercent(1000, 1000))
+        assertEquals(0, cacheProgressPercent(0, 0))
+    }
+
+    @Test
     fun `known source labels are independent of whether stream client is known`() {
         assertEquals(R.string.storage_breakdown_streamed_audio, playbackSourceLabelResource(PlaybackSourceType.Stream))
         assertEquals(R.string.library_cached_title, playbackSourceLabelResource(PlaybackSourceType.Cached))

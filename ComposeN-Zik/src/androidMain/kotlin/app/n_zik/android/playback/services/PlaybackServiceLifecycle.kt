@@ -154,7 +154,7 @@ internal class PlaybackServiceLifecycle(
         MyDownloadHelper.getDownloadManager(service)
         service.notifications.prepareActionReceiver()
         observeGuestLock()
-        QuickPicksRepository.refreshIfNeeded()
+        QuickPicksRepository.refreshIfNeeded(service.binder)
         service.nzikRadio = NZikRadio(service, service.binder, service.coroutineScope) { indices ->
             service.player.setShuffleOrder(DefaultShuffleOrder(indices, System.currentTimeMillis()))
         }
@@ -210,6 +210,7 @@ internal class PlaybackServiceLifecycle(
         service.activePlaybackSources.clear()
         if (isDestroying) return
         isDestroying = true
+        QuickPicksRepository.detach(service.binder)
         service.storage.closePromotion()
         service.routes.removeCarConnectionObserver()
         service.boundaries.trackBoundaryPause.cancel()

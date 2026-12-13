@@ -28,6 +28,25 @@ class RadioNextPagesTest {
     }
 
     @Test
+    fun `a missing panel only triggers a fallback mix for automatic single song playback`() = runTest {
+        val calls = mutableListOf<String?>()
+        suspend fun load(id: String?, recover: Boolean) = loadUpNextPages(
+            "seed", id, null, recoverEmptySeed = recover,
+            initialPage = { requested ->
+                calls += requested
+                Result.success(
+                    if (requested == "RDAMVMseed") Innertube.NextPage(page("next", null), requested)
+                    else Innertube.NextPage(null, requested)
+                )
+            },
+        ) { true }
+        assertEquals(listOf("next"), load(null, true).songs.map { it.key })
+        assertTrue(load(null, false).songs.isEmpty())
+        assertTrue(load("PLfixed", true).songs.isEmpty())
+        assertEquals(listOf(null, "RDAMVMseed", null, "PLfixed"), calls)
+    }
+
+    @Test
     fun `an anonymous song after another track is a new occurrence`() = runTest {
         fun song(id: String) = requireNotNull(page(id, null).items).single()
         val initial = Innertube.ItemsPage(listOf(song("A"), song("B")), "next")

@@ -24,8 +24,10 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.provisionalExplicitMarker
 import app.n_zik.android.playback.services.publishWithCommittedPlaybackMarkers
 import app.n_zik.android.playback.services.readCommittedPlaybackMarkers
+import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.fromSurface
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.isNetworkConnected
@@ -117,9 +119,13 @@ internal class RadioRefill(
     @MainThread
     internal fun onPlaybackStarted() {
         if (radio.isLoading || !binder.player.playWhenReady) return
-        if (queueCapacityWait != null) {
-            retryWhenQueueHasSpace()
-            return
+        val waiting = queueCapacityWait
+        if (waiting != null) {
+            if (waiting.player === binder.player && waiting.current === binder.player.currentMediaItem) {
+                retryWhenQueueHasSpace()
+                return
+            }
+            queueCapacityWait = null
         }
         if (pendingForCurrentQueue() != null) {
             retrySeedContinuation()
@@ -239,8 +245,9 @@ internal class RadioRefill(
                 current.item.mediaId == initialSelection.item.mediaId
         }
         val seedId = if (resume == null) videoId else pendingForCurrentQueue()?.seedId ?: videoId
+        val recoverEmptySeed = autoFillTail?.itemCount == 1 && resume == null && !radio.isRadioActive
         var stoppedOnCycle = false
-        radio.launchRadioRequest(onFailure = {
+        radio.launchRadioRequest(fillTail = autoFillTail, onFailure = {
             if (autoFillTail != null && lastAutoFillTail == autoFillTail) lastAutoFillTail = null
         }, onFinished = {
             val player = binder.player
@@ -258,9 +265,12 @@ internal class RadioRefill(
 
             fun ownsUnchangedQueue(): Boolean =
                 ownsFeed() && (!requirePlayback || binder.player.playWhenReady) &&
-                    (if (filter == null) currentRadioTail(binder.player) == initialTail
-                    else initialTail.matchesRadioQueue(currentRadioTail(binder.player)) && selectionMatches(binder.player)) &&
-                    (autoFillTail == null || findAutoFillPosition(binder.player)?.tail == autoFillTail)
+                    when {
+                        filter != null -> initialTail.matchesRadioQueue(currentRadioTail(binder.player)) && selectionMatches(binder.player)
+                        autoFillTail != null -> (autoFillTail.itemCount == 1 || initialTail == currentRadioTail(binder.player)) &&
+                            autoFillTail.matchesFill(findAutoFillPosition(binder.player)?.tail)
+                        else -> currentRadioTail(binder.player) == initialTail
+                    }
 
             val (batch, mediaItems, filteredItems) = withContext(radio.fetchDispatcher) {
                 if (!isNetworkConnected(context)) {
@@ -277,10 +287,15 @@ internal class RadioRefill(
                 val initialRetry = resume as? RadioInitialRetry
                 val requestVideoId = if (initialRetry == null) videoId else seedId
                 val playlistId = if (initialRetry == null) initialPlaylistId else initialRetry.playlistId
-                val batch = loadUpNextPages(requestVideoId, playlistId, resume as? RadioPageCursor, filter?.params) {
+                val batch = loadUpNextPages(
+                    requestVideoId, playlistId, resume as? RadioPageCursor, filter?.params,
+                    recoverEmptySeed = recoverEmptySeed,
+                ) {
                     withContext(NzikDispatchers.UI.immediate) { ownsUnchangedQueue() }
                 }
-                val items = batch.songs.map { it.asMediaItem }
+                val items = batch.songs.map {
+                    if (batch.generated) it.asMediaItem.fromSurface(PlaybackSurface.Radio) else it.asMediaItem
+                }
                 val filtered = if (items.isEmpty()) items else radio.discoverFilter(items, batch.generated, append, replacingFeed = filter != null)
                 Triple(batch, items, filtered)
             } ?: return@launchRadioRequest

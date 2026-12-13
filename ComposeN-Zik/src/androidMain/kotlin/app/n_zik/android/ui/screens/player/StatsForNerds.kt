@@ -190,11 +190,17 @@ internal fun fractionalKilohertz(hertz: Int, locale: Locale): String =
         isGroupingUsed = false
     }.format(hertz / 1000.0)
 
+internal fun cacheProgressPercent(bytes: Long, totalBytes: Long): Int = when {
+    totalBytes <= 0L -> 0
+    bytes >= totalBytes -> 100
+    else -> (bytes.toDouble() / totalBytes * 100).roundToInt().coerceIn(0, 99)
+}
+
 @Composable
 private fun cacheSizeText(bytes: Long, totalBytes: Long?): String {
     val size = Formatter.formatShortFileSize(LocalContext.current, bytes)
     if (totalBytes == null || totalBytes <= 0) return size
-    val percentage = percentLabel((bytes.toDouble() / totalBytes * 100).roundToInt().coerceIn(0, 100))
+    val percentage = percentLabel(cacheProgressPercent(bytes, totalBytes))
     return stringResource(R.string.player_statistics_cache_size_progress, size, percentage)
 }
 

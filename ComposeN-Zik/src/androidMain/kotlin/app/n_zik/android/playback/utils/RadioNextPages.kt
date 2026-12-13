@@ -63,6 +63,7 @@ internal suspend fun loadUpNextPages(
     playlistId: String?,
     cursor: RadioPageCursor?,
     params: String? = null,
+    recoverEmptySeed: Boolean = false,
     initialPage: suspend (String?) -> Result<Innertube.NextPage>? = { id ->
         Innertube.nextPage(videoId = videoId, playlistId = id, params = params)
     },
@@ -84,7 +85,7 @@ internal suspend fun loadUpNextPages(
         val seed = result?.getOrNull()
         val songs = seed?.itemsPage?.items.orEmpty()
         if (requestedPlaylistId == null && seed != null && !seed.followedAutomix &&
-            seed.itemsPage?.continuation == null && songs.isNotEmpty()
+            seed.itemsPage?.continuation == null && (songs.isNotEmpty() || recoverEmptySeed)
         ) {
             val discovered = songs.singleOrNull()?.info?.endpoint?.playlistId?.takeIf(String::isNotBlank)
             if (songs.all { it.key == videoId } && seed.playlistId != "RDAMVM$videoId") {
@@ -92,7 +93,7 @@ internal suspend fun loadUpNextPages(
                 val mix = loadInitial()?.getOrNull()
                 if (mix != null && (mix.itemsPage?.continuation != null || mix.itemsPage?.items.orEmpty().any { it.key != videoId })) {
                     val page = requireNotNull(mix.itemsPage)
-                    val tracks = listOf(songs.first()) + page.items.orEmpty().filterNot { it.key == videoId }
+                    val tracks = songs.take(1) + page.items.orEmpty().filterNot { it.key == videoId }
                     result = Result.success(mix.copy(
                         itemsPage = page.copy(items = tracks),
                         playlistId = requestedPlaylistId,

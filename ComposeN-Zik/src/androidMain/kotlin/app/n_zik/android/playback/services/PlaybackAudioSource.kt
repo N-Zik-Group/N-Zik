@@ -55,8 +55,10 @@ internal fun Cache.playbackDownloadLength(download: Download): Long? {
     val key = download.request.cacheKey
     val length = download.contentLength.takeIf { it > 0L }
         ?: ContentMetadata.getContentLength(getContentMetadata(key)).takeIf { it > 0L }
-        ?: return null
-    return length.takeIf { DownloadValidator.hasValidDownload(this, key, it) }
+    if (length != null) return DownloadValidator.validatedDownloadLength(this, key, length)
+    // Legacy completed rows may predate both the attempt key and stored content length.
+    if (download.state != Download.STATE_COMPLETED || key != download.request.id) return null
+    return DownloadValidator.validatedDownloadLength(this, key, download.bytesDownloaded)
 }
 
 @UnstableApi

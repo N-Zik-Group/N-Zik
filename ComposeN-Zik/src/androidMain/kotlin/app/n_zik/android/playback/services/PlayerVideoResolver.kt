@@ -81,12 +81,14 @@ internal class PlayerVideoStream(
 
     /** Refreshes only this clip, preserving its rendition and the audio clock mapping. */
     suspend fun renew(
-        failure: SabrBootstrapExpiredException,
+        failure: SabrBootstrapExpiredException?,
         qualityLimit: Int,
         extract: suspend (String, Boolean, Int) -> ExtractedStream? = InnerTubeXPlayer::extractPlayerVideo,
     ): PlayerVideoStream? = withContext(NzikDispatchers.DATA) {
         tryVideoLookup("video renewal") {
-            if (source !is PlayerVideoSource.Sabr || !isCurrentProfile()) return@tryVideoLookup null
+            if (!isCurrentProfile()) return@tryVideoLookup null
+            if (failure == null && source !is PlayerVideoSource.Direct) return@tryVideoLookup null
+            if (failure != null && source !is PlayerVideoSource.Sabr) return@tryVideoLookup null
             (failure as? SabrAttestationRejectedException)?.refreshAttestation?.invoke()
             currentCoroutineContext().ensureActive()
             if (!canOpen()) return@tryVideoLookup null

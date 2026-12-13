@@ -182,6 +182,7 @@ internal class ClipSession(
         failure: SabrBootstrapExpiredException?,
         current: () -> Boolean,
         unavailable: () -> Unit,
+        directForbidden: Boolean = false,
         prepare: (PlayerVideoStream) -> Unit,
     ) {
         if (renewing || !current()) return
@@ -189,10 +190,12 @@ internal class ClipSession(
         renewing = true
         changing = true
         // One renewal per clip, including quality changes and their rollback.
-        val renewed = if (failure != null && !renewalUsed && failed.source is PlayerVideoSource.Sabr) {
+        val direct = !renewalUsed && directForbidden && failed.source is PlayerVideoSource.Direct
+        val sabr = !renewalUsed && failure != null && failed.source is PlayerVideoSource.Sabr
+        val renewed = if (direct || sabr) {
             renewalUsed = true
-            Timber.tag("PlayerMusicVideo").d("Renewing SABR video")
-            failed.renew(failure, activeQuality.limit)
+            Timber.tag("PlayerMusicVideo").d("Renewing clip transport")
+            failed.renew(if (direct) null else failure, activeQuality.limit)
         } else null
         if (!current() || stream !== failed) return
         val candidate = renewed ?: previous?.takeIf { awaitingFrame }

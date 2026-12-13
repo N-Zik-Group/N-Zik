@@ -5,14 +5,9 @@ import android.content.SharedPreferences
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.NetworkInfo
+import android.text.TextUtils
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
-import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.utils.autoLoadSongsInQueueKey
-import app.n_zik.android.utils.discoverKey
-import app.n_zik.android.utils.preferences
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
@@ -26,6 +21,15 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.autoLoadSongsInQueueKey
+import app.n_zik.android.utils.discoverKey
+import app.n_zik.android.utils.fromSurface
+import app.n_zik.android.utils.preferences
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class NZikRadioTestFixture {
@@ -49,16 +53,20 @@ internal class NZikRadioTestFixture {
         context = mockk(relaxed = true)
         sharedPreferences = mockk(relaxed = true)
         editor = mockk(relaxed = true)
-        // Mock binder and player
         binder = mockk(relaxed = true)
         mockPlayer = mockk<ExoPlayer>(relaxed = true)
         every { binder.player } returns mockPlayer
         every { mockPlayer.currentMediaItem } returns null
 
-        // F4 (offline audit, 2026-10-22): the fetch guard in `fetchAndInject` reads the REAL
-        // isNetworkConnected — model an ONLINE context (validated network) so the fetch tests
+        // A plain JVM has neither Bundle copy support nor TextUtils for Media3 metadata comparisons.
+        mockkStatic(MediaItem::fromSurface)
+        every { any<MediaItem>().fromSurface(PlaybackSurface.Radio, null) } answers { firstArg<MediaItem>() }
+        mockkStatic(TextUtils::class)
+        every { TextUtils.equals(matchNullable<CharSequence> { true }, matchNullable<CharSequence> { true }) } answers {
+            firstArg<CharSequence?>()?.toString() == secondArg<CharSequence?>()?.toString()
+        }
 
-        // exercise the fetch itself, not the offline skip (a mocked context reads offline).
+        // Exercise the fetch path with a validated network.
         val connectivity = mockk<ConnectivityManager>()
         val capabilities = mockk<NetworkCapabilities>()
         every { context.getSystemService(Context.CONNECTIVITY_SERVICE) } returns connectivity
@@ -70,7 +78,6 @@ internal class NZikRadioTestFixture {
         every { connectivity.activeNetworkInfo } returns networkInfo
         every { networkInfo.isConnected } returns true
 
-        // Mock static extension property Context.preferences
         mockkStatic("app.n_zik.android.utils.PreferencesKt")
         every { context.preferences } returns sharedPreferences
         every { sharedPreferences.edit() } returns editor
@@ -81,7 +88,6 @@ internal class NZikRadioTestFixture {
         // so each guest-lock test starts with a clean 2s window.
         ListenTogetherGuestGuardPlayer.clearUiBlockedOpThrottleForTests()
 
-        // Mock Toaster object
         mockkObject(Toaster)
         every { Toaster.i(any<Int>()) } just Runs
         every { Toaster.i(any<String>()) } just Runs
@@ -94,7 +100,6 @@ internal class NZikRadioTestFixture {
 
     fun teardown() {
         nZikRadio.stopRadio()
-        // Restores the real Main dispatcher (no-op when setupFetchHarness was never used).
         Dispatchers.resetMain()
         unmockkAll()
     }
@@ -103,7 +108,6 @@ internal class NZikRadioTestFixture {
         return MediaItem.Builder().setMediaId("test_id").build()
     }
 
-    // --- ISSUE #880 DETERMINISTIC HARNESS ---
 
     fun setupState(autoFillEnabled: Boolean, discoverEnabled: Boolean) {
         every { sharedPreferences.getBoolean(autoLoadSongsInQueueKey, true) } returns autoFillEnabled

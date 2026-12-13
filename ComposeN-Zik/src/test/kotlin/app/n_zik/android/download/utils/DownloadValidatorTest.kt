@@ -17,6 +17,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import android.net.Uri
+import androidx.media3.exoplayer.offline.Download
+import androidx.media3.exoplayer.offline.DownloadRequest
+import app.n_zik.android.playback.services.playbackDownloadLength
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 
 /**
  * The download-cache validity check of [DownloadValidator.hasValidDownload] (Phase 1
@@ -44,6 +50,18 @@ class DownloadValidatorTest {
     @After
     fun releaseCache() {
         if (::cache.isInitialized) cache.release()
+    }
+
+    @Test
+    fun `completed legacy download with unknown length still requires contiguous intact spans`() {
+        newCache()
+        val request = DownloadRequest.Builder("legacy", Uri.parse("https://example.org/song")).build()
+        fun row(state: Int) = Download(request, state, 0L, 0L, -1L, Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE)
+        val file = commitSpan("legacy", 0L, 32L)
+        assertNull(cache.playbackDownloadLength(row(Download.STATE_DOWNLOADING)))
+        assertEquals(32L, cache.playbackDownloadLength(row(Download.STATE_COMPLETED)))
+        file.writeBytes(ByteArray(16))
+        assertNull(cache.playbackDownloadLength(row(Download.STATE_COMPLETED)))
     }
 
     private fun newCache() {

@@ -59,6 +59,8 @@ class NZikRadio(
     internal fun selectRadioFilter(id: String) = refill.selectRadioFilter(id)
 
     private var radioJob: Job? = null
+    private var automaticTail: RadioQueueTail? = null
+    private var startingRadio = false
     internal val hasActiveRequest: Boolean get() = radioJob?.isActive == true
 
     // The test dispatcher makes fetches deterministic in NZikRadioTest.
@@ -165,6 +167,7 @@ class NZikRadio(
             getActiveProfile(context) == profile
 
     internal fun launchRadioRequest(
+        fillTail: RadioQueueTail? = null,
         onFailure: () -> Unit = {},
         onFinished: () -> Unit = {},
         runRequest: suspend (Job) -> Unit,
@@ -182,15 +185,18 @@ class NZikRadio(
             } finally {
                 if (radioJob === request) {
                     radioJob = null
+                    automaticTail = null
                     isLoading = false
                     if (request.isActive) onFinished()
                 }
             }
         }
+        automaticTail = fillTail
         radioJob = pending
         isLoading = true
         if (!pending.start() && radioJob === pending) {
             radioJob = null
+            automaticTail = null
             isLoading = false
         }
     }
@@ -221,10 +227,16 @@ class NZikRadio(
             stopRadio(showToast = false)
         }
 
-        if (player.currentMediaItem?.mediaId != mediaItem.mediaId) {
-            player.forcePlay(mediaItem)
-        } else if (isExplicit && !player.playWhenReady) {
-            Util.handlePlayButtonAction(player)
+        // Media3 can dispatch playback callbacks synchronously before the requested feed is loaded.
+        startingRadio = true
+        try {
+            if (player.currentMediaItem?.mediaId != mediaItem.mediaId) {
+                player.forcePlay(mediaItem)
+            } else if (isExplicit && !player.playWhenReady) {
+                Util.handlePlayButtonAction(player)
+            }
+        } finally {
+            startingRadio = false
         }
 
         refill.start(mediaItem, playlistId, append, isExplicit, resume)
@@ -239,6 +251,7 @@ class NZikRadio(
         isRadioActive = false
         radioJob?.cancel()
         radioJob = null
+        automaticTail = null
         refill.stop(showToast)
 
         if (showToast) {
@@ -250,7 +263,21 @@ class NZikRadio(
     fun autoFillQueue() = refill.autoFillQueue()
 
     @MainThread
-    internal fun onPlaybackStarted() = refill.onPlaybackStarted()
+    internal fun onPlaybackStarted() {
+        if (startingRadio) return
+        val player = binder.player
+        val tail = automaticTail
+        if (tail != null && player.playWhenReady && player.mediaItemCount == 1 &&
+            !tail.matchesFill(radioQueueTail(player, 0, forFill = true))
+        ) {
+            // Only supersede automatic work. Explicit radio and parental checks own their requests.
+            radioJob?.cancel()
+            radioJob = null
+            automaticTail = null
+            isLoading = false
+        }
+        refill.onPlaybackStarted()
+    }
 
     @MainThread
     internal fun retrySeedContinuation() = refill.retrySeedContinuation()
