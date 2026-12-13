@@ -116,15 +116,25 @@
         <item quantity="few">%1$d melodii auzite</item>
         <item quantity="other">%1$d melodii auzite</item>
     </plurals>
+    <plurals name="history_tracks_played">
+        <item quantity="one">Melodie %1$d redată</item>
+        <item quantity="few">%1$d melodii redate</item>
+        <item quantity="other">%1$d melodii redate</item>
+    </plurals>
+    <plurals name="history_tracks_added">
+        <item quantity="one">%1$d melodie adăugată</item>
+        <item quantity="few">%1$d melodii adăugate</item>
+        <item quantity="other">%1$d melodii adăugate</item>
+    </plurals>
     <plurals name="history_delete_search_query_count">
         <item quantity="one">Șterge interogarea de căutare %1$d</item>
         <item quantity="few">Șterge interogările %1$d</item>
         <item quantity="other">Șterge interogările %1$d</item>
     </plurals>
     <plurals name="history_delete_playback_event_count">
-        <item quantity="one">Șterge evenimentul de redare %1$d</item>
-        <item quantity="few">Șterge evenimentele de redare %1$d</item>
-        <item quantity="other">Șterge evenimentele de redare %1$d</item>
+        <item quantity="one">Șterge intrarea din Istoric %1$d</item>
+        <item quantity="few">Șterge istoricul %1$d</item>
+        <item quantity="other">Șterge istoricul %1$d</item>
     </plurals>
     <plurals name="podcast_episode_count_with_duration">
         <item quantity="one">%1$d episod · %2$s</item>
