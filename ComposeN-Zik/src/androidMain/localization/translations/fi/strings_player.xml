@@ -288,7 +288,7 @@
     <string name="player_notification_second_action_description">Valitse toinen muokattavissa oleva toiminto soittoilmoituksessa.</string>
     <string name="player_pause_between_songs_description">Aseta valittu tauko peräkkäisten kappaleiden väliin.</string>
     <string name="player_pause_listen_history">Keskeytä kuunteluhistoria</string>
-    <string name="player_pause_listen_history_info">Ei tallenna toiston tapahtumia, joita käytetään tilastoissa, historiassa ja pikavalinnan ehdotuksissa</string>
+    <string name="player_pause_listen_history_info">Lopeta tallennus soittoja historian, tilastojen ja Home. Lisäykset suosikit ja soittolistat pysyvät myös poissa historiasta.</string>
     <string name="player_pause_on_volume_zero">Äänenvoimakkuuden ollessa nolla, laita soitto tauolle</string>
     <string name="player_picture_in_picture_content_description">Valitse kuva -ikkunassa näytettävä sisältö.</string>
     <string name="player_picture_in_picture_fixed_content_description">Kuvassa näkyvä ikkuna näyttää kappaleen kannen.</string>
@@ -422,9 +422,12 @@
     <string name="widget_action_play_pause">Toista / Tauko</string>
     <string name="widget_action_tap_to_play">Napauta toistaaksesi</string>
     <string name="widget_configuration_choose_item_hint">Valitse jotain alla</string>
+    <string name="widget_home_empty">Avaa N-Zik löytääksesi musiikkia</string>
     <string name="widget_music_player_description">N-Zik Musiikin soitin</string>
     <string name="widget_not_playing_status">Ei soita</string>
     <string name="widget_playlists_description">N-Zik Soittolistat</string>
+    <string name="widget_quick_access_description">Avaa koti-pikakuvakkeet ja suositukset.</string>
+    <string name="widget_quick_picks_description">Soita kappaleita kodin nopeista poimista.</string>
     <string name="widget_turntable_description">N-Zik Vaihdettava</string>
     <string name="audio_device_battery_format">Battery: %1$d%%</string>
     <string name="audio_output_bluetooth_device_label">Bluetooth-laite</string>
