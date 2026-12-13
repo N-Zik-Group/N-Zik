@@ -501,6 +501,16 @@
     <string name="playlist_youtube_cover_remove">カバーを削除</string>
     <string name="playlist_youtube_cover_confirm">YouTube の %1$s 表紙を %2$s として削除しますか？</string>
     <string name="playlist_youtube_description_confirm">YouTube の %1$s を %2$s としてクリアしますか？</string>
+    <string name="playlist_youtube_select_tracks">曲を選択</string>
+    <string name="playlist_youtube_select">選択した曲 · %1$d</string>
+    <string name="playlist_youtube_row">%1$d. %2$s</string>
+    <string name="playlist_youtube_move_group">移動</string>
+    <string name="playlist_youtube_copy_group">コピー</string>
+    <string name="playlist_youtube_remove_group">Remove the selection (%1$d) from %2$s on YouTube as %3$s?</string>
+    <string name="playlist_youtube_copy_selection">Copy the selection (%1$d) from %2$s to %3$s as %4$s?</string>
+    <string name="library_yt_upload_progress">%1$d. %2$s · %3$d%% %</string>
+    <string name="library_yt_upload_unconfirmed">%1$d. %2$s · 未確認</string>
+    <string name="library_yt_upload_skipped">%1$dは送信されていません</string>
     <string name="playlist_youtube_move">曲を移動</string>
     <string name="playlist_youtube_from">現在の位置 (1 to %1$d)</string>
     <string name="playlist_youtube_to">新しいポジション (1 to %1$d)</string>
