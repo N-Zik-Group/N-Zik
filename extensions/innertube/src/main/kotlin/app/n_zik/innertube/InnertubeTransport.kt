@@ -307,7 +307,14 @@ internal class InnertubeTransport(private val lock: Any) {
 
     var visitorData: String?
         get() = innerTubeX.visitorData
-        set(value) { innerTubeX.visitorData = value }
+        set(value) = synchronized(lock) {
+            val previous = innerTubeX.visitorData
+            if (previous != value) {
+                innerTubeX.visitorData = value
+                // Initial hydration belongs to the request that called ensureVisitorData.
+                if (!previous.isNullOrBlank()) mutableBrowseSessionGeneration.value++
+            }
+        }
 
     var dataSyncId: String?
         get() = innerTubeX.dataSyncId

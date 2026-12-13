@@ -9,6 +9,7 @@ import kotlinx.serialization.json.Json
 
 import app.n_zik.innertube.models.BrowseEndpoint
 import app.n_zik.innertube.models.BrowseResponse
+import app.n_zik.innertube.models.MusicCarouselShelfRenderer
 import app.n_zik.innertube.models.MusicShelfRenderer
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.models.SectionListRenderer
@@ -40,8 +41,11 @@ internal object ArtistBrowse {
         val response = browseCatalogue(scope, browseId = browseId)
         val sections = response.contents?.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
             ?.tabRenderer?.content?.sectionListRenderer?.contents
-            ?.mapNotNull(ArtistPage::fromSectionListRendererContent)
-            ?.map { it.copy(continuation = scope.cursor(it.continuation)) }
+            ?.mapNotNull { row ->
+                val section = ArtistPage.fromSectionListRendererContent(row) ?: return@mapNotNull null
+                val tokens = row.musicCarouselShelfRenderer?.nextPageTokens() ?: listOfNotNull(section.continuation)
+                section.copy(continuation = scope.cursor(tokens))
+            }
             ?: throw IllegalStateException("ArtistPage: sections not found for browseId=$browseId")
 
         val artistName = response.header?.musicImmersiveHeaderRenderer?.title?.runs?.firstOrNull()?.text
@@ -103,14 +107,12 @@ internal object ArtistBrowse {
         if (matchingCarousel != null && gridRenderer == null) {
             return@runCatching ArtistItemsPage(
                 title = matchingCarousel.header?.musicCarouselShelfBasicHeaderRenderer?.title?.runs?.firstOrNull()?.text.orEmpty(),
-                items = matchingCarousel.contents.mapNotNull {
-                    it.musicTwoRowItemRenderer?.let { renderer ->
-                        ArtistItemsPage.fromMusicTwoRowItemRenderer(renderer)
-                    } ?: it.musicResponsiveListItemRenderer?.let { renderer ->
-                        ArtistItemsPage.fromMusicResponsiveArtistItem(renderer)
-                    }
-                },
-                continuation = null,
+                items = matchingCarousel.artistItems(),
+                continuation = scope.cursor(
+                    matchingCarousel.nextPageTokens() + if (contents.size == 1) {
+                        section?.continuations.orEmpty().mapNotNull { it.nextContinuationData?.continuation?.takeIf(String::isNotBlank) }
+                    } else emptyList(),
+                ),
             )
         }
 
@@ -184,6 +186,10 @@ internal object ArtistBrowse {
 
     fun parseArtistItemsContinuation(response: BrowseResponse): ArtistItemsContinuationPage? {
         val continuation = response.continuationContents
+        continuation?.musicCarouselShelfContinuation?.let { carousel ->
+            val tokens = carousel.nextPageTokens()
+            return ArtistItemsContinuationPage(carousel.artistItems(), tokens.firstOrNull(), tokens.drop(1))
+        }
         val grid = continuation?.gridContinuation
         if (grid != null) {
             val tokens = grid.nextPageTokens()
@@ -214,21 +220,24 @@ internal object ArtistBrowse {
         val section = continuation?.sectionListContinuation
         if (section != null) {
             val rows = requireNotNull(section.contents)
-            val grids = rows.mapNotNull { it.gridRenderer }
-            val shelves = rows.mapNotNull { it.musicPlaylistShelfRenderer?.contents ?: it.musicShelfRenderer?.contents }
-            require(rows.isEmpty() || grids.isNotEmpty() || shelves.isNotEmpty()) { "Unknown artist continuation section" }
+            require(rows.isEmpty() || rows.any {
+                it.gridRenderer != null || it.musicCarouselShelfRenderer != null ||
+                    it.musicPlaylistShelfRenderer?.contents != null || it.musicShelfRenderer?.contents != null
+            }) { "Unknown artist continuation section" }
             val items = rows.flatMap { row ->
-                row.gridRenderer?.items.orEmpty().mapNotNull { item ->
+                row.musicCarouselShelfRenderer?.artistItems().orEmpty() + row.gridRenderer?.items.orEmpty().mapNotNull { item ->
                     item.musicTwoRowItemRenderer?.let(ArtistItemsPage.Companion::fromMusicTwoRowItemRenderer)
                 } + (row.musicPlaylistShelfRenderer?.contents ?: row.musicShelfRenderer?.contents).orEmpty().artistItems()
             }
             val tokens = (
                 listOfNotNull(PlaylistBrowseParsing.playlistContinuationToken(section.continuations)) +
                     rows.flatMap { row ->
-                        row.gridRenderer?.nextPageTokens() ?: listOfNotNull(PlaylistBrowseParsing.playlistContinuationToken(
-                            row.musicPlaylistShelfRenderer?.continuations ?: row.musicShelfRenderer?.continuations,
-                            row.musicPlaylistShelfRenderer?.contents ?: row.musicShelfRenderer?.contents,
-                        ))
+                        row.musicCarouselShelfRenderer?.nextPageTokens()
+                            ?: row.gridRenderer?.nextPageTokens()
+                            ?: listOfNotNull(PlaylistBrowseParsing.playlistContinuationToken(
+                                row.musicPlaylistShelfRenderer?.continuations ?: row.musicShelfRenderer?.continuations,
+                                row.musicPlaylistShelfRenderer?.contents ?: row.musicShelfRenderer?.contents,
+                            ))
                     }
             ).distinct()
             return ArtistItemsContinuationPage(items, tokens.firstOrNull(), tokens.drop(1))
@@ -309,6 +318,11 @@ internal object ArtistBrowse {
             moreParams != null && params != null && (moreParams == params ||
                 (moreParams.length > 50 && params.length > 50 && moreParams.takeLast(50) == params.takeLast(50)))
         }
+
+    private fun MusicCarouselShelfRenderer.artistItems() = contents.mapNotNull { row ->
+        row.musicTwoRowItemRenderer?.let(ArtistItemsPage.Companion::fromMusicTwoRowItemRenderer)
+            ?: row.musicResponsiveListItemRenderer?.let(ArtistItemsPage.Companion::fromMusicResponsiveArtistItem)
+    }
 
     private fun List<MusicShelfRenderer.Content>.artistItems(): List<Innertube.Item> = mapNotNull { row ->
         row.musicResponsiveListItemRenderer?.let(ArtistItemsPage.Companion::fromMusicResponsiveArtistItem)

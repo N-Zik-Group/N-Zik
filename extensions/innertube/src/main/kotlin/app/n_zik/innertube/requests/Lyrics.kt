@@ -4,8 +4,8 @@ import com.metrolist.innertubex.pages.SyncedLyrics
 import com.metrolist.innertubex.pages.syncedLyricsForVideo
 
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.innerTubeX
 import app.n_zik.innertube.innertubeBody
+import app.n_zik.innertube.readCatalogueSession
 import app.n_zik.innertube.requireSuccess
 import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.models.NextResponse
@@ -15,7 +15,9 @@ import app.n_zik.innertube.utils.runCatchingNonCancellable
 suspend fun Innertube.timedLyrics(videoId: String): SyncedLyrics? {
     val generation = browseSessionGeneration.value
     ensureVisitorData()
-    return innerTubeX.syncedLyricsForVideo(videoId)?.takeIf { generation == browseSessionGeneration.value }
+    return readCatalogueSession(permitted = { generation == browseSessionGeneration.value }) { source, _ ->
+        source.syncedLyricsForVideo(videoId)
+    }
 }
 
 internal fun findLyricsTabBrowseId(

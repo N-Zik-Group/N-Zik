@@ -30,6 +30,7 @@ data class BrowseResponse(
         val musicResponsiveListItemRenderer: MusicResponsiveListItemRenderer? = null,
         val continuationItemRenderer: ContinuationItemRenderer? = null,
         val musicTwoRowItemRenderer: MusicTwoRowItemRenderer? = null,
+        val musicMultiRowListItemRenderer: MusicShelfRenderer.Content.MusicMultiRowListItemRenderer? = null,
         val musicNavigationButtonRenderer: MusicNavigationButtonRenderer? = null,
     )
     @Serializable
@@ -139,6 +140,7 @@ data class BrowseResponse(
         val sectionListContinuation: SectionListContinuation?,
         val musicPlaylistShelfContinuation: MusicPlaylistShelfContinuation?,
         val gridContinuation: GridRenderer?,
+        val musicCarouselShelfContinuation: MusicCarouselShelfRenderer? = null,
         val musicShelfContinuation: MusicShelfRenderer?,
     ) {
         @Serializable

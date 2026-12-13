@@ -62,6 +62,7 @@ internal suspend fun Innertube.loadCatalogueSections(
         val tokens = rows.flatMap { row ->
             val shelf = row.musicShelfRenderer
             row.gridRenderer?.nextPageTokens().orEmpty() +
+                row.musicCarouselShelfRenderer?.nextPageTokens().orEmpty() +
                 shelf?.continuations.orEmpty().map { it.nextContinuationData?.continuation } +
                 shelf?.contents.orEmpty().mapNotNull { it.continuationItemRenderer }
                     .map { it.continuationEndpoint?.continuationCommand?.token }
@@ -81,23 +82,27 @@ internal suspend fun Innertube.loadCatalogueSections(
         val list = next?.sectionListContinuation
         val grid = next?.gridContinuation
         val shelf = next?.musicShelfContinuation
+        val carousel = next?.musicCarouselShelfContinuation
         val batches = (response.onResponseReceivedActions.orEmpty() + response.onResponseReceivedCommands.orEmpty())
             .mapNotNull { it.appendContinuationItemsAction?.continuationItems }.distinct()
         val rows = buildList {
             if (list != null) addAll(requireNotNull(list.contents))
-            if (grid != null || shelf != null) add(SectionListRenderer.Content(null, shelf, grid, null, null, null, null))
+            if (grid != null) add(SectionListRenderer.Content(null, null, grid, null, null, null, null))
+            if (shelf != null) add(SectionListRenderer.Content(null, shelf, null, null, null, null, null))
+            if (carousel != null) add(SectionListRenderer.Content(carousel, null, null, null, null, null, null))
             for (row in batches.flatten()) {
                 if (row.musicTwoRowItemRenderer != null || row.musicResponsiveListItemRenderer != null ||
-                    row.musicNavigationButtonRenderer != null
+                    row.musicNavigationButtonRenderer != null || row.musicMultiRowListItemRenderer != null
                 ) {
                     val content = MusicCarouselShelfRenderer.Content(
                         row.musicTwoRowItemRenderer, row.musicResponsiveListItemRenderer, row.musicNavigationButtonRenderer,
+                        row.musicMultiRowListItemRenderer,
                     )
                     add(SectionListRenderer.Content(MusicCarouselShelfRenderer(null, listOf(content), null), null, null, null, null, null, null))
                 }
             }
         }
-        check(list != null || grid != null || shelf != null || batches.isNotEmpty()) { "Missing catalogue continuation" }
+        check(list != null || grid != null || shelf != null || carousel != null || batches.isNotEmpty()) { "Missing catalogue continuation" }
         append(rows, list?.continuations.orEmpty().map { it.nextContinuationData?.continuation } +
             batches.flatten().mapNotNull { it.continuationItemRenderer }.map { it.continuationEndpoint?.continuationCommand?.token })
     }

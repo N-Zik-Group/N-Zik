@@ -12,6 +12,17 @@ import app.n_zik.innertube.innertubeResponseJson
 import app.n_zik.innertube.models.GetSearchSuggestionsResponse
 
 internal class DiscoveryCatalogueTest : CatalogueRequestFixture() {
+    @Test
+    fun `typed suggestions keep queries and cards in a nested music shelf`() = runTest {
+        respond = { """{"contents":[{"sectionListRenderer":{"contents":[{"musicShelfRenderer":{"contents":[
+            {"searchSuggestionRenderer":{"suggestion":{"runs":[{"text":"the weeknd"},{"text":" starboy"}]},"navigationEndpoint":{}}},
+            {"musicResponsiveListItemRenderer":{"flexColumns":[],"playlistItemData":{"videoId":"track"}}}
+        ]}}]}}]}""" }
+        val page = checkNotNull(Innertube.searchSuggestionsWithItems("the weeknd")).getOrThrow()
+        assertEquals(listOf("the weeknd starboy"), page.queries)
+        assertEquals("track", page.recommendedSong?.key)
+    }
+
     private val first = """{"contents":{"sectionListRenderer":{"contents":[{"gridRenderer":{"items":[],
         "continuations":[{"nextContinuationData":{"continuation":"next"}}]}}]}}}"""
     private val album = """{"musicTwoRowItemRenderer":{"title":{"runs":[{"text":"Release"}]},

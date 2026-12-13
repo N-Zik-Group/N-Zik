@@ -2,6 +2,9 @@ package app.n_zik.innertube.requests
 
 import com.metrolist.innertubex.models.YouTubeClient
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.decodeFromJsonElement
+import app.n_zik.innertube.innertubeResponseJson
+import app.n_zik.innertube.models.SearchSuggestionsSectionRenderer
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -17,10 +20,22 @@ import app.n_zik.innertube.utils.runCatchingNonCancellable
 /** Typed suggestions are distinct from the private empty-query endpoint. */
 suspend fun Innertube.searchSuggestionsWithItems(input: String) = runCatchingNonCancellable {
     require(input.isNotBlank())
-    val response = getSearchSuggestions(input = input).innertubeBody<GetSearchSuggestionsResponse>()
-
-    parseTypedSuggestions(response)
+    val response = getSearchSuggestions(input = input).innertubeBody<JsonObject>()
+    parseTypedSuggestions(GetSearchSuggestionsResponse(suggestionSections(response).map {
+        GetSearchSuggestionsResponse.Content(innertubeResponseJson.decodeFromJsonElement<SearchSuggestionsSectionRenderer>(it))
+    }))
 }
+
+/** WEB_REMIX also returns suggestions inside a section list of music shelves. */
+private fun suggestionSections(response: JsonObject): List<JsonObject> =
+    checkNotNull(response["contents"] as? JsonArray).flatMap { section ->
+        val shelves = section.field("sectionListRenderer", "contents") as? JsonArray ?: listOf(section)
+        shelves.map { shelf ->
+            checkNotNull(
+                (shelf.field("searchSuggestionsSectionRenderer") ?: shelf.field("musicShelfRenderer")) as? JsonObject
+            ) { "Unknown suggestion section" }
+        }
+    }
 
 internal fun parseTypedSuggestions(response: GetSearchSuggestionsResponse): Innertube.SearchSuggestions {
     val rows = response.contents.orEmpty().flatMap { it.searchSuggestionsSectionRenderer.contents }
@@ -80,10 +95,7 @@ private fun JsonElement?.suggestionText(): String? =
     }.trim().takeIf(String::isNotEmpty)
 
 internal fun parseSearchHistory(response: JsonObject): Map<String, String?> {
-    val sections = checkNotNull(response["contents"] as? JsonArray)
-    val suggestions = sections.flatMap { section ->
-        checkNotNull(section.field("searchSuggestionsSectionRenderer", "contents") as? JsonArray)
-    }
+    val suggestions = suggestionSections(response).flatMap { checkNotNull(it["contents"] as? JsonArray) }
     val rows = linkedMapOf<String, String?>()
     val seen = mutableSetOf<String>()
     // Prefer explicit history entries over duplicate legacy search suggestions.
