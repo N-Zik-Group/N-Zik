@@ -49,7 +49,12 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import app.n_zik.android.components.menu.GlassDropdownMenu
+import app.n_zik.android.components.menu.MenuDragHandleBar
 import app.n_zik.android.components.menu.straightBottomMenuShape
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.Typography
 
 @OptIn(ExperimentalMaterial3Api::class)
 @RunWith(RobolectricTestRunner::class)
@@ -59,6 +64,34 @@ class MenuSheetPresentationTest {
     private val menuSheetHandleScenarios by lazy { MenuSheetHandleScenarios(compose) }
 
     @get:Rule val compose = createComposeRule()
+
+    @Test fun `queue and menu handle corners follow live UI roundness at constant size`() {
+        var radius by mutableStateOf(0.dp)
+        compose.setContent {
+            val square = RoundedCornerShape(0.dp)
+            CompositionLocalProvider(
+                LocalAppearance provides Appearance(
+                    DefaultDarkColorPalette, Typography.fallback, square, RoundedCornerShape(radius), square,
+                ),
+            ) {
+                Box(Modifier.background(Color.Black).testTag("handle.bar")) {
+                    MenuDragHandleBar(Color.White)
+                }
+            }
+        }
+        val bar = compose.onNodeWithTag("handle.bar")
+        val flat = bar.captureToImage().toPixelMap()
+        assertEquals(40, flat.width)
+        assertEquals(4, flat.height)
+        assertEquals(Color.White, flat[0, 0])
+        compose.runOnIdle { radius = 48.dp }
+        val rounded = bar.captureToImage().toPixelMap()
+        assertEquals(flat.width, rounded.width)
+        assertEquals(flat.height, rounded.height)
+        assertTrue(rounded[0, 0].red < 0.9f)
+        assertTrue(rounded[rounded.width - 1, rounded.height - 1].red < 0.9f)
+        assertEquals(Color.White, rounded[rounded.width / 2, rounded.height / 2])
+    }
 
     @Test fun `menu normalization preserves asymmetric and percentage upper corners in both directions`() {
         val size = Size(240f, 160f)

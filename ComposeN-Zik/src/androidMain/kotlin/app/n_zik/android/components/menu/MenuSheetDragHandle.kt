@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
@@ -40,12 +39,12 @@ import app.n_zik.android.components.glass.IconContrast
 import app.n_zik.android.components.glass.LocalGlassOverlayPaintScope
 import app.n_zik.android.components.glass.contrastAgainst
 import app.n_zik.android.components.glass.neutralForeground
+import app.n_zik.android.uiRoundnessShape
 
 private const val DRAG_HANDLE_TOP_PADDING = 18
 private const val DRAG_HANDLE_BOTTOM_PADDING = 6
 private const val DRAG_HANDLE_WIDTH = 40
 private const val DRAG_HANDLE_HEIGHT = 4
-private const val DRAG_HANDLE_CORNER_RADIUS = 2
 
 @OptIn(ExperimentalMaterial3Api::class)
 internal class MenuSheetHandleActions(
@@ -107,7 +106,7 @@ internal fun MenuMediaHeaderDragHandle() {
 @Composable
 internal fun MenuDragHandleBar(color: Color = menuHandleColor()) {
     Box(Modifier.size(width = DRAG_HANDLE_WIDTH.dp, height = DRAG_HANDLE_HEIGHT.dp)
-        .clip(RoundedCornerShape(DRAG_HANDLE_CORNER_RADIUS.dp))
+        .clip(uiRoundnessShape())
         .background(color))
 }
 

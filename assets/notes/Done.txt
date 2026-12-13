@@ -236,6 +236,8 @@ Updater, build and diagnostics:
   - Retain the existing network client for unchanged configuration. Sample unchanged storage totals at longer intervals and resume promptly on changes.
 
 Fixed:
+- fix(ui): follow interface roundness on menu and queue handles
+  - Use the active interface shape for the shared drag handle and preserve its dimensions and gesture area.
 - fix(ui): fit press feedback to visible shapes
   - Follow the visible shape of lyrics, karaoke lines, Discord artwork and the mini-player without shrinking touch targets.
 - fix(glass): reuse shared search fields and menu loader
