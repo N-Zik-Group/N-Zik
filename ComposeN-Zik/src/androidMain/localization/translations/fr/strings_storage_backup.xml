@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="backup_export_themes_description">Enregistrer les thèmes téléchargés et locaux dans une sauvegarde au format ZIP</string>
-    <string name="backup_import_themes_description">Restaurer des thèmes téléchargés et locaux à partir d\'une sauvegarde au format ZIP</string>
+    <string name="backup_import_themes_description">Restaurez des thèmes téléchargés et locaux à partir d\'une sauvegarde au format ZIP</string>
     <string name="backup_export_select_all_description">Sélectionnez tous les types de données à exporter</string>
     <string name="backup_import_already_running">Une importation de sauvegarde est déjà en cours.</string>
     <string name="backup_import_select_all_description">Sélectionnez tous les types de données à importer</string>
@@ -130,8 +130,8 @@
     <string name="backup_before_update_running_message">Sauvegarder les données avant l\'installation…</string>
     <string name="backup_before_update_running_title">Sauvegarde en cours</string>
     <string name="backup_export_separate_files_description">Chaque catégorie sélectionnée est exportée vers un fichier distinct. Les fichiers de cache et le thème « Stock » sont exclus.</string>
-    <string name="backup_export_with_themes_description">Exporter la base de données avec ses couvertures personnalisées, ses paramètres, ses thèmes ou ses profils</string>
-    <string name="backup_import_with_themes_description">Restaurer une sauvegarde de base de données SQLite ou ZIP, des paramètres, des thèmes ou des profils</string>
+    <string name="backup_export_with_themes_description">Exportez la base de données avec ses couvertures personnalisées, ses paramètres, ses thèmes ou ses profils</string>
+    <string name="backup_import_with_themes_description">Restaurez une sauvegarde de base de données SQLite ou ZIP, des paramètres, des thèmes ou des profils</string>
     <string name="backup_include_discord_credentials">Ajouter les identifiants de votre compte Discord</string>
     <string name="backup_include_lastfm_credentials">Ajouter les identifiants Last.fm</string>
     <string name="backup_include_proxy_password">Indiquez le mot de passe du proxy</string>
@@ -166,13 +166,13 @@
     <string name="backup_auto_unit_months">Mois</string>
     <string name="backup_auto_unit_weeks">Semaines</string>
     <!-- Backup Export -->
-    <string name="backup_export_accounts_description">Exporter la liste des profils et les photos de visage dans un seul fichier .txt</string>
+    <string name="backup_export_accounts_description">Exportez la liste des profils et les photos de visage dans un seul fichier .txt</string>
     <string name="backup_export_all">Tout exporter</string>
     <string name="backup_export_all_with_covers_description">Restaurez une sauvegarde de base de données SQLite ou ZIP, des paramètres ou des profils.</string>
     <string name="backup_export_database_with_covers_and_settings_description">Exportez la base de données et les paramètres séparément. La base de données est compressée au format ZIP si elle contient des couvertures personnalisées.</string>
     <string name="backup_export_database_with_covers_description">Enregistrez les morceaux, les playlists et l\'historique au format SQLite. Si vous disposez de pochettes personnalisées, l\'exportation se fait sous forme de fichier ZIP contenant la base de données et les pochettes.</string>
     <string name="backup_export_profile_state_failed">Échec de l\'exportation de l\'état du profil</string>
-    <string name="backup_export_settings_description">Exporter les paramètres de profil enregistrés, y compris Glass</string>
+    <string name="backup_export_settings_description">Exportez les paramètres de profil enregistrés, y compris Glass</string>
     <!-- Backup Import -->
     <string name="backup_import_accounts_description">Importer la liste des profils et les photos de visage à partir d\'un fichier .txt</string>
     <string name="backup_import_all">Tout importer</string>
@@ -183,7 +183,7 @@
     <string name="backup_import_profile_state_complete">État des profils importés : %1$d profils</string>
     <string name="backup_import_profile_state_complete_base">État du profil importé : profil de base</string>
     <string name="backup_import_profile_state_failed">Échec de l\'importation de l\'état du profil</string>
-    <string name="backup_import_settings_description">Fusionner les paramètres de profil enregistrés et restaurer n\'importe quel instantané Glass</string>
+    <string name="backup_import_settings_description">Fusionnez les paramètres de profil enregistrés et restaurez n\'importe quel instantané Glass</string>
     <string name="backup_import_target_from_file">À partir du fichier</string>
     <string name="backup_import_target_profile_title">Dans quel profil l\'importer ?</string>
     <!-- Cache -->
