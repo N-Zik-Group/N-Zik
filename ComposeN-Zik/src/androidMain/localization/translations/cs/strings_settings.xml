@@ -163,7 +163,7 @@
     <string name="settings_cache_private_location_description">Soukromé umístění mezipaměti, které systém nemůže vyčistit</string>
     <string name="settings_cache_song_size_limit_label">Maximální velikost mezipaměti skladeb</string>
     <string name="settings_cache_title">Mezipaměť</string>
-    <string name="settings_category_ai">AI / Rychlé výběry</string>
+    <string name="settings_category_ai_home">Home &amp; doporučení</string>
     <string name="settings_category_audio">Zvuk</string>
     <string name="settings_category_behavior">Chování</string>
     <string name="settings_category_interface">Šablona &amp; Rozhraní</string>
@@ -254,11 +254,11 @@
     <string name="settings_group_background_style">Styl a barvy pozadí</string>
     <string name="settings_group_fullscreen_elements">Prvky na obrazovce</string>
     <string name="settings_group_notification_controls">Ovládání oznámení</string>
-    <string name="settings_group_recommendation_sources">Dostupnost rychlých výběrů</string>
-    <string name="settings_group_quick_picks_content">Rychlý výběr obsahu</string>
+    <string name="settings_group_home_availability">Dostupnost domů</string>
+    <string name="settings_group_home_content">Obsah domovské stránky</string>
     <string name="settings_group_suggestion_strategy">Strategie návrhu</string>
     <string name="settings_group_recommendation_data">Obnovit návrhy</string>
-    <string name="settings_section_quick_picks_visibility_title">Viditelnost rychlého výběru</string>
+    <string name="settings_section_home_visibility_title">Viditelnost domů</string>
     <string name="settings_section_quick_picks_refresh_title">Obnovení doporučení</string>
     <string name="settings_group_listening_insights">Poslouchání postřehů</string>
     <string name="settings_group_playlist_rankings">Hodnocení playlistu</string>
@@ -393,7 +393,7 @@
     <string name="settings_network_quality_title">Kvalita</string>
     <string name="settings_network_title">Síť</string>
     <string name="settings_page_about_description">Přečtěte si o N-Zik, jeho přispěvatelích a způsobech, jak projekt podpořit.</string>
-    <string name="settings_page_ai_description">Přizpůsobte si doporučení, rychlý výběr a poslouchání postřehů.</string>
+    <string name="settings_page_home_recommendations_description">Přizpůsobte si doporučení, Domů a postřehy naslouchání.</string>
     <string name="settings_page_audio_description">Upravte zpracování zvuku a zvukové efekty.</string>
     <string name="settings_page_behavior_description">Přizpůsobit gesta a akce při prohlížení a poslouchání.</string>
     <string name="settings_page_data_description">Spravovat místní hudbu, keše, zálohy a uložená data aplikací.</string>
@@ -527,8 +527,8 @@
     <string name="settings_proxy_port_label">Port proxy</string>
     <string name="settings_proxy_username">Proxy uživatelské jméno</string>
     <string name="settings_queue_management_title">Správa fronty</string>
-    <string name="settings_recommendations_quick_picks_enabled_label">Povolit stránku Rychlý výběr</string>
-    <string name="settings_recommendations_song_count_description">Vyberte kolik doporučených skladeb se zobrazí v rychlém výběru</string>
+    <string name="settings_home_tab_enabled_label">Povolit kartu Domů</string>
+    <string name="quick_picks_song_count_label">Počet skladeb v rychlém výběru</string>
     <string name="settings_recommendations_title">Doporučení AI</string>
     <string name="settings_region_override">Přepsat oblast</string>
     <string name="settings_reset">Obnovit</string>
