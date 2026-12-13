@@ -34,7 +34,7 @@ import app.n_zik.android.MainApplication
 import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.core.database.EventTable
+import app.n_zik.android.components.dialog.settings.buildSectionDefs
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
@@ -61,7 +61,6 @@ import app.n_zik.innertube.requests.AlbumPage
 import app.n_zik.innertube.requests.ArtistSection
 import app.n_zik.innertube.requests.relatedPage
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.After
@@ -103,6 +102,7 @@ class AutoRealHandlerSelectionTest {
     @After
     fun tearDown() {
         unmockkAll()
+        QuickPicksRepository.clearSnapshotForTests()
         tree.clearCache()
         context.preferences.edit().clear().commit()
         clearDatabase()
@@ -268,10 +268,10 @@ class AutoRealHandlerSelectionTest {
 
     @Test
     fun `empty history quick picks load default seed and selected related song plays its displayed queue`() {
-        val events = mockk<EventTable>()
-        mockkObject(Database)
-        every { Database.eventTable } returns events
-        every { events.findSongsMostPlayedBetween(any(), any(), any()) } returns flowOf(emptyList())
+        QuickPicksRepository.clearSnapshotForTests()
+        context.preferences.edit().apply {
+            buildSectionDefs().values.forEach { putBoolean(it.preferenceKey, it.id == "tips") }
+        }.commit()
         mockkStatic("app.n_zik.android.components.settings.accounts.AccountsSettingsKt")
         every { isYouTubeLoggedIn() } returns false
         mockkStatic("app.n_zik.innertube.requests.RelatedPageKt")
@@ -291,6 +291,7 @@ class AutoRealHandlerSelectionTest {
             requireNotNull(tree.selectionStore.resolve(it.mediaId)).let { selection -> selection.items[selection.startIndex].mediaId }
         }
         assertEquals(ids.toSet(), displayed.toSet())
+        assertEquals(QuickPicksRepository.currentSongs(true).map(Song::id), displayed)
         assertEquals(3, displayed.size)
         coVerify(exactly = 1) { Innertube.relatedPage(videoId = "4NRXx6U8ABQ", setLogin = false) }
         assertSelection(rows, displayed)

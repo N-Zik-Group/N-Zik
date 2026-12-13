@@ -34,13 +34,15 @@ import app.n_zik.android.core.profiles.ScopedTemporaryFiles
 import app.n_zik.android.core.profiles.coversDir
 import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
 import app.n_zik.android.core.profiles.profileStorageIdentity
+import app.n_zik.android.playback.services.automotive.models.AutoCardArtwork
+import app.n_zik.android.playback.services.automotive.models.AutoPlaylistArtwork
 import app.n_zik.android.playback.services.automotive.models.ArtworkBitmapDecoder
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
 import app.n_zik.android.playback.services.automotive.models.SessionArtworkLoader
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
 
-/** Serves seekable JPEGs from profile-owned local and signed remote sources. */
+/** Serves seekable profile artwork and themed browser icons. */
 class ArtworkContentProvider : ContentProvider() {
 
     companion object {
@@ -226,6 +228,11 @@ class ArtworkContentProvider : ContentProvider() {
 
         internal fun refreshLocalUri(ctx: Context, profile: String, uri: Uri): Uri {
             if (uri.scheme != "content" || uri.authority != AUTHORITY) return uri
+            if (AutoPlaylistArtwork.handles(uri)) {
+                val owner = profileStorageIdentity(ctx, profile) ?: return uri
+                if (!isCurrentProcessStorageProfile(ctx, owner)) return uri
+                return AutoPlaylistArtwork.refresh(uri, owner) ?: uri
+            }
             val songId = songArtworkId(uri)
             val source = if (songId == null) registeredSource(uri) ?: return uri else null
             val owner = profileStorageIdentity(ctx, profile) ?: return uri
@@ -254,19 +261,23 @@ class ArtworkContentProvider : ContentProvider() {
         val songId = uri.lastPathSegment ?: return null
         val ctx = context ?: return null
         return try {
-            if (uri.pathSegments.firstOrNull() == "remote") {
+            val mosaic = AutoPlaylistArtwork.handles(uri)
+            val card = AutoCardArtwork.handles(uri)
+            if (card || mosaic || uri.pathSegments.firstOrNull() == "remote") {
                 if (!ctx.isLibraryReady()) return null
                 if (!LocalArtworkRules.isTrustedCaller(runCatching { callingPackage }.getOrNull(), ctx.packageName)) return null
                 val profile = getActiveProfile(ctx)
-                val (source, crop) = remoteSource(uri, profile) ?: return null
                 val owner = profileStorageIdentity(ctx, profile) ?: return null
                 if (!isCurrentProcessStorageProfile(ctx, owner)) return null
                 // ContentProvider's synchronous descriptor API runs on its Binder worker, never the metadata getter.
-                val bytes = runBlocking(NzikDispatchers.DATA) {
-                    SessionArtworkLoader.load(source, crop, requestProfile = profile)
-                } ?: return null
-                if (!isCurrentProcessStorageProfile(ctx, owner)) return null
-                val descriptor = writeSeekableBytes(privateArtworkDirectory(ctx, owner), bytes)
+                val bytes = if (card) AutoCardArtwork.png(ctx, profile, uri) else runBlocking(NzikDispatchers.DATA) {
+                    if (mosaic) AutoPlaylistArtwork.load(ctx, owner, uri) else {
+                        val (source, crop) = remoteSource(uri, profile) ?: return@runBlocking null
+                        SessionArtworkLoader.load(source, crop, requestProfile = profile)
+                    }
+                }
+                if (bytes == null || !isCurrentProcessStorageProfile(ctx, owner)) return null
+                val descriptor = writeSeekableBytes(privateArtworkDirectory(ctx, owner), bytes, if (card) ".png" else ".jpg")
                 if (isCurrentProcessStorageProfile(ctx, owner)) descriptor else {
                     descriptor.close()
                     null
@@ -407,8 +418,8 @@ class ArtworkContentProvider : ContentProvider() {
         }
     }
 
-    private fun writeSeekableBytes(directory: File, bytes: ByteArray): ParcelFileDescriptor {
-        val file = File.createTempFile("artwork_", ".jpg", ScopedTemporaryFiles.requireWritableDirectory(directory))
+    private fun writeSeekableBytes(directory: File, bytes: ByteArray, suffix: String): ParcelFileDescriptor {
+        val file = File.createTempFile("artwork_", suffix, ScopedTemporaryFiles.requireWritableDirectory(directory))
         try {
             file.writeBytes(bytes)
             return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
@@ -416,7 +427,7 @@ class ArtworkContentProvider : ContentProvider() {
     }
 
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor? = null
-    override fun getType(uri: Uri): String = "image/jpeg"
+    override fun getType(uri: Uri): String = if (AutoCardArtwork.handles(uri)) "image/png" else "image/jpeg"
     override fun insert(uri: Uri, values: ContentValues?): Uri? = null
     override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
     override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int = 0

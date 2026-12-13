@@ -5,15 +5,19 @@ import androidx.compose.ui.util.fastFilter
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.podcastEpisodeFallback
 import app.n_zik.android.core.database.podcastSourceBrowseId
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.MaxTopPlaylistItems
 import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.automotive.browse.handlers.AutoDeviceGroupsBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.loadAutoFavorites
 import app.n_zik.android.playback.services.automotive.browse.loadAutoPlaylistSongs
-import app.n_zik.android.playback.services.automotive.browse.handlers.AutoDeviceGroupsBrowseHandler
 import app.n_zik.android.playback.services.automotive.models.AutoSearchState
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.isLocal
@@ -22,8 +26,6 @@ import app.n_zik.android.utils.MaxTopPlaylistItemsKey
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.withPodcastSourceFallback
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 
 /** Resolves playlist membership and media metadata for Android Auto playback requests. */
 @UnstableApi
@@ -41,9 +43,12 @@ internal class AutoPlaylistPlaybackSource(
     suspend fun queueItems(playlistId: String, songs: List<Song>): List<MediaItem> {
         if (songs.isEmpty()) return emptyList()
         val episodeFallback = episodeFallback(playlistId)
+        val parent = AutoMediaIdContract.deviceGroupFromAction(playlistId) ?: "${PlayerServiceModern.PLAYLIST}/$playlistId"
+        val source = autoCollectionSource(database, parent)
         return songs.map { song ->
-            CancellableAutoMediaItemMapper.mapSongToMediaItem(song, loadArtwork = song.isLocal)
+            val item = CancellableAutoMediaItemMapper.mapSongToMediaItem(song, loadArtwork = song.isLocal)
                 .withPodcastSourceFallback(episodeFallback)
+            source?.tag(item) ?: item.withAutoOrigin(parent, online = false)
         }
     }
 

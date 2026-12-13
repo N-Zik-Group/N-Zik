@@ -1,6 +1,7 @@
 package app.n_zik.android.playback.services.automotive.session
 
 import java.util.concurrent.TimeUnit
+
 import android.app.Application
 import android.content.Context
 import androidx.media3.common.MediaItem
@@ -8,33 +9,8 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.HistorySortOrder
-import app.n_zik.android.enums.PlaylistSongSortBy
-import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.models.Album
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.models.Event
-import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
-import app.n_zik.android.utils.Preference
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showMonthlyPlaylistsKey
-import app.n_zik.android.utils.showPinnedPlaylistsKey
-import app.n_zik.android.Dependencies
-import app.n_zik.android.MainApplication
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
-import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
-import app.n_zik.android.core.ondevice.scanDeviceLibrary
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
-import app.n_zik.android.utils.DataStoreUtils
-import app.n_zik.android.utils.getActiveProfile
-import io.mockk.every
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
@@ -51,10 +27,36 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.Dependencies
+import app.n_zik.android.MainApplication
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.DatabaseInitializer
+import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
+import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
+import app.n_zik.android.core.ondevice.scanDeviceLibrary
+import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.enums.HistorySortOrder
+import app.n_zik.android.enums.PlaylistSongSortBy
+import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.models.Album
+import app.n_zik.android.models.Event
+import app.n_zik.android.models.Playlist
+import app.n_zik.android.playback.services.ArtworkContentProvider
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.session.AutoPlaylistActionTestFixtures.download
 import app.n_zik.android.playback.services.automotive.session.AutoPlaylistActionTestFixtures.onDatabase
 import app.n_zik.android.playback.services.automotive.session.AutoPlaylistActionTestFixtures.seed
 import app.n_zik.android.playback.services.automotive.session.AutoPlaylistActionTestFixtures.song
+import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.utils.Preference
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.showMonthlyPlaylistsKey
+import app.n_zik.android.utils.showPinnedPlaylistsKey
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -94,12 +96,16 @@ class AutoLibraryPlaylistActionsTest {
         unmockkObject(DataStoreUtils, NetworkQualityHelper)
     }
 
+    @Test fun `collection history follows explicit sources and phone visibility for browsing and playback`() =
+        collectionHistory()
+
     @Test fun `category action contract accepts only exact known actions and canonicalizes old YouTube`() {
         val parents = listOf(
             AutoSessionConstants.ID_PLAYLISTS_LOCAL,
             AutoSessionConstants.ID_PLAYLISTS_YT_ALL,
             AutoSessionConstants.ID_PLAYLISTS_YT_PLAYLISTS,
             AutoSessionConstants.ID_PLAYLISTS_YT_PODCASTS,
+            AutoSessionConstants.ID_PLAYLISTS_HISTORY,
             AutoSessionConstants.ID_PLAYLISTS_PINNED,
             AutoSessionConstants.ID_PLAYLISTS_REWIND_ALL,
             AutoSessionConstants.ID_PLAYLISTS_REWIND_MONTH,

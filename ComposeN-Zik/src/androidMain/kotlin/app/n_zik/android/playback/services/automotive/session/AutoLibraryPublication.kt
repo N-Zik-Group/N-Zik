@@ -7,6 +7,7 @@ import kotlinx.coroutines.withContext
 import app.n_zik.android.playback.services.automotive.browse.handlers.autoHomeTabIds
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
 import app.n_zik.android.playback.services.automotive.browse.isAutoSavedPlaylistParent
+import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants.ID_QUICK_PICKS
 import app.n_zik.android.playback.services.PlayerServiceModern
@@ -53,12 +54,12 @@ internal fun publishAutoKnownChildren(
     if (accessChanged || PlayerServiceModern.ROOT in parents) {
         parents[PlayerServiceModern.ROOT] = autoHomeTabIds(context).size
     }
-    // Offline direct requests may have recorded zero. Discovery is invalidated on
-    // reconnect/art refresh; never advertise that stale zero as the online item count.
+    // Physical disconnection still allows local Home sections.
+    val homeAvailable = online || !OfflineMode.enabled(context)
     parents.replaceAll { parent, count ->
         val actualParent = AutoMediaIdContract.parsePage(parent)?.parentId ?: parent
         if (actualParent == ID_QUICK_PICKS) {
-            if (online) Int.MAX_VALUE else 0
+            if (homeAvailable) Int.MAX_VALUE else 0
         } else count
     }
     parents.forEach { (parent, count) -> session.notifyChildrenChanged(parent, count, null) }

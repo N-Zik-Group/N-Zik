@@ -60,6 +60,9 @@ object SessionMediaItemMapper {
         return sampleSize
     }
 
+    internal fun isFallbackArtwork(bytes: ByteArray?): Boolean =
+        bytes != null && serializedFallbackBytes?.contentEquals(bytes) == true
+
     @Synchronized
     internal fun fallbackArtworkBytes(): ByteArray? {
         serializedFallbackBytes?.let { return it }

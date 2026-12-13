@@ -22,6 +22,11 @@ object PaginationHelper {
     }
 
     fun paginate(context: Context, filteredList: List<MediaItem>, actualParentId: String, pageIndex: Int): List<MediaItem> {
+        // The browser slices the flat Home feed. Synthetic page folders would hide every
+        // heading beyond 200 items and move the first shuffle out of its section.
+        if (actualParentId == AutoSessionConstants.ID_QUICK_PICKS &&
+            filteredList.firstOrNull()?.mediaMetadata?.extras?.containsKey(HOME_GROUP) == true
+        ) return filteredList
         val shuffle = filteredList.firstOrNull { AutoMediaIdContract.isShuffle(it.mediaId) }
         val navigation = filteredList.filter { AutoMediaIdContract.parseSearchContinuation(it.mediaId) != null }
         val content = filteredList.filterNot { AutoMediaIdContract.isQueueAction(it.mediaId) || AutoMediaIdContract.parseSearchContinuation(it.mediaId) != null }

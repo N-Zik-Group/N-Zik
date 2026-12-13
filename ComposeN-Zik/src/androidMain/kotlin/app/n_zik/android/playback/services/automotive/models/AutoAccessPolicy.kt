@@ -3,6 +3,8 @@ package app.n_zik.android.playback.services.automotive.models
 import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.offline.Download
+import kotlinx.coroutines.withContext
+
 import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
@@ -17,11 +19,10 @@ import app.n_zik.android.playback.services.hasCompleteStreamingEntry
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.playbackDownloadLength
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.isExplicit
 import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.isExplicit
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
-import kotlinx.coroutines.withContext
 
 /** Effective connectivity and click-time eligibility shared by automotive entry points. */
 class AutoAccessPolicy(
@@ -116,8 +117,10 @@ class AutoAccessPolicy(
             AutoSessionConstants.ID_SONGS_DEVICE_FOLDERS,
             AutoSessionConstants.ID_SONGS_ONDEVICE,
             AutoSessionConstants.ID_ALBUMS_LIBRARY,
+            AutoSessionConstants.ID_ALBUMS_HISTORY,
             AutoSessionConstants.ID_ALBUMS_FAVORITES,
             AutoSessionConstants.ID_ARTISTS_LIBRARY,
+            AutoSessionConstants.ID_ARTISTS_HISTORY,
             AutoSessionConstants.ID_ARTISTS_FAVORITES,
             AutoSessionConstants.ID_PLAYLISTS_LOCAL,
             AutoSessionConstants.ID_PLAYLISTS_ON_DEVICE,
@@ -125,6 +128,7 @@ class AutoAccessPolicy(
             AutoSessionConstants.ID_PLAYLISTS_YT_ALL,
             AutoSessionConstants.ID_PLAYLISTS_YT_PLAYLISTS,
             AutoSessionConstants.ID_PLAYLISTS_YT_PODCASTS,
+            AutoSessionConstants.ID_PLAYLISTS_HISTORY,
             AutoSessionConstants.ID_PLAYLISTS_PINNED,
             AutoSessionConstants.ID_PLAYLISTS_REWIND_ALL,
             AutoSessionConstants.ID_PLAYLISTS_REWIND_MONTH,

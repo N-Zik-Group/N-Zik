@@ -13,7 +13,7 @@ import app.n_zik.innertube.Innertube
 /** Binds playback to the immutable list that the controller actually browsed. */
 class AutoSelectionStore(
     private val profile: () -> String = { getActiveProfile(appContext()) },
-    private val maxEntries: Int = 32,
+    internal val maxEntries: Int = 32,
     private val maxRetainedItems: Int = 50_000,
     private val browseGeneration: () -> Long = { Innertube.browseSessionGeneration.value },
 ) {
@@ -25,6 +25,7 @@ class AutoSelectionStore(
         val items: List<MediaItem>,
         val profile: String,
         val generation: Long?,
+        val actionItems: List<MediaItem>,
     )
 
     internal fun quickPicksGeneration(parentId: String): Long? =
@@ -33,6 +34,7 @@ class AutoSelectionStore(
     private fun Snapshot.current() = profile == activeProfile && generation == quickPicksGeneration(parent)
 
     private val entries = LinkedHashMap<String, Snapshot>()
+    private val publications = ArrayDeque<List<String>>()
     private var activeProfile: String? = null
     private var retainedItemCount = 0L
 
@@ -47,10 +49,41 @@ class AutoSelectionStore(
         items: List<MediaItem>,
         expectedProfile: String? = null,
         expectedGeneration: Long? = quickPicksGeneration(parentId),
+    ): List<MediaItem> = captureSections(parentId, listOf(items), expectedProfile, expectedGeneration)
+
+    /** Evict whole pages so a later Home section cannot invalidate earlier controls on the same page. */
+    @Synchronized
+    internal fun captureSections(
+        parentId: String,
+        sections: List<List<MediaItem>>,
+        expectedProfile: String?,
+        expectedGeneration: Long?,
     ): List<MediaItem> {
-        if (expectedGeneration != quickPicksGeneration(parentId)) return emptyList()
+        if (sections.isEmpty() || expectedGeneration != quickPicksGeneration(parentId)) return emptyList()
         val capturedProfile = checkProfile()
         if (expectedProfile != null && expectedProfile != capturedProfile) return emptyList()
+        val pending = linkedMapOf<String, Snapshot>()
+        val rows = sections.flatMap { items ->
+            captureRows(parentId, items, capturedProfile, expectedGeneration, pending)
+        }
+        entries.putAll(pending)
+        publications.addLast(pending.keys.toList())
+        retainedItemCount += pending.values.sumOf { it.actionItems.size.toLong() }
+        while (publications.size > 1 && (entries.size > maxEntries || retainedItemCount > maxRetainedItems)) {
+            for (token in publications.removeFirst()) {
+                retainedItemCount -= entries.remove(token)?.actionItems?.size ?: 0
+            }
+        }
+        return rows
+    }
+
+    private fun captureRows(
+        parentId: String,
+        items: List<MediaItem>,
+        capturedProfile: String,
+        expectedGeneration: Long?,
+        pending: MutableMap<String, Snapshot>,
+    ): List<MediaItem> {
         val playable = items.filter { it.mediaMetadata.isPlayable == true && !AutoMediaIdContract.isQueueAction(it.mediaId) }
         val canonical = playable.map { item ->
             val songId = item.localConfiguration?.customCacheKey ?: item.mediaId.substringAfterLast('/')
@@ -59,18 +92,14 @@ class AutoSelectionStore(
             ).build()
         }
         val token = UUID.randomUUID().toString()
-        entries[token] = Snapshot(parentId, canonical, capturedProfile, expectedGeneration)
-        retainedItemCount += canonical.size
-        // Browse has already materialized this queue. Keep one oversized newest snapshot intact,
-        // rather than silently truncate it; total items stay within max(budget, newest size).
-        while (entries.size > maxEntries || (retainedItemCount > maxRetainedItems && entries.size > 1)) {
-            val removed = entries.remove(entries.keys.first()) ?: break
-            retainedItemCount -= removed.items.size
-        }
+        val actionItems = if (parentId == AutoSessionConstants.ID_QUICK_PICKS &&
+            items.any { it.mediaMetadata.isBrowsable == true }
+        ) items.filterNot { AutoMediaIdContract.isQueueAction(it.mediaId) } else canonical
+        pending[token] = Snapshot(parentId, canonical, capturedProfile, expectedGeneration, actionItems)
         var index = 0
         return items.map { item ->
             when {
-                AutoMediaIdContract.isQueueAction(item.mediaId) && canonical.isNotEmpty() -> item.buildUpon().setMediaId(
+                AutoMediaIdContract.isQueueAction(item.mediaId) && actionItems.isNotEmpty() -> item.buildUpon().setMediaId(
                     AutoMediaIdContract.scopedAction(token, AutoMediaIdContract.isShuffle(item.mediaId))
                 ).build()
                 item.mediaMetadata.isPlayable == true && !AutoMediaIdContract.isQueueAction(item.mediaId) -> {
@@ -100,7 +129,7 @@ class AutoSelectionStore(
         checkProfile()
         val id = AutoMediaIdContract.parseScopedAction(mediaId) ?: return null
         val snapshot = entries[id.token]?.takeIf { it.current() } ?: return null
-        return Selection(snapshot.items, 0, snapshot.parent)
+        return Selection(snapshot.actionItems, 0, snapshot.parent)
     }
 
     /** Prevents a later page from publishing scoped rows after their capture was evicted. */
@@ -125,6 +154,7 @@ class AutoSelectionStore(
     @Synchronized
     fun clear() {
         entries.clear()
+        publications.clear()
         retainedItemCount = 0L
         activeProfile = null
     }
@@ -133,6 +163,7 @@ class AutoSelectionStore(
         val current = profile()
         if (current != activeProfile) {
             entries.clear()
+            publications.clear()
             retainedItemCount = 0L
             activeProfile = current
         }

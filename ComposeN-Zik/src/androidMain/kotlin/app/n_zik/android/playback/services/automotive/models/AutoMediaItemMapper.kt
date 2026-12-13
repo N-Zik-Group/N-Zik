@@ -44,5 +44,5 @@ object AutoMediaItemMapper {
         .authority(context.resources.getResourcePackageName(id))
         .appendPath(context.resources.getResourceTypeName(id))
         .appendPath(context.resources.getResourceEntryName(id))
-        .build()
+        .build().also { AutoCardArtwork.register(it, id) }
 }

@@ -8,7 +8,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
 
-import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.DurationInMinutes
@@ -18,6 +17,7 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.DislikedExclusion
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
+import app.n_zik.android.playback.services.automotive.browse.HOME_GROUP
 import app.n_zik.android.playback.services.automotive.browse.autoCollectionActionParent
 import app.n_zik.android.playback.services.automotive.browse.handlers.autoOriginParent
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoDeviceFolderParent
@@ -25,6 +25,7 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoDe
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeSongs
 import app.n_zik.android.playback.services.automotive.browse.isUnmatchedPlaylistImport
 import app.n_zik.android.playback.services.automotive.browse.loadAutoCollectionQueue
+import app.n_zik.android.playback.services.automotive.browse.resolveHomeRail
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
 import app.n_zik.android.playback.services.automotive.models.AutoSearchState
@@ -40,8 +41,6 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.withPlaybackAlbum
 import app.n_zik.android.utils.withPodcastSourceFallback
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.YtMusic
-import app.n_zik.innertube.requests.relatedPage
 
 /** Resolves the selected browse item without owning its publication or application. */
 @UnstableApi
@@ -78,7 +77,10 @@ internal class AutoSelectionResolver(
             }
             val deviceGroupDetail = autoBrowseTree.deviceGroupsHandler.detailParent(selection.parentId) != null
             val deviceFolder = isAutoDeviceFolderParent(selection.parentId)
-            val allowed = accessPolicy().eligible(selection.items, selection.parentId).let { eligible ->
+            val source = if (scopedAction && selection.parentId == ID_QUICK_PICKS &&
+                selection.items.any { it.mediaMetadata.isBrowsable == true }
+            ) resolveHomeRail(selection.items, currentBinder()) else selection.items
+            val allowed = accessPolicy().eligible(source, selection.parentId).let { eligible ->
                 if (usesScannedAutoTracks(selection.parentId)) return@let retainScannedAutoTracks(context, eligible)
                 val parentParts = selection.parentId.split('/')
                 val playlistId = savedPlaylistPlaybackId(selection.parentId)
@@ -130,7 +132,12 @@ internal class AutoSelectionResolver(
                 Timber.tag("AutoSessionCallback").w("Selected song excluded from automotive queue: %s", selectedId)
                 return MediaSession.MediaItemsWithStartPosition(emptyList(), 0, startPositionMs)
             }
-            val ordered = playable.map { it.value }
+            val sourceCollection = autoCollectionSource(database, selection.parentId)
+            val online = accessPolicy().online
+            val homeGroup = selection.items.firstOrNull()?.mediaMetadata?.extras?.getString(HOME_GROUP)
+            val ordered = playable.map {
+                sourceCollection?.tag(it.value) ?: it.value.withAutoOrigin(selection.parentId, online, homeGroup)
+            }
             val queue = if (shuffle) ordered.shuffled() else ordered
             return MediaSession.MediaItemsWithStartPosition(queue, selectedIndex, if (scopedAction) 0 else startPositionMs)
         }
@@ -151,7 +158,9 @@ internal class AutoSelectionResolver(
                 val eligibleItems = accessPolicy().eligible(displayed, actionParent)
                 val allowedItems = if (actionParent == ID_QUICK_PICKS) retainScannedAutoTracks(context, eligibleItems)
                     else eligibleItems
-                val allowed = allowedItems.map { it.value }.let { eligible ->
+                val source = autoCollectionSource(database, actionParent)
+                val online = accessPolicy().online
+                val allowed = allowedItems.map { source?.tag(it.value) ?: it.value.withAutoOrigin(actionParent, online) }.let { eligible ->
                     if (playlistShuffle == null) eligible else {
                         val excluded = DislikedExclusion.excludedSongIds(context, database)
                         eligible.filter { AutoAccessPolicy.canonicalId(it) !in excluded }
@@ -190,7 +199,8 @@ internal class AutoSelectionResolver(
             val ordered = if (AutoMediaIdContract.isShuffle(selectedId)) songs.shuffled() else songs
             val items = ordered.map { CancellableAutoMediaItemMapper.mapSongToMediaItem(it, loadArtwork = it.isLocal) }
             if (generation != Innertube.browseSessionGeneration.value) return MediaSession.MediaItemsWithStartPosition(emptyList(), 0, 0)
-            return MediaSession.MediaItemsWithStartPosition(items, 0, 0)
+            val online = accessPolicy().online
+            return MediaSession.MediaItemsWithStartPosition(items.map { it.withAutoOrigin(ID_QUICK_PICKS, online) }, 0, 0)
         }
         if (collectionCategory == null && AutoMediaIdContract.isQueueAction(selectedId) && !selectedId.contains('/')) {
             val category = when (val target = selectedId.removeSuffix("_SHUFFLE").removeSuffix("_PLAY_ALL")) {
@@ -214,16 +224,17 @@ internal class AutoSelectionResolver(
             if (queue != null) {
                 val ordered = if (AutoMediaIdContract.isShuffle(selectedId)) queue.shuffled() else queue
                 val items = ordered.map { CancellableAutoMediaItemMapper.mapSongToMediaItem(it, loadArtwork = it.isLocal) }
-                val eligible = accessPolicy().eligible(items, category).map { it.value }
+                val online = accessPolicy().online
+                val eligible = accessPolicy().eligible(items, category).map { it.value.withAutoOrigin(category, online) }
                 return MediaSession.MediaItemsWithStartPosition(eligible, 0, 0)
             }
         }
         if (collectionCategory != null) {
             val tracks = loadAutoCollectionQueue(context, database, collectionCategory, excludedIds)
-            val items = tracks.map { (song, source, album) ->
+            val items = tracks.map { (song, history, podcast, playbackAlbum) ->
                 val item = CancellableAutoMediaItemMapper.mapSongToMediaItem(song, loadArtwork = song.isLocal)
-                    .withPodcastSourceFallback(source)
-                if (album == null) item else item.withPlaybackAlbum(album.id, album.cleanTitle())
+                    .withPodcastSourceFallback(podcast)
+                history.tag(if (playbackAlbum) item.withPlaybackAlbum(history.id, history.title) else item)
             }
             val allowed = accessPolicy().eligible(items, collectionCategory).map { it.value }
             val queue = if (AutoMediaIdContract.isShuffle(selectedId)) allowed.shuffled() else allowed
@@ -251,16 +262,9 @@ internal class AutoSelectionResolver(
             when (autoOriginParent(paths.first())) {
                 AutoSessionConstants.ID_QUICK_PICKS -> {
                     songId = paths[1]
-                    val trending = database.eventTable.findSongsMostPlayedBetween(from = 0, limit = 500).first()
-                    val relatedSeed = trending.firstOrNull { !it.isLocal }
-                    val relatedSongs = if (generation == Innertube.browseSessionGeneration.value && accessPolicy().online && relatedSeed != null) {
-                        Innertube.relatedPage(videoId = relatedSeed.id, setLogin = isYouTubeLoggedIn() && Innertube.useLoginForBrowse)?.getOrNull()?.songs?.map { it.asSong } ?: emptyList()
+                    queryList = if (generation == Innertube.browseSessionGeneration.value && accessPolicy().online) {
+                        QuickPicksRepository.browseSongs(context, database)
                     } else emptyList()
-                    val ytmQuickPicks = if (generation == Innertube.browseSessionGeneration.value && accessPolicy().online && isYouTubeLoggedIn() && Innertube.useLoginForBrowse) {
-                        YtMusic.getQuickPicks(setLogin = true).getOrNull()?.map { it.asSong } ?: emptyList()
-                    } else emptyList()
-                    Timber.tag("AutoSessionCallback").d("Quick picks play list loaded -> trending: ${trending.size}, related: ${relatedSongs.size}, ytb: ${ytmQuickPicks.size}")
-                    queryList = retainScannedAutoSongs(context, (ytmQuickPicks + trending + relatedSongs).distinctBy { it.id })
                 }
                 // Search can include songs from disliked artists or albums.
                 AutoSessionConstants.ID_SEARCH_SONGS -> { songId = AutoMediaIdContract.parseSearchSelection(mediaId).orEmpty(); queryList = AutoSearchState.searchedSongs.filter { it.id !in excludedIds } }
@@ -273,6 +277,7 @@ internal class AutoSelectionResolver(
                 AutoSessionConstants.ID_SONGS_ONDEVICE,
                 AutoSessionConstants.ID_SONGS_CACHED,
                 AutoSessionConstants.ID_SONGS_TOP,
+                AutoSessionConstants.ID_SONGS_HISTORY,
                 AutoSessionConstants.ID_SONGS_DISLIKED -> {
                     songId = paths[1]
                     queryList = loadAutoHomeSongs(context, database, downloadHelper,
@@ -336,12 +341,14 @@ internal class AutoSelectionResolver(
             startIdx = 0
         }
         val albumId = selectedAlbumId
-        val albumTitle = albumId?.let { database.albumTable.findByIdDirect(it)?.cleanTitle() }
+        val source = if (queryList.isEmpty()) null else autoCollectionSource(database, selectedId)
         val playlistSource = selectedPlaylistToken?.takeIf { queryList.isNotEmpty() }
             ?.let { playlistPlaybackSource.episodeFallback(it) }
+        val online = accessPolicy().online
         val queue = queryList.map { song ->
             val item = CancellableAutoMediaItemMapper.mapSongToMediaItem(song, loadArtwork = song.isLocal)
-            if (albumId != null) item.withPlaybackAlbum(albumId, albumTitle) else item.withPodcastSourceFallback(playlistSource)
+            val tagged = source?.tag(item) ?: item.withAutoOrigin(selectedId, online)
+            if (albumId != null) tagged.withPlaybackAlbum(albumId, source?.title) else tagged.withPodcastSourceFallback(playlistSource)
         }
         if (autoOriginParent(selectedId.substringBefore('/')) == ID_QUICK_PICKS &&
             generation != Innertube.browseSessionGeneration.value

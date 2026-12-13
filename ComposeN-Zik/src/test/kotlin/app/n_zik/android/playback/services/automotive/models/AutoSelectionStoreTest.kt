@@ -32,6 +32,25 @@ class AutoSelectionStoreTest {
         .setMediaMetadata(MediaMetadata.Builder().setIsPlayable(true).build()).build()
 
     @Test
+    fun `one large Home page retains independent queues until the next publication evicts the entire page`() {
+        val store = AutoSelectionStore(profile = { "profile" }, maxEntries = 2, maxRetainedItems = 2, browseGeneration = { 7L })
+        val rows = store.captureSections(
+            AutoSessionConstants.ID_QUICK_PICKS,
+            (1..3).map { listOf(action(true), song("song-$it")) },
+            "profile", 7L,
+        )
+        assertEquals(6, rows.size)
+        assertTrue(store.retains(rows))
+        rows.chunked(2).forEachIndexed { index, section ->
+            val selected = requireNotNull(store.resolveAction(section.first().mediaId))
+            assertEquals("song-${index + 1}", selected.items.single().mediaId)
+        }
+        store.capture("next", listOf(song("other")))
+        assertFalse(store.retains(rows))
+        assertNull(store.resolve(rows.last().mediaId))
+    }
+
+    @Test
     fun `a channel switch invalidates quick picks pages and actions but preserves local queues`() {
         var generation = 1L
         val store = AutoSelectionStore(profile = { "profile" }, browseGeneration = { generation })

@@ -1,6 +1,9 @@
 package app.n_zik.android.playback.services.automotive.browse.handlers
 
+import app.n_zik.android.utils.showHistoryPlaylistKey
 import android.content.Context
+import app.n_zik.android.components.dialog.settings.songsDefaultOrder
+import app.n_zik.android.components.ui.screens.home.historySongsFlow
 import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -73,12 +76,13 @@ class SongsBrowseHandler : BrowseHandler {
                 "all" to SongFolder(AutoSessionConstants.ID_SONGS_ALL, R.string.common_option_all, R.drawable.musical_notes),
                 "favorites" to SongFolder(AutoSessionConstants.ID_SONGS_FAVORITES, R.string.library_favorites_title, R.drawable.heart, shown(AutoSessionConstants.ID_SONGS_FAVORITES)),
                 "disliked" to SongFolder(AutoSessionConstants.ID_SONGS_DISLIKED, R.string.library_disliked_title, R.drawable.heart_dislike, shown(AutoSessionConstants.ID_SONGS_DISLIKED)),
-                "cached" to SongFolder(AutoSessionConstants.ID_SONGS_CACHED, R.string.library_cached_title, R.drawable.download, shown(AutoSessionConstants.ID_SONGS_CACHED)),
+                "cached" to SongFolder(AutoSessionConstants.ID_SONGS_CACHED, R.string.library_cached_title, R.drawable.server, shown(AutoSessionConstants.ID_SONGS_CACHED)),
                 "downloaded" to SongFolder(AutoSessionConstants.ID_SONGS_DOWNLOADED, R.string.library_downloaded_title, R.drawable.downloaded, shown(AutoSessionConstants.ID_SONGS_DOWNLOADED)),
                 "top" to SongFolder(AutoSessionConstants.ID_SONGS_TOP, R.string.playlist_top, R.drawable.trending, shown(AutoSessionConstants.ID_SONGS_TOP)),
+                "history" to SongFolder(AutoSessionConstants.ID_SONGS_HISTORY, R.string.library_history_title, R.drawable.history, shown(AutoSessionConstants.ID_SONGS_HISTORY)),
                 "on_device" to SongFolder(AutoSessionConstants.ID_SONGS_ONDEVICE, R.string.library_on_device_title, R.drawable.folder, shown(AutoSessionConstants.ID_SONGS_ONDEVICE)),
             )
-            val folders = homeCategoryOrder(context, homeSongsOrderKey, categories.keys.toList()).mapNotNull { key ->
+            val folders = homeCategoryOrder(context, homeSongsOrderKey, songsDefaultOrder).mapNotNull { key ->
                 val folder = categories[key]?.takeIf { it.visible } ?: return@mapNotNull null
                 val count = countAutoFolder(folder.id) {
                     val songs = loadAutoHomeSongs(context, database, downloadHelper, binder, folder.id, excludedIds)
@@ -87,9 +91,7 @@ class SongsBrowseHandler : BrowseHandler {
                 browsableMediaItem(folder.id, context.getString(folder.label), count,
                     drawableUri(context, folder.icon), MediaMetadata.MEDIA_TYPE_PLAYLIST)
             }
-            return folders + browsableMediaItem(AutoSessionConstants.ID_SONGS_HISTORY,
-                context.getString(R.string.library_history_title), null, drawableUri(context, R.drawable.history),
-                MediaMetadata.MEDIA_TYPE_PLAYLIST)
+            return folders
         }
         if (isAutoDeviceFolderParent(parentId)) return deviceFolderChildren(parentId, context, database, excludedIds)
 
@@ -177,6 +179,7 @@ private fun autoSongCategoryVisible(context: Context, id: String): Boolean {
         AutoSessionConstants.ID_SONGS_DISLIKED -> prefs.getEnum(excludeDislikedSongsKey, DislikeMode.Enabled).isEnabled
         AutoSessionConstants.ID_SONGS_CACHED -> prefs.getBoolean(showCachedPlaylistKey, true)
         AutoSessionConstants.ID_SONGS_DOWNLOADED -> prefs.getBoolean(showDownloadedPlaylistKey, true)
+        AutoSessionConstants.ID_SONGS_HISTORY -> prefs.getBoolean(showHistoryPlaylistKey, true)
         AutoSessionConstants.ID_SONGS_TOP -> prefs.getBoolean(showMyTopPlaylistKey, true)
         AutoSessionConstants.ID_SONGS_ONDEVICE -> context.isDeviceLibraryEnabled() && prefs.getBoolean(showOnDevicePlaylistKey, true)
         else -> true
@@ -203,9 +206,12 @@ internal suspend fun loadAutoHomeSongs(
         AutoSessionConstants.ID_SONGS_DISLIKED -> Preference.HOME_SONGS_DISLIKED_SORT_BY to Preference.HOME_SONGS_DISLIKED_SORT_ORDER
         AutoSessionConstants.ID_SONGS_CACHED -> Preference.HOME_SONGS_OFFLINE_SORT_BY to Preference.HOME_SONGS_OFFLINE_SORT_ORDER
         AutoSessionConstants.ID_SONGS_DOWNLOADED -> Preference.HOME_SONGS_DOWNLOADED_SORT_BY to Preference.HOME_SONGS_DOWNLOADED_SORT_ORDER
+        AutoSessionConstants.ID_SONGS_HISTORY -> Preference.HOME_SONGS_HISTORY_SORT_BY to Preference.HOME_SONGS_HISTORY_SORT_ORDER
         AutoSessionConstants.ID_SONGS_TOP -> Preference.HOME_SONGS_TOP_SORT_BY to Preference.HOME_SONGS_TOP_SORT_ORDER
         else -> Preference.HOME_SONGS_SORT_BY to Preference.HOME_SONGS_SORT_ORDER
     }
+    val historyFilter = category == AutoSessionConstants.ID_SONGS_HISTORY &&
+        (prefs.contains(sortKey.key) || prefs.contains(orderKey.key))
     val sort = prefs.getEnum(sortKey.key, sortKey.default)
     val order = prefs.getEnum(orderKey.key, orderKey.default)
     val sortByDownload = sort == SongSortBy.Downloaded
@@ -244,7 +250,9 @@ internal suspend fun loadAutoHomeSongs(
         AutoSessionConstants.ID_SONGS_DOWNLOADED -> database.songTable.sortAll(baseSort, baseOrder).first()
             .filter { it.id in downloadedIds }
         AutoSessionConstants.ID_SONGS_TOP -> loadAutoTopSongs(context, database, localIds)
-        AutoSessionConstants.ID_SONGS_HISTORY -> database.eventTable.findSongsLastPlayed().first()
+        AutoSessionConstants.ID_SONGS_HISTORY -> if (historyFilter) {
+            historySongsFlow(sort, order, downloadedIds).first()
+        } else database.eventTable.findSongsLastPlayed().first()
         AutoSessionConstants.ID_SONGS_ONDEVICE -> loadDeviceSongs(context, database).keys.toList()
         else -> return emptyList()
     }
@@ -265,6 +273,9 @@ internal suspend fun loadAutoHomeSongs(
             (!parentalControl || !it.title.hasExplicitPrefix())
     }
     if (category == AutoSessionConstants.ID_SONGS_HISTORY) {
+        if (historyFilter) return if (sort == SongSortBy.OnDevice && useDeviceTracks) {
+            filtered.groupByDeviceAvailability(order) { it.id in localIds }
+        } else filtered
         val savedBy = prefs.getEnum(Preference.HISTORY_SORT_BY.key, Preference.HISTORY_SORT_BY.default)
         val historyBy = if (savedBy == HistorySortOrder.OnDevice && !useDeviceTracks) HistorySortOrder.DATE else savedBy
         val historyOrder = prefs.getEnum(Preference.HISTORY_SORT_ORDER.key, Preference.HISTORY_SORT_ORDER.default)

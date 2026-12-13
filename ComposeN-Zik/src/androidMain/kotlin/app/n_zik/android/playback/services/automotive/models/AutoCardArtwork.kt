@@ -1,0 +1,115 @@
+package app.n_zik.android.playback.services.automotive.models
+
+import java.io.ByteArrayOutputStream
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.net.Uri
+import android.util.LruCache
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.ColorUtils
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+
+import app.n_zik.android.R
+import app.n_zik.android.playback.services.ArtworkContentProvider
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.widget.PlaylistWidgetManager
+import app.n_zik.android.widget.widgetArtworkPalette
+
+/** Decoration belongs to browser rows only. Playback snapshots keep the original artwork. */
+internal object AutoCardArtwork {
+    private const val PATH = "auto-card"
+    private const val SIDE = 256
+    private data class Colors(val background: Int, val icon: Int)
+    private data class Tile(val profile: String, @DrawableRes val id: Int, val colors: Colors)
+    private val icons = ConcurrentHashMap<Uri, Int>()
+    private val tiles = LinkedHashMap<Uri, Tile>(256, 0.75f, true)
+    private val images = LruCache<Tile, ByteArray>(64)
+
+    /** Only app-created drawable references may become render requests on the exported provider. */
+    fun register(uri: Uri, @DrawableRes id: Int) {
+        icons[uri] = id
+    }
+
+    fun handles(uri: Uri): Boolean = uri.scheme == "content" && uri.authority == ArtworkContentProvider.AUTHORITY &&
+        uri.pathSegments.size == 3 && uri.pathSegments.first() == PATH
+
+    private fun colors(context: Context, profile: String): Colors {
+        val player = PlaylistWidgetManager.currentPlayer(context, profile)
+        val palette = widgetArtworkPalette(context, player.artworkColors)
+        val accent = ColorUtils.setAlphaComponent(palette.accent.toArgb(), 255)
+        val foreground = listOf(Color.WHITE, palette.onAccent.toArgb(), Color.BLACK)
+            .first { ColorUtils.calculateContrast(it, accent) >= 3.0 }
+        return Colors(accent, foreground)
+    }
+
+    fun decorate(context: Context, profile: String, parent: String, rows: List<MediaItem>): List<MediaItem> {
+        if (parent == PlayerServiceModern.ROOT) return rows
+        val colors by lazy(LazyThreadSafetyMode.NONE) { colors(context, profile) }
+        return rows.map { item ->
+            val metadata = item.mediaMetadata
+            val uri = metadata.artworkUri
+            val fallback = SessionMediaItemMapper.isFallbackArtwork(metadata.artworkData)
+            if (metadata.artworkData != null && !fallback) return@map item
+            val resource = when {
+                fallback || uri == null || uri == Uri.EMPTY -> null
+                handles(uri) -> synchronized(tiles) { tiles[uri] }?.takeIf { it.profile == profile }?.id ?: return@map item
+                else -> icons[uri] ?: return@map item
+            }
+            val icon = resource?.takeUnless { it == R.drawable.ic_launcher_box } ?: when (metadata.mediaType) {
+                MediaMetadata.MEDIA_TYPE_ARTIST -> R.drawable.artist
+                MediaMetadata.MEDIA_TYPE_ALBUM -> R.drawable.album
+                MediaMetadata.MEDIA_TYPE_PLAYLIST -> R.drawable.playlist
+                else -> R.drawable.musical_notes
+            }
+            val next = tileUri(context, Tile(profile, icon, colors))
+            if (next == uri) return@map item
+            item.buildUpon().setMediaMetadata(metadata.buildUpon()
+                .setArtworkData(null, null).setArtworkUri(next).build()).build()
+        }
+    }
+
+    private fun tileUri(context: Context, tile: Tile): Uri = synchronized(tiles) {
+        val existing = tiles.entries.firstOrNull { it.value == tile }?.key
+        if (existing != null) {
+            tiles[existing]
+            existing
+        } else {
+            val uri = Uri.Builder().scheme("content").authority(ArtworkContentProvider.AUTHORITY)
+                .appendPath(PATH).appendPath(context.resources.getResourceEntryName(tile.id))
+                .appendPath(UUID.randomUUID().toString()).build()
+            tiles[uri] = tile
+            if (tiles.size > 256) tiles.remove(tiles.keys.first())
+            uri
+        }
+    }
+
+    fun png(context: Context, profile: String, uri: Uri): ByteArray? {
+        val tile = synchronized(tiles) { tiles[uri] }?.takeIf { it.profile == profile } ?: return null
+        images.get(tile)?.let { return it }
+        val icon = context.getDrawable(tile.id)?.mutate() ?: return null
+        val bitmap = Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888)
+        try {
+            val canvas = Canvas(bitmap)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tile.colors.background }
+            val size = SIDE.toFloat()
+            canvas.drawRoundRect(0f, 0f, size, size, size / 8, size / 8, paint)
+            val inset = SIDE / 5
+            icon.setTint(tile.colors.icon)
+            icon.setBounds(inset, inset, SIDE - inset, SIDE - inset)
+            icon.draw(canvas)
+            val output = ByteArrayOutputStream()
+            if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) return null
+            return output.toByteArray().also { images.put(tile, it) }
+        } finally {
+            bitmap.recycle()
+        }
+    }
+}

@@ -1,5 +1,12 @@
 package app.n_zik.android.playback.services.automotive.browse.handlers
 
+import app.n_zik.android.utils.quickPicksSectionOrderKey
+import app.n_zik.android.utils.pauseListenHistoryKey
+import app.n_zik.android.utils.showHistoryPlaylistKey
+import app.n_zik.android.utils.showHistoryAlbumsKey
+import app.n_zik.android.utils.showHistoryArtistsKey
+import app.n_zik.android.utils.showHistoryPlaylistsKey
+import app.n_zik.android.utils.selectedCountryCodeKey
 import app.n_zik.android.components.ui.screens.home.YOUTUBE_LIBRARY_FILTER_KEY
 import app.n_zik.android.core.ondevice.DEVICE_LIBRARY_ENABLED_KEY
 import app.n_zik.android.core.rewind.RewindPlaylists
@@ -42,6 +49,9 @@ import app.n_zik.android.utils.ytCookieExpiredKey
 import app.n_zik.android.utils.ytCookieKey
 
 private val homeBrowsePreferenceKeys = setOf(
+    showHistoryAlbumsKey, showHistoryArtistsKey, showHistoryPlaylistsKey,
+    quickPicksSectionOrderKey, pauseListenHistoryKey, showHistoryPlaylistKey, selectedCountryCodeKey,
+    app.n_zik.android.components.ui.screens.home.quickpicks.HOME_SHORTCUTS_KEY,
     homeTabsOrderKey, enableQuickPicksPageKey, homeSongsOrderKey, homeArtistsOrderKey,
     homeAlbumsOrderKey, homePlaylistsOrderKey, filterByKey, YOUTUBE_LIBRARY_FILTER_KEY,
     useLoginForBrowseKey, ytCookieExpiredKey,
@@ -54,7 +64,7 @@ private val homeBrowsePreferenceKeys = setOf(
     Preference.HISTORY_SORT_BY.key, Preference.HISTORY_SORT_ORDER.key, playEventsTypeKey, "LocalRecommandationsNumber",
     excludeSongsWithDurationLimitKey, showFoldersOnDeviceKey, defaultFolderKey,
     "hometab_songs_enabled", "hometab_artists_enabled", "hometab_albums_enabled", "hometab_playlists_enabled",
-)
+) + app.n_zik.android.components.dialog.settings.buildSectionDefs().values.map { it.preferenceKey }
 
 private val homeSortKey = Regex("Home[A-Za-z]+Sort(?:By|Order)|PlaylistSongsSort(?:By|Order)_-?[0-9]+")
 

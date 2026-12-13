@@ -8,6 +8,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
 import androidx.media3.session.SessionCommand
+
 import app.n_zik.android.R
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper
 
@@ -32,6 +33,7 @@ object AutoSessionConstants {
     const val ID_ONDEVICE = "ONDEVICE"
     const val ID_ALBUMS_ONDEVICE = "ALBUMS_ONDEVICE"
     const val ID_ALBUMS_LIBRARY = "ALBUMS_LIBRARY"
+    const val ID_ALBUMS_HISTORY = "ALBUMS_HISTORY"
     const val ID_ALBUMS_FAVORITES = "ALBUMS_FAVORITES"
     const val ID_ALBUMS_LIBRARY_SHUFFLE = "ALBUMS_LIBRARY_SHUFFLE"
     const val ID_SONGS_ALL = "SONGS_ALL"
@@ -52,9 +54,9 @@ object AutoSessionConstants {
     const val ID_PLAYLISTS_YT_ALL = "PLAYLISTS_YT_ALL"
     const val ID_PLAYLISTS_YT_PLAYLISTS = "PLAYLISTS_YT_PLAYLISTS"
     const val ID_PLAYLISTS_YT_PODCASTS = "PLAYLISTS_YT_PODCASTS"
+    const val ID_PLAYLISTS_HISTORY = "PLAYLISTS_HISTORY"
     const val ID_PLAYLISTS_PINNED = "PLAYLISTS_PINNED"
     const val ID_PLAYLISTS_LOCAL_SHUFFLE = "PLAYLISTS_LOCAL_SHUFFLE"
-    // Rewind section: root folder + 3 sub-groups (All/Month/Year) + one shuffle per sub-group.
     const val ID_PLAYLISTS_REWIND = "PLAYLISTS_REWIND"
     const val ID_PLAYLISTS_REWIND_ALL = "PLAYLISTS_REWIND_ALL"
     const val ID_PLAYLISTS_REWIND_MONTH = "PLAYLISTS_REWIND_MONTH"
@@ -62,16 +64,14 @@ object AutoSessionConstants {
     const val ID_PLAYLISTS_REWIND_ALL_SHUFFLE = "PLAYLISTS_REWIND_ALL_SHUFFLE"
     const val ID_PLAYLISTS_REWIND_MONTH_SHUFFLE = "PLAYLISTS_REWIND_MONTH_SHUFFLE"
     const val ID_PLAYLISTS_REWIND_YEAR_SHUFFLE = "PLAYLISTS_REWIND_YEAR_SHUFFLE"
-    // Disliked category: songs folder + its shuffle item.
     const val ID_SONGS_DISLIKED = "SONGS_DISLIKED"
     const val ID_SONGS_DISLIKED_SHUFFLE = "SONGS_DISLIKED_SHUFFLE"
-    // Unlike (disliked) categories: albums + artists folders, each with its shuffle
-    // (songs of the disliked albums/artists) — always shown, never filtered.
     const val ID_ALBUMS_DISLIKED = "ALBUMS_DISLIKED"
     const val ID_ARTISTS_DISLIKED = "ARTISTS_DISLIKED"
     const val ID_PLAYLIST_SHUFFLE = "PLAYLIST_SHUFFLE"
     const val ID_ARTISTS_ONDEVICE = "ARTISTS_ONDEVICE"
     const val ID_ARTISTS_LIBRARY = "ARTISTS_LIBRARY"
+    const val ID_ARTISTS_HISTORY = "ARTISTS_HISTORY"
     const val ID_ARTISTS_FAVORITES = "ID_ARTISTS_FAVORITES"
 
     @OptIn(UnstableApi::class)
@@ -80,14 +80,14 @@ object AutoSessionConstants {
         .setMediaMetadata(
             MediaMetadata.Builder()
                 .setTitle(context.getString(R.string.player_action_shuffle))
-                .setArtworkUri(AutoMediaItemMapper.drawableUri(context, R.drawable.random))
+                .setArtworkUri(AutoMediaItemMapper.drawableUri(context, R.drawable.shuffle))
                 .setIsPlayable(true)
                 .setIsBrowsable(false)
                 .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
                 .build()
         )
         .build()
-        
+
     @OptIn(UnstableApi::class)
     fun playAllItem(context: Context, id: String) = MediaItem.Builder()
         .setMediaId(id)
@@ -107,11 +107,7 @@ object AutoSessionConstants {
     const val ACTION_TOGGLE_REPEAT_MODE = "TOGGLE_REPEAT_MODE"
     const val ACTION_START_RADIO = "START_RADIO"
     const val ACTION_SEARCH = "ACTION_SEARCH"
-    // Issue #866 (gh-866): discover command button (notification + AA overflow) — toggles the
-    // discover filter (NZikRadio.toggleDiscover, guest-guarded).
     const val ACTION_TOGGLE_DISCOVER = "TOGGLE_DISCOVER"
-    // Unlike (dislike) the container AA is currently displaying: toggles the phone's
-    // album/artist dislike flag — the source of the triple-filter exclusion.
     const val ACTION_REMOVE_CONTAINER_DISLIKE = "REMOVE_CONTAINER_DISLIKE"
     val CommandRemoveContainerDislike = SessionCommand(ACTION_REMOVE_CONTAINER_DISLIKE, Bundle.EMPTY)
 

@@ -6,6 +6,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
+
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.playback.services.automotive.browse.savedPlaylistDetailId
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
@@ -29,6 +30,9 @@ internal suspend fun resolveAutoQueueAppend(
     currentAccessEpoch: () -> Long,
 ): MutableList<MediaItem> {
     val retained = mutableListOf<Pair<String, List<MediaItem>>>()
+    val policy = accessPolicy()
+    val online = policy.online
+    val sources = mutableMapOf<String, AutoCollectionSource?>()
     val mappedItems = mediaItems.fastMap { item ->
         val songId = item.mediaId.split('/').lastOrNull() ?: item.mediaId
         if (AutoMediaIdContract.isScopedSelection(item.mediaId)) {
@@ -36,7 +40,9 @@ internal suspend fun resolveAutoQueueAppend(
             if (selection == null) null else {
                 retained += item.mediaId to selection.items
                 val selected = selection.items[selection.startIndex]
-                selected to selection.parentId
+                val parent = selection.parentId
+                if (parent !in sources) sources[parent] = autoCollectionSource(database, parent)
+                (sources[parent]?.tag(selected) ?: selected.withAutoOrigin(parent, online)) to parent
             }
         } else {
             (database.songTable.findById(songId).first()?.let(SessionMediaItemMapper::baseMediaItem)
@@ -46,7 +52,6 @@ internal suspend fun resolveAutoQueueAppend(
     // Parent policies have two eligibility classes. Filter each class once, then restore
     // request indices rather than regrouping output (which would reorder duplicates).
     val accepted = BooleanArray(mappedItems.size)
-    val policy = accessPolicy()
     mappedItems.withIndex().groupBy { (_, entry) ->
         entry.second?.let(AutoAccessPolicy::reappliesExclusions) == true
     }.values.forEach { group ->

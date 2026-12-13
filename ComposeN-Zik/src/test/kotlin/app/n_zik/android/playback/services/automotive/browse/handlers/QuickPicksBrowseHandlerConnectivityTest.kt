@@ -1,8 +1,5 @@
 package app.n_zik.android.playback.services.automotive.browse.handlers
 
-import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
-import app.n_zik.android.core.ondevice.scanDeviceLibrary
-
 import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
@@ -11,22 +8,6 @@ import android.net.NetworkCapabilities
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.offline.Download
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.models.Song
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.playEventsTypeKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.Dependencies
-import app.n_zik.android.MainApplication
-import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.EventTable
-import app.n_zik.android.core.network.fullOfflineModeKey
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
-import app.n_zik.android.playback.services.isLocal
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -34,9 +15,9 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.relatedPage
+import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -54,6 +35,33 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowNetworkCapabilities
 
+import app.n_zik.android.Dependencies
+import app.n_zik.android.MainApplication
+import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn
+import app.n_zik.android.components.ui.screens.home.quickpicks.currentHomeAccountIdentity
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.EventTable
+import app.n_zik.android.core.network.fullOfflineModeKey
+import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
+import app.n_zik.android.core.ondevice.scanDeviceLibrary
+import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.enums.LocalRecommandationsNumber
+import app.n_zik.android.enums.PlayEventsType
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
+import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.repository.QuickPicksRepository
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.playEventsTypeKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.widget.refreshQuickPicksWidget
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.requests.relatedPage
+
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class QuickPicksBrowseHandlerConnectivityTest {
@@ -70,6 +78,7 @@ class QuickPicksBrowseHandlerConnectivityTest {
     private val preferenceKeys = listOf(fullOfflineModeKey, playEventsTypeKey, parentalControlEnabledKey)
 
     @Before fun setUp() {
+        QuickPicksRepository.clearSnapshotForTests()
         context = ApplicationProvider.getApplicationContext()
         val mainApplication = mockk<MainApplication>()
         every { mainApplication.applicationContext } returns context
@@ -98,6 +107,7 @@ class QuickPicksBrowseHandlerConnectivityTest {
     }
 
     @After fun tearDown() {
+        QuickPicksRepository.clearSnapshotForTests()
         prefs.edit().apply {
             preferenceKeys.forEach { key ->
                 when (val value = originalPreferences[key]) {
@@ -143,11 +153,62 @@ class QuickPicksBrowseHandlerConnectivityTest {
             .eligible(listOf(localItem)).map { it.value })
     }
 
+    // JUnit bridges the three suspend consumers with the same simulated device.
+    @Test(timeout = 15_000)
+    fun `Home publication replaces cold picks in Auto and widget order without refetching`() = runBlocking {
+        mockkStatic("app.n_zik.android.widget.HomeWidgetReceiverKt")
+        every { refreshQuickPicksWidget(any()) } returns Unit
+        val remote = Song.makePlaceholder("remote-pick").copy(title = "Remote")
+        val remoteItem = MediaItem.Builder().setMediaId("QUICK_PICKS/${remote.id}").build()
+        coEvery {
+            CancellableAutoMediaItemMapper.mapSongToMediaItem(remote, AutoSessionConstants.ID_QUICK_PICKS, false)
+        } returns remoteItem
+        assertEquals(listOf(local), QuickPicksRepository.widgetSongs(context))
+        val source = QuickPicksRepository.Source(PlayEventsType.MostPlayed, LocalRecommandationsNumber.SixQ.value, false)
+        fun publish(slots: List<Song?>) {
+            QuickPicksRepository.publishHome(
+                currentHomeAccountIdentity(), Innertube.browseSessionGeneration.value, getActiveProfile(context),
+                source, true, listOf(local), slots, pending = slots.contains(null),
+            )
+        }
+        val middle = Song.makePlaceholder("middle").copy(title = "Second")
+        val middleItem = MediaItem.Builder().setMediaId("QUICK_PICKS/${middle.id}").build()
+        coEvery {
+            CancellableAutoMediaItemMapper.mapSongToMediaItem(middle, AutoSessionConstants.ID_QUICK_PICKS, false)
+        } returns middleItem
+        publish(listOf(remote, null, local))
+        val auto = async(start = CoroutineStart.UNDISPATCHED) { fetch() }
+        val widget = async { QuickPicksRepository.widgetSongs(context) }
+        assertFalse(auto.isCompleted)
+        publish(listOf(remote, middle, local))
+        assertEquals(listOf(remote, middle, local), widget.await())
+        assertEquals(listOf(remoteItem, middleItem, localItem), auto.await())
+        publish(listOf(local, remote))
+        publish(listOf(local, remote))
+        assertEquals(listOf(local, remote), QuickPicksRepository.widgetSongs(context))
+        assertEquals(listOf(localItem, remoteItem), fetch())
+        verify(exactly = 3) { refreshQuickPicksWidget(any()) }
+        coVerify(exactly = 1) { Innertube.relatedPage(any(), any()) }
+        prefs.edit().putBoolean(parentalControlEnabledKey, true).commit()
+        assertTrue(QuickPicksRepository.currentSongs(true).isEmpty())
+    }
+
+    // JUnit bridges the suspend widget loader with a bounded offline test.
+    @Test(timeout = 15_000)
+    fun `offline widget keeps scanned files and skips undownloaded history and providers`() = runBlocking {
+        prefs.edit().putBoolean(fullOfflineModeKey, true).commit()
+        every { eventTable.findSongsMostPlayedBetween(any(), any(), any()) } returns
+            flowOf(listOf(Song.makePlaceholder("stream-only"), local))
+        assertEquals(listOf(local), QuickPicksRepository.widgetSongs(context))
+        coVerify(exactly = 0) { Innertube.relatedPage(any(), any()) }
+    }
+
+    // JUnit bridges the suspend handler for a missing device file.
     @Test(timeout = 15_000)
     fun `online discovery omits missing local files from old history`() = runBlocking {
         coEvery { context.scanDeviceLibrary(false) } returns DeviceLibrarySnapshot(songIds = emptySet())
 
-        assertEquals(listOf(AutoSessionConstants.ID_LUCKY_SHUFFLE), fetch().map { it.mediaId })
+        assertEquals(emptyList<String>(), fetch().map { it.mediaId })
         coVerify(exactly = 0) {
             CancellableAutoMediaItemMapper.mapSongToMediaItem(any(), any<String>(), any())
         }
@@ -155,10 +216,10 @@ class QuickPicksBrowseHandlerConnectivityTest {
 
     // JUnit is synchronous; bridge the suspend handler with a bounded coroutine scope.
     @Test(timeout = 15_000)
-    fun `online discovery keeps the local candidate and Lucky Shuffle`() = runBlocking {
+    fun `online discovery keeps the local candidate without synthetic actions`() = runBlocking {
         withTimeout(5_000) {
             assertTrue(NetworkQualityHelper.isNetworkConnected(context))
-            assertEquals(listOf(AutoSessionConstants.ID_LUCKY_SHUFFLE, localItem.mediaId), fetch().map { it.mediaId })
+            assertEquals(listOf(localItem.mediaId), fetch().map { it.mediaId })
             coVerify(exactly = 1) { Innertube.relatedPage(videoId = relatedSeed, setLogin = false) }
             coVerify(exactly = 1) {
                 CancellableAutoMediaItemMapper.mapSongToMediaItem(local, AutoSessionConstants.ID_QUICK_PICKS, true)

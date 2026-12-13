@@ -3,37 +3,36 @@ package app.n_zik.android.playback.services.automotive.browse.handlers
 import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import kotlinx.coroutines.flow.first
+
 import app.n_zik.android.PINNED_PREFIX
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.utils.homePlaylistsOrderKey
-import app.n_zik.android.utils.preferences
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.settings.libraryPlaylistChipOrder
-import app.n_zik.android.components.ui.screens.home.YouTubeLibraryFilter
 import app.n_zik.android.components.ui.screens.home.YOUTUBE_LIBRARY_FILTER_KEY
+import app.n_zik.android.components.ui.screens.home.YouTubeLibraryFilter
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.PlaylistLinkKind
 import app.n_zik.android.core.database.playlistLinkKind
-import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
+import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.RewindPlaylists.rewindDisplayName
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.playback.services.ArtworkContentProvider
+import app.n_zik.android.models.Playlist
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.automotive.browse.autoPlaylistCategoryVisible
-import app.n_zik.android.playback.services.automotive.browse.autoLibraryPlaylistScope
 import app.n_zik.android.playback.services.automotive.browse.autoDevicePlaylistCounts
+import app.n_zik.android.playback.services.automotive.browse.autoLibraryPlaylistScope
+import app.n_zik.android.playback.services.automotive.browse.autoPlaylistCategoryVisible
 import app.n_zik.android.playback.services.automotive.browse.loadAutoLibraryPlaylists
 import app.n_zik.android.playback.services.automotive.browse.showAutoDevicePlaylists
 import app.n_zik.android.playback.services.automotive.browse.visibleAutoLibraryPlaylists
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.browsableMediaItem
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
-import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
+import app.n_zik.android.playback.services.automotive.models.AutoPlaylistArtwork
 import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
+import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
 import app.n_zik.android.utils.getEnum
-import kotlinx.coroutines.flow.first
-import app.n_zik.android.core.profiles.findPlaylistThumbnail
+import app.n_zik.android.utils.homePlaylistsOrderKey
+import app.n_zik.android.utils.preferences
 
 class PlaylistsBrowseHandler : BrowseHandler {
     override fun handles(parentId: String): Boolean = parentId == PlayerServiceModern.PLAYLIST ||
@@ -71,6 +70,7 @@ class PlaylistsBrowseHandler : BrowseHandler {
                         visibleAutoLibraryPlaylists(autoLibraryPlaylistScope(context, id), id, previews).size)
                 }
             }
+            AutoSessionConstants.ID_PLAYLISTS_HISTORY,
             AutoSessionConstants.ID_PLAYLISTS_LOCAL,
             AutoSessionConstants.ID_PLAYLISTS_ON_DEVICE,
             AutoSessionConstants.ID_PLAYLISTS_PINNED,
@@ -95,14 +95,8 @@ class PlaylistsBrowseHandler : BrowseHandler {
             val countResource = if (playlistLinkKind(playlist.browseId) == PlaylistLinkKind.YouTubePodcast) {
                 R.plurals.sync_detail_episodes
             } else R.plurals.library_song_count
-            val artworkFile = findPlaylistThumbnail(context, playlist.id)
-            val artwork = if (artworkFile != null) {
-                ArtworkContentProvider.uriForSource(context, "playlist:${playlist.id}", artworkFile)
-            } else {
-                database.songPlaylistMapTable.coverThumbnailSongs(playlist.id).first()
-                    .firstNotNullOfOrNull { SessionMediaItemMapper.baseMediaItem(it).mediaMetadata.artworkUri }
-                    ?: drawableUri(context, localPlaylistIcon(playlist, deviceOnly || playlist.id in deviceIds))
-            }
+            val artwork = AutoPlaylistArtwork.uri(context, database, playlist.id)
+                ?: drawableUri(context, localPlaylistIcon(playlist, deviceOnly || playlist.id in deviceIds))
             browsableMediaItem(
                 if (deviceOnly) "$playlistId/${AutoMediaIdContract.ON_DEVICE_PLAYLIST_ROW}" else playlistId,
                 context.rewindDisplayName(playlist.cleanName()),
@@ -124,7 +118,7 @@ class PlaylistsBrowseHandler : BrowseHandler {
             autoDevicePlaylistCounts(database, context.scanDeviceLibrary().songIds).keys
         } else emptySet()
         fun count(id: String) = visibleAutoLibraryPlaylists(autoLibraryPlaylistScope(context, id), id, previews, deviceIds).size
-        val categories = mapOf(
+        val categories = mutableMapOf(
             "all" to folder(context, AutoSessionConstants.ID_PLAYLISTS_LOCAL, R.string.common_option_all,
                 R.drawable.library, count(AutoSessionConstants.ID_PLAYLISTS_LOCAL)),
             "on_device" to folder(context, AutoSessionConstants.ID_PLAYLISTS_ON_DEVICE, R.string.library_on_device_title,
@@ -136,6 +130,13 @@ class PlaylistsBrowseHandler : BrowseHandler {
             "yt_playlists" to folder(context, AutoSessionConstants.ID_PLAYLISTS_YT, R.string.library_youtube_playlists_label,
                 R.drawable.ytmusic, count(AutoSessionConstants.ID_PLAYLISTS_YT)),
         )
+        val historyId = AutoSessionConstants.ID_PLAYLISTS_HISTORY
+        if (autoPlaylistCategoryVisible(context, historyId)) {
+            val history = autoLibraryPlaylistScope(context, historyId).visible(
+                previews, historyPlaylistIds = database.eventTable.historyPlaylistIds().first(),
+            )
+            categories["history"] = folder(context, historyId, R.string.library_history_title, R.drawable.history, history.size)
+        }
         val order = libraryPlaylistChipOrder(context.preferences.getString(homePlaylistsOrderKey, "").orEmpty())
         return order.mapNotNull(categories::get).filter { autoPlaylistCategoryVisible(context, it.mediaId) }
     }

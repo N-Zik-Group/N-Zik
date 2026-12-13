@@ -1,21 +1,23 @@
 package app.n_zik.android.playback.services.automotive.browse.handlers
 
 import android.content.Context
-import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
-import app.n_zik.android.core.ondevice.isDeviceArtistId
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import app.n_zik.android.utils.homeArtistsOrderKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showOnDeviceArtistsKey
+
 import app.n_zik.android.R
+import app.n_zik.android.components.dialog.settings.artistsDefaultOrder
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.ondevice.isDeviceArtistId
+import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.browsableMediaItem
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
+import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
+import app.n_zik.android.utils.homeArtistsOrderKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.showOnDeviceArtistsKey
 
 class ArtistsBrowseHandler internal constructor(
     private val onDevice: AutoDeviceGroupsBrowseHandler = AutoDeviceGroupsBrowseHandler(),
@@ -32,13 +34,6 @@ class ArtistsBrowseHandler internal constructor(
     ): List<MediaItem> {
         return when (autoOriginParent(parentId)) {
             PlayerServiceModern.ARTIST -> {
-                // Mirror the phone's HomeArtist tabs: same order (homeArtistsOrderKey)
-                // and visibility (showFavoritesArtistKey) as the in-app settings
-//
-                // dialog. Disliked artists stay always hidden from All/Favorites
-                // and always shown in their dedicated folder — opening one + the
-//
-                // DISLIKE_ARTIST command removes its dislike (toggle).
                 val showFavorites = autoHomeCollectionVisible(context, AutoSessionConstants.ID_ARTISTS_FAVORITES)
                 val showDisliked = autoHomeCollectionVisible(context, AutoSessionConstants.ID_ARTISTS_DISLIKED)
                 val onDeviceCount = if (context.isDeviceLibraryEnabled() && context.preferences.getBoolean(showOnDeviceArtistsKey, true)) {
@@ -58,13 +53,21 @@ class ArtistsBrowseHandler internal constructor(
                     "favorites" to browsableMediaItem(AutoSessionConstants.ID_ARTISTS_FAVORITES, context.getString(R.string.library_favorites_title), favoritesCount, drawableUri(context, R.drawable.heart), MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS),
                     "disliked" to browsableMediaItem(AutoSessionConstants.ID_ARTISTS_DISLIKED, context.getString(R.string.library_disliked_title), dislikedCount, drawableUri(context, R.drawable.heart_dislike), MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS)
                 )
+                val historyId = AutoSessionConstants.ID_ARTISTS_HISTORY
+                if (autoHomeCollectionVisible(context, historyId)) {
+                    categoryItems["history"] = browsableMediaItem(
+                        historyId, context.getString(R.string.library_history_title),
+                        countAutoFolder(historyId) { loadAutoHomeArtists(context, database, historyId).size },
+                        drawableUri(context, R.drawable.history), MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS,
+                    )
+                }
                 if (onDeviceCount != null) {
                     categoryItems["on_device"] = browsableMediaItem(
                         AutoSessionConstants.ID_ARTISTS_ONDEVICE, context.getString(R.string.library_on_device_title),
                         onDeviceCount.toString(), drawableUri(context, R.drawable.folder), MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS,
                     )
                 }
-                homeCategoryOrder(context, homeArtistsOrderKey, listOf("all", "favorites", "disliked", "on_device"))
+                homeCategoryOrder(context, homeArtistsOrderKey, artistsDefaultOrder)
                     .mapNotNull { id ->
                         when (id) {
                             "favorites" -> categoryItems[id].takeIf { showFavorites }
@@ -74,6 +77,7 @@ class ArtistsBrowseHandler internal constructor(
                     }
             }
             AutoSessionConstants.ID_ARTISTS_LIBRARY,
+            AutoSessionConstants.ID_ARTISTS_HISTORY,
             AutoSessionConstants.ID_ARTISTS_FAVORITES,
             AutoSessionConstants.ID_ARTISTS_DISLIKED -> {
                 if (!autoHomeCollectionVisible(context, autoOriginParent(parentId))) return emptyList()

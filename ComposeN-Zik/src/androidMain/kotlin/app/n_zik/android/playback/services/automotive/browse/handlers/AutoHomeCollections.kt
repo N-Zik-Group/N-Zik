@@ -3,38 +3,42 @@ package app.n_zik.android.playback.services.automotive.browse.handlers
 import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
+import timber.log.Timber
+
 import app.n_zik.android.components.menu.libraryOriginFilters
 import app.n_zik.android.components.menu.originIconRes
 import app.n_zik.android.components.menu.originLabelRes
-import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.sortDisliked
+import app.n_zik.android.core.database.sortHistory
+import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.core.ondevice.isDeviceAlbumId
 import app.n_zik.android.core.ondevice.isDeviceArtistId
 import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.enums.AlbumSortBy
 import app.n_zik.android.enums.ArtistSortBy
-import app.n_zik.android.enums.FilterBy
 import app.n_zik.android.enums.DislikeMode
+import app.n_zik.android.enums.FilterBy
 import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
+import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
 import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.YouTubeArtistProvenance
-import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.excludeDislikedAlbumsKey
 import app.n_zik.android.utils.excludeDislikedArtistsKey
+import app.n_zik.android.utils.filterByKey
+import app.n_zik.android.utils.getEnum
+import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.showFavoritesAlbumKey
 import app.n_zik.android.utils.showFavoritesArtistKey
-import app.n_zik.android.utils.filterByKey
-import app.n_zik.android.utils.preferences
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.first
-import timber.log.Timber
+import app.n_zik.android.utils.showHistoryAlbumsKey
+import app.n_zik.android.utils.showHistoryArtistsKey
 
 private const val ORIGIN_SEPARATOR = "_ORIGIN_"
 
@@ -47,11 +51,13 @@ internal fun autoOriginSelection(category: String): FilterBy? {
 
 internal fun autoOriginAvailable(category: String): Boolean = when (autoOriginParent(category)) {
     AutoSessionConstants.ID_ALBUMS_LIBRARY,
+    AutoSessionConstants.ID_ALBUMS_HISTORY,
     AutoSessionConstants.ID_ALBUMS_FAVORITES,
     AutoSessionConstants.ID_ALBUMS_DISLIKED,
     AutoSessionConstants.ID_SONGS_FAVORITES,
     AutoSessionConstants.ID_SONGS_DISLIKED -> isYouTubeSyncEnabled()
     AutoSessionConstants.ID_ARTISTS_LIBRARY,
+    AutoSessionConstants.ID_ARTISTS_HISTORY,
     AutoSessionConstants.ID_ARTISTS_FAVORITES,
     AutoSessionConstants.ID_ARTISTS_DISLIKED -> YouTubeArtistProvenance.showOrigin.value
     else -> false
@@ -60,7 +66,9 @@ internal fun autoOriginAvailable(category: String): Boolean = when (autoOriginPa
 internal fun autoHomeCollectionVisible(context: Context, category: String): Boolean {
     val prefs = context.preferences
     return when (category) {
+        AutoSessionConstants.ID_ALBUMS_HISTORY -> prefs.getBoolean(showHistoryAlbumsKey, true)
         AutoSessionConstants.ID_ALBUMS_FAVORITES -> prefs.getBoolean(showFavoritesAlbumKey, true)
+        AutoSessionConstants.ID_ARTISTS_HISTORY -> prefs.getBoolean(showHistoryArtistsKey, true)
         AutoSessionConstants.ID_ARTISTS_FAVORITES -> prefs.getBoolean(showFavoritesArtistKey, true)
         AutoSessionConstants.ID_ALBUMS_DISLIKED -> prefs.getEnum(excludeDislikedAlbumsKey, DislikeMode.Enabled).isEnabled
         AutoSessionConstants.ID_ARTISTS_DISLIKED -> prefs.getEnum(excludeDislikedArtistsKey, DislikeMode.Enabled).isEnabled
@@ -118,6 +126,7 @@ internal suspend fun loadAutoHomeAlbums(
         context.scanDeviceLibrary().albumIds
     } else emptySet()
     val (byKey, orderKey) = when (base) {
+        AutoSessionConstants.ID_ALBUMS_HISTORY -> Preference.HOME_ALBUMS_HISTORY_SORT_BY to Preference.HOME_ALBUMS_HISTORY_SORT_ORDER
         AutoSessionConstants.ID_ALBUMS_FAVORITES -> Preference.HOME_ALBUMS_FAVORITES_SORT_BY to Preference.HOME_ALBUMS_FAVORITES_SORT_ORDER
         AutoSessionConstants.ID_ALBUMS_DISLIKED -> Preference.HOME_ALBUMS_DISLIKED_SORT_BY to Preference.HOME_ALBUMS_DISLIKED_SORT_ORDER
         else -> Preference.HOME_ALBUMS_LIBRARY_SORT_BY to Preference.HOME_ALBUMS_LIBRARY_SORT_ORDER
@@ -129,6 +138,7 @@ internal suspend fun loadAutoHomeAlbums(
     val databaseSort = if (sortBy == AlbumSortBy.OnDevice) AlbumSortBy.Title else sortBy
     val databaseOrder = if (groupByDevice) SortOrder.Ascending else order
     val albums = when (base) {
+        AutoSessionConstants.ID_ALBUMS_HISTORY -> database.albumTable.sortHistory(databaseSort, databaseOrder).first()
         AutoSessionConstants.ID_ALBUMS_LIBRARY -> database.albumTable.sortInLibrary(
             databaseSort,
             databaseOrder,
@@ -168,6 +178,7 @@ internal suspend fun loadAutoHomeArtists(
         context.scanDeviceLibrary().artistIds
     } else emptySet()
     val (byKey, orderKey) = when (base) {
+        AutoSessionConstants.ID_ARTISTS_HISTORY -> Preference.HOME_ARTISTS_HISTORY_SORT_BY to Preference.HOME_ARTISTS_HISTORY_SORT_ORDER
         AutoSessionConstants.ID_ARTISTS_FAVORITES -> Preference.HOME_ARTISTS_FAVORITES_SORT_BY to Preference.HOME_ARTISTS_FAVORITES_SORT_ORDER
         AutoSessionConstants.ID_ARTISTS_DISLIKED -> Preference.HOME_ARTISTS_DISLIKED_SORT_BY to Preference.HOME_ARTISTS_DISLIKED_SORT_ORDER
         else -> Preference.HOME_ARTISTS_LIBRARY_SORT_BY to Preference.HOME_ARTISTS_LIBRARY_SORT_ORDER
@@ -179,6 +190,7 @@ internal suspend fun loadAutoHomeArtists(
     val databaseSort = if (sortBy == ArtistSortBy.OnDevice) ArtistSortBy.Name else sortBy
     val databaseOrder = if (groupByDevice) SortOrder.Ascending else order
     val artists = when (base) {
+        AutoSessionConstants.ID_ARTISTS_HISTORY -> database.artistTable.sortHistory(databaseSort, databaseOrder).first()
         AutoSessionConstants.ID_ARTISTS_LIBRARY -> database.artistTable.sortInLibrary(
             databaseSort,
             databaseOrder,

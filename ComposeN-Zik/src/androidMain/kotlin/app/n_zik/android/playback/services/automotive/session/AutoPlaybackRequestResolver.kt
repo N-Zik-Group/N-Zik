@@ -7,6 +7,8 @@ import app.n_zik.android.components.ui.screens.home.projectHomeLibrarySongs
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.models.Song
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
@@ -36,17 +38,17 @@ internal class AutoPlaybackRequestResolver(
             if (id == null) emptyList() else {
                 val local = database.songTable.findById(id).first()?.takeUnless(Song::isUnmatchedPlaylistImport)
                 val song = local ?: if (access.online) Innertube.song(id)?.getOrThrow()?.asSong else null
-                eligible(listOfNotNull(song))
+                eligible(listOfNotNull(song), PlaybackSurface.Link)
             }
         } else {
             val query = metadata.searchQuery?.trim().orEmpty()
             if (query.isBlank()) emptyList() else {
-                val local = eligible(libraryMatches(query))
+                val local = eligible(libraryMatches(query), PlaybackSurface.LocalSearch)
                 if (local.isNotEmpty() || !access.online) local else {
                     val songs = Innertube.searchPage<Innertube.SongItem>(query, Innertube.SearchFilter.Song.value) {
                         Innertube.SongItem.from(it)
                     }?.getOrThrow()?.items.orEmpty().map { it.asSong }
-                    eligible(songs)
+                    eligible(songs, PlaybackSurface.OnlineSearch)
                 }
             }
         }
@@ -73,13 +75,13 @@ internal class AutoPlaybackRequestResolver(
         } else matches
     }
 
-    private suspend fun eligible(songs: List<Song>): List<MediaItem> {
+    private suspend fun eligible(songs: List<Song>, surface: PlaybackSurface): List<MediaItem> {
         val parental = context.preferences.getBoolean(parentalControlEnabledKey, false)
         val candidates = songs.filter { !it.isUnmatchedPlaylistImport() && (!parental || !it.title.hasExplicitPrefix()) }
         val identities = candidates.map { MediaItem.Builder().setMediaId(it.id).build() }
         return access.eligible(identities, AutoSessionConstants.ID_SEARCH_SONGS).take(context.autoQueueLimit()).map { eligible ->
             val song = candidates[eligible.index]
-            CancellableAutoMediaItemMapper.mapSongToMediaItem(song, loadArtwork = song.isLocal)
+            CancellableAutoMediaItemMapper.mapSongToMediaItem(song, loadArtwork = song.isLocal).fromSurface(surface)
         }
     }
 

@@ -1,28 +1,30 @@
 package app.n_zik.android.playback.services.automotive.browse
 
 import android.content.Context
-import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
-import app.n_zik.android.core.ondevice.groupByDeviceAvailability
-import app.n_zik.android.core.ondevice.scanDeviceLibrary
+import kotlinx.coroutines.flow.first
+
+import app.n_zik.android.components.ui.screens.home.HomeLibraryPlaylistScope
+import app.n_zik.android.components.ui.screens.home.YouTubeLibraryFilter
 import app.n_zik.android.components.ui.screens.home.availableDevicePlaylistSongCounts
 import app.n_zik.android.components.ui.screens.home.projectDevicePlaylistPreviews
-import app.n_zik.android.utils.showOnDevicePlaylistsKey
-import app.n_zik.android.utils.showMonthlyPlaylistsKey
-import app.n_zik.android.utils.showPinnedPlaylistsKey
-import app.n_zik.android.utils.showYtPlaylistsKey
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.ondevice.groupByDeviceAvailability
+import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
+import app.n_zik.android.core.ondevice.scanDeviceLibrary
+import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.enums.PlaylistSortBy
 import app.n_zik.android.enums.PlaylistsType
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.PlaylistPreview
+import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
 import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.components.ui.screens.home.HomeLibraryPlaylistScope
-import app.n_zik.android.components.ui.screens.home.YouTubeLibraryFilter
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.rewind.RewindPlaylists
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
-import kotlinx.coroutines.flow.first
+import app.n_zik.android.utils.showHistoryPlaylistsKey
+import app.n_zik.android.utils.showMonthlyPlaylistsKey
+import app.n_zik.android.utils.showOnDevicePlaylistsKey
+import app.n_zik.android.utils.showPinnedPlaylistsKey
+import app.n_zik.android.utils.showYtPlaylistsKey
 
 private fun autoPlaylistType(parentId: String): PlaylistsType = when (parentId) {
         AutoSessionConstants.ID_PLAYLISTS_YT,
@@ -30,6 +32,7 @@ private fun autoPlaylistType(parentId: String): PlaylistsType = when (parentId) 
         AutoSessionConstants.ID_PLAYLISTS_YT_PLAYLISTS,
         AutoSessionConstants.ID_PLAYLISTS_YT_PODCASTS -> PlaylistsType.YTPlaylist
         AutoSessionConstants.ID_PLAYLISTS_ON_DEVICE -> PlaylistsType.OnDevice
+        AutoSessionConstants.ID_PLAYLISTS_HISTORY -> PlaylistsType.History
         AutoSessionConstants.ID_PLAYLISTS_PINNED -> PlaylistsType.PinnedPlaylist
         AutoSessionConstants.ID_PLAYLISTS_REWIND,
         AutoSessionConstants.ID_PLAYLISTS_REWIND_ALL,
@@ -40,6 +43,7 @@ private fun autoPlaylistType(parentId: String): PlaylistsType = when (parentId) 
 
 internal fun autoPlaylistCategoryVisible(context: Context, parentId: String): Boolean = when (autoPlaylistType(parentId)) {
     PlaylistsType.Playlist -> true
+    PlaylistsType.History -> context.preferences.getBoolean(showHistoryPlaylistsKey, true)
     PlaylistsType.OnDevice -> showAutoDevicePlaylists(context)
     PlaylistsType.PinnedPlaylist -> context.preferences.getBoolean(showPinnedPlaylistsKey, true)
     PlaylistsType.YTPlaylist -> context.preferences.getBoolean(showYtPlaylistsKey, true)
@@ -95,22 +99,27 @@ internal suspend fun loadAutoLibraryPlaylists(
         PlaylistsType.OnDevice -> Preference.HOME_ON_DEVICE_PLAYLISTS_SORT_BY to Preference.HOME_ON_DEVICE_PLAYLISTS_SORT_ORDER
         PlaylistsType.Playlist -> Preference.HOME_LIBRARY_PLAYLIST_SORT_BY to Preference.HOME_LIBRARY_PLAYLIST_SORT_ORDER
         PlaylistsType.YTPlaylist -> Preference.HOME_LIBRARY_YT_PLAYLIST_SORT_BY to Preference.HOME_LIBRARY_YT_PLAYLIST_SORT_ORDER
+        PlaylistsType.History -> Preference.HOME_LIBRARY_HISTORY_SORT_BY to Preference.HOME_LIBRARY_HISTORY_SORT_ORDER
         PlaylistsType.PinnedPlaylist -> Preference.HOME_LIBRARY_PINNED_PLAYLIST_SORT_BY to Preference.HOME_LIBRARY_PINNED_PLAYLIST_SORT_ORDER
         PlaylistsType.MonthlyPlaylist -> Preference.HOME_LIBRARY_MONTHLY_PLAYLIST_SORT_BY to Preference.HOME_LIBRARY_MONTHLY_PLAYLIST_SORT_ORDER
     }
-    val sortBy = context.preferences.getEnum(sortKey.key, PlaylistSortBy.Name)
-    val sortOrder = context.preferences.getEnum(orderKey.key, SortOrder.Ascending)
+    val sortBy = context.preferences.getEnum(sortKey.key, sortKey.default)
+    val sortOrder = context.preferences.getEnum(orderKey.key, orderKey.default)
     val deviceOnly = scope.type == PlaylistsType.OnDevice
     val groupByDevice = sortBy == PlaylistSortBy.OnDevice && context.isDeviceLibraryEnabled() &&
-        (scope.type == PlaylistsType.Playlist || scope.type == PlaylistsType.PinnedPlaylist)
-    val databaseSort = if (sortBy == PlaylistSortBy.OnDevice) PlaylistSortBy.Name else sortBy
+        scope.type in setOf(PlaylistsType.Playlist, PlaylistsType.PinnedPlaylist, PlaylistsType.History)
+    val databaseSort = if (sortBy == PlaylistSortBy.OnDevice || sortBy == PlaylistSortBy.LastPlayed) PlaylistSortBy.Name else sortBy
     val databaseOrder = if (groupByDevice) SortOrder.Ascending else sortOrder
     val deviceCounts = if (deviceOnly || groupByDevice) {
         autoDevicePlaylistCounts(database, availableSongIds ?: context.scanDeviceLibrary().songIds)
     } else emptyMap()
-    val visible = visibleAutoLibraryPlaylists(
-        scope, parentId, database.playlistTable.sortPreviews(databaseSort, databaseOrder).first(), deviceCounts.keys,
-    )
+    val previews = database.playlistTable.sortPreviews(databaseSort, databaseOrder).first()
+    val visible = if (scope.type == PlaylistsType.History) {
+        scope.visible(
+            previews, deviceCounts.keys, database.eventTable.historyPlaylistIds().first(),
+            sortOrder.takeIf { sortBy == PlaylistSortBy.LastPlayed },
+        )
+    } else visibleAutoLibraryPlaylists(scope, parentId, previews, deviceCounts.keys)
     if (deviceOnly) {
         return projectDevicePlaylistPreviews(visible, deviceCounts, sortOrder.takeIf { sortBy == PlaylistSortBy.SongCount })
     }

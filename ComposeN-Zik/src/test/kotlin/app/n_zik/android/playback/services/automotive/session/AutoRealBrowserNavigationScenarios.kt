@@ -275,7 +275,7 @@ internal fun AutoRealSessionQueueOwnershipTest.expiredPageCapture() {
         (0 until 10).map { item("track-$it") }
     AutoBrowseTree::class.java.getDeclaredField("handlers").apply { isAccessible = true }.set(tree, listOf(handler))
     await(first.getChildren("album/paging", 0, 3, null))
-    repeat(32) { await(first.getChildren("album/refreshed", 0, 3, null)) }
+    repeat(tree.selectionStore.maxEntries) { await(first.getChildren("album/refreshed", 0, 3, null)) }
     assertEquals(SessionError.ERROR_BAD_VALUE, await(first.getChildren("album/paging", 1, 3, null)).resultCode)
     assertEquals(0, await(first.getChildren("album/paging", 0, 3, null)).resultCode)
     val next = await(first.getChildren("album/paging", 1, 3, null))

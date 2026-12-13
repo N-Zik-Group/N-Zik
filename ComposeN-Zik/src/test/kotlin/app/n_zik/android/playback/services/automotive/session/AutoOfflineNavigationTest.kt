@@ -42,6 +42,9 @@ import app.n_zik.android.utils.excludeDislikedSongsKey
 import app.n_zik.android.utils.homeTabsOrderKey
 import app.n_zik.android.utils.playEventsTypeKey
 import app.n_zik.android.utils.showFavoritesArtistKey
+import app.n_zik.android.utils.showHistoryAlbumsKey
+import app.n_zik.android.utils.showHistoryArtistsKey
+import app.n_zik.android.utils.showHistoryPlaylistsKey
 import app.n_zik.android.utils.useLoginForBrowseKey
 import app.n_zik.android.utils.ytCookieExpiredKey
 import app.n_zik.android.utils.ytCookieKey
@@ -168,6 +171,9 @@ class AutoOfflineNavigationTest {
 
     @Test fun `home preference changes invalidate automotive browse while unrelated settings do not`() {
         assertTrue(isAutoHomeBrowsePreference(homeTabsOrderKey))
+        assertTrue(isAutoHomeBrowsePreference(showHistoryAlbumsKey))
+        assertTrue(isAutoHomeBrowsePreference(showHistoryArtistsKey))
+        assertTrue(isAutoHomeBrowsePreference(showHistoryPlaylistsKey))
         assertTrue(isAutoHomeBrowsePreference(Preference.HOME_ON_DEVICE_ALBUMS_SORT_ORDER.key))
         assertTrue(isAutoHomeBrowsePreference("PlaylistSongsSortBy_42"))
         assertTrue(isAutoHomeBrowsePreference(excludeDislikedSongsKey))
@@ -286,7 +292,7 @@ class AutoOfflineNavigationTest {
         clearMocks(session, answers = false)
         callback.refreshArtwork(session)
         verify(exactly = 1) { session.notifyChildrenChanged(PlayerServiceModern.ROOT, 5, null) }
-        verify(exactly = 1) { session.notifyChildrenChanged(AutoSessionConstants.ID_QUICK_PICKS, 0, null) }
+        verify(exactly = 1) { session.notifyChildrenChanged(AutoSessionConstants.ID_QUICK_PICKS, Int.MAX_VALUE, null) }
         verify(exactly = 0) { session.notifyChildrenChanged(PlayerServiceModern.ROOT, 4, null) }
         setPhysicalOnline(true)
         clearMocks(session, answers = false)
@@ -294,11 +300,11 @@ class AutoOfflineNavigationTest {
         verify(exactly = 1) { session.notifyChildrenChanged(PlayerServiceModern.ROOT, 5, null) }
     }
 
-    @Test fun `offline callback Quick Picks zero becomes unknown on online access and artwork refresh`() {
+    @Test fun `forced offline callback Quick Picks zero becomes unknown on online access and artwork refresh`() {
         assertOfflineQuickPicksCount(AutoSessionConstants.ID_QUICK_PICKS)
     }
 
-    @Test fun `offline callback paged Quick Picks zero becomes unknown on online artwork refresh`() {
+    @Test fun `forced offline callback paged Quick Picks zero becomes unknown on online artwork refresh`() {
         assertOfflineQuickPicksCount(AutoMediaIdContract.page(AutoSessionConstants.ID_QUICK_PICKS, 0))
     }
 
@@ -311,13 +317,13 @@ class AutoOfflineNavigationTest {
         MyDownloadHelper.downloads = MutableStateFlow(emptyMap())
         callback = AutoSessionCallback(app, database, MyDownloadHelper)
         try {
-            setPhysicalOnline(false)
+            app.preferences.edit().putBoolean(fullOfflineModeKey, true).commit()
             val result = callback.onGetChildren(session, controller, parent, 0, 20, null)
                 .get(15, java.util.concurrent.TimeUnit.SECONDS)
             assertTrue(result.value.orEmpty().isEmpty())
             callback.refreshArtwork(session)
             verify { session.notifyChildrenChanged(parent, 0, null) }
-            setPhysicalOnline(true)
+            app.preferences.edit().putBoolean(fullOfflineModeKey, false).commit()
             clearMocks(session, answers = false)
             // Even an art refresh before the access observer fires must not repeat offline zero.
             callback.refreshArtwork(session)

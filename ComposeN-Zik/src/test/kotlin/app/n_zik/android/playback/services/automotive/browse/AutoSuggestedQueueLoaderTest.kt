@@ -42,6 +42,11 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHo
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
 import app.n_zik.android.widget.PlaylistQuickPickSource
 import app.n_zik.android.widget.PlaylistWidgetManager
+import app.n_zik.android.components.ui.screens.home.quickpicks.HomeShortcut
+import app.n_zik.android.components.ui.screens.home.quickpicks.widgetShortcuts
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.intents.homeWidgetShortcut
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -93,6 +98,7 @@ class AutoSuggestedQueueLoaderTest {
         every { Database.artistTable } returns artists
         every { Database.albumTable } returns albums
         every { Database.songPlaylistMapTable } returns playlistSongs
+        every { playlistSongs.coverThumbnailSongs(any()) } returns flowOf(emptyList())
         every { Database.songArtistMapTable } returns artistSongs
         every { Database.songAlbumMapTable } returns albumSongs
         every { NetworkQualityHelper.isNetworkConnected(any()) } returns true
@@ -284,12 +290,24 @@ class AutoSuggestedQueueLoaderTest {
         }
     }
 
+    private val owner = ProfileStorageIdentity("default", "test-generation")
+
+    private fun recommended(vararg shortcuts: HomeShortcut) {
+        mockkObject(ProfileWorkOwner)
+        every { ProfileWorkOwner.capture(any()) } returns owner
+        mockkStatic(::widgetShortcuts)
+        coEvery { widgetShortcuts(any(), true) } returns shortcuts.toList()
+    }
+
     // JUnit is synchronous; compare both consumers with a genuinely empty library.
     @Test fun `empty database keeps the same Favorites fallback in widget and Android Auto`() = runBlocking {
-        val widget = PlaylistWidgetManager.getQuickPicks(context, 0xff112233.toInt())
         val automotive = AutoSuggestedQueueLoader.load(context, Database, MyDownloadHelper, null)
+        recommended(HomeShortcut("favorites", "", automotive.first().title.toString()))
+        val widget = PlaylistWidgetManager.getQuickPicks(context, 0xff112233.toInt())
         assertEquals(widget.map { it.title }, automotive.map { it.title })
-        assertEquals("nzik://app/playFavorites", shadowOf(widget.single().targetIntent).savedIntent.data.toString())
+        val destination = requireNotNull(shadowOf(widget.single().targetIntent).savedIntent.data)
+        assertEquals("favorites", destination.homeWidgetShortcut(owner)?.type)
+        assertTrue(destination.homeWidgetShortcut(owner.copy(generation = "other")) == null)
         assertEquals(AutoSessionConstants.ID_SONGS_FAVORITES, automotive.single().browseId)
         assertTrue(automotive.single().items.isEmpty())
         val tree = AutoBrowseTree(context, Database, MyDownloadHelper)
@@ -299,19 +317,21 @@ class AutoSuggestedQueueLoaderTest {
         assertEquals(false, row.mediaMetadata.isPlayable)
     }
 
-    // JUnit is synchronous; both surfaces must consume the same cached selection and targets.
-    @Test fun `widget and Android Auto retain identical order and empty container destinations`() = runBlocking {
+    @Test fun `automatic widget and dashboard preserve empty container destinations independently`() = runBlocking {
         every { playlists.sortPreviewsByPlayCount(8) } returns flowOf(listOf(PlaylistPreview(Playlist(7, "Empty playlist"), 0)))
         every { playlistSongs.sortSongsByPosition(7, any()) } returns flowOf(emptyList())
         every { artists.sortFollowingByPlayCount(8) } returns flowOf(listOf(Artist("artist", name = "Saved artist")))
         every { artistSongs.allSongsBy("artist") } returns flowOf(emptyList())
         every { albums.sortBookmarkedByPlayCount(8) } returns flowOf(listOf(Album("album", title = "Saved album")))
         every { albumSongs.allSongsOf("album") } returns flowOf(emptyList())
-        val widget = PlaylistWidgetManager.getQuickPicks(context, 0xff112233.toInt())
         val automotive = AutoSuggestedQueueLoader.load(context, Database, MyDownloadHelper, null)
-        assertEquals(widget.map { it.title }, automotive.map { it.title })
-        assertEquals(setOf("nzik://app/playFavorites", "nzik://app/localPlaylist/7", "nzik://app/channel/artist", "nzik://app/album/album"),
-            widget.map { shadowOf(it.targetIntent).savedIntent.data.toString() }.toSet())
+        recommended(
+            HomeShortcut("favorites", "", "Favorites"), HomeShortcut("playlist", "7", "Empty playlist"),
+            HomeShortcut("artist", "artist", "Saved artist"), HomeShortcut("album", "album", "Saved album"),
+        )
+        val widget = PlaylistWidgetManager.getQuickPicks(context, 0xff112233.toInt())
+        assertEquals(listOf("favorites:", "playlist:7", "artist:artist", "album:album"),
+            widget.map { shadowOf(it.targetIntent).savedIntent.data?.homeWidgetShortcut(owner)?.key })
         assertEquals(setOf(AutoSessionConstants.ID_SONGS_FAVORITES, "playlist/7", "artist/artist", "album/album"), automotive.map { it.browseId }.toSet())
     }
 

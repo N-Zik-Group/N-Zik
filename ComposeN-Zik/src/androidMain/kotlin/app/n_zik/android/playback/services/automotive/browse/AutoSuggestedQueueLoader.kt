@@ -22,6 +22,7 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.automotive.DislikedExclusion
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.AutoPlaylistArtwork
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
@@ -90,8 +91,11 @@ object AutoSuggestedQueueLoader {
             if (eligible.isEmpty() && browseId == null) return@mapNotNull null
             val firstSong = eligible.firstOrNull()
             val artwork = entry.artworkSource
-            val uri = when {
-                entry.target == PlaylistQuickPickSource.Target.Favorites -> drawableUri(context, R.drawable.ic_widget_heart_nav)
+            val playlistCover = (entry.target as? PlaylistQuickPickSource.Target.Playlist)?.let {
+                AutoPlaylistArtwork.uri(context, database, it.id)
+            }
+            val uri = playlistCover ?: when {
+                entry.target == PlaylistQuickPickSource.Target.Favorites -> drawableUri(context, R.drawable.heart)
                 !artwork.isNullOrBlank() || firstSong?.isLocal == true ->
                     CancellableAutoMediaItemMapper.mapSongToMediaItem(
                         (firstSong ?: Song.makePlaceholder(parentId.substringAfterLast('/'))).copy(thumbnailUrl = artwork),
