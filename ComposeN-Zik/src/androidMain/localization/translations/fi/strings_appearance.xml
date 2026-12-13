@@ -79,8 +79,8 @@
     <string name="glass_effect_ripple_size_description">Kuinka leveä valo leviää nappin sisällä.</string>
     <string name="glass_effect_role_details_actions">Albumi, esittäjä, soittolista, podcast · toiminnot</string>
     <string name="glass_effect_role_details_actions_description">Painikkeet albumissa, artistissa, soittolistassa tai podcast-sivulla.</string>
-    <string name="glass_effect_role_details_cards">Yksityiskohdat · paikallisen soittolistan otsikko</string>
-    <string name="glass_effect_role_details_cards_description">Paikallisen soittolistan yläreunassa oleva kortti, jossa on kannen ja kappaleiden lukumäärä.</string>
+    <string name="glass_effect_role_details_cards">Yksityiskohdat · kortit</string>
+    <string name="glass_effect_role_details_cards_description">Paikallisen soittolistan otsikko, albumi ja taiteilija Insights -kortit sekä mediatiedostokortit.</string>
     <string name="glass_effect_role_home_actions">Koti · toiminnot ja suodattimet</string>
     <string name="glass_effect_role_home_actions_description">Painikkeet ja suodattimet kotiin, mukaan lukien pelata, Shuffle ja Asetukset.</string>
     <string name="glass_effect_role_home_cards">Koti · löytökortit</string>
@@ -96,7 +96,7 @@
     <string name="glass_effect_role_onboarding_cards">Ensimmäinen käynnistys · kortit</string>
     <string name="glass_effect_role_onboarding_cards_description">Sovelluksen käyttöönoton yhteydessä näytetyt kortit, kuten tilit ja käyttöoikeudet.</string>
     <string name="glass_effect_role_player_actions">Pelaaja · muut toiminnot</string>
-    <string name="glass_effect_role_player_actions_description">Täyden pelaajan alareunassa oleva ylimääräisiä painikkeita sisältävä rivi.</string>
+    <string name="glass_effect_role_player_actions_description">Täyden soittimen ja audio/videon valitsimen alaosassa olevat ylimääräiset painikkeet.</string>
     <string name="glass_effect_role_player_favorite">Pelaaja · suosikki otsikon vieressä</string>
     <string name="glass_effect_role_player_favorite_description">Sydän kappaleen otsikon vieressä riippumatta informaatiopaneelista ja toiston ohjaimista.</string>
     <string name="glass_effect_role_player_header">Pelaaja · informaatiopaneeli</string>
