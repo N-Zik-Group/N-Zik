@@ -288,7 +288,7 @@
     <string name="player_notification_second_action_description">Välj den andra konfigurerbara åtgärden i uppspelningsmeddelandet.</string>
     <string name="player_pause_between_songs_description">Infoga den valda pausen mellan följande spår.</string>
     <string name="player_pause_listen_history">Pausa lyssningshistorik</string>
-    <string name="player_pause_listen_history_info">Sparar inte uppspelningshändelser som används för statistik, historik och förslag i snabba bilder</string>
+    <string name="player_pause_listen_history_info">Sluta spela in spel för historia, statistik och hem. Tillägg till favoriter och spellistor kommer också att hålla sig utanför historien.</string>
     <string name="player_pause_on_volume_zero">Pausa vid volymnoll</string>
     <string name="player_picture_in_picture_content_description">Välj det innehåll som visas i fönstret bild-i-bild.</string>
     <string name="player_picture_in_picture_fixed_content_description">I fönstret bild-i-bild visas spår omslaget.</string>
@@ -422,9 +422,12 @@
     <string name="widget_action_play_pause">Spela / Pausa</string>
     <string name="widget_action_tap_to_play">Tryck för att spela</string>
     <string name="widget_configuration_choose_item_hint">Välj något nedan</string>
+    <string name="widget_home_empty">Öppna N-Zik för att hitta musik</string>
     <string name="widget_music_player_description">N-Zik musikspelare</string>
     <string name="widget_not_playing_status">Spelar inte</string>
     <string name="widget_playlists_description">N-Zik Spellistor</string>
+    <string name="widget_quick_access_description">Öppna ditt hem genvägar och rekommendationer.</string>
+    <string name="widget_quick_picks_description">Spela låtar från ditt hem snabba val.</string>
     <string name="widget_turntable_description">N-Zik Turntable</string>
     <string name="audio_device_battery_format">Batteri: %1$d%%</string>
     <string name="audio_output_bluetooth_device_label">Bluetooth-enhet</string>
