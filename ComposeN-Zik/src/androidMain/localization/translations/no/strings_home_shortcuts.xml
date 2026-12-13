@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_shortcuts_all_songs">Alle sanger</string>
+    <string name="home_shortcuts_youtube_playlists">YouTube spillelister</string>
+    <string name="home_shortcuts_mode">Hurtig tilgangsmodus</string>
+    <string name="home_shortcuts_mode_value">Modus: %1$s</string>
+    <string name="home_shortcuts_auto">Automatisk</string>
+    <string name="home_shortcuts_manual">Manuell</string>
+    <string name="home_shortcuts_mixed">Blandet</string>
+    <string name="home_shortcuts_auto_hint">Vis forslag fra lyttehistorikk og bibliotek. Fest en snarvei for å bytte til blandet modus.</string>
+    <string name="home_shortcuts_manual_hint">Vis kun dine mynter. Dra for å rebestille eller fjerne markeringen for å fjerne Apply.</string>
+    <string name="home_shortcuts_mixed_hint">Vis pins først og fyll ut gjenstående mellomrom med forslag. Dra for å endre rekkefølgen eller fjern markeringen for å fjerne dette på Apply.</string>
+    <string name="home_shortcuts_pin">Fest snarvei</string>
+    <string name="home_shortcuts_edit">Rediger snarveier</string>
+    <string name="home_shortcuts_add">Legg til snarvei</string>
+    <string name="home_shortcuts_count">Legg til snarvei (%1$d/%2$d)</string>
+    <string name="home_shortcuts_settings">Velg og arranger snarveier for Hjem og hurtigtilgangswidgeten.</string>
+</resources>
