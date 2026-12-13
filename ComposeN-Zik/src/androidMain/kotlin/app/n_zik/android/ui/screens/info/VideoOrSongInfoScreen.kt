@@ -1,6 +1,5 @@
 package app.n_zik.android.ui.screens.info
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -19,7 +18,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,10 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.navigation.NavController
@@ -68,9 +64,12 @@ import app.n_zik.android.components.song.openTrackMetadataSearch
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.trackBrowseIdOrigin
+import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.models.Info
+import app.n_zik.android.playback.services.isCanonicalRemotePlaybackKey
+import app.n_zik.android.thumbnailShape
 import app.n_zik.android.topUiRoundnessShape
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.ArtworkShimmerPlaceholder
@@ -79,10 +78,6 @@ import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.screens.player.components.ClipCommentsPanel
-import app.n_zik.android.thumbnailShape
-import app.n_zik.android.uiRoundnessShape
-import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.playback.services.isCanonicalRemotePlaybackKey
 import app.n_zik.android.utils.ARTIST_LINKED_NAMES_EXTRA
 import app.n_zik.android.utils.artistLinksWithStoredFallback
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -409,92 +404,5 @@ fun VideoOrSongInfoScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun InfoRow(
-    shimmer: Boolean,
-    label: String,
-    value: String,
-    showArrow: Boolean,
-    enabled: Boolean = true,
-    onClick: (() -> Unit)? = null
-) {
-    val displayValue = cleanPrefix(value).takeIf(String::isNotBlank)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(uiRoundnessShape())
-            .then(if (!shimmer && onClick != null && (showArrow || !enabled)) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
-            .padding(vertical = 4.dp, horizontal = 4.dp)
-    ) {
-        if (shimmer) {
-            MeasuredMetadataPlaceholder(label, typography().xs)
-            ItemTextPlaceholder(
-                text = displayValue,
-                style = typography().xs,
-                modifier = Modifier.padding(end = if (showArrow) 16.dp else 0.dp),
-                maxLines = 2,
-            )
-            return@Column
-        }
-        if (displayValue != null) {
-            Text(
-                text = label,
-                style = typography().xs,
-                color = colorPalette().accent
-            )
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                text = displayValue ?: label,
-                style = typography().xs,
-                color = if (displayValue == null) colorPalette().accent else colorPalette().text,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            if (showArrow) {
-                Icon(
-                    painter = painterResource(R.drawable.chevron_forward),
-                    contentDescription = null,
-                    tint = colorPalette().accent,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun StatItem(
-    label: String,
-    value: String?,
-    shimmer: Boolean
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.padding(horizontal = 4.dp)
-    ) {
-        if (shimmer && value != null) MeasuredMetadataPlaceholder(value, typography().xxs, maxLines = 1)
-        else if (shimmer) ItemTextPlaceholder(null, typography().xxs, Modifier.width(28.dp), width = 1f)
-        else Text(
-            text = value ?: "-",
-            style = typography().xxs,
-            color = colorPalette().text,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (shimmer) MeasuredMetadataPlaceholder(label, typography().xxs)
-        else Text(
-            text = label,
-            style = typography().xxs,
-            color = colorPalette().text,
-        )
     }
 }

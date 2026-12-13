@@ -1997,6 +1997,8 @@ Refactor:
   - Move the audio and video toggle and folding layout into dedicated player components. Remove the unused findPlayerWindow helper.
 - refactor(album): extract selection actions
   - Keep track selection order, album attribution and queue actions together in AlbumSelectionActions.
+- refactor(info): extract media information rows
+  - Move information and statistics rows to VideoOrSongInfoRows while retaining screen state and navigation in VideoOrSongInfoScreen.
 - refactor(innertube): remove dated names from podcast and chart models
   - Move the serializers out of v0624 while retaining distinct chart and podcast namespaces and their response fields.
 
