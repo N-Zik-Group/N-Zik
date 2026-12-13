@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_shortcuts_all_songs">Всі пісні</string>
+    <string name="home_shortcuts_youtube_playlists">Списки відтворення YouTube</string>
+    <string name="home_shortcuts_mode">Режим швидкого доступу</string>
+    <string name="home_shortcuts_mode_value">Режим: %1$s</string>
+    <string name="home_shortcuts_auto">Автоматично</string>
+    <string name="home_shortcuts_manual">Вручну</string>
+    <string name="home_shortcuts_mixed">Змішаний</string>
+    <string name="home_shortcuts_auto_hint">Показати пропозиції з історії прослуховування та бібліотеки. Закріпіть ярлик, щоб перемкнутися в змішаний режим.</string>
+    <string name="home_shortcuts_manual_hint">Показувати лише закріплення. Перетягніть для перевпорядкування чи зняття, щоб видалити на Apply.</string>
+    <string name="home_shortcuts_mixed_hint">Спершу покажіть закріплені позиції і заповніть інші області пропозиціями. Перетягніть для зміни порядку або зніміть прапорець, щоб видалити від Apply.</string>
+    <string name="home_shortcuts_pin">Закріпити ярлик</string>
+    <string name="home_shortcuts_edit">Редагування ярликів</string>
+    <string name="home_shortcuts_add">Додати ярлик</string>
+    <string name="home_shortcuts_count">Додати ярлик (%1$d/%2$d)</string>
+    <string name="home_shortcuts_settings">Вибрати й організувати ярлики для головного екрану і віджету швидкого доступу.</string>
+</resources>
