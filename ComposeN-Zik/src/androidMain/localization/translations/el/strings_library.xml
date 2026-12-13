@@ -79,6 +79,11 @@
     <string name="library_filter_nzik_origin_label">N-Zik μόνο</string>
     <string name="library_filter_online_songs_label">Συνδεδεμένα Τραγούδια</string>
     <string name="library_filter_unmatched_songs_label">Ανεξάρτητα Τραγούδια</string>
+    <string name="history_activity">Δραστηριότητα</string>
+    <string name="history_activity_playlist">Λίστα</string>
+    <string name="history_activity_album">Άλμπουμ</string>
+    <string name="history_activity_artist">Καλλιτέχνης</string>
+    <string name="history_activity_description">%1$s · %2$s</string>
     <string name="library_history_title">Ιστορικό</string>
     <string name="library_layout_grid_label">Πλέγμα</string>
     <string name="library_layout_list_label">Λίστα</string>
@@ -301,7 +306,7 @@
     <string name="playlist_song_already_present">Το τραγούδι είναι παρόν σε μία από τις λίστες αναπαραγωγής</string>
     <string name="playlist_top">Playlist Top</string>
     <string name="playlist_top_maximum_items_description">Περιορίστε πόσα τραγούδια περιλαμβάνονται στη λίστα αναπαραγωγής.</string>
-    <string name="playlist_top_show_description">Εμφάνιση της λίστας αναπαραγωγής που παίχτηκε στην κορυφή σε Γρήγορες επιλογές.</string>
+    <string name="home_top_playlist_description">Εμφάνιση της λίστας αναπαραγωγής που παίχτηκε στην Αρχική σελίδα.</string>
     <string name="playlist_youtube_song_limit_message">Youtube Οι λίστες αναπαραγωγής περιορίζονται σε 5000 τραγούδια</string>
     <string name="playlist_youtube_title">YouTube Λίστα Αναπαραγωγής</string>
     <!-- Podcast -->
@@ -329,22 +334,24 @@
     <string name="recognition_listening_duration">Ανάλυση του %1$ds του ήχου</string>
     <string name="recognition_ready_message">Κρατήστε το τηλέφωνό σας κοντά στη μουσική</string>
     <!-- Recommendations -->
-    <string name="recommendations_action_reset_quick_picks">Επαναφορά γρήγορων επιλογών</string>
+    <string name="home_feed_action_reset">Επαναφορά Αρχικής Σελίδας</string>
     <string name="recommendations_adaptive">Προσαρμοστική</string>
     <string name="recommendations_adaptive_description">Προσαρμοστικό: Κλίμακες με μέγεθος λίστας αναπαραγωγής (10-150 συστάσεις)</string>
     <string name="recommendations_albums_for_you_title">Άλμπουμ για εσάς</string>
     <string name="recommendations_all_hits_title">Όλες οι επιτυχίες</string>
     <string name="recommendations_charts_title">Γραφήματα</string>
     <string name="recommendations_community_title">Από την κοινότητα</string>
-    <string name="recommendations_content">Τμήματα γρήγορων επιλογών</string>
+    <string name="home_sections_title">Οικιακές ενότητες</string>
     <string name="recommendations_content_description">Επιλέξτε ποιες ενότητες εμφανίζονται στην αρχική σελίδα</string>
     <string name="recommendations_covers_and_remixes_title">Κάλυμμα και remixes</string>
     <string name="recommendations_daily_discover_title">Η καθημερινή σας ανακάλυψη</string>
-    <string name="recommendations_description">Η ενότητα γρήγορων επιλογών περιέχει ρυθμίσεις για τη σελίδα γρήγορων επιλογών και τις συστάσεις που τροφοδοτούνται με τεχνητή νοημοσύνη</string>
+    <string name="home_feed_description">Προσαρμόστε Αρχική τμήματα και εξατομικευμένες συστάσεις.</string>
     <string name="recommendations_featured_playlists_title">Προτεινόμενες λίστες αναπαραγωγής για εσάς</string>
     <string name="recommendations_followed_artists_new_albums_title">Νέα άλμπουμ από τους καλλιτέχνες σας</string>
     <string name="recommendations_followed_artists_no_new_releases">Δεν υπάρχουν νέες κυκλοφορίες για τους αγαπημένους σας καλλιτέχνες</string>
-    <string name="recommendations_for_you_title">Συμβουλές</string>
+    <string name="recommendations_quick_access">Γρήγορη πρόσβαση</string>
+    <string name="recommendations_replace_shortcut">Αντικατάσταση συντόμευσης</string>
+    <string name="recommendations_quick_picks_title">Γρήγορες επιλογές</string>
     <string name="recommendations_forgotten_favorites_title">Ξεχασμένες αγαπημένες</string>
     <string name="recommendations_fresh_finds_old_favorites_title">Φρέσκα ευρήματα, παλιά αγαπημένα</string>
     <string name="recommendations_fresh_new_music_title">Νέα μουσική</string>
@@ -361,17 +368,17 @@
     <string name="recommendations_new_albums_title">Νέο άλμπουμ</string>
     <string name="recommendations_new_releases_title">Νέες εκδόσεις</string>
     <string name="recommendations_number">Αριθμός συστάσεων</string>
-    <string name="recommendations_page_enabled_description">Εμφάνιση της σελίδας Γρήγορων Επιλογών με συστάσεις που βασίζονται στη δραστηριότητα ακρόασης σας.</string>
+    <string name="home_feed_enabled_description">Εμφάνιση της καρτέλας Αρχική με συστάσεις που βασίζονται στη δραστηριότητα ακρόασης σας.</string>
     <string name="recommendations_personal_top_title">Η Κορυφή Μου</string>
     <string name="recommendations_playlists_title">Playlists που μπορεί να σας αρέσουν</string>
-    <string name="recommendations_reset_complete">Οι γρήγορες επιλογές καθαρίστηκαν</string>
+    <string name="home_feed_reset_complete">Αρχικές συστάσεις εκκαθαρίστηκαν</string>
     <string name="recommendations_reset_content_description">Επαναφόρτωση Γρήγορων Επιλογών με νέες συστάσεις. Το ιστορικό ακρόασης σας διατηρείται.</string>
     <string name="recommendations_section_other_youtube_title">Άλλα τμήματα</string>
     <string name="recommendations_smart_shuffle_add_failed">Το Smart Shuffle δεν μπόρεσε να προσθέσει κανένα κομμάτι.</string>
     <string name="recommendations_section_visibility_description">Απενεργοποίηση αν δεν θέλετε να δείτε</string>
     <string name="recommendations_show_section_label">Εμφάνιση</string>
     <string name="recommendations_smart_song_count_description">Ορίστε τον αριθμό των έξυπνων συστάσεων ή αφήστε την εφαρμογή να προσαρμοστεί αυτόματα. (Automatic Translation)</string>
-    <string name="recommendations_title">Γρήγορες επιλογές</string>
+    <string name="home_feed_title">Αρχική</string>
     <string name="recommendations_todays_biggest_hits_title">Οι μεγαλύτερες επιτυχίες του σήμερα</string>
     <string name="recommendations_top_music_videos_title">Κορυφαία μουσικά βίντεο</string>
     <string name="recommendations_trending_community_playlists_title">Δημοφιλείς λίστες αναπαραγωγής κοινότητας</string>
@@ -534,4 +541,5 @@
     <string name="library_yt_neutral">Αφαίρεση βαθμολογίας</string>
     <string name="library_yt_dislike">Dislike</string>
     <string name="library_yt_updated">Το YouTube επιβεβαίωσε την αλλαγή.</string>
+    <string name="home_songs_tab_required">Ενεργοποιήστε την καρτέλα Τραγούδια για το άνοιγμα αυτής της συλλογής.</string>
 </resources>
