@@ -79,6 +79,11 @@
     <string name="library_filter_nzik_origin_label">N-Zik のみ</string>
     <string name="library_filter_online_songs_label">オンライン曲</string>
     <string name="library_filter_unmatched_songs_label">該当する曲がありません</string>
+    <string name="history_activity">アクティビティ</string>
+    <string name="history_activity_playlist">プレイリスト</string>
+    <string name="history_activity_album">アルバム</string>
+    <string name="history_activity_artist">アーティスト</string>
+    <string name="history_activity_description">%1$s · %2$s</string>
     <string name="library_history_title">履歴</string>
     <string name="library_layout_grid_label">グリッド</string>
     <string name="library_layout_list_label">リスト</string>
@@ -301,7 +306,7 @@
     <string name="playlist_song_already_present">曲は再生リスト内にあります</string>
     <string name="playlist_top">トッププレイリスト</string>
     <string name="playlist_top_maximum_items_description">トッププレイリストに含まれる曲数を制限します。</string>
-    <string name="playlist_top_show_description">クイックピックでプレイリストを表示します。</string>
+    <string name="home_top_playlist_description">ホームにプレイリストを表示します。</string>
     <string name="playlist_youtube_song_limit_message">Youtube プレイリストは5000曲まで制限されています</string>
     <string name="playlist_youtube_title">YouTube プレイリスト</string>
     <!-- Podcast -->
@@ -329,22 +334,24 @@
     <string name="recognition_listening_duration">%1$ds の音声を分析中</string>
     <string name="recognition_ready_message">携帯電話を音楽の近くに保持する</string>
     <!-- Recommendations -->
-    <string name="recommendations_action_reset_quick_picks">クイックピックをリセット</string>
+    <string name="home_feed_action_reset">ホームをリセット</string>
     <string name="recommendations_adaptive">Adaptive</string>
     <string name="recommendations_adaptive_description">適応: プレイリストのサイズを指定したスケール（10-150推奨）</string>
     <string name="recommendations_albums_for_you_title">あなたのためのアルバム</string>
     <string name="recommendations_all_hits_title">すべてのヒット</string>
     <string name="recommendations_charts_title">チャート</string>
     <string name="recommendations_community_title">コミュニティから</string>
-    <string name="recommendations_content">クイックピックセクション</string>
+    <string name="home_sections_title">ホームセクション</string>
     <string name="recommendations_content_description">ホームページに表示するセクションを選択します</string>
     <string name="recommendations_covers_and_remixes_title">カバーしてリミックスする</string>
     <string name="recommendations_daily_discover_title">あなたの毎日の発見</string>
-    <string name="recommendations_description">クイックピックセクションには、クイックピックページとAI搭載の推奨事項の設定が含まれています</string>
+    <string name="home_feed_description">ホームセクションとパーソナライズされたおすすめをカスタマイズします。</string>
     <string name="recommendations_featured_playlists_title">注目のプレイリスト</string>
     <string name="recommendations_followed_artists_new_albums_title">アーティストからの新しいアルバム</string>
     <string name="recommendations_followed_artists_no_new_releases">お気に入りのアーティストの新しいリリースはありません。</string>
-    <string name="recommendations_for_you_title">あなたのために</string>
+    <string name="recommendations_quick_access">クイックアクセス</string>
+    <string name="recommendations_replace_shortcut">ショートカットの置換</string>
+    <string name="recommendations_quick_picks_title">クイックピック</string>
     <string name="recommendations_forgotten_favorites_title">お気に入りを忘れた</string>
     <string name="recommendations_fresh_finds_old_favorites_title">新鮮な発見、古いお気に入り</string>
     <string name="recommendations_fresh_new_music_title">新鮮な音楽</string>
@@ -361,17 +368,17 @@
     <string name="recommendations_new_albums_title">新しいアルバム</string>
     <string name="recommendations_new_releases_title">新しいリリース</string>
     <string name="recommendations_number">おすすめの数</string>
-    <string name="recommendations_page_enabled_description">リスニングアクティビティに基づいておすすめのクイックピックページを表示します。</string>
+    <string name="home_feed_enabled_description">リスニングアクティビティに基づいておすすめのホームタブを表示します。</string>
     <string name="recommendations_personal_top_title">トップ</string>
     <string name="recommendations_playlists_title">気に入るかもしれないプレイリスト</string>
-    <string name="recommendations_reset_complete">おすすめを消去しました</string>
+    <string name="home_feed_reset_complete">ホームのおすすめをクリアしました</string>
     <string name="recommendations_reset_content_description">新しいおすすめでクイックピックをリロードします。リスニング履歴は保持されます。</string>
     <string name="recommendations_section_other_youtube_title">その他のセクション</string>
     <string name="recommendations_smart_shuffle_add_failed">スマートシャッフルはトラックを追加できませんでした。</string>
     <string name="recommendations_section_visibility_description">無効なら非表示:</string>
     <string name="recommendations_show_section_label">表示</string>
     <string name="recommendations_smart_song_count_description">スマートレコメンデーションの数を設定するか、アプリに自動的に調整させます。</string>
-    <string name="recommendations_title">クイックピック</string>
+    <string name="home_feed_title">ホーム</string>
     <string name="recommendations_todays_biggest_hits_title">今日の最大ヒット数</string>
     <string name="recommendations_top_music_videos_title">トップミュージックビデオ</string>
     <string name="recommendations_trending_community_playlists_title">話題のコミュニティプレイリスト</string>
@@ -534,4 +541,5 @@
     <string name="library_yt_neutral">評価を削除</string>
     <string name="library_yt_dislike">Dislike</string>
     <string name="library_yt_updated">YouTubeが変更を確認しました。</string>
+    <string name="home_songs_tab_required">このコレクションを開くには、format@@0タブを有効にします。</string>
 </resources>
