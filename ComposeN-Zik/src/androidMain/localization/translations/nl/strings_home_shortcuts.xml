@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_shortcuts_all_songs">Alle nummers</string>
+    <string name="home_shortcuts_youtube_playlists">YouTube afspeellijsten</string>
+    <string name="home_shortcuts_mode">Snelle toegangsmodus</string>
+    <string name="home_shortcuts_mode_value">Modus: %1$s</string>
+    <string name="home_shortcuts_auto">Automatisch</string>
+    <string name="home_shortcuts_manual">Handleiding</string>
+    <string name="home_shortcuts_mixed">Gemengd</string>
+    <string name="home_shortcuts_auto_hint">Suggesties weergeven in je luistergeschiedenis en bibliotheek. Snelkoppeling om over te schakelen naar gemengde modus.</string>
+    <string name="home_shortcuts_manual_hint">Toon alleen uw pinnen. Sleep om te rangschikken of het vinkje weg te halen bij Apply.</string>
+    <string name="home_shortcuts_mixed_hint">Toon pinnen eerst en vul de overige spaties in met suggesties. Sleep om te sorteren of uit te vinken om te verwijderen op Apply.</string>
+    <string name="home_shortcuts_pin">Snelkoppeling vastzetten</string>
+    <string name="home_shortcuts_edit">Snelkoppelingen bewerken</string>
+    <string name="home_shortcuts_add">Snelkoppeling toevoegen</string>
+    <string name="home_shortcuts_count">Snelkoppeling toevoegen (%1$d/%2$d)</string>
+    <string name="home_shortcuts_settings">Kies en configureer snelkoppelingen voor de Home en de Quick access widget.</string>
+</resources>
