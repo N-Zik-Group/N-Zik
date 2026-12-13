@@ -501,6 +501,16 @@
     <string name="playlist_youtube_cover_remove">Fjern cover</string>
     <string name="playlist_youtube_cover_confirm">Fjern coveret fra %1$s på YouTube som %2$s?</string>
     <string name="playlist_youtube_description_confirm">Ryd beskrivelsen af %1$s på YouTube som %2$s?</string>
+    <string name="playlist_youtube_select_tracks">Vælg sange</string>
+    <string name="playlist_youtube_select">Valgte sange · %1$d</string>
+    <string name="playlist_youtube_row">%1$d. %2$s</string>
+    <string name="playlist_youtube_move_group">Flyt</string>
+    <string name="playlist_youtube_copy_group">Kopiér</string>
+    <string name="playlist_youtube_remove_group">Fjern markeringen (%1$d) fra %2$s på YouTube som %3$s?</string>
+    <string name="playlist_youtube_copy_selection">Kopier markeringen (%1$d) fra %2$s til %3$s som %4$s?</string>
+    <string name="library_yt_upload_progress">%1$d. %2$s · %3$d%%</string>
+    <string name="library_yt_upload_unconfirmed">%1$d. %2$s · Ikke bekræftet</string>
+    <string name="library_yt_upload_skipped">%1$d. Ikke sendt</string>
     <string name="playlist_youtube_move">Flyt en sang</string>
     <string name="playlist_youtube_from">Nuværende position (1 til %1$d)</string>
     <string name="playlist_youtube_to">Ny position (1 til %1$d)</string>
