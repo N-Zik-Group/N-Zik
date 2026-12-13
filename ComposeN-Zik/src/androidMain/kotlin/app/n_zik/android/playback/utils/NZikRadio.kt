@@ -128,6 +128,7 @@ class NZikRadio(
 
         val newState = !isDiscoverEnabled
         context.preferences.edit().putBoolean(discoverKey, newState).apply()
+        showDiscoverFeedback(newState)
     }
 
     /** Starts recommendations using the selected item as the seed. */
@@ -712,3 +713,7 @@ class NZikRadio(
 
 /** Rechecks connectivity after an empty radio fetch. */
 internal fun isRadioFetchNetworkFailure(context: Context): Boolean = !isNetworkConnected(context)
+
+internal fun showDiscoverFeedback(enabled: Boolean) {
+    Toaster.i(if (enabled) R.string.radio_discovery_enabled_message else R.string.radio_discovery_disabled_message)
+}

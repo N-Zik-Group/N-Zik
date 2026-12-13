@@ -236,6 +236,8 @@ Updater, build and diagnostics:
   - Retain the existing network client for unchanged configuration. Sample unchanged storage totals at longer intervals and resume promptly on changes.
 
 Fixed:
+- fix(queue): restore Discover visibility and feedback
+  - Show Discover by default in the queue independently of the player. Report changes from settings and playback controls without enabling filtering by default.
 - fix(search): use anonymous requests while history is paused
   - Apply the search preference to suggestions and subsequent pages, and discard results from a previous session.
 - fix(playback): renew SABR audio and resume verified downloads

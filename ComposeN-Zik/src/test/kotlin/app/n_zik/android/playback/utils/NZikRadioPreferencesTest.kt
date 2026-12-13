@@ -41,23 +41,23 @@ class NZikRadioPreferencesTest {
     }
 
     @Test
-    fun `toggleDiscover enables discovery silently`() {
+    fun `toggleDiscover enables discovery with feedback`() {
         setupState(autoFillEnabled = true, discoverEnabled = false)
 
         nZikRadio.toggleDiscover()
 
         verify { editor.putBoolean(discoverKey, true) }
-        verify(exactly = 0) { Toaster.i(any<Int>()) }
+        verify(exactly = 1) { Toaster.i(R.string.radio_discovery_enabled_message) }
     }
 
     @Test
-    fun `toggleDiscover disables discovery silently`() {
+    fun `toggleDiscover disables discovery with feedback`() {
         setupState(autoFillEnabled = true, discoverEnabled = true)
 
         nZikRadio.toggleDiscover()
 
         verify { editor.putBoolean(discoverKey, false) }
-        verify(exactly = 0) { Toaster.i(any<Int>()) }
+        verify(exactly = 1) { Toaster.i(R.string.radio_discovery_disabled_message) }
     }
 
     // Reminder matrix: AutoPlay ON + Discover ON -> Reminder: Auto-play is ON

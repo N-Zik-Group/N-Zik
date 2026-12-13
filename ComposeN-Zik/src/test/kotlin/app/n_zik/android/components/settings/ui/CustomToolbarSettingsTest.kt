@@ -19,6 +19,7 @@ import app.n_zik.android.components.settings.appearance.preview.toStoreGroups
 import app.n_zik.android.components.settings.common.SettingsNestedEntryTargets
 import app.n_zik.android.components.settings.common.searchSettingsEntries
 import app.n_zik.android.components.settings.appearance.preview.ThemePreviewContext
+import app.n_zik.android.utils.discoverKey
 import app.n_zik.android.utils.showButtonPlayerDiscoverKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -46,7 +47,10 @@ class CustomToolbarSettingsTest {
         prefs.edit().also { storeToolbarVisibility(it, surface, action, visible = false, explicitLegacyOverride = false) }.apply()
         assertFalse(action in surface.readVisibleActions(prefs))
         prefs.edit().putBoolean(showButtonPlayerDiscoverKey, true).apply()
+        assertFalse(action in surface.readVisibleActions(prefs))
+        prefs.edit().remove(surface.visibilityKey(action)).putBoolean(showButtonPlayerDiscoverKey, false).apply()
         assertTrue(action in surface.readVisibleActions(prefs))
+        assertFalse(prefs.getBoolean(discoverKey, false))
     }
 
     @Test fun `smart shuffle visibility is independent from shuffle on each music toolbar`() {
@@ -154,7 +158,7 @@ class CustomToolbarSettingsTest {
         assertEquals(setOf(album), groups.getValue(StoreGroup.Navigation).plain.keys)
     }
 
-    @Test fun `existing queue preference supplies default until overridden`() {
+    @Test fun `queue Discover is visible until explicitly hidden`() {
         val prefs = RuntimeEnvironment.getApplication().getSharedPreferences("toolbar-legacy", Context.MODE_PRIVATE)
         val queue = ToolbarSurface.QUEUE
         prefs.edit().putBoolean(showButtonPlayerDiscoverKey, true).apply()

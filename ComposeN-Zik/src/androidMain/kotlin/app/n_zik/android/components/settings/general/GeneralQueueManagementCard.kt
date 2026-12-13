@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.enums.MaxSongs
+import app.n_zik.android.playback.utils.showDiscoverFeedback
 import app.n_zik.android.utils.autoLoadSongsInQueueKey
 import app.n_zik.android.utils.discoverKey
 import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
@@ -99,7 +100,12 @@ fun GeneralQueueManagementCard(
                 title = stringResource(R.string.queue_discover_title),
                 text = stringResource(R.string.queue_discover_description),
                 isChecked = discoverIsEnabled,
-                onCheckedChange = { discoverIsEnabled = it },
+                onCheckedChange = { enabled ->
+                    if (enabled != discoverIsEnabled) {
+                        discoverIsEnabled = enabled
+                        showDiscoverFeedback(enabled)
+                    }
+                },
                 icon = R.drawable.search
             )
 
