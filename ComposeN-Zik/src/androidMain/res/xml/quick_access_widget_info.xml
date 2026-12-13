@@ -5,7 +5,7 @@
     android:minResizeWidth="200dp"
     android:minResizeHeight="200dp"
     android:updatePeriodMillis="1800000"
-    android:previewImage="@drawable/ic_launcher_box"
+    android:previewImage="@drawable/widget_quick_access_preview"
     android:initialLayout="@layout/widget_home"
     android:description="@string/widget_quick_access_description"
     android:widgetCategory="home_screen"
