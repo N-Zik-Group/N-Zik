@@ -41,6 +41,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.n_zik.android.utils.toast.trackToastObstruction
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeJoin
@@ -174,6 +175,7 @@ fun BoxScope.ActionBar(
                            .align(if (isLandscape) Alignment.BottomEnd else Alignment.BottomCenter)
                            .requiredHeight(actionToolbarLayout.hostHeight(nativeHostHeight))
                            .fillMaxWidth()
+                           .trackToastObstruction()
                            .testTag("player.actionBar")
                            // The queue catcher owns empty-space taps only; its full-width
                            // indication would cover the individual action feedback.

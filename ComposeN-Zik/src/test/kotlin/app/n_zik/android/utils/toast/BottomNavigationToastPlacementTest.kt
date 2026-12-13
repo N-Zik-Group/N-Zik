@@ -70,6 +70,28 @@ class BottomNavigationToastPlacementTest {
     }
 
     @Test
+    fun `player toolbar anchors toasts above the visible actions and preview`() {
+        val height = mutableStateOf(50.dp)
+        var barTop = 0f
+        lateinit var view: View
+        composeRule.setContent {
+            view = LocalView.current
+            Box(Modifier.fillMaxSize()) {
+                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp)
+                    .fillMaxWidth().height(height.value).trackToastObstruction()
+                    .onGloballyPositioned { barTop = it.boundsInWindow().top })
+            }
+        }
+        composeRule.runOnIdle {
+            val info = ReflectionHelpers.getField<Any>(view, "mAttachInfo")
+            ReflectionHelpers.setField(info, "mWindowVisibility", View.VISIBLE)
+            assertEquals(barTop, BottomNavigationToastPlacement.topInWindow())
+            height.value = 90.dp
+        }
+        composeRule.runOnIdle { assertEquals(barTop, BottomNavigationToastPlacement.topInWindow()) }
+    }
+
+    @Test
     fun `rendered bar height changes placement and disposal restores default`() {
         val showBar = mutableStateOf(true)
         val height = mutableStateOf(84.dp)
