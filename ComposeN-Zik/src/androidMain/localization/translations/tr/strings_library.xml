@@ -501,6 +501,16 @@
     <string name="playlist_youtube_cover_remove">Remove cover</string>
     <string name="playlist_youtube_cover_confirm">Remove the cover from %1$s on YouTube as %2$s?</string>
     <string name="playlist_youtube_description_confirm">Clear the description of %1$s on YouTube as %2$s?</string>
+    <string name="playlist_youtube_select_tracks">Select songs</string>
+    <string name="playlist_youtube_select">Selected songs · %1$d</string>
+    <string name="playlist_youtube_row">%1$d. %2$s</string>
+    <string name="playlist_youtube_move_group">Move</string>
+    <string name="playlist_youtube_copy_group">Kopyala</string>
+    <string name="playlist_youtube_remove_group">Remove the selection (%1$d) from %2$s on YouTube as %3$s?</string>
+    <string name="playlist_youtube_copy_selection">Copy the selection (%1$d) from %2$s to %3$s as %4$s?</string>
+    <string name="library_yt_upload_progress">%1$d. %2$s · %3$d%%</string>
+    <string name="library_yt_upload_unconfirmed">%1$d. %2$s · Not confirmed</string>
+    <string name="library_yt_upload_skipped">%1$d. Not sent</string>
     <string name="playlist_youtube_move">Move a song</string>
     <string name="playlist_youtube_from">Current position (1 to %1$d)</string>
     <string name="playlist_youtube_to">New position (1 to %1$d)</string>
