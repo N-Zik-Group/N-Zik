@@ -107,7 +107,7 @@ fun GenericYtmSections(
         Column {
             if (showTitle) {
                 val label = section.label?.takeIf { it.isNotBlank() }
-                if (label != null) TitleMiniSection(label, modifier = Modifier.padding(horizontal = 12.dp)
+                if (label != null) TitleMiniSection(label, modifier = Modifier.padding(endPaddingValues).padding(horizontal = 12.dp)
                     .padding(top = homeSectionSpacing + 12.dp, bottom = 4.dp))
 
                 HomeSectionTitle(
@@ -333,7 +333,7 @@ internal fun GenericYtmShelfPlaceholder(
 ) {
     Column {
         TextPlaceholder(
-            modifier = Modifier.padding(horizontal = 12.dp).padding(top = homeSectionSpacing + 12.dp, bottom = 12.dp)
+            modifier = Modifier.padding(endPaddingValues).padding(horizontal = 12.dp).padding(top = homeSectionSpacing + 12.dp, bottom = 12.dp)
         )
         LazyRow(contentPadding = endPaddingValues) {
             items(4, key = { it }, contentType = { "placeholder" }) {

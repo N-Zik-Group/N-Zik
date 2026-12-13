@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -224,6 +225,7 @@ fun MoodsSection(
                     contentPadding = gridsContentPadding,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(vertical = Dimensions.itemsVerticalPadding - moodCardInset)
                         .height(Dimensions.itemsVerticalPadding * 4 * 8)
                 ) {
                     if (forcePlaceholder) items(chips.size.takeIf { it > 0 } ?: 8) { index ->
@@ -272,6 +274,7 @@ fun MoodsAndGenresSection(
                     contentPadding = gridsContentPadding,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(vertical = Dimensions.itemsVerticalPadding - moodCardInset)
                         .height(Dimensions.itemsVerticalPadding * 4 * 8)
                 ) {
                     if (forcePlaceholder) items(moods.size.takeIf { it > 0 } ?: 8) { index ->

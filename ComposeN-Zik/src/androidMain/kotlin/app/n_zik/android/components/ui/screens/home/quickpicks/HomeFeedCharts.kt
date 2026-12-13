@@ -83,7 +83,7 @@ private fun RankedChartRow(
     Row(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.padding(start = 16.dp),
+        modifier = modifier.padding(start = homeItemInset),
     ) {
         BasicText(
             text = "${index + 1}",
@@ -223,12 +223,14 @@ fun ChartsSection(
                         text = stringResource(R.string.home_chart_top_songs_title),
                         style = typography().l.semiBold,
                         modifier = Modifier
+                            .padding(endPaddingValues)
                             .padding(horizontal = 12.dp)
                             .padding(top = 16.dp, bottom = 8.dp)
                     )
 
                     LazyHorizontalGrid(
                         rows = GridCells.Fixed(3),
+                        contentPadding = endPaddingValues,
                         modifier = Modifier
                             .height(Dimensions.itemsVerticalPadding * 3 * 9)
                             .fillMaxWidth(),
@@ -283,12 +285,14 @@ fun ChartsSection(
                         text = stringResource(R.string.home_chart_top_artists_title),
                         style = typography().l.semiBold,
                         modifier = Modifier
+                            .padding(endPaddingValues)
                             .padding(horizontal = 12.dp)
                             .padding(bottom = 8.dp)
                     )
 
                     LazyHorizontalGrid(
                         rows = GridCells.Fixed(3),
+                        contentPadding = endPaddingValues,
                         modifier = Modifier
                             .height(Dimensions.itemsVerticalPadding * 3 * 9)
                             .fillMaxWidth(),

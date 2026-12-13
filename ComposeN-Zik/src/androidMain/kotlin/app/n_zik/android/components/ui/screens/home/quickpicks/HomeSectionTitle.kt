@@ -51,6 +51,8 @@ import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.rememberPreference
 
 internal val homeSectionSpacing = 12.dp
+internal val homeItemInset = 16.dp
+internal val moodCardInset = 5.dp
 
 internal typealias ShelfTracks = suspend () -> List<MediaItem>
 @Composable

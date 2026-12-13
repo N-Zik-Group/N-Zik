@@ -176,7 +176,11 @@ fun HomeFeedContent(
     val railPadding = LocalSideRailContentInsets.current.asPaddingValues()
     val endPaddingValues = windowInsets.only(WindowInsetsSides.End)
         .add(LocalSideRailContentInsets.current.only(WindowInsetsSides.Start)).asPaddingValues()
-    val gridsContentPadding = PaddingValues(start = 12.dp + endPaddingValues.calculateStartPadding(LocalLayoutDirection.current), end = endPaddingValues.calculateEndPadding(LocalLayoutDirection.current))
+    val moodInset = homeItemInset - moodCardInset
+    val gridsContentPadding = PaddingValues(
+        start = moodInset + endPaddingValues.calculateStartPadding(LocalLayoutDirection.current),
+        end = moodInset + endPaddingValues.calculateEndPadding(LocalLayoutDirection.current),
+    )
     val sectionTextModifier = Modifier.padding(horizontal = 12.dp).padding(top = 16.dp, bottom = 8.dp).padding(endPaddingValues)
     val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
 

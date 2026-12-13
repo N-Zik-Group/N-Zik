@@ -418,4 +418,4 @@ internal fun MoodCardPlaceholder(modifier: Modifier = Modifier, title: String? =
 }
 
 @Composable
-private fun Modifier.moodCardBounds(): Modifier = padding(5.dp).width(160.dp).height(56.dp).clip(thumbnailShape())
+private fun Modifier.moodCardBounds(): Modifier = padding(moodCardInset).width(160.dp).height(56.dp).clip(thumbnailShape())
