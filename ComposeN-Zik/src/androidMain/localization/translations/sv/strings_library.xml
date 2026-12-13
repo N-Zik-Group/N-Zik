@@ -501,6 +501,16 @@
     <string name="playlist_youtube_cover_remove">Ta bort omslag</string>
     <string name="playlist_youtube_cover_confirm">Ta bort omslaget från %1$s på YouTube som %2$s?</string>
     <string name="playlist_youtube_description_confirm">Rensa beskrivningen av %1$s på YouTube som %2$s?</string>
+    <string name="playlist_youtube_select_tracks">Välj låtar</string>
+    <string name="playlist_youtube_select">Valda låtar · %1$d</string>
+    <string name="playlist_youtube_row">%1$d. %2$s</string>
+    <string name="playlist_youtube_move_group">Flytta</string>
+    <string name="playlist_youtube_copy_group">Kopiera</string>
+    <string name="playlist_youtube_remove_group">Ta bort urvalet (%1$d) från %2$s på YouTube som %3$s?</string>
+    <string name="playlist_youtube_copy_selection">Kopiera urvalet (%1$d) från %2$s till %3$s som %4$s?</string>
+    <string name="library_yt_upload_progress">%1$d. %2$s · %3$d%%</string>
+    <string name="library_yt_upload_unconfirmed">%1$d. %2$s · Ej bekräftad</string>
+    <string name="library_yt_upload_skipped">%1$d. Ej skickad</string>
     <string name="playlist_youtube_move">Flytta en låt</string>
     <string name="playlist_youtube_from">Nuvarande position (1 till %1$d)</string>
     <string name="playlist_youtube_to">Ny position (1 till %1$d)</string>
