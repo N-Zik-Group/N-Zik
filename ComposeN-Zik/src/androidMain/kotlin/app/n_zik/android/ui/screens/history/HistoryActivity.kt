@@ -1,0 +1,61 @@
+package app.n_zik.android.ui.screens.history
+
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+import app.n_zik.android.core.database.ext.EventWithSong
+import app.n_zik.android.core.database.ext.HistoryAdditionWithSong
+import app.n_zik.android.models.Song
+
+internal data class PlayOrigin(val page: String?, val section: String?)
+
+internal data class HistoryActivity(
+    val key: String,
+    val day: LocalDate,
+    val sourceType: String?,
+    val sourceId: String?,
+    val sourceTitle: String?,
+    val sourceThumbnail: String?,
+    val added: Boolean,
+    val timestamp: Long,
+    val songs: List<Song>,
+    val origins: Map<String, PlayOrigin> = emptyMap(),
+)
+
+/** Each context appears once per local day and action. Never infer a playlist from membership. */
+internal fun historyActivities(
+    events: List<EventWithSong>,
+    additions: List<HistoryAdditionWithSong>,
+    zone: ZoneId = ZoneId.systemDefault(),
+): List<HistoryActivity> {
+    val entries = buildList<HistoryActivity> {
+        fun append(song: Song, time: Long, type: String?, id: String?, title: String?, cover: String?, added: Boolean, origin: PlayOrigin? = null) {
+            val day = Instant.ofEpochMilli(time).atZone(zone).toLocalDate()
+            val source = when {
+                type == "favorites" -> type
+                !type.isNullOrBlank() && !id.isNullOrBlank() -> "$type:$id"
+                else -> "song:${song.id}"
+            }
+            add(HistoryActivity("$day:$added:$source", day, type, id, title, cover, added, time, listOf(song),
+                if (origin == null) emptyMap() else mapOf(song.id to origin)))
+        }
+        events.forEach { row ->
+            with(row.event) {
+                append(row.song, timestamp, sourceType, sourceId, sourceTitle, sourceThumbnail, false, PlayOrigin(sourcePage, sourceSection))
+            }
+        }
+        additions.forEach { row ->
+            with(row.addition) {
+                append(row.song, timestamp, sourceType, sourceId, sourceTitle, sourceThumbnail, true)
+            }
+        }
+    }
+    return entries.sortedByDescending { it.timestamp }.groupBy { it.key }.values.map { group ->
+        val distinct = group.distinctBy { it.songs.first().id }
+        group.first().copy(
+            songs = distinct.map { it.songs.first() },
+            origins = distinct.flatMap { it.origins.entries }.associate { it.key to it.value },
+        )
+    }
+}

@@ -1,8 +1,12 @@
 package app.n_zik.android.ui.screens.history
 
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.runtime.Composable
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.Modifier
@@ -24,6 +28,9 @@ import app.n_zik.android.utils.asMediaItem
 @OptIn(ExperimentalFoundationApi::class)
 internal fun LazyListScope.localHistoryRows(
     events: Map<out String?, List<EventWithSong>>,
+    activity: List<HistoryActivity>?,
+    expanded: Set<String>,
+    toggle: (String) -> Unit,
     forceShimmer: Boolean,
     contentAlpha: () -> Float,
     navController: NavController,
@@ -37,6 +44,51 @@ internal fun LazyListScope.localHistoryRows(
     onEnqueue: (MediaItem) -> Unit,
     onPlay: (Song) -> Unit,
 ) {
+    val songRow: @Composable LazyItemScope.(Song) -> Unit = songRow@{ song ->
+        if (forceShimmer) {
+            SongItemPlaceholder(title = song.title, artist = song.cleanArtistsText())
+            return@songRow
+        }
+        Box(
+            modifier = Modifier
+                .then(if (activity == null) Modifier.animateItem() else Modifier)
+                .fillMaxWidth()
+                .graphicsLayer { alpha = contentAlpha() }
+        ) {
+            val mediaItem = song.asMediaItem.fromSurface(PlaybackSurface.History)
+            SwipeablePlaylistItem(
+                mediaItem = mediaItem,
+                onDownload = playlistSwipeDownload(mediaItem),
+                onPlayNext = {
+                    onPlayNext(mediaItem)
+                },
+                onEnqueue = {
+                    onEnqueue(mediaItem)
+                },
+                downloadStateParam = downloadState(song.id),
+                downloadedStateMediaParam = downloadedState(song.id),
+                swipeLeftActionParam = swipeLeftAction(),
+                swipeRightActionParam = swipeRightAction()
+            ) {
+                SongItem(
+                    song = song,
+                    sourceMediaItem = { mediaItem },
+                    isLiked = isLiked(song.id),
+                    inPlaylist = inPlaylist(song.id),
+                    navController = navController,
+                    modifier = Modifier,
+
+                    onClick = {
+                        onPlay(song)
+                    }
+                )
+            }
+        }
+    }
+    if (activity != null) {
+        historyActivityRows(activity, expanded, toggle, forceShimmer, songRow)
+        return
+    }
     events.forEach { (headerStr, details) ->
         if (headerStr != "") stickyHeader {
             HistorySectionTitle(
@@ -50,44 +102,7 @@ internal fun LazyListScope.localHistoryRows(
             items = details,
             key = { it.event.id }
         ) { event ->
-            if (forceShimmer) {
-                SongItemPlaceholder(title = event.song.title, artist = event.song.cleanArtistsText())
-                return@items
-            }
-            Box(
-                modifier = Modifier
-                    .animateItem()
-                    .fillMaxWidth()
-                    .graphicsLayer { alpha = contentAlpha() }
-            ) {
-                val mediaItem = event.song.asMediaItem
-                SwipeablePlaylistItem(
-                    mediaItem = mediaItem,
-                    onDownload = playlistSwipeDownload(mediaItem),
-                    onPlayNext = {
-                        onPlayNext(mediaItem)
-                    },
-                    onEnqueue = {
-                        onEnqueue(mediaItem)
-                    },
-                    downloadStateParam = downloadState(event.song.id),
-                    downloadedStateMediaParam = downloadedState(event.song.id),
-                    swipeLeftActionParam = swipeLeftAction(),
-                    swipeRightActionParam = swipeRightAction()
-                ) {
-                    SongItem(
-                        song = event.song,
-                        isLiked = isLiked(event.song.id),
-                        inPlaylist = inPlaylist(event.song.id),
-                        navController = navController,
-                        modifier = Modifier,
-
-                        onClick = {
-                            onPlay(event.song)
-                        }
-                    )
-                }
-            }
+            songRow(event.song)
         }
     }
 }

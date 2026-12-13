@@ -26,7 +26,7 @@ fun HistoryScreen(
     miniPlayer: @Composable () -> Unit = {},
 ) {
     val saveableStateHolder = rememberSaveableStateHolder()
-    val topContentInset = rememberTopContentInsetProvider(hasNavBar = false)
+    val topContentInset = rememberTopContentInsetProvider(hasNavBar = false, followHeader = true)
 
     PersistMapCleanup(tagPrefix = "history")
 

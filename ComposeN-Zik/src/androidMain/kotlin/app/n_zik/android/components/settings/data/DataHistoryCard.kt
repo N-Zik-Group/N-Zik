@@ -100,7 +100,7 @@ internal fun DataHistoryCard(
             }
 
             val eventsCount by remember {
-                Database.eventTable.countAll()
+                Database.eventTable.countHistoryEntries()
             }.collectAsStateWithLifecycle(0L, context = NzikDispatchers.DATA)
 
             if (search.inputValue.isBlank() || stringResource(R.string.settings_history_action_clear_listening).contains(search.inputValue, true)) {

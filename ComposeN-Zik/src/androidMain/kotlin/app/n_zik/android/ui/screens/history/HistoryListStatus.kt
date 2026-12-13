@@ -27,6 +27,7 @@ import app.n_zik.android.utils.semiBold
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ColumnScope.HistoryListLoading(
+    activity: Boolean,
     showOffline: Boolean,
     forceShimmer: Boolean,
     lazyListState: LazyListState,
@@ -55,7 +56,11 @@ internal fun ColumnScope.HistoryListLoading(
                     shimmer = true,
                 )
             }
-            item { SongItemPlaceholders(count = 4) }
+            if (activity) {
+                items(4) { HistoryActivityPlaceholder() }
+                stickyHeader { HistorySectionTitle(stringResource(R.string.calendar_yesterday), shimmer = true) }
+                items(3) { HistoryActivityPlaceholder() }
+            } else item { SongItemPlaceholders(count = 4) }
         }
     }
 }

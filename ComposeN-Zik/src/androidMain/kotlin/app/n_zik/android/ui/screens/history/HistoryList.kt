@@ -1,5 +1,7 @@
 package app.n_zik.android.ui.screens.history
 
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -28,6 +30,8 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -86,6 +90,7 @@ import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.HistorySortOrder
 import app.n_zik.android.enums.HistoryType
+import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.ButtonsRow
@@ -154,9 +159,13 @@ fun HistoryList(
     var selectedHistoryType by rememberPreference(historyTypeKey, HistoryType.History)
     val youtubeHistory = rememberYouTubeHistory(selectedHistoryType)
     val historyPage = youtubeHistory.page
-    val buttonsList = mutableListOf(HistoryType.History to stringResource(R.string.library_history_title))
+    var activityMode by rememberSaveable { mutableStateOf(true) }
+    val buttonsList = mutableListOf(
+        HistoryView.Activity to stringResource(R.string.history_activity),
+        HistoryView.Songs to stringResource(R.string.library_songs_title),
+    )
     if (youtubeHistory.isAvailable) {
-        buttonsList += HistoryType.YTMHistory to stringResource(R.string.sync_youtube_history_title)
+        buttonsList += HistoryView.YouTube to stringResource(R.string.sync_youtube_history_title)
     }
     val historyType = if (youtubeHistory.isAvailable) selectedHistoryType else HistoryType.History
 
@@ -164,8 +173,10 @@ fun HistoryList(
 
     sort.onDeviceCriterionAvailable = deviceLibraryEnabled() && historyType == HistoryType.History
     val deviceSort = sort.sortBy == HistorySortOrder.OnDevice
+    val showActivity = historyType == HistoryType.History && activityMode && sort.sortBy == HistorySortOrder.DATE
+    var expanded by remember(showActivity) { mutableStateOf(emptySet<String>()) }
     var localHistoryRetry by remember { mutableIntStateOf(0) }
-    val eventResults = remember(sort.sortBy, sort.sortOrder, parentalControlEnabled) {
+    val eventResults = remember(sort.sortBy, sort.sortOrder, parentalControlEnabled, showActivity) {
         val deviceIds = if (deviceSort) context.observeDeviceLibrary().map { it.songIds }
             else flowOf(emptySet())
         Database.eventTable
@@ -174,18 +185,30 @@ fun HistoryList(
                 .combine(deviceIds) { list, availableIds ->
                     projectLocalHistory(context, list, availableIds, sort) { parentalControlEnabled }
                 }
-                .map { Result.success(it) }
+                .combine(if (showActivity) Database.historyAdditions() else flowOf(emptyList())) { grouped, additions ->
+                    val rows = if (!showActivity) emptyList() else historyActivities(
+                        grouped.values.flatten(),
+                        additions.filterNot { parentalControlEnabled && it.song.title.startsWith(EXPLICIT_PREFIX, true) },
+                    ).filterNot { parentalControlEnabled && it.sourceTitle?.startsWith(EXPLICIT_PREFIX, true) == true }
+                    Result.success(grouped to if (sort.sortOrder == SortOrder.Ascending) rows.asReversed() else rows)
+                }
                 .catch { error ->
                     Timber.tag("History").w(error, "Unable to read listening history")
                     emit(Result.failure(error))
                 }
     }
-    val loadedEvents by key(localHistoryRetry) {
+    val loadedEvents by key(localHistoryRetry, showActivity, parentalControlEnabled) {
         eventResults.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
     }
-    val events = loadedEvents?.getOrNull().orEmpty()
+    val events = loadedEvents?.getOrNull()?.first.orEmpty()
+    val activities = loadedEvents?.getOrNull()?.second.orEmpty()
 
     val query = search.filterQuery
+    val visibleActivity = remember(activities, query) {
+        if (query.isBlank()) activities else activities.filter { row ->
+            row.sourceTitle?.contains(query, ignoreCase = true) == true || row.songs.any { it.matchesCollectionSearch(query) }
+        }
+    }
     val filteredEvents = remember(events, query, deviceSort) {
         events.mapValues { (_, details) ->
             val rows = if (deviceSort) details else details.fastDistinctBy { it.song.id }
@@ -196,7 +219,7 @@ fun HistoryList(
     }
     val onlineHistorySections = remember(historyPage, parentalControlEnabled) {
         historyPage?.sections.orEmpty().map { section ->
-            section.title to section.events.map { OnlineHistoryRow(it, it.song.asMediaItem) }.filter { row ->
+            section.title to section.events.map { OnlineHistoryRow(it, it.song.asMediaItem.fromSurface(PlaybackSurface.History)) }.filter { row ->
                 val mediaItem = row.mediaItem
                 mediaItem.mediaId.isNotEmpty() &&
                     (!parentalControlEnabled || mediaItem.mediaMetadata.title?.startsWith(EXPLICIT_PREFIX, true) != true)
@@ -219,7 +242,7 @@ fun HistoryList(
         }.filter { (_, songs) -> songs.isNotEmpty() }
     }
     val noSearchResults = query.isNotBlank() && when (historyType) {
-        HistoryType.History -> filteredEvents.isEmpty()
+        HistoryType.History -> if (showActivity) visibleActivity.isEmpty() else filteredEvents.isEmpty()
         HistoryType.YTMHistory -> filteredHistorySections.isEmpty()
     }
 
@@ -257,8 +280,16 @@ fun HistoryList(
                     ButtonsRow(
                         chips = buttonsList,
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp),
-                        currentValue = historyType,
-                        onValueUpdate = { selectedHistoryType = it },
+                        currentValue = when {
+                            historyType == HistoryType.YTMHistory -> HistoryView.YouTube
+                            showActivity -> HistoryView.Activity
+                            else -> HistoryView.Songs
+                        },
+                        onValueUpdate = {
+                            selectedHistoryType = if (it == HistoryView.YouTube) HistoryType.YTMHistory else HistoryType.History
+                            activityMode = it == HistoryView.Activity
+                            if (activityMode) sort.sortBy = HistorySortOrder.DATE
+                        },
                         modifier = Modifier.weight(1f)
                     )
                     Row(
@@ -285,7 +316,7 @@ fun HistoryList(
             HistoryType.YTMHistory -> youtubeHistory.didRefreshFail && !youtubeHistory.isLoading
         }
         val showKnownHistoryShimmer = forceShimmer && when (historyType) {
-            HistoryType.History -> filteredEvents.isNotEmpty()
+            HistoryType.History -> if (showActivity) visibleActivity.isNotEmpty() else filteredEvents.isNotEmpty()
             HistoryType.YTMHistory -> filteredHistorySections.isNotEmpty()
         }
         val historyFailureWithoutCache = loadFailed &&
@@ -340,6 +371,7 @@ fun HistoryList(
         ) {
             if (isLoading && !showKnownHistoryShimmer) {
                 HistoryListLoading(
+                    activity = showActivity,
                     showOffline = historyType == HistoryType.YTMHistory && !isOnline && !forceShimmer,
                     forceShimmer = forceShimmer,
                     lazyListState = lazyListState,
@@ -348,14 +380,15 @@ fun HistoryList(
             } else if (historyFailureWithoutCache) {
                 HistoryListFailure(lazyListState, savedSearchSection, showRetry, failureContent)
             } else if (!loadFailed && (
-                (search.inputValue.isBlank() && historyMatches.isEmpty() && historyType == HistoryType.History && events.isEmpty()) ||
+                (search.inputValue.isBlank() && historyMatches.isEmpty() && historyType == HistoryType.History && events.isEmpty() && activities.isEmpty()) ||
                 (search.inputValue.isBlank() && historyMatches.isEmpty() && historyType == HistoryType.YTMHistory && historyPage?.sections.isNullOrEmpty())
             )) {
                 HistoryListEmpty { searchFocus.contentAlpha }
             } else {
-                val allHistorySongIds = remember(events) {
-                    events.values.flatten().map { it.song.id }.distinct()
+                val allHistorySongs = remember(events, activities) {
+                    (events.values.flatten().map { it.song } + activities.flatMap { it.songs }).distinctBy { it.id }
                 }
+                val allHistorySongIds = remember(allHistorySongs) { allHistorySongs.map { it.id } }
                 val likeStatesMap by remember(allHistorySongIds) {
                     LikeStateManager.getLikeStates(allHistorySongIds)
                 }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
@@ -363,7 +396,6 @@ fun HistoryList(
                     PlaylistStateManager.getPlaylistStates(allHistorySongIds)
                 }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
-                val allHistorySongs = remember(events) { events.values.flatten().map { it.song } }
                 val downloadsMapState by MyDownloadHelper.downloads.collectAsStateWithLifecycle(initialValue = MyDownloadHelper.downloads.value, context = NzikDispatchers.DATA)
                 val downloadedIds by remember {
                     derivedStateOf {
@@ -372,7 +404,7 @@ fun HistoryList(
                             .mapTo(HashSet()) { it.request.id }
                     }
                 }
-                val downloadStatesMap by remember {
+                val downloadStatesMap by remember(allHistorySongs) {
                     derivedStateOf {
                         allHistorySongs.associate { song ->
                             song.id to if (song.id in downloadedIds) DownloadedStateMedia.DOWNLOADED else DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED
@@ -405,6 +437,9 @@ fun HistoryList(
                     if (historyType == HistoryType.History) {
                         localHistoryRows(
                             events = filteredEvents,
+                            activity = visibleActivity.takeIf { showActivity },
+                            expanded = expanded,
+                            toggle = { id -> expanded = if (id in expanded) expanded - id else expanded + id },
                             forceShimmer = forceShimmer,
                             contentAlpha = { searchFocus.contentAlpha },
                             navController = navController,
@@ -414,11 +449,11 @@ fun HistoryList(
                             downloadedState = { downloadStatesMap[it] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED },
                             swipeLeftAction = { playlistSwipeLeftAction },
                             swipeRightAction = { playlistSwipeRightAction },
-                            onPlayNext = { binder?.player.playNextFromSwipe(it) },
-                            onEnqueue = { binder?.player?.enqueueFromSwipe(it) },
+                            onPlayNext = { binder?.player.playNextFromSwipe(it.fromSurface(PlaybackSurface.History)) },
+                            onEnqueue = { binder?.player?.enqueueFromSwipe(it.fromSurface(PlaybackSurface.History)) },
                             onPlay = { song ->
                                 recordHistoryQuery()
-                                binder?.player?.forcePlay(song.asMediaItem)
+                                binder?.player?.forcePlay(song.asMediaItem.fromSurface(PlaybackSurface.History))
                             },
                         )
                     }
@@ -438,9 +473,9 @@ fun HistoryList(
                             playlistStatesMap = { playlistStatesMap },
                             swipeLeftAction = { playlistSwipeLeftAction },
                             swipeRightAction = { playlistSwipeRightAction },
-                            onPlayNext = { binder?.player.playNextFromSwipe(it) },
-                            onEnqueue = { binder?.player?.enqueueFromSwipe(it) },
-                            onPlay = { binder?.player?.forcePlay(it) },
+                            onPlayNext = { binder?.player.playNextFromSwipe(it.fromSurface(PlaybackSurface.History)) },
+                            onEnqueue = { binder?.player?.enqueueFromSwipe(it.fromSurface(PlaybackSurface.History)) },
+                            onPlay = { binder?.player?.forcePlay(it.fromSurface(PlaybackSurface.History)) },
                             recordQuery = { recordHistoryQuery() },
                             showSongMenu = { song, mediaItem ->
                                 menuState.display {
