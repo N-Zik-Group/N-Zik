@@ -501,6 +501,16 @@
     <string name="playlist_youtube_cover_remove">Rimuovi copertina</string>
     <string name="playlist_youtube_cover_confirm">Rimuovere la copertina da %1$s su YouTube come %2$s?</string>
     <string name="playlist_youtube_description_confirm">Cancellare la descrizione di %1$s su YouTube come %2$s?</string>
+    <string name="playlist_youtube_select_tracks">Seleziona brani</string>
+    <string name="playlist_youtube_select">Canzoni selezionate · %1$d</string>
+    <string name="playlist_youtube_row">%1$d. %2$s</string>
+    <string name="playlist_youtube_move_group">Sposta</string>
+    <string name="playlist_youtube_copy_group">Copia</string>
+    <string name="playlist_youtube_remove_group">Rimuovere la selezione (%1$d) da %2$s su YouTube come %3$s?</string>
+    <string name="playlist_youtube_copy_selection">Copiare la selezione (%1$d) da %2$s a %3$s come %4$s?</string>
+    <string name="library_yt_upload_progress">%1$d. %2$s · %3$d%%</string>
+    <string name="library_yt_upload_unconfirmed">%1$d. %2$s · Non confermato</string>
+    <string name="library_yt_upload_skipped">%1$d. Non inviato</string>
     <string name="playlist_youtube_move">Sposta un brano</string>
     <string name="playlist_youtube_from">Posizione attuale (da 1 a %1$d)</string>
     <string name="playlist_youtube_to">Nuova posizione (1 ad %1$d)</string>
