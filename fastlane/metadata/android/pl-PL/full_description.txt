@@ -7,7 +7,8 @@ Użycie <b>AI:</b> używam ogólnej AI dla kodu (za pośrednictwem <a href="http
 🎨 <b>Konfigurowalny interfejs użytkownika</b>
 - Interfejs kompozytowy Jetpack
 - Motywy: AMOLED, Głębokie ciemne, Crisp Light + kolory akcentów
-- Gracza karuzeli 3D, widżety domowe, zjednoczony gracz i minigracz
+- Karuzela 3D i minigracz
+- Widżety: Muzyka, Tablica odtwarzania, Szybki dostęp, Szybkie wybieranie
 - Profile wykonawcy, odkrywanie i nastroje, zwinięte nagłówki domowe
 
 🎨 <b>Sklep z motywem (BETA)</b>
