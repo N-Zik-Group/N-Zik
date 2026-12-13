@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
-    <string name="glass_effect_action_play_all">Přehrát všechny rychlé výběry</string>
-    <string name="glass_effect_action_shuffle">Zamíchat rychlý výběr</string>
+    <string name="home_action_play_all">Přehrát vše</string>
+    <string name="home_action_shuffle">Náhodně</string>
     <string name="glass_effect_active_tab_indicator">Aktivní karta</string>
     <string name="glass_effect_back">Zpět</string>
     <string name="glass_effect_color_vibrancy">Barviva</string>
@@ -79,8 +79,8 @@
     <string name="glass_effect_ripple_size_description">Jak široké se světlo šíří uvnitř tlačítka.</string>
     <string name="glass_effect_role_details_actions">Album, interpret, seznam skladeb, podcast · akce</string>
     <string name="glass_effect_role_details_actions_description">Tlačítka na stránce alba, interpreta, playlistu nebo podcastu.</string>
-    <string name="glass_effect_role_details_cards">Podrobnosti · karty</string>
-    <string name="glass_effect_role_details_cards_description">Místní záhlaví seznamu skladeb, alba a umělce karty a mediální statistiky.</string>
+    <string name="glass_effect_role_details_cards">Podrobnosti · Záhlaví seznamu skladeb</string>
+    <string name="glass_effect_role_details_cards_description">Karta v horní části místního seznamu skladeb s jeho obálkou a počtem skladeb.</string>
     <string name="glass_effect_role_home_actions">Domů · akce a filtry</string>
     <string name="glass_effect_role_home_actions_description">Tlačítka a filtry na domovské obrazovce, včetně hry, zamíchání a nastavení.</string>
     <string name="glass_effect_role_home_cards">Domů · vyhledávací karty</string>
@@ -96,7 +96,7 @@
     <string name="glass_effect_role_onboarding_cards">První spuštění · karty</string>
     <string name="glass_effect_role_onboarding_cards_description">Karty zobrazené při nastavení aplikace, jako jsou účty a oprávnění.</string>
     <string name="glass_effect_role_player_actions">Hráč · další akce</string>
-    <string name="glass_effect_role_player_actions_description">Další tlačítka v dolní části celého přehrávače a selektoru zvuku/videa.</string>
+    <string name="glass_effect_role_player_actions_description">Řádek dalších tlačítek ve spodní části přehrávače.</string>
     <string name="glass_effect_role_player_favorite">Hráč · oblíbený vedle názvu</string>
     <string name="glass_effect_role_player_favorite_description">Srdce vedle názvu písničky, nezávisle na informačním panelu a ovládání přehrávání.</string>
     <string name="glass_effect_role_player_header">Panel informací hráče</string>
