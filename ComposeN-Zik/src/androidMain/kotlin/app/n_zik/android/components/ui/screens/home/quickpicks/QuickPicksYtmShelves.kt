@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.navigation.NavController
+
 import app.n_zik.android.R
 import app.n_zik.innertube.requests.HomePage
 
@@ -21,10 +22,9 @@ private data class YtmShelf(
     val placeholder: YtmShelfPlaceholderKind = YtmShelfPlaceholderKind.Album,
     val metadataLines: Int = if (placeholder == YtmShelfPlaceholderKind.Video) 1 else 0,
 ) {
-    fun containsTitle(title: String): Boolean = terms.any { title.contains(it, ignoreCase = true) }
-
     fun matchesTitle(title: String): Boolean =
-        containsTitle(title) && excludedTerm?.let { title.contains(it, ignoreCase = true) } != true
+        terms.any { title.contains(it, ignoreCase = true) } &&
+            excludedTerm?.let { title.contains(it, ignoreCase = true) } != true
 }
 
 private val youtubeShelves = mapOf(
@@ -87,10 +87,36 @@ private val youtubeShelves = mapOf(
     ),
 )
 
+private val dedicatedBrowseIds = setOf("FEmusic_new_releases_albums", "FEmusic_charts", "FEmusic_moods_and_genres")
+private val dedicatedTitles = listOf(
+    "Quick picks", "Charts", "New albums", "Related albums", "Similar artists", "Moods", "Genre",
+)
+
+internal fun HomePage?.quickPicksShelvesPending(refreshing: Boolean, hasResult: Boolean): Boolean =
+    !hasResult && (this == null || refreshing && !isComplete)
+
+internal fun HomePage.availableShelves(): HomePage = copy(
+    sections = sections.mapNotNull { section ->
+        val items = section.items.filterNotNull().filter { !it.shelfKey().isNullOrBlank() }.distinctBy { it.key }
+        if (items.isEmpty()) null else section.copy(items = items)
+    },
+)
+
+internal fun HomePage.genericShelves(): HomePage = copy(
+    sections = sections.filterNot { section ->
+        section.endpoint?.browseId in dedicatedBrowseIds ||
+            dedicatedTitles.any { section.title.contains(it, ignoreCase = true) } ||
+            youtubeShelves.values.any { it.matchesTitle(section.title) }
+    },
+)
+
+internal fun pendingGenericShelfCount(received: Int, pending: Boolean): Int =
+    if (pending) (4 - received).coerceAtLeast(0) else 0
+
 internal class QuickPicksYtmShelves(
     private val sections: List<HomePage.Section>,
     private val showShelf: Map<String, () -> Boolean>,
-    private val showLoader: Boolean,
+    private val homePending: Boolean,
     private val forceShimmer: Boolean,
     private val railWidth: Dp,
     private val albumThumbnailSizePx: Int,
@@ -110,11 +136,10 @@ internal class QuickPicksYtmShelves(
     fun addItem(scope: LazyListScope, sectionId: String) {
         val shelf = youtubeShelves[sectionId] ?: return
         val isEnabled = showShelf.getValue(sectionId)
-        scope.item(key = sectionId) {
+        scope.item(key = sectionId, contentType = "ytm_shelf") {
+            val available = sections.any { shelf.matchesTitle(it.title) }
             AnimatedVisibility(
-                visible = isEnabled() && (forceShimmer || showLoader || sections.any { section ->
-                    shelf.containsTitle(section.title) && section.items.any { it?.key != null }
-                }),
+                visible = isEnabled() && (forceShimmer || homePending || available),
                 modifier = Modifier.animateItem(),
                 enter = expandVertically() + fadeIn(),
                 exit = shrinkVertically() + fadeOut(),
@@ -137,7 +162,7 @@ internal class QuickPicksYtmShelves(
                     onArtistClick = onArtistClick,
                     onPlaylistClick = onPlaylistClick,
                     displayedSectionTitles = displayedSectionTitles,
-                    isLoading = showLoader,
+                    isLoading = homePending && !available,
                     showTitle = true,
                     emptyPlaceholderKind = shelf.placeholder,
                     emptyMetadataLines = shelf.metadataLines,

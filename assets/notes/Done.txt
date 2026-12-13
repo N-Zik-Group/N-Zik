@@ -244,6 +244,9 @@ Fixed:
   - Use album preferences for gestures and dispatch bookmarks to the album. Keep the queue heart in sync with the current row and dislike visibility.
 - fix(swipe): connect downloads and play next across song lists
   - Connect swipe actions on artist, history, statistics and MusicBrainz rows. Keep previews read-only and report unsupported video downloads.
+- fix(home): show Quick Picks as each shelf arrives
+  - Publish Home snapshots before continuations finish. Replace each pending row as its content arrives without waiting for Charts or Discover.
+  - Recover missing song IDs from watch endpoints and keep earlier picks across shorter retries within the same load. Stop on completion or after three attempts.
 - fix(video): enforce clip policy and stop stale lookups
   - Respect the destination clip's explicit badge and manual profile marking during selection, quality changes and SABR recovery. Keep audio playing if a clip is denied.
   - Stop album and search fallbacks after a session change. Keep the three-field MusicVideoCounterpart copy contract.

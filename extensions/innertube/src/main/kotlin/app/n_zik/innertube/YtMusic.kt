@@ -120,6 +120,7 @@ object YtMusic {
 
     private fun List<HomePage.Section>.quickPickSongs() = filter { it.title.contains("Quick picks", ignoreCase = true) }
         .flatMap { it.items.filterIsInstance<Innertube.SongItem>() }
+        .filter { it.key.isNotBlank() }
 
     private fun List<SectionListRenderer.Content>.homeSections(): List<HomePage.Section> =
         mapNotNull { it.musicCarouselShelfRenderer }.mapNotNull(HomePage.Section::fromMusicCarouselShelfRenderer)
@@ -145,7 +146,12 @@ object YtMusic {
         fetchHomeFirstPage(Innertube.browseExecution.homeBrowseScope(setLogin))
     }
 
-    suspend fun getHomePage(setLogin: Boolean = false, firstPage: HomeFirstPage? = null): Result<HomePage> = runCatching {
+    /** Emits immutable snapshots before waiting for each continuation. Only the result can be complete. */
+    suspend fun getHomePage(
+        setLogin: Boolean = false,
+        firstPage: HomeFirstPage? = null,
+        onProgress: (HomePage) -> Unit = {},
+    ): Result<HomePage> = runCatching {
         val scope = Innertube.browseExecution.homeBrowseScope(setLogin)
         val page = firstPage?.takeIf { it.scope == scope && it.sections != null } ?: fetchHomeFirstPage(scope)
         val sections = checkNotNull(page.sections) { "YouTube Home sections are missing" }.toMutableList()
@@ -156,6 +162,7 @@ object YtMusic {
             if (!seenContinuations.add(continuation)) {
                 return@runCatching HomePage(sections, page.chips, isComplete = false)
             }
+            onProgress(HomePage(sections.toList(), page.chips, isComplete = false))
             val next = Innertube.browseExecution.browseHome(scope, continuation).continuationContents?.sectionListContinuation
                 ?: return@runCatching HomePage(sections, page.chips, isComplete = false)
             val contents = next.contents ?: return@runCatching HomePage(sections, page.chips, isComplete = false)

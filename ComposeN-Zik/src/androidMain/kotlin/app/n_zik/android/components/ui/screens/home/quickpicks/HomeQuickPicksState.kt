@@ -99,7 +99,7 @@ internal class HomeQuickPicksState(
 
     internal fun hasVisibleLoadFailure(): Boolean =
         relatedPageResult.value?.isFailure == true ||
-            homePageInit.value?.isComplete == false ||
+            (homePageInit.value?.isComplete == false && homePageResult.value != null) ||
             (homePageInit.value == null && homePageResult.value?.isFailure == true) ||
             (chartsPageInit.value == null && chartsPageResult.value?.isFailure == true) ||
             (discoverPageInit.value == null && discoverPageResult.value?.isFailure == true)
@@ -140,128 +140,31 @@ internal class HomeQuickPicksState(
         Timber.tag("HomeQuickPicksState").d("Starting loadData... (online=$online)")
 
         runCatching {
-            var firstHomePage: YtMusic.HomeFirstPage? = null
             if (online) supervisorScope {
                 if (loadCharts && chartsPageInit.value == null) chartsPageResult.value = null
                 if (loadDiscover && discoverPageInit.value == null) discoverPageResult.value = null
-                val chartsDeferred = if (loadCharts) async(NzikDispatchers.DATA) {
-                    Innertube.chartsPageComplete(countryCode = selectedCountryCode.name)
-                } else null
-                val discoverDeferred = if (loadDiscover) async(NzikDispatchers.DATA) {
-                    Innertube.discoverPage(forceRefresh = force)
-                } else null
-                val quickPicksDeferred = if (loadHome) async(NzikDispatchers.DATA) {
-                    if (isCurrentAccount() && isYouTubeLoggedIn() && Innertube.useLoginForBrowse) {
-                        YtMusic.getHomeFirstPage(setLogin = true).getOrThrow()
-                    } else null
-                } else null
-
-                chartsDeferred?.runCatching { await() }
-                    ?.onSuccess { result ->
-                        result.exceptionOrNull()?.let { propagateLoadCancellation(it) }
-                        chartsPageResult.value = result
-                        if (result.isSuccess) {
-                            chartsPageInit.value = result.getOrNull()
-                            Timber.tag("HomeQuickPicksState").d("Charts loaded")
-                        }
-                    }
-                    ?.onFailure { e ->
-                        propagateLoadCancellation(e)
-                        chartsPageResult.value = Result.failure(e)
-                        Timber.tag("HomeQuickPicksState").w(e, "Charts load failed")
-                    }
-
-                discoverDeferred?.runCatching { await() }
-                    ?.onSuccess { result ->
-                        result.exceptionOrNull()?.let { propagateLoadCancellation(it) }
-                        discoverPageResult.value = result
-                        if (result.isSuccess) {
-                            discoverPageInit.value = result.getOrNull()
-                            Timber.tag("HomeQuickPicksState").d("YouTube Discovery data loaded")
-                        }
-                    }
-                    ?.onFailure { e ->
-                        propagateLoadCancellation(e)
-                        discoverPageResult.value = Result.failure(e)
-                        Timber.tag("HomeQuickPicksState").w(e, "Discover load failed")
-                    }
-
-                quickPicksDeferred?.runCatching { await() }
-                    ?.onSuccess { page ->
-                        if (isCurrentAccount()) {
-                            firstHomePage = page
-                            val items = page?.quickPicks.orEmpty()
-                            ytmQuickPicks.value = items.map { it.asSong }
-                            Timber.tag("HomeQuickPicksState").d("Lightweight Quick Picks loaded (${items.size} items)")
-                        }
-                    }
-                    ?.onFailure { e ->
-                        propagateLoadCancellation(e)
-                        Timber.tag("HomeQuickPicksState").w(e, "Quick picks load failed")
-                    }
-            }
-
-            // Retry incomplete home data, preserving its existing merge order.
-            if (online && loadHome) {
-                val cachedHome = homePageInit.value
-                val replacingCachedHome = cachedHome?.isComplete == true
-                var cumulativeSections = if (replacingCachedHome) emptyList() else homePageInit.value?.sections.orEmpty()
-                var cumulativeChips = if (replacingCachedHome) emptyList() else homePageInit.value?.chips.orEmpty()
-                var refreshedHome: HomePage? = null
-                var reachedEnd = false
-                var latestResult: Result<HomePage>? = null
-                loadQuickPicksHomeAttempts {
-                    if (!isCurrentAccount()) throw CancellationException("YouTube account changed")
-                    val firstPage = firstHomePage
-                    firstHomePage = null
-                    val useLogin = isYouTubeLoggedIn() && Innertube.useLoginForBrowse
-                    val result = YtMusic.getHomePage(
-                        setLogin = useLogin,
-                        firstPage = firstPage,
-                    )
-                    if (!isCurrentAccount()) throw CancellationException("YouTube account changed")
+                val charts = if (loadCharts) async(NzikDispatchers.DATA) {
+                    val result = runCatching { Innertube.chartsPageComplete(countryCode = selectedCountryCode.name) }
+                        .getOrElse { Result.failure(it) }
                     result.exceptionOrNull()?.let { propagateLoadCancellation(it) }
-                    latestResult = result
-                    result.getOrNull()?.let { page ->
-                        if (useLogin && ytmQuickPicks.value.isEmpty()) {
-                            ytmQuickPicks.value = page.sections
-                                .firstOrNull { it.title.contains("Quick picks", ignoreCase = true) }
-                                ?.items?.filterIsInstance<Innertube.SongItem>()?.map { it.asSong }.orEmpty()
-                        }
-                        val newSections = mutableListOf<HomePage.Section>()
-                        val existingSections = cumulativeSections.toMutableList()
-
-                        page.sections.forEach { newSection ->
-                            if (newSection.title.contains("Quick picks", ignoreCase = true)) return@forEach
-
-                            val index = existingSections.indexOfFirst { it.title == newSection.title }
-                            if (index != -1) {
-                                val existing = existingSections[index]
-                                val mergedItems = (existing.items + newSection.items)
-                                    .filterNotNull()
-                                    .distinctBy { it.key }
-                                existingSections[index] = existing.copy(items = mergedItems)
-                            } else {
-                                newSections.add(newSection)
-                            }
-                        }
-
-                        cumulativeSections = existingSections + newSections
-                        cumulativeChips = (cumulativeChips + (page.chips ?: emptyList())).distinctBy { it.title }
-                        reachedEnd = reachedEnd || page.isComplete
-                        refreshedHome = HomePage(cumulativeSections, cumulativeChips, isComplete = reachedEnd)
+                    if (isCurrentAccount()) {
+                        chartsPageResult.value = result
+                        if (result.isSuccess) chartsPageInit.value = result.getOrNull()
                     }
-                    if (reachedEnd) countUsableQuickPicksSections(cumulativeSections) else 0
-                }
-
-                refreshedHome?.takeIf { cachedHome == null || shouldReplaceCachedQuickPicksHome(cachedHome, it) }?.let { page ->
-                    homePageResult.value = Result.success(page)
-                    homePageInit.value = page
-                }
-                if (homePageInit.value == null) homePageResult.value = latestResult
-                Timber.tag("HomeQuickPicksState").d("YouTube Music sections loaded: ${homePageInit.value?.sections?.size ?: 0}")
+                } else null
+                val discover = if (loadDiscover) async(NzikDispatchers.DATA) {
+                    val result = runCatching { Innertube.discoverPage(forceRefresh = force) }
+                        .getOrElse { Result.failure(it) }
+                    result.exceptionOrNull()?.let { propagateLoadCancellation(it) }
+                    if (isCurrentAccount()) {
+                        discoverPageResult.value = result
+                        if (result.isSuccess) discoverPageInit.value = result.getOrNull()
+                    }
+                } else null
+                if (loadHome) loadHomeShelves()
+                charts?.await()
+                discover?.await()
             }
-
         }.onFailure { e ->
             if (e is CancellationException) {
                 // Keep the cache flags consistent after cancellation.
@@ -271,7 +174,7 @@ internal class HomeQuickPicksState(
                 currentCoroutineContext().ensureActive()
             } else {
                 Timber.tag("HomeQuickPicksState").e(e, "Failed to load Quick Picks")
-                if (homePageInit.value == null) homePageResult.value = Result.failure(e)
+                if (homePageInit.value?.isComplete != true) homePageResult.value = Result.failure(e)
                 if (chartsPageResult.value == null) chartsPageResult.value = Result.failure(e)
                 if (discoverPageResult.value == null) discoverPageResult.value = Result.failure(e)
                 loadedData.value = false
@@ -336,6 +239,55 @@ internal class HomeQuickPicksState(
                 }
             }
         }
+    }
+
+    private suspend fun loadHomeShelves() {
+        val cached = homePageInit.value
+        val keepComplete = cached?.isComplete == true
+        var accumulated = cached?.takeUnless { keepComplete }
+        var personalized = emptyList<Innertube.SongItem>()
+        val login = isYouTubeLoggedIn() && Innertube.useLoginForBrowse
+        if (!keepComplete) homePageResult.value = null
+
+        fun checkAccount() {
+            if (!isCurrentAccount()) throw CancellationException("YouTube account changed")
+        }
+
+        fun publish(page: HomePage) {
+            checkAccount()
+            val merged = mergeQuickPicksHome(accumulated, page)
+            accumulated = merged
+            if (login) {
+                personalized = mergePersonalizedPicks(personalized, page)
+                if (personalized.isNotEmpty()) ytmQuickPicks.value = personalized.map { it.asSong }
+            }
+            if (!keepComplete) homePageInit.value = merged
+        }
+
+        var lastFailure: Throwable? = null
+        loadQuickPicksHomeAttempts {
+            checkAccount()
+            val result = try {
+                YtMusic.getHomePage(setLogin = login, onProgress = ::publish)
+            } catch (error: Exception) {
+                Result.failure<HomePage>(error)
+            }
+            checkAccount()
+            lastFailure = result.exceptionOrNull()
+            lastFailure?.let { propagateLoadCancellation(it) }
+            val page = result.getOrNull()
+            if (page != null) publish(page)
+            page?.isComplete == true
+        }
+        checkAccount()
+        val latest = accumulated
+        if (latest != null && (cached == null || shouldReplaceCachedQuickPicksHome(cached, latest))) {
+            homePageInit.value = latest
+            homePageResult.value = Result.success(latest)
+        } else if (!keepComplete) {
+            lastFailure?.let { homePageResult.value = Result.failure(it) }
+        }
+        Timber.tag("HomeQuickPicksState").d("YouTube Music sections loaded: ${homePageInit.value?.sections?.size ?: 0}")
     }
 
     fun load(invalidate: Boolean = false) {
@@ -424,7 +376,7 @@ fun shouldSkipQuickPicksLoad(loadedData: Boolean, homePagePresent: Boolean): Boo
     loadedData && homePagePresent
 
 internal fun countUsableQuickPicksSections(sections: List<HomePage.Section>): Int =
-    sections.count { section -> section.items.any { !it?.key.isNullOrBlank() } }
+    sections.count { section -> section.items.any { !it?.shelfKey().isNullOrBlank() } }
 
 internal fun shouldReplaceCachedQuickPicksHome(cached: HomePage, refreshed: HomePage): Boolean {
     if (cached.isComplete != refreshed.isComplete) return refreshed.isComplete

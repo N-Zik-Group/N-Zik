@@ -2,13 +2,6 @@ package app.n_zik.android.components.ui.screens.home.quickpicks
 
 import kotlin.random.Random
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -69,7 +62,6 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.thumbnailShape
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.ShimmerHost
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.components.themed.Title
 import app.n_zik.android.ui.items.AlbumItem
@@ -88,6 +80,7 @@ import app.n_zik.android.utils.shimmerEffect
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.HomePage
 
+/** Displays a populated shelf without coupling its cards to subsequent page loads. */
 @UnstableApi
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -107,7 +100,6 @@ fun YtmSectionItems(
     onAlbumClick: (String) -> Unit,
     onArtistClick: (String) -> Unit,
     onPlaylistClick: (String) -> Unit,
-    isLoading: Boolean = false,
     showTitle: Boolean = true,
     forcePlaceholder: Boolean = false,
 ) {
@@ -138,7 +130,6 @@ fun YtmSectionItems(
                     PlaylistStateManager.getPlaylistStates(sectionSongIds)
                 }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
-                // Download state cache
                 val downloadsMapState by MyDownloadHelper.downloads.collectAsStateWithLifecycle(initialValue = MyDownloadHelper.downloads.value, context = NzikDispatchers.DATA)
                 val downloadedIds by remember {
                     derivedStateOf {
@@ -147,10 +138,10 @@ fun YtmSectionItems(
                             .mapTo(HashSet()) { it.request.id }
                     }
                 }
-                val downloadStatesMap by remember {
+                val downloadStatesMap by remember(songItems) {
                     derivedStateOf {
                         songItems.associate { item ->
-                            val songId = item.key ?: ""
+                            val songId = item.key
                             songId to when {
                                 songId in downloadedIds -> DownloadedStateMedia.DOWNLOADED
                                 else -> DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED
@@ -160,62 +151,44 @@ fun YtmSectionItems(
                 }
 
                 CompositionLocalProvider(LocalDownloadStatesMap provides downloadStatesMap) {
-                LazyHorizontalGrid(
-                    rows = GridCells.Fixed(3),
-                    flingBehavior = ScrollableDefaults.flingBehavior(),
-                    contentPadding = endPaddingValues,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(Dimensions.itemsVerticalPadding * 3 * 9)
-                ) {
-                    items(songItems, key = { it.key ?: it.hashCode() }, contentType = { "song" }) { item ->
-                        val song = item.asSong
-                        if (forcePlaceholder) {
-                            SongItemPlaceholder(
-                                modifier = Modifier.width(itemInHorizontalGridWidth).animateItem(),
-                                title = song?.cleanTitle(),
-                                artist = song?.cleanArtistsText(),
-                            )
-                            return@items
-                        }
-                        val binder = LocalPlayerServiceBinder.current
-                        SongItem(
-                            song = resolveSongDisplayMetadata(song ?: Song.makePlaceholder(""), storedRows[item.key]),
-                            observeStoredMetadata = false,
-                            artistCredits = linkedCredits[item.key].orEmpty(),
-                            sourceMediaItem = { item.asMediaItem },
-                            isLiked = sectionLikeStatesMap[item.key],
-                            inPlaylist = sectionPlaylistStatesMap[item.key],
-                            navController = navController,
-                            onClick = {
-                                val mediaItem = item.asMediaItem
-                                binder?.stopRadio()
-                                binder?.player?.forcePlay(mediaItem)
-                                binder?.player?.addMediaItems(songItems.map { s -> s.asMediaItem })
-                            },
-                            modifier = Modifier.width(itemInHorizontalGridWidth).animateItem()
-                        )
-                    }
-                    
-                    if ((!forcePlaceholder && isLoading) || (forcePlaceholder && songItems.isEmpty())) {
-                        items(if (forcePlaceholder) 9 else 3, key = { "shimmer_$it" }, contentType = { "placeholder" }) { index ->
-                            AnimatedVisibility(
-                                visible = isLoading || forcePlaceholder,
-                                enter = slideInVertically(
-                                    initialOffsetY = { it / 2 },
-                                    animationSpec = tween(300, delayMillis = index * 50, easing = FastOutSlowInEasing)
-                                ) + fadeIn(animationSpec = tween(250, delayMillis = index * 50)),
-                                exit = slideOutVertically(
-                                    targetOffsetY = { -it / 3 },
-                                    animationSpec = tween(250, easing = FastOutSlowInEasing)
-                                ) + fadeOut(animationSpec = tween(200))
-                            ) {
-                                SongItemPlaceholder(Modifier.width(itemInHorizontalGridWidth).animateItem())
+                    LazyHorizontalGrid(
+                        rows = GridCells.Fixed(3),
+                        flingBehavior = ScrollableDefaults.flingBehavior(),
+                        contentPadding = endPaddingValues,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(Dimensions.itemsVerticalPadding * 3 * 9)
+                    ) {
+                        items(songItems, key = { it.key }, contentType = { "song" }) { item ->
+                            val song = item.asSong
+                            if (forcePlaceholder) {
+                                SongItemPlaceholder(
+                                    modifier = Modifier.width(itemInHorizontalGridWidth).animateItem(),
+                                    title = song?.cleanTitle(),
+                                    artist = song?.cleanArtistsText(),
+                                )
+                                return@items
                             }
+                            val binder = LocalPlayerServiceBinder.current
+                            SongItem(
+                                song = resolveSongDisplayMetadata(song ?: Song.makePlaceholder(""), storedRows[item.key]),
+                                observeStoredMetadata = false,
+                                artistCredits = linkedCredits[item.key].orEmpty(),
+                                sourceMediaItem = { item.asMediaItem },
+                                isLiked = sectionLikeStatesMap[item.key],
+                                inPlaylist = sectionPlaylistStatesMap[item.key],
+                                navController = navController,
+                                onClick = {
+                                    val mediaItem = item.asMediaItem
+                                    binder?.stopRadio()
+                                    binder?.player?.forcePlay(mediaItem)
+                                    binder?.player?.addMediaItems(songItems.map { s -> s.asMediaItem })
+                                },
+                                modifier = Modifier.width(itemInHorizontalGridWidth).animateItem()
+                            )
                         }
                     }
                 }
-                } // CompositionLocalProvider
             } else {
                 val sectionAlbumKeys = remember(section.items) { section.items.filterIsInstance<Innertube.AlbumItem>().map { it.key } }
                 val sectionAlbumBookmarkStatesMap by remember(sectionAlbumKeys) {
@@ -235,9 +208,8 @@ fun YtmSectionItems(
                 }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
                 val entries = section.items.filterNotNull()
-                val cards = remember(entries) { ytmShelfCards(entries) }
                 LazyRow(contentPadding = endPaddingValues) {
-                    items(entries, key = { it.key ?: it.hashCode() }, contentType = { "item" }) { item ->
+                    items(entries, key = { it.key }, contentType = { "item" }) { item ->
                         if (forcePlaceholder) {
                             YtmShelfCardPlaceholder(
                                 ytmShelfCards(listOf(item)).single(), albumThumbnailSizeDp, playlistThumbnailSizeDp,
@@ -354,17 +326,6 @@ fun YtmSectionItems(
                                             },
                                             onLongClick = { menuState.display { VideoItemMenu(navController = navController, mediaItem = item.asMediaItem).MenuComponent() } }
                                         ).animateItem()
-                                )
-                            }
-                        }
-                    }
-                    
-                    if ((!forcePlaceholder && isLoading) || (forcePlaceholder && entries.isEmpty())) {
-                        items(if (forcePlaceholder) 5 else 3, key = { "shimmer_$it" }, contentType = { "placeholder" }) { index ->
-                            ShimmerHost {
-                                YtmShelfCardPlaceholder(
-                                    cards[index % cards.size], albumThumbnailSizeDp, playlistThumbnailSizeDp,
-                                    Modifier.animateItem(),
                                 )
                             }
                         }

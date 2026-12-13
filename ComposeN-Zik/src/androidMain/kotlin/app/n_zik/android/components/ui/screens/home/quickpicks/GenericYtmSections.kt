@@ -1,12 +1,5 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.ScrollableDefaults
@@ -32,6 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
+
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.menu.album.OnlineAlbumItemMenu
 import app.n_zik.android.components.menu.artist.OnlineArtistItemMenu
@@ -72,6 +66,7 @@ import app.n_zik.android.utils.semiBold
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.HomePage
 
+/** Renders the carousels left after [genericShelves] excludes dedicated sections. */
 @OptIn(ExperimentalFoundationApi::class)
 @UnstableApi
 @Composable
@@ -91,7 +86,6 @@ fun GenericYtmSections(
     onAlbumClick: (String) -> Unit,
     onArtistClick: (String) -> Unit,
     onPlaylistClick: (String) -> Unit,
-    isLoading: Boolean = false,
     showTitle: Boolean = true,
     forcePlaceholder: Boolean = false,
 ) {
@@ -103,43 +97,7 @@ fun GenericYtmSections(
         val title = section.title
         val videosAsAlbums = title.contains("retrospective", ignoreCase = true) ||
             title.contains("rétrospective", ignoreCase = true)
-        val browseId = section.endpoint?.browseId
-
-        if (displayedSectionTitles.contains(title)) return@forEach
-        if (browseId == "FEmusic_new_releases_albums") return@forEach
-        if (browseId == "FEmusic_charts") return@forEach
-        if (browseId == "FEmusic_moods_and_genres") return@forEach
-
-        // Skip all specifically handled sections
-        if (title.contains("Quick picks", ignoreCase = true)) return@forEach
-        if (title.contains("Fresh finds", ignoreCase = true)) return@forEach
-        if (title.contains("Old favorites", ignoreCase = true)) return@forEach
-        if (title.contains("Mixed for you", ignoreCase = true)) return@forEach
-        if (title.contains("Forgotten favorites", ignoreCase = true)) return@forEach
-        if (title.contains("Your daily discover", ignoreCase = true)) return@forEach
-        if (title.contains("New release", ignoreCase = true)) return@forEach
-        if (title.contains("Fresh new music", ignoreCase = true)) return@forEach
-        if (title.contains("Albums for you", ignoreCase = true)) return@forEach
-        if (title.contains("Today's biggest hits", ignoreCase = true)) return@forEach
-        if (title.contains("All hits", ignoreCase = true)) return@forEach
-        if (title.contains("Featured playlists", ignoreCase = true)) return@forEach
-        if (title.contains("Trending community playlists", ignoreCase = true)) return@forEach
-        if (title.contains("From the community", ignoreCase = true)) return@forEach
-        if (title.contains("Trending songs for you", ignoreCase = true)) return@forEach
-        if (title.contains("Cover", ignoreCase = true)) return@forEach
-        if (title.contains("remix", ignoreCase = true)) return@forEach
-        if (title.contains("Music videos for you", ignoreCase = true)) return@forEach
-        if (title.contains("Live performances", ignoreCase = true)) return@forEach
-        if (title.contains("Charts", ignoreCase = true)) return@forEach
-        if (title.contains("New albums", ignoreCase = true)) return@forEach
-        if (title.contains("Related albums", ignoreCase = true)) return@forEach
-        if (title.contains("Similar artists", ignoreCase = true)) return@forEach
-        if (title.contains("Playlist you might like", ignoreCase = true)) return@forEach
-        if (title.contains("Top music videos", ignoreCase = true)) return@forEach
-        if (title.contains("Trending in Shorts", ignoreCase = true)) return@forEach
-        if (title.contains("Trending in Shorts", ignoreCase = true)) return@forEach
-        if (title.contains("Moods", ignoreCase = true)) return@forEach
-        if (title.contains("Genre", ignoreCase = true)) return@forEach
+        if (title in displayedSectionTitles) return@forEach
 
         val isSongOnly = section.items.all { item -> item is Innertube.SongItem }
         val sectionSongIds = remember(section.items) {
@@ -174,7 +132,7 @@ fun GenericYtmSections(
                     contentPadding = endPaddingValues,
                     modifier = Modifier.fillMaxWidth().height(Dimensions.itemsVerticalPadding * 3 * 9)
                 ) {
-                    items(songItems, key = { it.key ?: it.hashCode() }, contentType = { "song" }) { item ->
+                    items(songItems, key = { it.key }, contentType = { "song" }) { item ->
                         val song = item.asSong
                         if (forcePlaceholder) {
                             SongItemPlaceholder(
@@ -201,29 +159,6 @@ fun GenericYtmSections(
                             modifier = Modifier.width(itemInHorizontalGridWidth).animateItem()
                         )
                     }
-
-                    if ((!forcePlaceholder && isLoading) || (forcePlaceholder && songItems.isEmpty())) {
-                        items(
-                            if (forcePlaceholder) 9 else 3,
-                            key = { "shimmer_$it" }, contentType = { "placeholder" },
-                        ) { index ->
-                            AnimatedVisibility(
-                                visible = isLoading || forcePlaceholder,
-                                enter = slideInVertically(
-                                    initialOffsetY = { it / 2 },
-                                    animationSpec = tween(300, delayMillis = index * 50, easing = FastOutSlowInEasing)
-                                ) + fadeIn(animationSpec = tween(250, delayMillis = index * 50)),
-                                exit = slideOutVertically(
-                                    targetOffsetY = { -it / 3 },
-                                    animationSpec = tween(250, easing = FastOutSlowInEasing)
-                                ) + fadeOut(animationSpec = tween(200))
-                            ) {
-                                SongItemPlaceholder(
-                                    modifier = Modifier.width(itemInHorizontalGridWidth).animateItem(),
-                                )
-                            }
-                        }
-                    }
                 }
             } else {
                 val sectionAlbumKeys = remember(section.items) { section.items.filterIsInstance<Innertube.AlbumItem>().map { it.key } }
@@ -244,9 +179,8 @@ fun GenericYtmSections(
                 }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
                 val entries = section.items.filterNotNull()
-                val cards = remember(entries, videosAsAlbums) { ytmShelfCards(entries, videosAsAlbums) }
                 LazyRow(contentPadding = endPaddingValues) {
-                    items(entries, key = { it.hashCode() }, contentType = { "item" }) { item ->
+                    items(entries, key = { it.key }, contentType = { "item" }) { item ->
                         if (forcePlaceholder) {
                             YtmShelfCardPlaceholder(
                                 ytmShelfCards(listOf(item), videosAsAlbums).single(), albumThumbnailSizeDp, playlistThumbnailSizeDp,
@@ -297,7 +231,6 @@ fun GenericYtmSections(
                                 )
                             }
                             is Innertube.ArtistItem -> {
-                                // Match the album card geometry for artists.
                                 ArtistItem(
                                     artist = item,
                                     thumbnailSizePx = albumThumbnailSizePx,
@@ -369,45 +302,29 @@ fun GenericYtmSections(
                             }
                         }
                     }
-
-                    if ((!forcePlaceholder && isLoading) || (forcePlaceholder && entries.isEmpty())) {
-                        items(if (forcePlaceholder) 5 else 3, key = { "shimmer_$it" }, contentType = { "placeholder" }) { index ->
-                            AnimatedVisibility(
-                                visible = isLoading || forcePlaceholder,
-                                enter = slideInVertically(
-                                    initialOffsetY = { it / 2 },
-                                    animationSpec = tween(300, delayMillis = index * 50, easing = FastOutSlowInEasing)
-                                ) + fadeIn(animationSpec = tween(250, delayMillis = index * 50)),
-                                exit = slideOutVertically(
-                                    targetOffsetY = { -it / 3 },
-                                    animationSpec = tween(250, easing = FastOutSlowInEasing)
-                                ) + fadeOut(animationSpec = tween(200))
-                            ) {
-                                ShimmerHost {
-                                    YtmShelfCardPlaceholder(cards[index % cards.size], albumThumbnailSizeDp, playlistThumbnailSizeDp)
-                                }
-                            }
-                        }
-                    }
                 }
             }
         }
+    }
+}
 
-        if ((isLoading || forcePlaceholder) && homePageInit?.sections.isNullOrEmpty()) {
-            repeat(4) {
-                Column {
-                    TextPlaceholder(
-                        modifier = Modifier
-                            .padding(horizontal = 12.dp)
-                            .padding(top = 16.dp, bottom = 8.dp)
+@Composable
+internal fun GenericYtmShelfPlaceholder(
+    endPaddingValues: PaddingValues,
+    albumThumbnailSizeDp: Dp,
+    playlistThumbnailSizeDp: Dp,
+) {
+    Column {
+        TextPlaceholder(
+            modifier = Modifier.padding(horizontal = 12.dp).padding(top = 16.dp, bottom = 8.dp)
+        )
+        LazyRow(contentPadding = endPaddingValues) {
+            items(4, key = { it }, contentType = { "placeholder" }) {
+                ShimmerHost {
+                    YtmShelfCardPlaceholder(
+                        YtmShelfCard(YtmShelfPlaceholderKind.Album),
+                        albumThumbnailSizeDp, playlistThumbnailSizeDp,
                     )
-                    LazyRow(contentPadding = endPaddingValues) {
-                        items(4, key = { "generic_shimmer_${it}" }, contentType = { "placeholder" }) {
-                            ShimmerHost {
-                                YtmShelfCardPlaceholder(YtmShelfCard(YtmShelfPlaceholderKind.Album), albumThumbnailSizeDp, playlistThumbnailSizeDp)
-                            }
-                        }
-                    }
                 }
             }
         }

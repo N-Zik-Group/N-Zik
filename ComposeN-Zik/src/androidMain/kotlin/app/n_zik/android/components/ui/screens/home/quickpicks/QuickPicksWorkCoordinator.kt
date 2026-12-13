@@ -138,9 +138,9 @@ internal class QuickPicksObservationOwner(private val scope: CoroutineScope) {
 
 internal const val QUICK_PICKS_HOME_SECTION_TARGET = 15
 
-/** A successful merged page above the usable-section threshold ends the initial attempts. */
-internal suspend fun loadQuickPicksHomeAttempts(attempt: suspend () -> Int) {
+/** Only failed or incomplete pagination warrants another pass. */
+internal suspend fun loadQuickPicksHomeAttempts(attempt: suspend () -> Boolean) {
     for (index in 0 until 3) {
-        if (attempt() > QUICK_PICKS_HOME_SECTION_TARGET) break
+        if (attempt()) break
     }
 }

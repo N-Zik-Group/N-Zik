@@ -56,7 +56,7 @@ class QuickPicksWorkCoordinatorTest {
     }
 
     @Test
-    fun `empty null and blank key sections do not prematurely end home attempts`() = runTest {
+    fun `empty null and blank key sections do not count as usable shelves`() = runTest {
         val blank = Innertube.SongItem(null, null, null, null, null)
         val usable = blank.copy(info = Innertube.Info(
             name = "Usable", endpoint = NavigationEndpoint.Endpoint.Watch(videoId = "song"),
@@ -64,31 +64,27 @@ class QuickPicksWorkCoordinatorTest {
         val sections = List(16) { index ->
             HomePage.Section("Section $index", null, null, null, listOf(null, blank))
         } + HomePage.Section("Usable", null, null, null, listOf(usable))
-        var attempts = 0
-        loadQuickPicksHomeAttempts { attempts++; countUsableQuickPicksSections(sections) }
         assertEquals(1, countUsableQuickPicksSections(sections))
-        assertEquals(3, attempts)
     }
 
     @Test
-    fun `home attempts stop after the first rich response`() = runTest {
+    fun `home attempts stop after the first complete response regardless of size`() = runTest {
         var requests = 0
-        loadQuickPicksHomeAttempts { requests++; 16 }
+        loadQuickPicksHomeAttempts { requests++; true }
         assertEquals(1, requests)
     }
 
     @Test
-    fun `home attempts retain three tries for failures and the fifteen section boundary`() = runTest {
-        val sizes = listOf(0, 5, 15)
+    fun `home attempts retain three tries for incomplete responses`() = runTest {
         var requests = 0
-        loadQuickPicksHomeAttempts { sizes[requests++] }
+        loadQuickPicksHomeAttempts { requests++; false }
         assertEquals(3, requests)
     }
 
     @Test
-    fun `home attempts stop when a later merge crosses the threshold`() = runTest {
+    fun `home attempts stop when a later request reaches the end`() = runTest {
         var requests = 0
-        loadQuickPicksHomeAttempts { requests++; if (requests == 2) 16 else 10 }
+        loadQuickPicksHomeAttempts { requests++; requests == 2 }
         assertEquals(2, requests)
     }
 

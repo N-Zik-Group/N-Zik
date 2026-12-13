@@ -96,7 +96,6 @@ import app.n_zik.android.utils.showNewAlbumsKey
 import app.n_zik.android.utils.showNewReleasesKey
 import app.n_zik.android.utils.showPlaylistMightLikeKey
 import app.n_zik.android.utils.showRelatedAlbumsKey
-import app.n_zik.android.utils.showSearchTabKey
 import app.n_zik.android.utils.showSimilarArtistsKey
 import app.n_zik.android.utils.showTipsKey
 import app.n_zik.android.utils.showTodaysBiggestHitsKey
@@ -143,8 +142,11 @@ fun HomeQuickPicksContent(
     var isQuickPicksLoading by remember { mutableStateOf(false) }
     val forceShimmer = forceLoadingShimmerPreview()
 
-    val showLoader = preview == null && isOnline && state.homePageInit.value == null &&
-        state.homePageResult.value == null
+    val home = state.homePageInit.value
+    val homePending = preview == null && isOnline && home.quickPicksShelvesPending(
+        refreshing = state.refreshing.value,
+        hasResult = state.homePageResult.value != null,
+    )
     val chartsPending = preview == null && isOnline && state.chartsPageInit.value == null &&
         state.chartsPageResult.value == null
     val discoverPending = preview == null && isOnline && state.discoverPageInit.value == null &&
@@ -166,7 +168,6 @@ fun HomeQuickPicksContent(
         .add(LocalSideRailContentInsets.current.only(WindowInsetsSides.Start)).asPaddingValues()
     val gridsContentPadding = PaddingValues(start = 12.dp + endPaddingValues.calculateStartPadding(LocalLayoutDirection.current), end = endPaddingValues.calculateEndPadding(LocalLayoutDirection.current))
     val sectionTextModifier = Modifier.padding(horizontal = 12.dp).padding(top = 16.dp, bottom = 8.dp).padding(endPaddingValues)
-    val showSearchTab by rememberPreference(showSearchTabKey, false)
     val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
 
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
@@ -208,7 +209,8 @@ fun HomeQuickPicksContent(
 
             val showTips by rememberPreference(showTipsKey, true)
             val displayedSectionTitles = remember(manualRevision) { mutableSetOf<String>() }
-            val ytmSections = state.homePageInit.value?.sections.orEmpty()
+            val availableHome = remember(home) { home?.availableShelves() }
+            val genericHome = remember(availableHome) { availableHome?.genericShelves() }
 
             val artistsResult = rememberQuickPicksFollowedArtists(preview, manualRevision)
             val artists = artistsResult.orEmpty()
@@ -263,7 +265,7 @@ fun HomeQuickPicksContent(
             val showGenericYtmSections by rememberPreference(showGenericYtmSectionsKey, true)
 
             val ytmShelves = QuickPicksYtmShelves(
-                sections = ytmSections,
+                sections = availableHome?.sections.orEmpty(),
                 showShelf = mapOf(
                     "playlists_might_like" to { showPlaylistMightLike },
                     "fresh_finds_old_favorites" to { showFreshFindsOldFavorites },
@@ -285,7 +287,7 @@ fun HomeQuickPicksContent(
                     "music_videos_for_you" to { showMusicVideosForYou },
                     "live_performances" to { showLivePerformances },
                 ),
-                showLoader = showLoader,
+                homePending = homePending,
                 forceShimmer = forceShimmer,
                 railWidth = itemInHorizontalGridWidth,
                 albumThumbnailSizePx = albumThumbnailSizePx,
@@ -352,10 +354,9 @@ fun HomeQuickPicksContent(
                     }
                 }
 
-                // Keep only local sections visible offline.
                 sectionOrder.filter { isOnline || it in localSectionIds }.forEach { sectionId ->
                     when (sectionId) {
-                        "tips" -> { /* Tips are always shown at top, handled separately */ }
+                        "tips", "generic_ytm_sections" -> Unit
                         "charts" -> {
                             item(key = "charts") {
                                 AnimatedVisibility(visible = showCharts, modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
@@ -428,30 +429,38 @@ fun HomeQuickPicksContent(
                             disableScrollingText = { disableScrollingText },
                         )
                         "moods" -> {
-                            val hasMoods = state.homePageInit.value?.chips?.isNotEmpty() == true
-                            item(key = "moods") {
-                                AnimatedVisibility(visible = showMoods && (hasMoods || forceShimmer || showLoader), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    MoodsSection(state.homePageInit.value, onChipClick, gridsContentPadding, displayedSectionTitles, forcePlaceholder = forceShimmer || showLoader)
+                            val hasMoods = !home?.chips.isNullOrEmpty()
+                            item(key = "moods", contentType = "moods") {
+                                AnimatedVisibility(visible = showMoods && (hasMoods || forceShimmer || homePending), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                                    MoodsSection(
+                                        home, onChipClick, gridsContentPadding, displayedSectionTitles,
+                                        forcePlaceholder = forceShimmer || (homePending && !hasMoods),
+                                    )
                                 }
                             }
-                        }
-                        "generic_ytm_sections" -> {
-                            // Handled after the loop
                         }
                         else -> ytmShelves.addItem(this, sectionId)
                     }
                 }
 
                 if (isOnline && showGenericYtmSections) {
-                    val genericHomePage = state.homePageInit.value
-                    if (genericHomePage != null && genericHomePage.sections.isNotEmpty()) {
-                        genericYtmSectionItems(genericHomePage) { sectionPage ->
-                            GenericYtmSections(sectionPage, displayedSectionTitles, itemInHorizontalGridWidth, albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp, playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues, navController, onAlbumClick, onArtistClick, onPlaylistClick, isLoading = showLoader, showTitle = true, forcePlaceholder = forceShimmer)
+                    if (genericHome != null) {
+                        genericYtmSectionItems(genericHome) { sectionPage ->
+                            GenericYtmSections(
+                                sectionPage, displayedSectionTitles, itemInHorizontalGridWidth,
+                                albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp,
+                                playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues,
+                                navController, onAlbumClick, onArtistClick, onPlaylistClick, forcePlaceholder = forceShimmer,
+                            )
                         }
-                    } else {
-                        item(key = "generic_ytm_sections", contentType = "generic_ytm_placeholder") {
-                            GenericYtmSections(genericHomePage, displayedSectionTitles, itemInHorizontalGridWidth, albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp, playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues, navController, onAlbumClick, onArtistClick, onPlaylistClick, isLoading = showLoader, showTitle = true, forcePlaceholder = forceShimmer)
-                        }
+                    }
+                    val received = genericHome?.sections?.size ?: 0
+                    items(
+                        count = pendingGenericShelfCount(received, homePending || (forceShimmer && received == 0)),
+                        key = { "generic_ytm_pending_${received + it}" },
+                        contentType = { "generic_ytm_placeholder" },
+                    ) {
+                        GenericYtmShelfPlaceholder(endPaddingValues, albumThumbnailSizeDp, playlistThumbnailSizeDp)
                     }
                 }
 

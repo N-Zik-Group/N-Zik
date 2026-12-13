@@ -68,14 +68,11 @@ data class LibraryPage(
                             ?.musicResponsiveListItemFlexColumnRenderer?.text
                             ?.runs?.firstOrNull()?.text,
                         endpoint = NavigationEndpoint.Endpoint.Watch(
-                            videoId = renderer.playlistItemData?.videoId
+                            videoId = renderer.playlistItemData?.videoId?.takeIf(String::isNotBlank)
+                                ?: renderer.navigationEndpoint?.watchEndpoint?.videoId?.takeIf(String::isNotBlank)
                         )
                     ),
-                    // Keep only byline runs linked to a browse endpoint: artist names are
-                    // the only runs pointing to an artist page, while plain-text runs are
-                    // byline fragments (separators, play counts such as "162K plays",
-                    // timestamps such as "51:03") that must not pollute the song's
-                    // authors. Same convention as the two-row isSong parser in HomePage.
+                    // Plain byline fragments can be play counts or timestamps.
                     authors = renderer.flexColumns.getOrNull(1)?.musicResponsiveListItemFlexColumnRenderer?.text?.runs
                         ?.filter { it.navigationEndpoint?.browseEndpoint != null }
                         ?.map {

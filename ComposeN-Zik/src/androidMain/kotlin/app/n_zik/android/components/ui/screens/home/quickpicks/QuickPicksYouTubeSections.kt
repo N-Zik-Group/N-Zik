@@ -1,13 +1,5 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
@@ -53,6 +45,7 @@ import app.n_zik.android.utils.semiBold
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.HomePage
 
+/** Renders the matching items as soon as the first page containing them arrives. */
 @OptIn(ExperimentalFoundationApi::class)
 @UnstableApi
 @Composable
@@ -83,11 +76,8 @@ fun YtmSectionByTitle(
     val matching = ytmSections.filter { titlePredicate(it.title) }
     val items = matching.flatMap { it.items }.filterNotNull().distinctBy { it.key }
 
-    AnimatedVisibility(
-        visible = (isLoading || forcePlaceholder) && items.isEmpty(),
-        enter = EnterTransition.None,
-        exit = fadeOut(animationSpec = tween(200))
-    ) {
+    if (items.isEmpty()) {
+        if (!isLoading && !forcePlaceholder) return
         Column {
             if (showTitle) {
                 Title(
@@ -103,66 +93,44 @@ fun YtmSectionByTitle(
                     contentPadding = endPaddingValues,
                     modifier = Modifier.fillMaxWidth().height(Dimensions.itemsVerticalPadding * 3 * 9),
                 ) {
-                    items(9, contentType = { "placeholder" }) {
+                    items(9, key = { it }, contentType = { "placeholder" }) {
                         SongItemPlaceholders(count = 1, modifier = Modifier.width(itemInHorizontalGridWidth))
                     }
                 }
             } else LazyRow(contentPadding = endPaddingValues) {
                 items(5, key = { it }, contentType = { "placeholder" }) {
-                    AnimatedVisibility(
-                        visible = isLoading || forcePlaceholder,
-                        enter = slideInVertically(
-                            initialOffsetY = { it / 2 },
-                            animationSpec = tween(300, delayMillis = it * 50, easing = FastOutSlowInEasing)
-                        ) + fadeIn(animationSpec = tween(250, delayMillis = it * 50)),
-                        exit = slideOutVertically(
-                            targetOffsetY = { -it / 3 },
-                            animationSpec = tween(250, easing = FastOutSlowInEasing)
-                        ) + fadeOut(animationSpec = tween(200))
-                    ) {
-                        ShimmerHost {
-                            YtmShelfCardPlaceholder(YtmShelfCard(emptyPlaceholderKind, emptyMetadataLines),
-                                albumThumbnailSizeDp, playlistThumbnailSizeDp)
-                        }
+                    ShimmerHost {
+                        YtmShelfCardPlaceholder(
+                            YtmShelfCard(emptyPlaceholderKind, emptyMetadataLines),
+                            albumThumbnailSizeDp, playlistThumbnailSizeDp,
+                        )
                     }
                 }
             }
         }
+        return
     }
-
-    if (items.isEmpty()) return
 
     matching.forEach { displayedSectionTitles.add(it.title) }
-    val section = matching.first().copy(
-        items = items
+    YtmSectionItems(
+        section = matching.first().copy(items = items),
+        titleOverride = titleOverride,
+        itemInHorizontalGridWidth = itemInHorizontalGridWidth,
+        albumThumbnailSizePx = albumThumbnailSizePx,
+        albumThumbnailSizeDp = albumThumbnailSizeDp,
+        songThumbnailSizePx = songThumbnailSizePx,
+        songThumbnailSizeDp = songThumbnailSizeDp,
+        playlistThumbnailSizePx = playlistThumbnailSizePx,
+        playlistThumbnailSizeDp = playlistThumbnailSizeDp,
+        disableScrollingText = disableScrollingText,
+        endPaddingValues = endPaddingValues,
+        navController = navController,
+        onAlbumClick = onAlbumClick,
+        onArtistClick = onArtistClick,
+        onPlaylistClick = onPlaylistClick,
+        showTitle = showTitle,
+        forcePlaceholder = forcePlaceholder,
     )
-    Timber.tag("HomeQuickPicksSections").d("YTM Section found: $titleOverride (${items.size} items)")
-    AnimatedVisibility(
-        visible = items.isNotEmpty(),
-        enter = fadeIn(animationSpec = tween(300)),
-        exit = fadeOut(animationSpec = tween(200))
-    ) {
-        YtmSectionItems(
-            section = section,
-            titleOverride = titleOverride,
-            itemInHorizontalGridWidth = itemInHorizontalGridWidth,
-            albumThumbnailSizePx = albumThumbnailSizePx,
-            albumThumbnailSizeDp = albumThumbnailSizeDp,
-            songThumbnailSizePx = songThumbnailSizePx,
-            songThumbnailSizeDp = songThumbnailSizeDp,
-            playlistThumbnailSizePx = playlistThumbnailSizePx,
-            playlistThumbnailSizeDp = playlistThumbnailSizeDp,
-            disableScrollingText = disableScrollingText,
-            endPaddingValues = endPaddingValues,
-            navController = navController,
-            onAlbumClick = onAlbumClick,
-            onArtistClick = onArtistClick,
-            onPlaylistClick = onPlaylistClick,
-            isLoading = isLoading,
-            showTitle = showTitle,
-            forcePlaceholder = forcePlaceholder,
-        )
-    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)

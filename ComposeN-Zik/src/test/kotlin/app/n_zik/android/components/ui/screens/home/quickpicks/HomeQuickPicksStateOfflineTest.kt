@@ -118,7 +118,7 @@ class HomeQuickPicksStateOfflineTest {
         coEvery { Innertube.relatedPage(any(), any()) } returns offlineFailureStub(Result.failure(offlineError))
 
         mockkObject(YtMusic)
-        coEvery { YtMusic.getHomePage(any(), any()) } returns offlineFailureStub(Result.failure(offlineError))
+        coEvery { YtMusic.getHomePage(any(), any(), any()) } returns offlineFailureStub(Result.failure(offlineError))
         coEvery { YtMusic.getHomeFirstPage(any()) } returns offlineFailureStub(Result.failure(offlineError))
 
         // isYouTubeLoggedIn() reads EncryptedSharedPreferences (AndroidKeyStore —
@@ -194,7 +194,7 @@ class HomeQuickPicksStateOfflineTest {
         verify(exactly = 0) {
             runBlocking {
                 YtMusic.getHomeFirstPage(any())
-                YtMusic.getHomePage(any(), any())
+                YtMusic.getHomePage(any(), any(), any())
             }
         }
     }
@@ -361,7 +361,7 @@ class HomeQuickPicksStateOfflineTest {
         coEvery { Innertube.discoverPage(forceRefresh = any()) } throws
             CancellationException("YouTube Explore session changed")
         val home = HomePage(sections = emptyList(), chips = emptyList())
-        coEvery { YtMusic.getHomePage(any(), any()) } returns Result.success(home)
+        coEvery { YtMusic.getHomePage(any(), any(), any()) } returns Result.success(home)
         val state = newState()
         state.relatedPageResult.value = Result.failure(offlineError)
 
@@ -371,6 +371,7 @@ class HomeQuickPicksStateOfflineTest {
         assertTrue(state.discoverPageResult.value?.exceptionOrNull() is CancellationException)
         assertEquals(home, state.homePageResult.value?.getOrThrow())
         assertEquals(home, state.homePageInit.value)
+        coVerify(exactly = 1) { YtMusic.getHomePage(any(), any(), any()) }
         assertTrue(state.loadedData.value)
         awaitLocalPhase(state)
     }
@@ -398,14 +399,40 @@ class HomeQuickPicksStateOfflineTest {
         assertEquals(charts, state.chartsPageInit.value)
         assertEquals(discover, state.discoverPageInit.value)
         assertFalse(state.hasVisibleLoadFailure())
-        coVerify(exactly = 0) { YtMusic.getHomePage(any(), any()) }
+        coVerify(exactly = 0) { YtMusic.getHomePage(any(), any(), any()) }
+    }
+
+    @Test
+    fun `Home publishes a shelf before continuation and keeps earlier results on interruption`() {
+        enableNetwork()
+        val state = newState()
+        state.relatedPageResult.value = Result.success(null)
+        state.chartsPageResult.value = Result.success(null)
+        state.discoverPageResult.value = Result.success(null)
+        val first = HomePage(
+            listOf(HomePage.Section("Received", null, null, null, emptyList())),
+            emptyList(), isComplete = false,
+        )
+        var visibleBeforeReturn = false
+        coEvery { YtMusic.getHomePage(any(), any(), any()) } coAnswers {
+            thirdArg<(HomePage) -> Unit>()(first)
+            visibleBeforeReturn = state.homePageInit.value == first && state.homePageResult.value == null
+            throw offlineError
+        }
+        // runBlocking adapts the suspend loadData entry point to JUnit 4.
+        runBlocking { state.loadData() }
+        assertTrue(visibleBeforeReturn)
+        assertEquals(first, state.homePageInit.value)
+        assertTrue(state.hasVisibleLoadFailure())
+        assertFalse(state.loadedData.value)
+        coVerify(exactly = 3) { YtMusic.getHomePage(any(), any(), any()) }
     }
 
     @Test
     fun `Home with unfinished pagination stays retryable after the last automatic attempt`() {
         enableNetwork()
         val incomplete = HomePage(emptyList(), emptyList(), isComplete = false)
-        coEvery { YtMusic.getHomePage(any(), any()) } returns Result.success(incomplete)
+        coEvery { YtMusic.getHomePage(any(), any(), any()) } returns Result.success(incomplete)
         val state = newState()
         state.relatedPageResult.value = Result.success(null)
         state.chartsPageResult.value = Result.success(null)
@@ -416,7 +443,7 @@ class HomeQuickPicksStateOfflineTest {
         assertEquals(incomplete, state.homePageInit.value)
         assertFalse(state.loadedData.value)
         assertTrue(state.hasVisibleLoadFailure())
-        coVerify(exactly = 3) { YtMusic.getHomePage(any(), any()) }
+        coVerify(exactly = 3) { YtMusic.getHomePage(any(), any(), any()) }
     }
 
     @Test

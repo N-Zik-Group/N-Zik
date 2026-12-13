@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test
 
 import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.models.Continuation
+import app.n_zik.innertube.requests.HomePage
 
 class YtMusicHomeFirstPageTest {
     private val scope = HomeBrowseScope(mockk(), InnerTube.SessionSnapshot(), setLogin = true)
@@ -51,6 +52,27 @@ class YtMusicHomeFirstPageTest {
         YtMusic.getHomePage(setLogin = true).getOrThrow()
         coVerify(exactly = 2) { Innertube.browseExecution.browseHome(scope, null) }
         coVerify(exactly = 2) { Innertube.browseExecution.browseHome(scope, "next-page") }
+    }
+
+    @Test
+    fun `Home publishes an immutable first page before fetching its continuation`() = runTest {
+        coEvery { Innertube.browseExecution.homeBrowseScope(true) } returns scope
+        coEvery { Innertube.browseExecution.browseHome(scope, null) } returns firstPage
+        val order = mutableListOf<String>()
+        coEvery { Innertube.browseExecution.browseHome(scope, "next-page") } coAnswers {
+            order += "continuation"
+            continuation
+        }
+        val snapshots = mutableListOf<HomePage>()
+        val home = YtMusic.getHomePage(setLogin = true) { page ->
+            order += "first"
+            snapshots.add(page)
+        }.getOrThrow()
+        assertEquals(listOf("first", "continuation"), order)
+        assertFalse(snapshots.single().isComplete)
+        assertEquals(listOf("Quick picks"), snapshots.single().sections.map { it.title })
+        assertTrue(home.isComplete)
+        assertEquals(2, home.sections.size)
     }
 
     @Test
@@ -138,6 +160,36 @@ class YtMusicHomeFirstPageTest {
                 "sectionListRenderer":{"contents":[],"continuations":[{"nextContinuationData":{"continuation":"a"}}]}
             }}}]}}}""",
         )
+        assertLaterQuickPicks(initial)
+    }
+
+    @Test
+    fun `quick picks prefer the playlist ID and recover missing or blank IDs from watch`() = runTest {
+        val initial = quickPicksPage(
+            responsiveSong("playlist", "different"),
+            responsiveSong(null, "watch"),
+            responsiveSong(" ", "fallback"),
+            responsiveSong("", null),
+        )
+        coEvery { Innertube.browseExecution.homeBrowseScope(true) } returns scope
+        coEvery { Innertube.browseExecution.browseHome(scope, null) } returns initial
+
+        assertEquals(listOf("playlist", "watch", "fallback"), YtMusic.getQuickPicks(true).getOrThrow().map { it.key })
+        coVerify(exactly = 0) { Innertube.browseExecution.browseHome(scope, "a") }
+    }
+
+    @Test
+    fun `quick picks continue past missing and blank IDs in both row formats`() = runTest {
+        val initial = quickPicksPage(
+            responsiveSong(null, null),
+            responsiveSong("", " "),
+            """{"musicTwoRowItemRenderer":{"aspectRatio":"MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+                "navigationEndpoint":{"watchEndpoint":{"videoId":""}}}}""",
+        )
+        assertLaterQuickPicks(initial)
+    }
+
+    private suspend fun assertLaterQuickPicks(initial: BrowseResponse) {
         val rows = firstPage.contents?.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
             ?.tabRenderer?.content?.sectionListRenderer?.contents
         val body = requireNotNull(continuation.continuationContents)
@@ -149,6 +201,26 @@ class YtMusicHomeFirstPageTest {
         coEvery { Innertube.browseExecution.browseHome(scope, "a") } returns later
         assertEquals(listOf("recommended-song"), YtMusic.getQuickPicks(true).getOrThrow().map { it.key })
     }
+
+    private fun responsiveSong(playlist: String?, watch: String?): String {
+        val data = playlist?.let { """{"videoId":"$it"}""" } ?: "null"
+        val endpoint = watch?.let { """{"watchEndpoint":{"videoId":"$it"}}""" } ?: "null"
+        return """{"musicResponsiveListItemRenderer":{
+            "flexColumns":[], "playlistItemData":$data, "navigationEndpoint":$endpoint,
+            "thumbnail":{"musicThumbnailRenderer":{"thumbnail":{"thumbnails":[
+                {"url":"https://example.invalid/art","height":96,"width":96}
+            ]}}}
+        }}"""
+    }
+
+    private fun quickPicksPage(vararg items: String): BrowseResponse = json.decodeFromString(
+        """{"contents":{"singleColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{
+            "sectionListRenderer":{"contents":[{"musicCarouselShelfRenderer":{
+                "header":{"musicCarouselShelfBasicHeaderRenderer":{"title":{"runs":[{"text":"Quick picks"}]}}},
+                "contents":[${items.joinToString()}]
+            }}],"continuations":[{"nextContinuationData":{"continuation":"a"}}]}
+        }}}]}}}""",
+    )
 
     private val firstPage: BrowseResponse = json.decodeFromString(
         """
