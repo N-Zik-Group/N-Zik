@@ -7,7 +7,8 @@ Un sistem multilingv de muzică YouTube YouTube frontend pentru Android, axat pe
 🎨 <b>Customizabil UI</b>
 - Interfaţă compozit Jetpack
 - Teme: AMOLED, Deep Dark, Crisp Light + accente nuanţate
-- 3D Carousel Player, widget-uri casă, jucător unificat și mini-player
+- 3D Carousel și mini-jucător
+- Widget-uri: Muzică, Turntable, Playlist, Acces Rapid, Alegeri Rapide
 - Profiluri de artist, descoperiri și dispoziții, antete casnice prăbușite
 
 🎨 <b>Magazin Teme (BETA)</b>
