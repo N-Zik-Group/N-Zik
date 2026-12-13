@@ -79,6 +79,11 @@
     <string name="library_filter_nzik_origin_label">Kun N-Zik</string>
     <string name="library_filter_online_songs_label">Online sanger</string>
     <string name="library_filter_unmatched_songs_label">Umatchede sanger</string>
+    <string name="history_activity">Aktivitet</string>
+    <string name="history_activity_playlist">Spilleliste</string>
+    <string name="history_activity_album">album</string>
+    <string name="history_activity_artist">Kunstner</string>
+    <string name="history_activity_description">%1$s · %2$s</string>
     <string name="library_history_title">Historikk</string>
     <string name="library_layout_grid_label">Rutenett</string>
     <string name="library_layout_list_label">Liste</string>
@@ -301,7 +306,7 @@
     <string name="playlist_song_already_present">Sangen er tilgjengelig i en av spillelistene</string>
     <string name="playlist_top">Topp spilleliste</string>
     <string name="playlist_top_maximum_items_description">Begrens hvor mange sanger som er inkludert i toppspillelisten.</string>
-    <string name="playlist_top_show_description">Vis din toppspilte spilleliste i hurtigposer.</string>
+    <string name="home_top_playlist_description">Vis din mest spilte spilleliste på hjemmet.</string>
     <string name="playlist_youtube_song_limit_message">Youtube Playlists er begrenset til 5000 sanger</string>
     <string name="playlist_youtube_title">YouTube Spilleliste</string>
     <!-- Podcast -->
@@ -329,22 +334,24 @@
     <string name="recognition_listening_duration">Analysing %1$ds of audio</string>
     <string name="recognition_ready_message">Hold telefonen i nærheten av musikken</string>
     <!-- Recommendations -->
-    <string name="recommendations_action_reset_quick_picks">Tilbakestill raske valg</string>
+    <string name="home_feed_action_reset">Tilbakestill startsiden</string>
     <string name="recommendations_adaptive">Tilpassende</string>
     <string name="recommendations_adaptive_description">Tilpassende skalaer med spilleliste størrelse (10-150 anbefalinger)</string>
     <string name="recommendations_albums_for_you_title">Album for deg</string>
     <string name="recommendations_all_hits_title">Alle treff</string>
     <string name="recommendations_charts_title">Topplister</string>
     <string name="recommendations_community_title">Fra samfunnet</string>
-    <string name="recommendations_content">Raske plukk-seksjoner</string>
+    <string name="home_sections_title">Hjemme seksjoner</string>
     <string name="recommendations_content_description">Velg hvilke seksjoner som vises på hjemmesiden</string>
     <string name="recommendations_covers_and_remixes_title">Dekk og remikser</string>
     <string name="recommendations_daily_discover_title">Din daglige oppdagelse</string>
-    <string name="recommendations_description">Hurtigplukk-seksjonen inneholder innstillinger for hurtigplukksiden og AI gir anbefalinger</string>
+    <string name="home_feed_description">Tilpass hjemmeseksjoner og personlige anbefalinger.</string>
     <string name="recommendations_featured_playlists_title">Utvalgte spillelister for deg</string>
     <string name="recommendations_followed_artists_new_albums_title">Nye album fra artistene dine</string>
     <string name="recommendations_followed_artists_no_new_releases">Det er ingen nye utgivelser for favorittartistene dine</string>
-    <string name="recommendations_for_you_title">For deg</string>
+    <string name="recommendations_quick_access">Rask tilgang</string>
+    <string name="recommendations_replace_shortcut">Erstatt snarvei</string>
+    <string name="recommendations_quick_picks_title">Raske plukker</string>
     <string name="recommendations_forgotten_favorites_title">Glemte favoritter</string>
     <string name="recommendations_fresh_finds_old_favorites_title">Ferske funn, gamle favoritter</string>
     <string name="recommendations_fresh_new_music_title">Frisk ny musikk</string>
@@ -361,17 +368,17 @@
     <string name="recommendations_new_albums_title">Nye album</string>
     <string name="recommendations_new_releases_title">Nye utgivelser</string>
     <string name="recommendations_number">Antall anbefalinger</string>
-    <string name="recommendations_page_enabled_description">Vis siden Hurtigbilder med anbefalinger basert på din lyttende aktivitet.</string>
+    <string name="home_feed_enabled_description">Vis \'Hjem\'-fanen med anbefalinger basert på din aktivitet</string>
     <string name="recommendations_personal_top_title">Mine topp</string>
     <string name="recommendations_playlists_title">Spillelister du kanskje liker</string>
-    <string name="recommendations_reset_complete">Hurtiganbefalinger er tømt</string>
+    <string name="home_feed_reset_complete">Hjem anbefalinger fjernet</string>
     <string name="recommendations_reset_content_description">Last hurtigvalg på nytt med ferske anbefalinger. Hørehistorikken din er holdt.</string>
     <string name="recommendations_section_other_youtube_title">Andre seksjoner</string>
     <string name="recommendations_smart_shuffle_add_failed">Smart Shuffle kan ikke legge til noen spor.</string>
     <string name="recommendations_section_visibility_description">Deaktiver hvis du ikke ønsker å se</string>
     <string name="recommendations_show_section_label">Vis</string>
     <string name="recommendations_smart_song_count_description">Angi antall smarte anbefalinger, eller la appen justere den automatisk.</string>
-    <string name="recommendations_title">Raske valg</string>
+    <string name="home_feed_title">Hjem</string>
     <string name="recommendations_todays_biggest_hits_title">Dagens største treff</string>
     <string name="recommendations_top_music_videos_title">Flest musikkvideoer</string>
     <string name="recommendations_trending_community_playlists_title">Populære spillelister i fellesskapet</string>
@@ -534,4 +541,5 @@
     <string name="library_yt_neutral">Fjern vurdering</string>
     <string name="library_yt_dislike">Dislike</string>
     <string name="library_yt_updated">YouTube bekreftet endringen.</string>
+    <string name="home_songs_tab_required">Aktiver sanger-fanen for å åpne denne samlingen.</string>
 </resources>
