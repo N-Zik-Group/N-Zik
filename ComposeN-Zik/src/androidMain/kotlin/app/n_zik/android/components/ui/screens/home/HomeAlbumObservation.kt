@@ -20,6 +20,7 @@ import app.n_zik.android.components.settings.appearance.preview.ThemePreviewSess
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.sortDisliked
+import app.n_zik.android.core.database.sortHistory
 import app.n_zik.android.core.ondevice.DeviceLibraryResults
 import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.core.ondevice.isDeviceAlbumId
@@ -94,6 +95,7 @@ internal fun observeHomeAlbums(
             AlbumsType.Library, AlbumsType.OnDevice -> Database.albumTable.sortInLibrary(
                 sort.sortBy, databaseOrder, includeDeviceGroups = includeDeviceGroups,
             )
+            AlbumsType.History -> Database.albumTable.sortHistory(sort.sortBy, databaseOrder)
             AlbumsType.Disliked -> Database.albumTable.sortDisliked(sort.sortBy, databaseOrder)
         }.flowOn(NzikDispatchers.DATA).collect {
             itemsToFilter = it

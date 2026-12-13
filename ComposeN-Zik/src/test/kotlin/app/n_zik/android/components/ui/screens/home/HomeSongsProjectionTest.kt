@@ -81,7 +81,7 @@ class HomeSongsProjectionTest {
     @Test
     fun `device songs join tabs based on library activity without counting as cached or downloaded`() {
         assertEquals(
-            setOf(BuiltInPlaylist.All, BuiltInPlaylist.Favorites, BuiltInPlaylist.Disliked, BuiltInPlaylist.Top),
+            setOf(BuiltInPlaylist.All, BuiltInPlaylist.Favorites, BuiltInPlaylist.Disliked, BuiltInPlaylist.Top, BuiltInPlaylist.History),
             BuiltInPlaylist.entries.filter { it.includesDeviceLibrarySongs() }.toSet(),
         )
     }

@@ -27,14 +27,12 @@ import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.SongRowDownloads
 import app.n_zik.android.components.rowLikeState
 import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.enums.BuiltInPlaylist
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.enums.SongSortBy
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
+import app.n_zik.android.enums.BuiltInPlaylist
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
-import app.n_zik.android.utils.asMediaItem
 
 @UnstableApi
 @ExperimentalFoundationApi
@@ -50,6 +48,7 @@ internal fun LazyItemScope.HomeSongListRow(
     hapticFeedback: HapticFeedback,
     onReorderFinished: () -> Unit,
     isRecommended: () -> Boolean,
+    source: BuiltInPlaylist,
     downloads: SongRowDownloads,
     isCached: () -> Boolean,
     playlistSwipeLeftAction: PlaylistSwipeAction,
@@ -68,7 +67,7 @@ internal fun LazyItemScope.HomeSongListRow(
         key = song.id
     ) {
         val recommended = isRecommended()
-        val mediaItem = remember(song, recommended) { song.asMediaItem.asSmartShuffleRecommendation(recommended) }
+        val mediaItem = remember(song, recommended, source) { song.homePlaybackItem(source, recommended) }
 
         Box(
             modifier = Modifier
@@ -103,7 +102,7 @@ internal fun LazyItemScope.HomeSongListRow(
                     itemSelector = itemSelector,
                     navController = navController,
                     isRecommended = recommended,
-                    sourceMediaItem = if (recommended) ({ mediaItem }) else null,
+                    sourceMediaItem = { mediaItem },
                     modifier = Modifier.animateItem(),
                     trailingContent = overlays.trailing,
                     thumbnailOverlay = overlays.thumbnail,

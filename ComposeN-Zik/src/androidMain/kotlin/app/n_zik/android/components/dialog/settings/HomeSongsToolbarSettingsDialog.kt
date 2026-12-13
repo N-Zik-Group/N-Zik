@@ -23,6 +23,7 @@ import timber.log.Timber
 import app.n_zik.android.enums.BuiltInPlaylist
 import app.n_zik.android.utils.homeSongsDislikedToolbarOrderKey
 import app.n_zik.android.utils.homeSongsDownloadedToolbarOrderKey
+import app.n_zik.android.utils.homeSongsHistoryToolbarOrderKey
 import app.n_zik.android.utils.homeSongsFavoritesToolbarOrderKey
 import app.n_zik.android.utils.homeSongsOfflineToolbarOrderKey
 import app.n_zik.android.utils.homeSongsOnDeviceToolbarOrderKey
@@ -38,8 +39,7 @@ import app.n_zik.android.components.settings.common.SettingsNestedOption
 
 object HomeSongsToolbarSettingsDialog : ContentFramedDialog {
 
-    /** Exact searchable options from the same definitions used by this dialog. */
-    internal fun searchOptions(): List<SettingsNestedOption> = listOf(BuiltInPlaylist.All, BuiltInPlaylist.Favorites, BuiltInPlaylist.Disliked, BuiltInPlaylist.Offline, BuiltInPlaylist.Downloaded, BuiltInPlaylist.Top, BuiltInPlaylist.OnDevice)
+    internal fun searchOptions(): List<SettingsNestedOption> = toolbarTabs.map { it.first }
         .flatMapIndexed { index, tab -> tabAvailableIds.getValue(tab).map { id ->
             SettingsNestedOption("${getTabPrefix(tab)}_$id", if (id == "sort" && tab == BuiltInPlaylist.Top) R.string.statistics_title else searchLabelResources.getValue(id), index, tab.textId)
         } }
@@ -84,6 +84,9 @@ object HomeSongsToolbarSettingsDialog : ContentFramedDialog {
         BuiltInPlaylist.Favorites to allButtonIds.filter { it != "export_cache" },
         BuiltInPlaylist.Offline to allButtonIds.filter { it != "import_menu" && it != "sync_ytm_likes" },
         BuiltInPlaylist.Downloaded to allButtonIds.filter { it != "import_menu" && it != "sync_ytm_likes" },
+        BuiltInPlaylist.History to allButtonIds.filterNot {
+            it in setOf("import_menu", "export_cache", "sync_ytm_likes")
+        },
         BuiltInPlaylist.Top to allButtonIds.filter { it != "import_menu" && it != "position_lock" && it != "export_cache" && it != "sync_ytm_likes" },
         BuiltInPlaylist.OnDevice to allButtonIds.filter { it !in setOf("import_menu", "export_dialog", "export_cache", "smart_trash", "match", "download_all", "delete_downloads", "sync_ytm_likes", "update") },
         BuiltInPlaylist.Disliked to allButtonIds.filter { it != "export_cache" && it != "sync_ytm_likes" && it != "import_menu" }
@@ -102,10 +105,10 @@ object HomeSongsToolbarSettingsDialog : ContentFramedDialog {
         BuiltInPlaylist.Favorites -> "favs"
         BuiltInPlaylist.Offline -> "off"
         BuiltInPlaylist.Downloaded -> "dl"
+        BuiltInPlaylist.History -> "history"
         BuiltInPlaylist.Top -> "top"
         BuiltInPlaylist.OnDevice -> "dev"
         BuiltInPlaylist.Disliked -> "disliked"
-        else -> "x"
     }
 
     override val dialogTitle: String @Composable get() = stringResource(R.string.settings_dialog_toolbar_title_format, stringResource(R.string.home_songs_settings))
@@ -135,6 +138,7 @@ object HomeSongsToolbarSettingsDialog : ContentFramedDialog {
         BuiltInPlaylist.Disliked to homeSongsDislikedToolbarOrderKey,
         BuiltInPlaylist.Offline to homeSongsOfflineToolbarOrderKey,
         BuiltInPlaylist.Downloaded to homeSongsDownloadedToolbarOrderKey,
+        BuiltInPlaylist.History to homeSongsHistoryToolbarOrderKey,
         BuiltInPlaylist.Top to homeSongsTopToolbarOrderKey,
         BuiltInPlaylist.OnDevice to homeSongsOnDeviceToolbarOrderKey
     )
@@ -304,16 +308,7 @@ object HomeSongsToolbarSettingsDialog : ContentFramedDialog {
     fun reset(context: Context) {
         val prefs = context.preferences
         val edit = prefs.edit()
-        val tabs = listOf(
-            BuiltInPlaylist.All to homeSongsToolbarOrderKey,
-            BuiltInPlaylist.Favorites to homeSongsFavoritesToolbarOrderKey,
-            BuiltInPlaylist.Disliked to homeSongsDislikedToolbarOrderKey,
-            BuiltInPlaylist.Offline to homeSongsOfflineToolbarOrderKey,
-            BuiltInPlaylist.Downloaded to homeSongsDownloadedToolbarOrderKey,
-            BuiltInPlaylist.Top to homeSongsTopToolbarOrderKey,
-            BuiltInPlaylist.OnDevice to homeSongsOnDeviceToolbarOrderKey
-        )
-        tabs.forEach { (tab, key) ->
+        toolbarTabs.forEach { (tab, key) ->
             val tp = getTabPrefix(tab)
             val available = tabPreferenceIds[tab] ?: allButtonIds
             available.forEach { id ->

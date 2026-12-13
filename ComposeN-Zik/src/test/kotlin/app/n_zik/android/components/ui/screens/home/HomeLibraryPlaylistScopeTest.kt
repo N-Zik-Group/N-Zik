@@ -1,19 +1,20 @@
 package app.n_zik.android.components.ui.screens.home
 
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
 import app.n_zik.android.PINNED_PREFIX
 import app.n_zik.android.core.database.HomeParentSong
+import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.enums.PlaylistSortBy
 import app.n_zik.android.enums.PlaylistsType
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.models.Song
-import app.n_zik.android.core.rewind.RewindPlaylists
-import kotlinx.coroutines.runBlocking
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
 
 // runBlocking bridges synchronous JUnit tests to the suspend song-loader contract.
 class HomeLibraryPlaylistScopeTest {
@@ -78,6 +79,18 @@ class HomeLibraryPlaylistScopeTest {
         assertEquals(listOf("shared", "episode-2", "episode-1"), songs.map { it.id })
     }
 
+    @Test fun `history only shows recorded playlists in last playback order and respects search`() {
+        val history = podcastScope.copy(type = PlaylistsType.History)
+        val ids = listOf(4L, 99L, 3L, 4L)
+        val latest = history.visible(catalog, historyPlaylistIds = ids, lastPlayedOrder = SortOrder.Descending)
+        assertEquals(listOf(local, remote), latest)
+        assertEquals(latest.reversed(), history.visible(catalog, historyPlaylistIds = ids, lastPlayedOrder = SortOrder.Ascending))
+        assertEquals(listOf(remote, local), history.visible(catalog, historyPlaylistIds = ids))
+        assertEquals(listOf(remote), history.copy(query = "SCIENCE").visible(catalog, historyPlaylistIds = ids))
+        assertTrue(history.visible(catalog).isEmpty())
+        assertTrue(homeLibraryActionTargets(latest, listOf(podcast), selectionActive = true).isEmpty())
+    }
+
     @Test fun `all includes pinned and rewind while their dedicated tabs filter`() {
         val month = preview(5, RewindPlaylists.monthlyName(2026, 10))
         val year = preview(6, RewindPlaylists.yearlyName(2026))
@@ -125,8 +138,8 @@ class HomeLibraryPlaylistScopeTest {
         val september = preview(6, RewindPlaylists.monthlyName(2026, 9))
         val scope = podcastScope.copy(type = PlaylistsType.MonthlyPlaylist, query = " OCTOBRE 2026 ")
         val localizedNames = mapOf(
-            october.playlist.name to "Rétrospective octobre 2026",
-            september.playlist.name to "Rétrospective septembre 2026",
+            october.playlist.name to "RÃ©trospective octobre 2026",
+            september.playlist.name to "RÃ©trospective septembre 2026",
         )
         val matches = listOf(october, september).filter { scope.matchesName(it.playlist.name, localizedNames::getValue) }
         assertEquals(listOf(october), matches)

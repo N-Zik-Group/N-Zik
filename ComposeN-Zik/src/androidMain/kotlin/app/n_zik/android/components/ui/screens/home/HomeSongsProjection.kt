@@ -17,7 +17,7 @@ internal fun BuiltInPlaylist.hasSongOriginFilter(youtubeSyncEnabled: Boolean): B
     youtubeSyncEnabled && (this == BuiltInPlaylist.Favorites || this == BuiltInPlaylist.Disliked)
 
 internal fun BuiltInPlaylist.includesDeviceLibrarySongs(): Boolean = when (this) {
-    BuiltInPlaylist.All, BuiltInPlaylist.Favorites, BuiltInPlaylist.Disliked, BuiltInPlaylist.Top -> true
+    BuiltInPlaylist.All, BuiltInPlaylist.Favorites, BuiltInPlaylist.Disliked, BuiltInPlaylist.Top, BuiltInPlaylist.History -> true
     BuiltInPlaylist.Downloaded, BuiltInPlaylist.Offline, BuiltInPlaylist.OnDevice -> false
 }
 

@@ -5,23 +5,24 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+
 import app.n_zik.android.PINNED_PREFIX
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.components.tab.selectionActionTargets
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.isYouTubePlaylistSource
+import app.n_zik.android.core.ondevice.observeDeviceLibrary
+import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.enums.PlaylistSortBy
 import app.n_zik.android.enums.PlaylistsType
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.models.SongPlaylistMap
-import app.n_zik.android.core.database.isYouTubePlaylistSource
-import app.n_zik.android.core.ondevice.observeDeviceLibrary
-import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 
 internal data class HomeLibraryPlaylistScope(
     val type: PlaylistsType,
@@ -35,8 +36,14 @@ internal data class HomeLibraryPlaylistScope(
     fun matchesName(name: String, displayName: (String) -> String = ::cleanPrefix): Boolean =
         query.isBlank() || displayName(name).contains(query.trim(), ignoreCase = true)
 
-    fun visible(candidates: List<PlaylistPreview>, onDevicePlaylistIds: Set<Long>? = null): List<PlaylistPreview> =
-        candidates.filter { preview ->
+    fun visible(
+        candidates: List<PlaylistPreview>,
+        onDevicePlaylistIds: Set<Long>? = null,
+        historyPlaylistIds: List<Long> = emptyList(),
+        lastPlayedOrder: SortOrder? = null,
+    ): List<PlaylistPreview> {
+        val history = if (type == PlaylistsType.History) historyPlaylistIds.toSet() else emptySet()
+        val visible = candidates.filter { preview ->
             val playlist = preview.playlist
             if (!RewindPlaylists.visibleInLibrary(playlist.name, rewindEnabled, monthlyEnabled, yearlyEnabled) ||
                 !matchesName(playlist.name)
@@ -44,6 +51,7 @@ internal data class HomeLibraryPlaylistScope(
             when (type) {
                 PlaylistsType.YTPlaylist -> matchesYouTubeLibraryFilter(playlist, youtubeFilter)
                 PlaylistsType.Playlist -> true
+                PlaylistsType.History -> playlist.id in history
                 PlaylistsType.OnDevice -> playlist.matchesOnDevicePlaylist(onDevicePlaylistIds)
                 PlaylistsType.MonthlyPlaylist -> RewindPlaylists.isShown(
                     playlist.cleanName(), monthlyEnabled, yearlyEnabled, rewindFilter,
@@ -51,6 +59,11 @@ internal data class HomeLibraryPlaylistScope(
                 PlaylistsType.PinnedPlaylist -> playlist.name.startsWith(PINNED_PREFIX, true)
             }
         }
+        if (type != PlaylistsType.History || lastPlayedOrder == null) return visible
+        val byId = visible.associateBy { it.playlist.id }
+        val newestFirst = history.mapNotNull(byId::get)
+        return if (lastPlayedOrder == SortOrder.Ascending) newestFirst.asReversed() else newestFirst
+    }
 }
 
 internal fun Playlist.matchesOnDevicePlaylist(playlistIds: Set<Long>?): Boolean =

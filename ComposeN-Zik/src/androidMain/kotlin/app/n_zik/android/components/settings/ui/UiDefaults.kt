@@ -69,6 +69,10 @@ import app.n_zik.android.utils.queueSwipeRightActionKey
 import app.n_zik.android.utils.searchDisplayOrderKey
 import app.n_zik.android.utils.showCachedPlaylistKey
 import app.n_zik.android.utils.showDownloadedPlaylistKey
+import app.n_zik.android.utils.showHistoryAlbumsKey
+import app.n_zik.android.utils.showHistoryArtistsKey
+import app.n_zik.android.utils.showHistoryPlaylistsKey
+import app.n_zik.android.utils.showHistoryPlaylistKey
 import app.n_zik.android.utils.showFavoritesPlaylistKey
 import app.n_zik.android.utils.showFloatingIconKey
 import app.n_zik.android.utils.showOnDevicePlaylistKey
@@ -96,7 +100,7 @@ import app.n_zik.android.components.dialog.settings.HomeTabsSettingsDialog
 import app.n_zik.android.components.dialog.settings.LocalPlaylistSortSettingsDialog
 import app.n_zik.android.components.dialog.settings.LocalPlaylistToolbarSettingsDialog
 import app.n_zik.android.components.dialog.settings.resetInterfaceToolbarSettings
-import app.n_zik.android.components.dialog.settings.QuickPicksContentSettingsDialog
+import app.n_zik.android.components.dialog.settings.HomeSectionsSettingsDialog
 import app.n_zik.android.components.settings.common.resetInterfaceReaderDefaults
 import app.n_zik.android.components.theme.DYNAMIC_THEME_RESPECT_BRIGHTNESS_DEFAULT
 import app.n_zik.android.components.theme.dynamicThemeRespectBrightnessKey
@@ -126,6 +130,10 @@ internal fun applyUiDefaults(context: Context) {
         putEnum(navigationBarTypeKey, NavigationBarType.IconOnly)
         putBoolean(showFavoritesPlaylistKey, true)
         putBoolean(showDownloadedPlaylistKey, true)
+        putBoolean(showHistoryAlbumsKey, true)
+        putBoolean(showHistoryArtistsKey, true)
+        putBoolean(showHistoryPlaylistsKey, true)
+        putBoolean(showHistoryPlaylistKey, true)
         putBoolean(showOnDevicePlaylistKey, true)
         putBoolean(showFloatingIconKey, false)
         putEnum(menuStyleKey, MenuStyle.List)
@@ -170,7 +178,7 @@ internal fun applyUiDefaults(context: Context) {
     HomeArtistsSettingsDialog.reset(context)
     HomeAlbumsSettingsDialog.reset(context)
     HomePlaylistsSettingsDialog.reset(context)
-    QuickPicksContentSettingsDialog.reset(context)
+    HomeSectionsSettingsDialog.reset(context)
     HomeSongsToolbarSettingsDialog.reset(context)
     HomeArtistsToolbarSettingsDialog.reset(context)
     HomeAlbumsToolbarSettingsDialog.reset(context)

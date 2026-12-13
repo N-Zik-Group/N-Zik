@@ -54,7 +54,9 @@ import app.n_zik.android.utils.Preference.HOME_SONGS_FAVORITES_SORT_ORDER
 import app.n_zik.android.utils.Preference.HOME_SONGS_OFFLINE_SORT_BY
 import app.n_zik.android.utils.Preference.HOME_SONGS_OFFLINE_SORT_ORDER
 import app.n_zik.android.utils.Preference.HOME_SONGS_DOWNLOADED_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_SONGS_HISTORY_SORT_BY
 import app.n_zik.android.utils.Preference.HOME_SONGS_DOWNLOADED_SORT_ORDER
+import app.n_zik.android.utils.Preference.HOME_SONGS_HISTORY_SORT_ORDER
 import app.n_zik.android.utils.Preference.HOME_SONGS_TOP_SORT_BY
 import app.n_zik.android.utils.Preference.HOME_SONGS_TOP_SORT_ORDER
 import app.n_zik.android.utils.Preference.HOME_SONGS_TOP_PLAYLIST_PERIOD
@@ -63,6 +65,9 @@ import app.n_zik.android.utils.MaxTopPlaylistItemsKey
 import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.smartShuffleRecommendationIds
 import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.withHistorySource
+import app.n_zik.android.utils.fromSurface
+import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.excludeSongsWithDurationLimitKey
 import app.n_zik.android.utils.forcePlayAtIndex
@@ -70,6 +75,7 @@ import app.n_zik.android.utils.homeSongsAllSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsCachedSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsDislikedSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsDownloadedSortMenuOrderKey
+import app.n_zik.android.utils.homeSongsHistorySortMenuOrderKey
 import app.n_zik.android.utils.homeSongsFavoritesSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsTopSortMenuOrderKey
 import app.n_zik.android.utils.startPlaylistRowDownload
@@ -166,6 +172,7 @@ fun HomeSongs(
         BuiltInPlaylist.Favorites -> Sort( HOME_SONGS_FAVORITES_SORT_BY, HOME_SONGS_FAVORITES_SORT_ORDER, homeSongsFavoritesSortMenuOrderKey, "favs" )
         BuiltInPlaylist.Offline -> Sort( HOME_SONGS_OFFLINE_SORT_BY, HOME_SONGS_OFFLINE_SORT_ORDER, homeSongsCachedSortMenuOrderKey, "off" )
         BuiltInPlaylist.Downloaded -> Sort( HOME_SONGS_DOWNLOADED_SORT_BY, HOME_SONGS_DOWNLOADED_SORT_ORDER, homeSongsDownloadedSortMenuOrderKey, "dl" )
+        BuiltInPlaylist.History -> Sort( HOME_SONGS_HISTORY_SORT_BY, HOME_SONGS_HISTORY_SORT_ORDER, homeSongsHistorySortMenuOrderKey, "history" )
         BuiltInPlaylist.Top -> Sort( HOME_SONGS_TOP_SORT_BY, HOME_SONGS_TOP_SORT_ORDER, homeSongsTopSortMenuOrderKey, "top" )
         BuiltInPlaylist.Disliked -> Sort( HOME_SONGS_DISLIKED_SORT_BY, HOME_SONGS_DISLIKED_SORT_ORDER, homeSongsDislikedSortMenuOrderKey, "disliked" )
         else -> Sort( HOME_SONGS_SORT_BY, HOME_SONGS_SORT_ORDER, homeSongsAllSortMenuOrderKey, "all" )
@@ -419,6 +426,7 @@ fun HomeSongs(
                                 }
                             }
                         },
+                        source = builtInPlaylist,
                         isRecommended = { song.id in recommendationsOnDisplay.value },
                         downloads = downloads,
                         isCached = { song.id in cachedSongIds },
@@ -448,12 +456,13 @@ fun HomeSongs(
                                         itemsOnDisplay.toList(), Song::id, Song::id, selectionOrder = true,
                                     )
                                     if (itemSelector.isActive && targets.none { it.id == song.id }) return@HomeSongListRow
+                                    val source = builtInPlaylist
                                     val recommendationIds = recommendationsOnDisplay.value
                                     playbackJob?.cancel()
                                     playbackJob = playbackScope.launch {
                                         val mediaItems = withContext(NzikDispatchers.MEDIA) {
                                             targets.filter { (includeDeviceSongs || !it.isLocal) && !it.isUnmatched }.map {
-                                                it.asMediaItem.asSmartShuffleRecommendation(it.id in recommendationIds)
+                                                it.homePlaybackItem(source, recommendationIds)
                                             }
                                         }
                                         val startIndex = mediaItems.indexOfFirst { it.mediaId == song.id }
@@ -481,3 +490,20 @@ fun HomeSongs(
         }
     }
 }
+
+internal fun Song.homePlaybackItem(source: BuiltInPlaylist, recommendations: Set<String>) =
+    homePlaybackItem(source, id in recommendations)
+
+internal fun Song.homePlaybackItem(source: BuiltInPlaylist, recommended: Boolean) =
+    asMediaItem.asSmartShuffleRecommendation(recommended).let { item ->
+        when (source) {
+            BuiltInPlaylist.Favorites -> item.withHistorySource("favorites", null, null)
+            BuiltInPlaylist.All -> item.fromSurface(PlaybackSurface.Songs)
+            BuiltInPlaylist.Top -> item.fromSurface(PlaybackSurface.Top)
+            BuiltInPlaylist.Downloaded -> item.fromSurface(PlaybackSurface.Downloads)
+            BuiltInPlaylist.History -> item.fromSurface(PlaybackSurface.History)
+            BuiltInPlaylist.Offline -> item.fromSurface(PlaybackSurface.Cached)
+            BuiltInPlaylist.OnDevice -> item.fromSurface(PlaybackSurface.Device)
+            BuiltInPlaylist.Disliked -> item.fromSurface(PlaybackSurface.Disliked)
+        }
+    }

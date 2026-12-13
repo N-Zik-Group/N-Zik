@@ -1,42 +1,44 @@
 package app.n_zik.android.components.ui.screens.home
 
-import app.n_zik.android.core.ondevice.scanDeviceLibrary
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.components.menu.isCurrentMenu
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.ui.components.themed.Enqueue
-import app.n_zik.android.ui.components.themed.PlayNext
-import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.models.Song
-import app.n_zik.android.utils.player.addNextOffMain
-import app.n_zik.android.utils.player.enqueueOffMain
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.enums.ArtistsType
-import app.n_zik.android.models.Artist
-import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.core.ondevice.isDeviceArtistId
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import androidx.navigation.NavController
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import app.n_zik.android.components.tab.SongShuffler
-import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
-import app.n_zik.android.ui.components.themed.PlaylistsMenu
-import androidx.navigation.NavController
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
-import android.content.Context
+
+import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
+import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.settings.appearance.preview.ThemePreviewSession
+import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.SongShuffler
 import app.n_zik.android.components.ui.CollectionSmartShuffle
+import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.ondevice.isDeviceArtistId
+import app.n_zik.android.core.ondevice.scanDeviceLibrary
+import app.n_zik.android.enums.ArtistsType
+import app.n_zik.android.models.Artist
+import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
+import app.n_zik.android.ui.components.themed.Enqueue
+import app.n_zik.android.ui.components.themed.PlayNext
+import app.n_zik.android.ui.components.themed.PlaylistsMenu
+import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.player.addNextOffMain
+import app.n_zik.android.utils.player.enqueueOffMain
+import app.n_zik.android.utils.withHistorySource
 
 internal data class HomeArtistTrackActions(
     val hasPlaybackTargets: () -> Boolean,
@@ -76,35 +78,50 @@ internal fun rememberHomeArtistTrackActions(
     val hasPlaybackTargets = { gridReady && preview == null && binder != null && hasTrackTargets() }
     val action = rememberHomeSongAction("HomeArtist") {
         if (!gridReady || preview != null) return@rememberHomeSongAction null
-        val eligibleIds = actionTargets().map { it.id }
+        val artistsById = actionTargets().associateBy(Artist::id)
+        val eligibleIds = artistsById.keys.toList()
         if (itemSelector.isActive && eligibleIds.isEmpty()) return@rememberHomeSongAction null
-        val load: suspend () -> List<Song> = {
-            loadHomeLibraryGroupSongs(eligibleIds, Database.songArtistMapTable::songsForHomeArtists, ::isDeviceArtistId) {
-                context.scanDeviceLibrary().artistSongIds
-            }
+        val load: suspend () -> List<Pair<Song, Artist>> = {
+            loadHomeLibraryGroupItems(
+                eligibleIds,
+                Database.songArtistMapTable::songsForHomeArtists,
+                ::isDeviceArtistId,
+                loadDeviceGroups = { context.scanDeviceLibrary().artistSongIds },
+            ) { id, song -> song to artistsById.getValue(id) }
         }
         load
+    }
+    val captureMediaItems = {
+        action.snapshot()?.let { load ->
+            suspend {
+                withContext(NzikDispatchers.DATA) {
+                    load()?.map { (song, artist) ->
+                        song.asMediaItem.withHistorySource("artist", artist.id, artist.cleanName(), artist.thumbnailUrl)
+                    }
+                }
+            }
+        }
     }
     val smartShuffle = rememberCollectionSmartShuffle(
         key = itemsOnDisplay,
         enabled = gridReady && artistType != ArtistsType.OnDevice && preview == null &&
             itemsOnDisplay.any { !isDeviceArtistId(it.id) && it.id in collectionIdsWithTracks },
         actionEnabled = !itemSelector.isActive && binder != null,
-        loadSource = { action.snapshot()?.invoke().orEmpty() },
+        loadSource = { action.snapshot()?.invoke().orEmpty().map { it.first } },
     )
     val shuffle = SongShuffler.deferredMediaItems {
         val includeRecommendations = !itemSelector.isActive
-        val load = action.snapshot()?.let { load -> suspend { load()?.map(Song::asMediaItem) } }
+        val load = captureMediaItems()
         load?.let { suspend { it()?.let { tracks -> if (includeRecommendations) smartShuffle.mix(tracks) else tracks } } }
     }
     fun queueSelection(playNext: Boolean) {
         val player = binder?.player ?: return
-        val load = action.snapshot() ?: return
+        val load = captureMediaItems() ?: return
         val endSelection = itemSelector.captureSelectionCompletion()
         val menuKey = menuState.transitionKey
         NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
             val queued = queueHomeCollection(
-                load = { withContext(NzikDispatchers.DATA) { load()?.map(Song::asMediaItem) } },
+                load = load,
             ) { items ->
                 if (playNext) player.addNextOffMain(items, context)
                 else player.enqueueOffMain(items, context)
@@ -121,7 +138,7 @@ internal fun rememberHomeArtistTrackActions(
     val addToPlaylist = PlaylistsMenu.deferred(
         navController = navController,
         captureMediaItems = {
-            action.snapshot()?.let { load -> { load()?.map { it.asMediaItem } } }
+            action.snapshot()?.let { load -> { load()?.map { it.first.asMediaItem } } }
         },
         onFailure = { error, preview ->
             Timber.tag("HomeArtist").e(error, "Failed to add songs to playlist ${preview.playlist.name}")
@@ -131,7 +148,7 @@ internal fun rememberHomeArtistTrackActions(
     )
     val exportDialog = ExportSongsToCSVDialog.deferred(
         "Artists",
-        action::snapshot,
+        { action.snapshot()?.let { load -> suspend { load()?.map { it.first } } } },
         selectionActive = { itemSelector.isActive },
     )
     val hasPlaylistTargets = hasTrackTargets()

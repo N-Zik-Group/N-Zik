@@ -12,6 +12,7 @@ import androidx.compose.runtime.MutableIntState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.settings.HomeAlbumsToolbarSettingsDialog
 import app.n_zik.android.components.dialog.settings.visibleHomeToolbarIds
@@ -117,6 +118,7 @@ internal fun homeAlbumToolbarButtons(
         AlbumsType.OnDevice -> "dev"
         AlbumsType.Favorites -> "favs"
         AlbumsType.Disliked -> "disliked"
+        AlbumsType.History -> "history"
         else -> "all"
     }
     val toolbarOrder = HomeAlbumsToolbarSettingsDialog.portableLists().getValue(toolbarTab).visibleHomeToolbarIds()

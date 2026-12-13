@@ -1,33 +1,38 @@
 package app.n_zik.android.components.dialog.settings
 
+import android.content.Context
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import org.json.JSONArray
+import org.json.JSONException
+import timber.log.Timber
+
 import app.n_zik.android.R
-import app.n_zik.android.components.settings.common.SettingsNestedOption
 import app.n_zik.android.components.dialog.common.ContentFramedDialog
 import app.n_zik.android.components.dialog.common.ToggleItem
 import app.n_zik.android.components.dialog.common.ToggleListDialog
+import app.n_zik.android.components.settings.common.SettingsNestedOption
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.utils.showFavoritesArtistKey
-import app.n_zik.android.utils.showOnDeviceArtistsKey
-import app.n_zik.android.utils.showDislikedArtistKey
-import app.n_zik.android.utils.excludeDislikedArtistsKey
-import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.utils.homeArtistsOrderKey
 import app.n_zik.android.core.utils.Toaster
-import org.json.JSONArray
-import android.content.Context
+import app.n_zik.android.enums.DislikeMode
+import app.n_zik.android.utils.excludeDislikedArtistsKey
+import app.n_zik.android.utils.homeArtistsOrderKey
 import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.showDislikedArtistKey
+import app.n_zik.android.utils.showFavoritesArtistKey
+import app.n_zik.android.utils.showHistoryArtistsKey
+import app.n_zik.android.utils.showOnDeviceArtistsKey
 
-internal val artistsDefaultOrder = listOf("all", "favorites", "disliked", "on_device")
+internal val artistsDefaultOrder = listOf("all", "favorites", "disliked", "on_device", "history")
 
 internal val artistsThemeToggleKeys = mapOf(
+    "history" to showHistoryArtistsKey,
     "favorites" to showFavoritesArtistKey,
     "on_device" to showOnDeviceArtistsKey
 )
@@ -39,6 +44,7 @@ object HomeArtistsSettingsDialog : ContentFramedDialog {
 
     private val searchLabelResources = mapOf(
         "all" to R.string.common_option_all,
+        "history" to R.string.library_history_title,
         "favorites" to R.string.library_favorites_title,
         "on_device" to R.string.library_on_device_title,
         "disliked" to R.string.library_disliked_title,
@@ -46,10 +52,18 @@ object HomeArtistsSettingsDialog : ContentFramedDialog {
     override val dialogTitle: String @Composable get() = stringResource(R.string.home_artists_settings)
     override var isActive: Boolean by mutableStateOf(false)
 
-    private fun parseOrder(s: String): List<String> {
+    internal fun parseOrder(s: String): List<String> {
         if (s.isBlank()) return artistsDefaultOrder
-        return try { val a = JSONArray(s); val l = mutableListOf<String>(); for (i in 0 until a.length()) l.add(a.getString(i)); val r = l.filter { it in artistsDefaultOrder }.toMutableList(); for (id in artistsDefaultOrder) { if (id !in r) r.add(id) }; r } catch (_: Exception) { artistsDefaultOrder }
+        return try {
+            val saved = JSONArray(s)
+            val ids = (0 until saved.length()).map { saved.optString(it) }
+            (ids.filter { it in artistsDefaultOrder } + artistsDefaultOrder).distinct()
+        } catch (error: JSONException) {
+            Timber.tag("HomeArtistsSettingsDialog").w(error, "Invalid chip order")
+            artistsDefaultOrder
+        }
     }
+
     private fun serializeOrder(order: List<String>): String { val a = JSONArray(); order.forEach { a.put(it) }; return a.toString() }
 
     @Composable
@@ -88,6 +102,7 @@ object HomeArtistsSettingsDialog : ContentFramedDialog {
         val items = workingOrder.map { id ->
             when (id) {
                 "all" -> ToggleItem(id, R.drawable.people, allLabel, "always_true_artists", true)
+                "history" -> ToggleItem(id, R.drawable.history, stringResource(R.string.library_history_title), showHistoryArtistsKey, true)
                 "on_device" -> ToggleItem(id, R.drawable.folder, stringResource(R.string.library_on_device_title), showOnDeviceArtistsKey, true)
                 "favorites" -> ToggleItem(id, R.drawable.bookmark, favLabel, showFavoritesArtistKey, true)
                 "disliked" -> ToggleItem(id, R.drawable.bookmark_slash, dislikedLabel, showDislikedArtistKey, true)
@@ -134,6 +149,7 @@ object HomeArtistsSettingsDialog : ContentFramedDialog {
         val prefs = context.preferences
         prefs.edit()
             .putString(homeArtistsOrderKey, serializeOrder(artistsDefaultOrder))
+            .putBoolean(showHistoryArtistsKey, true)
             .putBoolean(showOnDeviceArtistsKey, true)
             .putBoolean(showFavoritesArtistKey, true)
             .putString(excludeDislikedArtistsKey, DislikeMode.Enabled.name)

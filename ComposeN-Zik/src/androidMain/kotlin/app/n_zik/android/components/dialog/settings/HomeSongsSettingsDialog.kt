@@ -18,6 +18,7 @@ import app.n_zik.android.utils.showFavoritesPlaylistKey
 import app.n_zik.android.utils.showCachedPlaylistKey
 import app.n_zik.android.utils.showMyTopPlaylistKey
 import app.n_zik.android.utils.showDownloadedPlaylistKey
+import app.n_zik.android.utils.showHistoryPlaylistKey
 import app.n_zik.android.utils.showOnDevicePlaylistKey
 import app.n_zik.android.utils.showDislikedPlaylistKey
 import app.n_zik.android.utils.excludeDislikedSongsKey
@@ -25,14 +26,16 @@ import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.utils.homeSongsOrderKey
 import app.n_zik.android.core.utils.Toaster
 import org.json.JSONArray
+import org.json.JSONException
 import android.content.Context
 
-internal val songsDefaultOrder = listOf("all", "favorites", "disliked", "cached", "downloaded", "top", "on_device")
+internal val songsDefaultOrder = listOf("all", "favorites", "disliked", "cached", "downloaded", "history", "top", "on_device")
 
 internal val songsThemeToggleKeys = mapOf(
     "favorites" to showFavoritesPlaylistKey,
     "cached" to showCachedPlaylistKey,
     "downloaded" to showDownloadedPlaylistKey,
+    "history" to showHistoryPlaylistKey,
     "top" to showMyTopPlaylistKey,
     "on_device" to showOnDevicePlaylistKey
 )
@@ -47,6 +50,7 @@ object HomeSongsSettingsDialog : ContentFramedDialog {
         "favorites" to R.string.library_favorites_title,
         "cached" to R.string.library_cached_title,
         "downloaded" to R.string.library_downloaded_title,
+        "history" to R.string.library_history_title,
         "top" to R.string.playlist_top,
         "on_device" to R.string.library_on_device_title,
         "disliked" to R.string.library_disliked_title,
@@ -54,10 +58,17 @@ object HomeSongsSettingsDialog : ContentFramedDialog {
     override val dialogTitle: String @Composable get() = stringResource(R.string.home_songs_settings)
     override var isActive: Boolean by mutableStateOf(false)
 
-    private fun parseOrder(s: String): List<String> {
+    internal fun parseOrder(s: String): List<String> {
         if (s.isBlank()) return songsDefaultOrder
-        return try { val a = JSONArray(s); val l = mutableListOf<String>(); for (i in 0 until a.length()) l.add(a.getString(i)); val v = songsDefaultOrder; val r = l.filter { it in v }.toMutableList(); for (id in v) { if (id !in r) r.add(id) }; r } catch (_: Exception) { songsDefaultOrder }
+        val order = try {
+            JSONArray(s)
+        } catch (_: JSONException) {
+            return songsDefaultOrder
+        }
+        val saved = List(order.length()) { order.optString(it) }.filter { it in songsDefaultOrder }.distinct()
+        return saved + songsDefaultOrder.filterNot { it in saved }
     }
+
     private fun serializeOrder(order: List<String>): String { val a = JSONArray(); order.forEach { a.put(it) }; return a.toString() }
 
     @Composable
@@ -87,6 +98,7 @@ object HomeSongsSettingsDialog : ContentFramedDialog {
         val favoritesLabel = stringResource(searchLabelResources.getValue("favorites"))
         val cachedLabel = stringResource(searchLabelResources.getValue("cached"))
         val downloadedLabel = stringResource(searchLabelResources.getValue("downloaded"))
+        val historyLabel = stringResource(searchLabelResources.getValue("history"))
         val topLabel = stringResource(searchLabelResources.getValue("top"))
         val onDeviceLabel = stringResource(searchLabelResources.getValue("on_device"))
         val dislikedLabel = stringResource(searchLabelResources.getValue("disliked"))
@@ -103,6 +115,7 @@ object HomeSongsSettingsDialog : ContentFramedDialog {
                 "favorites" -> ToggleItem(id, R.drawable.heart, favoritesLabel, showFavoritesPlaylistKey, true)
                 "cached" -> ToggleItem(id, R.drawable.server, cachedLabel, showCachedPlaylistKey, true)
                 "downloaded" -> ToggleItem(id, R.drawable.downloaded, downloadedLabel, showDownloadedPlaylistKey, true)
+                "history" -> ToggleItem(id, R.drawable.history, historyLabel, showHistoryPlaylistKey, true)
                 "top" -> ToggleItem(id, R.drawable.trending, topLabel, showMyTopPlaylistKey, true)
                 "on_device" -> ToggleItem(id, R.drawable.folder, onDeviceLabel, showOnDevicePlaylistKey, true)
                 "disliked" -> ToggleItem(id, R.drawable.heart_dislike, dislikedLabel, showDislikedPlaylistKey, true)
@@ -149,6 +162,7 @@ object HomeSongsSettingsDialog : ContentFramedDialog {
             .putBoolean(showFavoritesPlaylistKey, true)
             .putBoolean(showCachedPlaylistKey, true)
             .putBoolean(showDownloadedPlaylistKey, true)
+            .putBoolean(showHistoryPlaylistKey, true)
             .putBoolean(showMyTopPlaylistKey, true)
             .putBoolean(showOnDevicePlaylistKey, true)
             .putString(excludeDislikedSongsKey, DislikeMode.Enabled.name)

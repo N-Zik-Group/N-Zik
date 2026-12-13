@@ -1,11 +1,9 @@
 package app.n_zik.android.components.dialog.settings
 
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.components.settings.appearance.preview.PortableControlList
 import android.content.Context
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,28 +18,40 @@ import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import timber.log.Timber
 
-import app.n_zik.android.utils.homeArtistsDislikedToolbarOrderKey
-import app.n_zik.android.utils.homeArtistsFavoritesToolbarOrderKey
-import app.n_zik.android.utils.homeArtistsLibraryToolbarOrderKey
-import app.n_zik.android.utils.homeArtistsOnDeviceToolbarOrderKey
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.utils.homeArtistsDislikedSortMenuOrderKey
-import app.n_zik.android.utils.homeArtistsFavoritesSortMenuOrderKey
-import app.n_zik.android.utils.homeArtistsLibrarySortMenuOrderKey
-import app.n_zik.android.utils.homeArtistsOnDeviceSortMenuOrderKey
+import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.ContentFramedDialog
 import app.n_zik.android.components.dialog.common.ToggleItem
 import app.n_zik.android.components.dialog.common.ToggleListDialog
-import app.n_zik.android.R
+import app.n_zik.android.components.settings.appearance.preview.PortableControlList
 import app.n_zik.android.components.settings.common.SettingsNestedOption
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.homeArtistsDislikedSortMenuOrderKey
+import app.n_zik.android.utils.homeArtistsDislikedToolbarOrderKey
+import app.n_zik.android.utils.homeArtistsFavoritesSortMenuOrderKey
+import app.n_zik.android.utils.homeArtistsFavoritesToolbarOrderKey
+import app.n_zik.android.utils.homeArtistsHistorySortMenuOrderKey
+import app.n_zik.android.utils.homeArtistsHistoryToolbarOrderKey
+import app.n_zik.android.utils.homeArtistsLibrarySortMenuOrderKey
+import app.n_zik.android.utils.homeArtistsLibraryToolbarOrderKey
+import app.n_zik.android.utils.homeArtistsOnDeviceSortMenuOrderKey
+import app.n_zik.android.utils.homeArtistsOnDeviceToolbarOrderKey
+import app.n_zik.android.utils.preferences
 
 object HomeArtistsToolbarSettingsDialog : ContentFramedDialog {
 
-    /** Exact searchable options from the same definitions used by this dialog. */
-    internal fun searchOptions(): List<SettingsNestedOption> = listOf("lib" to R.string.common_option_all, "favs" to R.string.library_favorites_title, "disliked" to R.string.library_disliked_title, "dev" to R.string.library_on_device_title)
-        .flatMapIndexed { index, (tab, label) -> availableButtonIds(tab).map { id ->
-            SettingsNestedOption("${getTabPrefix(tab)}_$id", searchLabelResources.getValue(id), index, label)
-        } }
+    private fun tabLabel(tab: String): Int = when (tab) {
+        "dev" -> R.string.library_on_device_title
+        "favs" -> R.string.library_favorites_title
+        "disliked" -> R.string.library_disliked_title
+        "history" -> R.string.library_history_title
+        else -> R.string.common_option_all
+    }
+
+    internal fun searchOptions(): List<SettingsNestedOption> = toolbarTabs.flatMapIndexed { index, (tab) ->
+        availableButtonIds(tab).map { id ->
+            SettingsNestedOption("${getTabPrefix(tab)}_$id", searchLabelResources.getValue(id), index, tabLabel(tab))
+        }
+    }
 
     private val searchLabelResources = mapOf(
         "sort" to R.string.library_sort_order_title,
@@ -75,12 +85,7 @@ object HomeArtistsToolbarSettingsDialog : ContentFramedDialog {
         return portableButtonIds(tab).withoutUnsupportedPositionLock(HomeArtistsSortSettingsDialog.menuIds(sortKey))
     }
 
-    private fun getTabPrefix(tab: String): String = when (tab) {
-        "dev" -> "dev"
-        "favs" -> "favs"
-        "disliked" -> "disliked"
-        else -> "all"
-    }
+    private fun getTabPrefix(tab: String): String = if (tab == "lib") "all" else tab
 
     override val dialogTitle: String @Composable get() = stringResource(R.string.settings_dialog_toolbar_title_format, stringResource(R.string.library_artists_title))
     override var isActive: Boolean by mutableStateOf(false)
@@ -92,6 +97,7 @@ object HomeArtistsToolbarSettingsDialog : ContentFramedDialog {
         Triple("favs", homeArtistsFavoritesToolbarOrderKey, homeArtistsFavoritesSortMenuOrderKey),
         Triple("disliked", homeArtistsDislikedToolbarOrderKey, homeArtistsDislikedSortMenuOrderKey),
         Triple("dev", homeArtistsOnDeviceToolbarOrderKey, homeArtistsOnDeviceSortMenuOrderKey),
+        Triple("history", homeArtistsHistoryToolbarOrderKey, homeArtistsHistorySortMenuOrderKey),
     )
 
     internal fun portableLists(): Map<String, PortableControlList> = toolbarTabs.associate { (tab, key) ->
@@ -186,7 +192,7 @@ object HomeArtistsToolbarSettingsDialog : ContentFramedDialog {
             tabContentAlpha = { tabTransition.alpha },
             bodyHeader = {
                 SettingsDialogTabRow(
-                    labels = tabs.map { tab -> stringResource(when (tab.first) { "dev" -> R.string.library_on_device_title; "favs" -> R.string.library_favorites_title; "disliked" -> R.string.library_disliked_title; else -> R.string.common_option_all }) },
+                    labels = tabs.map { stringResource(tabLabel(it.first)) },
                     selectedTabIndex = tabTransition.selectedIndex,
                     onTabSelected = tabTransition::select,
                 )

@@ -1,9 +1,6 @@
 @file:Suppress("OPT_IN_USAGE", "OPT_IN_USAGE_ERROR")
 package app.n_zik.android.components.ui.screens.home
 
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
-import app.n_zik.android.components.ui.screens.home.onDevice.DeviceLibraryPullRefresh
-import app.n_zik.android.components.search.SearchEmptyFeedback
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -14,82 +11,85 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import app.n_zik.android.utils.getActiveProfile
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.foundation.layout.size
-import sh.calvin.reorderable.rememberReorderableLazyGridState
-import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
-import app.n_zik.android.enums.ArtistSortBy
 import androidx.compose.material3.ExperimentalMaterial3Api
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
-import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.MutableIntState
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
+import androidx.navigation.NavController
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Semaphore
+import sh.calvin.reorderable.rememberReorderableLazyGridState
+
+import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
-import app.n_zik.android.components.menu.playlist.playlistActionsAnchor
-import app.n_zik.android.compose.persist.persistList
-import app.n_zik.innertube.utils.from
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.colorPalette
+import app.n_zik.android.components.dialog.settings.HomeArtistsSettingsDialog
+import app.n_zik.android.components.dialog.settings.HomeArtistsToolbarSettingsDialog
+import app.n_zik.android.components.dialog.settings.visibleHomeToolbarIds
 import app.n_zik.android.components.glass.glassFloatingActionContent
 import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
-import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.components.menu.artist.LocalArtistItemMenu
+import app.n_zik.android.components.menu.playlist.playlistActionsAnchor
+import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
+import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.search.SearchEmptyFeedback
+import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.ui.screens.home.onDevice.DeviceLibraryPullRefresh
+import app.n_zik.android.compose.persist.persistList
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.network.OfflineMode
+import app.n_zik.android.core.ondevice.deviceLibraryEnabled
+import app.n_zik.android.enums.ArtistSortBy
 import app.n_zik.android.enums.ArtistsType
+import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.enums.FilterBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Artist
+import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.tab.ItemSize
 import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.tab.toolbar.Randomizer
-import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.utils.Preference.HOME_ARTIST_ITEM_SIZE
-import app.n_zik.android.utils.artistTypeKey
-import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.filterByKey
 import app.n_zik.android.utils.YouTubeArtistProvenance
+import app.n_zik.android.utils.artistTypeKey
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.disableScrollingTextKey
+import app.n_zik.android.utils.excludeDislikedArtistsKey
+import app.n_zik.android.utils.filterByKey
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.homeArtistsOrderKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showFavoritesArtistKey
+import app.n_zik.android.utils.showHistoryArtistsKey
 import app.n_zik.android.utils.showOnDeviceArtistsKey
-import app.n_zik.android.core.ondevice.deviceLibraryEnabled
-import app.n_zik.android.utils.excludeDislikedArtistsKey
-import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.utils.homeArtistsOrderKey
-import org.json.JSONArray
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.sync.Semaphore
-import app.n_zik.android.components.tab.Search
-import app.n_zik.android.components.menu.artist.LocalArtistItemMenu
-import app.n_zik.android.components.dialog.settings.HomeArtistsToolbarSettingsDialog
-import app.n_zik.android.components.dialog.settings.visibleHomeToolbarIds
-import androidx.navigation.NavController
 
 @ExperimentalMaterial3Api
 @UnstableApi
@@ -106,13 +106,11 @@ fun HomeArtists(
     topContentInsetProvider: () -> Dp = { 0.dp },
     scrollContentInsetProvider: () -> Dp = topContentInsetProvider,
 ) {
-    // Essentials
     val (colorPalette, typography) = LocalAppearance.current
     val menuState = LocalMenuState.current
     val binder = LocalPlayerServiceBinder.current
     val coroutineScope = rememberCoroutineScope()
 
-    // Settings
     var artistType by rememberPreference(artistTypeKey, ArtistsType.Library )
     val lazyGridState = rememberLazyGridState()
     val headerOffsetState = rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(0f) }
@@ -152,33 +150,19 @@ fun HomeArtists(
     val showDislikedArtist by rememberPreference(excludeDislikedArtistsKey, DislikeMode.Enabled)
     val homeArtistsOrderPref by rememberPreference(homeArtistsOrderKey, "")
 
-    val favoritesLabel = stringResource(R.string.library_favorites_title)
-    val allLabel = stringResource(R.string.common_option_all)
-    val dislikedLabel = stringResource(R.string.library_disliked_title)
-    val artistsDefaultOrder = listOf("all", "favorites", "disliked", "on_device")
-    val labelMap = mapOf("on_device" to onDeviceLabel, "favorites" to favoritesLabel, "all" to allLabel, "disliked" to dislikedLabel)
-    val typeMap = mapOf("on_device" to ArtistsType.OnDevice, "favorites" to ArtistsType.Favorites, "all" to ArtistsType.Library, "disliked" to ArtistsType.Disliked)
-    val toggleMap = mapOf("on_device" to showOnDevice, "favorites" to showFavoritesArtist, "all" to true, "disliked" to showDislikedArtist.isEnabled)
-    val buttonsList = remember(showOnDevice, onDeviceLabel, showDislikedArtist, showFavoritesArtist, homeArtistsOrderPref, favoritesLabel, allLabel, dislikedLabel) {
-        val order = try {
-            val arr = JSONArray(homeArtistsOrderPref)
-            val parsed = (0 until arr.length()).map { arr.getString(it) }
-            val valid = parsed.filter { it in artistsDefaultOrder }.toMutableList()
-            for (id in artistsDefaultOrder) { if (id !in valid) valid.add(id) }
-            valid
-        } catch (_: Exception) { artistsDefaultOrder }
-        order.mapNotNull { id ->
-            if (toggleMap[id] == true) {
-                val type = typeMap[id] ?: return@mapNotNull null
-                val label = labelMap[id] ?: return@mapNotNull null
-                type to label
-            } else null
-        }
-    }
+    val showHistory by rememberPreference(showHistoryArtistsKey, true)
+    val order = remember(homeArtistsOrderPref) { HomeArtistsSettingsDialog.parseOrder(homeArtistsOrderPref) }
+    val chips = mapOf(
+        "all" to (ArtistsType.Library to stringResource(R.string.common_option_all)),
+        "favorites" to (ArtistsType.Favorites to stringResource(R.string.library_favorites_title)).takeIf { showFavoritesArtist },
+        "disliked" to (ArtistsType.Disliked to stringResource(R.string.library_disliked_title)).takeIf { showDislikedArtist.isEnabled },
+        "on_device" to (ArtistsType.OnDevice to onDeviceLabel).takeIf { showOnDevice },
+        "history" to (ArtistsType.History to stringResource(R.string.library_history_title)).takeIf { showHistory },
+    )
+    val buttonsList = order.mapNotNull(chips::get)
 
-    LaunchedEffect(showFavoritesArtist, showOnDevice, artistType) {
-        if (!showOnDevice && artistType == ArtistsType.OnDevice) artistType = ArtistsType.Library
-        if (!showFavoritesArtist && artistType == ArtistsType.Favorites) artistType = ArtistsType.Library
+    LaunchedEffect(buttonsList, artistType) {
+        if (buttonsList.none { it.first == artistType }) artistType = ArtistsType.Library
     }
 
     val showYouTubeOrigin by YouTubeArtistProvenance.showOrigin.collectAsStateWithLifecycle()
@@ -220,17 +204,19 @@ fun HomeArtists(
 
     val sync = rememberHomeArtistImport(preview)
 
-    // Full offline mode (spec-full-offline-mode): the network sync action is removed.
     val offlineMode by OfflineMode.rememberEnabled()
 
     val attemptedCovers = remember(profile) { HashSet<String>() }
     val coverConcurrency = remember { Semaphore(3) }
     val observeListening = preview == null &&
         (sort.sortBy == ArtistSortBy.PlayCount || sort.sortBy == ArtistSortBy.ListeningTime)
-    val listeningTotals by remember(observeListening, profile) {
-        if (observeListening) Database.eventTable.getArtistListeningTotals()
-            .map { rows -> rows.associateBy { it.artistId } }
-        else flowOf(emptyMap())
+    val listeningTotals by remember(observeListening, profile, artistType) {
+        if (!observeListening) flowOf(emptyMap())
+        else {
+            val totals = if (artistType == ArtistsType.History) Database.artistTable.historyListeningTotals()
+                else Database.eventTable.getArtistListeningTotals()
+            totals.map { rows -> rows.associateBy { it.artistId } }
+        }
     }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
 
@@ -251,6 +237,7 @@ fun HomeArtists(
                     ArtistsType.OnDevice -> "dev"
                     ArtistsType.Favorites -> "favs"
                     ArtistsType.Disliked -> "disliked"
+                    ArtistsType.History -> "history"
                     else -> "all"
                 }
                 val toolbarOrder = HomeArtistsToolbarSettingsDialog.portableLists().getValue(toolbarTab).visibleHomeToolbarIds()
@@ -291,7 +278,7 @@ fun HomeArtists(
 
                 val hapticFeedback = LocalHapticFeedback.current
 
-                val reorderableLazyGridState = sh.calvin.reorderable.rememberReorderableLazyGridState(
+                val reorderableLazyGridState = rememberReorderableLazyGridState(
                     lazyGridState = lazyGridState
                 ) { from, to ->
                     val mutableItems = itemsOnDisplay.toMutableList()

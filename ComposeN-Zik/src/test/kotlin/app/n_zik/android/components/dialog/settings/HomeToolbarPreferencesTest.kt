@@ -27,7 +27,7 @@ class HomeToolbarPreferencesTest {
     @Test fun legacyPlaylistChipOrderKeepsAllFirstAndPreservesTheOtherChips() {
         val saved = """["on_device","yt_playlists","all","on_device","unknown"]"""
         assertEquals(
-            listOf("all", "on_device", "yt_playlists", "pinned_playlists", "rewind"),
+            listOf("all", "on_device", "yt_playlists", "pinned_playlists", "rewind", "history"),
             libraryPlaylistChipOrder(saved),
         )
         assertEquals(playlistsDefaultOrder, libraryPlaylistChipOrder("invalid"))
@@ -49,8 +49,8 @@ class HomeToolbarPreferencesTest {
         val songs = HomeSongsToolbarSettingsDialog
 
         val expected = listOf("all_position_lock", "dev_position_lock")
-        assertEquals(expected, albums.searchOptions().map { it.itemId }.filter { it.endsWith("_$positionLock") })
-        assertEquals(expected, artists.searchOptions().map { it.itemId }.filter { it.endsWith("_$positionLock") })
+        assertEquals(expected + "history_position_lock", albums.searchOptions().map { it.itemId }.filter { it.endsWith("_$positionLock") })
+        assertEquals(expected + "history_position_lock", artists.searchOptions().map { it.itemId }.filter { it.endsWith("_$positionLock") })
         assertEquals(expected, library.searchOptions().map { it.itemId }.filter { it.endsWith("_$positionLock") })
         assertFalse(positionLock in songs.tabAvailableIds.getValue(BuiltInPlaylist.OnDevice))
 
@@ -66,6 +66,7 @@ class HomeToolbarPreferencesTest {
 
         assertFalse(smartShuffle in dialog.tabAvailableIds.getValue(BuiltInPlaylist.OnDevice))
         assertTrue(smartShuffle in dialog.tabAvailableIds.getValue(BuiltInPlaylist.All))
+        assertTrue(smartShuffle in dialog.tabAvailableIds.getValue(BuiltInPlaylist.History))
         assertTrue(smartShuffle in dialog.portableLists().getValue("dev").ids)
     }
 

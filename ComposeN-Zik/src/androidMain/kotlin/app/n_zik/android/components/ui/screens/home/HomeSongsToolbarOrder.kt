@@ -9,6 +9,7 @@ import app.n_zik.android.components.menu.playlist.playlistActionsAnchor
 import app.n_zik.android.enums.BuiltInPlaylist
 import app.n_zik.android.utils.homeSongsDislikedToolbarOrderKey
 import app.n_zik.android.utils.homeSongsDownloadedToolbarOrderKey
+import app.n_zik.android.utils.homeSongsHistoryToolbarOrderKey
 import app.n_zik.android.utils.homeSongsFavoritesToolbarOrderKey
 import app.n_zik.android.utils.homeSongsOfflineToolbarOrderKey
 import app.n_zik.android.utils.homeSongsOnDeviceToolbarOrderKey
@@ -27,6 +28,7 @@ internal fun rememberHomeSongsToolbarOrder(builtInPlaylist: BuiltInPlaylist): Ho
     val homeSongsToolbarOrderPrefFavorites by rememberPreference( homeSongsFavoritesToolbarOrderKey, "" )
     val homeSongsToolbarOrderPrefOffline by rememberPreference( homeSongsOfflineToolbarOrderKey, "" )
     val homeSongsToolbarOrderPrefDownloaded by rememberPreference( homeSongsDownloadedToolbarOrderKey, "" )
+    val homeSongsToolbarOrderPrefHistory by rememberPreference( homeSongsHistoryToolbarOrderKey, "" )
     val homeSongsToolbarOrderPrefTop by rememberPreference( homeSongsTopToolbarOrderKey, "" )
     val homeSongsToolbarOrderPrefOnDevice by rememberPreference( homeSongsOnDeviceToolbarOrderKey, "" )
     val homeSongsToolbarOrderPrefDisliked by rememberPreference( homeSongsDislikedToolbarOrderKey, "" )
@@ -36,6 +38,7 @@ internal fun rememberHomeSongsToolbarOrder(builtInPlaylist: BuiltInPlaylist): Ho
         BuiltInPlaylist.Favorites -> homeSongsToolbarOrderPrefFavorites
         BuiltInPlaylist.Offline -> homeSongsToolbarOrderPrefOffline
         BuiltInPlaylist.Downloaded -> homeSongsToolbarOrderPrefDownloaded
+        BuiltInPlaylist.History -> homeSongsToolbarOrderPrefHistory
         BuiltInPlaylist.Top -> homeSongsToolbarOrderPrefTop
         BuiltInPlaylist.OnDevice -> homeSongsToolbarOrderPrefOnDevice
         BuiltInPlaylist.Disliked -> homeSongsToolbarOrderPrefDisliked

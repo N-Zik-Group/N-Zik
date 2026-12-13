@@ -4,9 +4,7 @@ enum class PlaylistsType {
     Playlist,
     PinnedPlaylist,
     MonthlyPlaylist,
-
     YTPlaylist,
-    OnDevice
+    OnDevice,
+    History
 }
-
-

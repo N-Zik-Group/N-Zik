@@ -119,14 +119,14 @@ class SmartTrash private constructor(
                 R.string.storage_cleanup_clear_streaming_cache
             } else R.string.cache_clear_song_dialog_title
             BuiltInPlaylist.Downloaded -> R.string.downloads_delete_dialog_title
-            BuiltInPlaylist.Top -> R.string.library_listening_history_reset_dialog_title
+            BuiltInPlaylist.Top, BuiltInPlaylist.History -> R.string.library_listening_history_reset_dialog_title
             else -> R.string.song_delete_dialog_title
         })
     override val confirmationAction: String
         @Composable get() = stringResource(when (collectionAtOpen) {
             BuiltInPlaylist.Favorites, BuiltInPlaylist.Disliked -> R.string.common_action_remove
             BuiltInPlaylist.Offline -> R.string.common_action_clear
-            BuiltInPlaylist.Top -> R.string.common_action_reset
+            BuiltInPlaylist.Top, BuiltInPlaylist.History -> R.string.common_action_reset
             else -> R.string.common_action_delete
         })
 
@@ -164,7 +164,7 @@ class SmartTrash private constructor(
                     else
                         stringResource( R.string.library_cleanup_all_downloads_confirmation, count )
                 }
-                BuiltInPlaylist.Top -> {
+                BuiltInPlaylist.Top, BuiltInPlaylist.History -> {
                     if( hasSelection )
                         stringResource( R.string.library_cleanup_selected_listening_history_confirmation, count )
                     else
@@ -303,7 +303,7 @@ class SmartTrash private constructor(
                 BuiltInPlaylist.Favorites, BuiltInPlaylist.Disliked -> transaction {
                     target.songs.chunked(SONG_ID_BATCH_SIZE).forEach { songTable.unlikeByIds(it.map(Song::id)) }
                 }
-                BuiltInPlaylist.Top -> transaction {
+                BuiltInPlaylist.Top, BuiltInPlaylist.History -> transaction {
                     target.songs.chunked(SONG_ID_BATCH_SIZE).forEach { eventTable.deleteBySongIds(it.map(Song::id)) }
                 }
                 BuiltInPlaylist.Downloaded -> Unit

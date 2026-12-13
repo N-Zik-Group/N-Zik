@@ -24,6 +24,7 @@ import app.n_zik.android.utils.homeSongsAllSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsCachedSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsDislikedSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsDownloadedSortMenuOrderKey
+import app.n_zik.android.utils.homeSongsHistorySortMenuOrderKey
 import app.n_zik.android.utils.homeSongsFavoritesSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsOnDeviceSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsTopSortMenuOrderKey
@@ -36,8 +37,12 @@ import app.n_zik.android.components.settings.common.SettingsNestedOption
 
 object HomeSongsSortSettingsDialog : ContentFramedDialog {
 
-    /** Exact searchable options from the same definitions used by this dialog. */
-    internal fun searchOptions(): List<SettingsNestedOption> = listOf(BuiltInPlaylist.All, BuiltInPlaylist.Favorites, BuiltInPlaylist.Disliked, BuiltInPlaylist.Offline, BuiltInPlaylist.Downloaded, BuiltInPlaylist.Top, BuiltInPlaylist.OnDevice)
+    private val tabs = listOf(
+        BuiltInPlaylist.All, BuiltInPlaylist.Favorites, BuiltInPlaylist.Disliked, BuiltInPlaylist.Offline,
+        BuiltInPlaylist.Downloaded, BuiltInPlaylist.History, BuiltInPlaylist.Top, BuiltInPlaylist.OnDevice,
+    )
+
+    internal fun searchOptions(): List<SettingsNestedOption> = tabs
         .flatMapIndexed { index, tab -> tabAvailableIds.getValue(tab).map { id ->
             SettingsNestedOption("${getTabPrefix(tab)}_$id", requireNotNull(getSortLabelRes(id)), index, tab.textId)
         } }
@@ -60,6 +65,7 @@ object HomeSongsSortSettingsDialog : ContentFramedDialog {
         BuiltInPlaylist.Favorites to mixedSongSortIds,
         BuiltInPlaylist.Offline to songSortIds,
         BuiltInPlaylist.Downloaded to songSortIds.filter { it != "Downloaded" },
+        BuiltInPlaylist.History to mixedSongSortIds,
         BuiltInPlaylist.Top to topSortIds,
         BuiltInPlaylist.OnDevice to onDeviceSortIds,
         BuiltInPlaylist.Disliked to mixedSongSortIds
@@ -70,10 +76,10 @@ object HomeSongsSortSettingsDialog : ContentFramedDialog {
         BuiltInPlaylist.Favorites -> "favs"
         BuiltInPlaylist.Offline -> "off"
         BuiltInPlaylist.Downloaded -> "dl"
+        BuiltInPlaylist.History -> "history"
         BuiltInPlaylist.Top -> "top"
         BuiltInPlaylist.OnDevice -> "dev"
         BuiltInPlaylist.Disliked -> "disliked"
-        else -> "x"
     }
 
     private fun getSortOrderKey(tab: BuiltInPlaylist): String = when (tab) {
@@ -81,10 +87,10 @@ object HomeSongsSortSettingsDialog : ContentFramedDialog {
         BuiltInPlaylist.Favorites -> homeSongsFavoritesSortMenuOrderKey
         BuiltInPlaylist.Offline -> homeSongsCachedSortMenuOrderKey
         BuiltInPlaylist.Downloaded -> homeSongsDownloadedSortMenuOrderKey
+        BuiltInPlaylist.History -> homeSongsHistorySortMenuOrderKey
         BuiltInPlaylist.Top -> homeSongsTopSortMenuOrderKey
         BuiltInPlaylist.OnDevice -> homeSongsOnDeviceSortMenuOrderKey
         BuiltInPlaylist.Disliked -> homeSongsDislikedSortMenuOrderKey
-        else -> homeSongsAllSortMenuOrderKey
     }
 
     internal fun portableLists(): Map<String, PortableControlList> = tabAvailableIds.entries.associate { (tab, ids) ->
@@ -172,15 +178,6 @@ object HomeSongsSortSettingsDialog : ContentFramedDialog {
         val ctx = LocalContext.current
         val prefs = remember { ctx.preferences }
 
-        val tabs = listOf(
-            BuiltInPlaylist.All,
-            BuiltInPlaylist.Favorites,
-            BuiltInPlaylist.Disliked,
-            BuiltInPlaylist.Offline,
-            BuiltInPlaylist.Downloaded,
-            BuiltInPlaylist.Top,
-            BuiltInPlaylist.OnDevice
-        )
 
         var selectedTabIndex by remember { mutableStateOf(0) }
 
@@ -278,11 +275,6 @@ object HomeSongsSortSettingsDialog : ContentFramedDialog {
     fun reset(context: Context) {
         val prefs = context.preferences
         val edit = prefs.edit()
-        val tabs = listOf(
-            BuiltInPlaylist.All, BuiltInPlaylist.Favorites, BuiltInPlaylist.Disliked,
-            BuiltInPlaylist.Offline, BuiltInPlaylist.Downloaded, BuiltInPlaylist.Top,
-            BuiltInPlaylist.OnDevice
-        )
         tabs.forEach { tab ->
             val tp = getTabPrefix(tab)
             val key = getSortOrderKey(tab)

@@ -1,11 +1,9 @@
 package app.n_zik.android.components.dialog.settings
 
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.components.settings.appearance.preview.PortableControlList
 import android.content.Context
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,30 +18,45 @@ import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import timber.log.Timber
 
-import app.n_zik.android.utils.homeLibraryMonthlyPlaylistToolbarOrderKey
-import app.n_zik.android.utils.homeLibraryPinnedPlaylistToolbarOrderKey
-import app.n_zik.android.utils.homeLibraryToolbarOrderKey
-import app.n_zik.android.utils.homeLibraryOnDeviceToolbarOrderKey
-import app.n_zik.android.utils.homeLibraryYTPlaylistToolbarOrderKey
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.utils.homeLibraryMonthlyPlaylistSortMenuOrderKey
-import app.n_zik.android.utils.homeLibraryOnDeviceSortMenuOrderKey
-import app.n_zik.android.utils.homeLibraryPinnedPlaylistSortMenuOrderKey
-import app.n_zik.android.utils.homeLibraryPlaylistSortMenuOrderKey
-import app.n_zik.android.utils.homeLibraryYTPlaylistSortMenuOrderKey
+import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.ContentFramedDialog
 import app.n_zik.android.components.dialog.common.ToggleItem
 import app.n_zik.android.components.dialog.common.ToggleListDialog
-import app.n_zik.android.R
+import app.n_zik.android.components.settings.appearance.preview.PortableControlList
 import app.n_zik.android.components.settings.common.SettingsNestedOption
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.homeLibraryHistorySortMenuOrderKey
+import app.n_zik.android.utils.homeLibraryHistoryToolbarOrderKey
+import app.n_zik.android.utils.homeLibraryMonthlyPlaylistSortMenuOrderKey
+import app.n_zik.android.utils.homeLibraryMonthlyPlaylistToolbarOrderKey
+import app.n_zik.android.utils.homeLibraryOnDeviceSortMenuOrderKey
+import app.n_zik.android.utils.homeLibraryOnDeviceToolbarOrderKey
+import app.n_zik.android.utils.homeLibraryPinnedPlaylistSortMenuOrderKey
+import app.n_zik.android.utils.homeLibraryPinnedPlaylistToolbarOrderKey
+import app.n_zik.android.utils.homeLibraryPlaylistSortMenuOrderKey
+import app.n_zik.android.utils.homeLibraryToolbarOrderKey
+import app.n_zik.android.utils.homeLibraryYTPlaylistSortMenuOrderKey
+import app.n_zik.android.utils.homeLibraryYTPlaylistToolbarOrderKey
+import app.n_zik.android.utils.preferences
 
 object HomeLibraryToolbarSettingsDialog : ContentFramedDialog {
 
     /** Exact searchable options from the same definitions used by this dialog. */
-    internal fun searchOptions(): List<SettingsNestedOption> = listOf("all" to R.string.common_option_all, "pin" to R.string.playlist_pinned_title, "rw" to R.string.rewind_title, "yt" to R.string.library_youtube_playlists_label, "dev" to R.string.library_on_device_title)
-        .flatMapIndexed { index, (tab, label) -> availableButtonIds(tab).map { id ->
-            SettingsNestedOption("${getTabPrefix(tab)}_$id", searchLabelResources.getValue(id), index, label)
-        } }
+    internal fun searchOptions(): List<SettingsNestedOption> =
+        toolbarTabs.flatMapIndexed { index, (tab, _, _) ->
+            availableButtonIds(tab).map { id ->
+                SettingsNestedOption("${tab}_$id", searchLabelResources.getValue(id), index, tabLabel(tab))
+            }
+        }
+
+    private fun tabLabel(tab: String): Int = when (tab) {
+        "dev" -> R.string.library_on_device_title
+        "pin" -> R.string.playlist_pinned_title
+        "rw" -> R.string.rewind_title
+        "yt" -> R.string.library_youtube_playlists_label
+        "history" -> R.string.library_history_title
+        else -> R.string.common_option_all
+    }
 
     private val searchLabelResources = mapOf(
         "sort" to R.string.library_sort_order_title,
@@ -70,19 +83,15 @@ object HomeLibraryToolbarSettingsDialog : ContentFramedDialog {
     internal val onDeviceButtonIds = allButtonIds.filterNot { it in setOf("sync", "export_dialog", "import_menu", "smart_shuffle") }
 
     private fun portableButtonIds(tab: String): List<String> =
-        if (tab == "dev") onDeviceButtonIds else allButtonIds
+        when (tab) {
+            "dev" -> onDeviceButtonIds
+            "history" -> allButtonIds - "position_lock"
+            else -> allButtonIds
+        }
 
     private fun availableButtonIds(tab: String): List<String> {
         val sortKey = toolbarTabs.first { it.first == tab }.third
         return portableButtonIds(tab).withoutUnsupportedPositionLock(HomeLibrarySortSettingsDialog.menuIds(sortKey))
-    }
-
-    private fun getTabPrefix(tab: String): String = when (tab) {
-        "dev" -> "dev"
-        "pin" -> "pin"
-        "rw" -> "rw"
-        "yt" -> "yt"
-        else -> "all"
     }
 
     override val dialogTitle: String @Composable get() = stringResource(R.string.settings_dialog_toolbar_title_format, stringResource(R.string.library_title))
@@ -96,11 +105,11 @@ object HomeLibraryToolbarSettingsDialog : ContentFramedDialog {
         Triple("rw", homeLibraryMonthlyPlaylistToolbarOrderKey, homeLibraryMonthlyPlaylistSortMenuOrderKey),
         Triple("yt", homeLibraryYTPlaylistToolbarOrderKey, homeLibraryYTPlaylistSortMenuOrderKey),
         Triple("dev", homeLibraryOnDeviceToolbarOrderKey, homeLibraryOnDeviceSortMenuOrderKey),
+        Triple("history", homeLibraryHistoryToolbarOrderKey, homeLibraryHistorySortMenuOrderKey),
     )
 
     internal fun portableLists(): Map<String, PortableControlList> = toolbarTabs.associate { (tab, key) ->
-        val prefix = getTabPrefix(tab)
-        prefix to PortableControlList(key, portableButtonIds(tab), "${prefix}_lib_", "")
+        tab to PortableControlList(key, portableButtonIds(tab), "${tab}_lib_", "")
     }
 
     @Composable
@@ -111,7 +120,7 @@ object HomeLibraryToolbarSettingsDialog : ContentFramedDialog {
         val tabs = toolbarTabs
         val initial = remember(prefs) {
             val lists = portableLists()
-            tabs.associate { (tab, _) -> tab to lists.getValue(getTabPrefix(tab)).readHomeToolbar(prefs) }
+            tabs.associate { (tab, _) -> tab to lists.getValue(tab).readHomeToolbar(prefs) }
         }
 
         val tabTransition = rememberSettingsDialogTabTransition(tabs.size)
@@ -133,7 +142,7 @@ object HomeLibraryToolbarSettingsDialog : ContentFramedDialog {
             Timber.tag("HomeLibraryToolbarSettingsDialog").w("Missing workingToggles for tab $currentTabKey")
             return
         }
-        val tabPrefix = getTabPrefix(currentTabKey)
+        val tabPrefix = currentTabKey
 
         val sortLabel = stringResource(searchLabelResources.getValue("sort"))
         val positionLockLabel = stringResource(searchLabelResources.getValue("position_lock"))
@@ -192,7 +201,7 @@ object HomeLibraryToolbarSettingsDialog : ContentFramedDialog {
             tabContentAlpha = { tabTransition.alpha },
             bodyHeader = {
                 SettingsDialogTabRow(
-                    labels = tabs.map { tab -> stringResource(when (tab.first) { "dev" -> R.string.library_on_device_title; "pin" -> R.string.playlist_pinned_title; "rw" -> R.string.rewind_title; "yt" -> R.string.library_youtube_playlists_label; else -> R.string.common_option_all }) },
+                    labels = tabs.map { stringResource(tabLabel(it.first)) },
                     selectedTabIndex = tabTransition.selectedIndex,
                     onTabSelected = tabTransition::select,
                 )
@@ -218,12 +227,11 @@ object HomeLibraryToolbarSettingsDialog : ContentFramedDialog {
             onConfirm = {
                 val edit = prefs.edit()
                 tabs.forEach { (tab, key) ->
-                    val tp = getTabPrefix(tab)
                     val order = workingOrders[tab] ?: return@forEach
                     val toggles = workingToggles[tab] ?: return@forEach
 
                     toggles.forEach { (id, isChecked) ->
-                        edit.putBoolean("${tp}_lib_$id", isChecked)
+                        edit.putBoolean("${tab}_lib_$id", isChecked)
                     }
 
                     edit.putString(key, serializeOrder(order))
@@ -237,18 +245,10 @@ object HomeLibraryToolbarSettingsDialog : ContentFramedDialog {
     fun reset(context: Context) {
         val prefs = context.preferences
         val edit = prefs.edit()
-        val tabs = listOf(
-            "all" to homeLibraryToolbarOrderKey,
-            "pin" to homeLibraryPinnedPlaylistToolbarOrderKey,
-            "rw" to homeLibraryMonthlyPlaylistToolbarOrderKey,
-            "yt" to homeLibraryYTPlaylistToolbarOrderKey,
-            "dev" to homeLibraryOnDeviceToolbarOrderKey
-        )
-        tabs.forEach { (tab, key) ->
-            val tp = getTabPrefix(tab)
+        toolbarTabs.forEach { (tab, key) ->
             val availableIds = portableButtonIds(tab)
             availableIds.forEach { id ->
-                edit.putBoolean("${tp}_lib_$id", true)
+                edit.putBoolean("${tab}_lib_$id", true)
             }
             edit.putString(key, serializeOrder(availableIds))
         }

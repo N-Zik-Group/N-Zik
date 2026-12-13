@@ -98,11 +98,11 @@ import app.n_zik.android.utils.importYTMUploadedSongs
 import app.n_zik.android.utils.playlistTypeKey
 import app.n_zik.android.utils.rememberDataStoreBooleanPreference
 import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.showHistoryPlaylistsKey
 import app.n_zik.android.utils.showMonthlyPlaylistsKey
 import app.n_zik.android.utils.showOnDevicePlaylistsKey
 import app.n_zik.android.utils.showPinnedPlaylistsKey
 import app.n_zik.android.utils.showYtPlaylistsKey
-
 
 @ExperimentalMaterial3Api
 @UnstableApi
@@ -121,7 +121,6 @@ fun HomeLibrary(
     val menuState = LocalMenuState.current
     val binder = LocalPlayerServiceBinder.current
 
-
     var playlistType by rememberPreference(playlistTypeKey, PlaylistsType.Playlist)
     val lazyGridState = rememberLazyGridState()
     val headerOffsetState = rememberSaveable { mutableFloatStateOf(0f) }
@@ -136,6 +135,7 @@ fun HomeLibrary(
     val previewSession = LocalThemePreview.current
     val search = Search.forHome()
     val itemSelector = ItemSelector<PlaylistPreview>()
+    val showHistoryPlaylists by rememberPreference(showHistoryPlaylistsKey, true)
     val showPinnedPlaylists by rememberPreference(showPinnedPlaylistsKey, true)
     val showRewindPlaylists by rememberPreference(showMonthlyPlaylistsKey, true)
     val rewindEnabled by rememberDataStoreBooleanPreference(DataStoreUtils.KEY_REWIND_ENABLED, true)
@@ -223,20 +223,14 @@ fun HomeLibrary(
         homePlaylistsOrderPref = homePlaylistsOrderPref,
         showOnDevice = showOnDevice,
         showYtPlaylists = showYtPlaylists,
+        showHistoryPlaylists = showHistoryPlaylists,
         showPinnedPlaylists = showPinnedPlaylists,
         showRewind = showRewind,
     )
 
-    LaunchedEffect(showPinnedPlaylists, showRewind, showYtPlaylists, showOnDevice, playlistType) {
-        if (!showOnDevice && playlistType == PlaylistsType.OnDevice) playlistType = PlaylistsType.Playlist
-        if (!showPinnedPlaylists && playlistType == PlaylistsType.PinnedPlaylist) playlistType = PlaylistsType.Playlist
-        if (!showRewind && playlistType == PlaylistsType.MonthlyPlaylist) playlistType = PlaylistsType.Playlist
-        if (!showYtPlaylists && playlistType == PlaylistsType.YTPlaylist) playlistType = PlaylistsType.Playlist
+    LaunchedEffect(buttonsList, playlistType) {
+        if (buttonsList.none { it.first == playlistType }) playlistType = PlaylistsType.Playlist
     }
-
-
-
-
 
     val doAutoSync by rememberPreference(autosyncPlaylistsKey, false)
     var justSynced by rememberSaveable { mutableStateOf(!doAutoSync) }
@@ -246,7 +240,6 @@ fun HomeLibrary(
             justSynced = runHomeLibrarySync { importYTMPlaylists() }
         }
     }
-
 
     val (refreshing, refreshPodcasts) = rememberHomeLibraryPodcastRefresh {
         if (gridReady) homeLibraryActionTargets(filteredItems, itemSelector, itemSelector.isActive) else emptyList()

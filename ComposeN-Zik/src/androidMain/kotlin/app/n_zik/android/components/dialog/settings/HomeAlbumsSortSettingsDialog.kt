@@ -1,11 +1,9 @@
 package app.n_zik.android.components.dialog.settings
 
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.components.settings.appearance.preview.PortableControlList
 import android.content.Context
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,16 +17,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 
-import app.n_zik.android.utils.homeAlbumsDislikedSortMenuOrderKey
-import app.n_zik.android.utils.homeAlbumsFavoritesSortMenuOrderKey
-import app.n_zik.android.utils.homeAlbumsLibrarySortMenuOrderKey
-import app.n_zik.android.utils.homeAlbumsOnDeviceSortMenuOrderKey
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.ContentFramedDialog
 import app.n_zik.android.components.dialog.common.ToggleItem
 import app.n_zik.android.components.dialog.common.ToggleListDialog
-import app.n_zik.android.R
+import app.n_zik.android.components.settings.appearance.preview.PortableControlList
 import app.n_zik.android.components.settings.common.SettingsNestedOption
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.homeAlbumsDislikedSortMenuOrderKey
+import app.n_zik.android.utils.homeAlbumsFavoritesSortMenuOrderKey
+import app.n_zik.android.utils.homeAlbumsHistorySortMenuOrderKey
+import app.n_zik.android.utils.homeAlbumsLibrarySortMenuOrderKey
+import app.n_zik.android.utils.homeAlbumsOnDeviceSortMenuOrderKey
+import app.n_zik.android.utils.preferences
 
 object HomeAlbumsSortSettingsDialog : ContentFramedDialog {
 
@@ -49,7 +50,8 @@ object HomeAlbumsSortSettingsDialog : ContentFramedDialog {
         Library(R.string.library_title, librarySortIds),
         Favorites(R.string.library_favorites_title, favoritesSortIds),
         Disliked(R.string.library_disliked_title, dislikedSortIds),
-        OnDevice(R.string.library_on_device_title, onDeviceSortIds)
+        OnDevice(R.string.library_on_device_title, onDeviceSortIds),
+        History(R.string.library_history_title, listOf("LastPlayed") + librarySortIds)
     }
 
     private val tabs = AlbumTab.entries
@@ -87,6 +89,7 @@ object HomeAlbumsSortSettingsDialog : ContentFramedDialog {
         "AlbumName", "Title" -> R.drawable.text
         "Artist" -> R.drawable.artist
         "Year" -> R.drawable.calendar
+        "LastPlayed" -> R.drawable.calendar
         "DateAdded" -> R.drawable.time
         "PlayCount" -> R.drawable.play
         "Songs" -> R.drawable.medical
@@ -101,6 +104,7 @@ object HomeAlbumsSortSettingsDialog : ContentFramedDialog {
         "AlbumName", "Title" -> R.string.library_sort_name
         "Artist" -> R.string.library_sort_artist
         "Year" -> R.string.library_sort_album_year
+        "LastPlayed" -> R.string.library_sort_date_played
         "DateAdded" -> R.string.library_sort_date_added
         "PlayCount" -> R.string.library_sort_play_count
         "Songs" -> R.string.library_sort_songs_number
@@ -118,6 +122,7 @@ object HomeAlbumsSortSettingsDialog : ContentFramedDialog {
         AlbumTab.OnDevice -> "alb_dev"
         AlbumTab.Favorites -> "alb_fav"
         AlbumTab.Disliked -> "alb_dis"
+        AlbumTab.History -> "alb_hist"
     }
 
     private fun getSortOrderKey(tab: AlbumTab): String = when (tab) {
@@ -125,6 +130,7 @@ object HomeAlbumsSortSettingsDialog : ContentFramedDialog {
         AlbumTab.OnDevice -> homeAlbumsOnDeviceSortMenuOrderKey
         AlbumTab.Favorites -> homeAlbumsFavoritesSortMenuOrderKey
         AlbumTab.Disliked -> homeAlbumsDislikedSortMenuOrderKey
+        AlbumTab.History -> homeAlbumsHistorySortMenuOrderKey
     }
 
     @Composable

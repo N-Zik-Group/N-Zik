@@ -84,7 +84,6 @@ import app.n_zik.android.enums.SongSortBy
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.isUnmatched
-import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
@@ -101,6 +100,7 @@ import app.n_zik.android.utils.homeSongsAllSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsCachedSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsDislikedSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsDownloadedSortMenuOrderKey
+import app.n_zik.android.utils.homeSongsHistorySortMenuOrderKey
 import app.n_zik.android.utils.homeSongsFavoritesSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsOnDeviceSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsTopSortMenuOrderKey
@@ -108,6 +108,7 @@ import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.utils.player.enqueueOffMain
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showOnDevicePlaylistKey
+import app.n_zik.android.utils.showHistoryPlaylistKey
 
 @RequiresApi(Build.VERSION_CODES.O)
 @UnstableApi
@@ -135,8 +136,11 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
     val showOnDeviceChip = deviceLibraryAvailable && onDeviceTabEnabled
     val includeDeviceSongs = deviceLibraryAvailable && builtInPlaylist.includesDeviceLibrarySongs() &&
         sourceFilter != FilterBy.YoutubeLibrary
-    LaunchedEffect(showOnDeviceChip, builtInPlaylist) {
-        if (!showOnDeviceChip && builtInPlaylist == BuiltInPlaylist.OnDevice) {
+    val showHistoryChip by rememberPreference(showHistoryPlaylistKey, true)
+    LaunchedEffect(showOnDeviceChip, showHistoryChip, builtInPlaylist) {
+        if ((!showOnDeviceChip && builtInPlaylist == BuiltInPlaylist.OnDevice) ||
+            (!showHistoryChip && builtInPlaylist == BuiltInPlaylist.History)
+        ) {
             builtInPlaylist = BuiltInPlaylist.All
         }
     }
@@ -222,9 +226,10 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
 
 
     val shuffle = SongShuffler.fromMediaItems {
+        val source = builtInPlaylist
         val recommendationIds = recommendationsOnDisplay.value
         getSongs().filterNot(Song::isUnmatched)
-            .map { it.asMediaItem.asSmartShuffleRecommendation(it.id in recommendationIds) }
+            .map { it.homePlaybackItem(source, recommendationIds) }
     }
     val smartShuffle = SmartShuffle(
         isRecommendationEnabled = { isRecommendationEnabled },
@@ -245,10 +250,11 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
         }
         val endSelection = itemSelector.captureSelectionCompletion()
         val menuKey = queueMenuState.transitionKey
+        val source = builtInPlaylist
         val recommendationIds = recommendationsOnDisplay.value
         NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
             val items = withContext(NzikDispatchers.DATA) {
-                songs.map { it.asMediaItem.asSmartShuffleRecommendation(it.id in recommendationIds) }
+                songs.map { it.homePlaybackItem(source, recommendationIds) }
             }
             val queued = if (playNext) player.addNextOffMain(items, context)
                 else player.enqueueOffMain(items, context)
@@ -302,6 +308,10 @@ fun HomeSongsScreen(navController: NavController, topContentInsetProvider: () ->
         BuiltInPlaylist.Downloaded -> Sort(
             Preference.HOME_SONGS_DOWNLOADED_SORT_BY, Preference.HOME_SONGS_DOWNLOADED_SORT_ORDER,
             homeSongsDownloadedSortMenuOrderKey, "dl", optionIds = sortMenuIds,
+        )
+        BuiltInPlaylist.History -> Sort(
+            Preference.HOME_SONGS_HISTORY_SORT_BY, Preference.HOME_SONGS_HISTORY_SORT_ORDER,
+            homeSongsHistorySortMenuOrderKey, "history", optionIds = sortMenuIds,
         )
         BuiltInPlaylist.Top -> Sort( Preference.HOME_SONGS_TOP_SORT_BY, Preference.HOME_SONGS_TOP_SORT_ORDER, homeSongsTopSortMenuOrderKey, "top" )
         BuiltInPlaylist.OnDevice -> Sort(

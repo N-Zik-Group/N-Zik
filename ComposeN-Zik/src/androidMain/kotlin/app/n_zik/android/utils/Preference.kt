@@ -25,6 +25,7 @@ object Preference {
     val HOME_SONGS_FAVORITES_SORT_BY = Key( "HomeSongsFavoritesSortBy", SongSortBy.DateLiked )
     val HOME_SONGS_OFFLINE_SORT_BY = Key( "HomeSongsOfflineSortBy", SongSortBy.Title )
     val HOME_SONGS_DOWNLOADED_SORT_BY = Key( "HomeSongsDownloadedSortBy", SongSortBy.Title )
+    val HOME_SONGS_HISTORY_SORT_BY = Key( "HomeSongsHistorySortBy", SongSortBy.DatePlayed )
     val HOME_SONGS_TOP_SORT_BY = Key( "HomeSongsTopSortBy", SongSortBy.Title )
     val HOME_SONGS_DISLIKED_SORT_BY = Key( "HomeSongsDislikedSortBy", SongSortBy.DateLiked )
     val HOME_ON_DEVICE_SONGS_SORT_BY = Key( "HomeOnDeviceSongsSortBy", OnDeviceSongSortBy.Title )
@@ -32,16 +33,19 @@ object Preference {
     val HOME_ARTISTS_LIBRARY_SORT_BY = Key( "HomeArtistsLibrarySortBy", ArtistSortBy.Name )
     val HOME_ON_DEVICE_ARTISTS_SORT_BY = Key( "HomeOnDeviceArtistsSortBy", ArtistSortBy.Name )
     val HOME_ARTISTS_DISLIKED_SORT_BY = Key( "HomeArtistsDislikedSortBy", ArtistSortBy.Name )
+    val HOME_ARTISTS_HISTORY_SORT_BY = Key( "HomeArtistsHistorySortBy", ArtistSortBy.LastPlayed )
     val HOME_ALBUMS_FAVORITES_SORT_BY = Key( "HomeAlbumsFavoritesSortBy", AlbumSortBy.Title )
     val HOME_ALBUMS_LIBRARY_SORT_BY = Key( "HomeAlbumsLibrarySortBy", AlbumSortBy.Title )
     val HOME_ON_DEVICE_ALBUMS_SORT_BY = Key( "HomeOnDeviceAlbumsSortBy", AlbumSortBy.Title )
     val HOME_ALBUMS_DISLIKED_SORT_BY = Key( "HomeAlbumsDislikedSortBy", AlbumSortBy.Title )
+    val HOME_ALBUMS_HISTORY_SORT_BY = Key( "HomeAlbumsHistorySortBy", AlbumSortBy.LastPlayed )
     val HOME_LIBRARY_PLAYLIST_SORT_BY = Key( "HomeLibraryPlaylistSortBy", PlaylistSortBy.Name )
     val HOME_ON_DEVICE_PLAYLISTS_SORT_BY = Key( "HomeOnDevicePlaylistsSortBy", PlaylistSortBy.Name )
     val HOME_LIBRARY_YT_PLAYLIST_SORT_BY = Key( "HomeLibraryYTPlaylistSortBy", PlaylistSortBy.Name )
 
     val HOME_LIBRARY_PINNED_PLAYLIST_SORT_BY = Key( "HomeLibraryPinnedPlaylistSortBy", PlaylistSortBy.Name )
     val HOME_LIBRARY_MONTHLY_PLAYLIST_SORT_BY = Key( "HomeLibraryMonthlyPlaylistSortBy", PlaylistSortBy.Name )
+    val HOME_LIBRARY_HISTORY_SORT_BY = Key( "HomeLibraryHistorySortBy", PlaylistSortBy.LastPlayed )
     val HISTORY_SORT_BY = Key( "HistorySortBy", HistorySortOrder.DATE )
     //</editor-fold>
 
@@ -50,6 +54,7 @@ object Preference {
     val HOME_SONGS_FAVORITES_SORT_ORDER = Key( "HomeSongsFavoritesSortOrder", SortOrder.Ascending )
     val HOME_SONGS_OFFLINE_SORT_ORDER = Key( "HomeSongsOfflineSortOrder", SortOrder.Ascending )
     val HOME_SONGS_DOWNLOADED_SORT_ORDER = Key( "HomeSongsDownloadedSortOrder", SortOrder.Ascending )
+    val HOME_SONGS_HISTORY_SORT_ORDER = Key( "HomeSongsHistorySortOrder", SortOrder.Descending )
     val HOME_SONGS_TOP_SORT_ORDER = Key( "HomeSongsTopSortOrder", SortOrder.Ascending )
     val HOME_SONGS_DISLIKED_SORT_ORDER = Key( "HomeSongsDislikedSortOrder", SortOrder.Ascending )
     val HOME_ON_DEVICE_SONGS_SORT_ORDER = Key( "HomeOnDeviceSongsSortOrder", SortOrder.Ascending )
@@ -57,16 +62,19 @@ object Preference {
     val HOME_ARTISTS_LIBRARY_SORT_ORDER = Key( "HomeArtistsLibrarySortOrder", SortOrder.Ascending )
     val HOME_ON_DEVICE_ARTISTS_SORT_ORDER = Key( "HomeOnDeviceArtistsSortOrder", SortOrder.Ascending )
     val HOME_ARTISTS_DISLIKED_SORT_ORDER = Key( "HomeArtistsDislikedSortOrder", SortOrder.Ascending )
+    val HOME_ARTISTS_HISTORY_SORT_ORDER = Key( "HomeArtistsHistorySortOrder", SortOrder.Descending )
     val HOME_ALBUMS_FAVORITES_SORT_ORDER = Key( "HomeAlbumsFavoritesSortOrder", SortOrder.Ascending )
     val HOME_ALBUMS_LIBRARY_SORT_ORDER = Key( "HomeAlbumsLibrarySortOrder", SortOrder.Ascending )
     val HOME_ON_DEVICE_ALBUMS_SORT_ORDER = Key( "HomeOnDeviceAlbumsSortOrder", SortOrder.Ascending )
     val HOME_ALBUMS_DISLIKED_SORT_ORDER = Key( "HomeAlbumsDislikedSortOrder", SortOrder.Ascending )
+    val HOME_ALBUMS_HISTORY_SORT_ORDER = Key( "HomeAlbumsHistorySortOrder", SortOrder.Descending )
     val HOME_LIBRARY_PLAYLIST_SORT_ORDER = Key( "HomeLibraryPlaylistSortOrder", SortOrder.Ascending )
     val HOME_ON_DEVICE_PLAYLISTS_SORT_ORDER = Key( "HomeOnDevicePlaylistsSortOrder", SortOrder.Ascending )
     val HOME_LIBRARY_YT_PLAYLIST_SORT_ORDER = Key( "HomeLibraryYTPlaylistSortOrder", SortOrder.Ascending )
 
     val HOME_LIBRARY_PINNED_PLAYLIST_SORT_ORDER = Key( "HomeLibraryPinnedPlaylistSortOrder", SortOrder.Ascending )
     val HOME_LIBRARY_MONTHLY_PLAYLIST_SORT_ORDER = Key( "HomeLibraryMonthlyPlaylistSortOrder", SortOrder.Ascending )
+    val HOME_LIBRARY_HISTORY_SORT_ORDER = Key( "HomeLibraryHistorySortOrder", SortOrder.Descending )
     val HISTORY_SORT_ORDER = Key( "HistorySortOrder", SortOrder.Descending )
     //</editor-fold>
 
@@ -82,5 +90,3 @@ object Preference {
      */
     data class Key<T>( val key: String, val default: T )
 }
-
-

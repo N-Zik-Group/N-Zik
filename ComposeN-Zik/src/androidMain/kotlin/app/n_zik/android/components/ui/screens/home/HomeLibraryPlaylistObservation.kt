@@ -68,6 +68,13 @@ internal fun observeHomeLibraryPlaylists(
     val availableDevicePlaylistSongCounts =
         if (onDeviceSource) rememberAvailableDevicePlaylistSongCounts() else emptyMap()
 
+    val historyIds: List<Long>? = when {
+        playlistType != PlaylistsType.History -> emptyList()
+        previewSession != null -> ThemePreviewDemo.playlists.map { it.playlist.id }
+        else -> remember { Database.eventTable.historyPlaylistIds().distinctUntilChanged() }
+            .collectAsStateWithLifecycle(initialValue = null, context = NzikDispatchers.DATA).value
+    }
+    val lastPlayedOrder = sort.sortOrder.takeIf { sort.sortBy == PlaylistSortBy.LastPlayed }
     val scopeWithoutQuery = remember(libraryScope) { libraryScope.copy(query = "") }
     val filteredItemsState = key(playlistType) { persistList<PlaylistPreview>("home/playlists/$playlistType/filtered") }
     var filteredItems by filteredItemsState
@@ -115,20 +122,24 @@ internal fun observeHomeLibraryPlaylists(
     val deviceSongCountOrder = sort.sortOrder.takeIf { onDeviceSource && sort.sortBy == PlaylistSortBy.SongCount }
     var projectionReady by remember(
         searchReady, itemsOnDisplay, scopeWithoutQuery, deviceIdsReady, availableDevicePlaylistSongCounts,
-        deviceSongCountOrder, deviceSortOrder, sortDevicePlaylistIds,
+        deviceSongCountOrder, deviceSortOrder, sortDevicePlaylistIds, historyIds, lastPlayedOrder,
     ) {
         mutableStateOf(false)
     }
     LaunchedEffect(
         searchReady, itemsOnDisplay, scopeWithoutQuery, deviceIdsReady, availableDevicePlaylistSongCounts,
-        deviceSongCountOrder, deviceSortOrder, sortDevicePlaylistIds,
+        deviceSongCountOrder, deviceSortOrder, sortDevicePlaylistIds, historyIds, lastPlayedOrder,
     ) {
-        if (!searchReady || !deviceIdsReady || availableDevicePlaylistSongCounts == null || sortDevicePlaylistIds == null) {
+        if (historyIds == null || !searchReady || !deviceIdsReady ||
+            availableDevicePlaylistSongCounts == null || sortDevicePlaylistIds == null
+        ) {
             return@LaunchedEffect
         }
         val candidates = itemsOnDisplay
         filteredItems = withContext(NzikDispatchers.DATA) {
-            val visible = scopeWithoutQuery.visible(candidates, availableDevicePlaylistSongCounts.keys)
+            val visible = scopeWithoutQuery.visible(
+                candidates, availableDevicePlaylistSongCounts.keys, historyIds, lastPlayedOrder,
+            )
             if (scopeWithoutQuery.type == PlaylistsType.OnDevice) {
                 projectDevicePlaylistPreviews(visible, availableDevicePlaylistSongCounts, deviceSongCountOrder)
             } else if (deviceSortOrder != null) {

@@ -23,7 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
-import org.json.JSONArray
+import app.n_zik.android.components.dialog.settings.HomeSongsSettingsDialog
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.menu.FilterMenu
 import app.n_zik.android.components.menu.originLabelRes
@@ -41,6 +41,7 @@ import app.n_zik.android.utils.homeSongsOrderKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showCachedPlaylistKey
 import app.n_zik.android.utils.showDownloadedPlaylistKey
+import app.n_zik.android.utils.showHistoryPlaylistKey
 import app.n_zik.android.utils.showFavoritesPlaylistKey
 import app.n_zik.android.utils.showMyTopPlaylistKey
 
@@ -67,14 +68,15 @@ internal fun HomeSongsFilters(
             val showCachedPlaylist by rememberPreference( showCachedPlaylistKey, true )
             val showMyTopPlaylist by rememberPreference( showMyTopPlaylistKey, true )
             val showDownloadedPlaylist by rememberPreference( showDownloadedPlaylistKey, true )
+            val showHistoryPlaylist by rememberPreference(showHistoryPlaylistKey, true)
             val showDislikedChip by rememberPreference( excludeDislikedSongsKey, DislikeMode.Enabled )
             val homeSongsOrderPref by rememberPreference( homeSongsOrderKey, "" )
-            val chips = remember( showFavoritesPlaylist, showCachedPlaylist, showMyTopPlaylist, showDownloadedPlaylist, showOnDeviceChip, showDislikedChip, homeSongsOrderPref ) {
-                val songsDefaultOrder = listOf("all", "favorites", "disliked", "cached", "downloaded", "top", "on_device")
+            val chips = remember( showFavoritesPlaylist, showCachedPlaylist, showMyTopPlaylist, showDownloadedPlaylist, showHistoryPlaylist, showOnDeviceChip, showDislikedChip, homeSongsOrderPref ) {
                 val toggleMap = mapOf(
                     "favorites" to showFavoritesPlaylist,
                     "cached" to showCachedPlaylist,
                     "downloaded" to showDownloadedPlaylist,
+                    "history" to showHistoryPlaylist,
                     "top" to showMyTopPlaylist,
                     "on_device" to showOnDeviceChip,
                     "disliked" to showDislikedChip.isEnabled
@@ -84,17 +86,12 @@ internal fun HomeSongsFilters(
                     "favorites" to BuiltInPlaylist.Favorites,
                     "cached" to BuiltInPlaylist.Offline,
                     "downloaded" to BuiltInPlaylist.Downloaded,
+                    "history" to BuiltInPlaylist.History,
                     "top" to BuiltInPlaylist.Top,
                     "on_device" to BuiltInPlaylist.OnDevice,
                     "disliked" to BuiltInPlaylist.Disliked
                 )
-                val order = try {
-                    val arr = JSONArray(homeSongsOrderPref)
-                    val parsed = (0 until arr.length()).map { arr.getString(it) }
-                    val valid = parsed.filter { it in songsDefaultOrder }.toMutableList()
-                    for (id in songsDefaultOrder) { if (id !in valid) valid.add(id) }
-                    valid
-                } catch (_: Exception) { songsDefaultOrder }
+                val order = HomeSongsSettingsDialog.parseOrder(homeSongsOrderPref)
                 buildList {
                     for (id in order) {
                         if (id == "all" || toggleMap[id] == true) {

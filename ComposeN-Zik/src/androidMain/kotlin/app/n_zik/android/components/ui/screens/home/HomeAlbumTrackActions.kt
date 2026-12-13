@@ -15,6 +15,7 @@ import app.n_zik.android.models.Album
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.withHistorySource
 import app.n_zik.android.utils.withPlaybackAlbum
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
@@ -68,7 +69,7 @@ internal fun rememberHomeAlbumTrackActions(
             suspend {
                 withContext(NzikDispatchers.DATA) {
                     load()?.map { (song, album) ->
-                        val item = song.asMediaItem
+                        val item = song.asMediaItem.withHistorySource("album", album.id, album.cleanTitle(), album.thumbnailUrl)
                         if (isDeviceAlbumId(album.id)) item else item.withPlaybackAlbum(album.id, album.cleanTitle())
                     }
                 }

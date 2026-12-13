@@ -22,9 +22,7 @@ enum class BuiltInPlaylist(
 
     OnDevice( R.drawable.musical_notes, R.string.library_on_device_title ),
 
-    Disliked( R.drawable.heart_dislike, R.string.library_disliked_title )
+    Disliked( R.drawable.heart_dislike, R.string.library_disliked_title ),
+
+    History( R.drawable.history, R.string.library_history_title )
 }
-
-
-
-

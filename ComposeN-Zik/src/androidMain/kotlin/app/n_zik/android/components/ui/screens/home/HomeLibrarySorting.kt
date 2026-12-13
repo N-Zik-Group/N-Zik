@@ -1,11 +1,13 @@
 package app.n_zik.android.components.ui.screens.home
 
 import androidx.compose.runtime.Composable
+
 import app.n_zik.android.components.Sort
 import app.n_zik.android.components.dialog.settings.HomeLibrarySortSettingsDialog
 import app.n_zik.android.enums.PlaylistSortBy
 import app.n_zik.android.enums.PlaylistsType
-import app.n_zik.android.models.Playlist
+import app.n_zik.android.utils.Preference.HOME_LIBRARY_HISTORY_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_LIBRARY_HISTORY_SORT_ORDER
 import app.n_zik.android.utils.Preference.HOME_LIBRARY_MONTHLY_PLAYLIST_SORT_BY
 import app.n_zik.android.utils.Preference.HOME_LIBRARY_MONTHLY_PLAYLIST_SORT_ORDER
 import app.n_zik.android.utils.Preference.HOME_LIBRARY_PINNED_PLAYLIST_SORT_BY
@@ -16,6 +18,7 @@ import app.n_zik.android.utils.Preference.HOME_LIBRARY_YT_PLAYLIST_SORT_BY
 import app.n_zik.android.utils.Preference.HOME_LIBRARY_YT_PLAYLIST_SORT_ORDER
 import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_PLAYLISTS_SORT_BY
 import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_PLAYLISTS_SORT_ORDER
+import app.n_zik.android.utils.homeLibraryHistorySortMenuOrderKey
 import app.n_zik.android.utils.homeLibraryMonthlyPlaylistSortMenuOrderKey
 import app.n_zik.android.utils.homeLibraryOnDeviceSortMenuOrderKey
 import app.n_zik.android.utils.homeLibraryPinnedPlaylistSortMenuOrderKey
@@ -28,6 +31,11 @@ internal fun rememberHomeLibrarySort(
     deviceLibraryAvailable: Boolean,
 ): Sort<PlaylistSortBy> {
     val sort = when (playlistType) {
+        PlaylistsType.History -> Sort(
+            HOME_LIBRARY_HISTORY_SORT_BY, HOME_LIBRARY_HISTORY_SORT_ORDER,
+            homeLibraryHistorySortMenuOrderKey, "lib_history",
+            optionIds = HomeLibrarySortSettingsDialog.menuIds(homeLibraryHistorySortMenuOrderKey),
+        )
         PlaylistsType.OnDevice -> Sort(
             HOME_ON_DEVICE_PLAYLISTS_SORT_BY, HOME_ON_DEVICE_PLAYLISTS_SORT_ORDER,
             homeLibraryOnDeviceSortMenuOrderKey, "lib_dev",
@@ -56,6 +64,6 @@ internal fun rememberHomeLibrarySort(
         )
     }
     sort.onDeviceCriterionAvailable = deviceLibraryAvailable &&
-        (playlistType == PlaylistsType.Playlist || playlistType == PlaylistsType.PinnedPlaylist)
+        playlistType in setOf(PlaylistsType.Playlist, PlaylistsType.PinnedPlaylist, PlaylistsType.History)
     return sort
 }

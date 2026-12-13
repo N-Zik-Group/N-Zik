@@ -33,6 +33,7 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
+import app.n_zik.android.utils.historyEvent
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
@@ -65,6 +66,22 @@ class HomeLibraryActionSourceTest {
         val rows = listOf(unresolved, local, resolved)
         assertEquals(listOf(local, resolved), homeLibraryActionSongs(rows, forPlayback = true))
         assertEquals(rows, homeLibraryActionSongs(rows, forPlayback = false))
+    }
+
+    // The JUnit assertion waits for the captured media conversion on the data dispatcher.
+    @Test fun `only playback carries the originating playlist for each track`() = runBlocking {
+        val action = HomeSongAction<Pair<Song, Playlist?>>("HomeLibrary") {
+            {
+                listOf(
+                    Song.makePlaceholder("dQw4w9WgXcQ").copy(thumbnailUrl = "https://example.test/cover.jpg") to Playlist(3, "Imported"),
+                    Song.makePlaceholder("9bZkp7q19f0").copy(thumbnailUrl = "https://example.test/cover.jpg") to Playlist(4, "Second"),
+                )
+            }
+        }
+        suspend fun events(playback: Boolean) = requireNotNull(action.captureHomeLibraryMediaItems(playback))
+            .invoke().orEmpty().map { it.historyEvent(it.mediaId, 1L, 5000L, false) }
+        assertEquals(listOf("3", "4"), events(true).map { it.sourceId })
+        assertTrue(events(false).all { it.sourceType == null })
     }
 
     @Test fun `playlist count follows the displayed device and search filters down to zero`() {

@@ -6,6 +6,7 @@ import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.settings.HomeLibraryToolbarSettingsDialog
 import app.n_zik.android.components.dialog.settings.visibleHomeToolbarIds
@@ -103,7 +104,8 @@ internal fun homeLibraryToolbarButtons(
         PlaylistsType.YTPlaylist -> "yt"
         PlaylistsType.PinnedPlaylist -> "pin"
         PlaylistsType.MonthlyPlaylist -> "rw"
-        else -> "all"
+        PlaylistsType.History -> "history"
+        PlaylistsType.Playlist -> "all"
     }
     val toolbarOrder = HomeLibraryToolbarSettingsDialog.portableLists().getValue(toolbarTab).visibleHomeToolbarIds()
     val playlistAnchor = playlistActionsAnchor(toolbarOrder)

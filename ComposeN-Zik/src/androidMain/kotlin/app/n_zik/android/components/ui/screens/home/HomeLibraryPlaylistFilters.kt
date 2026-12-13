@@ -23,46 +23,23 @@ internal fun rememberHomeLibraryPlaylistChips(
     homePlaylistsOrderPref: String,
     showOnDevice: Boolean,
     showYtPlaylists: Boolean,
+    showHistoryPlaylists: Boolean,
     showPinnedPlaylists: Boolean,
     showRewind: Boolean,
 ): List<Pair<PlaylistsType, String>> {
     // Imports can supply YouTube playlists even when live sync is off.
-    val toggleMap = mapOf(
-        "on_device" to showOnDevice,
-        "yt_playlists" to showYtPlaylists,
-        "pinned_playlists" to showPinnedPlaylists,
-        "rewind" to showRewind
-    )
-    val typeMap = mapOf(
-        "on_device" to PlaylistsType.OnDevice,
-        "yt_playlists" to PlaylistsType.YTPlaylist,
-        "pinned_playlists" to PlaylistsType.PinnedPlaylist,
-        "rewind" to PlaylistsType.MonthlyPlaylist
-    )
-    val allLabel = stringResource(R.string.common_option_all)
-    val ytLabel = stringResource(R.string.library_youtube_playlists_label)
-    val pinnedLabel = stringResource(R.string.playlist_pinned_title)
-    val rewindLabel = stringResource(R.string.rewind_title)
-    val onDeviceLabel = stringResource(R.string.library_on_device_title)
-    val labelMap = mapOf(
-        "on_device" to onDeviceLabel,
-        "yt_playlists" to ytLabel,
-        "pinned_playlists" to pinnedLabel,
-        "rewind" to rewindLabel
-    )
-    return remember(showOnDevice, onDeviceLabel, showPinnedPlaylists, showRewind, showYtPlaylists, homePlaylistsOrderPref, allLabel, ytLabel, pinnedLabel, rewindLabel) {
-        val order = libraryPlaylistChipOrder(homePlaylistsOrderPref)
-        val result = mutableListOf<Pair<PlaylistsType, String>>()
-        result.add(PlaylistsType.Playlist to allLabel)
+    val order = remember(homePlaylistsOrderPref) { libraryPlaylistChipOrder(homePlaylistsOrderPref) }
+    return buildList {
         for (id in order) {
-            if (id == "all") continue
-            if (toggleMap[id] == true) {
-                val type = typeMap[id] ?: continue
-                val label = labelMap[id] ?: continue
-                result.add(type to label)
+            when (id) {
+                "all" -> add(PlaylistsType.Playlist to stringResource(R.string.common_option_all))
+                "history" -> if (showHistoryPlaylists) add(PlaylistsType.History to stringResource(R.string.library_history_title))
+                "on_device" -> if (showOnDevice) add(PlaylistsType.OnDevice to stringResource(R.string.library_on_device_title))
+                "yt_playlists" -> if (showYtPlaylists) add(PlaylistsType.YTPlaylist to stringResource(R.string.library_youtube_playlists_label))
+                "pinned_playlists" -> if (showPinnedPlaylists) add(PlaylistsType.PinnedPlaylist to stringResource(R.string.playlist_pinned_title))
+                "rewind" -> if (showRewind) add(PlaylistsType.MonthlyPlaylist to stringResource(R.string.rewind_title))
             }
         }
-        result
     }
 }
 

@@ -1,29 +1,31 @@
 package app.n_zik.android.components.dialog.settings
 
+import android.content.Context
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import org.json.JSONArray
+
 import app.n_zik.android.R
-import app.n_zik.android.components.settings.common.SettingsNestedOption
 import app.n_zik.android.components.dialog.common.ContentFramedDialog
 import app.n_zik.android.components.dialog.common.ToggleItem
 import app.n_zik.android.components.dialog.common.ToggleListDialog
-import app.n_zik.android.utils.showYtPlaylistsKey
-import app.n_zik.android.utils.showOnDevicePlaylistsKey
-
-import app.n_zik.android.utils.showPinnedPlaylistsKey
-import app.n_zik.android.utils.showMonthlyPlaylistsKey
-import app.n_zik.android.utils.homePlaylistsOrderKey
+import app.n_zik.android.components.settings.common.SettingsNestedOption
 import app.n_zik.android.core.utils.Toaster
-import org.json.JSONArray
-import android.content.Context
+import app.n_zik.android.utils.homePlaylistsOrderKey
 import app.n_zik.android.utils.preferences
-internal val playlistsDefaultOrder = listOf("all", "pinned_playlists", "rewind", "yt_playlists", "on_device")
+import app.n_zik.android.utils.showHistoryPlaylistsKey
+import app.n_zik.android.utils.showMonthlyPlaylistsKey
+import app.n_zik.android.utils.showOnDevicePlaylistsKey
+import app.n_zik.android.utils.showPinnedPlaylistsKey
+import app.n_zik.android.utils.showYtPlaylistsKey
+
+internal val playlistsDefaultOrder = listOf("all", "pinned_playlists", "rewind", "yt_playlists", "on_device", "history")
 
 internal fun libraryPlaylistChipOrder(serializedOrder: String): List<String> {
     val saved = runCatching {
@@ -37,6 +39,7 @@ internal val playlistsThemeToggleKeys = mapOf(
     "yt_playlists" to showYtPlaylistsKey,
     "on_device" to showOnDevicePlaylistsKey,
     "pinned_playlists" to showPinnedPlaylistsKey,
+    "history" to showHistoryPlaylistsKey,
     "rewind" to showMonthlyPlaylistsKey
 )
 
@@ -50,6 +53,7 @@ object HomePlaylistsSettingsDialog : ContentFramedDialog {
         "yt_playlists" to R.string.library_youtube_playlists_label,
         "on_device" to R.string.library_on_device_title,
         "pinned_playlists" to R.string.playlist_pinned_title,
+        "history" to R.string.library_history_title,
         "rewind" to R.string.rewind_title,
     )
     override val dialogTitle: String @Composable get() = stringResource(R.string.home_playlists_settings)
@@ -98,6 +102,7 @@ object HomePlaylistsSettingsDialog : ContentFramedDialog {
                 "yt_playlists" -> ToggleItem(id, R.drawable.logo_youtube, ytLabel, showYtPlaylistsKey, true)
 
                 "pinned_playlists" -> ToggleItem(id, R.drawable.pin_filled, pinnedLabel, showPinnedPlaylistsKey, true)
+                "history" -> ToggleItem(id, R.drawable.history, stringResource(searchLabelResources.getValue(id)), showHistoryPlaylistsKey, true)
                 "rewind" -> ToggleItem(id, R.drawable.calendar, rewindLabel, showMonthlyPlaylistsKey, true)
                 else -> null
             }
@@ -142,6 +147,7 @@ object HomePlaylistsSettingsDialog : ContentFramedDialog {
             .putBoolean(showOnDevicePlaylistsKey, true)
             .putBoolean(showYtPlaylistsKey, true)
             .putBoolean(showPinnedPlaylistsKey, true)
+            .putBoolean(showHistoryPlaylistsKey, true)
             .putBoolean(showMonthlyPlaylistsKey, true)
             .apply()
     }

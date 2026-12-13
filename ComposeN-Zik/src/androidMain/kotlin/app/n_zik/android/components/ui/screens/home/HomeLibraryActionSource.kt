@@ -15,6 +15,7 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.isUnmatchedImport
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.withHistorySource
 import app.n_zik.android.utils.withPodcastSourceFallback
 
 internal fun captureHomeLibraryTracks(
@@ -48,7 +49,10 @@ internal fun HomeSongAction<Pair<Song, Playlist?>>.captureHomeLibraryMediaItems(
     return {
         withContext(NzikDispatchers.DATA) {
             load()?.let { homeLibraryActionSongs(it, forPlayback) }?.map { (song, playlist) ->
-                song.asMediaItem.withPodcastSourceFallback(playlist.podcastEpisodeFallback())
+                val item = song.asMediaItem.withPodcastSourceFallback(playlist.podcastEpisodeFallback())
+                if (forPlayback && playlist != null) {
+                    item.withHistorySource("playlist", playlist.id.toString(), playlist.cleanName())
+                } else item
             }
         }
     }

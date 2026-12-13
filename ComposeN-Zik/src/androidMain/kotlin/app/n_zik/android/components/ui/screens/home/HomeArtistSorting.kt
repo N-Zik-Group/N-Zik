@@ -2,21 +2,25 @@
 package app.n_zik.android.components.ui.screens.home
 
 import androidx.compose.runtime.Composable
-import app.n_zik.android.enums.ArtistsType
-import app.n_zik.android.utils.Preference.HOME_ARTISTS_FAVORITES_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_ARTISTS_FAVORITES_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_ARTISTS_LIBRARY_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_ARTISTS_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_ARTISTS_LIBRARY_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_ARTISTS_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_ARTISTS_DISLIKED_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_ARTISTS_DISLIKED_SORT_ORDER
-import app.n_zik.android.utils.homeArtistsFavoritesSortMenuOrderKey
-import app.n_zik.android.utils.homeArtistsLibrarySortMenuOrderKey
-import app.n_zik.android.utils.homeArtistsOnDeviceSortMenuOrderKey
-import app.n_zik.android.utils.homeArtistsDislikedSortMenuOrderKey
+
 import app.n_zik.android.components.Sort
 import app.n_zik.android.components.dialog.settings.HomeArtistsSortSettingsDialog
+import app.n_zik.android.enums.ArtistsType
+import app.n_zik.android.utils.Preference.HOME_ARTISTS_DISLIKED_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_ARTISTS_DISLIKED_SORT_ORDER
+import app.n_zik.android.utils.Preference.HOME_ARTISTS_FAVORITES_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_ARTISTS_FAVORITES_SORT_ORDER
+import app.n_zik.android.utils.Preference.HOME_ARTISTS_HISTORY_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_ARTISTS_HISTORY_SORT_ORDER
+import app.n_zik.android.utils.Preference.HOME_ARTISTS_LIBRARY_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_ARTISTS_LIBRARY_SORT_ORDER
+import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_ARTISTS_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_ARTISTS_SORT_ORDER
+import app.n_zik.android.utils.homeArtistsDislikedSortMenuOrderKey
+import app.n_zik.android.utils.homeArtistsFavoritesSortMenuOrderKey
+import app.n_zik.android.utils.homeArtistsHistorySortMenuOrderKey
+import app.n_zik.android.utils.homeArtistsLibrarySortMenuOrderKey
+import app.n_zik.android.utils.homeArtistsOnDeviceSortMenuOrderKey
 
 @Composable
 internal fun homeArtistSort(artistType: ArtistsType) = when (artistType) {
@@ -39,5 +43,10 @@ internal fun homeArtistSort(artistType: ArtistsType) = when (artistType) {
         HOME_ARTISTS_DISLIKED_SORT_BY, HOME_ARTISTS_DISLIKED_SORT_ORDER,
         homeArtistsDislikedSortMenuOrderKey, "art_dis",
         optionIds = HomeArtistsSortSettingsDialog.menuIds(homeArtistsDislikedSortMenuOrderKey),
+    )
+    ArtistsType.History -> Sort(
+        HOME_ARTISTS_HISTORY_SORT_BY, HOME_ARTISTS_HISTORY_SORT_ORDER,
+        homeArtistsHistorySortMenuOrderKey, "art_hist",
+        optionIds = HomeArtistsSortSettingsDialog.menuIds(homeArtistsHistorySortMenuOrderKey),
     )
 }

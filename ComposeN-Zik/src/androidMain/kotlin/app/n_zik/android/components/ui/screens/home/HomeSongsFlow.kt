@@ -63,6 +63,8 @@ internal fun homeSongsFlow(
             }
         }
 
+        BuiltInPlaylist.History -> historySongsFlow(songSort.sortBy, databaseOrder, downloadedIds)
+
         BuiltInPlaylist.Downloaded -> {
             Database.songTable.sortAll(songSort.sortBy, songSort.sortOrder)
                 .filterCompletedDownloads(snapshotFlow { completedDownloads() })
@@ -133,6 +135,23 @@ internal fun homeSongsFlow(
             if (selectedPlaylist != BuiltInPlaylist.Disliked) {
                 list.filter { song -> song.likedAt != -1L }
             } else list
+        }
+    }
+}
+
+internal fun historySongsFlow(
+    sortBy: SongSortBy,
+    sortOrder: SortOrder,
+    downloadedIds: Set<String> = emptySet(),
+): Flow<List<Song>> {
+    val recent = Database.eventTable.songsByLastPlayed()
+    return when (sortBy) {
+        SongSortBy.DatePlayed -> if (sortOrder == SortOrder.Descending) recent else recent.map { it.asReversed() }
+        SongSortBy.Downloaded -> recent.map { homeSongsByDownload(it, sortOrder, downloadedIds) }
+        SongSortBy.OnDevice -> recent
+        else -> recent.combine(Database.songTable.sortAll(sortBy, sortOrder)) { played, ordered ->
+            val ids = played.mapTo(HashSet(), Song::id)
+            ordered.filter { it.id in ids }
         }
     }
 }

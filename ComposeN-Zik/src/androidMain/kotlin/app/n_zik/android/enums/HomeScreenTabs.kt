@@ -11,7 +11,7 @@ enum class HomeScreenTabs(
 
     Default( 0, R.string.common_option_default ),
 
-    QuickPics( 0, R.string.recommendations_title ),
+    QuickPics( 0, R.string.home_title ),
 
     Songs( 1, R.string.library_songs_title ),
 

@@ -1,11 +1,9 @@
 package app.n_zik.android.components.dialog.settings
 
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.components.settings.appearance.preview.PortableControlList
 import android.content.Context
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,25 +17,28 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 
-import app.n_zik.android.utils.homeLibraryMonthlyPlaylistSortMenuOrderKey
-import app.n_zik.android.utils.homeLibraryPinnedPlaylistSortMenuOrderKey
-import app.n_zik.android.utils.homeLibraryPlaylistSortMenuOrderKey
-import app.n_zik.android.utils.homeLibraryOnDeviceSortMenuOrderKey
-import app.n_zik.android.utils.homeLibraryYTPlaylistSortMenuOrderKey
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.ContentFramedDialog
 import app.n_zik.android.components.dialog.common.ToggleItem
 import app.n_zik.android.components.dialog.common.ToggleListDialog
-import app.n_zik.android.R
+import app.n_zik.android.components.settings.appearance.preview.PortableControlList
 import app.n_zik.android.components.settings.common.SettingsNestedOption
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.enums.PlaylistSortBy
+import app.n_zik.android.utils.homeLibraryHistorySortMenuOrderKey
+import app.n_zik.android.utils.homeLibraryMonthlyPlaylistSortMenuOrderKey
+import app.n_zik.android.utils.homeLibraryOnDeviceSortMenuOrderKey
+import app.n_zik.android.utils.homeLibraryPinnedPlaylistSortMenuOrderKey
+import app.n_zik.android.utils.homeLibraryPlaylistSortMenuOrderKey
+import app.n_zik.android.utils.homeLibraryYTPlaylistSortMenuOrderKey
+import app.n_zik.android.utils.preferences
 
 object HomeLibrarySortSettingsDialog : ContentFramedDialog {
 
     /** Exact searchable options from the same definitions used by this dialog. */
     internal fun searchOptions(): List<SettingsNestedOption> = tabs.flatMapIndexed { index, tab -> tab.availableIds.map { id ->
-        SettingsNestedOption("${getPrefix(tab)}_$id", requireNotNull(getSortLabelRes(id)), index, tab.textId)
+        SettingsNestedOption("${getPrefix(tab)}_$id", getSortLabelRes(id), index, tab.textId)
     } }
-
 
     private val libraryPlaylistSortIds = listOf("Name", "SongCount", "ListeningTime", "PlayCount", "DateAdded", "Custom", "OnDevice")
     private val onDeviceSortIds = listOf("Name", "SongCount", "ListeningTime", "PlayCount", "DateAdded", "Custom")
@@ -50,7 +51,8 @@ object HomeLibrarySortSettingsDialog : ContentFramedDialog {
         YTPlaylist(R.string.playlist_youtube_title, ytPlaylistSortIds),
         PinnedPlaylist(R.string.playlist_pinned_title, pinnedPlaylistSortIds),
         Rewind(R.string.rewind_title, rewindSortIds),
-        OnDevice(R.string.library_on_device_title, onDeviceSortIds)
+        OnDevice(R.string.library_on_device_title, onDeviceSortIds),
+        History(R.string.library_history_title, listOf(PlaylistSortBy.LastPlayed.name) + pinnedPlaylistSortIds)
     }
 
     private val tabs = LibraryTab.entries
@@ -64,6 +66,7 @@ object HomeLibrarySortSettingsDialog : ContentFramedDialog {
         LibraryTab.YTPlaylist -> "lib_yt"
         LibraryTab.PinnedPlaylist -> "lib_pin"
         LibraryTab.Rewind -> "lib_rw"
+        LibraryTab.History -> "lib_history"
     }
 
     private fun getSortOrderKey(tab: LibraryTab): String = when (tab) {
@@ -72,9 +75,8 @@ object HomeLibrarySortSettingsDialog : ContentFramedDialog {
         LibraryTab.YTPlaylist -> homeLibraryYTPlaylistSortMenuOrderKey
         LibraryTab.PinnedPlaylist -> homeLibraryPinnedPlaylistSortMenuOrderKey
         LibraryTab.Rewind -> homeLibraryMonthlyPlaylistSortMenuOrderKey
+        LibraryTab.History -> homeLibraryHistorySortMenuOrderKey
     }
-
-
 
     internal fun portableLists(): Map<String, PortableControlList> = tabs.associate { tab ->
         val prefix = getPrefix(tab)
@@ -95,29 +97,12 @@ object HomeLibrarySortSettingsDialog : ContentFramedDialog {
     }
     private fun serializeOrder(order: List<String>): String { val a = JSONArray(); order.forEach { a.put(it) }; return a.toString() }
 
-    private fun getSortIcon(id: String): Int = when (id) {
-        "OnDevice" -> R.drawable.folder
-        "Name" -> R.drawable.text
-        "SongCount" -> R.drawable.medical
-        "ListeningTime" -> R.drawable.trending
-        "PlayCount" -> R.drawable.play
-        "DateAdded" -> R.drawable.calendar
-        "Custom" -> R.drawable.position
-        else -> R.drawable.text
-    }
-    private fun getSortLabelRes(id: String): Int? = when (id) {
-        "OnDevice" -> R.string.library_on_device_title
-        "Name" -> R.string.library_sort_name
-        "SongCount" -> R.string.library_sort_songs_number
-        "ListeningTime" -> R.string.library_sort_listening_time
-        "PlayCount" -> R.string.library_sort_play_count
-        "DateAdded" -> R.string.library_sort_date_added
-        "Custom" -> R.string.library_sort_custom_order
-        else -> null
-    }
+    private fun getSortIcon(id: String): Int = PlaylistSortBy.valueOf(id).iconId
+
+    private fun getSortLabelRes(id: String): Int = PlaylistSortBy.valueOf(id).textId
 
     @Composable
-    private fun getSortLabel(id: String): String = getSortLabelRes(id)?.let { stringResource(it) } ?: id
+    private fun getSortLabel(id: String): String = stringResource(getSortLabelRes(id))
 
     @Composable
     override fun DialogBody() {
@@ -188,20 +173,8 @@ object HomeLibrarySortSettingsDialog : ContentFramedDialog {
         val prefs = context.preferences
         val edit = prefs.edit()
         tabs.forEach { tab ->
-            val p = when (tab) {
-                LibraryTab.Playlist -> "lib_pl"
-                LibraryTab.OnDevice -> "lib_dev"
-                LibraryTab.YTPlaylist -> "lib_yt"
-                LibraryTab.PinnedPlaylist -> "lib_pin"
-                LibraryTab.Rewind -> "lib_rw"
-            }
-            val key = when (tab) {
-                LibraryTab.Playlist -> homeLibraryPlaylistSortMenuOrderKey
-                LibraryTab.OnDevice -> homeLibraryOnDeviceSortMenuOrderKey
-                LibraryTab.YTPlaylist -> homeLibraryYTPlaylistSortMenuOrderKey
-                LibraryTab.PinnedPlaylist -> homeLibraryPinnedPlaylistSortMenuOrderKey
-                LibraryTab.Rewind -> homeLibraryMonthlyPlaylistSortMenuOrderKey
-            }
+            val p = getPrefix(tab)
+            val key = getSortOrderKey(tab)
             tab.availableIds.forEach { id -> edit.putBoolean("${p}_sort_${id}_visible", true) }
             edit.putString(key, serializeOrder(tab.availableIds))
         }
