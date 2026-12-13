@@ -79,8 +79,8 @@
     <string name="glass_effect_ripple_size_description">Jak szerokie światło rozprzestrzenia się wewnątrz przycisku.</string>
     <string name="glass_effect_role_details_actions">Album, artysta, playlista, podcast · akcje</string>
     <string name="glass_effect_role_details_actions_description">Przyciski na stronie album, artysty, listy odtwarzania lub podcastu.</string>
-    <string name="glass_effect_role_details_cards">Szczegóły · lokalny nagłówek listy odtwarzania</string>
-    <string name="glass_effect_role_details_cards_description">Karta znajdująca się na górze lokalnej listy odtwarzania, z jej okładką i liczbą utworów.</string>
+    <string name="glass_effect_role_details_cards">Szczegóły · karty</string>
+    <string name="glass_effect_role_details_cards_description">Lokalny nagłówek, albumy i karty Insights oraz karty do statystyk mediów.</string>
     <string name="glass_effect_role_home_actions">Strona główna · akcje i filtry</string>
     <string name="glass_effect_role_home_actions_description">Przyciski i filtry w domu, w tym Play, Losuj i Ustawienia.</string>
     <string name="glass_effect_role_home_cards">Strona główna · karty odkrycia</string>
@@ -96,7 +96,7 @@
     <string name="glass_effect_role_onboarding_cards">Pierwsze uruchomienie · karty</string>
     <string name="glass_effect_role_onboarding_cards_description">Karty wyświetlane podczas ustawiania aplikacji, takie jak konta i uprawnienia.</string>
     <string name="glass_effect_role_player_actions">Gracz · inne akcje</string>
-    <string name="glass_effect_role_player_actions_description">Wiersz dodatkowych przycisków na dole pełnego gracza.</string>
+    <string name="glass_effect_role_player_actions_description">Dodatkowe przyciski na dole pełnego odtwarzacza i selektora audio/wideo.</string>
     <string name="glass_effect_role_player_favorite">Gracz · ulubiony obok tytułu</string>
     <string name="glass_effect_role_player_favorite_description">Serce obok tytułu utworu, niezależnie od panelu informacyjnego i sterowania odtwarzaniem.</string>
     <string name="glass_effect_role_player_header">Gracz · panel informacyjny</string>
