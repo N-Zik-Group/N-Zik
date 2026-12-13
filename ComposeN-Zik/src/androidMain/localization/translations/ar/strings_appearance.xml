@@ -79,8 +79,8 @@
     <string name="glass_effect_ripple_size_description">مدى انتشار الضوء داخل الزر.</string>
     <string name="glass_effect_role_details_actions">ألبوم، الفنان، قائمة التشغيل، البودلاس · إجراءات</string>
     <string name="glass_effect_role_details_actions_description">الأزرار على صفحة ألبوم أو فنان أو قائمة التشغيل أو البودلون.</string>
-    <string name="glass_effect_role_details_cards">التفاصيل · رأس قائمة التشغيل المحلية</string>
-    <string name="glass_effect_role_details_cards_description">البطاقة في الجزء العلوي من قائمة التشغيل المحلية، مع الغطاء والأغاني المحسوبة بها.</string>
+    <string name="glass_effect_role_details_cards">تفاصيل · بطاقات</string>
+    <string name="glass_effect_role_details_cards_description">رأس قائمة التشغيل المحلية وبطاقات الألبوم والفنان Insights وبطاقات إحصاءات وسائط الإعلام.</string>
     <string name="glass_effect_role_home_actions">• المنزل - الإجراءات والتصفية</string>
     <string name="glass_effect_role_home_actions_description">الأزرار و الفلاتر في المنزل، بما في ذلك اللعب و التبديل و الإعدادات.</string>
     <string name="glass_effect_role_home_cards">البطاقة المنزلية · بطاقات الاكتشاف</string>
@@ -96,7 +96,7 @@
     <string name="glass_effect_role_onboarding_cards">أول إطلاق · بطاقات</string>
     <string name="glass_effect_role_onboarding_cards_description">البطاقات المعروضة أثناء إعداد التطبيق، مثل الحسابات والأذونات.</string>
     <string name="glass_effect_role_player_actions">اللاعب · إجراءات أخرى</string>
-    <string name="glass_effect_role_player_actions_description">صف الأزرار الإضافية في أسفل اللاعب الكامل.</string>
+    <string name="glass_effect_role_player_actions_description">الأزرار الإضافية في أسفل المشغل الكامل واختيار الصوت والفيديو.</string>
     <string name="glass_effect_role_player_favorite">اللاعب · المفضلة بجانب العنوان</string>
     <string name="glass_effect_role_player_favorite_description">القلب إلى جانب عنوان الأغنية، بمعزل عن لوحة المعلومات والتحكم في التشغيل.</string>
     <string name="glass_effect_role_player_header">لاعب · لوحة معلومات</string>
