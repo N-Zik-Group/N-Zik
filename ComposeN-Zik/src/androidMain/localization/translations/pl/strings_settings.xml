@@ -614,6 +614,7 @@
     <string name="settings_youtube_authenticated_browsing_description">Użyj logowania do przeglądania zapytań (dom, eksplozja itp.)</string>
     <string name="settings_youtube_authenticated_browsing_label">Zaloguj się do przeglądania</string>
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
+    <string name="settings_youtube_search_paused_description">Wyszukiwania używają trybu gościa, gdy historia wyszukiwania jest wstrzymana. Twój wybór zostanie przywrócony po wznowieniu historii.</string>
     <string name="settings_youtube_authenticated_search_label">Użyj konta do wyszukiwania</string>
     <string name="settings_youtube_logout_confirmation">Wyloguj się z muzyki YouTube w N-Zik? Twoja lokalna biblioteka i pobieranie pozostaną na tym urządzeniu.</string>
     <string name="settings_youtube_connection_required_description">Najpierw połącz z YouTube aby włączyć tę opcję</string>
