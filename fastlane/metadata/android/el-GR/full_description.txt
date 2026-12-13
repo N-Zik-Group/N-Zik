@@ -7,7 +7,8 @@
 🎨 <b>Προσαρμόσιμο UI</b>
 - Jetpack Compose interface
 - Θέματα: AMOLED, Deep Dark, Crisp Light + βαμμένες πινελιές
-- 3D Carousel Player, widgets, ενοποιημένος παίκτης και mini-player
+- 3D Carousel και mini-player
+- Widgets: Μουσική, Πικάπιο, Λίστα αναπαραγωγής, Γρήγορη πρόσβαση, Γρήγορες επιλογές
 - Προφίλ καλλιτέχνη, Ανακάλυψη και διάθεση, πτυσσόμενες κεφαλίδες στο σπίτι
 
 🎨 Κατάστημα Θέματος <b>(BETA)</b>
