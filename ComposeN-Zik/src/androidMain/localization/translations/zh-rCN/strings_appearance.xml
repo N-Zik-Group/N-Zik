@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
-    <string name="glass_effect_action_play_all">播放所有快速选择</string>
-    <string name="glass_effect_action_shuffle">随机快速选择</string>
+    <string name="home_action_play_all">播放全部</string>
+    <string name="home_action_shuffle">随机播放</string>
     <string name="glass_effect_active_tab_indicator">活动标签页</string>
     <string name="glass_effect_back">后退</string>
     <string name="glass_effect_color_vibrancy">颜色</string>
@@ -79,8 +79,8 @@
     <string name="glass_effect_ripple_size_description">灯光在按钮内扩展的宽度。</string>
     <string name="glass_effect_role_details_actions">专辑、艺术家、播放列表、播客动作。</string>
     <string name="glass_effect_role_details_actions_description">专辑、艺术家、播放列表或播客页面上的按钮。</string>
-    <string name="glass_effect_role_details_cards">明细卡</string>
-    <string name="glass_effect_role_details_cards_description">本地播放列表头、专辑和艺术家洞察卡以及媒体统计卡。</string>
+    <string name="glass_effect_role_details_cards">详细信息 · 本地播放列表标题</string>
+    <string name="glass_effect_role_details_cards_description">本地播放列表顶部的卡片及其封面和歌曲计数。</string>
     <string name="glass_effect_role_home_actions">家庭动作和过滤器</string>
     <string name="glass_effect_role_home_actions_description">主屏幕上的按钮和过滤器，包括播放、随机播放和设置。</string>
     <string name="glass_effect_role_home_cards">家庭发现卡</string>
@@ -96,7 +96,7 @@
     <string name="glass_effect_role_onboarding_cards">首次启动 · 卡</string>
     <string name="glass_effect_role_onboarding_cards_description">设置应用时显示的卡片，例如帐户和权限。</string>
     <string name="glass_effect_role_player_actions">玩家的其他操作</string>
-    <string name="glass_effect_role_player_actions_description">播放器和音频/视频选择器底部的额外按钮。</string>
+    <string name="glass_effect_role_player_actions_description">在播放器底部的额外按钮。</string>
     <string name="glass_effect_role_player_favorite">玩家喜欢标题旁边的玩家</string>
     <string name="glass_effect_role_player_favorite_description">歌曲标题旁边的心，独立于信息面板和播放控件。</string>
     <string name="glass_effect_role_player_header">玩家信息面板</string>
