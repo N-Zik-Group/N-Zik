@@ -83,8 +83,11 @@ internal fun Modifier.topOverlayViewport(clearancePx: () -> Float): Modifier = l
 internal fun rememberTopContentInsetProvider(
     hasNavBar: Boolean,
     stableHomeScroll: Boolean = false,
+    followHeader: Boolean = false,
 ): () -> Dp {
-    val headerContentInset = if (stableHomeScroll) {
+    val headerContentInset = if (followHeader) {
+        LocalAppHeaderOverlayInset.current
+    } else if (stableHomeScroll) {
         LocalAppHeaderInitialContentInset.current
     } else LocalAppHeaderContentInset.current
     val navigationPosition = NavigationBarPosition.current()

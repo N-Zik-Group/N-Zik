@@ -44,8 +44,8 @@ class SettingsContentSelectionTest {
         setActiveProfile("default", context)
         context.preferences.edit().putBoolean(enableQuickPicksPageKey, true).commit()
         val expected = listOf(
-            R.string.settings_section_quick_picks_visibility_title,
-            R.string.recommendations_title,
+            R.string.settings_section_home_visibility_title,
+            R.string.home_feed_title,
             R.string.rewind_settings_title,
             R.string.playlist_top,
         )
@@ -64,7 +64,7 @@ class SettingsContentSelectionTest {
             context.preferences.edit().putBoolean(enableQuickPicksPageKey, false).commit()
         }
         composeRule.runOnIdle {
-            assertEquals(expected - R.string.recommendations_title, slots.titles.toList())
+            assertEquals(expected - R.string.home_feed_title, slots.titles.toList())
             context.preferences.edit().putBoolean(enableQuickPicksPageKey, true).commit()
         }
         composeRule.runOnIdle { assertEquals(expected, slots.titles.toList()) }

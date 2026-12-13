@@ -43,7 +43,9 @@ object DockToolbarPreferences {
 
     fun parseOrder(serialized: String): List<String> = runCatching {
         val array = JSONArray(serialized)
-        List(array.length()) { array.optString(it) }.filter { it.isNotBlank() }.distinct()
+        List(array.length()) { array.optString(it) }
+            .map { if (it == "sparkles") "floating_dock_home" else it }
+            .filter { it.isNotBlank() }.distinct()
     }.getOrDefault(emptyList())
 
     fun orderedIds(ids: List<String>, serialized: String): List<String> {

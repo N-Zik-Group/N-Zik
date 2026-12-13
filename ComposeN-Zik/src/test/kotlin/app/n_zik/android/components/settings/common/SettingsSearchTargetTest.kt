@@ -37,7 +37,7 @@ import app.n_zik.android.components.dialog.settings.HomeArtistsToolbarSettingsDi
 import app.n_zik.android.components.dialog.settings.HomeSongsSortSettingsDialog
 import app.n_zik.android.components.dialog.settings.HomeSongsToolbarSettingsDialog
 import app.n_zik.android.components.dialog.settings.PlayerActionBarSettingsDialog
-import app.n_zik.android.components.dialog.settings.QuickPicksContentSettingsDialog
+import app.n_zik.android.components.dialog.settings.HomeSectionsSettingsDialog
 import app.n_zik.android.enums.AnimatedGradient
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.enums.FontType
@@ -111,7 +111,7 @@ class SettingsSearchTargetTest {
         HomeSongsSortSettingsDialog.hideDialog()
         HomeSongsToolbarSettingsDialog.hideDialog()
         HomeArtistsToolbarSettingsDialog.hideDialog()
-        QuickPicksContentSettingsDialog.hideDialog()
+        HomeSectionsSettingsDialog.hideDialog()
         PlayerActionBarSettingsDialog.hideDialog()
         BurgerMenuSettingsDialog.hideDialog()
     }

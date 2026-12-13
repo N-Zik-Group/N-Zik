@@ -10,6 +10,14 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class DockToolbarPreferencesTest {
+    @Test fun `home retains its old dock position after the icon change`() {
+        val order = DockToolbarPreferences.orderedIds(
+            listOf("floating_dock_home", "musical_notes", "album"),
+            """["album","sparkles","musical_notes"]""",
+        )
+        assertEquals(listOf("album", "floating_dock_home", "musical_notes"), order)
+    }
+
     private val available = listOf("songs_icon", "artists_icon", "albums_icon", "library_icon")
 
     @Test fun `empty or malformed order preserves actual registered metadata order`() {

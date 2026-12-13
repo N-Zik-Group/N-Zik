@@ -81,7 +81,7 @@ class SettingsDetailedSearchTest {
         val prefs = english.preferences
         val label = english.getString(R.string.settings_home_default_page_label)
         val artists = english.getString(R.string.library_artists_title)
-        val quickPicks = english.getString(R.string.recommendations_title)
+        val quickPicks = english.getString(R.string.home_title)
         val search = english.getString(R.string.search_title)
         val target = "ui.user_interface.default_page"
         fun findsDefaultPage(query: String): Boolean = searchSettingsEntries(english, query)

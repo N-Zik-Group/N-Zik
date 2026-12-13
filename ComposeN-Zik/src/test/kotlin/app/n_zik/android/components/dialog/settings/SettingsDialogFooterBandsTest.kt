@@ -47,13 +47,13 @@ class SettingsDialogFooterBandsTest {
     @After fun hideDialogs() {
         HomeTabsSettingsDialog.hideDialog()
         BurgerMenuSettingsDialog.hideDialog()
-        QuickPicksContentSettingsDialog.hideDialog()
+        HomeSectionsSettingsDialog.hideDialog()
         HomeSongsSortSettingsDialog.hideDialog()
         HomeSongsToolbarSettingsDialog.hideDialog()
     }
 
     @Test fun `quick picks sections uses a real footer outside the scrolling list`() {
-        verify(QuickPicksContentSettingsDialog, scrollIndex = 20)
+        verify(HomeSectionsSettingsDialog, scrollIndex = 20)
     }
 
     @Test fun `home songs sort keeps tabs in body and actions in a padded footer`() {

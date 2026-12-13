@@ -50,7 +50,7 @@ import app.n_zik.android.components.dialog.settings.HomeTabsSettingsDialog
 import app.n_zik.android.components.dialog.settings.LocalPlaylistSortSettingsDialog
 import app.n_zik.android.components.dialog.settings.LocalPlaylistToolbarSettingsDialog
 import app.n_zik.android.components.dialog.settings.interfaceToolbarSettingsDialogs
-import app.n_zik.android.components.dialog.settings.QuickPicksContentSettingsDialog
+import app.n_zik.android.components.dialog.settings.HomeSectionsSettingsDialog
 import app.n_zik.android.components.settings.common.filterSettingsSearchHistory
 import app.n_zik.android.components.search.rememberSearchHistory
 import app.n_zik.android.components.search.SearchHistorySection
@@ -185,7 +185,7 @@ internal fun UiSettingsContent(
     HomeSongsSettingsDialog.Render()
     HomeArtistsSettingsDialog.Render()
     HomeAlbumsSettingsDialog.Render()
-    QuickPicksContentSettingsDialog.Render()
+    HomeSectionsSettingsDialog.Render()
     HomeSongsToolbarSettingsDialog.Render()
     HomeArtistsToolbarSettingsDialog.Render()
     HomeAlbumsToolbarSettingsDialog.Render()

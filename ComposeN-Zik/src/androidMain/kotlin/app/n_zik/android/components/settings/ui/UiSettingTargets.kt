@@ -136,7 +136,7 @@ internal object UiSettingTargets {
         ),
         UiCardTargets("ui.card.home-tabs",
             actions = listOf(
-                "QuickPicksContentSettingsDialog",
+                "HomeSectionsSettingsDialog",
                 "HomeSongsSettingsDialog",
                 "HomeArtistsSettingsDialog",
                 "HomeAlbumsSettingsDialog",

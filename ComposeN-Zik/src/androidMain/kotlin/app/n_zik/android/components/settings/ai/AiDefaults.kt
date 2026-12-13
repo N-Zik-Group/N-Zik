@@ -2,6 +2,9 @@ package app.n_zik.android.components.settings.ai
 
 import android.content.Context
 import androidx.core.content.edit
+
+import app.n_zik.android.components.dialog.settings.HomeSectionsSettingsDialog
+import app.n_zik.android.components.ui.screens.home.quickpicks.HOME_SHORTCUTS_KEY
 import app.n_zik.android.enums.LocalRecommandationsNumber
 import app.n_zik.android.enums.MaxStatisticsItems
 import app.n_zik.android.enums.MaxTopPlaylistItems
@@ -28,12 +31,13 @@ import app.n_zik.android.utils.showRelatedAlbumsKey
 import app.n_zik.android.utils.showSimilarArtistsKey
 import app.n_zik.android.utils.showStatsListeningTimeKey
 import app.n_zik.android.utils.showTipsKey
-import app.n_zik.android.components.dialog.settings.QuickPicksContentSettingsDialog
+import app.n_zik.android.widget.refreshHomeWidgets
 
 /** Restores the original AI defaults once for the active profile. */
 internal fun applyAiDefaults(context: Context) {
-    QuickPicksContentSettingsDialog.reset(context)
+    HomeSectionsSettingsDialog.reset(context)
     context.preferences.edit {
+        remove(HOME_SHORTCUTS_KEY)
         putEnum(playEventsTypeKey, PlayEventsType.MostPlayed)
         putBoolean(showTipsKey, true)
         putBoolean(showRelatedAlbumsKey, true)
@@ -55,4 +59,5 @@ internal fun applyAiDefaults(context: Context) {
         putInt(MaxTopPlaylistItemsCustomValueKey, 10)
         remove(selectedCountryCodeKey)
     }
+    refreshHomeWidgets(context)
 }

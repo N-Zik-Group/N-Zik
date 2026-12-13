@@ -113,7 +113,7 @@ class SettingsNestedEntryIndexTest {
     }
 
     @Test fun sharedQuickPicksOptionsKeepBothActualLocationsAndDistinctTargets() {
-        val targets = SettingsNestedEntryTargets.filter { it.nestedDestination?.dialogId == "QuickPicksContentSettingsDialog" }
+        val targets = SettingsNestedEntryTargets.filter { it.nestedDestination?.dialogId == "HomeSectionsSettingsDialog" }
         val groups = targets.groupBy { requireNotNull(it.nestedDestination).openerId }
         assertEquals(setOf("ui.home_tabs_settings.quick_picks", "ai.quick_picks.quick_picks_content"), groups.keys)
         assertEquals(groups.values.first().map { it.labelRes }, groups.values.last().map { it.labelRes })

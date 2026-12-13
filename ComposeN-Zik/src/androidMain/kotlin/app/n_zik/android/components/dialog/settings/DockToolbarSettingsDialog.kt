@@ -27,7 +27,7 @@ object DockToolbarSettingsDialog : ContentFramedDialog {
 
     private val homeTabs = defaultHomeTabsOrder.map(buildHomeTabDefs()::getValue).map { tab ->
         val id = when (tab.id) {
-            "quickpicks" -> "sparkles"
+            "quickpicks" -> "floating_dock_home"
             "songs" -> "musical_notes"
             "artists" -> "people"
             "albums" -> "album"

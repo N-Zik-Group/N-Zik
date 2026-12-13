@@ -39,7 +39,7 @@ internal class SettingsSearchDestinationScenarios(
             category = "ai",
             target = "ai.quick_picks.quick_picks_content",
             prerequisite = "ai.tab_general.enable_quick_picks_page",
-            requiredLabel = R.string.settings_recommendations_quick_picks_enabled_label,
+            requiredLabel = R.string.settings_home_tab_enabled_label,
             requiredChoices = listOf(R.string.common_state_on),
         )
     }
@@ -48,9 +48,9 @@ internal class SettingsSearchDestinationScenarios(
         context.preferences.edit().putBoolean(enableQuickPicksPageKey, false).commit()
         settingsSearchTargetHarness.assertSearchHighlightsPrerequisite(
             category = "ai",
-            target = settingsCardTargetId(context, 3, R.string.recommendations_title),
+            target = settingsCardTargetId(context, 3, R.string.home_feed_title),
             prerequisite = "ai.tab_general.enable_quick_picks_page",
-            requiredLabel = R.string.settings_recommendations_quick_picks_enabled_label,
+            requiredLabel = R.string.settings_home_tab_enabled_label,
             requiredChoices = listOf(R.string.common_state_on),
         )
     }

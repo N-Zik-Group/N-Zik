@@ -327,7 +327,7 @@ fun SettingsCategoryPage(
             val profileId = registry.storageProfileTarget?.id ?: getActiveProfile(context)
             context.isDeviceLibraryEnabled(profileId)
         }
-        if (unavailable || searchTarget.needsQuickPicksForYou || searchTarget.requiresExpandedPlayer) {
+        if (unavailable || searchTarget.needsQuickPicks || searchTarget.requiresExpandedPlayer) {
             if (unavailable && nested != null) {
                 settingsNestedDialog(nested.dialogId)?.hideDialog()
                 registry.nestedTarget = null

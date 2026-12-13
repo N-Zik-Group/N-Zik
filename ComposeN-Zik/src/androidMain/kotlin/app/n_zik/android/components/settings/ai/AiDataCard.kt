@@ -28,7 +28,7 @@ internal fun AiDataCard(search: Search) {
     var confirmReset by remember { mutableStateOf(false) }
     val title = stringResource(R.string.settings_section_quick_picks_refresh_title)
     val groupTitle = stringResource(R.string.settings_group_recommendation_data)
-    val resetTitle = stringResource(R.string.recommendations_action_reset_quick_picks)
+    val resetTitle = stringResource(R.string.home_feed_action_reset)
     val resetDescription = stringResource(R.string.recommendations_reset_content_description)
     val query = normalizedSettingsText(search.inputValue)
     val showCard = query.isEmpty() || listOf(title, groupTitle, resetTitle, resetDescription)
@@ -41,7 +41,7 @@ internal fun AiDataCard(search: Search) {
             onDismiss = { confirmReset = false },
             onConfirm = {
                 quickPicksCache?.let(::resetQuickPicks)
-                Toaster.s(R.string.recommendations_reset_complete)
+                Toaster.s(R.string.home_feed_reset_complete)
             }
         )
     }

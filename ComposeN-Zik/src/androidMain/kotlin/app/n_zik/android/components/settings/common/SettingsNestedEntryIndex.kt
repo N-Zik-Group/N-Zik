@@ -24,7 +24,7 @@ import app.n_zik.android.components.dialog.settings.LocalPlaylistSortSettingsDia
 import app.n_zik.android.components.dialog.settings.LocalPlaylistToolbarSettingsDialog
 import app.n_zik.android.components.dialog.settings.MiniPlayerButtonsSettingsDialog
 import app.n_zik.android.components.dialog.settings.PlayerActionBarSettingsDialog
-import app.n_zik.android.components.dialog.settings.QuickPicksContentSettingsDialog
+import app.n_zik.android.components.dialog.settings.HomeSectionsSettingsDialog
 import app.n_zik.android.components.dialog.settings.customToolbarSettingsDialogs
 import app.n_zik.android.components.settings.privacy.PermissionUsageDialog
 import app.n_zik.android.components.search.SearchHistoryPageDialog
@@ -50,8 +50,8 @@ private val nestedDialogRegistrations = listOf(
     NestedDialogRegistration("HomeArtistsSettingsDialog", "ui.home_tabs_settings.artists", HomeArtistsSettingsDialog::searchOptions, HomeArtistsSettingsDialog),
     NestedDialogRegistration("HomeAlbumsSettingsDialog", "ui.home_tabs_settings.albums", HomeAlbumsSettingsDialog::searchOptions, HomeAlbumsSettingsDialog),
     NestedDialogRegistration("HomePlaylistsSettingsDialog", "ui.home_tabs_settings.playlists", HomePlaylistsSettingsDialog::searchOptions, HomePlaylistsSettingsDialog),
-    NestedDialogRegistration("QuickPicksContentSettingsDialog", "ui.home_tabs_settings.quick_picks", QuickPicksContentSettingsDialog::searchOptions, QuickPicksContentSettingsDialog),
-    NestedDialogRegistration("QuickPicksContentSettingsDialog", "ai.quick_picks.quick_picks_content", QuickPicksContentSettingsDialog::searchOptions, QuickPicksContentSettingsDialog),
+    NestedDialogRegistration("HomeSectionsSettingsDialog", "ui.home_tabs_settings.quick_picks", HomeSectionsSettingsDialog::searchOptions, HomeSectionsSettingsDialog),
+    NestedDialogRegistration("HomeSectionsSettingsDialog", "ai.quick_picks.quick_picks_content", HomeSectionsSettingsDialog::searchOptions, HomeSectionsSettingsDialog),
     NestedDialogRegistration("HomeSongsSortSettingsDialog", "ui.sort_menu.songs", HomeSongsSortSettingsDialog::searchOptions, HomeSongsSortSettingsDialog),
     NestedDialogRegistration("HomeArtistsSortSettingsDialog", "ui.sort_menu.artists", HomeArtistsSortSettingsDialog::searchOptions, HomeArtistsSortSettingsDialog),
     NestedDialogRegistration("HomeAlbumsSortSettingsDialog", "ui.sort_menu.albums", HomeAlbumsSortSettingsDialog::searchOptions, HomeAlbumsSortSettingsDialog),

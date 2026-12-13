@@ -66,7 +66,7 @@ internal class SettingsCategorySearchTarget(
     val entry: SettingsEntryTarget?,
     val requiresExpandedPlayer: Boolean,
 ) {
-    val needsQuickPicksForYou: Boolean
+    val needsQuickPicks: Boolean
         get() = id != rawId && (rawId == "ai.quick_picks.tips" || rawId == "ai.quick_picks.quick_selection_type")
 }
 
@@ -131,9 +131,9 @@ internal fun settingsSearchCard(
 ): SettingsSearchCard {
     val requestedTarget = target.id
     val entry = target.entry
-    val quickPicksCardId = settingsCardTargetId(context, 3, R.string.recommendations_title)
+    val quickPicksCardId = settingsCardTargetId(context, 3, R.string.home_feed_title)
     val isQuickPicksContent = requestedTarget == quickPicksCardId ||
-        (entry?.tab == 3 && entry.cardTitleRes == R.string.recommendations_title)
+        (entry?.tab == 3 && entry.cardTitleRes == R.string.home_feed_title)
     val hiddenQuickPicksTarget = isQuickPicksContent && !context.preferences.getBoolean(enableQuickPicksPageKey, true)
     val originalCardId = entry?.let { settingsCardTargetId(context, it.tab, it.cardTitleRes) }
         ?: requestedTarget.takeIf { it.startsWith("card.") }
@@ -165,7 +165,7 @@ internal fun settingsSearchCard(
     val coverBackgroundAllowsVisibility =
         preferences.getEnum(playerBackgroundColorsKey, PlayerBackgroundColors.AnimatedGradient) == PlayerBackgroundColors.BlurredCoverColor
     val cardId = when {
-        hiddenQuickPicksTarget -> settingsCardTargetId(context, 3, R.string.settings_section_quick_picks_visibility_title)
+        hiddenQuickPicksTarget -> settingsCardTargetId(context, 3, R.string.settings_section_home_visibility_title)
         hiddenCoverLyricsTarget -> settingsCardTargetId(
             context, 2, if (coverBackgroundAllowsVisibility) R.string.settings_player_artwork_section_title
             else R.string.settings_player_background_section_title,
@@ -226,7 +226,7 @@ internal fun categorySearchPrerequisite(
                     !DataStoreUtils.getBoolean(context, DataStoreUtils.KEY_REWIND_ENABLED, true)
                 ) SearchPrerequisite(RewindMasterSettingsTarget, listOf(R.string.common_state_on)) else null
         }
-        target.needsQuickPicksForYou || target.requiresExpandedPlayer ->
+        target.needsQuickPicks || target.requiresExpandedPlayer ->
             SearchPrerequisite(requestedTarget, listOf(R.string.common_state_on))
         else -> null
     }

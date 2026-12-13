@@ -33,7 +33,7 @@ import app.n_zik.android.utils.enableQuickPicksPageKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.dialog.settings.QuickPicksContentSettingsDialog
+import app.n_zik.android.components.dialog.settings.HomeSectionsSettingsDialog
 import app.n_zik.android.components.search.SearchHistorySection
 import app.n_zik.android.components.search.SearchHistoryStore
 import app.n_zik.android.components.settings.common.filterSettingsSearchHistory
@@ -103,7 +103,7 @@ fun AIRecommendationSettings(
 
         settingsSearchDescription(searchFocus) {
             SettingsDescription(
-                text = stringResource(R.string.recommendations_description),
+                text = stringResource(R.string.home_feed_description),
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center
             )
@@ -155,7 +155,7 @@ internal fun AIRecommendationSettingsContent(
     onCardPosition: (String, Float) -> Unit = { _, _ -> },
     cardsContainer: @Composable (@Composable () -> Unit) -> Unit = { it() },
 ) {
-    QuickPicksContentSettingsDialog.Render()
+    HomeSectionsSettingsDialog.Render()
     val quickPicksEnabled by rememberPreference(enableQuickPicksPageKey, true)
     val context = LocalContext.current
     val showRewind = if (selectedCards != null) {
@@ -164,14 +164,14 @@ internal fun AIRecommendationSettingsContent(
         R.string.rewind_settings_title in visibleCardTitleRes(context, 3, search.inputValue)
     }
     cardsContainer {
-        if (selectedCards == null || R.string.settings_section_quick_picks_visibility_title in selectedCards) {
-            SettingsCardSlot(R.string.settings_section_quick_picks_visibility_title, order = 0, modifier = { cardModifier(R.string.settings_section_quick_picks_visibility_title) }) {
+        if (selectedCards == null || R.string.settings_section_home_visibility_title in selectedCards) {
+            SettingsCardSlot(R.string.settings_section_home_visibility_title, order = 0, modifier = { cardModifier(R.string.settings_section_home_visibility_title) }) {
                 AiGeneralCard(search)
             }
         }
-        if (quickPicksEnabled && (selectedCards == null || R.string.recommendations_title in selectedCards)) {
-            SettingsCardSlot(R.string.recommendations_title, order = 1, modifier = { cardModifier(R.string.recommendations_title) }) {
-                AiQuickPicksCard(search)
+        if (quickPicksEnabled && (selectedCards == null || R.string.home_feed_title in selectedCards)) {
+            SettingsCardSlot(R.string.home_feed_title, order = 1, modifier = { cardModifier(R.string.home_feed_title) }) {
+                AiHomeCard(search)
             }
         }
         if (showRewind) {

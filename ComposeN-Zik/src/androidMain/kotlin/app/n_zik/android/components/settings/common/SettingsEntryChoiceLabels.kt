@@ -142,6 +142,7 @@ internal fun settingsEntryChoiceLabels(
         "appearance.timeline_and_controls.play_button" to PlayerPlayButtonType.entries.map { resolveString(it.textId) },
         "appearance.timeline_and_controls.icon_like_button" to IconLikeType.entries.map { resolveString(it.textId) },
         "data.cache.set_cache_location" to ExoPlayerCacheLocation.entries.map { resolveString(it.textId) },
+        "ai.quick_picks.shortcuts" to resources(R.string.home_shortcuts_auto, R.string.home_shortcuts_manual, R.string.home_shortcuts_mixed),
         "ai.quick_picks.tips" to PlayEventsType.entries.map { resolveString(it.textId) },
         "general.audio_effects.settings_audio_reverb" to PresetsReverb.entries.map { resolveString(it.textRes) },
         "ui.settings_use_font_type.settings_use_font_type" to FontType.entries.map { it.name },

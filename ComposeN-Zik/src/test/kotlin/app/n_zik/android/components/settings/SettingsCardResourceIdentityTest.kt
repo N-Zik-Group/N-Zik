@@ -49,7 +49,7 @@ class SettingsCardResourceIdentityTest {
             Triple(2, R.string.settings_section_notification_player_title, "card.2.notification_player"),
             Triple(2, R.string.settings_reset, "card.2.settings_reset"),
             Triple(3, R.string.settings_general_title, "card.3.tab_general"),
-            Triple(3, R.string.recommendations_title, "card.3.quick_picks"),
+            Triple(3, R.string.home_feed_title, "card.3.quick_picks"),
             Triple(3, R.string.rewind_settings_title, "card.3.rw_settings_title"),
             Triple(3, R.string.settings_section_smart_recommendations_title, "card.3.smart_recommendations"),
             Triple(3, R.string.statistics_title, "card.3.statistics"),

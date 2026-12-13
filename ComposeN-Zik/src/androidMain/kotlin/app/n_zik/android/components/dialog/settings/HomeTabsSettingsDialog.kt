@@ -38,7 +38,7 @@ data class HomeTabDef(
 )
 
 fun buildHomeTabDefs(): Map<String, HomeTabDef> = mapOf(
-    "quickpicks" to HomeTabDef("quickpicks", enableQuickPicksPageKey, R.drawable.sparkles, R.string.recommendations_title, true),
+    "quickpicks" to HomeTabDef("quickpicks", enableQuickPicksPageKey, R.drawable.floating_dock_home, R.string.home_title, true),
     "songs" to HomeTabDef("songs", null, R.drawable.musical_notes, R.string.library_songs_title, true),
     "artists" to HomeTabDef("artists", null, R.drawable.people, R.string.library_artists_title, true),
     "albums" to HomeTabDef("albums", null, R.drawable.album, R.string.library_albums_title, true),

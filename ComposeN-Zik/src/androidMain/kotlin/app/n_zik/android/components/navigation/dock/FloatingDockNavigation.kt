@@ -65,6 +65,7 @@ internal fun FloatingDockNavigation(
     showSearch: Boolean = true,
     tabsCount: Int = 5,
     selectedIndex: Int = 0,
+    selectedTab: Pair<Int, String>? = null,
     tabs: @Composable (Modifier, Backdrop) -> Unit,
 ) {
     val settings = rememberGlassSettings()
@@ -112,10 +113,9 @@ internal fun FloatingDockNavigation(
                 }) {
                 tabs(Modifier.fillMaxSize(), surfaceBackdrop)
             }
-            // The user chose Home as NZik's folded control; its source is the active tab slot.
             Box(Modifier.graphicsLayer { alpha = dock.navigationProgress }
                 .then(if (!folded) Modifier.clearAndSetSemantics {} else Modifier)) {
-                DockAction(R.drawable.floating_dock_home, stringResource(R.string.home_title), folded, dock.state::expand)
+                DockAction(selectedTab?.first ?: R.drawable.floating_dock_home, selectedTab?.second ?: stringResource(R.string.home_title), folded, dock.state::expand)
             }
             // Search belongs to the last tab at rest and becomes a square detached control.
             if (showSearch) {

@@ -28,7 +28,7 @@ val OrganizedSettingsCategories = listOf(
     SettingsCategory("network", R.string.settings_network_title, R.drawable.network, 4, R.string.settings_page_network_description),
     SettingsCategory("youtube", R.string.settings_youtube_music_title, R.drawable.ytmusic, 5, R.string.settings_page_youtube_description),
     SettingsCategory("services", R.string.settings_category_services, R.drawable.people, 5, R.string.settings_page_services_description),
-    SettingsCategory("ai", R.string.settings_category_ai, R.drawable.sparkles, 6, R.string.settings_page_ai_description),
+    SettingsCategory("ai", R.string.settings_category_ai_home, R.drawable.floating_dock_home, 6, R.string.settings_page_home_recommendations_description),
     SettingsCategory("rewind", R.string.rewind_settings_title, R.drawable.sparkles, 6, R.string.settings_page_rewind_description),
     SettingsCategory("maintenance", R.string.settings_category_maintenance, R.drawable.extension, 7, R.string.settings_page_maintenance_description),
     SettingsCategory("system", R.string.settings_category_system, R.drawable.settings, 7, R.string.settings_page_system_description),

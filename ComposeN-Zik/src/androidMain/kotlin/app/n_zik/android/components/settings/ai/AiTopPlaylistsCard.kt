@@ -81,7 +81,7 @@ internal fun AiTopPlaylistsCard(search: Search) {
                 OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("ai.playlist_top.show"),
                     title = showMyTopPlaylistTitle,
-                    text = stringResource(R.string.playlist_top_show_description),
+                    text = stringResource(R.string.home_top_playlist_description),
                     isChecked = showMyTopPlaylist,
                     onCheckedChange = {
                         showMyTopPlaylist = it

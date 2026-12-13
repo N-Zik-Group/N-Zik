@@ -203,7 +203,10 @@ internal class SettingsEntrySearchIndex(
                 buttonField?.let { normalizedSettingsText(it.title(::resource)) },
                 buttonField?.let { normalizedSettingsText(it.title(::resource, separator = " ")) },
             ).distinct()
-            val scopes = scopeTitles(entry).map(::normalizedResource).filter { it.isNotEmpty() && it !in labels }.distinct()
+            // Home is also a selectable default page. Only the live choices may match it here.
+            val scopes = scopeTitles(entry).filterNot {
+                entry.id == "ui.user_interface.default_page" && it == R.string.home_title
+            }.map(::normalizedResource).filter { it.isNotEmpty() && it !in labels }.distinct()
             val indexedChoices = if (entry.id.startsWith("glass.")) {
                 glassSearchOption(entry.id)?.choiceRes.orEmpty().map(::normalizedResource)
             } else {

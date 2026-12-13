@@ -129,7 +129,7 @@ class SettingsEntrySearchIndexTest {
     @Test
     fun `category searches tolerate omitted title separators and exact entry searches accept their group`() {
         val english = localizedContext(Locale.ENGLISH)
-        assertTrue(searchSettingsCategories(english, "AI Quick Picks").any { it.id == "ai" })
+        assertTrue(searchSettingsCategories(english, "Home recommendations").any { it.id == "ai" })
         assertTrue(searchSettingsCategories(english, "Maintenance Extensions").any { it.id == "maintenance" })
         val target = AllSettingsEntryTargets.single { it.id == "glass.refractionDepth" }
         val section = R.string.glass_effect_group_edges

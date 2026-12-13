@@ -98,7 +98,7 @@ private val GlassPolicyRow.icon: Int
         GlassScope.Lyrics -> R.drawable.song_lyrics
         GlassScope.Visualizer -> R.drawable.equalizer
         GlassScope.Queue -> R.drawable.enqueue
-        GlassScope.Home -> R.drawable.sparkles
+        GlassScope.Home -> R.drawable.floating_dock_home
         GlassScope.Library -> R.drawable.library
         GlassScope.Search -> R.drawable.search
         GlassScope.Details -> R.drawable.album

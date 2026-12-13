@@ -10,7 +10,7 @@ import app.n_zik.android.components.dialog.settings.HomeAlbumsSettingsDialog
 import app.n_zik.android.components.dialog.settings.HomeArtistsSettingsDialog
 import app.n_zik.android.components.dialog.settings.HomePlaylistsSettingsDialog
 import app.n_zik.android.components.dialog.settings.HomeSongsSettingsDialog
-import app.n_zik.android.components.dialog.settings.QuickPicksContentSettingsDialog
+import app.n_zik.android.components.dialog.settings.HomeSectionsSettingsDialog
 import app.n_zik.android.components.settings.common.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.settingsCardEnter
 import app.n_zik.android.components.settings.common.settingsCardExit
@@ -23,7 +23,7 @@ import app.n_zik.android.R
 internal fun UiHomeTabsCard(search: Search) {
     val homeTabsSearchContextMatch = search.inputValue.isBlank() ||
         stringResource(R.string.home_tabs_settings).contains(search.inputValue, true) ||
-        stringResource(R.string.recommendations_title).contains(search.inputValue, true) ||
+        stringResource(R.string.home_title).contains(search.inputValue, true) ||
         stringResource(R.string.library_songs_title).contains(search.inputValue, true) ||
         stringResource(R.string.library_artists_title).contains(search.inputValue, true) ||
         stringResource(R.string.library_albums_title).contains(search.inputValue, true) ||
@@ -39,13 +39,13 @@ internal fun UiHomeTabsCard(search: Search) {
             title = stringResource(R.string.home_tabs_settings),
             icon = R.drawable.library,
             content = {
-                if (search.inputValue.isBlank() || stringResource(R.string.recommendations_title).contains(search.inputValue, true)) {
+                if (search.inputValue.isBlank() || stringResource(R.string.home_title).contains(search.inputValue, true)) {
                     OtherSettingsEntry(
                         modifier = Modifier.settingsSearchTarget("ui.home_tabs_settings.quick_picks"),
-                        title = stringResource(R.string.recommendations_title),
+                        title = stringResource(R.string.home_title),
                         text = stringResource(R.string.settings_library_sections_visibility_description),
-                        onClick = { QuickPicksContentSettingsDialog.showDialog() },
-                        icon = R.drawable.sparkles
+                        onClick = { HomeSectionsSettingsDialog.showDialog() },
+                        icon = R.drawable.floating_dock_home
                     )
                 }
                 if (search.inputValue.isBlank() || stringResource(R.string.library_songs_title).contains(search.inputValue, true)) {

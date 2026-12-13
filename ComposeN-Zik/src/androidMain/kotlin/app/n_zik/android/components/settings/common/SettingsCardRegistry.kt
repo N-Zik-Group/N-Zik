@@ -99,7 +99,7 @@ val SettingsCards: List<SettingsCardRegistryEntry> = listOf(
         keywordRes = listOf(R.string.settings_swipe_actions_title)),
     SettingsCardRegistryEntry(1, R.string.home_tabs_settings, R.drawable.library, groupTitleRes = R.string.settings_group_home_navigation,
         keywordRes = listOf(
-            R.string.home_tabs_settings, R.string.recommendations_title, R.string.library_songs_title, R.string.library_artists_title,
+            R.string.home_tabs_settings, R.string.home_title, R.string.library_songs_title, R.string.library_artists_title,
             R.string.library_albums_title, R.string.library_playlists_title,
         )),
     SettingsCardRegistryEntry(1, R.string.settings_navigation_menu_title, R.drawable.burger, groupTitleRes = R.string.settings_group_menu_entries, focusId = "burger",
@@ -211,16 +211,16 @@ val SettingsCards: List<SettingsCardRegistryEntry> = listOf(
     SettingsCardRegistryEntry(2, R.string.settings_reset, R.drawable.refresh, groupTitleRes = R.string.settings_group_restore_defaults,
         keywordRes = listOf(R.string.settings_reset, R.string.settings_restore_default_settings)),
     // Tab 3 - AI Recommendations
-    SettingsCardRegistryEntry(3, R.string.settings_section_quick_picks_visibility_title, R.drawable.settings, groupTitleRes = R.string.settings_group_recommendation_sources,
+    SettingsCardRegistryEntry(3, R.string.settings_section_home_visibility_title, R.drawable.settings, groupTitleRes = R.string.settings_group_home_availability,
         keywordRes = listOf(
-            R.string.settings_recommendations_quick_picks_enabled_label, R.string.recommendations_page_enabled_description,
+            R.string.settings_home_tab_enabled_label, R.string.home_feed_enabled_description,
         )),
-    SettingsCardRegistryEntry(3, R.string.recommendations_title, R.drawable.star_brilliant, groupTitleRes = R.string.settings_group_quick_picks_content,
+    SettingsCardRegistryEntry(3, R.string.home_feed_title, R.drawable.floating_dock_home, groupTitleRes = R.string.settings_group_home_content,
         keywordRes = listOf(
-            R.string.recommendations_title, R.string.recommendations_content, R.string.recommendations_for_you_title,
+            R.string.home_feed_title, R.string.home_sections_title, R.string.recommendations_quick_picks_title,
             R.string.recommendations_charts_title, R.string.album_related_title, R.string.artist_similar_title,
             R.string.recommendations_followed_artists_new_albums_title, R.string.recommendations_new_albums_title, R.string.recommendations_playlists_title,
-            R.string.recommendations_moods_and_genres_title, R.string.settings_recommendations_song_count_description,
+            R.string.recommendations_moods_and_genres_title, R.string.quick_picks_song_count_label,
         )),
     SettingsCardRegistryEntry(3, R.string.rewind_settings_title, R.drawable.sparkles, focusId = "rewind",
         keywordRes = listOf(
@@ -235,7 +235,7 @@ val SettingsCards: List<SettingsCardRegistryEntry> = listOf(
     SettingsCardRegistryEntry(3, R.string.settings_section_smart_recommendations_title, R.drawable.smart_shuffle, groupTitleRes = R.string.settings_group_suggestion_strategy,
         keywordRes = listOf(R.string.settings_section_smart_recommendations_title, R.string.recommendations_number)),
     SettingsCardRegistryEntry(3, R.string.settings_section_quick_picks_refresh_title, R.drawable.server, groupTitleRes = R.string.settings_group_recommendation_data,
-        keywordRes = listOf(R.string.recommendations_action_reset_quick_picks)),
+        keywordRes = listOf(R.string.home_feed_action_reset)),
     SettingsCardRegistryEntry(3, R.string.statistics_title, R.drawable.trending, groupTitleRes = R.string.settings_group_listening_insights, focusId = "statistics",
         keywordRes = listOf(R.string.statistics_title, R.string.statistics_max_number_of_items, R.string.statistics_playback_duration_label)),
     SettingsCardRegistryEntry(3, R.string.playlist_top, R.drawable.featured_playlist, groupTitleRes = R.string.settings_group_playlist_rankings,

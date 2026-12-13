@@ -148,6 +148,7 @@ class HorizontalNavigationBar(
     navController: NavController,
     modifier: Modifier = Modifier
 ): AbstractNavigationBar( navController, modifier ) {
+    private val tabIcons = NavigationButtonSlots<Pair<Int, Pair<Int, String>>>()
     private val dockTabs = NavigationButtonSlots<Pair<Int, String>>()
 
     @Composable
@@ -180,6 +181,7 @@ class HorizontalNavigationBar(
 
         val resources = LocalContext.current.resources
         buttons { index, text, iconId ->
+            tabIcons.register(index, index to (iconId to text))
             dockTabs.register(index, index to resources.getResourceEntryName(iconId))
             tabIndices.register(index, index)
             buttonList.register(index) {
@@ -239,6 +241,7 @@ class HorizontalNavigationBar(
     @Composable
     override fun Draw() {
         if( buttonList.size < 2 ) return
+        val selectedTab = tabIcons.toList().firstOrNull { it.first == tabIndex }?.second
         val glassSettings = rememberGlassSettings()
         val useGlass = glassSettings.usesGlassMaterial(GlassArea.Nav)
         val unifiedTopSurface = (LocalSharedHomeHeaderGlass.current
@@ -263,6 +266,7 @@ class HorizontalNavigationBar(
                 bottomPadding = bottomPadding(),
                 onSearch = openSearch,
                 showSearch = false,
+                selectedTab = selectedTab,
                 tabsCount = allIndices.size,
                 selectedIndex = allIndices.indexOf(tabIndex).coerceAtLeast(0),
             ) { tabsModifier, surfaceBackdrop ->
@@ -289,6 +293,7 @@ class HorizontalNavigationBar(
                 rowHeight = if (useGlass) GlassNavigationBarHeight else if (isTop) TOP_NAV_BAR_HEIGHT
                     else Dimensions.navigationBarHeight - 10.dp,
                 bottomPadding = if (isTop) 0.dp else bottomPadding(),
+                selectedTab = selectedTab,
                 tabsCount = indices.size,
                 selectedIndex = indices.indexOf(tabIndex).coerceAtLeast(0),
                 modifier = modifier,
