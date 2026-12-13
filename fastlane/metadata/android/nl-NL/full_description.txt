@@ -7,7 +7,8 @@ Een meertalige YouTube Music frontend voor Android, gericht op prestaties, UI/UX
 🎨 <b>Aanpasbare UI</b>
 - Jetpack stelt interface
 - Thema's: AMOLED, Deep Dark, Crisp Licht + getinteerde accenten
-- 3D Carrousel Speler, home widgets, verenigde speler en mini-speler
+- 3D carrousel en mini-speler
+- Widgets: Music, Turntable, Playlist, Snelle toegang, Quick picks
 - Kunstenaar profielen, ontdekking en spoelen, inklapbare huiskoppen
 
 🎨 <b>Theme Store (BETA)</b>
