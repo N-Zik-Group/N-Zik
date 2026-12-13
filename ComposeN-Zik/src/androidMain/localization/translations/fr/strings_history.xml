@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="history_youtube_remove">Retirer de l\'historique d\'écoute YouTube</string>
-    <string name="history_youtube_confirm">Supprimer cette lecture de %1$s (%2$s) de l’historique YouTube de %3$s? Votre historique local restera inchangé.</string>
-    <string name="history_youtube_incomplete">Seule une partie de votre historique YouTube est chargée. Rafraîchissez pour voir le reste.</string>
+    <string name="history_youtube_remove">Supprimer de l\'historique d\'écoute YouTube</string>
+    <string name="history_youtube_confirm">Souhaitez-vous supprimer cette lecture de %1$s (%2$s) de l\'historique YouTube de %3$s ? Votre historique local restera inchangé.</string>
+    <string name="history_youtube_incomplete">Seule une partie de votre historique YouTube a été chargée. Actualisez la page pour voir la suite.</string>
     <string name="history_youtube_remove_failed">YouTube n\'a pas confirmé la suppression. Actualisez l\'historique avant de réessayer.</string>
 </resources>
