@@ -79,8 +79,8 @@
     <string name="glass_effect_ripple_size_description">ボタンの中に光が広がる幅。</string>
     <string name="glass_effect_role_details_actions">アルバム、アーティスト、プレイリスト、ポッドキャスト、アクション</string>
     <string name="glass_effect_role_details_actions_description">アルバム、アーティスト、プレイリスト、または Podcast ページのボタン。</string>
-    <string name="glass_effect_role_details_cards">詳細・ローカルプレイリストヘッダー</string>
-    <string name="glass_effect_role_details_cards_description">ローカルプレイリストの上部にあるカードは、カバーと曲数を持っています。</string>
+    <string name="glass_effect_role_details_cards">詳細・カード</string>
+    <string name="glass_effect_role_details_cards_description">ローカルのプレイリストヘッダー、アルバムとアーティストのInsightsカード、およびメディア統計カード。</string>
     <string name="glass_effect_role_home_actions">ホーム · アクションとフィルター</string>
     <string name="glass_effect_role_home_actions_description">プレイ、シャッフルと設定を含むホーム上のボタンとフィルター。</string>
     <string name="glass_effect_role_home_cards">ホームカード・ディスカバリカード</string>
@@ -96,7 +96,7 @@
     <string name="glass_effect_role_onboarding_cards">初回起動・カード</string>
     <string name="glass_effect_role_onboarding_cards_description">アカウントや権限などのアプリの設定中に表示されるカード。</string>
     <string name="glass_effect_role_player_actions">プレイヤー・その他のアクション</string>
-    <string name="glass_effect_role_player_actions_description">プレイヤーの下部にある追加ボタンの行。</string>
+    <string name="glass_effect_role_player_actions_description">フルプレーヤーとオーディオ/ビデオセレクターの下部にある追加ボタン。</string>
     <string name="glass_effect_role_player_favorite">タイトルの横にあるプレイヤー・お気に入り</string>
     <string name="glass_effect_role_player_favorite_description">情報パネルと再生コントロールとは別に、曲のタイトルの横にあるハート。</string>
     <string name="glass_effect_role_player_header">プレイヤー・情報パネル</string>
