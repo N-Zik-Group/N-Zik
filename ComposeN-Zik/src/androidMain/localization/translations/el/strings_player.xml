@@ -288,7 +288,7 @@
     <string name="player_notification_second_action_description">Επιλέξτε τη δεύτερη διαμορφώσιμη ενέργεια στην ειδοποίηση αναπαραγωγής.</string>
     <string name="player_pause_between_songs_description">Εισαγωγή της επιλεγμένης παύσης μεταξύ διαδοχικών κομματιών.</string>
     <string name="player_pause_listen_history">Παύση ιστορικού αφής</string>
-    <string name="player_pause_listen_history_info">Δεν αποθηκεύει τα συμβάντα αναπαραγωγής που χρησιμοποιούνται για στατιστικές, ιστορικό και προτάσεις σε γρήγορες φωτογραφίες</string>
+    <string name="player_pause_listen_history_info">Σταματήστε την εγγραφή για το ιστορικό, τα στατιστικά και την Αρχική σελίδα. Οι προσθήκες στα αγαπημένα και τις λίστες αναπαραγωγής θα μείνουν επίσης εκτός ιστορικού.</string>
     <string name="player_pause_on_volume_zero">Παύση στην ένταση μηδέν</string>
     <string name="player_picture_in_picture_content_description">Επιλέξτε το περιεχόμενο που εμφανίζεται στο παράθυρο εικόνας-σε-εικόνα.</string>
     <string name="player_picture_in_picture_fixed_content_description">Το παράθυρο εικόνας-σε-εικόνα εμφανίζει το εξώφυλλο της διαδρομής.</string>
@@ -422,9 +422,12 @@
     <string name="widget_action_play_pause">Αναπαραγωγή / Παύση</string>
     <string name="widget_action_tap_to_play">Πατήστε για αναπαραγωγή</string>
     <string name="widget_configuration_choose_item_hint">Επιλέξτε κάτι παρακάτω</string>
+    <string name="widget_home_empty">Ανοίξτε το N-Zik για να βρείτε μουσική</string>
     <string name="widget_music_player_description">Πρόγραμμα αναπαραγωγής μουσικής N-Zik</string>
     <string name="widget_not_playing_status">Δεν παίζεται</string>
     <string name="widget_playlists_description">N-Zik Λίστες Αναπαραγωγής</string>
+    <string name="widget_quick_access_description">Ανοίξτε τις Home συντομεύσεις και τις συστάσεις σας.</string>
+    <string name="widget_quick_picks_description">Αναπαραγωγή τραγουδιών από γρήγορες επιλογές στο σπίτι σας.</string>
     <string name="widget_turntable_description">N-Zik Πικάπ</string>
     <string name="audio_device_battery_format">Battery: %1$d%%</string>
     <string name="audio_output_bluetooth_device_label">Συσκευή Bluetooth</string>
