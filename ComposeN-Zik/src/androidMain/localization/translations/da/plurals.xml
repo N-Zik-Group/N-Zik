@@ -93,13 +93,21 @@
         <item quantity="one">%1$d sang hørt</item>
         <item quantity="other">%1$d sange hørt</item>
     </plurals>
+    <plurals name="history_tracks_played">
+        <item quantity="one">%1$d sang spillet</item>
+        <item quantity="other">%1$d afspillede sange</item>
+    </plurals>
+    <plurals name="history_tracks_added">
+        <item quantity="one">%1$d sang tilføjet</item>
+        <item quantity="other">%1$d sange tilføjet</item>
+    </plurals>
     <plurals name="history_delete_search_query_count">
         <item quantity="one">Slet %1$d søgeforespørgsel</item>
         <item quantity="other">Slet %1$d søgeforespørgsler</item>
     </plurals>
     <plurals name="history_delete_playback_event_count">
-        <item quantity="one">Slet %1$d afspilningsbegivenhed</item>
-        <item quantity="other">Slet %1$d afspilningsbegivenheder</item>
+        <item quantity="one">Slet %1$d historikindtastning</item>
+        <item quantity="other">Slet %1$d historikposter</item>
     </plurals>
     <plurals name="podcast_episode_count_with_duration">
         <item quantity="one">%1$d episode · %2$s</item>
