@@ -276,6 +276,17 @@ internal fun Modifier.videoNerdsLongPress(label: String, onOpen: () -> Unit): Mo
     }
 
 @Composable
+internal fun FullscreenControlsTimer(autoHide: Boolean, active: Boolean, onHide: () -> Unit) {
+    val hide by rememberUpdatedState(onHide)
+    LaunchedEffect(autoHide, active) {
+        if (autoHide && active) {
+            delay(5_000)
+            hide()
+        }
+    }
+}
+
+@Composable
 @OptIn(UnstableApi::class)
 internal fun MusicVideoPresentation(session: PlayerMusicVideo, audio: Player?, inPip: Boolean) {
     val context = LocalContext.current
@@ -332,12 +343,11 @@ internal fun MusicVideoPresentation(session: PlayerMusicVideo, audio: Player?, i
     }
 
     val menuOpen = session.clip?.menu?.isDisplayed == true
-    LaunchedEffect(showControls, playing, scrubbing, inPip, showStats, menuOpen) {
-        if (!inPip && showControls && playing && !scrubbing && !showStats && !menuOpen) {
-            delay(5_000)
-            showControls = false
-        }
-    }
+    val autoHide by rememberPreference(autoHideVideoButtonsKey, true)
+    FullscreenControlsTimer(
+        autoHide = autoHide,
+        active = !inPip && showControls && playing && !scrubbing && !showStats && !menuOpen,
+    ) { showControls = false }
 
     val controlsInsets = WindowInsets.systemBarsIgnoringVisibility.union(WindowInsets.displayCutout)
     val captureVideo = !inPip && (

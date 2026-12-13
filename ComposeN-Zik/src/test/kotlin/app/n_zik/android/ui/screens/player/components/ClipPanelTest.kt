@@ -8,6 +8,8 @@ import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -32,6 +34,7 @@ import org.junit.Test
 import org.robolectric.annotation.Config
 import org.robolectric.RobolectricTestRunner
 
+import app.n_zik.android.components.player.OverlayButtonVisibility
 import app.n_zik.android.components.player.rememberOverlayButtons
 import app.n_zik.android.components.ui.app.MenuStackContent
 import app.n_zik.android.enums.FontType
@@ -81,8 +84,8 @@ class ClipPanelTest {
     @Test
     fun `auto hide is optional and its timer restarts after reveal`() {
         compose.mainClock.autoAdvance = false
-        lateinit var timed: app.n_zik.android.components.player.OverlayButtonVisibility
-        lateinit var pinned: app.n_zik.android.components.player.OverlayButtonVisibility
+        lateinit var timed: OverlayButtonVisibility
+        lateinit var pinned: OverlayButtonVisibility
         compose.setContent {
             timed = rememberOverlayButtons(autoHide = true, keepVisible = false)
             pinned = rememberOverlayButtons(autoHide = false, keepVisible = false)
@@ -93,12 +96,44 @@ class ClipPanelTest {
             assertTrue(pinned.visible)
             timed.reveal()
         }
-        androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+        Snapshot.sendApplyNotifications()
         compose.mainClock.advanceTimeByFrame()
         compose.mainClock.advanceTimeBy(1_000)
         compose.runOnIdle { assertTrue(timed.visible) }
         compose.mainClock.advanceTimeBy(2_200)
         compose.runOnIdle { assertFalse(timed.visible) }
+    }
+
+    @Test
+    fun `fullscreen cancels pending hide on preference change and restarts after resume`() {
+        compose.mainClock.autoAdvance = false
+        val autoHide = mutableStateOf(true)
+        val active = mutableStateOf(true)
+        var hidden = false
+        compose.setContent {
+            FullscreenControlsTimer(autoHide.value, active.value) { hidden = true }
+        }
+        fun advance(millis: Long) {
+            Snapshot.sendApplyNotifications()
+            compose.mainClock.advanceTimeByFrame()
+            compose.mainClock.advanceTimeBy(millis)
+        }
+        advance(3_000)
+        autoHide.value = false
+        advance(6_000)
+        compose.runOnIdle { assertFalse(hidden) }
+        autoHide.value = true
+        advance(4_500)
+        compose.runOnIdle { assertFalse(hidden) }
+        advance(700)
+        compose.runOnIdle { assertTrue(hidden) }
+        hidden = false
+        active.value = false
+        advance(6_000)
+        compose.runOnIdle { assertFalse(hidden) }
+        active.value = true
+        advance(5_200)
+        compose.runOnIdle { assertTrue(hidden) }
     }
 
     @Test
