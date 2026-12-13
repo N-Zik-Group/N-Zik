@@ -1987,6 +1987,8 @@ Updater, build and diagnostics:
   - Honor the active profile switch before queuing and writing debug logs, including after a settings reset.
 
 Refactor:
+- refactor(radio): separate queue refill and filter state
+  - Move filter selection, continuation and capacity tracking to RadioRefill. Keep job ownership and Discover preferences in NZikRadio.
 - refactor(innertube): remove dated names from podcast and chart models
   - Move the serializers out of v0624 while retaining distinct chart and podcast namespaces and their response fields.
 
