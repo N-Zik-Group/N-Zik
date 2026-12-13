@@ -5,6 +5,8 @@ import app.n_zik.android.components.settings.common.settingsSearchTarget
 import androidx.compose.ui.Modifier
 
 import android.content.Context
+import android.content.SharedPreferences
+import app.n_zik.android.utils.pauseSearchHistoryKey
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -47,6 +49,7 @@ fun YtSearchAccountToggle(
 
     var useLoginForSearch by rememberPreference(useLoginForSearchKey, true)
 
+    val historyPaused by rememberPreference(pauseSearchHistoryKey, false)
     val title = stringResource(R.string.settings_youtube_authenticated_search_label)
     val description = stringResource(R.string.settings_youtube_authenticated_search_description)
     // Trim the query so a stray edge space cannot hide the row on a near-match.
@@ -69,7 +72,7 @@ fun YtSearchAccountToggle(
 //
             // — never write the preference (or the in-memory flag) while logged out.
             if (isLoggedIn) {
-                Innertube.useLoginForSearch = it
+                Innertube.useLoginForSearch = it && !historyPaused
                 useLoginForSearch = it
             }
         },
@@ -77,7 +80,20 @@ fun YtSearchAccountToggle(
     )
 }
 
+/** Retain the listener for the lifetime of the profile bound to this process. */
+internal fun searchPolicyListener(loggedIn: () -> Boolean) =
+    SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
+        if (key == null || key == pauseSearchHistoryKey || key == useLoginForSearchKey) {
+            Innertube.useLoginForSearch = loggedIn() && prefs.allowsAccountSearch()
+        }
+    }
+
 /** Restores the search preference when YouTube login is enabled. */
 fun applyUseLoginForSearch(context: Context, isLoginEnabled: Boolean = true) {
-    Innertube.useLoginForSearch = isLoginEnabled && context.preferences.getBoolean(useLoginForSearchKey, true)
+    Innertube.useLoginForSearch = isLoginEnabled && context.preferences.allowsAccountSearch()
+}
+
+/** Pausing history temporarily overrides the account choice without rewriting it. */
+internal fun SharedPreferences.allowsAccountSearch(): Boolean {
+    return getBoolean(useLoginForSearchKey, true) && !getBoolean(pauseSearchHistoryKey, false)
 }

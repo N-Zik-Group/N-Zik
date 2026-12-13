@@ -5,7 +5,7 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 
 import app.n_zik.android.MainApplication
-import app.n_zik.android.components.settings.useLoginForSearchKey
+import app.n_zik.android.components.settings.allowsAccountSearch
 import app.n_zik.android.core.network.client.Store
 import app.n_zik.android.playback.services.clearStreamCaches
 import app.n_zik.android.utils.cancelAllSyncs
@@ -53,7 +53,7 @@ internal fun SharedPreferences.restoreVerifiedYouTubeLogin() {
     edit { remove(ytCookieExpiredKey) }
     MainApplication.cookieStatus = MainApplication.CookieStatus.VALID
     Innertube.useLoginForBrowse = getBoolean(useLoginForBrowseKey, true)
-    Innertube.useLoginForSearch = getBoolean(useLoginForSearchKey, true)
+    Innertube.useLoginForSearch = allowsAccountSearch()
 }
 
 internal fun SharedPreferences.expireYouTubeLogin(secure: SharedPreferences, rejected: YouTubeSession) {

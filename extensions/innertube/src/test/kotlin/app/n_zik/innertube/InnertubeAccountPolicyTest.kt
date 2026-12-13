@@ -69,6 +69,30 @@ internal class InnertubeAccountPolicyTest : CatalogueRequestFixture() {
     }
 
     @Test
+    fun `pausing a signed in search discards the in flight response and strips delegated identity`() = runTest {
+        Innertube.useLoginForBrowse = true
+        Innertube.useLoginForSearch = true
+        respond = {
+            Innertube.useLoginForSearch = false
+            "{}"
+        }
+        val result = runCatching { Innertube.search(query = "pending") }
+        assertTrue(result.exceptionOrNull() is IllegalStateException)
+        assertEquals(selected.dataSyncId, requests.single().header("X-Goog-PageId"))
+        requests.clear()
+        Innertube.search(query = "guest")
+        Innertube.search(continuation = "next")
+        Innertube.getSearchSuggestions("guest")
+        assertEquals(3, requests.size)
+        requests.forEach {
+            assertEquals(null, it.header("Authorization"))
+            assertFalse(it.header("Cookie")?.contains("SAPISID=mock-cookie") == true)
+            assertEquals(null, it.header("X-Goog-PageId"))
+        }
+        assertTrue(Innertube.useLoginForBrowse)
+    }
+
+    @Test
     fun `wire identity follows the owning preference on first and subsequent requests`() = runTest {
         val guest = YouTubeSession(null, "visitor", null, null)
         for (session in listOf(guest, selected.copy(delegated = false), selected)) {

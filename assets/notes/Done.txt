@@ -232,6 +232,8 @@ Updater, build and diagnostics:
   - Retain the existing network client for unchanged configuration. Sample unchanged storage totals at longer intervals and resume promptly on changes.
 
 Fixed:
+- fix(search): use anonymous requests while history is paused
+  - Apply the search preference to suggestions and subsequent pages, and discard results from a previous session.
 - fix(playback): renew SABR audio and resume verified downloads
   - Refresh expiring SABR sessions before playback stalls and verify the audio format and saved ranges before continuing interrupted downloads.
 - fix(video): renew expired SABR clips without restarting audio

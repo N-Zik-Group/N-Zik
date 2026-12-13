@@ -35,6 +35,7 @@ import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.pauseSearchHistoryKey
 import app.n_zik.android.R
 import app.n_zik.innertube.Innertube
 
@@ -62,6 +63,35 @@ class YtSearchAccountToggleTest {
     @After
     fun tearDown() {
         Innertube.useLoginForSearch = true
+    }
+
+    @Test
+    fun `pause overrides account search and resuming restores the saved choice`() {
+        val prefs = context.preferences
+        val listener = searchPolicyListener { true }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        try {
+            for (account in listOf(true, false)) {
+                prefs.edit { putBoolean(useLoginForSearchKey, account) }
+                for (paused in listOf(false, true, false)) {
+                    val before = Innertube.searchSessionGeneration.value
+                    val previous = Innertube.useLoginForSearch
+                    prefs.edit { putBoolean(pauseSearchHistoryKey, paused) }
+                    val expected = account && !paused
+                    assertTrue(Innertube.useLoginForSearch == expected)
+                    assertTrue(prefs.getBoolean(useLoginForSearchKey, !account) == account)
+                    if (previous != expected) assertTrue(Innertube.searchSessionGeneration.value > before)
+                }
+            }
+            applyUseLoginForSearch(context, isLoginEnabled = false)
+            assertFalse(Innertube.useLoginForSearch)
+        } finally {
+            prefs.unregisterOnSharedPreferenceChangeListener(listener)
+            prefs.edit {
+                remove(pauseSearchHistoryKey)
+                remove(useLoginForSearchKey)
+            }
+        }
     }
 
     private fun showToggle(

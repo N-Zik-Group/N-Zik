@@ -28,6 +28,7 @@ import timber.log.Timber
 import app.n_zik.android.core.notifications.installAppNotificationChannels
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.components.image.PickedImageEditor
+import app.n_zik.android.components.settings.searchPolicyListener
 import app.n_zik.android.components.settings.applyUseLoginForSearch
 import app.n_zik.android.core.backup.DatabaseBackup
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
@@ -95,6 +96,8 @@ import app.n_zik.lrclib.LrcLib
 import utils.VisualizerHelper
 
 class MainApplication : Application(), SingletonImageLoader.Factory {
+    private val searchPolicyObserver = searchPolicyListener { cookieStatus == CookieStatus.VALID }
+
     override fun startService(service: Intent): ComponentName? =
         super.startService(withProfileDownloadCommandOwner(service))
 
@@ -264,6 +267,7 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
             }
             val sessionProfile = getActiveProfile(this)
             val profilePreferences = preferences
+            profilePreferences.registerOnSharedPreferenceChangeListener(searchPolicyObserver)
             Innertube.onYouTubeSessionExpired = { rejected ->
                 if (sessionProfile == getActiveProfile(this)) {
                     profilePreferences.expireYouTubeLogin(encryptedPreferences, rejected)

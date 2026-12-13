@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 
 import app.n_zik.android.components.settings.useLoginForSearchKey
+import app.n_zik.android.utils.pauseSearchHistoryKey
 import app.n_zik.android.components.theme.dynamicThemeRespectBrightnessKey
 import app.n_zik.android.core.network.fullOfflineModeKey
 import app.n_zik.android.enums.AudioQualityFormat
@@ -99,7 +100,7 @@ internal class PlaybackServicePreferences(
 
     fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
         if (isAutoHomeBrowsePreference(key)) service.session.refreshAutomotiveBrowse()
-        if (key == useLoginForSearchKey) service.session.refreshAutomotiveSearch()
+        if (key == useLoginForSearchKey || key == pauseSearchHistoryKey) service.session.refreshAutomotiveSearch()
         if (sharedPreferences != null &&
             (key == null || key == playbackSpeedKey || key == playbackPitchKey || key == playbackVolumeKey)
         ) {
