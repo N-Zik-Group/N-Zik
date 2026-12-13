@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
-    <string name="glass_effect_action_play_all">Lire toute la « Sélection Rapide »</string>
-    <string name="glass_effect_action_shuffle">Lecture aléatoire de la « Sélection Rapide »</string>
+    <string name="home_action_play_all">Jouer tout</string>
+    <string name="home_action_shuffle">Aléatoire</string>
     <string name="glass_effect_active_tab_indicator">Onglet actif</string>
     <string name="glass_effect_back">Retour</string>
     <string name="glass_effect_color_vibrancy">Couleur</string>
