@@ -41,9 +41,9 @@
     <string name="audio_reverb_small_room">Petite salle</string>
     <!-- Listen -->
     <string name="listen_together_auto_approval_guest_hint">Seul l\'hôte peut modifier les paramètres d\'approbation automatique dans cette salle. Quittez la salle pour modifier vos propres paramètres.</string>
-    <string name="listen_together_auto_approval_joins_description">Approuver automatiquement les demandes d\'adhésion sans les examiner manuellement</string>
+    <string name="listen_together_auto_approval_joins_description">Approuvez automatiquement les demandes d\'adhésion sans les examiner manuellement</string>
     <string name="listen_together_auto_approval_suggestions_description">Approuvez et mettez en file d\'attente automatiquement les suggestions de titres des invités</string>
-    <string name="listen_together_blocked_users_description">Voir et gérer les participants bloqués de vos salles d\'écoute.</string>
+    <string name="listen_together_blocked_users_description">Affichez et gérez les participants bloqués dans vos salles d\'écoute.</string>
     <string name="listen_together_create_room_description">Créez une salle et partagez le code avec vos amis</string>
     <string name="listen_together_history_description">Enregistrez des morceaux de « Écouter Ensemble » dans votre historique locale</string>
     <string name="listen_together_kick_user_description">Exclure cette personne de la session</string>
@@ -54,7 +54,7 @@
     <string name="listen_together_sync_volume_description">Les invités adapteront le volume de leur voix à celui de l\'hôte</string>
     <string name="listen_together_transfer_ownership_description">Désignez cette personne comme animateur de la salle</string>
     <string name="listen_together_username_description">Définissez le nom que les autres participants voient dans les salles d\'écoute partagées.</string>
-    <string name="listen_together_view_logs_description">Déboguer les événements et les messages liés à la connexion</string>
+    <string name="listen_together_view_logs_description">Déboguez les événements et les messages liés à la connexion</string>
     <!-- Lyrics -->
     <string name="lyrics_action_choose_translation_language">Traduire en une autre langue</string>
     <string name="lyrics_action_copy">Copier les paroles</string>
@@ -142,7 +142,7 @@
     <string name="lyrics_size">Taille des paroles</string>
     <string name="lyrics_style_fluid_rainbow_label">Arc en Ciel Fluide</string>
     <string name="lyrics_synced">Synchronisé (avec horodatage)</string>
-    <string name="lyrics_tap_to_seek_description">Rechercher la lecture à l\'horodatage de la ligne lyrique que vous tapotez.</string>
+    <string name="lyrics_tap_to_seek_description">Recherchez la lecture à l\'horodatage de la ligne lyrique que vous tapotez.</string>
     <string name="lyrics_text_glow_label">Éclat</string>
     <string name="lyrics_text_highlight_label">Mis en avant</string>
     <string name="lyrics_text_outline_label">Contour des paroles</string>
@@ -186,7 +186,7 @@
     <string name="player_appearance">Apparence du Lecteur</string>
     <string name="player_artwork_animation_enabled_description">Animez l\'illustration du lecteur pendant la lecture.</string>
     <string name="player_artwork_animation_style_description">Choisissez l\'animation appliquée à l\'œuvre du lecteur.</string>
-    <string name="player_artwork_blur_disabled_description">Supprimer l\'arrière-plan flou du lecteur lorsque les paroles sont masquées.</string>
+    <string name="player_artwork_blur_disabled_description">Supprimez l\'arrière-plan flou du lecteur lorsque les paroles sont masquées.</string>
     <string name="player_artwork_carousel_description">Affichez les pochettes d\'albums sous forme de carrousel défilant.</string>
     <string name="player_artwork_carousel_size_description">Choisissez la taille des illustrations dans le carrousel du lecteur.</string>
     <string name="player_artwork_corner_roundness_description">Ajustez le coin arrondi des vignettes de l\'album et de la chanson.</string>
@@ -386,7 +386,7 @@
     <string name="player_sleep_timer_stop_confirmation">Voulez-vous désactiver la minuterie de mise en veille ?</string>
     <string name="player_sleep_timer_title">Minuteur de veille</string>
     <!-- Queue -->
-    <string name="queue_discover_description">Supprimer les titres de la file d\'attente s\'ils figurent dans les favoris ou dans des playlists</string>
+    <string name="queue_discover_description">Supprimez les titres de la file d\'attente s\'ils figurent dans les favoris ou dans des playlists</string>
     <string name="queue_discover_title">Découvrir</string>
     <string name="queue_max_songs_in_queue_android_auto_description">Limite le nombre de pistes exposées à la file d\'attente d\'Android Auto.</string>
     <string name="queue_max_songs_in_queue_description">Limitez le nombre de titres ajoutés à la file d\'attente de lecture.</string>
@@ -455,17 +455,17 @@
     <string name="clip_comments_disabled">Les commentaires sont désactivés pour cette vidéo.</string>
     <string name="clip_comments_empty">Aucun commentaire disponible</string>
     <string name="clip_comments_interact">Interagir en tant que %1$s</string>
-    <string name="clip_comments_post">Commenter comme %1$s</string>
+    <string name="clip_comments_post">Commentaire : %1$s</string>
     <string name="clip_comments_reply">Répondre en tant que %1$s</string>
     <string name="clip_comments_reply_button">Répondre</string>
     <string name="clip_comments_like">J\'aime</string>
     <string name="clip_comments_dislike">Je n\'aime pas</string>
-    <string name="clip_comments_unlike">Supprimer \"J\'aime\"</string>
-    <string name="clip_comments_undislike">Retirer les messages non aimés</string>
+    <string name="clip_comments_unlike">Supprimer le « J\'aime »</string>
+    <string name="clip_comments_undislike">Supprimer le « Je n\'aime pas »</string>
     <string name="clip_comments_replies">Charger les réponses</string>
-    <string name="clip_comments_refresh">Rafraîchir les commentaires</string>
+    <string name="clip_comments_refresh">Actualiser les commentaires</string>
     <string name="clip_comments_confirmed">YouTube a confirmé votre action.</string>
-    <string name="clip_comments_uncertain">YouTube n\'a pas confirmé cette action. Actualisez et vérifiez la discussion avant de réessayer.</string>
+    <string name="clip_comments_uncertain">YouTube n\'a pas confirmé cette action. Actualisez la page et consultez la discussion avant de réessayer.</string>
     <string name="clip_comments_more">Charger plus de commentaires</string>
     <string name="clip_no_captions">Aucune légende disponible</string>
     <string name="clip_quality">Qualité vidéo</string>
