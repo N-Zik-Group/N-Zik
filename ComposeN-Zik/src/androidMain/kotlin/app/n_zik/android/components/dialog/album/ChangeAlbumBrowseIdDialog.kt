@@ -1,13 +1,12 @@
 package app.n_zik.android.components.dialog.album
 
-import app.n_zik.android.components.glass.GlassDialogIconButton as IconButton
-import androidx.compose.foundation.layout.height
-
+import java.util.UUID
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,7 +17,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -27,42 +25,44 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.cleanPrefix
-import app.n_zik.android.models.Album
-import app.n_zik.android.models.Song
-import app.n_zik.android.components.song.trackAlbumSearchQuery
-import app.n_zik.android.core.database.linkTrackAlbumManually
-import app.n_zik.android.ui.components.tab.toolbar.Descriptive
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
-import app.n_zik.android.utils.preferences
 import app.n_zik.android.R
+import app.n_zik.android.appContext
+import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.glassDialogButtonBackground
-import app.n_zik.android.surfaceColor
-import androidx.compose.ui.graphics.Color
+import app.n_zik.android.components.dialog.common.BrowseIdSave
+import app.n_zik.android.components.dialog.common.BrowseIdSearchResultRow
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.InputDialog
 import app.n_zik.android.components.dialog.common.InteractiveDialog
-import app.n_zik.android.components.dialog.common.BrowseIdSearchResultRow
-import app.n_zik.android.components.dialog.common.BrowseIdSave
 import app.n_zik.android.components.dialog.common.rememberBrowseIdSearch
 import app.n_zik.android.components.dialog.common.saveEntityBrowseId
 import app.n_zik.android.components.dialog.common.saveTrackBrowseId
-import app.n_zik.android.core.database.trackBrowseIdOrigin
+import app.n_zik.android.components.glass.GlassDialogIconButton as IconButton
+import app.n_zik.android.components.glass.GlassTextField
+import app.n_zik.android.components.glass.glassDialogButtonBackground
+import app.n_zik.android.components.song.trackAlbumSearchQuery
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.linkTrackAlbumManually
+import app.n_zik.android.core.database.trackBrowseIdOrigin
+import app.n_zik.android.models.Album
+import app.n_zik.android.models.Song
+import app.n_zik.android.surfaceColor
+import app.n_zik.android.thumbnailShape
+import app.n_zik.android.ui.components.MenuState
+import app.n_zik.android.ui.components.tab.toolbar.Descriptive
+import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.utils.preferences
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.searchPage
 import app.n_zik.innertube.utils.from
-import java.util.UUID
-import app.n_zik.android.appContext
-import app.n_zik.android.ui.components.MenuState
 
 class ChangeAlbumBrowseIdDialog private constructor(
     activeState: MutableState<Boolean>,
@@ -147,7 +147,7 @@ class ChangeAlbumBrowseIdDialog private constructor(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextField(
+                GlassTextField(
                     value = search.query,
                     onValueChange = { search.query = it },
                     placeholder = { Text(stringResource(R.string.search_title)) },
@@ -181,8 +181,8 @@ class ChangeAlbumBrowseIdDialog private constructor(
             search.Feedback()
             if (search.isSearching) {
                 LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp)) {
-                    items(5, key = { "browse-id-loading-$it" }) {
-                        BrowseIdSearchResultRow(artworkShape = uiRoundnessShape(), loading = true)
+                    items(5, key = { "browse-id-loading-$it" }, contentType = { "loading" }) {
+                        BrowseIdSearchResultRow(artworkShape = thumbnailShape(), loading = true)
                     }
                 }
             } else if (results?.isEmpty() == true) {
@@ -193,7 +193,7 @@ class ChangeAlbumBrowseIdDialog private constructor(
                 ) {
                     items(results, key = { it.key }, contentType = { "album" }) { item ->
                         BrowseIdSearchResultRow(
-                            artworkShape = uiRoundnessShape(),
+                            artworkShape = thumbnailShape(),
                             thumbnailUrl = item.thumbnail?.url,
                             title = item.title.orEmpty(),
                             subtitle = item.authors?.joinToString { it.name ?: "" }.orEmpty(),

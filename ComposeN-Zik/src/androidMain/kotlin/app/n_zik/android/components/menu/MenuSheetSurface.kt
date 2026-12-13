@@ -1,22 +1,12 @@
 package app.n_zik.android.components.menu
 
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassArtworkContent
-import app.n_zik.android.components.glass.GlassTintSource
-import app.n_zik.android.components.glass.effectiveSurfaceColor
-import app.n_zik.android.components.glass.glassOverlayPaint
-import app.n_zik.android.components.glass.usesGlassMaterial
-import app.n_zik.android.components.glass.usesGlassContour
-import app.n_zik.android.components.glass.glassAreaContour
 import androidx.compose.foundation.background
-import app.n_zik.android.components.glass.GlassMaterialContainerColumn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
@@ -27,9 +17,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.rememberGlassSettings
+import app.n_zik.android.components.glass.GlassArea
+import app.n_zik.android.components.glass.GlassArtworkContent
+import app.n_zik.android.components.glass.GlassMaterialContainerColumn
+import app.n_zik.android.components.glass.GlassTintSource
+import app.n_zik.android.components.glass.effectiveSurfaceColor
+import app.n_zik.android.components.glass.glassAreaContour
 import app.n_zik.android.components.glass.glassNativeSurfaceTint
+import app.n_zik.android.components.glass.glassOverlayPaint
+import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.surfaceBackdropColor
+import app.n_zik.android.components.glass.usesGlassContour
+import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.ui.InlineCircularLoader
 import app.n_zik.android.recessedSurfaceColor
 import app.n_zik.android.surfaceColor
 import app.n_zik.android.topUiRoundnessShape
@@ -46,7 +46,7 @@ internal fun PendingLibraryItemMenu() {
         // This loading surface has no section film. The handle sits on the sheet underlay.
         val surface = if (rememberGlassSettings().usesGlassMaterial(GlassArea.Menus)) surfaceBackdropColor() else null
         MenuSheetDragHandle(surface = surface)
-        CircularProgressIndicator(
+        InlineCircularLoader(
             modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp).size(24.dp),
             color = colorPalette().accent,
         )
