@@ -15,6 +15,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
+import app.n_zik.innertube.requests.field
+import app.n_zik.innertube.requests.items
+import app.n_zik.innertube.requests.label
+
 /** The remote rating is independent of the local favorite state. */
 enum class YouTubeRating { Like, Neutral, Dislike }
 
@@ -22,10 +26,16 @@ enum class YouTubeRating { Like, Neutral, Dislike }
 class PrivateTrack internal constructor(
     internal val owner: YouTubeAction,
     val title: String,
+    val displayLabel: String,
     internal val videoId: String?,
     internal val entityId: String?,
 ) {
-    val canDelete get() = entityId != null
+    var canDelete = entityId != null
+        private set
+
+    internal fun rejectAmbiguousDeletion() {
+        canDelete = false
+    }
 }
 
 private fun JsonElement.nodes(key: String): Sequence<JsonElement> = when (this) {
@@ -41,18 +51,31 @@ internal fun JsonObject.requireMusicConfirmation() {
     check(status in setOf("STATUS_SUCCEEDED", "SUCCESS", "OK")) { "YouTube did not confirm the music change" }
 }
 
-internal fun privateTrack(owner: YouTubeAction, row: JsonObject): PrivateTrack? {
-    val title = row["flexColumns"]?.nodes("text")?.mapNotNull { it.textValue() }?.firstOrNull() ?: return null
+private fun JsonObject.deletionTargets() = this["menu"]?.nodes("deletePrivatelyOwnedEntityEndpoint")
+    ?.map { (it.field("entityId") as? JsonPrimitive)?.takeIf { value -> value.isString }?.content }
+    .orEmpty().toSet()
+
+internal fun privateTrack(owner: YouTubeAction, row: JsonObject): PrivateTrack? =
+    privateTrack(owner, row, row.deletionTargets())
+
+private fun privateTrack(owner: YouTubeAction, row: JsonObject, targets: Set<String?>): PrivateTrack? {
+    fun JsonElement.column(renderer: String): String? =
+        (field(renderer, "text") ?: field("text")).label()?.trim()?.takeIf(String::isNotEmpty)
+
+    val columns = row.items("flexColumns").map { it.column("musicResponsiveListItemFlexColumnRenderer") }
+    val title = columns.firstOrNull() ?: return null
+    val details = columns.drop(1).filterNotNull() +
+        row.items("fixedColumns").mapNotNull { it.column("musicResponsiveListItemFixedColumnRenderer") }
+    val label = (listOf(title) + details).joinToString(" · ")
     val video = (row["playlistItemData"] as? JsonObject)?.get("videoId")?.textValue()
-    val entity = row["menu"]?.nodes("deletePrivatelyOwnedEntityEndpoint")
-        ?.mapNotNull { (it as? JsonObject)?.get("entityId")?.textValue() }
-        ?.distinct()?.singleOrNull()?.takeIf { it != video && it.none(Char::isWhitespace) }
-    return PrivateTrack(owner, title, video, entity)
+    val entity = targets.singleOrNull()?.takeIf { it.isNotBlank() && it != video && it.none(Char::isWhitespace) }
+    return PrivateTrack(owner, title, label, video, entity)
 }
 
 /** Reads the selected account's uploads without importing anything into Room. */
 suspend fun YouTubeAction.privateTracks(): List<PrivateTrack> = execute { source ->
     val tracks = mutableListOf<PrivateTrack>()
+    val entities = mutableMapOf<String, Int>()
     val seen = mutableSetOf<String>()
     var token: String? = null
     do {
@@ -68,7 +91,11 @@ suspend fun YouTubeAction.privateTracks(): List<PrivateTrack> = execute { source
         if (shelf == null && token == null && page.nodes("musicEmptyStateRenderer").any()) break
         val rows = checkNotNull(checkNotNull(shelf)["contents"] as? JsonArray)
         tracks += rows.mapNotNull { (it as? JsonObject)?.get("musicResponsiveListItemRenderer") as? JsonObject }
-            .mapNotNull { privateTrack(this, it) }
+            .mapNotNull { row ->
+                val targets = row.deletionTargets()
+                targets.filterNotNull().forEach { entities.merge(it, 1, Int::plus) }
+                privateTrack(this, row, targets)
+            }
         val continuations = shelf.nodes("nextContinuationData").map { "continuation" to it } +
             shelf.nodes("continuationCommand").map { "token" to it }
         val tokens = continuations.map { (name, value) ->
@@ -78,6 +105,12 @@ suspend fun YouTubeAction.privateTracks(): List<PrivateTrack> = execute { source
         token = tokens.firstOrNull()
         check(token == null || seen.add(token))
     } while (token != null)
+    val labels = tracks.groupingBy { it.displayLabel.lowercase() }.eachCount()
+    tracks.forEach { track ->
+        if (labels[track.displayLabel.lowercase()] != 1 || track.entityId == null || entities[track.entityId] != 1) {
+            track.rejectAmbiguousDeletion()
+        }
+    }
     tracks
 }
 

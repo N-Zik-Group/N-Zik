@@ -129,7 +129,7 @@ private fun PrivateMusicDialog(action: YouTubeAction, dismiss: () -> Unit) {
         )
         selected != null -> ConfirmationDialog(
             title = title,
-            text = stringResource(R.string.library_yt_delete, selected.title, action.channel),
+            text = stringResource(R.string.library_yt_delete, selected.displayLabel, action.channel),
             confirmText = stringResource(R.string.common_action_delete),
             onDismiss = { selection = null },
             onConfirm = { submit(false) { action.deletePrivateTrack(selected) } },
@@ -160,7 +160,7 @@ private fun PrivateMusicDialog(action: YouTubeAction, dismiss: () -> Unit) {
                 LazyColumn(Modifier.fillMaxWidth()) {
                     itemsIndexed(rows, key = { index, _ -> index }, contentType = { _, _ -> "private_track" }) { _, track ->
                         BasicText(
-                            track.title,
+                            track.displayLabel,
                             modifier = Modifier.padding(12.dp),
                             style = typography().s.copy(color = colorPalette().text),
                         )
