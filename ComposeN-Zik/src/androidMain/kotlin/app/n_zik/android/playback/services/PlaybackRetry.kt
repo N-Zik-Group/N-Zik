@@ -237,10 +237,13 @@ internal class PlaybackRetry(
         Timber.tag("PlayerServiceModern").d("Performing aggressive cache clear for $mediaId")
         streamUrlCache.invalidate(mediaId)
         try {
-            StreamingCacheReaders.ifIdle(currentCache(), setOf(mediaId)) {
-                if (!currentCache().hasCompleteStreamingEntry(mediaId)) {
-                    currentCache().removeResource(mediaId)
-                    Timber.tag("PlayerServiceModern").d("Cleared incomplete player cache for $mediaId")
+            val cache = currentCache()
+            StreamingCacheReaders.reserveIdle(cache, setOf(mediaId))?.use {
+                synchronized(cache) {
+                    if (currentCache() === cache && !cache.hasCompleteStreamingEntry(mediaId)) {
+                        cache.removeResource(mediaId)
+                        Timber.tag("PlayerServiceModern").d("Cleared incomplete player cache for $mediaId")
+                    }
                 }
             }
         } catch (e: Exception) {

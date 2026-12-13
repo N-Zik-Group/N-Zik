@@ -9,6 +9,7 @@ import android.content.Context
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.ByteArrayDataSource
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.cache.CacheEvictor
 import androidx.media3.datasource.cache.ContentMetadataMutations
@@ -23,10 +24,13 @@ import com.metrolist.innertubex.sabr.SabrFormatId
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -43,6 +47,7 @@ import org.robolectric.annotation.Config
 
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ScopedTemporaryFiles
+import app.n_zik.android.enums.AudioQualityFormat
 import app.n_zik.android.models.Format
 
 @UnstableApi
@@ -146,6 +151,11 @@ class DurableAudioCacheTest {
                         ))
                     }
                     cache.publishVerifiedSabr(audio) {}
+                    assertTrue(cache.hasCompleteStreamingEntry(SONG_ID))
+                    assertTrue(probeCacheEntry(cache, SONG_ID) {
+                        cache.verifiedCompleteStreamingLength(SONG_ID, cache.streamingRendition(SONG_ID))
+                    })
+                    assertFalse(StreamingCacheReaders.isReading(cache, SONG_ID))
                     assertEquals(identity.takeIf { withRendition }, cache.streamingRendition(SONG_ID)?.identity)
                     assertArrayEquals(original, checkNotNull(cache.getCachedSpans(SONG_ID).single().file).readBytes())
                     cache.removeResource(SONG_ID)
@@ -220,10 +230,61 @@ class DurableAudioCacheTest {
                 checkNotNull(cache.getCachedSpans(SONG_ID).single().file).writeBytes(ByteArray(audio.length.toInt()))
                 assertFalse(cache.matchesSabrDigest(SONG_ID, rendition.identity))
                 assertNull(cache.verifiedCompleteStreamingLength(SONG_ID, rendition))
+                assertFalse(cache.hasCompleteStreamingEntry(SONG_ID))
                 assertNull(selectPromotionSource(cache, SONG_ID, "HIGH", onOpened = {}) { true })
 
                 cache.publishVerifiedSabr(audio) {}
+                assertTrue(cache.hasCompleteStreamingEntry(SONG_ID))
                 assertTrue(cache.matchesSabrDigest(SONG_ID, rendition.identity))
+            }
+        }
+    }
+
+    // Robolectric waits for real cache revisions on the data dispatcher.
+    @Test
+    fun `rejection updates membership before the last reader releases the corrupt audio`() = runBlocking {
+        val changes = StreamingCacheChanges()
+        withCache(changes.evictor(NoOpCacheEvictor())) { cache ->
+            completeCapture().use { audio -> cache.publishVerifiedSabr(audio) {} }
+            changes.observe(cache, this)
+            try {
+                val revisions = changes.state.filterNotNull()
+                val initial = withTimeout(5_000) { revisions.first() }
+                StreamingCacheReaders.acquire(cache, SONG_ID).use {
+                    val file = checkNotNull(cache.getCachedSpans(SONG_ID).single().file)
+                    file.writeBytes(file.readBytes().also { it[1] = 9 })
+                    assertTrue(cache.hasCompleteStreamingEntry(SONG_ID))
+                    assertNull(selectCompleteStreamingPlayback(
+                        cache, DataSpec.Builder().setUri("https://example.test/unused").build(),
+                        SONG_ID, null, PlaybackAudioSource.Quality(AudioQualityFormat.High, false),
+                        "HIGH", false, DataSource.Factory { error("Corrupt audio selected") },
+                    ))
+                    val rejected = withTimeout(5_000) { revisions.first { it.revision > initial.revision } }
+                    assertEquals(initial.bytes, rejected.bytes)
+                    assertFalse(cache.hasCompleteStreamingEntry(SONG_ID))
+                    assertTrue(file.exists())
+                }
+                withTimeout(5_000) { revisions.first { it.bytes == 0L } }
+                assertTrue(cache.getCachedSpans(SONG_ID).isEmpty())
+            } finally {
+                synchronized(cache) { changes.close() }
+            }
+        }
+    }
+
+    @Test
+    fun `stale rejection cannot invalidate replacement spans of the same representation`() {
+        completeCapture().use { audio ->
+            withCache { cache ->
+                cache.publishVerifiedSabr(audio) {}
+                val original = StreamingCacheChanges.originalSpans(cache, SONG_ID)
+                checkNotNull(original.single().file).writeBytes(ByteArray(6))
+                assertFalse(cache.matchesSabrDigest(SONG_ID, audio.rendition.identity))
+                cache.removeResource(SONG_ID)
+                cache.publishVerifiedSabr(audio) {}
+                StreamingCacheChanges.reject(cache, SONG_ID, audio.rendition.identity, original)
+                assertTrue(cache.hasCompleteStreamingEntry(SONG_ID))
+                assertEquals(6L, cache.verifiedCompleteStreamingLength(SONG_ID, audio.rendition))
             }
         }
     }
@@ -236,8 +297,9 @@ class DurableAudioCacheTest {
                 Thread.currentThread().interrupt()
                 try {
                     assertThrows(InterruptedIOException::class.java) {
-                        cache.matchesSabrDigest(SONG_ID, audio.rendition.identity)
+                        cache.verifiedCompleteStreamingLength(SONG_ID, audio.rendition)
                     }
+                    assertTrue(cache.hasCompleteStreamingEntry(SONG_ID))
                     assertTrue(Thread.currentThread().isInterrupted)
                 } finally {
                     Thread.interrupted()

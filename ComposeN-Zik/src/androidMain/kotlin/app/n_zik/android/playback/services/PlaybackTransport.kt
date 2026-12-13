@@ -123,18 +123,18 @@ internal suspend fun PlayerServiceModern.resolveItemAudioTransport(
             hasDownload = {
                 completedDownload(videoId)?.let { download ->
                     val key = download.request.cacheKey
-                    selectWithCacheReader(downloadCache, key) {
+                    probeCacheEntry(downloadCache, key) {
                         downloadCache.playbackDownloadLength(download)?.takeIf { downloadCache.matchesSabrDigest(key) }
-                    } != null
+                    }
                 } == true
             },
             hasStream = {
                 val rendition = cache.streamingRendition(videoId)
                 val resolvedQuality = audioQualityToInnerTubeX(quality.preference, quality.metered).name
-                rendition != null && rendition.quality == resolvedQuality && selectWithCacheReader(cache, videoId) {
+                rendition != null && rendition.quality == resolvedQuality && probeCacheEntry(cache, videoId) {
                     val current = cache.streamingRendition(videoId)
                     if (current?.identity != rendition.identity) null else cache.verifiedCompleteStreamingLength(videoId, current)
-                } != null
+                }
             },
             resolve = {
                 resolveWithPlaybackTransportSession(quality) {

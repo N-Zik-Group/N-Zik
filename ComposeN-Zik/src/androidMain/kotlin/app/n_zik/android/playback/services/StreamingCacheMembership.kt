@@ -1,5 +1,8 @@
 package app.n_zik.android.playback.services
 
+import java.io.IOException
+import java.io.InterruptedIOException
+
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.ContentMetadata
@@ -7,11 +10,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
+
 import app.n_zik.android.download.utils.DownloadValidator
 
 /** Verifies coverage against the cache's rendition or legacy Media3 content length. */
 @UnstableApi
 internal fun Cache.completeStreamingLength(key: String, rendition: PlaybackRendition? = streamingRendition(key)): Long? {
+    if (rendition != null && "|sabr:" in rendition.identity &&
+        StreamingCacheChanges.isRejected(this, key, rendition.identity)
+    ) return null
     val length = rendition?.format?.contentLength ?: ContentMetadata.getContentLength(getContentMetadata(key))
     return length.takeIf { it > 0L && DownloadValidator.hasValidDownload(this, key, it) }
 }
@@ -21,8 +28,21 @@ internal fun Cache.hasCompleteStreamingEntry(key: String): Boolean = completeStr
 
 /** Checks the complete stored payload before opening or copying it. */
 @UnstableApi
-internal fun Cache.verifiedCompleteStreamingLength(key: String, rendition: PlaybackRendition?): Long? =
-    completeStreamingLength(key, rendition)?.takeIf { matchesSabrDigest(key, rendition?.identity) }
+internal fun Cache.verifiedCompleteStreamingLength(key: String, rendition: PlaybackRendition?): Long? {
+    val length = completeStreamingLength(key, rendition) ?: return null
+    if (rendition == null || expectedSabrDigest(rendition.identity) == null) return length
+    val spans = StreamingCacheChanges.originalSpans(this, key)
+    try {
+        if (verifySabrDigest(key, rendition.identity)) return length
+    } catch (failure: InterruptedIOException) {
+        throw failure
+    } catch (failure: IOException) {
+        Timber.tag("StreamingCacheMembership").w("Unable to read persisted SABR audio")
+        return null
+    }
+    StreamingCacheChanges.reject(this, key, rendition.identity, spans)
+    return null
+}
 
 internal data class PlaybackCacheCoverage(val songId: String, val identity: String, val length: Long)
 

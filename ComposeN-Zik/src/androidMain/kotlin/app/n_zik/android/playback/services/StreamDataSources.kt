@@ -242,6 +242,12 @@ private fun DataSpec.forCompleteCache(key: String, size: Long): DataSpec {
 }
 
 @UnstableApi
+internal fun probeCacheEntry(cache: Cache, key: String, probe: () -> Long?): Boolean {
+    val reader = try { StreamingCacheReaders.acquire(cache, key) } catch (_: IOException) { return false }
+    return reader.use { probe() != null }
+}
+
+@UnstableApi
 internal fun <T : Any> selectWithCacheReader(cache: Cache, key: String, select: (Closeable) -> T?): T? {
     val reader = try { StreamingCacheReaders.acquire(cache, key) } catch (_: IOException) { return null }
     var selected: T? = null
@@ -260,7 +266,7 @@ private fun verifiedCacheLength(cache: Cache, key: String): Long? {
 }
 
 @UnstableApi
-private fun prepareStreamingSlot(cache: Cache, videoId: String, rendition: PlaybackRendition): java.io.Closeable? {
+private fun prepareStreamingSlot(cache: Cache, videoId: String, rendition: PlaybackRendition): Closeable? {
     if (cache is ReadOnlyProfileCache) return null
     // Open a different rendition directly while the slot still holds audio for the old one.
     StreamingCacheReaders.ifIdle(cache, setOf(videoId)) {
