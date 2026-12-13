@@ -614,6 +614,7 @@
     <string name="settings_youtube_authenticated_browsing_description">Použít přihlášení pro žádosti o procházení (domov, průzkum, atd.)</string>
     <string name="settings_youtube_authenticated_browsing_label">Přihlaste se pro procházení</string>
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
+    <string name="settings_youtube_search_paused_description">Vyhledávání používá režim hosta, zatímco je pozastavena historie vyhledávání. Vaše volba bude obnovena, jakmile se obnoví historie.</string>
     <string name="settings_youtube_authenticated_search_label">Použít účet pro vyhledávání</string>
     <string name="settings_youtube_logout_confirmation">Odhlásit se z YouTube Music v N-Zik? Vaše lokální knihovna a stahování zůstanou na tomto zařízení.</string>
     <string name="settings_youtube_connection_required_description">Pro povolení této volby se nejprve připojte k YouTube</string>
