@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
-    <string name="glass_effect_action_play_all">Jouer toutes les sélections rapides</string>
-    <string name="glass_effect_action_shuffle">Lecture aléatoire des pics rapides</string>
+    <string name="glass_effect_action_play_all">Lire toute la « Sélection Rapide »</string>
+    <string name="glass_effect_action_shuffle">Lecture aléatoire de la « Sélection Rapide »</string>
     <string name="glass_effect_active_tab_indicator">Onglet actif</string>
     <string name="glass_effect_back">Retour</string>
     <string name="glass_effect_color_vibrancy">Couleur</string>
@@ -27,7 +27,7 @@
     <string name="glass_effect_dispersion">Séparation des couleurs</string>
     <string name="glass_effect_enable_confirm">Activer</string>
     <string name="glass_effect_enable_warning_description">L\'effet de verre peut réduire les performances et augmenter l\'utilisation de la batterie, selon votre appareil et vos paramètres. Certains effets visuels peuvent nécessiter un ajustement minutieux. Choisissez la qualité, la transparence et les zones qui correspondent à vos préférences.</string>
-    <string name="glass_effect_enable_warning_title">Activer l\'effet de verre ?</string>
+    <string name="glass_effect_enable_warning_title">Activer l\'effet « Glass » ?</string>
     <string name="glass_effect_enabled_description">Personnalisez les surfaces et contours translucides tout en conservant les couleurs de votre thème.</string>
     <string name="glass_effect_enabled_title">Utiliser l\'effet de verre</string>
     <string name="glass_effect_film">Filtre</string>
@@ -158,7 +158,7 @@
     <string name="image_error_unknown">Erreur Inconnue</string>
     <!-- Interface -->
     <string name="interface_artist_image_roundness_description">Réglez l\'arrondi des coins des images des artistes.</string>
-    <string name="interface_corner_roundness_description">Ajustez l\'arrondi des cartes d\'interface et des contrôles.</string>
+    <string name="interface_corner_roundness_description">Régler l\'arrondi des cartes d\'interface et des commandes.</string>
     <string name="interface_default_page_description">Choisissez la page qui s\'ouvre au démarrage de l\'application.</string>
     <string name="interface_font_type_description">Choisissez la fonte utilisée dans l\'application.</string>
     <string name="interface_hide_status_bar_description">Masquez les icônes de l\'horloge, de la batterie et du statut du système en haut de l\'écran.</string>
