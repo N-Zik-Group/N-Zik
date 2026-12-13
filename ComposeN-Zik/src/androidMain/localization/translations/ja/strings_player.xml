@@ -288,7 +288,7 @@
     <string name="player_notification_second_action_description">再生通知で設定可能な2つ目のアクションを選択します。</string>
     <string name="player_pause_between_songs_description">選択した一時停止を連続するトラック間に挿入します。</string>
     <string name="player_pause_listen_history">再生履歴を一時停止</string>
-    <string name="player_pause_listen_history_info">統計、履歴、提案に使用される再生イベントを保存しない</string>
+    <string name="player_pause_listen_history_info">歴史、統計とホームのための再生の記録を停止します. お気に入りやプレイリストへの追加も、歴史の外に滞在します.</string>
     <string name="player_pause_on_volume_zero">音量ゼロで停止</string>
     <string name="player_picture_in_picture_content_description">画像ウィンドウに表示されるコンテンツを選択します。</string>
     <string name="player_picture_in_picture_fixed_content_description">picture-in-picture ウィンドウにトラックカバーが表示されます。</string>
@@ -422,9 +422,12 @@
     <string name="widget_action_play_pause">再生/一時停止</string>
     <string name="widget_action_tap_to_play">タップして再生</string>
     <string name="widget_configuration_choose_item_hint">以下のものを選択してください</string>
+    <string name="widget_home_empty">N-Zik を開いて音楽を見つける</string>
     <string name="widget_music_player_description">N-Zik Music Player</string>
     <string name="widget_not_playing_status">再生していません</string>
     <string name="widget_playlists_description">N-Zik プレイリスト</string>
+    <string name="widget_quick_access_description">ホームショートカットとおすすめを開きます。</string>
+    <string name="widget_quick_picks_description">ホームクイックピックから曲を再生します。</string>
     <string name="widget_turntable_description">N-Zik ターンテーブル</string>
     <string name="audio_device_battery_format">バッテリー: %1$d%%</string>
     <string name="audio_output_bluetooth_device_label">Bluetoothデバイス</string>
