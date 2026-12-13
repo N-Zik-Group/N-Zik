@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
-    <string name="glass_effect_action_play_all">Spiele alle Schnellauswahl</string>
-    <string name="glass_effect_action_shuffle">Schnellauswahl mischen</string>
+    <string name="home_action_play_all">Alle spielen</string>
+    <string name="home_action_shuffle">Zufallswiedergabe</string>
     <string name="glass_effect_active_tab_indicator">Aktiver Tab</string>
     <string name="glass_effect_back">Zurück</string>
     <string name="glass_effect_color_vibrancy">Farbe</string>
@@ -79,8 +79,8 @@
     <string name="glass_effect_ripple_size_description">Wie weit sich das Licht innerhalb der Taste ausbreitet.</string>
     <string name="glass_effect_role_details_actions">Album, Interpret, Wiedergabeliste, Podcast · Aktionen</string>
     <string name="glass_effect_role_details_actions_description">Die Buttons auf einem Album, Künstler, Playlist oder Podcast-Seite.</string>
-    <string name="glass_effect_role_details_cards">Details · Karten</string>
-    <string name="glass_effect_role_details_cards_description">Die lokale Playlist Header, Album und Künstler Insights Karten und Medien-Statistikkarten.</string>
+    <string name="glass_effect_role_details_cards">Details · lokale Playlist-Kopfzeile</string>
+    <string name="glass_effect_role_details_cards_description">Die Karte oben auf einer lokalen Wiedergabeliste mit Titel- und Titelanzahl.</string>
     <string name="glass_effect_role_home_actions">Home · Aktionen und Filter</string>
     <string name="glass_effect_role_home_actions_description">Die Schaltflächen und Filter im Home, einschließlich Spielen, Shuffle und Einstellungen.</string>
     <string name="glass_effect_role_home_cards">Startseite · Entdeckungskarten</string>
@@ -96,7 +96,7 @@
     <string name="glass_effect_role_onboarding_cards">Erster Start · Karten</string>
     <string name="glass_effect_role_onboarding_cards_description">Die Karten, die beim Einrichten der App angezeigt werden, wie z.B. Konten und Berechtigungen.</string>
     <string name="glass_effect_role_player_actions">Spieler · andere Aktionen</string>
-    <string name="glass_effect_role_player_actions_description">Die zusätzlichen Buttons am unteren Ende des Vollspielers und der Audio/Video-Selektor.</string>
+    <string name="glass_effect_role_player_actions_description">Die Reihe der zusätzlichen Schaltflächen am unteren Ende des vollen Spielers.</string>
     <string name="glass_effect_role_player_favorite">Spieler · Favorit neben dem Titel</string>
     <string name="glass_effect_role_player_favorite_description">Das Herz neben dem Titel des Liedes, unabhängig von der Informationsanzeige und der Wiedergabesteuerung.</string>
     <string name="glass_effect_role_player_header">Player · Informationsfenster</string>
