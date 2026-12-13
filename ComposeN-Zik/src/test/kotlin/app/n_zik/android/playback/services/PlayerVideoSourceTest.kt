@@ -55,11 +55,11 @@ class PlayerVideoSourceTest {
         val source = PlayerVideoSource.Direct(
             mockk(), emptyMap(), "video/mp4", owner, 480, listOf(360, 1080, 360, 0, -1),
         )
-        val clip = PlayerVideoStream("abcdefghijk", source, false, 50_000L)
+        val clip = PlayerVideoStream(PlayerVideoCandidate("abcdefghijk", false), source, 50_000L) { true }
         assertEquals(listOf(1080, 480, 360), clip.availableHeights)
         assertSame(clip, clip.withQuality(720))
         val only = PlayerVideoSource.Direct(mockk(), emptyMap(), "video/mp4", owner, 480, emptyList())
-        val single = PlayerVideoStream("abcdefghijk", only, false, 50_000L)
+        val single = PlayerVideoStream(PlayerVideoCandidate("abcdefghijk", false), only, 50_000L) { true }
         assertSame(single, single.withQuality(144))
         assertEquals(720, videoHeightLimit(-1))
     }
@@ -84,7 +84,7 @@ class PlayerVideoSourceTest {
         ).withVideoVariant(low)
         val owner = capturePlaybackTransportSession()
         val source = PlayerVideoSource.Sabr(bootstrap, low.contentLengthBytes, owner, low.mimeType)
-        val clip = PlayerVideoStream(bootstrap.videoId, source, false, bootstrap.durationMs)
+        val clip = PlayerVideoStream(PlayerVideoCandidate(bootstrap.videoId, false), source, bootstrap.durationMs) { true }
         assertEquals(listOf(4320, 720), clip.availableHeights)
         val replacement = checkNotNull(clip.withQuality(0))
         val selected = replacement.source as PlayerVideoSource.Sabr
@@ -106,7 +106,7 @@ class PlayerVideoSourceTest {
         val current = capturePlaybackTransportSession()
         val stale = current.copy(accountGeneration = current.accountGeneration - 1)
         val source = PlayerVideoSource.Direct(mockk(), emptyMap(), "video/mp4", stale, 360, listOf(360, 720))
-        val clip = PlayerVideoStream("abcdefghijk", source, false, null)
+        val clip = PlayerVideoStream(PlayerVideoCandidate("abcdefghijk", false), source, null) { true }
         assertNull(clip.withQuality(720))
     }
 

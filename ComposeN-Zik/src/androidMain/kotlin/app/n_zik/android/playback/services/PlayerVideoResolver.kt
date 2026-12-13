@@ -14,17 +14,20 @@ import timber.log.Timber
 
 import app.n_zik.android.appContext
 import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.isExplicit
 import app.n_zik.android.utils.isVideo
+import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.preferences
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.MusicVideoPositionMap
 import app.n_zik.innertube.requests.albumPage
 import app.n_zik.innertube.requests.albumVideoItems
-import app.n_zik.innertube.requests.musicVideoCounterpart
+import app.n_zik.innertube.requests.musicVideoDestination
 import app.n_zik.innertube.requests.searchPage
 import app.n_zik.innertube.requests.song
 import app.n_zik.innertube.utils.from
@@ -39,26 +42,38 @@ private val titleDecoration = Regex(
 )
 private val artistTitleSeparator = Regex("""\s+[-–—]\s+|\s*:\s*""")
 
+internal data class PlayerVideoCandidate(val videoId: String, val explicit: Boolean) {
+    suspend fun isAllowed(
+        parentalControl: Boolean = appContext().preferences.getBoolean(parentalControlEnabledKey, false),
+        marker: suspend (String) -> CommittedExplicitMarker? = {
+            Database.songTable.findByIdDirect(it)?.title?.committedExplicitMarker()
+        },
+    ): Boolean = !parentalControl || resolveExplicitMarker(marker(videoId)) { explicit } != true
+}
+
 /** A clip selected independently of the audio transport. */
 internal class PlayerVideoStream(
-    val videoId: String,
+    private val candidate: PlayerVideoCandidate,
     val source: PlayerVideoSource,
-    private val isExplicit: Boolean,
     val durationMs: Long?,
     private val positionMap: MusicVideoPositionMap? = null,
+    private val allowed: suspend (PlayerVideoCandidate) -> Boolean = { it.isAllowed() },
 ) {
+    val videoId get() = candidate.videoId
     private val profile = boundProcessStorageIdentity()
     val availableHeights = source.availableHeights
     val selectedHeight = source.selectedHeight
 
     suspend fun ownsSession(): Boolean =
-        withContext(NzikDispatchers.DATA) { isCurrentProfile() } && ownsTransport()
+        withContext(NzikDispatchers.DATA) { tryVideoLookup("video policy") { canOpen() } == true } && ownsTransport()
 
     private fun ownsTransport(): Boolean =
         source.owner == capturePlaybackTransportSession() && profile == boundProcessStorageIdentity()
 
     private fun isCurrentProfile(): Boolean =
         ownsTransport() && (profile == null || isCurrentProcessStorageProfile(appContext(), profile))
+
+    private suspend fun canOpen(): Boolean = isCurrentProfile() && allowed(candidate) && isCurrentProfile()
 
     /** Refreshes only this clip, preserving its rendition and the audio clock mapping. */
     suspend fun renew(
@@ -70,18 +85,20 @@ internal class PlayerVideoStream(
             if (source !is PlayerVideoSource.Sabr || !isCurrentProfile()) return@tryVideoLookup null
             (failure as? SabrAttestationRejectedException)?.refreshAttestation?.invoke()
             currentCoroutineContext().ensureActive()
-            if (!isCurrentProfile()) return@tryVideoLookup null
-            val fresh = extract(videoId, isExplicit, selectedHeight ?: qualityLimit) ?: return@tryVideoLookup null
-            if (fresh.videoId != videoId || !isCurrentProfile()) return@tryVideoLookup null
+            if (!canOpen()) return@tryVideoLookup null
+            val fresh = extract(videoId, candidate.explicit, selectedHeight ?: qualityLimit) ?: return@tryVideoLookup null
+            if (fresh.videoId != videoId || !canOpen()) return@tryVideoLookup null
             val replacement = playerVideoSource(fresh, source.owner) ?: return@tryVideoLookup null
             if (replacement.selectedHeight != selectedHeight) return@tryVideoLookup null
-            PlayerVideoStream(videoId, replacement, isExplicit, durationMs, positionMap)
+            PlayerVideoStream(candidate, replacement, durationMs, positionMap, allowed)
         }
     }
 
     /** Keeps the original counterpart and time map, even if a new signed URL is required. */
     suspend fun withQuality(maxHeight: Int): PlayerVideoStream? = withContext(NzikDispatchers.DATA) {
-        if (!isCurrentProfile()) return@withContext null
+        if (tryVideoLookup("video policy") { canOpen() } != true) {
+            return@withContext null
+        }
         val limit = videoHeightLimit(maxHeight)
         // Match the extractor when even the smallest rendition exceeds the preference.
         val height = availableHeights.firstOrNull { it <= limit }
@@ -91,13 +108,13 @@ internal class PlayerVideoStream(
         val replacement = when (source) {
             is PlayerVideoSource.Sabr -> source.atHeight(height)
             is PlayerVideoSource.Direct -> tryVideoLookup("video quality") {
-                val stream = InnerTubeXPlayer.extractPlayerVideo(videoId, isExplicit, maxHeight)
+                val stream = InnerTubeXPlayer.extractPlayerVideo(videoId, candidate.explicit, maxHeight)
                     ?: return@tryVideoLookup null
-                if (stream.videoId != videoId) return@tryVideoLookup null
+                if (stream.videoId != videoId || !canOpen()) return@tryVideoLookup null
                 playerVideoSource(stream, source.owner)?.takeIf { it.selectedHeight == height }
             }
         } ?: return@withContext null
-        PlayerVideoStream(videoId, replacement, isExplicit, durationMs, positionMap)
+        PlayerVideoStream(candidate, replacement, durationMs, positionMap, allowed)
     }
 
     fun positionForVideo(videoPositionMs: Long): Long =
@@ -140,6 +157,11 @@ internal suspend fun resolvePlayerVideo(
     }
 }
 
+internal inline fun <T> currentVideoLookup(current: () -> Boolean, request: () -> T): T? {
+    if (!current()) return null
+    return request().takeIf { current() }
+}
+
 private suspend fun resolvePlayableVideo(
     mediaItem: MediaItem,
     audioDurationMs: Long,
@@ -148,16 +170,22 @@ private suspend fun resolvePlayableVideo(
     val sourceId = mediaItem.mediaId
     val attemptedIds = mutableSetOf<String>()
     val owner = capturePlaybackTransportSession()
+    val profile = boundProcessStorageIdentity()
+    fun isCurrent() = owner == capturePlaybackTransportSession() && profile == boundProcessStorageIdentity() &&
+        (profile == null || isCurrentProcessStorageProfile(appContext(), profile))
+
     suspend fun resolveCandidate(
-        videoId: String,
+        candidate: PlayerVideoCandidate,
         positionMap: MusicVideoPositionMap? = null,
         checkDuration: Boolean = false,
     ): PlayerVideoStream? {
-        if (!attemptedIds.add(videoId)) return null
+        val videoId = candidate.videoId
+        if (!isCurrent() || !attemptedIds.add(videoId)) return null
+        if (!candidate.isAllowed() || !isCurrent()) return null
         val stream = tryVideoLookup("video stream") {
-            InnerTubeXPlayer.extractPlayerVideo(videoId, mediaItem.isExplicit, heightForCandidate(videoId))
+            InnerTubeXPlayer.extractPlayerVideo(videoId, candidate.explicit, heightForCandidate(videoId))
         } ?: return null
-        if (stream.videoId != videoId) return null
+        if (stream.videoId != videoId || !isCurrent() || !candidate.isAllowed() || !isCurrent()) return null
         val source = playerVideoSource(stream, owner) ?: run {
             Timber.tag(TAG).d("Video extraction returned no supported source")
             return null
@@ -166,39 +194,44 @@ private suspend fun resolvePlayableVideo(
         if (checkDuration && durationMs != null && abs(audioDurationMs - durationMs) > counterpartDurationTolerance(audioDurationMs)) {
             return null
         }
-        return PlayerVideoStream(videoId, source, mediaItem.isExplicit, durationMs, positionMap)
+        return PlayerVideoStream(candidate, source, durationMs, positionMap)
     }
 
     val cachedVideoType = playbackDataCache[sourceId]?.videoDetails?.musicVideoType
     if (mediaItem.isVideo || isPlayableMusicVideoType(cachedVideoType)) {
-        resolveCandidate(sourceId)?.let { return it }
+        resolveCandidate(PlayerVideoCandidate(sourceId, mediaItem.isExplicit))?.let { return it }
     }
     if (cachedVideoType == "MUSIC_VIDEO_TYPE_PODCAST_EPISODE" ||
         cachedVideoType == "MUSIC_VIDEO_TYPE_PRIVATELY_OWNED_TRACK"
     ) return null
 
     val metadata = mediaItem.mediaMetadata
-    val linked = tryVideoLookup("linked clip") { Innertube.musicVideoCounterpart(sourceId) }
-    if (linked != null && linked.targetVideoId != sourceId && youtubeVideoId.matches(linked.targetVideoId) &&
+    val destination = currentVideoLookup(::isCurrent) {
+        tryVideoLookup("linked clip") { Innertube.musicVideoDestination(sourceId) }
+    }
+    val linked = destination?.counterpart
+    if (destination != null && linked != null && linked.targetVideoId != sourceId && youtubeVideoId.matches(linked.targetVideoId) &&
         (linked.targetMusicVideoType == null || isOfficialMusicVideoType(linked.targetMusicVideoType) ||
             linked.targetMusicVideoType?.contains("LIVE", ignoreCase = true) == true)
     ) {
-        resolveCandidate(linked.targetVideoId, linked.positionMap)?.let { return it }
+        resolveCandidate(PlayerVideoCandidate(linked.targetVideoId, destination.explicit), linked.positionMap)?.let { return it }
     }
 
     val title = metadata.title?.toString()?.let(::cleanPrefix)?.trim().orEmpty()
     if (title.isEmpty()) return null
     val albumId = metadata.extras?.getString("albumId")?.takeIf(String::isNotBlank)
-        ?: tryVideoLookup("track album") {
-            Innertube.song(sourceId)?.getOrNull()?.album?.endpoint?.browseId
+        ?: currentVideoLookup(::isCurrent) {
+            tryVideoLookup("track album") { Innertube.song(sourceId)?.getOrNull()?.album?.endpoint?.browseId }
         }
     if (!albumId.isNullOrBlank()) {
-        val direct = tryVideoLookup("album video shelf") { Innertube.albumVideoItems(albumId) }.orEmpty()
+        val direct = currentVideoLookup(::isCurrent) {
+            tryVideoLookup("album video shelf") { Innertube.albumVideoItems(albumId) }
+        }.orEmpty()
         selectAlbumVideoCounterpart(sourceId, title, direct, attemptedIds)
             ?.let { resolveCandidate(it) }?.let { return it }
 
-        val playlist = tryVideoLookup("album playlist") {
-            Innertube.albumPage(albumId)?.getOrNull()?.songsPage?.items
+        val playlist = currentVideoLookup(::isCurrent) {
+            tryVideoLookup("album playlist") { Innertube.albumPage(albumId)?.getOrNull()?.songsPage?.items }
         }.orEmpty()
         selectAlbumVideoCounterpart(sourceId, title, playlist, attemptedIds)
             ?.let { resolveCandidate(it) }?.let { return it }
@@ -209,11 +242,13 @@ private suspend fun resolvePlayableVideo(
     val artistNames = metadata.extras?.getStringArrayList("artistNames").orEmpty().ifEmpty { listOf(artist) }
     val artistIds = metadata.extras?.getStringArrayList("artistIds").orEmpty().toSet()
     for (query in listOf("$title $artist official music video", "$title $artist")) {
-        val results = Innertube.searchPage(
-            query = query,
-            params = Innertube.SearchFilter.Video.value,
-            fromMusicShelfRendererContent = Innertube.VideoItem::from,
-        )?.getOrNull()?.items.orEmpty()
+        val results = currentVideoLookup(::isCurrent) {
+            Innertube.searchPage(
+                query = query,
+                params = Innertube.SearchFilter.Video.value,
+                fromMusicShelfRendererContent = Innertube.VideoItem::from,
+            )?.getOrNull()?.items.orEmpty()
+        } ?: return null
         currentCoroutineContext().ensureActive()
         val unseenResults = results.filterNot { it.info?.endpoint?.videoId in attemptedIds }
         selectPlayerVideoCounterpart(title, artistNames, artistIds, audioDurationMs, unseenResults)
@@ -240,13 +275,14 @@ internal fun selectAlbumVideoCounterpart(
     title: String,
     tracks: List<Innertube.SongItem>,
     attemptedIds: Set<String> = emptySet(),
-): String? {
+): PlayerVideoCandidate? {
     val trackTitle = coreVideoTitle(title).takeIf(String::isNotBlank) ?: return null
-    return tracks.filter { track ->
+    val id = tracks.filter { track ->
         track.key != sourceId && track.key !in attemptedIds && youtubeVideoId.matches(track.key) &&
             isPlayableMusicVideoType(track.info?.endpoint?.type) &&
-            track.title?.let(::coreVideoTitle).equals(trackTitle, ignoreCase = true)
-    }.map(Innertube.SongItem::key).distinct().singleOrNull()
+            track.title?.let(::cleanPrefix)?.let(::coreVideoTitle).equals(trackTitle, ignoreCase = true)
+    }.map(Innertube.SongItem::key).distinct().singleOrNull() ?: return null
+    return PlayerVideoCandidate(id, tracks.any { it.key == id && it.explicit })
 }
 
 /** Prefer a unique official release, then a credited clip uploaded by its distributor. */
@@ -256,7 +292,7 @@ internal fun selectPlayerVideoCounterpart(
     artistIds: Set<String>,
     audioDurationMs: Long,
     results: List<Innertube.VideoItem>,
-): String? {
+): PlayerVideoCandidate? {
     if (title.isBlank() || audioDurationMs <= 0) return null
     val coreTitle = coreVideoTitle(title)
     val matches = results.mapNotNull { candidate ->
@@ -283,7 +319,8 @@ internal fun selectPlayerVideoCounterpart(
         ) videoId to official else null
     }.distinct()
     val preferred = matches.filter { it.second }.ifEmpty { matches }
-    return preferred.map { it.first }.distinct().singleOrNull()
+    val id = preferred.map { it.first }.distinct().singleOrNull() ?: return null
+    return PlayerVideoCandidate(id, results.any { it.info?.endpoint?.videoId == id && it.explicit })
 }
 
 private fun coreVideoTitle(title: String): String = title.trim().replace(titleDecoration, "").trim()

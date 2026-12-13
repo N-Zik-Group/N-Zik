@@ -4,14 +4,13 @@ import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.MusicShelfRenderer
 import app.n_zik.innertube.models.NavigationEndpoint
 
+private val MusicShelfRenderer.Content.hasExplicitBadge: Boolean
+    get() = musicResponsiveListItemRenderer?.badges?.any {
+        it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
+    } == true
+
 fun Innertube.SongItem.Companion.from(content: MusicShelfRenderer.Content): Innertube.SongItem? {
     val (mainRuns, otherRuns) = content.runs
-
-    // Possible configurations:
-    // "song" • author(s) • album • duration
-    // "song" • author(s) • duration
-    // author(s) • album • duration
-    // author(s) • duration
 
     val album: Innertube.Info<NavigationEndpoint.Endpoint.Browse>? = otherRuns
         .getOrNull(otherRuns.lastIndex - 1)
@@ -23,12 +22,6 @@ fun Innertube.SongItem.Companion.from(content: MusicShelfRenderer.Content): Inne
                 ?.type == "MUSIC_PAGE_TYPE_ALBUM"
         }
         ?.let { Innertube.Info(it.text, it.navigationEndpoint?.browseEndpoint) }
-
-    val isExplicit = content.musicResponsiveListItemRenderer
-                                      ?.badges
-                                      ?.any {
-                                          it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
-                                      } ?: false
 
     return Innertube.SongItem(
         info = mainRuns
@@ -43,7 +36,7 @@ fun Innertube.SongItem.Companion.from(content: MusicShelfRenderer.Content): Inne
             ?.firstOrNull()?.text,
         thumbnail = content
             .thumbnail,
-        explicit = isExplicit
+        explicit = content.hasExplicitBadge
     ).takeIf { it.info?.endpoint?.videoId != null }
 }
 
@@ -59,7 +52,7 @@ fun Innertube.VideoItem.Companion.from(content: MusicShelfRenderer.Content): Inn
         ?.text
 
     val views = otherRuns.flatten()
-        .find { 
+        .find {
             val text = it.text ?: ""
             (text.any { it.isDigit() } && !text.contains(":")) && !text.matches(Regex("\\d{4}"))
         }?.text
@@ -80,8 +73,8 @@ fun Innertube.VideoItem.Companion.from(content: MusicShelfRenderer.Content): Inn
         authors = linkedAuthors.ifEmpty { fallbackAuthor?.let { listOf(it) } },
         viewsText = views,
         durationText = duration,
-        thumbnail = content
-            .thumbnail
+        thumbnail = content.thumbnail,
+        explicit = content.hasExplicitBadge,
     ).takeIf { it.info?.endpoint?.videoId != null }
 }
 

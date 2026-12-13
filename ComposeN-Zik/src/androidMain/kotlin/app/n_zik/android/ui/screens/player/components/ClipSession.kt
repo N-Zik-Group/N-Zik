@@ -133,6 +133,25 @@ internal class ClipSession(
         return true
     }
 
+    suspend fun changeQuality(
+        target: ClipQuality,
+        current: () -> Boolean,
+        unavailable: () -> Unit,
+        prepare: (PlayerVideoStream) -> Unit,
+    ) {
+        if (!beginChange(target)) return
+        val original = stream
+        val replacement = original.withQuality(target.limit)
+        val allowed = (replacement ?: original).ownsSession()
+        if (renewing || stream !== original || !current()) return
+        if (!allowed) {
+            unavailable()
+            return
+        }
+        finishChange(replacement, target)
+        if (replacement != null && awaitingFrame) prepare(replacement)
+    }
+
     fun finishChange(replacement: PlayerVideoStream?, target: ClipQuality) {
         when {
             replacement == null -> {
@@ -243,13 +262,12 @@ internal fun ClipEffects(clip: ClipSession, session: PlayerMusicVideo, audio: Pl
         }
     }
     LaunchedEffect(clip.requested, target, clip.awaitingFrame, clip.renewing) {
-        if (audio == null || !clip.beginChange(target)) return@LaunchedEffect
-        val original = clip.stream
-        val replacement = original.withQuality(target.limit)
-        if (!original.ownsSession() || clip.renewing || clip.stream !== original) return@LaunchedEffect
-        if (session.clip !== clip || audio.currentMediaItem?.mediaId != clip.mediaId) return@LaunchedEffect
-        clip.finishChange(replacement, target)
-        if (replacement != null && clip.awaitingFrame) {
+        if (audio == null) return@LaunchedEffect
+        clip.changeQuality(
+            target,
+            current = { session.clip === clip && audio.currentMediaItem?.mediaId == clip.mediaId },
+            unavailable = session::unavailable,
+        ) { replacement ->
             session.videoSize = VideoSize.UNKNOWN
             video.prepareClip(createPlayerVideoMediaSource(replacement.source), replacement, audio)
         }

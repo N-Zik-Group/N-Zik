@@ -8,7 +8,33 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.models.MusicShelfRenderer
+import app.n_zik.innertube.utils.from
+
 class MusicVideoCounterpartTest {
+    @Test
+    fun `counterpart copy retains its three field JVM contract`() {
+        val methods = MusicVideoCounterpart::class.java.declaredMethods
+        assertEquals(3, methods.single { it.name == "copy" }.parameterCount)
+        assertEquals(6, methods.single { it.name == "copy\$default" }.parameterCount)
+    }
+
+    @Test
+    fun `video search preserves the destination badge`() {
+        val content = Json { explicitNulls = false }.decodeFromString<MusicShelfRenderer.Content>(
+            """{"musicResponsiveListItemRenderer":{
+                "flexColumns":[{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[
+                    {"text":"Clip","navigationEndpoint":{"watchEndpoint":{"videoId":"officialClip"}}}
+                ]}}}],
+                "badges":[{"musicInlineBadgeRenderer":{"icon":{"iconType":"MUSIC_EXPLICIT_BADGE"}}}]
+            }}""",
+        )
+        val clip = requireNotNull(Innertube.VideoItem.from(content))
+        assertEquals("officialClip", clip.key)
+        assertTrue(clip.explicit)
+    }
+
     @Test
     fun `mapped clock holds the next frame between segments and the last frame after them`() {
         val map = MusicVideoPositionMap(
@@ -34,15 +60,19 @@ class MusicVideoCounterpartTest {
                 "counterpartVideoStartTimeMilliseconds":"6000",
                 "durationMilliseconds":"8000"}""",
         )
-        val video = parseMusicVideoCounterpart(response, "studioTrack")
+        val destination = parseMusicVideoCounterpart(response, "studioTrack")
+        val video = destination?.counterpart
         assertEquals("officialClip", video?.targetVideoId)
+        assertEquals(true, destination?.explicit)
         assertEquals("MUSIC_VIDEO_TYPE_OMV", video?.targetMusicVideoType)
         assertEquals(7_250L, video?.positionMap?.mapPosition(2_250))
         assertEquals(6_000L, video?.positionMap?.mapPosition(0))
         assertEquals(14_000L, video?.positionMap?.mapPosition(25_000))
 
-        val track = parseMusicVideoCounterpart(response, "officialClip")
+        val reverse = parseMusicVideoCounterpart(response, "officialClip")
+        val track = reverse?.counterpart
         assertEquals("studioTrack", track?.targetVideoId)
+        assertEquals(false, reverse?.explicit)
         assertEquals(2_250L, track?.positionMap?.mapPosition(7_250))
     }
 
@@ -60,7 +90,7 @@ class MusicVideoCounterpartTest {
     @Test
     fun `ignores unrelated rows and retains the clip when the segment is malformed`() {
         val response = response("""{"durationMilliseconds":"unknown"}""")
-        val video = parseMusicVideoCounterpart(response, "studioTrack")
+        val video = parseMusicVideoCounterpart(response, "studioTrack")?.counterpart
         assertEquals("officialClip", video?.targetVideoId)
         assertNull(video?.positionMap)
         assertNull(parseMusicVideoCounterpart(response, "unrelatedId"))
@@ -74,6 +104,7 @@ class MusicVideoCounterpartTest {
                 "counterpart":[{
                     "counterpartRenderer":{"playlistPanelVideoRenderer":{
                         "videoId":"officialClip",
+                        "badges":[{"musicInlineBadgeRenderer":{"icon":{"iconType":"MUSIC_EXPLICIT_BADGE"}}}],
                         "navigationEndpoint":{"watchEndpoint":{"watchEndpointMusicSupportedConfigs":{
                             "watchEndpointMusicConfig":{"musicVideoType":"MUSIC_VIDEO_TYPE_OMV"}
                         }}}

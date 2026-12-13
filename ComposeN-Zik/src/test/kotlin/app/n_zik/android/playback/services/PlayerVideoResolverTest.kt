@@ -11,6 +11,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -27,6 +28,34 @@ import app.n_zik.innertube.models.NavigationEndpoint.Endpoint.Watch.WatchEndpoin
 import app.n_zik.innertube.models.NavigationEndpoint.Endpoint.Watch.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig
 
 class PlayerVideoResolverTest {
+    @Test
+    fun `stale clip lookup discards the response and skips the next fallback`() {
+        var current = true
+        val album = currentVideoLookup({ current }) {
+            current = false
+            "prior album"
+        }
+        assertNull(album)
+        assertNull(currentVideoLookup<String>({ current }) { error("Stale search") })
+    }
+
+    @Test
+    fun `clip admission reads the target marker independently of the allowed audio`() = runTest {
+        val audio = video("abcdefghijk", type = "MUSIC_VIDEO_TYPE_ATV").asAlbumTrack()
+        val clip = video("abcdefghijl")
+        val clean = checkNotNull(selectAlbumVideoCounterpart(audio.key, "The Song", listOf(audio, clip.asAlbumTrack())))
+        val flagged = checkNotNull(selectPlayerVideoCounterpart(
+            "The Song", listOf("Artist"), emptySet(), 212_000, listOf(clip, clip.copy(explicit = true)),
+        ))
+        val albumClip = video(clip.key, title = "e:The Song").asAlbumTrack().copy(explicit = true)
+        assertEquals(flagged, selectAlbumVideoCounterpart(audio.key, "The Song", listOf(audio, albumClip)))
+        assertTrue(clean.isAllowed(true) { null })
+        assertFalse(flagged.isAllowed(true) { CommittedExplicitMarker.Unmarked })
+        assertTrue(flagged.isAllowed(true) { CommittedExplicitMarker.ManuallyCleared })
+        assertFalse(clean.isAllowed(true) { if (it == clip.key) CommittedExplicitMarker.Explicit else null })
+        assertTrue(flagged.isAllowed(false) { error("Disabled policy should skip Room") })
+    }
+
     @Test
     @OptIn(ExperimentalSabrApi::class)
     fun `renewal keeps the same clip height and mapped clock and rejects stale or inconsistent results`() = runTest {
@@ -45,7 +74,10 @@ class PlayerVideoResolverTest {
         }
         val map = mockk<MusicVideoPositionMap> { every { mapPosition(1_000L) } returns 3_000L }
         val source = PlayerVideoSource.Sabr(bootstrap, 123L, owner, "video/mp4")
-        val clip = PlayerVideoStream(id, source, true, 50_000L, map)
+        var marker = CommittedExplicitMarker.ManuallyCleared
+        val clip = PlayerVideoStream(PlayerVideoCandidate(id, true), source, 50_000L, map) { target ->
+            target.isAllowed(true) { marker }
+        }
         var refreshed = false
         val renewed = clip.renew(SabrAttestationRejectedException { refreshed = true }, 0) { videoId, explicit, height ->
             assertTrue(refreshed)
@@ -55,6 +87,17 @@ class PlayerVideoResolverTest {
             fresh
         }
         assertEquals(3_000L, checkNotNull(renewed).positionForAudio(1_000L))
+        assertTrue(renewed.ownsSession())
+        marker = CommittedExplicitMarker.Explicit
+        assertFalse(renewed.ownsSession())
+        var attempted = false
+        assertNull(renewed.renew(SabrBootstrapExpiredException(), 720) { _, _, _ ->
+            attempted = true
+            fresh
+        })
+        assertFalse(attempted)
+        assertNull(renewed.withQuality(720))
+        marker = CommittedExplicitMarker.ManuallyCleared
         every { fresh.videoId } returns "abcdefghijl"
         assertNull(clip.renew(SabrBootstrapExpiredException(), 0) { _, _, _ -> fresh })
         every { fresh.videoId } returns id
@@ -64,7 +107,7 @@ class PlayerVideoResolverTest {
         val stale = owner.copy(accountGeneration = owner.accountGeneration - 1)
         val old = PlayerVideoSource.Sabr(bootstrap, 123L, stale, "video/mp4")
         val failure = SabrAttestationRejectedException { error("Stale attestation") }
-        assertNull(PlayerVideoStream(id, old, true, null).renew(failure, 0) { _, _, _ -> error("Stale request") })
+        assertNull(PlayerVideoStream(PlayerVideoCandidate(id, true), old, null).renew(failure, 0) { _, _, _ -> error("Stale request") })
     }
 
     @Test
@@ -91,7 +134,7 @@ class PlayerVideoResolverTest {
             every { boundProcessStorageIdentity() } returns profile
             every { isCurrentProcessStorageProfile(any(), profile) } answers { active == profile }
             val source = PlayerVideoSource.Sabr(bootstrap, 123L, owner, "video/mp4")
-            val clip = PlayerVideoStream("abcdefghijk", source, true, null)
+            val clip = PlayerVideoStream(PlayerVideoCandidate("abcdefghijk", true), source, null) { true }
             assertTrue(clip.ownsSession())
             val started = CompletableDeferred<Unit>()
             val resume = CompletableDeferred<Unit>()
@@ -125,7 +168,7 @@ class PlayerVideoResolverTest {
             official,
         )
 
-        assertEquals("abcdefghijk", selectPlayerVideoCounterpart("the song", listOf("artist"), emptySet(), 212_000, results))
+        assertEquals("abcdefghijk", selectPlayerVideoCounterpart("the song", listOf("artist"), emptySet(), 212_000, results)?.videoId)
     }
 
     @Test
@@ -153,7 +196,7 @@ class PlayerVideoResolverTest {
         )
         assertEquals(
             "abcdefghijl",
-            selectPlayerVideoCounterpart("The Song", listOf("Artist"), setOf("same"), 212_000, results),
+            selectPlayerVideoCounterpart("The Song", listOf("Artist"), setOf("same"), 212_000, results)?.videoId,
         )
     }
 
@@ -164,11 +207,11 @@ class PlayerVideoResolverTest {
         val otherClip = video("abcdefghijm", title = "Different Song").asAlbumTrack()
         assertEquals(
             "abcdefghijl",
-            selectAlbumVideoCounterpart("abcdefghijk", "The Song", listOf(source, clip, otherClip)),
+            selectAlbumVideoCounterpart("abcdefghijk", "The Song", listOf(source, clip, otherClip))?.videoId,
         )
         assertNull(selectAlbumVideoCounterpart("abcdefghijk", "The Song", listOf(source)))
         assertNull(selectAlbumVideoCounterpart("abcdefghijk", "The Song", listOf(otherClip)))
-        assertEquals(clip.key, selectAlbumVideoCounterpart("abcdefghijk", "The Song", listOf(clip)))
+        assertEquals(clip.key, selectAlbumVideoCounterpart("abcdefghijk", "The Song", listOf(clip))?.videoId)
     }
 
     @Test
@@ -192,7 +235,7 @@ class PlayerVideoResolverTest {
         )
         assertEquals(
             "PIPCHjFC9yk",
-            selectPlayerVideoCounterpart("Yesh Tikvah", listOf("Benny Friedman"), emptySet(), 277_000, listOf(clip)),
+            selectPlayerVideoCounterpart("Yesh Tikvah", listOf("Benny Friedman"), emptySet(), 277_000, listOf(clip))?.videoId,
         )
         assertNull(selectPlayerVideoCounterpart("Yesh Tikvah", listOf("Another Artist"), emptySet(), 277_000, listOf(clip)))
         assertNull(selectPlayerVideoCounterpart("Yesh Tikvah", listOf("Benny Friedman"), emptySet(), 350_000, listOf(clip)))
@@ -209,7 +252,7 @@ class PlayerVideoResolverTest {
             listOf(video("abcdefghijk", title = "[Official Video] The Song", artist = "Record Label", type = "MUSIC_VIDEO_TYPE_UGC"))))
         val official = video("abcdefghijm")
         assertEquals("abcdefghijm", selectPlayerVideoCounterpart("The Song", listOf("Artist"), emptySet(), 212_000,
-            listOf(clip, official)))
+            listOf(clip, official))?.videoId)
     }
 
     private fun video(

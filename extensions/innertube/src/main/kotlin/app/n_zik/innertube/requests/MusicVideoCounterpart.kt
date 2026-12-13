@@ -47,14 +47,22 @@ internal data class MusicVideoSegment(
     val durationMs: Long,
 )
 
+/** A linked release and its playback clock mapping. */
 data class MusicVideoCounterpart(
     val targetVideoId: String,
     val targetMusicVideoType: String?,
     val positionMap: MusicVideoPositionMap?,
 )
 
+/** Keeps destination policy metadata separate from the public counterpart copy contract. */
+data class MusicVideoDestination(val counterpart: MusicVideoCounterpart, val explicit: Boolean)
+
 /** Reads the authoritative Audio/Video link supplied by YouTube Music's watch-next endpoint. */
-suspend fun Innertube.musicVideoCounterpart(videoId: String, params: String? = null): MusicVideoCounterpart? {
+suspend fun Innertube.musicVideoCounterpart(videoId: String, params: String? = null): MusicVideoCounterpart? =
+    musicVideoDestination(videoId, params)?.counterpart
+
+/** Reads the linked clip together with its own explicit badge. */
+suspend fun Innertube.musicVideoDestination(videoId: String, params: String? = null): MusicVideoDestination? {
     val response = next(videoId = videoId, params = params)
     if (!response.status.isSuccess()) return null
     return parseMusicVideoCounterpart(response.body<JsonObject>(), videoId)
@@ -82,7 +90,7 @@ suspend fun Innertube.albumVideoItems(albumId: String): List<Innertube.SongItem>
 }
 
 // The wrapper and segment semantics follow Metrolist's MusicVideoCounterpart (GPL-3.0).
-internal fun parseMusicVideoCounterpart(response: JsonObject, videoId: String): MusicVideoCounterpart? {
+internal fun parseMusicVideoCounterpart(response: JsonObject, videoId: String): MusicVideoDestination? {
     for (wrapper in response.findObjects("playlistPanelVideoWrapperRenderer")) {
         val primary = wrapper.renderer("primaryRenderer") ?: continue
         val primaryId = primary.string("videoId") ?: continue
@@ -106,7 +114,11 @@ internal fun parseMusicVideoCounterpart(response: JsonObject, videoId: String): 
                     else MusicVideoSegment(counterpartStart, primaryStart, duration)
                 }.sortedBy(MusicVideoSegment::sourceStartMs)
             val positionMap = segments.takeIf { it.isNotEmpty() }?.let(::MusicVideoPositionMap)
-            return MusicVideoCounterpart(targetId, videoType, positionMap)
+            val targetRenderer = if (forward) counterpartRenderer else primary
+            val explicit = targetRenderer.array("badges").any {
+                it.findString("iconType") == "MUSIC_EXPLICIT_BADGE"
+            }
+            return MusicVideoDestination(MusicVideoCounterpart(targetId, videoType, positionMap), explicit)
         }
     }
     return null
