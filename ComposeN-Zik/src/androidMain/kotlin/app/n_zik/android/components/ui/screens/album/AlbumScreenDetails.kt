@@ -39,8 +39,6 @@ import androidx.navigation.NavController
 import dev.rebelonion.translator.Language
 import dev.rebelonion.translator.Translator
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 import app.n_zik.android.LocalDownloadStatesMap
@@ -106,17 +104,15 @@ import app.n_zik.android.utils.contentTranslationLanguage
 import app.n_zik.android.utils.contentTranslationTarget
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.player.launchMobileCollectionPlayback
 import app.n_zik.android.utils.otherLanguageAppAlbumKey
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.player.enqueueFromSwipe
+import app.n_zik.android.utils.player.launchMobileCollectionPlayback
 import app.n_zik.android.utils.player.playNextFromSwipe
-import app.n_zik.android.utils.player.queueMediaItemsOffMain
 import app.n_zik.android.utils.playlistSwipeLeftActionKey
 import app.n_zik.android.utils.playlistSwipeRightActionKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showFloatingIconKey
-import app.n_zik.android.utils.withPlaybackAlbum
 import app.n_zik.innertube.Innertube
 
 private const val ALBUM_SONGS_FIXED_HEADER_ITEMS = 5
@@ -196,16 +192,14 @@ fun AlbumDetails(
         loading = songsLoading || initialSongsLoading || forceSongPlaceholders,
     )
 
-    fun getSongs() = itemSelector.actionTargets(visibleSongs, Song::id, Song::id, selectionOrder = true)
-    fun hasSelection() = getSongs().isNotEmpty()
-    fun albumMediaItem(song: Song) = song.asMediaItem.withPlaybackAlbum(browseId, album?.cleanTitle())
+    val selection = AlbumSelectionActions(itemSelector, visibleSongs, browseId, album, coroutineScope) { currentBinder }
     val smartShuffle = rememberCollectionSmartShuffle(
         browseId,
         source = items,
         enabled = preview == null && !initialSongsLoading && !forceSongPlaceholders,
         actionEnabled = !itemSelector.isActive,
     )
-    fun getMediaItems() = albumPlaybackSelection(getSongs(), ::albumMediaItem, { itemSelector.isActive }, smartShuffle::mix)
+    fun getMediaItems() = albumPlaybackSelection(selection.getSongs(), selection::albumMediaItem, { itemSelector.isActive }, smartShuffle::mix)
 
     val bookmark = AlbumBookmark(browseId)
     val albumSongIds = remember(items) { items.map(Song::id) }
@@ -221,10 +215,10 @@ fun AlbumDetails(
         likeStates = likeStatesMap,
     )
 
-    val deleteAllDownloadsDialog = DeleteAllDownloadedSongsDialog(::getSongs)
-    val downloadALlDialog = DownloadAllSongsDialog.forCollection(::getSongs)
+    val deleteAllDownloadsDialog = DeleteAllDownloadedSongsDialog(selection::getSongs)
+    val downloadALlDialog = DownloadAllSongsDialog.forCollection(selection::getSongs)
     val shuffle = SongShuffler.fromMediaItems(::getMediaItems)
-    val radio = Radio.fromMediaItem { getSongs().randomOrNull()?.let(::albumMediaItem) }
+    val radio = Radio.fromMediaItem { selection.getSongs().randomOrNull()?.let(selection::albumMediaItem) }
     val trackRows = remember(visibleTracks, smartShuffle.recommendations, query) { smartShuffle.trackRows(visibleTracks, query) }
     val showAlbumInformation = query.isBlank()
     val locator = Locator(
@@ -233,20 +227,11 @@ fun AlbumDetails(
     ) {
         trackRows.mapNotNull { it.recommendation ?: it.original?.value?.value }
     }
-    fun queueSelection(playNext: Boolean) {
-        if (currentBinder == null) return
-        val songsToAdd = getSongs().ifEmpty { return }
-        val finishQueueEdit = itemSelector.captureQueueEditCompletion()
-        coroutineScope.launch {
-            val mediaItems = withContext(NzikDispatchers.DATA) { songsToAdd.map(::albumMediaItem) }
-            if (queueMediaItemsOffMain(mediaItems, appContext(), playNext) { currentBinder?.player }) finishQueueEdit()
-        }
-    }
-    val playNext = PlayNext(dismissOnClick = false) { queueSelection(playNext = true) }
-    val enqueue = Enqueue(dismissOnClick = false) { queueSelection(playNext = false) }
+    val playNext = PlayNext(dismissOnClick = false) { selection.queueSelection(playNext = true) }
+    val enqueue = Enqueue(dismissOnClick = false) { selection.queueSelection(playNext = false) }
     val addToPlaylist = PlaylistsMenu.forSongs(
         navController = navController,
-        songs = ::getSongs,
+        songs = selection::getSongs,
         onFailure = { throwable, preview ->
             Timber.tag("AlbumDetails").e(throwable, "Failed to add songs to playlist ${preview.playlist.name}")
         },
@@ -261,7 +246,7 @@ fun AlbumDetails(
         importAvailable = preview == null && !itemSelector.isActive,
         loading = songsLoading || initialSongsLoading,
         loadedTracks = items.takeIf { !songsLoading && !initialSongsLoading && !songsLoadFailed },
-        canAdd = hasSelection(),
+        canAdd = selection.hasSelection(),
         openPicker = addToPlaylist::openPicker,
     )
     val changeTitle = ChangeAlbumTitleDialog { album }
@@ -380,17 +365,17 @@ fun AlbumDetails(
                         item("action_buttons") {
                             val actions = mapOf(
                                 ToolbarControl.SEARCH to search,
-                                ToolbarControl.DOWNLOAD to itemSelector.guard(downloadALlDialog, ::hasSelection),
-                                ToolbarControl.DELETE_DOWNLOADS to itemSelector.guard(deleteAllDownloadsDialog, ::hasSelection),
-                                ToolbarControl.SHUFFLE to itemSelector.guard(shuffle, ::hasSelection),
-                                ToolbarControl.RADIO to itemSelector.guard(radio) { radio.active || hasSelection() },
+                                ToolbarControl.DOWNLOAD to itemSelector.guard(downloadALlDialog, selection::hasSelection),
+                                ToolbarControl.DELETE_DOWNLOADS to itemSelector.guard(deleteAllDownloadsDialog, selection::hasSelection),
+                                ToolbarControl.SHUFFLE to itemSelector.guard(shuffle, selection::hasSelection),
+                                ToolbarControl.RADIO to itemSelector.guard(radio) { radio.active || selection.hasSelection() },
                                 ToolbarControl.LOCATE to locator,
                                 ToolbarControl.SELECT to itemSelector.selectionButton { visibleSongs.isNotEmpty() },
                                 ToolbarControl.CHANGE_TITLE to itemSelector.guard(changeTitle) { preview == null && album != null },
                                 ToolbarControl.CHANGE_ARTISTS to itemSelector.guard(changeAuthors) { preview == null && album != null },
                                 ToolbarControl.CHANGE_COVER to changeCover,
-                                ToolbarControl.PLAY_NEXT to itemSelector.guard(playNext, ::hasSelection),
-                                ToolbarControl.ENQUEUE to itemSelector.guard(enqueue, ::hasSelection),
+                                ToolbarControl.PLAY_NEXT to itemSelector.guard(playNext, selection::hasSelection),
+                                ToolbarControl.ENQUEUE to itemSelector.guard(enqueue, selection::hasSelection),
                                 ToolbarControl.ADD_TO_PLAYLIST to playlistActions,
                                 ToolbarControl.FAVORITES to favorites,
                             )
@@ -449,8 +434,8 @@ fun AlbumDetails(
                             browseId = browseId,
                             albumTitle = { album?.cleanTitle() },
                             thumbnailSizeDp = thumbnailSizeDp,
-                            albumMediaItem = ::albumMediaItem,
-                            playbackTracks = { visibleSongs.map(::albumMediaItem) },
+                            albumMediaItem = selection::albumMediaItem,
+                            playbackTracks = { visibleSongs.map(selection::albumMediaItem) },
                             isLiked = { likeStatesMap[it] },
                             inPlaylist = { playlistStatesMap[it] },
                             downloadState = { downloadsMapState[it]?.state ?: Download.STATE_STOPPED },
@@ -461,7 +446,7 @@ fun AlbumDetails(
                             onEnqueue = { binder?.player.enqueueFromSwipe(it, appContext()) },
                             onPlay = { index ->
                                 coroutineScope.launchMobileCollectionPlayback(
-                                    appContext(), { currentBinder }, visibleSongs, index, ::albumMediaItem,
+                                    appContext(), { currentBinder }, visibleSongs, index, selection::albumMediaItem,
                                 ) { items, selected -> smartShuffle.mixPlayback(items, selected).first }
                             },
                         )
@@ -487,9 +472,9 @@ fun AlbumDetails(
                     val showFloatingIcon by rememberPreference(showFloatingIconKey, false)
                     if (showFloatingIcon && !initialSongsLoading)
                         MultiFloatingActionsContainer(
-                            useAsActionsMenu = !hasSelection(),
-                            iconId = if (hasSelection()) shuffleButtonIcon() else R.drawable.ellipsis_horizontal,
-                            onClick = { if (hasSelection()) shuffle.onShortClick() },
+                            useAsActionsMenu = !selection.hasSelection(),
+                            iconId = if (selection.hasSelection()) shuffleButtonIcon() else R.drawable.ellipsis_horizontal,
+                            onClick = { if (selection.hasSelection()) shuffle.onShortClick() },
                             onClickSettings = onSettingsClick,
                             onClickSearch = onSearchClick
                         )
