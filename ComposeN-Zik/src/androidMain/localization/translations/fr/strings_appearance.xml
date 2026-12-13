@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
-    <string name="glass_effect_action_play_all">Jouer toutes les sélections rapides</string>
-    <string name="glass_effect_action_shuffle">Lecture aléatoire des pics rapides</string>
     <string name="glass_effect_active_tab_indicator">Onglet actif</string>
     <string name="glass_effect_back">Retour</string>
     <string name="glass_effect_color_vibrancy">Couleur</string>

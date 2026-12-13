@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
-    <string name="glass_effect_action_play_all">Speel alle snelle prikkels af</string>
-    <string name="glass_effect_action_shuffle">Shuffle snelle prikkers</string>
     <string name="glass_effect_active_tab_indicator">Actief tabblad</string>
     <string name="glass_effect_back">Achterzijde</string>
     <string name="glass_effect_color_vibrancy">Kleur</string>

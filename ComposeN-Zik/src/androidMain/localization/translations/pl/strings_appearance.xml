@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
-    <string name="glass_effect_action_play_all">Odtwórz wszystkie szybkie wybieranie</string>
-    <string name="glass_effect_action_shuffle">Losuj szybkie wybieranie</string>
     <string name="glass_effect_active_tab_indicator">Aktywna karta</string>
     <string name="glass_effect_back">Powrót</string>
     <string name="glass_effect_color_vibrancy">Barwa</string>

@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
-    <string name="glass_effect_action_play_all">Toista kaikki nopeat poistot</string>
-    <string name="glass_effect_action_shuffle">Sekoita pikavalinnat</string>
     <string name="glass_effect_active_tab_indicator">Aktiivinen välilehti</string>
     <string name="glass_effect_back">Takaisin</string>
     <string name="glass_effect_color_vibrancy">Väri</string>

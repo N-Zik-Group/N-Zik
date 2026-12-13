@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
-    <string name="glass_effect_action_play_all">Spill alle hurtigplukker</string>
-    <string name="glass_effect_action_shuffle">Bland hurtigplukker</string>
     <string name="glass_effect_active_tab_indicator">Aktiv fane</string>
     <string name="glass_effect_back">Tilbake</string>
     <string name="glass_effect_color_vibrancy">Farge</string>

@@ -163,7 +163,6 @@
     <string name="settings_cache_private_location_description">موقع ذاكرة التخزين المؤقت الخاص ، لا يمكن تنظيفه بواسطة النظام</string>
     <string name="settings_cache_song_size_limit_label">حجم الذاكرة المؤقتة للأغنية</string>
     <string name="settings_cache_title">ذاكرة التخزين المؤقت</string>
-    <string name="settings_category_ai">AI / رموز سريعة</string>
     <string name="settings_category_audio">الصوت</string>
     <string name="settings_category_behavior">السلوك</string>
     <string name="settings_category_interface">السمة &amp; واجهة</string>
@@ -254,11 +253,8 @@
     <string name="settings_group_background_style">نمط الخلفية والألوان</string>
     <string name="settings_group_fullscreen_elements">عناصر على الشاشة</string>
     <string name="settings_group_notification_controls">ضوابط الإشعارات</string>
-    <string name="settings_group_recommendation_sources">توافر الإشعارات السريعة</string>
-    <string name="settings_group_quick_picks_content">محتوى الإشعارات السريعة</string>
     <string name="settings_group_suggestion_strategy">استراتيجية الاقتراح</string>
     <string name="settings_group_recommendation_data">تحديث الاقتراحات</string>
-    <string name="settings_section_quick_picks_visibility_title">رؤية سريعة</string>
     <string name="settings_section_quick_picks_refresh_title">تحديث التوصية</string>
     <string name="settings_group_listening_insights">استماع الرؤى</string>
     <string name="settings_group_playlist_rankings">ترتيب قائمة التشغيل</string>
@@ -393,7 +389,6 @@
     <string name="settings_network_quality_title">الجودة</string>
     <string name="settings_network_title">الشبكة</string>
     <string name="settings_page_about_description">تعرف على N-Zik، مساهميه وطرق دعم المشروع.</string>
-    <string name="settings_page_ai_description">تخصيص التوصيات، الرموز السريعة والرؤى المستمعة.</string>
     <string name="settings_page_audio_description">ضبط تأثيرات معالجة الصوت والتأثير الصوتي.</string>
     <string name="settings_page_behavior_description">تخصيص الإيماءات والإجراءات أثناء التصفح والاستماع.</string>
     <string name="settings_page_data_description">إدارة الموسيقى المحلية والمخابئ والنسخ الاحتياطية وبيانات التطبيقات المخزنة.</string>
@@ -527,8 +522,6 @@
     <string name="settings_proxy_port_label">منفذ الوكيل</string>
     <string name="settings_proxy_username">اسم مستخدم البروكسي</string>
     <string name="settings_queue_management_title">إدارة قائمة الانتظار</string>
-    <string name="settings_recommendations_quick_picks_enabled_label">تمكين صفحة الإشعارات السريعة</string>
-    <string name="settings_recommendations_song_count_description">اختر عدد الأغاني الموصى بإظهارها في الرموز السريعة</string>
     <string name="settings_recommendations_title">توصيات منظمة العفو الدولية</string>
     <string name="settings_region_override">تجاوز المنطقة</string>
     <string name="settings_reset">Reset</string>

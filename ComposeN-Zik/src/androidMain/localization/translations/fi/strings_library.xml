@@ -297,7 +297,6 @@
     <string name="playlist_song_already_present">Kappale on yhdellä soittolistalla</string>
     <string name="playlist_top">Ylin Soittolista</string>
     <string name="playlist_top_maximum_items_description">Rajoita kuinka monta kappaletta on sisällytetty top-soittolistaasi.</string>
-    <string name="playlist_top_show_description">Näytä top-soittolistasi pikavalinnoissa. @ info: whatsthis</string>
     <string name="playlist_youtube_song_limit_message">YouTube-soittolistat on rajoitettu 5000 kappaleeseen</string>
     <string name="playlist_youtube_title">YouTube-Soittolista</string>
     <!-- Podcast -->
@@ -323,22 +322,18 @@
     <string name="recognition_listening_duration">Analysoidaan ääntä %1$ds</string>
     <string name="recognition_ready_message">Pidä puhelinta lähellä musiikkia</string>
     <!-- Recommendations -->
-    <string name="recommendations_action_reset_quick_picks">Nollaa Pikavalinnat</string>
     <string name="recommendations_adaptive">Mukautuva</string>
     <string name="recommendations_adaptive_description">Adaptive: Soittolistan kokoiset vaa\'at (10-150 suositusta)</string>
     <string name="recommendations_albums_for_you_title">Albumit sinulle</string>
     <string name="recommendations_all_hits_title">Kaikki osumat</string>
     <string name="recommendations_charts_title">Musiikkilista</string>
     <string name="recommendations_community_title">Yhteisöstä alkaen</string>
-    <string name="recommendations_content">Pikavalinnat osiot</string>
     <string name="recommendations_content_description">Valitse mitkä kohdat näkyvät kotisivulla</string>
     <string name="recommendations_covers_and_remixes_title">Kansikuva ja remixes</string>
     <string name="recommendations_daily_discover_title">Päivittäinen löytösi</string>
-    <string name="recommendations_description">Pikavalintaosio sisältää asetukset pikavalintasivulle ja tekoälyn käyttöisille suosituksille</string>
     <string name="recommendations_featured_playlists_title">Nostetut soittolistat sinulle</string>
     <string name="recommendations_followed_artists_new_albums_title">Uudet albumit artisteistasi</string>
     <string name="recommendations_followed_artists_no_new_releases">Suosikkiartisteillesi ei ole uusia julkaisuja</string>
-    <string name="recommendations_for_you_title">Sinulle</string>
     <string name="recommendations_forgotten_favorites_title">Unohtuneet suosikit</string>
     <string name="recommendations_fresh_finds_old_favorites_title">Tuoreet löytöt, vanhat suosikit</string>
     <string name="recommendations_fresh_new_music_title">Tuore uusi musiikki</string>
@@ -355,17 +350,14 @@
     <string name="recommendations_new_albums_title">Uudet albumit</string>
     <string name="recommendations_new_releases_title">Uudet julkaisut</string>
     <string name="recommendations_number">Suositusten määrä</string>
-    <string name="recommendations_page_enabled_description">Näytä Quick Picks -sivulle suosituksia, jotka perustuvat kuunteluun.</string>
     <string name="recommendations_personal_top_title">Minun Ylhäällä</string>
     <string name="recommendations_playlists_title">Soittolistat joista saatat pitää</string>
-    <string name="recommendations_reset_complete">Pikavalinnat nollattu</string>
     <string name="recommendations_reset_content_description">Lataa pikavalinnat tuoreilla suosituksilla. Kuunteluhistoriasi on säilytetty.</string>
     <string name="recommendations_section_other_youtube_title">Muut osat</string>
     <string name="recommendations_smart_shuffle_add_failed">Smart Shuffle ei voinut lisätä yhtään kappaletta.</string>
     <string name="recommendations_section_visibility_description">Poista käytöstä, jos et halua nähdä</string>
     <string name="recommendations_show_section_label">Näytä</string>
     <string name="recommendations_smart_song_count_description">Aseta älykkäiden suositusten määrä tai anna sovelluksen säätää sitä automaattisesti.</string>
-    <string name="recommendations_title">Nopeat Valinnat</string>
     <string name="recommendations_todays_biggest_hits_title">Tämän päivän suurimmat osumat</string>
     <string name="recommendations_top_music_videos_title">Parhaat musiikkivideot</string>
     <string name="recommendations_trending_community_playlists_title">Suositut yhteisön soittolistat</string>

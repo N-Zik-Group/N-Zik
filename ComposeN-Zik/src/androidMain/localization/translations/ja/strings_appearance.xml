@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
-    <string name="glass_effect_action_play_all">すべてのクイックピックを再生</string>
-    <string name="glass_effect_action_shuffle">クイックピックをシャッフル</string>
     <string name="glass_effect_active_tab_indicator">アクティブなタブ</string>
     <string name="glass_effect_back">戻る</string>
     <string name="glass_effect_color_vibrancy">色</string>

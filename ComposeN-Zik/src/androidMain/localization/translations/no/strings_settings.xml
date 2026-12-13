@@ -163,7 +163,6 @@
     <string name="settings_cache_private_location_description">Privat hurtigbuffer plassering, kan ikke renses av systemet</string>
     <string name="settings_cache_song_size_limit_label">Maks størrelse på sangbuffer</string>
     <string name="settings_cache_title">Mellomlager</string>
-    <string name="settings_category_ai">AI / Hurtig valg</string>
     <string name="settings_category_audio">Lyd</string>
     <string name="settings_category_behavior">Oppførsel</string>
     <string name="settings_category_interface">Theme &amp; Interface</string>
@@ -254,11 +253,8 @@
     <string name="settings_group_background_style">Bakgrunnsstil og farger</string>
     <string name="settings_group_fullscreen_elements">On-skjerm elementer</string>
     <string name="settings_group_notification_controls">Varslingskontroller</string>
-    <string name="settings_group_recommendation_sources">Tilgang til hurtigvalg</string>
-    <string name="settings_group_quick_picks_content">Hurtig valg innhold</string>
     <string name="settings_group_suggestion_strategy">Forslag strategi</string>
     <string name="settings_group_recommendation_data">Oppdater forslag</string>
-    <string name="settings_section_quick_picks_visibility_title">Synlighet for hurtigvalg</string>
     <string name="settings_section_quick_picks_refresh_title">Oppdater anbefaling</string>
     <string name="settings_group_listening_insights">Lytter innsikt</string>
     <string name="settings_group_playlist_rankings">Spilleliste rangeringer</string>
@@ -393,7 +389,6 @@
     <string name="settings_network_quality_title">Kvalitet</string>
     <string name="settings_network_title">Nettverk</string>
     <string name="settings_page_about_description">Lær om N-zik, deres bidragsytere og måter å støtte prosjektet på.</string>
-    <string name="settings_page_ai_description">Tilpass anbefalinger, Hurtigvalg og lyttende innsikt.</string>
     <string name="settings_page_audio_description">Juster lydprosessering og lydeffekter.</string>
     <string name="settings_page_behavior_description">Tilpass bevegelser og handlinger mens du surfer og lytter til.</string>
     <string name="settings_page_data_description">Håndter lokal musikk, cacher, sikkerhetskopieringer og lagrede appdata.</string>
@@ -527,8 +522,6 @@
     <string name="settings_proxy_port_label">Port for mellomtjener</string>
     <string name="settings_proxy_username">Brukernavn for mellomtjener</string>
     <string name="settings_queue_management_title">Kø administrering</string>
-    <string name="settings_recommendations_quick_picks_enabled_label">Aktiver siden for hurtigvalg</string>
-    <string name="settings_recommendations_song_count_description">Velg hvor mange anbefalte sanger å vise i hurtigvalgene</string>
     <string name="settings_recommendations_title">AI Anbefalinger</string>
     <string name="settings_region_override">Region overstyring</string>
     <string name="settings_reset">Tilbakestill</string>

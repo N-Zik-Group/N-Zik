@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
-    <string name="glass_effect_action_play_all">Reproducir todas las selecciones rápidas</string>
-    <string name="glass_effect_action_shuffle">Mezclar selecciones rápidas</string>
     <string name="glass_effect_active_tab_indicator">Pestaña activa</string>
     <string name="glass_effect_back">Atrás</string>
     <string name="glass_effect_color_vibrancy">Color</string>

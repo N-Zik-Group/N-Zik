@@ -163,7 +163,6 @@
     <string name="settings_cache_private_location_description">Prywatna lokalizacja cache; nie może być wyczyszczona przez system</string>
     <string name="settings_cache_song_size_limit_label">Maksymalny rozmiar pamięci podręcznej utworów</string>
     <string name="settings_cache_title">Pamięć podręczna</string>
-    <string name="settings_category_ai">AI / Szybkie wybieranie</string>
     <string name="settings_category_audio">Dźwięk</string>
     <string name="settings_category_behavior">Zachowanie</string>
     <string name="settings_category_interface">Interfejs motywu &amp;</string>
@@ -254,11 +253,8 @@
     <string name="settings_group_background_style">Styl i kolory tła</string>
     <string name="settings_group_fullscreen_elements">Elementy na ekranie</string>
     <string name="settings_group_notification_controls">Kontrola powiadomień</string>
-    <string name="settings_group_recommendation_sources">Szybkie wybieranie</string>
-    <string name="settings_group_quick_picks_content">Szybkie wybieranie treści</string>
     <string name="settings_group_suggestion_strategy">Strategia sugestii</string>
     <string name="settings_group_recommendation_data">Odśwież sugestie</string>
-    <string name="settings_section_quick_picks_visibility_title">Szybkie wybieranie widoczności</string>
     <string name="settings_section_quick_picks_refresh_title">Odświeżenie rekomendacji</string>
     <string name="settings_group_listening_insights">Słuchanie spostrzeżeń</string>
     <string name="settings_group_playlist_rankings">Rankingi list odtwarzania</string>
@@ -393,7 +389,6 @@
     <string name="settings_network_quality_title">Jakość</string>
     <string name="settings_network_title">Sieć</string>
     <string name="settings_page_about_description">Dowiedz się więcej o N-Zik, jego współtwórcach i sposobach wspierania projektu.</string>
-    <string name="settings_page_ai_description">Personalizuj rekomendacje, szybkie wybieranie i słuchanie spostrzeżeń.</string>
     <string name="settings_page_audio_description">Dostosuj efekty przetwarzania dźwięku i dźwięku.</string>
     <string name="settings_page_behavior_description">Dostosuj gesty i akcje podczas przeglądania i słuchania.</string>
     <string name="settings_page_data_description">Zarządzaj lokalnymi skrytkami, kopiami zapasowymi i przechowywanymi danymi aplikacji.</string>
@@ -527,8 +522,6 @@
     <string name="settings_proxy_port_label">Port Proxy</string>
     <string name="settings_proxy_username">Nazwa użytkownika proxy</string>
     <string name="settings_queue_management_title">Zarządzanie kolejkami</string>
-    <string name="settings_recommendations_quick_picks_enabled_label">Włącz stronę Szybkiego wyboru</string>
-    <string name="settings_recommendations_song_count_description">Wybierz ile polecanych piosenek ma być wyświetlanych w Szybkich Pickach</string>
     <string name="settings_recommendations_title">Zalecenia SI</string>
     <string name="settings_region_override">Nadpisanie regionu</string>
     <string name="settings_reset">Reset</string>

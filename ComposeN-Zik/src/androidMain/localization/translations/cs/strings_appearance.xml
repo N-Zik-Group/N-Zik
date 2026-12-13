@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
-    <string name="glass_effect_action_play_all">Přehrát všechny rychlé výběry</string>
-    <string name="glass_effect_action_shuffle">Zamíchat rychlý výběr</string>
     <string name="glass_effect_active_tab_indicator">Aktivní karta</string>
     <string name="glass_effect_back">Zpět</string>
     <string name="glass_effect_color_vibrancy">Barviva</string>

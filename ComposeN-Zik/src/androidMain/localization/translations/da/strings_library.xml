@@ -297,7 +297,6 @@
     <string name="playlist_song_already_present">Sangen er i en af playlisterne</string>
     <string name="playlist_top">Top playliste</string>
     <string name="playlist_top_maximum_items_description">Begræns hvor mange sange der er inkluderet i din topspillede afspilningsliste.</string>
-    <string name="playlist_top_show_description">Vis din topspillede afspilningsliste i Hurtigvalg.</string>
     <string name="playlist_youtube_song_limit_message">Youtube-playlister er begrænset til 5000 sange</string>
     <string name="playlist_youtube_title">YouTube Afspilningsliste</string>
     <!-- Podcast -->
@@ -323,22 +322,18 @@
     <string name="recognition_listening_duration">Analyser af %1$ds af lyd</string>
     <string name="recognition_ready_message">Hold din telefon nær musikken</string>
     <!-- Recommendations -->
-    <string name="recommendations_action_reset_quick_picks">Nulstil hurtige valg</string>
     <string name="recommendations_adaptive">Adaptiv</string>
     <string name="recommendations_adaptive_description">Adaptive: Skalaer med spillelistestørrelse (10-150 anbefalinger)</string>
     <string name="recommendations_albums_for_you_title">Albums til dig</string>
     <string name="recommendations_all_hits_title">Alle hits</string>
     <string name="recommendations_charts_title">Hitlister</string>
     <string name="recommendations_community_title">Fra fællesskabet</string>
-    <string name="recommendations_content">Sektioner med hurtige valg</string>
     <string name="recommendations_content_description">Vælg hvilke sektioner der vises på startsiden</string>
     <string name="recommendations_covers_and_remixes_title">Omslag og omblandinger</string>
     <string name="recommendations_daily_discover_title">Dit daglige opdag</string>
-    <string name="recommendations_description">Afsnittet hurtige valg indeholder indstillinger for hurtig valg side og AI drevne anbefalinger</string>
     <string name="recommendations_featured_playlists_title">Udvalgte afspilningslister for dig</string>
     <string name="recommendations_followed_artists_new_albums_title">Nye album fra dine kunstnere</string>
     <string name="recommendations_followed_artists_no_new_releases">Der er ingen nye udgivelser til dine foretrukne kunstnere</string>
-    <string name="recommendations_for_you_title">Forslag</string>
     <string name="recommendations_forgotten_favorites_title">Glemte favoritter</string>
     <string name="recommendations_fresh_finds_old_favorites_title">Frisk fund, gamle favoritter</string>
     <string name="recommendations_fresh_new_music_title">Frisk ny musik</string>
@@ -355,17 +350,14 @@
     <string name="recommendations_new_albums_title">Nye album</string>
     <string name="recommendations_new_releases_title">Nye udgivelser</string>
     <string name="recommendations_number">Antal anbefalinger</string>
-    <string name="recommendations_page_enabled_description">Vis siden Hurtigvalg med anbefalinger baseret på din lytteaktivitet.</string>
     <string name="recommendations_personal_top_title">Min Top</string>
     <string name="recommendations_playlists_title">Playlister, du måske kan lide</string>
-    <string name="recommendations_reset_complete">Hurtige valg ryddes</string>
     <string name="recommendations_reset_content_description">Genindlæs Quick Picks med friske anbefalinger. Din lyttehistorik bevares.</string>
     <string name="recommendations_section_other_youtube_title">Andre sektioner</string>
     <string name="recommendations_smart_shuffle_add_failed">Smart Shuffle kunne ikke tilføje spor.</string>
     <string name="recommendations_section_visibility_description">Deaktivér, hvis du ikke vil se</string>
     <string name="recommendations_show_section_label">Vis</string>
     <string name="recommendations_smart_song_count_description">Indstil antallet af smarte anbefalinger, eller lad appen justere det automatisk.</string>
-    <string name="recommendations_title">Hurtige valg</string>
     <string name="recommendations_todays_biggest_hits_title">Dagens største hits</string>
     <string name="recommendations_top_music_videos_title">Top musikvideoer</string>
     <string name="recommendations_trending_community_playlists_title">Populære community afspilningslister</string>

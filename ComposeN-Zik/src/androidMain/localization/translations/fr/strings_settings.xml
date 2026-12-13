@@ -163,7 +163,6 @@
     <string name="settings_cache_private_location_description">L\'emplacement du cache privé, ne peut pas être nettoyé par le système</string>
     <string name="settings_cache_song_size_limit_label">Taille maximale du cache des titres</string>
     <string name="settings_cache_title">Cache</string>
-    <string name="settings_category_ai">IA / Sélection Rapide</string>
     <string name="settings_category_audio">Audio</string>
     <string name="settings_category_behavior">Comportement</string>
     <string name="settings_category_interface">Thème &amp; Interface</string>
@@ -255,11 +254,8 @@ Volume BAS : titre précédent</string>
     <string name="settings_group_background_style">Style et couleurs d\'arrière-plan</string>
     <string name="settings_group_fullscreen_elements">Éléments à l\'écran</string>
     <string name="settings_group_notification_controls">Paramètres de notification</string>
-    <string name="settings_group_recommendation_sources">Disponibilité de la « Sélection Rapide »</string>
-    <string name="settings_group_quick_picks_content">Contenu de la « Sélection Rapide »</string>
     <string name="settings_group_suggestion_strategy">Stratégie de suggestion</string>
     <string name="settings_group_recommendation_data">Suggestions de mise à jour</string>
-    <string name="settings_section_quick_picks_visibility_title">Visibilité de la « Sélection Rapide »</string>
     <string name="settings_section_quick_picks_refresh_title">Mise à jour des recommandations</string>
     <string name="settings_group_listening_insights">Aperçus à l\'écoute</string>
     <string name="settings_group_playlist_rankings">Classement des playlists</string>
@@ -394,7 +390,6 @@ Volume BAS : titre précédent</string>
     <string name="settings_network_quality_title">Qualité</string>
     <string name="settings_network_title">Réseau</string>
     <string name="settings_page_about_description">En savoir plus sur N-Zik, ses contributeurs et les moyens de soutenir le projet.</string>
-    <string name="settings_page_ai_description">Personnalisez les recommandations, la « Sélection Rapide » et les analyses d\'écoute.</string>
     <string name="settings_page_audio_description">Ajuster le traitement du son et les effets audio.</string>
     <string name="settings_page_behavior_description">Personnalisez les gestes et les actions lors de la navigation et de l\'écoute.</string>
     <string name="settings_page_data_description">Gérez la musique téléchargée, les fichiers mis en cache et les sauvegardes.</string>
@@ -528,8 +523,6 @@ Volume BAS : titre précédent</string>
     <string name="settings_proxy_port_label">Port du proxy</string>
     <string name="settings_proxy_username">Nom d\'utilisateur du proxy</string>
     <string name="settings_queue_management_title">Gestion de la file d\'attente</string>
-    <string name="settings_recommendations_quick_picks_enabled_label">Activer la page de « Sélection Rapide »</string>
-    <string name="settings_recommendations_song_count_description">Choisissez le nombre de titres recommandés à afficher dans la « Sélection Rapide »</string>
     <string name="settings_recommendations_title">Recommandations AI</string>
     <string name="settings_region_override">Surcharge de région</string>
     <string name="settings_reset">Réinitialiser</string>

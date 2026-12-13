@@ -163,7 +163,6 @@
     <string name="settings_cache_private_location_description">Yksityinen välimuistin sijainti, jota järjestelmä ei voi poistaa</string>
     <string name="settings_cache_song_size_limit_label">Kappaleiden välimuistin enimmäiskoko</string>
     <string name="settings_cache_title">Välimuisti</string>
-    <string name="settings_category_ai">Ai / Pikavalinnat</string>
     <string name="settings_category_audio">Ääni</string>
     <string name="settings_category_behavior">Käyttäytyminen</string>
     <string name="settings_category_interface">Teema &amp; Käyttöliittymä</string>
@@ -254,11 +253,8 @@
     <string name="settings_group_background_style">Taustan tyyli ja värit</string>
     <string name="settings_group_fullscreen_elements">Näytön osat</string>
     <string name="settings_group_notification_controls">Ilmoitusten valvonta</string>
-    <string name="settings_group_recommendation_sources">Nopeat poimien saatavuus</string>
-    <string name="settings_group_quick_picks_content">Pikapoimien sisältö</string>
     <string name="settings_group_suggestion_strategy">Ehdotusstrategia</string>
     <string name="settings_group_recommendation_data">Päivitä ehdotukset</string>
-    <string name="settings_section_quick_picks_visibility_title">Nopea poimii näkyvyys</string>
     <string name="settings_section_quick_picks_refresh_title">Suosituksen päivitys</string>
     <string name="settings_group_listening_insights">Kuuntelevia oivalluksia</string>
     <string name="settings_group_playlist_rankings">Soittolistan sijoitukset</string>
@@ -393,7 +389,6 @@
     <string name="settings_network_quality_title">Laatu</string>
     <string name="settings_network_title">Verkko</string>
     <string name="settings_page_about_description">Opi N-Zikistä, sen osallistujista ja tavoista tukea projektia.</string>
-    <string name="settings_page_ai_description">Mukauta suosituksia, pikavalintoja ja kuuntelevia oivalluksia.</string>
     <string name="settings_page_audio_description">Säädä ääni- ja prosessointiefektejä.</string>
     <string name="settings_page_behavior_description">Muokkaa eleitä ja toimintoja selailussa ja kuuntelussa.</string>
     <string name="settings_page_data_description">Hallinnoi paikallista musiikkia, kätköjä, varmuuskopioita ja tallennettuja sovellustietoja.</string>
@@ -527,8 +522,6 @@
     <string name="settings_proxy_port_label">Välityspalvelimen portti</string>
     <string name="settings_proxy_username">Välityspalvelimen Käyttäjänimi</string>
     <string name="settings_queue_management_title">Jonon Hallinta</string>
-    <string name="settings_recommendations_quick_picks_enabled_label">Ota pikavalinnat käyttöön</string>
-    <string name="settings_recommendations_song_count_description">Valitse kuinka monta suositeltua kappaletta näytetään pikavalinnoissa</string>
     <string name="settings_recommendations_title">Tekoälyn Suositukset</string>
     <string name="settings_region_override">Alueen Ohitus</string>
     <string name="settings_reset">Nollaa</string>

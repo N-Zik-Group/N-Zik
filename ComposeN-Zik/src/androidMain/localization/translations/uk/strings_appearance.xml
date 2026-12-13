@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
-    <string name="glass_effect_action_play_all">Відтворити усі швидкі налаштування</string>
-    <string name="glass_effect_action_shuffle">Перемішати швидкі піки</string>
     <string name="glass_effect_active_tab_indicator">Вкладка активного</string>
     <string name="glass_effect_back">Відмінити</string>
     <string name="glass_effect_color_vibrancy">Колір</string>

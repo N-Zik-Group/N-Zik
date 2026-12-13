@@ -41,7 +41,7 @@
     <string name="artist_title">Artist</string>
 
     <!-- History -->
-    <string name="history_clear_listen_history_description">Delete saved playback events from listening history.</string>
+    <string name="history_clear_listen_history_description">Clear saved plays and records of additions to favorites and playlists. Your favorites and playlists will stay intact.</string>
     <string name="history_clear_listen_history_failed">Could not finish clearing listening history.</string>
     <string name="history_clear_search_history_description">Delete saved searches from every search-history page without changing history preferences.</string>
 
@@ -86,6 +86,11 @@
     <string name="library_filter_nzik_origin_label">N-Zik only</string>
     <string name="library_filter_online_songs_label">Online Songs</string>
     <string name="library_filter_unmatched_songs_label">Unmatched Songs</string>
+    <string name="history_activity">Activity</string>
+    <string name="history_activity_playlist">Playlist</string>
+    <string name="history_activity_album">Album</string>
+    <string name="history_activity_artist">Artist</string>
+    <string name="history_activity_description">%1$s · %2$s</string>
     <string name="library_history_title">History</string>
     <string name="library_layout_grid_label">Grid</string>
     <string name="library_layout_list_label">List</string>
@@ -316,7 +321,7 @@
     <string name="playlist_song_already_present">Song is Present in one of the Playlists</string>
     <string name="playlist_top">Top Playlist</string>
     <string name="playlist_top_maximum_items_description">Limit how many songs are included in your top-played playlist.</string>
-    <string name="playlist_top_show_description">Show your top-played playlist in Quick Picks.</string>
+    <string name="home_top_playlist_description">Show your top-played playlist on Home.</string>
     <string name="playlist_youtube_song_limit_message">Youtube Playlists are Limited to 5000 songs</string>
     <string name="playlist_youtube_title">YouTube Playlist</string>
 
@@ -348,30 +353,32 @@
     <string name="recognition_ready_message">Hold your phone near the music</string>
 
     <!-- Recommendations -->
-    <string name="recommendations_action_reset_quick_picks">Reset Quick Picks</string>
+    <string name="home_feed_action_reset">Reset Home</string>
     <string name="recommendations_adaptive">Adaptive</string>
     <string name="recommendations_adaptive_description">Adaptive: Scales with playlist size (10-120 recommendations)</string>
     <string name="recommendations_albums_for_you_title">Albums for you</string>
     <string name="recommendations_all_hits_title">All hits</string>
     <string name="recommendations_charts_title">Charts</string>
     <string name="recommendations_community_title">From the community</string>
-    <string name="recommendations_content">Quick Picks sections</string>
+    <string name="home_sections_title">Home sections</string>
     <string name="recommendations_content_description">Choose which sections appear on the home page</string>
     <string name="recommendations_covers_and_remixes_title">Cover and remixes</string>
     <string name="recommendations_daily_discover_title">Your daily discover</string>
-    <string name="recommendations_description">The quick picks section contains settings for the quick picks page and AI powered recommendations</string>
+    <string name="home_feed_description">Customize Home sections and personalized recommendations.</string>
     <string name="recommendations_featured_playlists_title">Featured playlists for you</string>
     <string name="recommendations_followed_artists_new_albums_title">New albums from your artists</string>
     <string name="recommendations_followed_artists_no_new_releases">There are no new releases for your favorite artists</string>
-    <string name="recommendations_for_you_title">For You</string>
+    <string name="recommendations_quick_access">Quick access</string>
+    <string name="recommendations_replace_shortcut">Replace shortcut</string>
+    <string name="recommendations_quick_picks_title">Quick picks</string>
     <string name="recommendations_forgotten_favorites_title">Forgotten favorites</string>
     <string name="recommendations_fresh_finds_old_favorites_title">Fresh finds, old favorites</string>
     <string name="recommendations_fresh_new_music_title">Fresh new music</string>
-    <string name="recommendations_history_source_description">Choose which listening events are used to build Quick Picks recommendations.</string>
+    <string name="recommendations_history_source_description">Choose which listening events are used to build Quick picks recommendations.</string>
     <string name="recommendations_live_performances_title">Live performances</string>
     <string name="recommendations_load_failed_message">Unable to load the page, swipe down to refresh.</string>
-    <string name="recommendations_local_song_count_description">Set how many locally recommended songs appear in Quick Picks.</string>
-    <string name="recommendations_minimum_listening_time_description">Minimum playback duration for a song to be suggested in Quick Picks</string>
+    <string name="recommendations_local_song_count_description">Set how many locally recommended songs appear in Quick picks.</string>
+    <string name="recommendations_minimum_listening_time_description">Minimum playback duration for a song to be suggested in Quick picks</string>
     <string name="recommendations_minimum_playback_duration_label">Min playback duration</string>
     <string name="recommendations_mixed_for_you_title">Mixed for you</string>
     <string name="recommendations_moods_and_genres_title">Moods and genres</string>
@@ -380,17 +387,17 @@
     <string name="recommendations_new_albums_title">New albums</string>
     <string name="recommendations_new_releases_title">New releases</string>
     <string name="recommendations_number">Number of recommendations</string>
-    <string name="recommendations_page_enabled_description">Show the Quick Picks page with recommendations based on your listening activity.</string>
+    <string name="home_feed_enabled_description">Show the Home tab with recommendations based on your listening activity.</string>
     <string name="recommendations_personal_top_title">My Top</string>
     <string name="recommendations_playlists_title">Playlists you might like</string>
-    <string name="recommendations_reset_complete">Quick picks are cleared</string>
-    <string name="recommendations_reset_content_description">Reload Quick Picks with fresh recommendations. Your listening history is kept.</string>
+    <string name="home_feed_reset_complete">Home recommendations cleared</string>
+    <string name="recommendations_reset_content_description">Reload Home with fresh recommendations. Your listening history is kept.</string>
     <string name="recommendations_section_other_youtube_title">Other sections</string>
     <string name="recommendations_smart_shuffle_add_failed">Smart Shuffle could not add any tracks.</string>
     <string name="recommendations_section_visibility_description">Disable if you do not want to see</string>
     <string name="recommendations_show_section_label">Show</string>
     <string name="recommendations_smart_song_count_description">Set the number of smart recommendations, or let the app adjust it automatically.</string>
-    <string name="recommendations_title">Quick Picks</string>
+    <string name="home_feed_title">Home</string>
     <string name="recommendations_todays_biggest_hits_title">Today\'s biggest hits</string>
     <string name="recommendations_top_music_videos_title">Top music videos</string>
     <string name="recommendations_trending_community_playlists_title">Trending community playlists</string>
@@ -557,4 +564,5 @@
     <string name="library_yt_neutral">Remove rating</string>
     <string name="library_yt_dislike">Dislike</string>
     <string name="library_yt_updated">YouTube confirmed the change.</string>
+    <string name="home_songs_tab_required">Enable the Songs tab to open this collection.</string>
 </resources>

@@ -163,7 +163,6 @@
     <string name="settings_cache_private_location_description">私有缓存位置，不能被系统清理</string>
     <string name="settings_cache_song_size_limit_label">歌曲缓存最大大小</string>
     <string name="settings_cache_title">缓存</string>
-    <string name="settings_category_ai">AI / 快速选择</string>
     <string name="settings_category_audio">音频</string>
     <string name="settings_category_behavior">行为</string>
     <string name="settings_category_interface">主题 &amp; 接口</string>
@@ -254,11 +253,8 @@
     <string name="settings_group_background_style">背景风格和颜色</string>
     <string name="settings_group_fullscreen_elements">屏幕元素</string>
     <string name="settings_group_notification_controls">通知控制</string>
-    <string name="settings_group_recommendation_sources">快速选择可用</string>
-    <string name="settings_group_quick_picks_content">快速选择内容</string>
     <string name="settings_group_suggestion_strategy">建议战略</string>
     <string name="settings_group_recommendation_data">刷新建议</string>
-    <string name="settings_section_quick_picks_visibility_title">快速选择可见性</string>
     <string name="settings_section_quick_picks_refresh_title">刷新建议</string>
     <string name="settings_group_listening_insights">正在听取见解。</string>
     <string name="settings_group_playlist_rankings">播放列表排名</string>
@@ -393,7 +389,6 @@
     <string name="settings_network_quality_title">质量</string>
     <string name="settings_network_title">网络</string>
     <string name="settings_page_about_description">了解N-Zik, 其贡献者和支持项目的方式。</string>
-    <string name="settings_page_ai_description">个性化建议、快速选择和倾听见解。</string>
     <string name="settings_page_audio_description">调整声音处理和音频效果。</string>
     <string name="settings_page_behavior_description">在浏览和收听时自定义手势和动作。</string>
     <string name="settings_page_data_description">管理本地音乐、缓存、备份和存储的应用数据。</string>
@@ -527,8 +522,6 @@
     <string name="settings_proxy_port_label">代理端口</string>
     <string name="settings_proxy_username">代理用户名</string>
     <string name="settings_queue_management_title">队列管理</string>
-    <string name="settings_recommendations_quick_picks_enabled_label">启用快速精选页面</string>
-    <string name="settings_recommendations_song_count_description">选择建议在快速选择中显示多少首曲目</string>
     <string name="settings_recommendations_title">AI 建议</string>
     <string name="settings_region_override">覆盖区域</string>
     <string name="settings_reset">重置</string>

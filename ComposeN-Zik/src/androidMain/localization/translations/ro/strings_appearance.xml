@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
-    <string name="glass_effect_action_play_all">Redă toate selecțiile rapide</string>
-    <string name="glass_effect_action_shuffle">Amestecă selecțiile rapide</string>
     <string name="glass_effect_active_tab_indicator">Filă activă</string>
     <string name="glass_effect_back">Înapoi</string>
     <string name="glass_effect_color_vibrancy">Culoare</string>

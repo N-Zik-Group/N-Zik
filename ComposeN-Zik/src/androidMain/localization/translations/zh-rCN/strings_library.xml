@@ -297,7 +297,6 @@
     <string name="playlist_song_already_present">歌曲已存在于一个播放列表中</string>
     <string name="playlist_top">播放列表顶部</string>
     <string name="playlist_top_maximum_items_description">限制播放列表中包含多少首歌曲。</string>
-    <string name="playlist_top_show_description">在快捷选择中显示您最热门的播放列表。</string>
     <string name="playlist_youtube_song_limit_message">YouTube 播放列表仅限5000首歌曲</string>
     <string name="playlist_youtube_title">YouTube 播放列表</string>
     <!-- Podcast -->
@@ -323,22 +322,18 @@
     <string name="recognition_listening_duration">正在分析音频的 %1$ds</string>
     <string name="recognition_ready_message">保持您的手机靠近音乐</string>
     <!-- Recommendations -->
-    <string name="recommendations_action_reset_quick_picks">重置快速选择</string>
     <string name="recommendations_adaptive">自适应模式</string>
     <string name="recommendations_adaptive_description">自适应：使用播放列表大小 (10-120 推荐)</string>
     <string name="recommendations_albums_for_you_title">您的专辑</string>
     <string name="recommendations_all_hits_title">所有点击数</string>
     <string name="recommendations_charts_title">图表</string>
     <string name="recommendations_community_title">来自社区</string>
-    <string name="recommendations_content">快速选择部分</string>
     <string name="recommendations_content_description">选择主页上显示哪些部分</string>
     <string name="recommendations_covers_and_remixes_title">封面和混成</string>
     <string name="recommendations_daily_discover_title">您的每日发现</string>
-    <string name="recommendations_description">快速选择部分包含快速选择页面和 AI 供电建议的设置</string>
     <string name="recommendations_featured_playlists_title">为您精选播放列表</string>
     <string name="recommendations_followed_artists_new_albums_title">您的艺术家的新专辑</string>
     <string name="recommendations_followed_artists_no_new_releases">您最喜欢的艺术家没有新的发布</string>
-    <string name="recommendations_for_you_title">建议</string>
     <string name="recommendations_forgotten_favorites_title">遗忘的收藏</string>
     <string name="recommendations_fresh_finds_old_favorites_title">新鲜查找，旧收藏夹</string>
     <string name="recommendations_fresh_new_music_title">新音乐</string>
@@ -355,17 +350,14 @@
     <string name="recommendations_new_albums_title">新专辑</string>
     <string name="recommendations_new_releases_title">新版本</string>
     <string name="recommendations_number">建议数</string>
-    <string name="recommendations_page_enabled_description">显示基于您的侦听活动的快速选择页面。</string>
     <string name="recommendations_personal_top_title">我的顶部</string>
     <string name="recommendations_playlists_title">您可能喜欢的播放列表</string>
-    <string name="recommendations_reset_complete">快速选择已清除</string>
     <string name="recommendations_reset_content_description">重新加载快速选项，带有新的建议。您的侦听历史将被保存。</string>
     <string name="recommendations_section_other_youtube_title">其他部分</string>
     <string name="recommendations_smart_shuffle_add_failed">智能随机播放无法添加任何曲目。</string>
     <string name="recommendations_section_visibility_description">如果你不想看到, 请禁用</string>
     <string name="recommendations_show_section_label">显示</string>
     <string name="recommendations_smart_song_count_description">设置智能建议的数量，或者让应用自动调整。</string>
-    <string name="recommendations_title">快速选择</string>
     <string name="recommendations_todays_biggest_hits_title">今天最大的点击数</string>
     <string name="recommendations_top_music_videos_title">热门音乐视频</string>
     <string name="recommendations_trending_community_playlists_title">热门社区播放列表</string>

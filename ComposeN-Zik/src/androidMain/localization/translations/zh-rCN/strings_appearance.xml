@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
-    <string name="glass_effect_action_play_all">播放所有快速选择</string>
-    <string name="glass_effect_action_shuffle">随机快速选择</string>
     <string name="glass_effect_active_tab_indicator">活动标签页</string>
     <string name="glass_effect_back">后退</string>
     <string name="glass_effect_color_vibrancy">颜色</string>

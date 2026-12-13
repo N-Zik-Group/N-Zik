@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
-    <string name="glass_effect_action_play_all">Spiele alle Schnellauswahl</string>
-    <string name="glass_effect_action_shuffle">Schnellauswahl mischen</string>
     <string name="glass_effect_active_tab_indicator">Aktiver Tab</string>
     <string name="glass_effect_back">Zurück</string>
     <string name="glass_effect_color_vibrancy">Farbe</string>

@@ -297,7 +297,6 @@
     <string name="playlist_song_already_present">Nummer is aanwezig in een van de afspeellijsten</string>
     <string name="playlist_top">Top afspeellijst</string>
     <string name="playlist_top_maximum_items_description">Beperk het aantal nummers dat opgenomen is in je afspeellijst met afspeellijsten.</string>
-    <string name="playlist_top_show_description">Laat je afspeellijst zien in Quick Picks.</string>
     <string name="playlist_youtube_song_limit_message">Youtube afspeellijsten zijn beperkt tot 5000 nummers</string>
     <string name="playlist_youtube_title">YouTube afspeellijst</string>
     <!-- Podcast -->
@@ -323,22 +322,18 @@
     <string name="recognition_listening_duration">Analyseren van %1$ds audio</string>
     <string name="recognition_ready_message">Houd je telefoon dichtbij de muziek</string>
     <!-- Recommendations -->
-    <string name="recommendations_action_reset_quick_picks">Snelle Picks resetten</string>
     <string name="recommendations_adaptive">Adaptief</string>
     <string name="recommendations_adaptive_description">Adaptive: Schubben met playlist grootte (10-150 aanbevelingen)</string>
     <string name="recommendations_albums_for_you_title">Albums voor jou</string>
     <string name="recommendations_all_hits_title">Alle hits</string>
     <string name="recommendations_charts_title">Grafieken</string>
     <string name="recommendations_community_title">Van de community</string>
-    <string name="recommendations_content">Snelle selectie secties</string>
     <string name="recommendations_content_description">Kies welke secties op de startpagina verschijnen</string>
     <string name="recommendations_covers_and_remixes_title">Cover en remixen</string>
     <string name="recommendations_daily_discover_title">Jouw dagelijkse ontdekking</string>
-    <string name="recommendations_description">De quick picks sectie bevat instellingen voor de quick picks pagina en AI aangedreven aanbevelingen</string>
     <string name="recommendations_featured_playlists_title">Uitgelichte afspeellijsten voor jou</string>
     <string name="recommendations_followed_artists_new_albums_title">Nieuwe albums van je artiesten</string>
     <string name="recommendations_followed_artists_no_new_releases">Er zijn geen nieuwe releases voor je favoriete artiesten</string>
-    <string name="recommendations_for_you_title">Voor jou</string>
     <string name="recommendations_forgotten_favorites_title">Vergeten favorieten</string>
     <string name="recommendations_fresh_finds_old_favorites_title">Verse vondsten, oude favorieten</string>
     <string name="recommendations_fresh_new_music_title">Verse nieuwe muziek</string>
@@ -355,17 +350,14 @@
     <string name="recommendations_new_albums_title">Nieuwe albums</string>
     <string name="recommendations_new_releases_title">Nieuwe releases</string>
     <string name="recommendations_number">Aantal aanbevelingen</string>
-    <string name="recommendations_page_enabled_description">Toon de Quick Picks pagina met aanbevelingen op basis van uw luisteractiviteit.</string>
     <string name="recommendations_personal_top_title">Mijn top</string>
     <string name="recommendations_playlists_title">Afspeellijsten die je misschien leuk vindt</string>
-    <string name="recommendations_reset_complete">Snelle keuzes zijn gereset</string>
     <string name="recommendations_reset_content_description">Herlaad Quick Picks met nieuwe aanbevelingen. Je luistergeschiedenis wordt bewaard.</string>
     <string name="recommendations_section_other_youtube_title">Andere secties</string>
     <string name="recommendations_smart_shuffle_add_failed">Slimme Shuffle kon geen nummers toevoegen.</string>
     <string name="recommendations_section_visibility_description">Uitschakelen als u dit niet wilt zien</string>
     <string name="recommendations_show_section_label">Weergeven</string>
     <string name="recommendations_smart_song_count_description">Stel het aantal slimme aanbevelingen in of laat de app deze automatisch aanpassen.</string>
-    <string name="recommendations_title">Snelle keuzes</string>
     <string name="recommendations_todays_biggest_hits_title">De grootste treffers van vandaag</string>
     <string name="recommendations_top_music_videos_title">Top muziek video\'s</string>
     <string name="recommendations_trending_community_playlists_title">Populaire afspeellijsten van de community</string>

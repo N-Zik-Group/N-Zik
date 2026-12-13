@@ -297,7 +297,6 @@
     <string name="playlist_song_already_present">Песня присутствует в одном из плейлистов</string>
     <string name="playlist_top">Топ плейлист</string>
     <string name="playlist_top_maximum_items_description">Ограничьте количество песен в плейлисте с верхним воспроизведением.</string>
-    <string name="playlist_top_show_description">Покажите свой топ плейлист в Быстрой выборке.</string>
     <string name="playlist_youtube_song_limit_message">YouTube плейлисты ограничены 5000 песнями</string>
     <string name="playlist_youtube_title">Плейлист YouTube</string>
     <!-- Podcast -->
@@ -323,22 +322,18 @@
     <string name="recognition_listening_duration">Анализ %1$dсекунд аудио</string>
     <string name="recognition_ready_message">Удерживайте телефон рядом с музыкой</string>
     <!-- Recommendations -->
-    <string name="recommendations_action_reset_quick_picks">Сброс быстрых настроек</string>
     <string name="recommendations_adaptive">Адаптивный</string>
     <string name="recommendations_adaptive_description">Адаптивно: Масштабы с размером плейлиста (10-150 рекомендаций)</string>
     <string name="recommendations_albums_for_you_title">Альбомы для вас</string>
     <string name="recommendations_all_hits_title">Все хиты</string>
     <string name="recommendations_charts_title">Чарты</string>
     <string name="recommendations_community_title">Из сообщества</string>
-    <string name="recommendations_content">Разделы быстрого выбора</string>
     <string name="recommendations_content_description">Выберите, какие разделы будут отображаться на главной странице</string>
     <string name="recommendations_covers_and_remixes_title">Обложка и ремиксы</string>
     <string name="recommendations_daily_discover_title">Ваш ежедневный поиск</string>
-    <string name="recommendations_description">Раздел \"Быстрые выборы\" содержит настройки для страницы \"Быстрые выборы\" и рекомендации на основе ИИ</string>
     <string name="recommendations_featured_playlists_title">Рекомендуемые плейлисты для вас</string>
     <string name="recommendations_followed_artists_new_albums_title">Новые альбомы от ваших исполнителей</string>
     <string name="recommendations_followed_artists_no_new_releases">Нет новых релизов для ваших любимых исполнителей</string>
-    <string name="recommendations_for_you_title">Для вас</string>
     <string name="recommendations_forgotten_favorites_title">Забыли избранное</string>
     <string name="recommendations_fresh_finds_old_favorites_title">Свежие поиски, старые избранные</string>
     <string name="recommendations_fresh_new_music_title">Свежая новая музыка</string>
@@ -355,17 +350,14 @@
     <string name="recommendations_new_albums_title">Новые альбомы</string>
     <string name="recommendations_new_releases_title">Новые релизы</string>
     <string name="recommendations_number">Количество рекомендаций</string>
-    <string name="recommendations_page_enabled_description">Показать страницу быстрых настроек с рекомендациями на основе вашей активности прослушивания.</string>
     <string name="recommendations_personal_top_title">Мои Топ</string>
     <string name="recommendations_playlists_title">Плейлисты, которые вам могут понравиться</string>
-    <string name="recommendations_reset_complete">Данные Обзора очищены</string>
     <string name="recommendations_reset_content_description">Перезагрузите Быстрые Пики с новыми рекомендациями. Ваша история прослушивания сохранена.</string>
     <string name="recommendations_section_other_youtube_title">Другие разделы</string>
     <string name="recommendations_smart_shuffle_add_failed">Smart Shuffle не может добавлять треки.</string>
     <string name="recommendations_section_visibility_description">Отключите, если не хотите видеть</string>
     <string name="recommendations_show_section_label">Показать</string>
     <string name="recommendations_smart_song_count_description">Задайте количество умных рекомендаций или позвольте приложению настроить их автоматически.</string>
-    <string name="recommendations_title">Быстрые ответы</string>
     <string name="recommendations_todays_biggest_hits_title">Самые большие хиты за сегодня</string>
     <string name="recommendations_top_music_videos_title">Лучшие музыкальные видео</string>
     <string name="recommendations_trending_community_playlists_title">Популярные плейлисты сообщества</string>

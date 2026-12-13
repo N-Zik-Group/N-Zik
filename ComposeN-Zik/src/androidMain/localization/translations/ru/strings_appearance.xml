@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
-    <string name="glass_effect_action_play_all">Проиграть все быстрые шаги</string>
-    <string name="glass_effect_action_shuffle">Перемешать быстрые шаги</string>
     <string name="glass_effect_active_tab_indicator">Активная вкладка</string>
     <string name="glass_effect_back">Назад</string>
     <string name="glass_effect_color_vibrancy">Цвет</string>

@@ -163,7 +163,6 @@
     <string name="settings_cache_private_location_description">Приватне розташування кешу не може бути очищене системою</string>
     <string name="settings_cache_song_size_limit_label">Максимальний розмір кешу пісень</string>
     <string name="settings_cache_title">Кеш</string>
-    <string name="settings_category_ai">AI / Швидкі піки</string>
     <string name="settings_category_audio">Аудіо</string>
     <string name="settings_category_behavior">Поведінка</string>
     <string name="settings_category_interface">Theme &amp; Interface</string>
@@ -254,11 +253,8 @@
     <string name="settings_group_background_style">Стиль і кольори тла</string>
     <string name="settings_group_fullscreen_elements">На екрані елементи</string>
     <string name="settings_group_notification_controls">Елементи керування сповіщеннями</string>
-    <string name="settings_group_recommendation_sources">Доступність швидких налаштувань</string>
-    <string name="settings_group_quick_picks_content">Швидке виділення</string>
     <string name="settings_group_suggestion_strategy">Рекомендації</string>
     <string name="settings_group_recommendation_data">Оновити пропозиції</string>
-    <string name="settings_section_quick_picks_visibility_title">Видимість швидких налаштувань</string>
     <string name="settings_section_quick_picks_refresh_title">Оновлення рекомендацій</string>
     <string name="settings_group_listening_insights">Прослуховування свідомості</string>
     <string name="settings_group_playlist_rankings">Рейтинг плейлистів</string>
@@ -393,7 +389,6 @@
     <string name="settings_network_quality_title">Якість</string>
     <string name="settings_network_title">Мережа</string>
     <string name="settings_page_about_description">Дізнайтесь про N-Zk, його учасники та способи підтримки проекту.</string>
-    <string name="settings_page_ai_description">Персоналізуйте рекомендації, швидкі піки та прослуховування аналізу.</string>
     <string name="settings_page_audio_description">Налаштування обробки звуку та аудіо ефектів.</string>
     <string name="settings_page_behavior_description">Налаштувати жести та дії під час перегляду та слухання.</string>
     <string name="settings_page_data_description">Керування локальною музикою, кешем, резервними копіями і збереженими даними застосунків.</string>
@@ -527,8 +522,6 @@
     <string name="settings_proxy_port_label">Порт проксі</string>
     <string name="settings_proxy_username">Ім\'я користувача проксі-сервера</string>
     <string name="settings_queue_management_title">Керування чергою</string>
-    <string name="settings_recommendations_quick_picks_enabled_label">Увімкнути сторінку швидкого вибору</string>
-    <string name="settings_recommendations_song_count_description">Виберіть, скільки рекомендованих пісень показувати у швидких наборах</string>
     <string name="settings_recommendations_title">Рекомендації ШІ</string>
     <string name="settings_region_override">Перевизначення регіону</string>
     <string name="settings_reset">Скинути</string>

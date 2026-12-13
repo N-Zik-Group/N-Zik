@@ -297,7 +297,6 @@
     <string name="playlist_song_already_present">Skladba je přítomna v jednom z playlistů</string>
     <string name="playlist_top">Top playlist</string>
     <string name="playlist_top_maximum_items_description">Omezit, kolik skladeb je zahrnuto v horním seznamu skladeb.</string>
-    <string name="playlist_top_show_description">Zobrazit tvůj vrchní seznam skladeb v rychlém výběru.</string>
     <string name="playlist_youtube_song_limit_message">YouTube playlisty jsou omezeny na 5000 skladeb</string>
     <string name="playlist_youtube_title">YouTube playlist</string>
     <!-- Podcast -->
@@ -323,22 +322,18 @@
     <string name="recognition_listening_duration">%1$ds audia</string>
     <string name="recognition_ready_message">Držte telefon v blízkosti hudby</string>
     <!-- Recommendations -->
-    <string name="recommendations_action_reset_quick_picks">Obnovení rychlého výběru</string>
     <string name="recommendations_adaptive">Adaptivní</string>
     <string name="recommendations_adaptive_description">Adaptive: Stupnice s velikostí playlistu (10-150 doporučení)</string>
     <string name="recommendations_albums_for_you_title">Alba pro vás</string>
     <string name="recommendations_all_hits_title">Všechny hity</string>
     <string name="recommendations_charts_title">Žebříček</string>
     <string name="recommendations_community_title">Z komunity</string>
-    <string name="recommendations_content">Rychlé vybrané sekce</string>
     <string name="recommendations_content_description">Vyberte, které sekce se objeví na domovské stránce</string>
     <string name="recommendations_covers_and_remixes_title">Kryt a remixy</string>
     <string name="recommendations_daily_discover_title">Vaše každodenní objevení</string>
-    <string name="recommendations_description">Sekce rychlého výběru obsahuje nastavení pro stránku rychlého výběru a doporučení pro AI</string>
     <string name="recommendations_featured_playlists_title">Doporučené seznamy skladeb pro vás</string>
     <string name="recommendations_followed_artists_new_albums_title">Nová alba vašich umělců</string>
     <string name="recommendations_followed_artists_no_new_releases">Neexistují žádné nové verze pro vaše oblíbené umělce</string>
-    <string name="recommendations_for_you_title">Tipy</string>
     <string name="recommendations_forgotten_favorites_title">Zapomenuté oblíbené</string>
     <string name="recommendations_fresh_finds_old_favorites_title">Čerstvé nálezy, staré oblíbené</string>
     <string name="recommendations_fresh_new_music_title">Nová nová hudba</string>
@@ -355,17 +350,14 @@
     <string name="recommendations_new_albums_title">Nová alba</string>
     <string name="recommendations_new_releases_title">Nové verze</string>
     <string name="recommendations_number">Počet doporučení</string>
-    <string name="recommendations_page_enabled_description">Zobrazit stránku rychlého výběru s doporučeními založenými na vaší aktivitě naslouchání.</string>
     <string name="recommendations_personal_top_title">Můj vrchol</string>
     <string name="recommendations_playlists_title">Playlisty, které by se vám mohly líbit</string>
-    <string name="recommendations_reset_complete">Rychlý výběr je vymazán</string>
     <string name="recommendations_reset_content_description">Znovu načtěte rychlý výběr s novými doporučeními. Vaše historie poslechu je zachována.</string>
     <string name="recommendations_section_other_youtube_title">S kruhovým příčným průřezem</string>
     <string name="recommendations_smart_shuffle_add_failed">Inteligentní Zamíchání nelze přidat žádné stopy.</string>
     <string name="recommendations_section_visibility_description">Zakázat, pokud nechcete vidět</string>
     <string name="recommendations_show_section_label">Zobrazit</string>
     <string name="recommendations_smart_song_count_description">Nastavte počet chytrých doporučení, nebo nechte aplikaci automaticky upravovat.</string>
-    <string name="recommendations_title">Rychlý výběr</string>
     <string name="recommendations_todays_biggest_hits_title">Největší zásahy do dneška</string>
     <string name="recommendations_top_music_videos_title">Nejlepší hudební videa</string>
     <string name="recommendations_trending_community_playlists_title">Populární komunitní seznamy skladeb</string>

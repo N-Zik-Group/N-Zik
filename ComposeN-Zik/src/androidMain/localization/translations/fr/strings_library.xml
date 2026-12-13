@@ -297,7 +297,6 @@
     <string name="playlist_song_already_present">Le titre est présent dans une des playlists</string>
     <string name="playlist_top">Top de la playlist</string>
     <string name="playlist_top_maximum_items_description">Limite le nombre de chansons incluses dans votre liste de lecture préférée.</string>
-    <string name="playlist_top_show_description">Affichez votre playlist dans Quick Picks.</string>
     <string name="playlist_youtube_song_limit_message">Les playlists YouTube sont limitées à 5000 titres.</string>
     <string name="playlist_youtube_title">Playlist YouTube</string>
     <!-- Podcast -->
@@ -323,22 +322,18 @@
     <string name="recognition_listening_duration">Analyse de %1$ds de données audio</string>
     <string name="recognition_ready_message">Approchez votre téléphone de la musique</string>
     <!-- Recommendations -->
-    <string name="recommendations_action_reset_quick_picks">Réinitialiser la « Sélection Rapide »</string>
     <string name="recommendations_adaptive">Adaptatif</string>
     <string name="recommendations_adaptive_description">Adaptatif: S\'adapte avec la taille de la playlist (10 à 120 recommandations)</string>
     <string name="recommendations_albums_for_you_title">Des albums pour vous</string>
     <string name="recommendations_all_hits_title">Tous les Hits</string>
     <string name="recommendations_charts_title">Classements</string>
     <string name="recommendations_community_title">De la Communauté</string>
-    <string name="recommendations_content">Rubriques « Sélection Rapide »</string>
     <string name="recommendations_content_description">Choisir les rubriques qui apparaissent sur la page d\'accueil</string>
     <string name="recommendations_covers_and_remixes_title">Reprises et Remixes</string>
     <string name="recommendations_daily_discover_title">Votre découverte du jour</string>
-    <string name="recommendations_description">La section « Sélection Rapide » contient les paramètres relatifs à la page des sélections rapides et aux recommandations générées par l\'IA.</string>
     <string name="recommendations_featured_playlists_title">Playlists sélectionnées spécialement pour vous</string>
     <string name="recommendations_followed_artists_new_albums_title">Nouveaux albums de vos artistes</string>
     <string name="recommendations_followed_artists_no_new_releases">Il n\'y a pas de nouvelles versions pour vos artistes préférés</string>
-    <string name="recommendations_for_you_title">Recommandations</string>
     <string name="recommendations_forgotten_favorites_title">Coups de cœur oubliés</string>
     <string name="recommendations_fresh_finds_old_favorites_title">Nouvelles découvertes, grands classiques</string>
     <string name="recommendations_fresh_new_music_title">Musique Récente</string>
@@ -355,17 +350,14 @@
     <string name="recommendations_new_albums_title">Nouveaux Albums</string>
     <string name="recommendations_new_releases_title">Nouveautés</string>
     <string name="recommendations_number">Nombre de recommandations</string>
-    <string name="recommendations_page_enabled_description">Affichez la page Quick Picks avec des recommandations basées sur votre activité d\'écoute.</string>
     <string name="recommendations_personal_top_title">Mon Top</string>
     <string name="recommendations_playlists_title">Playlists que vous pourriez aimer</string>
-    <string name="recommendations_reset_complete">La « Sélection Rapide » a été effacée avec succès</string>
     <string name="recommendations_reset_content_description">Actualisez la section « Sélection Rapide » avec de nouvelles recommandations. Votre historique d\'écoute est conservé.</string>
     <string name="recommendations_section_other_youtube_title">Autres rubriques</string>
     <string name="recommendations_smart_shuffle_add_failed">Smart Shuffle n\'a pas pu ajouter de titres.</string>
     <string name="recommendations_section_visibility_description">Désactiver si vous ne souhaitez pas voir</string>
     <string name="recommendations_show_section_label">Afficher</string>
     <string name="recommendations_smart_song_count_description">Définissez le nombre de recommandations intelligentes, ou laissez l\'application l\'ajuster automatiquement.</string>
-    <string name="recommendations_title">Sélection Rapide</string>
     <string name="recommendations_todays_biggest_hits_title">Les plus grands succès du moment</string>
     <string name="recommendations_top_music_videos_title">Meilleurs Clips Musicaux</string>
     <string name="recommendations_trending_community_playlists_title">Playlists Communautaires</string>

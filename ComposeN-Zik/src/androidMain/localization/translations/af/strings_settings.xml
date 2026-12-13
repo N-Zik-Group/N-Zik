@@ -163,7 +163,6 @@
     <string name="settings_cache_private_location_description">Private cache location, can\'t be cleaned by the system</string>
     <string name="settings_cache_song_size_limit_label">Maksimum liedjie cache grootte</string>
     <string name="settings_cache_title">Cache</string>
-    <string name="settings_category_ai">AI / Quick Picks</string>
     <string name="settings_category_audio">Audio</string>
     <string name="settings_category_behavior">Behavior</string>
     <string name="settings_category_interface">Theme &amp; Interface</string>
@@ -254,11 +253,8 @@
     <string name="settings_group_background_style">Background style and colors</string>
     <string name="settings_group_fullscreen_elements">On-screen elements</string>
     <string name="settings_group_notification_controls">Notification controls</string>
-    <string name="settings_group_recommendation_sources">Quick Picks availability</string>
-    <string name="settings_group_quick_picks_content">Quick Picks content</string>
     <string name="settings_group_suggestion_strategy">Suggestion strategy</string>
     <string name="settings_group_recommendation_data">Refresh suggestions</string>
-    <string name="settings_section_quick_picks_visibility_title">Quick Picks visibility</string>
     <string name="settings_section_quick_picks_refresh_title">Recommendation refresh</string>
     <string name="settings_group_listening_insights">Listening insights</string>
     <string name="settings_group_playlist_rankings">Playlist rankings</string>
@@ -393,7 +389,6 @@
     <string name="settings_network_quality_title">Quality</string>
     <string name="settings_network_title">Network</string>
     <string name="settings_page_about_description">Learn about N-Zik, its contributors and ways to support the project.</string>
-    <string name="settings_page_ai_description">Personalize recommendations, Quick Picks and listening insights.</string>
     <string name="settings_page_audio_description">Adjust sound processing and audio effects.</string>
     <string name="settings_page_behavior_description">Customize gestures and actions while browsing and listening.</string>
     <string name="settings_page_data_description">Manage local music, caches, backups and stored app data.</string>
@@ -527,8 +522,6 @@
     <string name="settings_proxy_port_label">Proxy Poort</string>
     <string name="settings_proxy_username">Proxy Username</string>
     <string name="settings_queue_management_title">Queue Management</string>
-    <string name="settings_recommendations_quick_picks_enabled_label">Enable Quick Picks page</string>
-    <string name="settings_recommendations_song_count_description">Choose how many recommended songs to show in Quick Picks</string>
     <string name="settings_recommendations_title">AI Recommendations</string>
     <string name="settings_region_override">Region Override</string>
     <string name="settings_reset">Reset</string>

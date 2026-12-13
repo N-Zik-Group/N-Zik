@@ -163,7 +163,6 @@
     <string name="settings_cache_private_location_description">Privé cache locatie, kan niet worden opgeschoond door het systeem</string>
     <string name="settings_cache_song_size_limit_label">Nummercache max grootte</string>
     <string name="settings_cache_title">Cachegeheugen</string>
-    <string name="settings_category_ai">AI / snelle keuzes</string>
     <string name="settings_category_audio">Geluid</string>
     <string name="settings_category_behavior">Gedrag</string>
     <string name="settings_category_interface">Thema &amp; interface</string>
@@ -254,11 +253,8 @@
     <string name="settings_group_background_style">Achtergrond stijl en kleuren</string>
     <string name="settings_group_fullscreen_elements">Onderdelen op het scherm</string>
     <string name="settings_group_notification_controls">Bediening van meldingen</string>
-    <string name="settings_group_recommendation_sources">Beschikbaarheid van snelle keuzes</string>
-    <string name="settings_group_quick_picks_content">Snelle selectie inhoud</string>
     <string name="settings_group_suggestion_strategy">Suggestie strategie</string>
     <string name="settings_group_recommendation_data">Suggesties vernieuwen</string>
-    <string name="settings_section_quick_picks_visibility_title">Snelle keuzes zichtbaarheid</string>
     <string name="settings_section_quick_picks_refresh_title">Aanbeveling vernieuwen</string>
     <string name="settings_group_listening_insights">Luistert inzichten</string>
     <string name="settings_group_playlist_rankings">Afspeellijst ranglijsten</string>
@@ -393,7 +389,6 @@
     <string name="settings_network_quality_title">Kwaliteit</string>
     <string name="settings_network_title">Netwerk</string>
     <string name="settings_page_about_description">Leer meer over N-Zik, zijn bijdragers en manieren om het project te ondersteunen.</string>
-    <string name="settings_page_ai_description">Personaliseer aanbevelingen, Quick Picks en luister inzichten.</string>
     <string name="settings_page_audio_description">Geluidsverwerking en audioeffecten aanpassen.</string>
     <string name="settings_page_behavior_description">Aanpassen van gebaren en acties tijdens browsen en luisteren.</string>
     <string name="settings_page_data_description">Lokale muziek, caches, back-ups en opgeslagen app-gegevens beheren.</string>
@@ -527,8 +522,6 @@
     <string name="settings_proxy_port_label">Proxypoort</string>
     <string name="settings_proxy_username">Proxy Gebruikersnaam</string>
     <string name="settings_queue_management_title">Wachtrij beheer</string>
-    <string name="settings_recommendations_quick_picks_enabled_label">Schakel Quick Picks pagina in</string>
-    <string name="settings_recommendations_song_count_description">Kies hoeveel aanbevolen nummers te tonen in Snelle Picks</string>
     <string name="settings_recommendations_title">AI aanbevelingen</string>
     <string name="settings_region_override">Regio overschrijven</string>
     <string name="settings_reset">Reset</string>
