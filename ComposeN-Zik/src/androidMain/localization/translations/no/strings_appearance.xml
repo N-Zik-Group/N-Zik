@@ -79,8 +79,8 @@
     <string name="glass_effect_ripple_size_description">Hvor bred lyset spres inne i knappen.</string>
     <string name="glass_effect_role_details_actions">Album, artist, spilleliste, podcast · actions</string>
     <string name="glass_effect_role_details_actions_description">Knappene på en album, artist, spilleliste eller podcast side.</string>
-    <string name="glass_effect_role_details_cards">Detaljer · lokal spillelistehode</string>
-    <string name="glass_effect_role_details_cards_description">Oppgavelappen øverst på en lokal spilleliste, med telling av deksel og sang.</string>
+    <string name="glass_effect_role_details_cards">Detaljer · oppgavelapper</string>
+    <string name="glass_effect_role_details_cards_description">Datakortet for spilleliste, album og artist Insights cards, og media statistikkkort.</string>
     <string name="glass_effect_role_home_actions">Hjem · handlinger og filtre</string>
     <string name="glass_effect_role_home_actions_description">Knappene og filtrene på Hjemmet, inkludert Play, Stokk om og innstillinger.</string>
     <string name="glass_effect_role_home_cards">Hjem · funnkort</string>
@@ -96,7 +96,7 @@
     <string name="glass_effect_role_onboarding_cards">Første lansering · kort</string>
     <string name="glass_effect_role_onboarding_cards_description">Kortet vises mens du konfigurerer appen, slik som kontoer og tillatelser.</string>
     <string name="glass_effect_role_player_actions">Spiller · andre handlinger</string>
-    <string name="glass_effect_role_player_actions_description">Raden av ekstra knapper nederst av full spiller.</string>
+    <string name="glass_effect_role_player_actions_description">De ekstra knappene nederst for fullspilleren og lyd/video-velgeren.</string>
     <string name="glass_effect_role_player_favorite">Spiller · favoritt på siden av tittelen</string>
     <string name="glass_effect_role_player_favorite_description">Hjertet ved siden av sangtittelen, uavhengig av informasjonspanelet og avspillingskontrollene.</string>
     <string name="glass_effect_role_player_header">Spiller · informasjonspanel</string>
