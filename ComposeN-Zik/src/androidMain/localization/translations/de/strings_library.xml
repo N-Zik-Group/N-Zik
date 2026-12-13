@@ -79,6 +79,11 @@
     <string name="library_filter_nzik_origin_label">Nur N-Zik</string>
     <string name="library_filter_online_songs_label">Online Titel</string>
     <string name="library_filter_unmatched_songs_label">Unübereinstimmende Titel</string>
+    <string name="history_activity">Aktivität</string>
+    <string name="history_activity_playlist">Wiedergabeliste</string>
+    <string name="history_activity_album">Album</string>
+    <string name="history_activity_artist">Künstler</string>
+    <string name="history_activity_description">%1$s · %2$s</string>
     <string name="library_history_title">Verlauf</string>
     <string name="library_layout_grid_label">Raster</string>
     <string name="library_layout_list_label">Liste</string>
@@ -301,7 +306,7 @@
     <string name="playlist_song_already_present">Titel ist in einer der Playliste vorhanden</string>
     <string name="playlist_top">Top-Playlist</string>
     <string name="playlist_top_maximum_items_description">Begrenzen, wie viele Lieder in Ihrer Top-Playlist enthalten sind.</string>
-    <string name="playlist_top_show_description">Zeige deine Top-Playlist in Quick Picks.</string>
+    <string name="home_top_playlist_description">Zeige deine Top-Playlist im Home an.</string>
     <string name="playlist_youtube_song_limit_message">YouTube Wiedergabelisten sind auf 5000 Titel begrenzt</string>
     <string name="playlist_youtube_title">YouTube-Playlist</string>
     <!-- Podcast -->
@@ -329,22 +334,24 @@
     <string name="recognition_listening_duration">Analyse von %1$ds von Audio</string>
     <string name="recognition_ready_message">Halte dein Telefon in der Nähe der Musik</string>
     <!-- Recommendations -->
-    <string name="recommendations_action_reset_quick_picks">Empfehlungen zurücksetzen</string>
+    <string name="home_feed_action_reset">Startseite zurücksetzen</string>
     <string name="recommendations_adaptive">Adaptiv</string>
     <string name="recommendations_adaptive_description">Adaptiv: Skalen mit Playlist-Größe (10-150 Empfehlungen)</string>
     <string name="recommendations_albums_for_you_title">Alben für dich</string>
     <string name="recommendations_all_hits_title">Alle Hits</string>
     <string name="recommendations_charts_title">Karten</string>
     <string name="recommendations_community_title">Von der Community</string>
-    <string name="recommendations_content">Schnellauswahl-Bereiche</string>
+    <string name="home_sections_title">Home Sektionen</string>
     <string name="recommendations_content_description">Wählen Sie aus, welche Bereiche auf der Startseite angezeigt werden</string>
     <string name="recommendations_covers_and_remixes_title">Cover und Remixe</string>
     <string name="recommendations_daily_discover_title">Deine tägliche Entdeckung</string>
-    <string name="recommendations_description">Die Schnellauswahl-Sektion enthält Einstellungen für die Schnellauswahl-Seite und KI-gestützte Empfehlungen</string>
+    <string name="home_feed_description">Home-Sektionen und personalisierte Empfehlungen anpassen.</string>
     <string name="recommendations_featured_playlists_title">Empfohlene Playlisten für dich</string>
     <string name="recommendations_followed_artists_new_albums_title">Neue Alben Deiner Künstler</string>
     <string name="recommendations_followed_artists_no_new_releases">Es gibt keine neuen Veröffentlichungen für Ihre Lieblingskünstler</string>
-    <string name="recommendations_for_you_title">Vorschläge</string>
+    <string name="recommendations_quick_access">Schnellzugriff</string>
+    <string name="recommendations_replace_shortcut">Verknüpfung ersetzen</string>
+    <string name="recommendations_quick_picks_title">Schnellauswahl</string>
     <string name="recommendations_forgotten_favorites_title">Vergessene Favoriten</string>
     <string name="recommendations_fresh_finds_old_favorites_title">Neue Entdeckungen, alte Favoriten</string>
     <string name="recommendations_fresh_new_music_title">Neue Musik</string>
@@ -361,17 +368,17 @@
     <string name="recommendations_new_albums_title">Neue Alben</string>
     <string name="recommendations_new_releases_title">Neue Veröffentlichungen</string>
     <string name="recommendations_number">Anzahl der Empfehlungen</string>
-    <string name="recommendations_page_enabled_description">Zeige die Schnellauswahl-Seite mit Empfehlungen basierend auf deiner Höraktivität.</string>
+    <string name="home_feed_enabled_description">Zeige die Home-Registerkarte mit Empfehlungen basierend auf deiner Höraktivität.</string>
     <string name="recommendations_personal_top_title">Mein Top</string>
     <string name="recommendations_playlists_title">Playlisten, die dir gefallen könnten</string>
-    <string name="recommendations_reset_complete">Empfehlungen werden gelöscht</string>
+    <string name="home_feed_reset_complete">Hausempfehlungen gelöscht</string>
     <string name="recommendations_reset_content_description">Schnellauswahl mit neuen Empfehlungen neu laden. Ihr Hörverlauf wird beibehalten.</string>
     <string name="recommendations_section_other_youtube_title">Andere Bereiche</string>
     <string name="recommendations_smart_shuffle_add_failed">Smart Shuffle konnte keine Tracks hinzufügen.</string>
     <string name="recommendations_section_visibility_description">Deaktiviere diese Option, wenn Du Folgendes nicht sehen möchtest:</string>
     <string name="recommendations_show_section_label">Zeige</string>
     <string name="recommendations_smart_song_count_description">Legen Sie die Anzahl der intelligenten Empfehlungen fest oder lassen Sie die App automatisch anpassen.</string>
-    <string name="recommendations_title">Startseite</string>
+    <string name="home_feed_title">Zuhause</string>
     <string name="recommendations_todays_biggest_hits_title">Die größten Hits von heute</string>
     <string name="recommendations_top_music_videos_title">Top-Musikvideos</string>
     <string name="recommendations_trending_community_playlists_title">Interessante Community-Playlisten</string>
@@ -534,4 +541,5 @@
     <string name="library_yt_neutral">Bewertung entfernen</string>
     <string name="library_yt_dislike">Dislike</string>
     <string name="library_yt_updated">YouTube bestätigte die Änderung.</string>
+    <string name="home_songs_tab_required">Aktivieren Sie die Registerkarte \"Songs\" um diese Sammlung zu öffnen.</string>
 </resources>
