@@ -614,6 +614,7 @@
     <string name="settings_youtube_authenticated_browsing_description">Usar inicio de sesión para solicitudes de navegación (hogar, explorar, etc.)</string>
     <string name="settings_youtube_authenticated_browsing_label">Iniciar sesión para Navegar</string>
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
+    <string name="settings_youtube_search_paused_description">Las búsquedas usan el modo de invitado mientras el historial de búsqueda está en pausa. Su elección se restaurará cuando el historial se reanude.</string>
     <string name="settings_youtube_authenticated_search_label">Usar cuenta para búsquedas</string>
     <string name="settings_youtube_logout_confirmation">¿Cerrar sesión en YouTube Music en N-Zik? Su biblioteca local y sus descargas permanecerán en este dispositivo.</string>
     <string name="settings_youtube_connection_required_description">Conéctate a YouTube primero para activar esta opción</string>
