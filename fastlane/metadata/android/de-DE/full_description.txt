@@ -7,7 +7,8 @@ Ein mehrsprachiges YouTube Music Frontend für Android, fokussiert auf Leistung,
 🎨 <b>Anpassbare UI</b>
 - Jetpack Compose Schnittstelle
 - Themes: AMOLED, Deep Dark, Crisp Light + eingefärbte Akzente
-- 3D Carousel Player, Home-Widgets, einheitlicher Player und Mini-Player
+- 3D-Karussell und Miniplayer
+- Widgets: Musik, Turntable, Playlist, Schnellzugriff, Schnellauswahl
 - Künstlerprofile, Discovery und Moods, einklappbare Home-Header
 
 <b>N-Zik</b> ist ein Open-Source-Fork von <a href="https://github.com/knighthat/Kreate">Kreate</a>.
