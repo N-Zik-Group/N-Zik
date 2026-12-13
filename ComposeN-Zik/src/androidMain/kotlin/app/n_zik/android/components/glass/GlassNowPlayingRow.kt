@@ -165,7 +165,7 @@ internal fun GlassSongRowSurface(
             Box(Modifier.matchParentSize().padding(horizontal = PressFeedbackHorizontalInset)
                 .glassNowPlayingRow(backgroundColor, highlightColor, shape, settings,
                     exportedBackdrop = exported, sceneBackdrop = sceneBackdrop,
-                    paintBase = paintBackground && insetBackground))
+                    paintBase = paintBackground && insetBackground, insetBackground = insetBackground))
         }
         CompositionLocalProvider(LocalGlassContainerBackdrop provides backdrop,
             LocalGlassMaterialSource provides materialSource) {

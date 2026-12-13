@@ -5,6 +5,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
+import app.n_zik.android.ui.components.swipeActionThreshold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,6 +58,7 @@ internal fun rememberMiniPlayerSwipeState(
     // no-ops them and shows the throttled toast.
 
     val dismissState = rememberSwipeToDismissBoxState(
+        positionalThreshold = ::swipeActionThreshold,
         confirmValueChange = { value ->
             if (swipeSheetProgress() > 0f) return@rememberSwipeToDismissBoxState false
 

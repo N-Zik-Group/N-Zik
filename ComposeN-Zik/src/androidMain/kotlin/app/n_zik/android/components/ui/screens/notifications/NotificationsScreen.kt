@@ -17,12 +17,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
+import app.n_zik.android.ui.components.NzikSwipeActionBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.rememberSwipeToDismissBoxState
+import app.n_zik.android.ui.components.swipeActionThreshold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,6 +43,8 @@ import androidx.navigation.NavController
 import app.n_zik.android.core.navigation.LocalRevealScaffold
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
+import app.n_zik.android.uiRoundnessShape
+import androidx.compose.ui.graphics.Color
 import app.n_zik.android.components.navigation.Skeleton
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.settings.common.SettingsDescription
@@ -168,26 +170,22 @@ internal fun NotificationsScreen(navController: NavController, miniPlayer: @Comp
                     }.filter { it.isNotBlank() && it != message && it != detail }.distinct()
                     val progressMax = extras.getInt(Notification.EXTRA_PROGRESS_MAX)
                     val indeterminate = extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE)
-                    val swipeState = rememberSwipeToDismissBoxState()
+                    val swipeState = rememberSwipeToDismissBoxState(positionalThreshold = ::swipeActionThreshold)
                     val age = android.text.format.DateUtils.getRelativeTimeSpanString(
                         entry.postTime, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS,
                         android.text.format.DateUtils.FORMAT_ABBREV_RELATIVE,
                     ).toString()
-                    SwipeToDismissBox(
+                    NzikSwipeActionBox(
+                        shape = uiRoundnessShape(),
+                        color = colorPalette().background1,
+                        restingColor = Color.Transparent,
+                        revealModifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                         state = swipeState,
                         modifier = Modifier.animateItem(fadeInSpec = tween(240), fadeOutSpec = tween(200)),
                         enableDismissFromStartToEnd = entry.isClearable && !showShimmer,
                         enableDismissFromEndToStart = entry.isClearable && !showShimmer,
-                        backgroundContent = {
-                            val direction = swipeState.dismissDirection
-                            if (direction != SwipeToDismissBoxValue.Settled) {
-                                Box(Modifier.fillMaxSize().padding(horizontal = 28.dp),
-                                    contentAlignment = if (direction == SwipeToDismissBoxValue.StartToEnd) Alignment.CenterStart else Alignment.CenterEnd,
-                                ) { Icon(
-                                    painterResource(R.drawable.trash), contentDescription = null,
-                                    tint = colorPalette().red,
-                                ) }
-                            }
+                        icon = {
+                            Icon(painterResource(R.drawable.trash), contentDescription = null, tint = colorPalette().red)
                         },
                         onDismiss = {
                             if (entry.isClearable) {

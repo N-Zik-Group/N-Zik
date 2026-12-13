@@ -2,7 +2,6 @@
 package app.n_zik.android.ui.components
 
 import app.n_zik.android.uiRoundnessShape
-import app.n_zik.android.components.glass.glassSwipeActionBackground
 import app.n_zik.android.components.glass.LocalSwipeMovingContent
 import app.n_zik.android.components.ui.SwipeActionGate
 import app.n_zik.android.components.ui.ObserveSwipeActionSettling
@@ -11,12 +10,6 @@ import androidx.compose.runtime.rememberUpdatedState
 
 import androidx.annotation.OptIn
 import android.content.Context
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -25,7 +18,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.drawscope.Stroke
 import app.n_zik.android.utils.DOWNLOAD_INDICATOR_SIZE_SWIPE
 import app.n_zik.android.utils.DOWNLOAD_INDICATOR_STROKE_WIDTH
-import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
@@ -36,10 +28,8 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import app.n_zik.android.components.ui.HorizontallyInsetShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -59,7 +49,6 @@ import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.downloadedStateMedia
 import app.n_zik.android.utils.getDownloadState
-import app.n_zik.android.utils.isSwipeToActionEnabledKey
 import app.n_zik.android.utils.playlistSwipeLeftActionKey
 import app.n_zik.android.utils.playlistSwipeRightActionKey
 import app.n_zik.android.utils.queueSwipeLeftActionKey
@@ -71,7 +60,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import app.n_zik.android.core.sync.YouTubeSync
 import app.n_zik.android.R
-import app.n_zik.android.components.player.WithDoubledTouchSlop
 import androidx.compose.ui.platform.LocalDensity
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.utils.excludeDislikedSongsKey
@@ -92,11 +80,10 @@ fun SwipeableContent(
     val hapticFeedback = LocalHapticFeedback.current
     val actionGate = remember { SwipeActionGate() }
     val shape = uiRoundnessShape()
-    val revealShape = remember(shape) { HorizontallyInsetShape(shape) }
     val currentSwipeToLeft by rememberUpdatedState(onSwipeToLeft)
     val currentSwipeToRight by rememberUpdatedState(onSwipeToRight)
     val dismissState = rememberSwipeToDismissBoxState(
-        positionalThreshold = { distance: Float -> distance * 0.25f },
+        positionalThreshold = ::swipeActionThreshold,
         confirmValueChange = { value ->
             if (value == SwipeToDismissBoxValue.StartToEnd) actionGate.run {
                 currentSwipeToRight()
@@ -119,65 +106,43 @@ fun SwipeableContent(
             offset.isFinite() && offset != 0f
         }
     }
-    val isSwipeToActionEnabled by rememberPreference(isSwipeToActionEnabledKey, true)
 
-    WithDoubledTouchSlop {
-        SwipeToDismissBox(
-            gesturesEnabled = isSwipeToActionEnabled,
-            enableDismissFromStartToEnd = swipeToRightIcon != null,
-            enableDismissFromEndToStart = swipeToLeftIcon != null,
-            modifier = modifier
-                .observeSwipeActionGesture(actionGate)
-                .clip(shape),
-            state = dismissState,
-            backgroundContent = {
-                val offset = runCatching { dismissState.requireOffset() }.getOrDefault(0f)
-                val revealAlpha by animateFloatAsState(
-                    targetValue = if (moving && actionGate.gestureActive) 1f else 0f,
-                    animationSpec = tween(140),
-                    label = "swipe background",
-                )
-                Row(
-                    modifier = Modifier.fillMaxSize()
-                        .glassSwipeActionBackground(
-                            backgroundColor, revealShape,
-                            isRevealed = revealAlpha > 0f,
-                            baseColor = restingBackgroundColor,
-                            revealOpacity = revealAlpha,
-                        )
-                        .padding(horizontal = 16.dp),
-                    horizontalArrangement = when {
-                        offset > 0 -> Arrangement.Start
-                        offset < 0 -> Arrangement.End
-                        else -> Arrangement.Center
-                    },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val iconId = when {
-                        offset > 0 -> swipeToRightIcon
-                        offset < 0 -> swipeToLeftIcon
-                        else -> null
-                    }
-                    if (iconId == R.drawable.download_progress) {
-                        CircularWavyProgressIndicator(
-                            color = colorPalette().accent,
-                            trackColor = colorPalette().textDisabled,
-                            modifier = Modifier.size(DOWNLOAD_INDICATOR_SIZE_SWIPE.dp),
-                            stroke = Stroke(width = with(LocalDensity.current) { DOWNLOAD_INDICATOR_STROKE_WIDTH.dp.toPx() }),
-                            trackStroke = Stroke(width = with(LocalDensity.current) { DOWNLOAD_INDICATOR_STROKE_WIDTH.dp.toPx() })
-                        )
-                    } else if (iconId != null) {
-                        Icon(
-                            imageVector = ImageVector.vectorResource(iconId),
-                            contentDescription = null,
-                            tint = colorPalette().accent,
-                        )
-                    }
-                }
+    NzikSwipeActionBox(
+        shape = shape,
+        color = backgroundColor,
+        restingColor = restingBackgroundColor,
+        insetRow = true,
+        active = actionGate.gestureActive,
+        enableDismissFromStartToEnd = swipeToRightIcon != null,
+        enableDismissFromEndToStart = swipeToLeftIcon != null,
+        modifier = modifier
+            .observeSwipeActionGesture(actionGate)
+            .clip(shape),
+        state = dismissState,
+        icon = { direction ->
+            val iconId = when {
+                direction > 0 -> swipeToRightIcon
+                direction < 0 -> swipeToLeftIcon
+                else -> null
             }
-        ) {
-            CompositionLocalProvider(LocalSwipeMovingContent provides moving) { content() }
+            if (iconId == R.drawable.download_progress) {
+                CircularWavyProgressIndicator(
+                    color = colorPalette().accent,
+                    trackColor = colorPalette().textDisabled,
+                    modifier = Modifier.size(DOWNLOAD_INDICATOR_SIZE_SWIPE.dp),
+                    stroke = Stroke(width = with(LocalDensity.current) { DOWNLOAD_INDICATOR_STROKE_WIDTH.dp.toPx() }),
+                    trackStroke = Stroke(width = with(LocalDensity.current) { DOWNLOAD_INDICATOR_STROKE_WIDTH.dp.toPx() })
+                )
+            } else if (iconId != null) {
+                Icon(
+                    imageVector = ImageVector.vectorResource(iconId),
+                    contentDescription = null,
+                    tint = colorPalette().accent,
+                )
+            }
         }
+    ) {
+        CompositionLocalProvider(LocalSwipeMovingContent provides moving) { content() }
     }
 }
 

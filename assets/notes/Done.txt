@@ -236,6 +236,8 @@ Updater, build and diagnostics:
   - Retain the existing network client for unchanged configuration. Sample unchanged storage totals at longer intervals and resume promptly on changes.
 
 Fixed:
+- fix(ui): share swipe backgrounds and fade exposed icons
+  - Use the same swipe setting, threshold and reveal for lists, the queue, notifications and the mini-player. Keep rounded corners and fade the visible part of each icon with its background.
 - fix(queue): apply Glass to radio filters
   - Use the queue background behind radio filters while keeping native song rows.
 - fix(player): position toasts above the bottom toolbar

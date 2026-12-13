@@ -52,7 +52,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SwipeToDismissBox
+import app.n_zik.android.ui.components.NzikSwipeActionBox
+import app.n_zik.android.components.glass.miniPlayerSwipeBackgroundColor
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -109,7 +110,6 @@ import kotlinx.coroutines.launch
 import app.n_zik.android.core.sync.YouTubeSync
 import androidx.compose.runtime.LaunchedEffect
 import app.n_zik.android.components.player.MiniPlayerRestingButtonSpacing
-import app.n_zik.android.components.player.WithDoubledTouchSlop
 import app.n_zik.android.components.player.rememberMiniPlayerSheetGestureState
 import app.n_zik.android.components.player.monochromeControlsColor
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -323,9 +323,14 @@ fun MiniPlayer(
         if (!dockPresentation) PaddingValues(0.dp) else miniFoldPadding { PaddingValues(end = 8.dp * foldProgress()) }
     }
 
-    // The swipe waits for twice the usual movement, so the vertical open gesture wins on a slow diagonal drag
-    WithDoubledTouchSlop {
-    SwipeToDismissBox(
+    val swipeColor = surfaceColor(colorPalette().background1)
+    NzikSwipeActionBox(
+        shape = shape,
+        color = swipeColor,
+        restingColor = miniPlayerSwipeBackgroundColor(glass, false, swipeColor),
+        settings = glass,
+        area = GlassArea.MiniPlayer,
+        backdrop = glassBackdrop,
         modifier = Modifier
             .layout { measurable, constraints ->
                 val margin = (16.dp * (1f - foldProgress())).roundToPx()
@@ -343,10 +348,7 @@ fun MiniPlayer(
         // Also off as soon as the sheet leaves its original position (being opened).
         gesturesEnabled = !swipeState.latch.isFired && sheetGestureState.isAtRest,
         state = dismissState,
-        backgroundContent = {
-            val offset = try { dismissState.requireOffset() } catch (e: Exception) { 0f }
-            MiniPlayerSwipeBackground(offset, miniPlayerType, likeState, glass, shape, glassBackdrop)
-        }
+        icon = { direction -> MiniPlayerSwipeIcon(direction, miniPlayerType, likeState) },
     ) {
         val colorPalette = colorPalette()
         val nativeBackground = surfaceColor(colorPalette.background2)
@@ -467,7 +469,6 @@ fun MiniPlayer(
             }
         }
         }
-    }
     }
 }
 

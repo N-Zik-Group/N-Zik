@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.components.SwipeableContent
+import app.n_zik.android.ui.components.exposedSwipeWidth
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
@@ -55,6 +56,14 @@ class GlassSwipeActionBackgroundTest {
     @get:Rule val compose = createComposeRule()
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private var previousMaster: Boolean? = null
+
+    @Test fun swipeMaskExcludesInsetInEitherDirection() {
+        for (sign in listOf(-1f, 1f)) {
+            assertEquals(0f, exposedSwipeWidth(sign * 4f, 6, 100f))
+            assertEquals(19f, exposedSwipeWidth(sign * 25f, 6, 100f))
+            assertEquals(100f, exposedSwipeWidth(sign * 120f, 6, 100f))
+        }
+    }
 
     @Before fun saveMasterPreference() {
         previousMaster = if (context.preferences.contains(glassEnabledKey))
@@ -107,16 +116,23 @@ class GlassSwipeActionBackgroundTest {
         val fill = mutableStateOf(Color.Green)
         val area = mutableStateOf(GlassArea.ActionButtons)
         val hosted = mutableStateOf(false)
+        val inCard = mutableStateOf(false)
+        val opacity = mutableStateOf(1f)
+        val base = mutableStateOf(Color.Transparent)
         val revealed = mutableStateOf(true)
         compose.setContent {
             Appearance {
                 val shape = RoundedCornerShape(12.dp)
                 val forbidden = rememberCanvasBackdrop { error("Swipe reveal sampled its containing page") }
                 val safePage = rememberCanvasBackdrop { drawRect(Color.Blue) }
-                CompositionLocalProvider(LocalGlassBackdrop provides forbidden) {
+                CompositionLocalProvider(
+                    LocalGlassBackdrop provides forbidden,
+                    LocalGlassContainerBackdrop provides if (inCard.value) safePage else null,
+                ) {
                     Box(Modifier.size(160.dp, 56.dp).testTag("reveal").background(Color.Black).clip(shape)
                         .then(if (wrapped.value) Modifier.glassSwipeActionBackground(
                             fill.value, shape, revealed.value, settings.value, area.value,
+                            baseColor = if (revealed.value) base.value else fill.value, revealOpacity = opacity.value,
                             backdrop = if (hosted.value) safePage else null, backdropColor = Color.Black,
                         ) else Modifier.background(fill.value)))
                 }
@@ -142,13 +158,64 @@ class GlassSwipeActionBackgroundTest {
             for (color in listOf(Color.Green, Color.Red)) {
                 compose.runOnIdle { area.value = surface; fill.value = color; settings.value = settings.value.copy(enabled = true) }
                 check(color.copy(alpha = .5f).compositeOver(Color.Black))
-                compose.runOnIdle { hosted.value = true }
+                compose.runOnIdle { inCard.value = true }
+                check(color.copy(alpha = .5f).compositeOver(Color.Blue))
+                compose.runOnIdle { opacity.value = .5f }
+                check(color.copy(alpha = .5f).compositeOver(Color.Blue).copy(alpha = .5f).compositeOver(Color.Black))
+                compose.runOnIdle { base.value = Color.White }
+                check(color.copy(alpha = .5f).compositeOver(Color.Blue).copy(alpha = .5f).compositeOver(Color.White))
+                compose.runOnIdle {
+                    base.value = Color.Transparent
+                    opacity.value = 1f
+                    inCard.value = false
+                    hosted.value = true
+                }
                 check(color.copy(alpha = .5f).compositeOver(Color.Blue))
                 compose.runOnIdle { hosted.value = false; settings.value = settings.value.copy(areaModes = mapOf(surface to GlassAreaMode.Disabled)) }
                 check(color)
                 compose.runOnIdle { settings.value = settings.value.copy(areaModes = emptyMap()) }
             }
         }
+    }
+
+    @Test fun `moving Glass song leaves the action visible outside its rounded corners`() {
+        compose.setContent {
+            Appearance {
+                CompositionLocalProvider(LocalSwipeMovingContent provides true) {
+                    Box(Modifier.background(Color.Blue).testTag("moving")) {
+                        GlassSongRowSurface(
+                            Color.Red, Color.Green, RoundedCornerShape(20.dp),
+                            GlassSettings(enabled = true, quality = GlassQuality.Performance),
+                        ) { surface -> Box(Modifier.size(160.dp, 64.dp).then(surface)) }
+                    }
+                }
+            }
+        }
+        val pixels = compose.onNodeWithTag("moving").captureToImage().toPixelMap()
+        assertEquals(Color.Blue, pixels[pixels.width / 16, 0])
+        assertNotEquals(Color.Blue, pixels[pixels.width / 2, pixels.height / 2])
+    }
+
+    @Test fun `swipe icon stays on its side until the fade finishes`() {
+        val offset = mutableStateOf(32f)
+        val opacity = mutableStateOf(1f)
+        var side = 0
+        compose.setContent { side = rememberSwipeDirection(offset.value, opacity.value) }
+        compose.runOnIdle {
+            assertEquals(1, side)
+            offset.value = 0f
+            opacity.value = .5f
+        }
+        compose.runOnIdle {
+            assertEquals(1, side)
+            opacity.value = 0f
+        }
+        compose.runOnIdle {
+            assertEquals(0, side)
+            offset.value = -32f
+            opacity.value = .5f
+        }
+        compose.runOnIdle { assertEquals(-1, side) }
     }
 
     @Test fun `shared swipe renderer keeps both callbacks and returns to rest`() {

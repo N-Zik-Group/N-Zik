@@ -132,14 +132,14 @@ class GlassQueueSwipeUnderlayTest {
         val initial = compose.onNodeWithTag("queue.swipe.row").fetchSemanticsNode().boundsInRoot
         compose.onNodeWithTag("queue.swipe").performTouchInput {
             down(Offset(width * .4f, center.y))
-            moveTo(Offset(width * .4f + 40f, center.y), delayMillis = 32)
-            moveTo(Offset(width * .4f + 50f, center.y), delayMillis = 32)
+            moveTo(Offset(width * .5f, center.y), delayMillis = 32)
+            moveTo(Offset(width * .58f, center.y), delayMillis = 32)
         }
         compose.mainClock.advanceTimeBy(180)
         compose.waitForIdle()
         val moved = compose.onNodeWithTag("queue.swipe.row").fetchSemanticsNode().boundsInRoot
         val offset = moved.left - initial.left
-        assertTrue("Fixture must retain a partially translated actual row: $offset", offset > 8f && offset < 90f)
+        assertTrue("Fixture must retain a partially translated actual row: $offset", offset > 8f && offset < initial.width * .25f)
         assertEquals("The held partial swipe must not execute an action", 0, actions)
         val visible = compose.onNodeWithTag("queue.swipe").captureToImage().toPixelMap()
         val source = compose.onNodeWithTag("queue.swipe.source").captureToImage().toPixelMap()
@@ -156,7 +156,10 @@ class GlassQueueSwipeUnderlayTest {
         var magenta = 0
         for (py in 0 until source.height) for (px in 0 until source.width) {
             val color = source[px, py]
-            if (color.red < .1f && color.green > .8f && color.blue > .8f) cyan++
+            if (color.red < .1f && color.green > .8f && color.blue > .8f) {
+                assertTrue("The glyph cannot show through the moving row at $px with offset $offset", px <= offset + 1f)
+                cyan++
+            }
             if (color.red > .8f && color.green < .1f && color.blue > .8f) magenta++
         }
         assertTrue("The underlying action glyph belongs in the row source", cyan > 0)
