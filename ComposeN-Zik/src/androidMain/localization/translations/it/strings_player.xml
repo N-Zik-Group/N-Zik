@@ -288,7 +288,7 @@
     <string name="player_notification_second_action_description">Scegliere la seconda azione configurabile nella notifica di riproduzione.</string>
     <string name="player_pause_between_songs_description">Inserisci la pausa selezionata tra tracce consecutive.</string>
     <string name="player_pause_listen_history">Sospendi la cronologia degli ascolti</string>
-    <string name="player_pause_listen_history_info">Non salva gli eventi di riproduzione usati per statistiche, cronologia e suggerimenti nelle scelte rapide</string>
+    <string name="player_pause_listen_history_info">Interrompi la registrazione delle riproduzioni per storia, statistiche e Home. Le aggiunte ai preferiti e alle playlist resteranno anche fuori dalla storia.</string>
     <string name="player_pause_on_volume_zero">Pausa quando il volume è a zero</string>
     <string name="player_picture_in_picture_content_description">Scegli il contenuto visualizzato nella finestra picture-in-picture.</string>
     <string name="player_picture_in_picture_fixed_content_description">La finestra picture-in-picture mostra la copertina del binario.</string>
@@ -422,9 +422,12 @@
     <string name="widget_action_play_pause">Riproduci / Pausa</string>
     <string name="widget_action_tap_to_play">Tocca per riprodurre</string>
     <string name="widget_configuration_choose_item_hint">Scegli qualcosa qui sotto</string>
+    <string name="widget_home_empty">Apri N-Zik per trovare musica</string>
     <string name="widget_music_player_description">N-Zik Music player</string>
     <string name="widget_not_playing_status">Non in riproduzione</string>
     <string name="widget_playlists_description">Scalette N-Zik</string>
+    <string name="widget_quick_access_description">Apri le tue scorciatoie e raccomandazioni Home.</string>
+    <string name="widget_quick_picks_description">Riproduci brani dalla tua Home rapide scelte.</string>
     <string name="widget_turntable_description">Giradischi N-Zik</string>
     <string name="audio_device_battery_format">Batteria: %1$d%%</string>
     <string name="audio_output_bluetooth_device_label">Dispositivo Bluetooth</string>
