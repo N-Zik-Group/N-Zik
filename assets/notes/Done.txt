@@ -2502,3 +2502,17 @@ Updater, build and diagnostics:
   - Read nested YouTube Music suggestion shelves and keep the browse context for continuation requests.
 - feat(themes): include Home and history controls in V3
   - Keep earlier schema versions compatible and preserve existing section choices.
+
+Fixed:
+- fix(innertube): preserve explicit video badges in browse results
+  - Read explicit badges on both video renderer paths in Browse.kt and pass the flag through MediaModelConversions to the player and parental controls.
+- fix(history): reconcile linked playlist activity on mobile and Auto
+  - Resolve local and YouTube playlist identifiers in EventTable and LibraryPlaylistRow so the same collection appears once in History.
+  - Keep the original playback source when Android Auto opens a linked playlist and preserve its title and artwork.
+- fix(home): align content insets across shelves
+  - Use shared HomeSectionTitle spacing for local shelves, charts and YouTube Music sections.
+- feat(shortcuts): show artwork and playback state in Quick access
+  - Reuse the shortcut artwork in both add and replace searches. Keep the rest of Home stable when editing shortcuts.
+  - Show the playing indicator and accent on the active tile. Keep hearts and bookmarks outside the Glass clipping layer.
+- fix(widget): keep Home player backgrounds rounded after resize
+  - Size the Quick access and Quick picks backgrounds to the measured content in HomeWidgetViews and WidgetAppearance.
