@@ -614,7 +614,7 @@
     <string name="settings_youtube_authenticated_browsing_description">Göz atma istekleri (ana sayfa, keşfet vb.) için oturum açma özelliğini kullanın</string>
     <string name="settings_youtube_authenticated_browsing_label">Göz atmak için oturum açın</string>
     <string name="settings_youtube_authenticated_search_description">Kapatıldığında, aramalar hesabınız olmadan misafir olarak gönderilir, bu aramalar YouTube arama geçmişinizde ve önerilerinizde yer almaz</string>
-    <string name="settings_youtube_search_paused_description">Searches use guest mode while search history is paused. Your choice will be restored when history resumes.</string>
+    <string name="settings_youtube_search_paused_description">Arama geçmişi duraklatıldığında aramalar misafir modunda gerçekleştirilir. Geçmiş yeniden etkinleştirildiğinde seçiminiz geri yüklenecektir.</string>
     <string name="settings_youtube_authenticated_search_label">Aramalar için hesabı kullan</string>
     <string name="settings_youtube_logout_confirmation">N-Zik\'te YouTube Music\'ten çıkış mı yapıyorsunuz? Yerel kitaplığınız ve indirdiğiniz içerikler bu cihazda kalacaktır.</string>
     <string name="settings_youtube_connection_required_description">Bu seçeneği etkinleştirmek için önce YouTube\'a bağlanın</string>
@@ -632,16 +632,16 @@
     <string name="settings_local_music_summary_description">Bu profil için algılanan müzikleri ve klasörleri görüntüleyin.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
     <string name="settings_local_music_start_folder_path_example">Müzik/Canlı</string>
-    <string name="video_quality">Video quality</string>
-    <string name="video_quality_description">Auto uses low quality on metered networks and lets the source choose otherwise. Select a resolution to set a limit.</string>
-    <string name="video_subtitles">Video subtitles</string>
-    <string name="video_subtitles_enabled">Show video subtitles</string>
-    <string name="video_subtitles_enabled_description">Show subtitles automatically when a music video has them.</string>
-    <string name="video_subtitle_language">Preferred subtitle language</string>
-    <string name="video_subtitle_language_description">Use this language when the video has a matching subtitle track.</string>
+    <string name="video_quality">Video kalitesi</string>
+    <string name="video_quality_description">Otomatik seçeneği kotalı ağlarda düşük kaliteyi kullanır ve aksi bir tercih yapılması durumunda seçimi kaynağa bırakır. Bir sınır belirlemek için bir çözünürlük seçin.</string>
+    <string name="video_subtitles">Video altyazıları</string>
+    <string name="video_subtitles_enabled">Video altyazıları göster</string>
+    <string name="video_subtitles_enabled_description">Bir müzik videosunda altyazı varsa altyazıları otomatik olarak göster.</string>
+    <string name="video_subtitle_language">Tercih edilen altyazı dili</string>
+    <string name="video_subtitle_language_description">Videonun uygun bir altyazı parçası varsa bu dili kullanın.</string>
     <string name="video_subtitle_auto">Otomatik</string>
-    <string name="video_subtitle_size">Subtitle text size</string>
-    <string name="video_subtitle_size_description">Adjust the size of subtitles on music videos.</string>
-    <string name="video_subtitle_background">Subtitle background</string>
-    <string name="video_subtitle_background_description">Add a dark background behind subtitles for better contrast.</string>
+    <string name="video_subtitle_size">Altyazı metin boyutu</string>
+    <string name="video_subtitle_size_description">Müzik videolarındaki altyazıların boyutunu ayarlayın.</string>
+    <string name="video_subtitle_background">Altyazı arka planı</string>
+    <string name="video_subtitle_background_description">Daha iyi kontrast elde etmek için altyazıların arkasına koyu renkli bir arka plan ekleyin.</string>
 </resources>
