@@ -70,11 +70,17 @@
     <plurals name="statistics_songs_heard_count">
         <item quantity="other">%1$d の曲が聴こえました</item>
     </plurals>
+    <plurals name="history_tracks_played">
+        <item quantity="other">%1$d 曲再生中</item>
+    </plurals>
+    <plurals name="history_tracks_added">
+        <item quantity="other">%1$d 曲が追加されました</item>
+    </plurals>
     <plurals name="history_delete_search_query_count">
         <item quantity="other">%1$d 検索クエリを削除</item>
     </plurals>
     <plurals name="history_delete_playback_event_count">
-        <item quantity="other">%1$d 再生イベントを削除</item>
+        <item quantity="other">%1$d 履歴項目を削除</item>
     </plurals>
     <plurals name="podcast_episode_count_with_duration">
         <item quantity="other">%1$d エピソード · %2$s</item>
