@@ -288,7 +288,7 @@
     <string name="player_notification_second_action_description">Velg den andre konfigurerbare handlingen i avspillingspanelet.</string>
     <string name="player_pause_between_songs_description">Sett inn pausen mellom påfølgende spor.</string>
     <string name="player_pause_listen_history">Pause lyttehistorikk</string>
-    <string name="player_pause_listen_history_info">Lagrer ikke avspillingshendelser brukt til statistikk, historie og forslag i hurtigvalg</string>
+    <string name="player_pause_listen_history_info">Stopp innspilling for historie, statistikk og hjem. I tillegg til favoritter vil spillelister også forbli ute av historien.</string>
     <string name="player_pause_on_volume_zero">Pause når lyden skrus av</string>
     <string name="player_picture_in_picture_content_description">Velg innholdet som vises i bilde-i-bilde vinduet.</string>
     <string name="player_picture_in_picture_fixed_content_description">Vinduet i bilde viser sporomslaget.</string>
@@ -422,9 +422,12 @@
     <string name="widget_action_play_pause">Spill / pause</string>
     <string name="widget_action_tap_to_play">Trykk for å spille</string>
     <string name="widget_configuration_choose_item_hint">Velg noe nedenfor</string>
+    <string name="widget_home_empty">Åpne N-Zik for å finne musikk</string>
     <string name="widget_music_player_description">N-Zik musikkspiller</string>
     <string name="widget_not_playing_status">Spiller ikke</string>
     <string name="widget_playlists_description">N-Zik Spillelister</string>
+    <string name="widget_quick_access_description">Åpne dine hjem-snarveier og anbefalinger.</string>
+    <string name="widget_quick_picks_description">Spill sanger fra dine «Hjem-hurtigvelger».</string>
     <string name="widget_turntable_description">N-Zik svingbar</string>
     <string name="audio_device_battery_format">Batteri: %1$d%%</string>
     <string name="audio_output_bluetooth_device_label">Bluetooth enhet</string>
