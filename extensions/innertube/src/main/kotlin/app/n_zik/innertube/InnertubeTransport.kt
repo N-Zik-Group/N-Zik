@@ -92,6 +92,19 @@ internal class InnertubeTransport(private val lock: Any) {
     @Volatile
     var offlineGate: (() -> Boolean)? = null
 
+    private val mutableSearchSessionGeneration = MutableStateFlow(0L)
+    val searchSessionGeneration = mutableSearchSessionGeneration.asStateFlow()
+
+    /** Sends searches as a guest when disabled, even with an active account. */
+    @Volatile
+    var useLoginForSearch: Boolean = true
+        set(value) = synchronized(lock) {
+            if (field != value) {
+                field = value
+                mutableSearchSessionGeneration.value++
+            }
+        }
+
     private var transportCache: Cache? = null
     private var transportProxy: Proxy? = null
     private var transportProxyAuthenticator: Authenticator = Authenticator.NONE

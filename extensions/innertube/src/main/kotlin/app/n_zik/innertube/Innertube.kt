@@ -7,8 +7,6 @@ import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.models.YouTubeClient
 import io.ktor.client.HttpClient
 import io.ktor.client.statement.HttpResponse
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 import okhttp3.Authenticator
 import okhttp3.Cache
@@ -31,9 +29,7 @@ object Innertube {
     internal val mutations = InnertubeMutationCommands(this)
 
     /** Gates outbound transport requests when the app is offline. */
-    var offlineGate: (() -> Boolean)?
-        get() = transport.offlineGate
-        set(value) { transport.offlineGate = value }
+    var offlineGate: (() -> Boolean)? by transport::offlineGate
 
     /** Called under the session lock after an authenticated account check confirms sign-out. */
     @Volatile
@@ -47,33 +43,19 @@ object Innertube {
     val client: HttpClient
         get() = transport.client
 
-    var regionOverrideActive: Boolean
-        get() = transport.regionOverrideActive
-        set(value) { transport.regionOverrideActive = value }
+    var regionOverrideActive: Boolean by transport::regionOverrideActive
 
-    var regionOverride: String
-        get() = transport.regionOverride
-        set(value) { transport.regionOverride = value }
+    var regionOverride: String by transport::regionOverride
 
     /** Changes when playlist browse credentials or the authenticated browse mode change. */
     val browseSessionGeneration = transport.browseSessionGeneration
 
-    var useLoginForBrowse: Boolean
-        get() = transport.useLoginForBrowse
-        set(value) { transport.useLoginForBrowse = value }
+    var useLoginForBrowse: Boolean by transport::useLoginForBrowse
 
-    private val mutableSearchSessionGeneration = MutableStateFlow(0L)
-    val searchSessionGeneration = mutableSearchSessionGeneration.asStateFlow()
+    val searchSessionGeneration = transport.searchSessionGeneration
 
     /** Sends searches as a guest when disabled, even with an active account. */
-    @Volatile
-    var useLoginForSearch: Boolean = true
-        set(value) = synchronized(this) {
-            if (field != value) {
-                field = value
-                mutableSearchSessionGeneration.value++
-            }
-        }
+    var useLoginForSearch: Boolean by transport::useLoginForSearch
 
     class ExtractionTransport internal constructor(
         val innerTube: InnerTube,
@@ -84,25 +66,15 @@ object Innertube {
     @Synchronized
     fun extractionTransport(): ExtractionTransport = transport.extractionTransport()
 
-    var locale: YouTubeLocale
-        get() = transport.locale
-        set(value) { transport.locale = value }
+    var locale: YouTubeLocale by transport::locale
 
-    var visitorData: String?
-        get() = transport.visitorData
-        set(value) { transport.visitorData = value }
+    var visitorData: String? by transport::visitorData
 
-    var dataSyncId: String?
-        get() = transport.dataSyncId
-        set(value) { transport.dataSyncId = value }
+    var dataSyncId: String? by transport::dataSyncId
 
-    var cookie: String?
-        get() = transport.cookie
-        set(value) { transport.cookie = value }
+    var cookie: String? by transport::cookie
 
-    var cookieMap: Map<String, String>
-        get() = transport.cookieMap
-        set(value) { transport.cookieMap = value }
+    var cookieMap: Map<String, String> by transport::cookieMap
 
     @Synchronized
     fun youtubeSessionSnapshot(): YouTubeSession = transport.youtubeSessionSnapshot()
