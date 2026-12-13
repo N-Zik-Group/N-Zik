@@ -28,7 +28,7 @@
     <string name="common_option_disabled">Désactivé</string>
     <string name="common_option_none">Aucun</string>
     <string name="common_option_random">Aléatoire</string>
-    <string name="common_restart_required_message">Veuillez rouvrir %s après !</string>
+    <string name="common_restart_required_message">Veuillez rouvrir %s après cela !</string>
     <string name="common_size_big">Grand</string>
     <string name="common_size_biggest">Très gros</string>
     <string name="common_size_expanded">Étendu</string>
