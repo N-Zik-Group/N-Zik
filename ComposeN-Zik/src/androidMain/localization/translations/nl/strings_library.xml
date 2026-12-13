@@ -501,6 +501,16 @@
     <string name="playlist_youtube_cover_remove">Verwijder omslag</string>
     <string name="playlist_youtube_cover_confirm">Verwijder de cover van %1$s op YouTube als %2$s?</string>
     <string name="playlist_youtube_description_confirm">Wis de beschrijving van %1$s op YouTube als %2$s?</string>
+    <string name="playlist_youtube_select_tracks">Nummers selecteren</string>
+    <string name="playlist_youtube_select">Geselecteerde nummers · %1$d</string>
+    <string name="playlist_youtube_row">%1$d. %2$s</string>
+    <string name="playlist_youtube_move_group">Verplaatsen</string>
+    <string name="playlist_youtube_copy_group">Kopiëren</string>
+    <string name="playlist_youtube_remove_group">Verwijder de selectie (%1$d) van %2$s op YouTube als %3$s?</string>
+    <string name="playlist_youtube_copy_selection">Kopieer de selectie (%1$d) van %2$s naar %3$s als %4$s?</string>
+    <string name="library_yt_upload_progress">%1$d. %2$s · %3$d%%</string>
+    <string name="library_yt_upload_unconfirmed">%1$d. %2$s · Niet bevestigd</string>
+    <string name="library_yt_upload_skipped">%1$d. Niet verzonden</string>
     <string name="playlist_youtube_move">Verplaats een nummer</string>
     <string name="playlist_youtube_from">Huidige positie (1 tot %1$d)</string>
     <string name="playlist_youtube_to">Nieuwe positie (1 tot %1$d)</string>
