@@ -163,7 +163,7 @@
     <string name="settings_cache_private_location_description">Privat cache-plats, kan inte rengöras av systemet</string>
     <string name="settings_cache_song_size_limit_label">Låten cachens maxstorlek</string>
     <string name="settings_cache_title">Cache</string>
-    <string name="settings_category_ai">AI / Snabbval</string>
+    <string name="settings_category_ai_home">Hem &amp; rekommendationer</string>
     <string name="settings_category_audio">Ljud</string>
     <string name="settings_category_behavior">Beteende</string>
     <string name="settings_category_interface">Tema &amp; Gränssnitt</string>
@@ -254,11 +254,11 @@
     <string name="settings_group_background_style">Bakgrundsstil och färger</string>
     <string name="settings_group_fullscreen_elements">Element på skärmen</string>
     <string name="settings_group_notification_controls">Inställningar för aviseringar</string>
-    <string name="settings_group_recommendation_sources">Snabb plockning tillgänglighet</string>
-    <string name="settings_group_quick_picks_content">Snabb plockar innehåll</string>
+    <string name="settings_group_home_availability">Hem tillgänglighet</string>
+    <string name="settings_group_home_content">Hemmets innehåll</string>
     <string name="settings_group_suggestion_strategy">Förslagsstrategi</string>
     <string name="settings_group_recommendation_data">Uppdatera förslag</string>
-    <string name="settings_section_quick_picks_visibility_title">Snabbval synlighet</string>
+    <string name="settings_section_home_visibility_title">Hem synlighet</string>
     <string name="settings_section_quick_picks_refresh_title">Uppdatering av rekommendation</string>
     <string name="settings_group_listening_insights">Lyssna på insikter</string>
     <string name="settings_group_playlist_rankings">Spellista ranking</string>
@@ -393,7 +393,7 @@
     <string name="settings_network_quality_title">Kvalitet</string>
     <string name="settings_network_title">Nätverk</string>
     <string name="settings_page_about_description">Läs om N-Zik, dess bidragsgivare och sätt att stödja projektet.</string>
-    <string name="settings_page_ai_description">Anpassa rekommendationer, Snabbplockningar och lyssnande insikter.</string>
+    <string name="settings_page_home_recommendations_description">Anpassa rekommendationer, Hem och lyssnande insikter.</string>
     <string name="settings_page_audio_description">Justera ljudbehandling och ljudeffekter.</string>
     <string name="settings_page_behavior_description">Anpassa gester och handlingar medan du surfar och lyssnar.</string>
     <string name="settings_page_data_description">Hantera lokal musik, cacher, säkerhetskopior och lagrade appdata.</string>
@@ -527,8 +527,8 @@
     <string name="settings_proxy_port_label">Proxy port</string>
     <string name="settings_proxy_username">Proxy användarnamn</string>
     <string name="settings_queue_management_title">Köhantering</string>
-    <string name="settings_recommendations_quick_picks_enabled_label">Aktivera sida för snabbplockning</string>
-    <string name="settings_recommendations_song_count_description">Välj hur många rekommenderade låtar som ska visas i Snabbval</string>
+    <string name="settings_home_tab_enabled_label">Aktivera Hem flik</string>
+    <string name="quick_picks_song_count_label">Antal låtar i snabbval</string>
     <string name="settings_recommendations_title">AI rekommendationer</string>
     <string name="settings_region_override">Åsidosätt region</string>
     <string name="settings_reset">Reset</string>
