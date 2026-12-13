@@ -26,6 +26,7 @@ internal abstract class CatalogueRequestFixture {
     private val search = Innertube.useLoginForSearch
     protected val selected = YouTubeSession("SAPISID=mock-cookie", "visitor", "123456789012345678901", "2", true)
     protected val requests = mutableListOf<Request>()
+    protected var responseCode = 200
     protected var respond: (Request) -> String = { "{}" }
 
     @BeforeEach
@@ -45,7 +46,7 @@ internal abstract class CatalogueRequestFixture {
                             if (!allowed()) throw IOException("Request expired")
                             val request = chain.request()
                             requests += request
-                            Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(200).message("OK")
+                            Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(responseCode).message("Fixture")
                                 .apply {
                                     if (request.header("X-Goog-Upload-Command") == "start") {
                                         header("X-Goog-Upload-URL", "https://upload.youtube.com/upload/fixture")

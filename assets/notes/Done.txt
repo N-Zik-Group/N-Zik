@@ -239,6 +239,9 @@ Fixed:
 - fix(video): enforce clip policy and stop stale lookups
   - Respect the destination clip's explicit badge and manual profile marking during selection, quality changes and SABR recovery. Keep audio playing if a clip is denied.
   - Stop album and search fallbacks after a session change. Keep the three-field MusicVideoCounterpart copy contract.
+- fix(innertube): reject HTTP errors and isolate recommendations
+  - Check HTTP status before decoding Explore, lyrics and related tracks so failed requests remain retryable.
+  - Keep Smart Shuffle's Next and Browse calls in one session and discard stale results after account or Browse changes.
 - fix(ui): follow interface roundness on menu and queue handles
   - Use the active interface shape for the shared drag handle and preserve its dimensions and gesture area.
 - fix(ui): fit press feedback to visible shapes

@@ -7,6 +7,7 @@ import kotlinx.coroutines.CancellationException
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.InnertubeHttpException
 import app.n_zik.innertube.innertubeBody
+import app.n_zik.innertube.requireSuccess
 import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.models.MusicTwoRowItemRenderer
 import app.n_zik.innertube.models.oddElements
@@ -41,7 +42,7 @@ suspend fun Innertube.discoverPage(forceRefresh: Boolean = false): Result<Innert
             val response = isolated.browse(
                 client = YouTubeClient.WEB_REMIX, browseId = "FEmusic_explore", setLogin = authenticated,
             )
-            parseExplorePage(response.innertubeBody())
+            parseExplorePage(response.requireSuccess("Explore").innertubeBody())
         }
     }
     requireCurrentRequest()

@@ -6,6 +6,7 @@ import com.metrolist.innertubex.pages.syncedLyricsForVideo
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.innerTubeX
 import app.n_zik.innertube.innertubeBody
+import app.n_zik.innertube.requireSuccess
 import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.models.NextResponse
 import app.n_zik.innertube.utils.runCatchingNonCancellable
@@ -32,12 +33,12 @@ internal fun findLyricsTabBrowseId(
 suspend fun Innertube.lyrics(videoId: String): Result<String?>? = runCatchingNonCancellable {
     ensureVisitorData()
     val cursor = CatalogueCursor(search = false)
-    val nextResponse = next(videoId = videoId).innertubeBody<NextResponse>()
+    val nextResponse = next(videoId = videoId).requireSuccess("Next").innertubeBody<NextResponse>()
     cursor.checkCurrent()
     val tabs = nextResponse.contents?.singleColumnMusicWatchNextResultsRenderer
         ?.tabbedRenderer?.watchNextTabbedResultsRenderer?.tabs.orEmpty()
     val browseId = findLyricsTabBrowseId(tabs) ?: return@runCatchingNonCancellable null
-    val response = browse(browseId = browseId).innertubeBody<BrowseResponse>()
+    val response = browse(browseId = browseId).requireSuccess("Lyrics").innertubeBody<BrowseResponse>()
     cursor.checkCurrent()
     response.contents?.sectionListRenderer?.contents
         ?.firstNotNullOfOrNull { it.musicDescriptionShelfRenderer?.description?.text }

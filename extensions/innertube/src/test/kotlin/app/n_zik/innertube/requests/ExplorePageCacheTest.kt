@@ -1,6 +1,9 @@
 package app.n_zik.innertube.requests
 
-import app.n_zik.innertube.Innertube
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
+
+import com.metrolist.innertubex.InnerTubeHttpException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -9,12 +12,13 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TestTimeSource
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+
+import app.n_zik.innertube.CatalogueRequestFixture
+import app.n_zik.innertube.Innertube
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExplorePageCacheTest {
@@ -110,5 +114,31 @@ class ExplorePageCacheTest {
 
         current = current.copy(transportGeneration = current.transportGeneration + 1)
         assertSame(original, cache.load(current, false, {}) { original })
+    }
+}
+
+internal class ExplorePageHttpTest : CatalogueRequestFixture() {
+    @Test
+    fun `error JSON cannot populate Explore and a valid empty retry is reusable`() = runTest {
+        responseCode = 503
+        respond = { """{"error":{"code":503}}""" }
+        assertEquals(503, (Innertube.discoverPage(forceRefresh = true).exceptionOrNull() as InnerTubeHttpException).status.value)
+        // The SDK may retry a 503 before returning the error. Count only the successful load.
+        requests.clear()
+        responseCode = 200
+        respond = { "{}" }
+        val empty = Innertube.discoverPage().getOrThrow()
+        assertTrue(empty.newReleaseAlbums.isEmpty() && empty.moods.isEmpty())
+        assertEquals(1, requests.size)
+        assertSame(empty, Innertube.discoverPage().getOrThrow())
+        assertEquals(1, requests.size)
+    }
+
+    @Test
+    fun `failed Next cannot be interpreted as missing lyrics or recommendations`() = runTest {
+        responseCode = 403
+        respond = { """{"error":{"code":403}}""" }
+        assertEquals(403, (Innertube.lyrics("track")?.exceptionOrNull() as InnerTubeHttpException).status.value)
+        assertEquals(403, (Innertube.relatedSongs("track")?.exceptionOrNull() as InnerTubeHttpException).status.value)
     }
 }
