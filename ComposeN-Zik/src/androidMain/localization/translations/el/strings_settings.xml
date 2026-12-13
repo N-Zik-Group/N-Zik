@@ -614,6 +614,7 @@
     <string name="settings_youtube_authenticated_browsing_description">Χρήση σύνδεσης για αιτήματα περιήγησης (σπίτι, εξερεύνηση, κλπ.)</string>
     <string name="settings_youtube_authenticated_browsing_label">Σύνδεση για περιήγηση</string>
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
+    <string name="settings_youtube_search_paused_description">Οι αναζητήσεις χρησιμοποιούν λειτουργία επισκέπτη ενώ το ιστορικό αναζήτησης είναι σε παύση. Η επιλογή σας θα επαναφερθεί όταν το ιστορικό συνεχίζεται.</string>
     <string name="settings_youtube_authenticated_search_label">Χρήση λογαριασμού για αναζητήσεις</string>
     <string name="settings_youtube_logout_confirmation">Αποσυνδεθείτε από το YouTube Music στο N-Zik? Η τοπική βιβλιοθήκη σας και οι λήψεις θα παραμείνουν σε αυτή τη συσκευή.</string>
     <string name="settings_youtube_connection_required_description">Συνδεθείτε στο YouTube πρώτα για να ενεργοποιήσετε αυτήν την επιλογή</string>
