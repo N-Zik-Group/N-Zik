@@ -614,6 +614,7 @@
     <string name="settings_youtube_authenticated_browsing_description">閲覧リクエスト（ホーム、検索、など）にログインを使用する</string>
     <string name="settings_youtube_authenticated_browsing_label">ログインして参照する</string>
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
+    <string name="settings_youtube_search_paused_description">検索は、検索履歴が一時停止している間ゲストモードを使用します。履歴が再開されると、あなたの選択は復元されます。</string>
     <string name="settings_youtube_authenticated_search_label">検索にアカウントを使用</string>
     <string name="settings_youtube_logout_confirmation">N-ZikでYouTubeの音楽からログオフしますか？ローカルライブラリとダウンロードはこのデバイスに残ります。</string>
     <string name="settings_youtube_connection_required_description">このオプションを有効にするにはまずYouTubeに接続してください</string>
