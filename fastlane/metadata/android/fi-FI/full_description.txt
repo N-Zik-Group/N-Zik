@@ -7,7 +7,8 @@ Monikielinen YouTube-musiikkikonsertti Androidille, joka keskittyy suorituskykyy
 🎨 <b>Muokattava Käyttöliittymä</b>
 - Jetpack Compose käyttöliittymä
 - Teemat: AMOLED, Syvä Tumma, Crisp Light + sävytetyt aksentit
-- 3D Carousel Player, koti-widgetit, yhtenäinen pelaaja ja mini-soitin
+- 3D karuselli ja mini-soitin
+- Widgetit: musiikki, käännettävä, soittolista, nopea pääsy, nopeat poiminnat
 - Taiteilijan profiilit, löytö ja tunnelmat, kodin kodin otsikot
 
 🎨 <b>Teemakauppa (BETA)</b>
