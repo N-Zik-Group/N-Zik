@@ -7,7 +7,8 @@ Un frontend multilingue YouTube Music pour Android, axé sur les performances, l
 🎨 <b>UI personnalisable</b>
 - Interface Jetpack Compose
 - Thèmes : AMOLED, Deep Dark, Crisp Light + accents colorés
-- 3D Carousel Player, widgets d'accueil, lecteur unifié + mini-lecteur
+- Carrousel 3D et mini-joueur
+- Widgets : Musique, Tournable, Playlist, Accès Rapide, Sélections Rapides
 - Profils d'artistes, Discovery et ambiances, en-têtes pliables
 
 🎨 <b>Boutique de Thèmes (BÊTA)</b>
