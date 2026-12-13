@@ -7,13 +7,18 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import timber.log.Timber
 
 import app.n_zik.android.MODIFIED_PREFIX
@@ -42,6 +47,8 @@ internal data class HomeActivityData(
     val recent: List<HistoryActivity> = emptyList(),
     val library: List<HomeShortcut> = emptyList(),
     val pinnedSongs: List<HomeShortcut> = emptyList(),
+    val linkedPlaylistIds: Map<String, Long> = emptyMap(),
+    val resolvedConfig: ShortcutConfig? = null,
 )
 
 @Composable
@@ -60,10 +67,11 @@ internal fun rememberHomeActivity(
         return HomeActivityData()
     }
     val context = LocalContext.current
-    val owner = listOf(profile, access, paused, parental, context.resources.configuration.locales, config.pins)
+    val owner = listOf(profile, access, paused, parental, context.resources.configuration.locales)
     return key(memory, owner, manualRevision) {
+        val latestConfig by rememberUpdatedState(config)
         val data by remember {
-            homeActivityFlow(context, access, paused, parental, config).catch { error ->
+            homeActivityFlow(context, access, paused, parental, snapshotFlow { latestConfig }).catch { error ->
                 Timber.tag("HomeFeed").w(error, "Could not read recent activity")
                 emit(HomeActivityData())
             }
@@ -83,6 +91,28 @@ internal fun homeActivityFlow(
     parental: Boolean,
     config: ShortcutConfig,
     selecting: Boolean = false,
+): Flow<HomeActivityData> = homeActivityFlow(context, access, paused, parental, flowOf(config), selecting)
+
+// Publish the new order and its resolved songs together, keeping the previous grid while Room reads.
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun Flow<ShortcutConfig>.resolvePins(
+    lookup: (List<String>) -> Flow<List<Song>>,
+): Flow<Pair<ShortcutConfig, List<Song>>> = flatMapLatest { config ->
+    val ids = config.pins.filter { it.type == "track" || it.type == "episode" }.map { it.id }
+    val tracks = if (ids.isEmpty()) flowOf(emptyList()) else lookup(ids).catch { error ->
+        Timber.tag("HomeFeed").w(error, "Could not read pinned tracks")
+        emit(emptyList())
+    }
+    tracks.map { config to it }
+}
+
+private fun homeActivityFlow(
+    context: Context,
+    access: Boolean,
+    paused: Boolean,
+    parental: Boolean,
+    configs: Flow<ShortcutConfig>,
+    selecting: Boolean = false,
 ): Flow<HomeActivityData> = flow {
     val activities = if (paused || selecting) flowOf(emptyList<HistoryActivity>()) else combine(
         Database.eventTable.recentWithSong(RECENT_LIMIT),
@@ -95,14 +125,15 @@ internal fun homeActivityFlow(
     }
     val favoritesTitle = context.getString(R.string.library_favorites_title)
     val limit = if (selecting) Int.MAX_VALUE else 32
-    val library = if (!access) flowOf(emptyList<HomeShortcut>()) else combine(
+    val library = if (!access) flowOf(HomeActivityData()) else combine(
         Database.playlistTable.allAsPreview(),
         Database.albumTable.allBookmarked(limit),
         Database.artistTable.allFollowing(limit),
         Database.songTable.allFavorites(32),
     ) { playlists, albums, artists, favorites ->
         val visibility = RewindPlaylists.visibility(context)
-        buildList {
+        val linkedPlaylistIds = mutableMapOf<String, Long>()
+        val entries = buildList {
             if (favorites.any { allowedTitle(it.title, parental) }) {
                 add(HomeShortcut("favorites", "", favoritesTitle))
             }
@@ -111,12 +142,14 @@ internal fun homeActivityFlow(
                 val id = playlist.id.toString()
                 val name = playlist.cleanName()
                 val linked = playlist.browseId?.removePrefix(MODIFIED_PREFIX)
-                if (selecting && playlistLinkKind(linked) == PlaylistLinkKind.YouTubePlaylist) {
-                    add(HomeShortcut("youtubePlaylist", linked.orEmpty(), name))
+                val podcast = isPodcastBrowseId(linked)
+                if (podcast || (selecting && playlistLinkKind(linked) == PlaylistLinkKind.YouTubePlaylist)) {
+                    val shortcut = HomeShortcut(if (podcast) "podcast" else "youtubePlaylist", linked.orEmpty(), name)
+                    add(shortcut)
+                    if (selecting) linkedPlaylistIds.putIfAbsent(shortcut.key, playlist.id)
                 }
                 when {
-                    isPodcastBrowseId(linked) -> add(HomeShortcut("podcast", linked.orEmpty(), name))
-                    count < 1 -> return@forEach
+                    podcast || count < 1 -> return@forEach
                     RewindPlaylists.isReservedName(playlist.name) -> if (visibility.visibleInLibrary(name)) {
                         add(HomeShortcut("rewindPlaylist", id, context.rewindDisplayName(name)))
                     }
@@ -130,15 +163,15 @@ internal fun homeActivityFlow(
                 add(HomeShortcut("artist", it.id, it.name.orEmpty(), it.thumbnailUrl))
             }
         }
+        HomeActivityData(library = entries, linkedPlaylistIds = linkedPlaylistIds)
     }
-    val ids = config.pins.filter { it.type == "track" || it.type == "episode" }.map { it.id }
-    val songs = when {
-        selecting -> Database.songTable.all()
-        !access || ids.isEmpty() -> flowOf(emptyList<Song>())
-        else -> Database.songTable.findByIds(ids)
+    val songs: Flow<Pair<ShortcutConfig?, List<Song>>> = when {
+        selecting -> Database.songTable.all().map { null to it }
+        !access -> flowOf(null to emptyList<Song>())
+        else -> configs.resolvePins { Database.songTable.findByIds(it) }
     }
-    combine(activities, library, songs) { recent, entries, tracks ->
-        HomeActivityData(recent, entries, tracks.map { it.asShortcut() })
+    combine(activities, library, songs) { recent, entries, (resolved, tracks) ->
+        entries.copy(recent = recent, pinnedSongs = tracks.map { it.asShortcut() }, resolvedConfig = resolved)
     }.collect { emit(it) }
 }
 

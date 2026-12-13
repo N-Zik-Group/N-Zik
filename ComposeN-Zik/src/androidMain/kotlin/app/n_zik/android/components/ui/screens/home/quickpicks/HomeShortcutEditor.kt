@@ -8,13 +8,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -22,10 +22,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.catch
@@ -144,6 +143,32 @@ internal fun ShortcutEditor(
     )
 }
 
+@Immutable
+internal data class ShortcutOptions(
+    val items: List<HomeShortcut>,
+    val linkedPlaylistIds: Map<String, Long> = emptyMap(),
+    val suggestedArtwork: Map<String, String> = emptyMap(),
+    val parental: Boolean = false,
+)
+
+internal fun HomeActivityData.shortcutOptions(
+    destinations: List<HomeShortcut>,
+    suggestions: List<HomeShortcut>,
+    pins: List<HomeShortcut>,
+    parental: Boolean,
+): ShortcutOptions {
+    val selected = pins.mapTo(mutableSetOf()) { it.key }
+    val allowedSuggestions = suggestions.filter { it.valid() && allowedTitle(it.title, parental) }
+    val items = (destinations + library + allowedSuggestions + pinnedSongs)
+        .filter { it.valid() && allowedTitle(it.title, parental) && selected.add(it.key) }
+    val artwork = buildMap<String, String> {
+        allowedSuggestions.forEach { item ->
+            item.artwork?.takeIf { it.isNotBlank() }?.let { putIfAbsent(item.key, it) }
+        }
+    }
+    return ShortcutOptions(items, linkedPlaylistIds, artwork, parental)
+}
+
 @Composable
 private fun ShortcutChoices(
     profile: String,
@@ -156,22 +181,20 @@ private fun ShortcutChoices(
 ) {
     val context = LocalContext.current
     var query by remember { mutableStateOf(TextFieldValue()) }
-    val choices by remember(profile, parental, pins) {
-        homeActivityFlow(context, true, true, parental, ShortcutConfig(), selecting = true)
-            .map { data ->
-                val selected = pins.map { it.key }.toSet()
-                (destinations + data.library + suggestionsFor(profile) + data.pinnedSongs)
-                    .filter { it.valid() && allowedTitle(it.title, parental) && it.key !in selected }
-                    .distinctBy { it.key }
-            }.catch { error ->
-                Timber.tag("HomeShortcuts").w("Cannot load choices: %s", error.javaClass.simpleName)
-                emit(destinations.filterNot { it in pins })
-            }
-    }.collectAsStateWithLifecycle(initialValue = null, context = NzikDispatchers.DATA)
+    val choices by key(profile, parental, pins) {
+        remember(context, destinations) {
+            homeActivityFlow(context, true, true, parental, ShortcutConfig(), selecting = true)
+                .map { it.shortcutOptions(destinations, suggestionsFor(profile), pins, parental) }
+                .catch { error ->
+                    Timber.tag("HomeShortcuts").w("Cannot load choices: %s", error.javaClass.simpleName)
+                    emit(HomeActivityData().shortcutOptions(destinations, emptyList(), pins, parental))
+                }
+        }.collectAsStateWithLifecycle(initialValue = null, context = NzikDispatchers.DATA)
+    }
     val labels = shortcutCollections.mapValues { stringResource(it.value) }
     val visible = remember(choices, query.text, labels) {
         val filter = query.text.trim()
-        choices.orEmpty().filter {
+        choices?.items.orEmpty().filter {
             it.title.contains(filter, true) || labels[it.type]?.contains(filter, true) == true
         }
     }
@@ -204,7 +227,7 @@ private fun ShortcutChoices(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Icon(painterResource(shortcutIcon(item.type)), item.title, Modifier.size(22.dp), tint = colorPalette().text)
+                    ShortcutCover(item, item.coverShape(), options = choices)
                     Column {
                         BasicText(item.title, style = typography().xs.semiBold.copy(color = colorPalette().text), maxLines = 2, overflow = TextOverflow.Ellipsis)
                         labels[item.type]?.let {

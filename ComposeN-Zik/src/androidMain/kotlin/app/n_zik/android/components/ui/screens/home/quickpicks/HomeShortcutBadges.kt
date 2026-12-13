@@ -3,6 +3,7 @@ package app.n_zik.android.components.ui.screens.home.quickpicks
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -24,9 +25,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.Player
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -36,7 +39,9 @@ import timber.log.Timber
 import app.n_zik.android.MainApplication
 import app.n_zik.android.PINNED_PREFIX
 import app.n_zik.android.R
+import app.n_zik.android.artistThumbnailShape
 import app.n_zik.android.colorPalette
+import app.n_zik.android.components.glass.glassImageRim
 import app.n_zik.android.components.menu.MenuBookmarkBadge
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.core.coil.ImageCacheFactory
@@ -46,15 +51,19 @@ import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.canEditPlaylistMembership
 import app.n_zik.android.core.database.isPlaylistBookmarked
 import app.n_zik.android.core.database.isYouTubePlaylistSource
+import app.n_zik.android.core.database.playlistBookmarkAliases
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.models.PlaylistPreview
+import app.n_zik.android.models.Song
+import app.n_zik.android.thumbnailShape
 import app.n_zik.android.typography
+import app.n_zik.android.ui.components.themed.NowPlayingSongIndicator
 import app.n_zik.android.ui.items.RenderThumbnail
 import app.n_zik.android.ui.items.ThumbnailRenderer
 import app.n_zik.android.ui.items.rememberPlaylistSongThumbnails
 import app.n_zik.android.ui.items.rememberPlaylistThumbnail
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.components.glass.glassImageRim
+import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.ui.styling.onOverlay
 import app.n_zik.android.ui.styling.overlay
 import app.n_zik.android.uiRoundnessShape
@@ -117,21 +126,66 @@ internal fun rememberShortcutBadges(pool: List<HomeShortcut>): ShortcutBadges {
 }
 
 @Composable
-internal fun ShortcutCover(shortcut: HomeShortcut, shape: Shape, badges: ShortcutBadges, trending: Boolean) {
-    val playlistId = shortcut.localPlaylistId
-    val preview = playlistId?.let { badges.playlists[it] }
+internal fun HomeShortcut.coverShape() = if (type == "artist") artistThumbnailShape() else thumbnailShape()
+
+private fun <T> HomeShortcut.coverValue(values: Map<String, T>): T? {
+    values[key]?.let { return it }
+    if (type != "youtubePlaylist") return null
+    return playlistBookmarkAliases(id).firstNotNullOfOrNull { values["$type:$it"] }
+}
+
+internal fun HomeShortcut.coverPlaylistId(options: ShortcutOptions?) =
+    localPlaylistId ?: options?.let { coverValue(it.linkedPlaylistIds) }
+
+internal fun HomeShortcut.coverUrl(options: ShortcutOptions?): String? {
+    if (type in shortcutDestinations) return null
+    return artwork?.takeIf { it.isNotBlank() } ?: options?.let { coverValue(it.suggestedArtwork) }
+}
+
+internal fun parentalShortcutCovers(songs: List<Song>): List<String> = songs.mapNotNull { song ->
+    song.thumbnailUrl?.takeIf { it.isNotBlank() && allowedTitle(song.title, parental = true) }
+}
+
+@Composable
+private fun rememberShortcutCovers(playlistId: Long, parental: Boolean): List<String>? = key(playlistId, parental) {
+    val custom = rememberPlaylistThumbnail(playlistId)
+    when {
+        !custom.isNullOrBlank() -> listOf(custom)
+        !parental -> rememberPlaylistSongThumbnails(playlistId)?.filter { it.isNotBlank() }
+        else -> {
+            val covers by remember {
+                Database.songPlaylistMapTable.coverThumbnailSongs(playlistId)
+                    .map { parentalShortcutCovers(it) }
+                    .distinctUntilChanged()
+            }.collectAsStateWithLifecycle(initialValue = null, context = NzikDispatchers.DATA)
+            covers
+        }
+    }
+}
+
+@Composable
+internal fun ShortcutCover(
+    shortcut: HomeShortcut,
+    shape: Shape,
+    badges: ShortcutBadges? = null,
+    trending: Boolean = false,
+    activePlayer: Player? = null,
+    options: ShortcutOptions? = null,
+    parental: Boolean = options?.parental == true,
+) {
+    val playlistId = shortcut.coverPlaylistId(options)
+    val artwork = shortcut.coverUrl(options)
+    val preview = playlistId?.let { badges?.playlists?.get(it) }
     val edge = Dimensions.thumbnails.song
     val palette = colorPalette()
-    val bookmark = badges.bookmark(shortcut)
+    val bookmark = badges?.bookmark(shortcut)
     Box(Modifier.size(edge)) {
         BoxWithConstraints(Modifier.matchParentSize().clip(shape).glassImageRim(shape).background(palette.background4)) {
-            val covers = if (playlistId == null) null else {
-                rememberPlaylistThumbnail(playlistId)?.let(::listOf) ?: rememberPlaylistSongThumbnails(playlistId)
-            }
+            val covers = playlistId?.let { rememberShortcutCovers(it, parental) }
             when {
                 !covers.isNullOrEmpty() -> ThumbnailRenderer(covers)
-                !shortcut.artwork.isNullOrBlank() -> RenderThumbnail(
-                    shortcut.artwork, shortcut.title, ContentScale.Crop, Modifier.matchParentSize(),
+                artwork != null -> RenderThumbnail(
+                    artwork, shortcut.title, ContentScale.Crop, Modifier.matchParentSize(),
                 )
                 else -> {
                     val featured = shortcut.type == "favorites" || shortcut.type == "downloaded"
@@ -148,6 +202,7 @@ internal fun ShortcutCover(shortcut: HomeShortcut, shape: Shape, badges: Shortcu
                     )
                 }
             }
+            if (activePlayer != null) NowPlayingSongIndicator(shortcut.id, activePlayer)
             if (preview != null) {
                 if (maxWidth >= 48.dp) Box(Modifier.matchParentSize().background(palette.overlay))
                 val playlist = preview.playlist
@@ -196,11 +251,11 @@ internal fun ShortcutCover(shortcut: HomeShortcut, shape: Shape, badges: Shortcu
                 tint = palette.accent,
             )
         }
-        if (song && badges.likes[shortcut.id] == true) {
+        if (song && badges?.likes?.get(shortcut.id) == true) {
             Icon(
                 painterResource(getLikedIcon()), stringResource(R.string.library_favorites_title),
-                Modifier.align(Alignment.BottomStart).size(12.dp),
-                tint = palette.accent,
+                Modifier.align(Alignment.BottomStart).offset(x = (-8).dp).padding(2.dp).size(12.dp),
+                tint = palette.favoritesIcon,
             )
         }
     }

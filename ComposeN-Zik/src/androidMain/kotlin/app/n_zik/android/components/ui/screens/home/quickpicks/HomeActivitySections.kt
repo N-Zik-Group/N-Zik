@@ -1,7 +1,6 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -35,18 +34,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.Player
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.artistThumbnailShape
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.SongText
 import app.n_zik.android.components.dialog.common.DialogActionList
 import app.n_zik.android.components.dialog.common.DialogButton
+import app.n_zik.android.components.glass.glassMoodCardBackground
+import app.n_zik.android.components.glass.glassNowPlayingRow
+import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.ui.shapedPressIndication
 import app.n_zik.android.models.Song
-import app.n_zik.android.thumbnailShape
 import app.n_zik.android.typography
 import app.n_zik.android.ui.items.AlbumItem
 import app.n_zik.android.ui.items.AlbumItemPlaceholder
@@ -56,17 +58,26 @@ import app.n_zik.android.ui.screens.history.AdditionBadge
 import app.n_zik.android.ui.screens.history.HistoryActivity
 import app.n_zik.android.ui.screens.history.caption
 import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.ui.styling.favoritesOverlay
 import app.n_zik.android.ui.styling.px
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.conditional
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.currentMediaItemIdAsState
 import app.n_zik.android.utils.fromSurface
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.shimmerEffect
 
 internal val quickPicksRowHeight = Dimensions.itemsVerticalPadding * 9
 internal val homeShelfCoverSize = 108.dp
+
+internal fun HomeShortcut.isCurrentTrack(mediaId: String?) =
+    (type == "track" || type == "episode") && id.isNotBlank() && id == mediaId
+
+internal fun HomeShortcut.indicatorPlayer(player: Player?, mediaId: String?) =
+    player?.takeIf { isCurrentTrack(mediaId) }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -78,9 +89,14 @@ internal fun QuickAccessSection(
     onChange: (ShortcutConfig) -> Unit,
     onEdit: ((String?) -> Unit)? = null,
     trendingIds: Set<String> = emptySet(),
+    parental: Boolean = false,
     disableScrollingText: Boolean = false,
 ) {
     val binder = LocalPlayerServiceBinder.current
+    val preview = LocalThemePreview.current
+    val generation = binder?.playerUpdateTrigger?.collectAsStateWithLifecycle(0, context = NzikDispatchers.DATA)?.value
+    val player = remember(binder, generation, preview) { preview?.player ?: binder?.player }
+    val currentMediaId = player?.currentMediaItemIdAsState(player)?.value
     val badges = rememberShortcutBadges(pool.take(QUICK_ACCESS_SIZE))
     val replace = stringResource(R.string.recommendations_replace_shortcut)
     val pending = remember(pool) { mutableStateOf<String?>(null) }
@@ -124,7 +140,10 @@ internal fun QuickAccessSection(
             settingsAction = true,
             tracks = if (pool.isEmpty()) null else ({ shortcutTracks(pool.take(QUICK_ACCESS_SIZE), binder) }),
         )
-        Column(Modifier.padding(padding).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(quickPicksRowHeight - Dimensions.thumbnails.song)) {
+        Column(
+            modifier = Modifier.padding(padding).padding(horizontal = homeItemInset, vertical = Dimensions.itemsVerticalPadding),
+            verticalArrangement = Arrangement.spacedBy(quickPicksRowHeight - Dimensions.thumbnails.song),
+        ) {
             pool.take(QUICK_ACCESS_SIZE).chunked(2).forEach { pair ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     pair.forEach { shortcut ->
@@ -134,26 +153,45 @@ internal fun QuickAccessSection(
                                 modifier = Modifier.weight(1f),
                                 placeholder = { QuickAccessPlaceholder() },
                             ) {
-                                val cover = if (shortcut.type == "artist") artistThumbnailShape() else thumbnailShape()
+                                val cover = shortcut.coverShape()
                                 val outline = remember(shape, cover) { ShortcutShape(shape, cover) }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().background(colorPalette().background1, shape)
-                                        .combinedClickable(
-                                            interactionSource = remember { MutableInteractionSource() },
-                                            indication = shapedPressIndication(outline),
-                                            onClick = { onOpen(shortcut) },
-                                            onLongClickLabel = stringResource(R.string.home_shortcuts_edit),
-                                            onLongClick = { pending.value = shortcut.key },
-                                        ),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    ShortcutCover(shortcut, cover, badges, shortcut.id in trendingIds)
-                                    SongText(
-                                        text = shortcut.title,
-                                        style = typography().xs.semiBold,
-                                        modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
-                                            .conditional(!disableScrollingText) { basicMarquee(iterations = Int.MAX_VALUE) },
-                                    )
+                                val activePlayer = shortcut.indicatorPlayer(player, currentMediaId)
+                                val palette = colorPalette()
+                                val surface = if (activePlayer != null) Modifier.glassNowPlayingRow(
+                                    backgroundColor = palette.background1,
+                                    highlightColor = palette.accent.copy(alpha = palette.favoritesOverlay.alpha),
+                                    shape = outline,
+                                    insetBackground = true,
+                                ) else Modifier.glassMoodCardBackground(
+                                    backgroundColor = palette.background0,
+                                    cardColor = palette.background1,
+                                    shape = outline,
+                                )
+                                Box {
+                                    // Only the background is clipped. Library badges extend past the artwork.
+                                    Spacer(Modifier.matchParentSize().then(surface))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth()
+                                            .combinedClickable(
+                                                interactionSource = remember { MutableInteractionSource() },
+                                                indication = shapedPressIndication(outline),
+                                                onClick = { onOpen(shortcut) },
+                                                onLongClickLabel = stringResource(R.string.home_shortcuts_edit),
+                                                onLongClick = { pending.value = shortcut.key },
+                                            ),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        ShortcutCover(
+                                            shortcut, cover, badges, shortcut.id in trendingIds, activePlayer,
+                                            parental = parental,
+                                        )
+                                        SongText(
+                                            text = shortcut.title,
+                                            style = typography().xs.semiBold,
+                                            modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
+                                                .conditional(!disableScrollingText) { basicMarquee(iterations = Int.MAX_VALUE) },
+                                        )
+                                    }
                                 }
                             }
                         }

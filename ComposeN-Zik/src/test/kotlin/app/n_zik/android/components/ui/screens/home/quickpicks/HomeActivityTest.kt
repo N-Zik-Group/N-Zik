@@ -9,14 +9,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -146,6 +149,49 @@ class HomeActivityTest {
         assertEquals(listOf(playlist, favorites), homeShortcuts(data, listOf(artist), online = false, parental = true))
         assertEquals(listOf(playlist, favorites, artist), homeShortcuts(data, listOf(artist), online = true, parental = true))
         assertEquals(listOf(artist), homeShortcuts(HomeActivityData(), listOf(artist), online = true, parental = false))
+    }
+
+    @Test
+    fun `liked shortcut badge straddles the artwork edge like the library badge`() {
+        compose.setContent {
+            CompositionLocalProvider(LocalAppearance provides appearance) {
+                Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.testTag("artwork")) {
+                        ShortcutCover(
+                            HomeShortcut("track", "song", "Track"),
+                            CircleShape,
+                            badges = ShortcutBadges(likes = mapOf("song" to true)),
+                        )
+                    }
+                }
+            }
+        }
+        val cover = compose.onNodeWithTag("artwork").getUnclippedBoundsInRoot()
+        val heart = compose.onNodeWithContentDescription("Favorites").getUnclippedBoundsInRoot()
+        assertEquals(6f, (cover.left - heart.left).value, 0.6f)
+        assertEquals(6f, (heart.right - cover.left).value, 0.6f)
+    }
+
+    @Test
+    fun `shortcuts keep the common card insets below the header and inside the rail`() {
+        compose.setContent {
+            CompositionLocalProvider(LocalAppearance provides appearance) {
+                QuickAccessSection(
+                    pool = listOf(HomeShortcut("artist", "1", "First"), HomeShortcut("artist", "2", "Second")),
+                    padding = PaddingValues(start = 24.dp, end = 12.dp),
+                    onOpen = {},
+                    config = ShortcutConfig(),
+                    onChange = {},
+                )
+            }
+        }
+        val header = compose.onNodeWithText("Quick access").getUnclippedBoundsInRoot()
+        val first = compose.onNodeWithText("First").getUnclippedBoundsInRoot()
+        val last = compose.onNodeWithText("Second").getUnclippedBoundsInRoot()
+        assertEquals(8f, (first.top - header.bottom).value, 0.6f)
+        assertEquals(40f, first.left.value, 0.6f)
+        assertEquals(28f, (header.right - last.right).value, 0.6f)
+        assertEquals(8f, (last.left - first.right).value, 0.6f)
     }
 
     @Test

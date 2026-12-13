@@ -62,9 +62,10 @@ internal fun homeActivityShelves(
         remember(favorites) { previewHomeActivity(favorites) }
     }
     val suggestions = remember(availableHome) { homeSuggestions(availableHome) }
-    val pool = remember(activity, suggestions, isOnline, parentalControlEnabled, showQuickAccess, config, context) {
+    val visibleConfig = activity?.resolvedConfig ?: config
+    val pool = remember(activity, suggestions, isOnline, parentalControlEnabled, showQuickAccess, visibleConfig, context) {
         if (activity == null || !showQuickAccess) emptyList()
-        else activity.selection(config, context.builtInShortcuts(), suggestions, isOnline, parentalControlEnabled)
+        else activity.selection(visibleConfig, context.builtInShortcuts(), suggestions, isOnline, parentalControlEnabled)
     }
     if (preview == null && activity != null) {
         LaunchedEffect(profile, suggestions, pool, activity.library, activity.recent.firstOrNull()?.key) {
@@ -78,15 +79,16 @@ internal fun homeActivityShelves(
     }
     return { sectionId ->
         when (sectionId) {
-            "quick_access" -> if (pool.isNotEmpty() || (showQuickAccess && config.mode == ShortcutMode.Manual)) {
+            "quick_access" -> if (pool.isNotEmpty() || (showQuickAccess && visibleConfig.mode == ShortcutMode.Manual)) {
                 item(key = sectionId, contentType = sectionId) {
                     QuickAccessSection(
                         pool = pool,
                         trendingIds = trendingIds,
+                        parental = parentalControlEnabled,
                         padding = railPadding,
                         disableScrollingText = disableScrollingText,
                         onOpen = { if (preview == null) navController.openHomeShortcut(it) },
-                        config = config,
+                        config = visibleConfig,
                         onEdit = if (preview == null) ({ key ->
                             replacing = key
                             editing = true
