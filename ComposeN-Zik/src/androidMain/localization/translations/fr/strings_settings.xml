@@ -615,6 +615,7 @@ Volume BAS : titre précédent</string>
     <string name="settings_youtube_authenticated_browsing_description">Utilisez les identifiants de connexion pour les requêtes de navigation (page d\'accueil, exploration, etc.)</string>
     <string name="settings_youtube_authenticated_browsing_label">Connectez-vous pour parcourir</string>
     <string name="settings_youtube_authenticated_search_description">Lorsque cette option est désactivée, les recherches sont effectuées en mode « invité », sans passer par votre compte ; elles n\'apparaissent donc pas dans votre historique de recherche ni dans vos suggestions YouTube.</string>
+    <string name="settings_youtube_search_paused_description">Les recherches utilisent le mode invité pendant que l\'historique de recherche est suspendu. Votre choix sera restauré lorsque l\'historique sera repris.</string>
     <string name="settings_youtube_authenticated_search_label">Utiliser le compte pour effectuer des recherches</string>
     <string name="settings_youtube_logout_confirmation">Vous souhaitez vous déconnecter de YouTube Music sur N-Zik ? Votre bibliothèque locale et vos téléchargements resteront sur cet appareil.</string>
     <string name="settings_youtube_connection_required_description">Connectez-vous d\'abord à YouTube pour activer cette option</string>
