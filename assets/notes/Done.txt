@@ -236,6 +236,8 @@ Updater, build and diagnostics:
   - Retain the existing network client for unchanged configuration. Sample unchanged storage totals at longer intervals and resume promptly on changes.
 
 Fixed:
+- fix(player): keep comments accessible and respect artwork shapes
+  - Keep comments accessible without a count on remote tracks. Apply thumbnail settings to information, upcoming tracks and recognition results.
 - fix(video): hold mapped frames and retry interrupted SABR startup
   - Hold video frames across gaps in the audio mapping. Retry transient startup failures before the first block and match selector contours to player actions.
 - fix(youtube): check playlist capacity and refresh private imports

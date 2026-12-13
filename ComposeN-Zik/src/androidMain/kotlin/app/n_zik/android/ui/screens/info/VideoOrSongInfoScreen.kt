@@ -79,7 +79,10 @@ import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.screens.player.components.ClipCommentsPanel
+import app.n_zik.android.thumbnailShape
 import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.core.network.OfflineMode
+import app.n_zik.android.playback.services.isCanonicalRemotePlaybackKey
 import app.n_zik.android.utils.ARTIST_LINKED_NAMES_EXTRA
 import app.n_zik.android.utils.artistLinksWithStoredFallback
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -158,6 +161,9 @@ internal fun informationPlaybackAction(mediaItem: () -> MediaItem): (() -> Unit)
     }
 }
 
+internal fun commentRowValue(videoId: String, offline: Boolean, count: String?): String? =
+    if (!offline && videoId.isCanonicalRemotePlaybackKey()) count.orEmpty() else null
+
 /** Shows track or video metadata in the shared information sheet. */
 @Composable
 fun VideoOrSongInfoScreen(
@@ -176,6 +182,7 @@ fun VideoOrSongInfoScreen(
 ) {
     if (videoId.isBlank()) return
 
+    val offline by OfflineMode.rememberEnabled()
     val menuState = LocalMenuState.current
     val guestLocked = rememberListenTogetherGuestLock()
     var info by remember(videoId, songArtist, source) { mutableStateOf<VideoOrSongInfo?>(null) }
@@ -236,10 +243,11 @@ fun VideoOrSongInfoScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (displayThumbnail != null) {
-                        val artwork = Modifier.size(100.dp).clip(uiRoundnessShape())
+                        val artworkShape = thumbnailShape()
+                        val artwork = Modifier.size(100.dp).clip(artworkShape)
                         if (shimmer) ArtworkShimmerPlaceholder(artwork)
                         else ImageCacheFactory.AsyncImage(
-                            shape = uiRoundnessShape(),
+                            shape = artworkShape,
                             thumbnailUrl = displayThumbnail,
                             contentDescription = displayTitle,
                             contentScale = ContentScale.Crop,
@@ -358,7 +366,7 @@ fun VideoOrSongInfoScreen(
                         }
                     }
 
-                    info?.commentCount?.takeIf { !local && videoId.matches(Regex("[A-Za-z0-9_-]{11}")) }?.let { count ->
+                    commentRowValue(videoId, offline, info?.commentCount)?.let { count ->
                         item(key = "comments", contentType = "comments") {
                             InfoRow(
                                 shimmer = shimmer,

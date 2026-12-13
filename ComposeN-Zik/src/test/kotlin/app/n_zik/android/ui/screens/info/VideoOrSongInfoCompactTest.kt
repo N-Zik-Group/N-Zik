@@ -20,6 +20,7 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import kotlinx.coroutines.CompletableDeferred
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -48,6 +49,14 @@ class VideoOrSongInfoCompactTest {
         typography = typographyOf(Color.White, true, false, FontType.Rubik),
         thumbnailShape = CircleShape, uiRoundnessShape = CircleShape, artistThumbnailShape = CircleShape,
     )
+
+    @Test
+    fun `a missing comment count leaves the online link visible only for remote tracks`() {
+        assertEquals("", commentRowValue("abcdefghijk", false, null))
+        assertEquals("12", commentRowValue("abcdefghijk", false, "12"))
+        assertEquals(null, commentRowValue("local:123", false, null))
+        assertEquals(null, commentRowValue("abcdefghijk", true, null))
+    }
 
     @Test
     fun `loading masks metadata and category labels until credits arrive`() {

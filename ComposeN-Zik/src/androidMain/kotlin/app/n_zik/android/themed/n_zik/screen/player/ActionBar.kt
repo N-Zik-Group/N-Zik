@@ -1,6 +1,7 @@
 package app.n_zik.android.themed.n_zik.screen.player
 
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.thumbnailShape
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.listentogether.guestLockedAlpha
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
@@ -281,15 +282,16 @@ fun BoxScope.ActionBar(
                             val showAlbumCover by rememberPreference( showalbumcoverKey, true )
                             if ( showAlbumCover )
                                 Box( Modifier.align(Alignment.CenterVertically) ) {
+                                    val artworkShape = thumbnailShape()
                                     ImageCacheFactory.Thumbnail(
-                                        shape = uiRoundnessShape(),
+                                        shape = artworkShape,
                                         thumbnailUrl = mediaItemAtIndex.mediaMetadata
                                                                        .artworkUri
                                                                        .toString(),
                                         contentDescription = null,
                                         modifier = Modifier
                                             .padding(end = 5.dp)
-                                            .clip(uiRoundnessShape())
+                                            .clip(artworkShape)
                                             .size(PlayerWhatsNextCoverSize)
                                     )
                                 }

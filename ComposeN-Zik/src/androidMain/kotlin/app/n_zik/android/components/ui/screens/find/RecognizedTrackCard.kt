@@ -38,6 +38,7 @@ import app.n_zik.android.components.searchOverlaySurfaceColor
 import app.n_zik.android.components.ui.InlineCircularLoader
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.recognition.RecognizedTrack
+import app.n_zik.android.thumbnailShape
 import app.n_zik.android.typography
 
 @Composable
@@ -47,6 +48,7 @@ internal fun RecognizedTrackCard(
     onPlay: () -> Unit,
     onSearch: () -> Unit
 ) {
+    val artworkShape = thumbnailShape()
     val cardBackdrop = rememberLayerBackdrop()
     val cardFill = colorPalette().background2
     val cardSurface = searchOverlaySurfaceColor(cardFill, GlassArea.SettingsCards)
@@ -67,10 +69,10 @@ internal fun RecognizedTrackCard(
         Box(
             modifier = Modifier
                 .size(80.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(artworkShape)
         ) {
             ImageCacheFactory.Thumbnail(
-                shape = RoundedCornerShape(14.dp),
+                shape = artworkShape,
                 thumbnailUrl = track.coverUrl ?: track.backgroundUrl,
                 contentDescription = track.title,
                 modifier = Modifier.matchParentSize()
