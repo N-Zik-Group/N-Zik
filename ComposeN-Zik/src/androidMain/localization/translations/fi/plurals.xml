@@ -93,13 +93,21 @@
         <item quantity="one">%1$d kappaletta kuultu</item>
         <item quantity="other">%1$d songs heard</item>
     </plurals>
+    <plurals name="history_tracks_played">
+        <item quantity="one">%1$d kappaletta soitettu</item>
+        <item quantity="other">%1$d songs played</item>
+    </plurals>
+    <plurals name="history_tracks_added">
+        <item quantity="one">%1$d kappale lisätty</item>
+        <item quantity="other">%1$d kappaletta lisätty</item>
+    </plurals>
     <plurals name="history_delete_search_query_count">
         <item quantity="one">Poista %1$d hakuhaku</item>
         <item quantity="other">Poista %1$d hakuhaku</item>
     </plurals>
     <plurals name="history_delete_playback_event_count">
-        <item quantity="one">Poista %1$d toistotapahtuma</item>
-        <item quantity="other">Poista %1$d toistotapahtumaa</item>
+        <item quantity="one">Poista %1$d historian merkintä</item>
+        <item quantity="other">Poista %1$d historian merkinnät</item>
     </plurals>
     <plurals name="podcast_episode_count_with_duration">
         <item quantity="one">%1$d jakso · %2$s</item>
