@@ -94,10 +94,6 @@ internal suspend fun homeWidgetViews(
     views.setTextColor(R.id.widget_home_empty, widgetTextArgb(palette))
     views.setOnClickPendingIntent(android.R.id.background, getOpenAppIntent(context))
     views.removeAllViews(R.id.widget_home_rows)
-    WidgetAppearance.apply(
-        context, views, options, durationVisible = player.playback.durationMs > 0,
-        artwork = mapOf(R.id.widget_playlist_album_art to WidgetArtwork(player.artworkBitmap, source = player.artworkUri)),
-    )
     val visible = items.take(grid.rows * grid.columns)
     if (songs) {
         visible.forEach { views.addView(R.id.widget_home_rows, it.views(context, palette, true)) }
@@ -108,6 +104,10 @@ internal suspend fun homeWidgetViews(
             views.addView(R.id.widget_home_rows, row)
         }
     }
+    WidgetAppearance.apply(
+        context, views, options, durationVisible = player.playback.durationMs > 0,
+        artwork = mapOf(R.id.widget_playlist_album_art to WidgetArtwork(player.artworkBitmap, source = player.artworkUri)),
+    )
     return views
 }
 

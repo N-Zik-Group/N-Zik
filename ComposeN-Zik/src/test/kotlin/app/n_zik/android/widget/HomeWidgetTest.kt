@@ -1,15 +1,20 @@
 package app.n_zik.android.widget
 
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
 import android.app.Application
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.drawable.BitmapDrawable
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
@@ -72,12 +77,33 @@ class HomeWidgetTest {
     }
 
     @Test
+    // Robolectric inflates the suspend renderer synchronously.
+    fun `home backgrounds follow successive content heights at the same launcher size`() = runBlocking {
+        val heights = mutableSetOf<Int>()
+        for ((songs, count) in listOf(false to 0, false to 1, false to 8, true to 8, true to 2, true to 0)) {
+            val root = render(320, 720, songs, count)
+            val card = root.findViewById<View>(android.R.id.background)
+            val background = card.findViewById<ImageView>(R.id.widget_bg_image)
+            val bitmap = (background.drawable as BitmapDrawable).bitmap
+            heights.add(card.height)
+            assertEquals(card.height, background.height)
+            val scale = minOf(1f, 400f / maxOf(card.width, card.height))
+            assertEquals((card.width * scale).roundToInt(), bitmap.width)
+            assertEquals((card.height * scale).roundToInt(), bitmap.height)
+            assertEquals(0, Color.alpha(bitmap.getPixel(0, 0)))
+            assertEquals(255, Color.alpha(bitmap.getPixel(bitmap.width / 2, 0)))
+        }
+        assertTrue(heights.size >= 4)
+    }
+
+    @Test
+    // Robolectric inflates the suspend renderer synchronously.
     fun `extra launcher space centers the content without stretching artwork or song rows`() = runBlocking {
         for (songs in listOf(false, true)) {
             val root = render(400, 720, songs, 8)
             val card = root.findViewById<View>(android.R.id.background)
             assertTrue(card.top > 0)
-            assertTrue(kotlin.math.abs(card.top - (root.height - card.bottom)) <= 1)
+            assertTrue(abs(card.top - (root.height - card.bottom)) <= 1)
             val rows = root.findViewById<LinearLayout>(R.id.widget_home_rows)
             val art = rows.findViewById<View>(R.id.widget_home_art)
             if (songs) assertEquals(60, rows.getChildAt(0).height)
@@ -186,6 +212,7 @@ class HomeWidgetTest {
     }
 
     @Test
+    // Robolectric inflates the suspend renderer synchronously.
     fun `extra space never stretches song rows`() = runBlocking {
         val root = render(400, 640, true, 6)
         val rows = root.findViewById<LinearLayout>(R.id.widget_home_rows)

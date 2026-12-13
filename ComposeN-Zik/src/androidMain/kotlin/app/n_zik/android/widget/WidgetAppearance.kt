@@ -166,7 +166,9 @@ internal object WidgetAppearance {
             (options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 200) * density).roundToInt().coerceAtLeast(1),
             (options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 100) * density).roundToInt().coerceAtLeast(1),
             density, appContext.resources.configuration.fontScale, durationVisible)
-        val bounds = measurements.get(key) ?: withContext(NzikDispatchers.UI) {
+        // Home rows determine the wrap-content card height even when the host size is unchanged.
+        val cache = measurements.takeUnless { views.layoutId == R.layout.widget_home }
+        val bounds = cache?.get(key) ?: withContext(NzikDispatchers.UI) {
             // An AppCompat activity inflater can replace framework ImageViews with incompatible subclasses.
             val root = views.apply(appContext, FrameLayout(appContext))
             val heightMode = if (root.layoutParams?.height == ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -178,7 +180,7 @@ internal object WidgetAppearance {
                 val view = root.findViewById<ImageView>(id) ?: return@mapNotNull null
                 if (view.width <= 0 || view.height <= 0) return@mapNotNull null
                 id to Bounds(view.width, view.height, view.scaleType == ImageView.ScaleType.FIT_CENTER)
-            }.toMap().also { measurements.put(key, it) }
+            }.toMap().also { cache?.put(key, it) }
         }
         withContext(NzikDispatchers.MEDIA) {
             val roundness = WidgetRoundness.read(context)
