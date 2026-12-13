@@ -4,6 +4,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -21,7 +22,26 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.uiRoundnessShape
+
+internal fun ColorPalette.inputSelectionColors() = TextSelectionColors(
+    handleColor = accent,
+    backgroundColor = accent.copy(alpha = 0.35f),
+)
+
+internal fun TextFieldColors.withInputPalette(palette: ColorPalette): TextFieldColors = copy(
+    focusedTextColor = palette.text,
+    unfocusedTextColor = palette.text,
+    focusedLabelColor = palette.accent,
+    unfocusedLabelColor = palette.textSecondary,
+    focusedPlaceholderColor = palette.textSecondary,
+    unfocusedPlaceholderColor = palette.textSecondary,
+    focusedIndicatorColor = palette.accent,
+    unfocusedIndicatorColor = palette.textDisabled,
+    cursorColor = palette.accent,
+    textSelectionColors = palette.inputSelectionColors(),
+)
 
 @Composable
 private fun Modifier.inputGlass(settings: GlassSettings, shape: Shape, role: Color): Modifier {
@@ -110,7 +130,7 @@ fun GlassTextField(
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     minLines: Int = 1,
     shape: Shape = uiRoundnessShape(),
-    colors: TextFieldColors = TextFieldDefaults.colors(),
+    colors: TextFieldColors = TextFieldDefaults.colors().withInputPalette(colorPalette()),
 ) {
     val glass = rememberGlassSettings()
     val material = glass.usesGlassMaterial(GlassArea.SearchBars)
@@ -152,7 +172,7 @@ fun GlassTextField(
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     minLines: Int = 1,
     shape: Shape = uiRoundnessShape(),
-    colors: TextFieldColors = TextFieldDefaults.colors(),
+    colors: TextFieldColors = TextFieldDefaults.colors().withInputPalette(colorPalette()),
 ) {
     val glass = rememberGlassSettings()
     val material = glass.usesGlassMaterial(GlassArea.SearchBars)
@@ -194,7 +214,7 @@ fun GlassOutlinedTextField(
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     minLines: Int = 1,
     shape: Shape = uiRoundnessShape(),
-    colors: TextFieldColors = OutlinedTextFieldDefaults.colors(),
+    colors: TextFieldColors = OutlinedTextFieldDefaults.colors().withInputPalette(colorPalette()),
 ) {
     val glass = rememberGlassSettings()
     val material = glass.usesGlassMaterial(GlassArea.SearchBars)

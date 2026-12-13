@@ -9,12 +9,12 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.core.database.artistEntryNames
+import app.n_zik.android.colorPalette
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.utils.conditional
@@ -30,7 +30,7 @@ internal fun SearchResultCardText(
     loading: Boolean = false,
 ) {
     val titleStyle = typography().s.copy(textAlign = if (centered) TextAlign.Center else TextAlign.Start)
-    val metadataStyle = typography().xs.copy(color = Color.Gray, textAlign = titleStyle.textAlign)
+    val metadataStyle = typography().xs.copy(color = colorPalette().textSecondary, textAlign = titleStyle.textAlign)
     val metadata: List<String?> = when (item) {
         is Innertube.AlbumItem -> buildList<String> {
             add(item.authors.artistEntryNames().joinToString(", "))

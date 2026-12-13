@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
@@ -53,6 +54,7 @@ import app.n_zik.android.utils.semiBold
 import app.n_zik.android.R
 import app.n_zik.android.components.ui.LeadingIconBadge
 import app.n_zik.android.colorPalette
+import app.n_zik.android.components.glass.inputSelectionColors
 import app.n_zik.android.components.glass.GlassSettings
 import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.GlassMaterialContainerScope
@@ -197,7 +199,10 @@ fun UnifiedSearchBar(
                     .testTag("unified_search_bar"),
             ) {
                 SearchBarForegroundContent(barSurface.takeIf { glassBar }) {
-                    CompositionLocalProvider(LocalGlassMaterialSource provides LocalGlassContainerBackdrop.current) {
+                    CompositionLocalProvider(
+                        LocalGlassMaterialSource provides LocalGlassContainerBackdrop.current,
+                        LocalTextSelectionColors provides colorPalette().inputSelectionColors(),
+                    ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             LeadingIconBadge(
                                 iconRes = R.drawable.search,

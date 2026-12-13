@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
+import app.n_zik.android.components.glass.withInputPalette
 import app.n_zik.android.surfaceColor
 
 interface InputDialog: InteractiveDialog {
@@ -20,13 +21,9 @@ interface InputDialog: InteractiveDialog {
         @JvmStatic
         fun defaultTextFieldColors(): TextFieldColors =
             TextFieldDefaults.colors(
-                focusedTextColor = colorPalette().text,
-                unfocusedTextColor = colorPalette().textDisabled,
                 focusedContainerColor = surfaceColor(colorPalette().background1),
                 unfocusedContainerColor = colorPalette().background0,
-                focusedIndicatorColor = colorPalette().accent,
-                unfocusedIndicatorColor = colorPalette().textDisabled,
-            )
+            ).withInputPalette(colorPalette())
     }
 
     val submitText: String

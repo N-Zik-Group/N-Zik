@@ -132,13 +132,15 @@ fun GetSeekBar(
             if (shouldBePlaying && seekDuration == C.TIME_UNSET) {
                 LinearProgressIndicator(
                     modifier = Modifier.fillMaxWidth(),
-                    color = progressColor
+                    color = progressColor,
+                    trackColor = if (transparentbar) Color.Transparent else progressTrack,
                 )
             } else {
                 LinearProgressIndicator(
                     progress = { 0f },
                     modifier = Modifier.fillMaxWidth(),
-                    color = progressColor
+                    color = progressColor,
+                    trackColor = if (transparentbar) Color.Transparent else progressTrack,
                 )
             }
         } else {

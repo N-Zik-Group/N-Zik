@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -69,10 +70,11 @@ internal fun ClipCommentsPanel(videoId: String) {
             val active = account?.takeIf { interact || Innertube.useLoginForBrowse }
             Column(Modifier.fillMaxSize()) {
                 if (account != null && active == null) {
-                    PageTextButton(
+                    ClipCommentButton(
+                        label = stringResource(R.string.clip_comments_interact, account.channel),
                         onClick = { interact = true },
                         modifier = Modifier.align(Alignment.CenterHorizontally),
-                    ) { Text(stringResource(R.string.clip_comments_interact, account.channel)) }
+                    )
                 }
                 key(active) { ClipDiscussionList(videoId, active) }
             }
@@ -188,10 +190,11 @@ private fun ClipDiscussionList(videoId: String, account: YouTubeAction?) {
             )
             loading -> ClipLoading()
             disabled -> CollectionRetryStatus(stringResource(R.string.clip_comments_disabled))
-            postingAvailable && account != null -> PageTextButton(
+            postingAvailable && account != null -> ClipCommentButton(
+                label = stringResource(R.string.clip_comments_post, account.channel),
                 onClick = { act(CommentAction.POST, null) },
                 modifier = Modifier.align(Alignment.CenterHorizontally),
-            ) { Text(stringResource(R.string.clip_comments_post, account.channel)) }
+            )
         }
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f),
@@ -208,11 +211,12 @@ private fun ClipDiscussionList(videoId: String, account: YouTubeAction?) {
                 ) { CommentRow(it, account != null, enabled, ::act, reply = true) }
                 if (entry.id in threads) {
                     item(key = "more:" + entry.id, contentType = "replies") {
-                        PageTextButton(
+                        ClipCommentButton(
+                            label = stringResource(R.string.clip_comments_replies),
                             onClick = { requests.trySend(DiscussionRequest(parent = entry.id)) },
                             enabled = enabled,
                             modifier = Modifier.padding(start = 32.dp),
-                        ) { Text(stringResource(R.string.clip_comments_replies)) }
+                        )
                     }
                 }
             }
@@ -273,13 +277,30 @@ private fun CommentRow(
                         CommentAction.UNDISLIKE -> R.string.clip_comments_undislike
                         CommentAction.POST -> return@forEach
                     }
-                    PageTextButton(onClick = { act(action, entry) }, enabled = enabled) {
-                        Text(stringResource(label))
-                    }
+                    ClipCommentButton(
+                        label = stringResource(label),
+                        onClick = { act(action, entry) },
+                        enabled = enabled,
+                    )
                 }
             }
         }
     }
+}
+
+@Composable
+internal fun ClipCommentButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    PageTextButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        colors = ButtonDefaults.textButtonColors(contentColor = colorPalette().accent),
+    ) { Text(label) }
 }
 
 @Composable

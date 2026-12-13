@@ -380,6 +380,7 @@ fun PlayerActionIcon(
     contentDescription: String? = null,
     loading: Boolean = false,
     selected: Boolean? = null,
+    glyphBackground: Color? = null,
 ) {
     val style = LocalPlayerToolbar.current
     val selectedModifier = modifier.menuToggleSemantics(selected)
@@ -405,7 +406,7 @@ fun PlayerActionIcon(
         } else {
             ToolbarGlyph(
                 painterResource(icon), contentDescription, modifier = selectedModifier,
-                tint = surfaceGlyphColor(color, LocalPlayerActionSurface.current),
+                tint = surfaceGlyphColor(color, glyphBackground ?: LocalPlayerActionSurface.current),
             )
         }
     }

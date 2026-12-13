@@ -19,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -145,7 +144,7 @@ internal fun playerActionBarActions(
                                 // Issue #866 (gh-866): state icon — discover_stop while
                                 // discover mode is ON (the state change is the feedback).
                                 icon = discoverButtonIconRes(discoverIsEnabled),
-                                color = if (discoverIsEnabled && isDiscoverClickable) colorPalette().accent else Color.Gray,
+                                color = if (discoverIsEnabled && isDiscoverClickable) colorPalette().accent else colorPalette().textSecondary,
                                 // Guest lock: Discover is a stateful ON/OFF control owned by the
                                 // host — blocked in NZikRadio.toggleDiscover + grayed here
                                 enabled = !ltGuestLocked && isDiscoverClickable,
@@ -171,7 +170,7 @@ internal fun playerActionBarActions(
                                 val isDownloaded = state == Download.STATE_COMPLETED
                                 PlayerDownloadAction(
                                     icon = if (isDownloaded) R.drawable.downloaded else R.drawable.download,
-                                    color = if (isDownloaded) colorPalette().accent else Color.Gray,
+                                    color = if (isDownloaded) colorPalette().accent else colorPalette().textSecondary,
                                     downloadState = state,
                                     mediaId = mediaItem.mediaId,
                                     enabled = playerDownloadActionEnabled(state, online, canCancelActive = true, cached = cached),
@@ -193,14 +192,16 @@ internal fun playerActionBarActions(
                         val picker = PlaylistsMenu.forSong(mediaItem, navController, onDismiss)
                         playerActions.add(PlayerActionSlot(buttonId) {
                             val color = colorPalette()
+                            val highlighted = isSongMappedToPlaylist && showPlaylistIndicator
                             PlayerActionIcon(
                                 icon = picker.iconId,
                                 contentDescription = picker.menuIconTitle,
-                                color = if (isSongMappedToPlaylist && showPlaylistIndicator) Color.White else color.accent,
+                                color = if (highlighted) color.onAccent else color.accent,
+                                glyphBackground = color.accent.takeIf { highlighted },
                                 onClick = picker::openMenu,
                                 modifier = Modifier
                                     .size(24.dp)
-                                    .conditional(isSongMappedToPlaylist && showPlaylistIndicator) {
+                                    .conditional(highlighted) {
                                         background(color.accent, CircleShape).padding(all = 5.dp)
                                     }
                             )
@@ -287,7 +288,7 @@ internal fun playerActionBarActions(
                             PlayerActionIcon(
                                 icon = R.drawable.song_lyrics,
                                 contentDescription = stringResource(R.string.lyrics_title),
-                                color = if ( isShowingLyrics ) colorPalette().accent else Color.Gray,
+                                color = if ( isShowingLyrics ) colorPalette().accent else colorPalette().textSecondary,
                                 enabled = true,
                                 onClick = {
                                     if( isShowingVisualizer )
@@ -312,7 +313,7 @@ internal fun playerActionBarActions(
                                     contentDescription = stringResource(R.string.settings_player_expanded_label),
                                     // Inverted: the player reads as expanded while the persisted
                                     // state is false, so the button lights up when it is NOT set.
-                                    color = if ( expandedPlayer ) Color.Gray else colorPalette().accent,
+                                    color = if ( expandedPlayer ) colorPalette().textSecondary else colorPalette().accent,
                                     onClick = {
                                         expandedPlayer = !expandedPlayer
                                     },
@@ -332,7 +333,7 @@ internal fun playerActionBarActions(
                                 contentDescription = stringResource(R.string.player_mini_button_sleep_timer),
                                 color = if (ltGuestLocked) colorPalette().textDisabled
                                     else if (sleepTimerMillisLeft != null) colorPalette().accent
-                                    else Color.Gray,
+                                    else colorPalette().textSecondary,
                                 // Guest lock: the sleep timer auto-stops the app — a session-level
                                 // control, grayed + disabled for a guest
 
@@ -356,7 +357,7 @@ internal fun playerActionBarActions(
                                 contentDescription = stringResource(R.string.player_mini_button_visualizer),
                                 enabled = visualizerEnabled,
                                 selected = visualizerEnabled && isShowingVisualizer,
-                                color = if (visualizerEnabled && isShowingVisualizer) colorPalette().accent else Color.Gray,
+                                color = if (visualizerEnabled && isShowingVisualizer) colorPalette().accent else colorPalette().textSecondary,
                                 onClick = {
                                     if (isShowingLyrics)
                                         isShowingLyrics = !isShowingLyrics
@@ -440,7 +441,7 @@ internal fun playerActionBarActions(
                                 // active (the state change is the press feedback).
                                 icon = radioButtonIcon(),
                                 contentDescription = stringResource(if (isRadioActive) R.string.radio_action_stop else R.string.radio_action_start),
-                                color = if (isRadioActive) colorPalette().accent else Color.Gray,
+                                color = if (isRadioActive) colorPalette().accent else colorPalette().textSecondary,
                                 // Guest lock: Radio is a stateful ON/OFF control owned by the
                                 // host — blocked in NZikRadio.startRadio + grayed here
                                 enabled = !ltGuestLocked && binder != null,
