@@ -7,7 +7,8 @@ Mnohojazyčné YouTube hudební rozhraní pro Android, zaměřené na výkon, UI
 🎨 <b>Upravitelné uživatelské rozhraní</b>
 - Jetpack vytvořit rozhraní
 - Motivy: AMOLED, hluboké tmavé, Crisp Light + tónované zvýraznění
-- 3D kolotočový přehrávač, domácí widgety, sjednocené hráče a mini-přehrávač
+- kolotoč 3D a mini přehrávač
+- Widgety: Hudba, otočný, playlist, Rychlý přístup, Rychlý výběr
 - Profily umělce, objevování a nálady, sbalitelné hlavičky domů
 
 🎨 <b>Obchod s šablonami (BETA)</b>
