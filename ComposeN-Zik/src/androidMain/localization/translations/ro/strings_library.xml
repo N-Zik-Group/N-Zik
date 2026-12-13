@@ -501,6 +501,16 @@
     <string name="playlist_youtube_cover_remove">Eliminați coperta</string>
     <string name="playlist_youtube_cover_confirm">Eliminați coperta de la %1$s pe YouTube ca %2$s?</string>
     <string name="playlist_youtube_description_confirm">Ştergeţi descrierea %1$s pe YouTube ca %2$s?</string>
+    <string name="playlist_youtube_select_tracks">Selectați melodii</string>
+    <string name="playlist_youtube_select">Melodii selectate · %1$d</string>
+    <string name="playlist_youtube_row">%1$d. %2$s</string>
+    <string name="playlist_youtube_move_group">Mutare</string>
+    <string name="playlist_youtube_copy_group">Copiază</string>
+    <string name="playlist_youtube_remove_group">Eliminați selecția (%1$d) din %2$s pe YouTube ca %3$s?</string>
+    <string name="playlist_youtube_copy_selection">Copiați selecția (%1$d) de la %2$s la %3$s ca %4$s?</string>
+    <string name="library_yt_upload_progress">%1$d. %2$s · %3$d%%</string>
+    <string name="library_yt_upload_unconfirmed">%1$d. %2$s · Nu s-a confirmat</string>
+    <string name="library_yt_upload_skipped">%1$d. Nu a fost trimis</string>
     <string name="playlist_youtube_move">Mută o melodie</string>
     <string name="playlist_youtube_from">Poziția curentă (1 la %1$d)</string>
     <string name="playlist_youtube_to">Poziție nouă (1 la %1$d)</string>
