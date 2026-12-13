@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
-    <string name="glass_effect_action_play_all">Play all quick picks</string>
-    <string name="glass_effect_action_shuffle">Shuffle quick picks</string>
+    <string name="home_action_play_all">Play all</string>
+    <string name="home_action_shuffle">ערבוב</string>
     <string name="glass_effect_active_tab_indicator">Active tab</string>
     <string name="glass_effect_back">Back</string>
     <string name="glass_effect_color_vibrancy">Colour</string>
@@ -79,8 +79,8 @@
     <string name="glass_effect_ripple_size_description">How wide the light spreads inside the button.</string>
     <string name="glass_effect_role_details_actions">Album, artist, playlist, podcast · actions</string>
     <string name="glass_effect_role_details_actions_description">The buttons on an album, artist, playlist or podcast page.</string>
-    <string name="glass_effect_role_details_cards">Details · cards</string>
-    <string name="glass_effect_role_details_cards_description">The local playlist header, album and artist Insights cards, and media statistics cards.</string>
+    <string name="glass_effect_role_details_cards">Details · local playlist header</string>
+    <string name="glass_effect_role_details_cards_description">The card at the top of a local playlist, with its cover and song count.</string>
     <string name="glass_effect_role_home_actions">Home · actions and filters</string>
     <string name="glass_effect_role_home_actions_description">The buttons and filters on Home, including Play, Shuffle and Settings.</string>
     <string name="glass_effect_role_home_cards">Home · discovery cards</string>
@@ -96,7 +96,7 @@
     <string name="glass_effect_role_onboarding_cards">First launch · cards</string>
     <string name="glass_effect_role_onboarding_cards_description">The cards shown while setting up the app, such as accounts and permissions.</string>
     <string name="glass_effect_role_player_actions">Player · other actions</string>
-    <string name="glass_effect_role_player_actions_description">The extra buttons at the bottom of the full player and the audio/video selector.</string>
+    <string name="glass_effect_role_player_actions_description">The row of extra buttons at the bottom of the full player.</string>
     <string name="glass_effect_role_player_favorite">Player · favorite beside the title</string>
     <string name="glass_effect_role_player_favorite_description">The heart beside the song title, independently of the information panel and playback controls.</string>
     <string name="glass_effect_role_player_header">Player · information panel</string>
