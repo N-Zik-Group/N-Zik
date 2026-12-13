@@ -94,11 +94,11 @@
     <string name="permissions_journal_busy">L\'historique des permissions est occupé. Veuillez essayer de le vider à nouveau.</string>
     <string name="permissions_journal_clear">Effacer l\'historique des autorisations</string>
     <string name="permissions_journal_clear_confirm">Supprimer tous les événements d\'activité de permission pour le profil actif ?</string>
-    <string name="permissions_journal_clear_description">Supprimer les événements de permission enregistrés pour ce profil. Cela ne révoque pas les autorisations Android.</string>
+    <string name="permissions_journal_clear_description">Supprimez les événements de permission enregistrés pour ce profil. Cela ne révoque pas les autorisations Android.</string>
     <string name="permissions_journal_description">Historique local pour le profil actif, enregistré à partir des opérations N-Zik prises en charge après l\'installation de cette fonctionnalité. Les demandes et les utilisations réelles sont séparées. Conserve les derniers 200 événements ; les utilisations répétées sont regroupées dans les 30 secondes. Il ne reconstruit pas l\'activité passée ou ne surveille pas les autres applications.</string>
     <string name="permissions_journal_empty">Aucun événement de permission n\'a encore été enregistré.</string>
     <string name="permissions_journal_entries">Afficher l\'activité des permissions</string>
-    <string name="permissions_journal_entries_description">Voir les demandes de permission et les utilisations par la fonction N-Zik.</string>
+    <string name="permissions_journal_entries_description">Affichez les demandes d\'autorisation et les utilisations par fonctionnalité de N-Zik.</string>
     <string name="permissions_journal_event">%1$s · %2$s\n%3$s · %4$s</string>
     <string name="permissions_journal_pause">Mettre en pause l\'historique des autorisations</string>
     <string name="permissions_journal_pause_description">Arrêtez d\'ajouter des événements de permission pour ce profil sans supprimer les événements déjà enregistrés.</string>
@@ -122,7 +122,7 @@
     <string name="maintenance_debug_logging_title">Activer les journaux de débogage</string>
     <string name="player_action_enqueue_songs">Mettre les titres en file d\'attente</string>
     <string name="recommendations_action_smart_shuffle">Recommandations Intelligentes</string>
-    <string name="recommendations_quick_picks_count">%s titres recommandée</string>
+    <string name="recommendations_quick_picks_count">%s titres recommandés</string>
     <string name="settings_about_page_description">La section « À propos » contient des informations sur l\'application, ses développeurs, le dépannage et les options de mise à jour.</string>
     <string name="settings_account_information_label">Informations sur le compte</string>
     <string name="settings_accounts_page_description">Gérez la synchronisation YouTube Music et les paramètres de Discord RPC.</string>
@@ -490,7 +490,7 @@ Volume BAS : titre précédent</string>
     <string name="settings_player_mini_style_label">Type du mini-lecteur</string>
     <string name="settings_player_next_queue_visible_label">Afficher la file d\'attente des titres suivants</string>
     <string name="settings_player_next_two_songs_visible_label">Nombre de titres dans la mini-file d\'attente (1 à 9)</string>
-    <string name="settings_player_persistent_queue_description">Enregistrer et restaurer la lecture des titres</string>
+    <string name="settings_player_persistent_queue_description">Enregistrez et restaurez la lecture des titres</string>
     <string name="settings_player_persistent_queue_label">Lecteur persistant</string>
     <string name="settings_player_play_button_label">Bouton « Lecture »</string>
     <string name="settings_player_prevent_collapsed_dismissal_description">Éviter de fermer le lecteur et de nettoyer la file en glissant vers le bas pendant qu\'il est minimisé</string>
@@ -535,7 +535,7 @@ Volume BAS : titre précédent</string>
     <string name="settings_reset">Réinitialiser</string>
     <string name="settings_reset_account_usage_notice">Les comptes associés seront désactivés. Vous pouvez les réactiver dans les Paramètres.</string>
     <string name="settings_reset_glass">Réinitialiser les paramètres de Glass</string>
-    <string name="settings_reset_glass_appearance_description">Rétablir le matériau « Glass » et ses effets par défaut.</string>
+    <string name="settings_reset_glass_appearance_description">Rétablissez le matériau « Glass » et ses effets par défaut.</string>
     <string name="settings_reset_downloads">Réinitialiser les paramètres de téléchargement</string>
     <string name="settings_reset_all">Réinitialiser tous les paramètres</string>
     <string name="settings_reset_all_confirm">Tout réinitialiser</string>
@@ -543,7 +543,7 @@ Volume BAS : titre précédent</string>
     <string name="settings_reset_profile_scope_notice">Cette opération réinitialise les paramètres du profil actif ainsi que les paramètres partagés sur cet appareil. Les autres profils conservent leurs propres paramètres.</string>
     <string name="settings_reset_listen_together_preservation_notice">Votre serveur « Écouter Ensemble », votre nom d\'utilisateur et la liste des utilisateurs bloqués sont conservés.</string>
     <string name="settings_reset_playback_description">Réinitialiser les paramètres de lecture, de file d\'attente et de contrôle parental.</string>
-    <string name="settings_reset_all_description">Restaurer tous les paramètres de l\'application par défaut.</string>
+    <string name="settings_reset_all_description">Restaurez tous les paramètres de l\'application par défaut.</string>
     <string name="settings_reset_choose_scope">Choisir les paramètres à restaurer</string>
     <string name="settings_reset_choose_scope_description">Sélectionnez une section des paramètres, puis rétablissez ses paramètres par défaut.</string>
     <string name="settings_reset_scope">Réinitialiser tous les paramètres %1$s (toutes catégories confondues)</string>
@@ -623,7 +623,7 @@ Volume BAS : titre précédent</string>
     <string name="settings_dialog_sort_title_format">%1$s : Trier</string>
     <string name="settings_dialog_toolbar_title_format">%1$s : Barre d\'outils</string>
     <string name="settings_local_music_enabled_title">Activer la bibliothèque intégrée à l\'appareil</string>
-    <string name="settings_local_music_enabled_description">Affichez les onglets de l\'appareil et rechercher de la musique sur cet appareil.</string>
+    <string name="settings_local_music_enabled_description">Affichez les onglets de l\'appareil et recherchez de la musique sur cet appareil.</string>
     <string name="settings_local_music_scan_on_startup_title">Analyse au démarrage</string>
     <string name="settings_local_music_scan_on_startup_description">Analysez la musique présente sur l\'appareil au démarrage de ce profil.</string>
     <string name="settings_local_music_scan_not_run">Aucun résultat d\'analyse pour l\'instant</string>
