@@ -288,7 +288,7 @@
     <string name="player_notification_second_action_description">Kies de tweede configureerbare actie in het afspelen van de melding.</string>
     <string name="player_pause_between_songs_description">Voeg de geselecteerde pauze tussen opeenvolgende tracks in.</string>
     <string name="player_pause_listen_history">Pauzeer luistergeschiedenis</string>
-    <string name="player_pause_listen_history_info">Bewaar geen afspeelgebeurtenissen die worden gebruikt voor statistieken, geschiedenis en suggesties in snelle foto\'s</string>
+    <string name="player_pause_listen_history_info">Afspelen stoppen met afspelen voor geschiedenis, statistieken en Home. Toevoegingen aan favorieten en afspeellijsten blijven ook buiten de geschiedenis.</string>
     <string name="player_pause_on_volume_zero">Pauzeer bij volume nul</string>
     <string name="player_picture_in_picture_content_description">Kies de inhoud die weergegeven wordt in het beeld-in-afbeeldingsvenster.</string>
     <string name="player_picture_in_picture_fixed_content_description">Het beeld-in-afbeeldingsvenster geeft het track cover weer.</string>
@@ -422,9 +422,12 @@
     <string name="widget_action_play_pause">Afspelen / pauzeren</string>
     <string name="widget_action_tap_to_play">Tik om te spelen</string>
     <string name="widget_configuration_choose_item_hint">Kies hieronder iets</string>
+    <string name="widget_home_empty">Open N-Zik om muziek te vinden</string>
     <string name="widget_music_player_description">N-Zik muziekspeler</string>
     <string name="widget_not_playing_status">Niet afspelen</string>
     <string name="widget_playlists_description">N-Zik Afspeellijsten</string>
+    <string name="widget_quick_access_description">Open je beginscherm snelkoppelingen en aanbevelingen.</string>
+    <string name="widget_quick_picks_description">Speel nummers af vanuit je Huis snelle keuzes.</string>
     <string name="widget_turntable_description">N-Zik omkeerbaar</string>
     <string name="audio_device_battery_format">Batterij: %1$d%%</string>
     <string name="audio_output_bluetooth_device_label">Bluetooth apparaat</string>
