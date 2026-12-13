@@ -18,29 +18,27 @@ import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.guava.future
-import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.guava.await
+import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
-import app.n_zik.android.playback.services.hasCompleteStreamingEntry
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.AutoBrowseTree
 import app.n_zik.android.playback.services.automotive.browse.AutoSearchResults
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
-import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
 import app.n_zik.android.playback.services.diagnostics.SEEK_PLAYER_COMMANDS
 import app.n_zik.android.playback.services.diagnostics.seekCommandName
-import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.hasCompleteStreamingEntry
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.getActiveProfile
 
 @UnstableApi
 class AutoSessionCallback(
@@ -423,36 +421,9 @@ class AutoSessionCallback(
         pendingSelection?.cancel(true)
         scope.future(NzikDispatchers.DATA) {
             playbackReady?.await()
-            val requestProfile = getActiveProfile(context)
-            val epoch = accessEpoch.get()
-            val selectedId = selected?.mediaId
-            val scopedAction = selectedId?.let(AutoMediaIdContract::isScopedAction) == true
-            val capture = selectedId?.let {
-                if (scopedAction) autoBrowseTree.selectionStore.resolveAction(it)
-                else autoBrowseTree.selectionStore.resolve(it)
-            }
-            val resolved = selectionResolver.resolve(mediaItems, startIndex, startPositionMs)
-            val eligible = accessPolicy().eligible(resolved.mediaItems)
-            val retainedIndex = eligible.indexOfFirst { it.index == resolved.startIndex }
-            val result = if (retainedIndex < 0) {
-                MediaSession.MediaItemsWithStartPosition(emptyList(), 0, startPositionMs)
-            } else MediaSession.MediaItemsWithStartPosition(eligible.map { it.value }, retainedIndex, resolved.startPositionMs)
-            val limited = result.limitQueue(context.autoQueueLimit())
-            val credited = enrichAutoSelectionMetadata(context, database, requestProfile, limited, capture != null)
-            val currentCapture = selectedId?.let {
-                if (scopedAction) autoBrowseTree.selectionStore.resolveAction(it)
-                else autoBrowseTree.selectionStore.resolve(it)
-            }
-            val parentalControl = AutoParentalControl(context)
-            if (getActiveProfile(context) != requestProfile || epoch != accessEpoch.get() ||
-                (capture != null && currentCapture?.items !== capture.items)) {
-                Timber.tag("AutoSessionCallback").w("Access or capture changed before automotive queue publication")
-                throw CancellationException("Automotive queue publication invalidated")
-            }
-            parentalControl.permittedQueue(
-                credited,
-                limited.startIndex,
-                limited.startPositionMs,
+            resolveAutoQueueSelection(
+                context, database, mediaItems, selected, startIndex, startPositionMs,
+                autoBrowseTree.selectionStore, selectionResolver, ::accessPolicy, accessEpoch::get,
             )
         }.let { queueApplicationOwner.future(it, request, queueApplicationOwner.applicationLooper) }
             .also { pendingSelection = it }

@@ -1989,6 +1989,8 @@ Updater, build and diagnostics:
 Refactor:
 - refactor(radio): separate queue refill and filter state
   - Move filter selection, continuation and capacity tracking to RadioRefill. Keep job ownership and Discover preferences in NZikRadio.
+- refactor(auto): isolate queue selection
+  - Move Android Auto queue resolution into AutoQueueSelection. Keep profile, access and queue limit checks before publication.
 - refactor(innertube): remove dated names from podcast and chart models
   - Move the serializers out of v0624 while retaining distinct chart and podcast namespaces and their response fields.
 
