@@ -255,6 +255,24 @@ class PlayerVideoResolverTest {
             listOf(clip, official))?.videoId)
     }
 
+    @Test
+    fun `only one same channel upload with matching title and duration can replace a missing official clip`() {
+        val upload = video("abcdefghijk", type = "MUSIC_VIDEO_TYPE_UGC", artistId = "artist")
+        fun match(vararg items: Innertube.VideoItem) =
+            selectPlayerVideoCounterpart("The Song", listOf("Artist"), setOf("artist"), 210_000, items.toList())
+        assertTrue(match(upload, upload)?.strictChannelMatch == true)
+        assertNull(match(upload.copy(durationText = "3:32")))
+        assertNull(match(video("abcdefghijl", type = "MUSIC_VIDEO_TYPE_UGC", artistId = "other")))
+        assertNull(match(video("abcdefghijl", type = "MUSIC_VIDEO_TYPE_UGC")))
+        assertNull(match(video("abcdefghijl", type = "LIVE", artistId = "artist")))
+        assertNull(match(video("abcdefghijl", "The Song (Remix)", type = "UGC", artistId = "artist")))
+        assertNull(match(upload, video("abcdefghijl", type = "UGC", artistId = "artist")))
+        assertEquals("abcdefghijm", match(upload, video("abcdefghijm", artistId = "artist"))?.videoId)
+        assertNull(selectPlayerVideoCounterpart(
+            "The Song", listOf("Artist"), setOf("artist"), 210_000, listOf(upload), allowChannelMatch = false,
+        ))
+    }
+
     private fun video(
         id: String,
         title: String = "The Song",

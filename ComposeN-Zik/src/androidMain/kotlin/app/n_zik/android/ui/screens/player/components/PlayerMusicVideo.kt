@@ -39,10 +39,21 @@ import app.n_zik.android.playback.services.createPlayerVideoMediaSource
 import app.n_zik.android.playback.services.resolvePlayerVideo
 import app.n_zik.android.playback.services.videoQualityForNetwork
 import app.n_zik.android.utils.DEFAULT_VIDEO_QUALITY
+import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.playerLastModeWasVideoKey
 import app.n_zik.android.utils.playerOpeningModeKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.videoQualityKey
+
+internal suspend inline fun awaitVideoAudioDuration(read: () -> Long): Long {
+    // At a track transition the player can still be preparing its timeline.
+    repeat(10) {
+        val duration = read()
+        if (duration > 0) return duration
+        delay(150)
+    }
+    return read()
+}
 
 internal val LocalPlayerMusicVideo = staticCompositionLocalOf<PlayerMusicVideo?> { null }
 
@@ -196,10 +207,15 @@ internal fun rememberPlayerMusicVideo(
             session.unavailable()
             return@LaunchedEffect
         }
-        val duration = audio.duration
+        val duration = awaitVideoAudioDuration {
+            if (audio.currentMediaItem?.mediaId != current.mediaId || !session.selected) return@LaunchedEffect
+            audio.duration.takeIf { it > 0 } ?: audio.currentMediaItem?.mediaMetadata?.extras
+                ?.getString("durationText")?.let(::durationTextToMillis) ?: C.TIME_UNSET
+        }
+        val resolvedItem = audio.currentMediaItem?.takeIf { it.mediaId == current.mediaId } ?: return@LaunchedEffect
         val initialQuality = session.initialQualityFor(current.mediaId, quality)
         val metered = context.clipMetered() ?: false
-        val stream = resolvePlayerVideo(current, duration) { videoId ->
+        val stream = resolvePlayerVideo(resolvedItem, duration) { videoId ->
             videoQualityForNetwork(initialQuality(videoId), metered)
         }
         val owned = stream?.ownsSession() == true

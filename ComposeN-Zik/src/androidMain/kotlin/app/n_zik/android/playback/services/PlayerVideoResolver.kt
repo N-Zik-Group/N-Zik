@@ -42,7 +42,11 @@ private val titleDecoration = Regex(
 )
 private val artistTitleSeparator = Regex("""\s+[-–—]\s+|\s*:\s*""")
 
-internal data class PlayerVideoCandidate(val videoId: String, val explicit: Boolean) {
+internal data class PlayerVideoCandidate(
+    val videoId: String,
+    val explicit: Boolean,
+    val strictChannelMatch: Boolean = false,
+) {
     suspend fun isAllowed(
         parentalControl: Boolean = appContext().preferences.getBoolean(parentalControlEnabledKey, false),
         marker: suspend (String) -> CommittedExplicitMarker? = {
@@ -191,6 +195,9 @@ private suspend fun resolvePlayableVideo(
             return null
         }
         val durationMs = stream.mediaMetadata?.durationSeconds?.takeIf { it > 0 }?.times(1_000)
+        if (candidate.strictChannelMatch && (durationMs == null || abs(audioDurationMs - durationMs) > 1_000L)) {
+            return null
+        }
         if (checkDuration && durationMs != null && abs(audioDurationMs - durationMs) > counterpartDurationTolerance(audioDurationMs)) {
             return null
         }
@@ -241,6 +248,7 @@ private suspend fun resolvePlayableVideo(
     if (artist.isEmpty() || audioDurationMs <= 0) return null
     val artistNames = metadata.extras?.getStringArrayList("artistNames").orEmpty().ifEmpty { listOf(artist) }
     val artistIds = metadata.extras?.getStringArrayList("artistIds").orEmpty().toSet()
+    val searchResults = mutableListOf<Innertube.VideoItem>()
     for (query in listOf("$title $artist official music video", "$title $artist")) {
         val results = currentVideoLookup(::isCurrent) {
             Innertube.searchPage(
@@ -250,11 +258,16 @@ private suspend fun resolvePlayableVideo(
             )?.getOrNull()?.items.orEmpty()
         } ?: return null
         currentCoroutineContext().ensureActive()
-        val unseenResults = results.filterNot { it.info?.endpoint?.videoId in attemptedIds }
-        selectPlayerVideoCounterpart(title, artistNames, artistIds, audioDurationMs, unseenResults)
+        searchResults += results
+        val unseen = searchResults.filterNot { it.info?.endpoint?.videoId in attemptedIds }
+        selectPlayerVideoCounterpart(title, artistNames, artistIds, audioDurationMs, unseen, allowChannelMatch = false)
             ?.let { resolveCandidate(it, checkDuration = true) }?.let { return it }
     }
-    return null
+    // Consider same-channel uploads only after both searches have had a chance to find an official clip.
+    val remaining = searchResults.filterNot { it.info?.endpoint?.videoId in attemptedIds }
+    val candidate = selectPlayerVideoCounterpart(title, artistNames, artistIds, audioDurationMs, remaining)
+        ?: return null
+    return resolveCandidate(candidate, checkDuration = true)
 }
 
 private suspend fun <T> tryVideoLookup(stage: String, lookup: suspend () -> T?): T? = try {
@@ -292,9 +305,12 @@ internal fun selectPlayerVideoCounterpart(
     artistIds: Set<String>,
     audioDurationMs: Long,
     results: List<Innertube.VideoItem>,
+    allowChannelMatch: Boolean = true,
 ): PlayerVideoCandidate? {
     if (title.isBlank() || audioDurationMs <= 0) return null
     val coreTitle = coreVideoTitle(title)
+    if (coreTitle.isBlank()) return null
+    val uploads = mutableSetOf<String>()
     val matches = results.mapNotNull { candidate ->
         val videoId = candidate.info?.endpoint?.videoId
         val durationMs = candidate.durationText?.let(::durationTextToMillis) ?: 0L
@@ -314,13 +330,26 @@ internal fun selectPlayerVideoCounterpart(
             videoId != null && youtubeVideoId.matches(videoId) &&
             isPlayableMusicVideoType(candidate.info?.endpoint?.type) &&
             searchVideoTitle(decoratedTitle, artistNames).equals(coreTitle, ignoreCase = true) &&
-            (matchesArtist && official || distributorCredit) && durationMs > 0 &&
-            abs(audioDurationMs - durationMs) <= counterpartDurationTolerance(audioDurationMs)
-        ) videoId to official else null
+            durationMs > 0 && abs(audioDurationMs - durationMs) <= counterpartDurationTolerance(audioDurationMs)
+        ) {
+            if (matchesArtist && official || distributorCredit) return@mapNotNull videoId to official
+            val kind = candidate.info?.endpoint?.type?.uppercase()?.removePrefix("MUSIC_VIDEO_TYPE_")
+            if (allowChannelMatch && kind in setOf("UGC", "USER_GENERATED", "VIDEO", "VIDEOS") &&
+                abs(audioDurationMs - durationMs) <= 1_000L &&
+                candidate.authors.orEmpty().any { author ->
+                    val id = author.endpoint?.browseId
+                    !id.isNullOrBlank() && id in artistIds
+                }
+            ) uploads += videoId
+        }
+        null
     }.distinct()
     val preferred = matches.filter { it.second }.ifEmpty { matches }
-    val id = preferred.map { it.first }.distinct().singleOrNull() ?: return null
-    return PlayerVideoCandidate(id, results.any { it.info?.endpoint?.videoId == id && it.explicit })
+    val id = if (preferred.isEmpty()) uploads.singleOrNull() else preferred.map { it.first }.distinct().singleOrNull()
+    if (id == null) return null
+    return PlayerVideoCandidate(
+        id, results.any { it.info?.endpoint?.videoId == id && it.explicit }, strictChannelMatch = preferred.isEmpty(),
+    )
 }
 
 private fun coreVideoTitle(title: String): String = title.trim().replace(titleDecoration, "").trim()

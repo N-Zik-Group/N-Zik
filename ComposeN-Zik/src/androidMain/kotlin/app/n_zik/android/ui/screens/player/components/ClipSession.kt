@@ -46,7 +46,7 @@ import app.n_zik.innertube.requests.ClipCue
 internal fun Context.clipMetered(): Boolean? {
     val manager = getSystemService(ConnectivityManager::class.java) ?: return null
     return try {
-        if (manager.activeNetwork == null) null else manager.isActiveNetworkMetered || isConnectionMetered()
+        if (manager.activeNetwork == null) null else isConnectionMetered()
     } catch (error: SecurityException) {
         Timber.tag("ClipSession").w("Network status unavailable (%s)", error.javaClass.simpleName)
         null

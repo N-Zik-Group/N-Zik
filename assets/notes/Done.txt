@@ -249,6 +249,9 @@ Fixed:
   - Recover missing song IDs from watch endpoints and keep earlier picks across shorter retries within the same load. Stop on completion or after three attempts.
 - fix(video): use the player backdrop for fullscreen Glass panels
   - Place fullscreen video and its panels under the shared Glass providers in MainActivityScene. Keep picture-in-picture separate.
+- fix(video): align Auto quality and verify clip matches
+  - Use the network policy shown in settings for Auto and preserve manual quality limits.
+  - Wait briefly for missing playback metadata. Require a unique matching channel, title and compatible duration before accepting a fallback clip.
 - fix(video): enforce clip policy and stop stale lookups
   - Respect the destination clip's explicit badge and manual profile marking during selection, quality changes and SABR recovery. Keep audio playing if a clip is denied.
   - Stop album and search fallbacks after a session change. Keep the three-field MusicVideoCounterpart copy contract.
