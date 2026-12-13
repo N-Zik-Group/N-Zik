@@ -501,6 +501,16 @@
     <string name="playlist_youtube_cover_remove">移除封面</string>
     <string name="playlist_youtube_cover_confirm">从 YouTube 上的 %1$s 中移除封面为 %2$s 吗？</string>
     <string name="playlist_youtube_description_confirm">清除YouTube上的 %1$s 描述为 %2$s？</string>
+    <string name="playlist_youtube_select_tracks">选择歌曲</string>
+    <string name="playlist_youtube_select">所选歌曲 · %1$d</string>
+    <string name="playlist_youtube_row">%1$d. %2$s</string>
+    <string name="playlist_youtube_move_group">移动</string>
+    <string name="playlist_youtube_copy_group">复制</string>
+    <string name="playlist_youtube_remove_group">从YouTube上的 %2$s 中删除选择 (%1$d)作为 %3$s 吗？</string>
+    <string name="playlist_youtube_copy_selection">将选择 (%1$d)从 %2$s 复制到 %3$s 作为 %4$s 吗？</string>
+    <string name="library_yt_upload_progress">%1$d. %2$s · %3$d%%</string>
+    <string name="library_yt_upload_unconfirmed">%1$d. %2$s · 未确认</string>
+    <string name="library_yt_upload_skipped">%1$d。未发送</string>
     <string name="playlist_youtube_move">移动歌曲</string>
     <string name="playlist_youtube_from">当前位置(1 到 %1$d)</string>
     <string name="playlist_youtube_to">新位置 (1 到 %1$d)</string>
