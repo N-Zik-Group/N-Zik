@@ -288,7 +288,7 @@
     <string name="player_notification_second_action_description">选择播放通知中的第二个可配置动作。</string>
     <string name="player_pause_between_songs_description">在连续曲目之间插入所选暂停。</string>
     <string name="player_pause_listen_history">暂停播放记录</string>
-    <string name="player_pause_listen_history_info">不会保存用于统计、历史和建议的快速播放历史</string>
+    <string name="player_pause_listen_history_info">停止录制历史音乐、统计和家庭游戏。添加收藏夹和播放列表也会停留在历史之外。</string>
     <string name="player_pause_on_volume_zero">已静音且暂停</string>
     <string name="player_picture_in_picture_content_description">选择画面窗口中显示的内容。</string>
     <string name="player_picture_in_picture_fixed_content_description">图片窗口显示曲目封面。</string>
@@ -422,9 +422,12 @@
     <string name="widget_action_play_pause">播放/暂停</string>
     <string name="widget_action_tap_to_play">点击播放</string>
     <string name="widget_configuration_choose_item_hint">选择下面的内容</string>
+    <string name="widget_home_empty">打开 N-Zik 来查找音乐</string>
     <string name="widget_music_player_description">N-Zik 音乐播放器</string>
     <string name="widget_not_playing_status">不播放</string>
     <string name="widget_playlists_description">N-Zik 播放列表</string>
+    <string name="widget_quick_access_description">打开您的主屏幕快捷方式和建议。</string>
+    <string name="widget_quick_picks_description">从您的家中快速选择播放歌曲。</string>
     <string name="widget_turntable_description">N-Zik Turntable</string>
     <string name="audio_device_battery_format">Battery: %1$d%%</string>
     <string name="audio_output_bluetooth_device_label">蓝牙设备</string>
