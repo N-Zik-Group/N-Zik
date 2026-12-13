@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_shortcuts_all_songs">Alle Titel</string>
+    <string name="home_shortcuts_youtube_playlists">YouTube-Playlisten</string>
+    <string name="home_shortcuts_mode">Schnellzugriff-Modus</string>
+    <string name="home_shortcuts_mode_value">Modus: %1$s</string>
+    <string name="home_shortcuts_auto">Automatisch</string>
+    <string name="home_shortcuts_manual">Manuell</string>
+    <string name="home_shortcuts_mixed">Gemischt</string>
+    <string name="home_shortcuts_auto_hint">Vorschläge aus Ihrem Listenverlauf und der Bibliothek anzeigen. Geben Sie eine Verknüpfung an, um in den Mixmodus zu wechseln.</string>
+    <string name="home_shortcuts_manual_hint">Nur Ihre Pins anzeigen. Ziehen Sie zum Umsortieren oder Deaktivieren um diese bei Anwendung zu entfernen.</string>
+    <string name="home_shortcuts_mixed_hint">Pins zuerst anzeigen und die restlichen Leerzeichen mit Vorschlägen füllen. Ziehen Sie zum Umsortieren oder Deaktivieren um bei Anwendung zu entfernen.</string>
+    <string name="home_shortcuts_pin">Verknüpfung anheften</string>
+    <string name="home_shortcuts_edit">Verknüpfungen bearbeiten</string>
+    <string name="home_shortcuts_add">Verknüpfung hinzufügen</string>
+    <string name="home_shortcuts_count">Verknüpfung hinzufügen (%1$d/%2$d)</string>
+    <string name="home_shortcuts_settings">Wählen und ordnen Sie Verknüpfungen für Home und das Schnellzugriff-Widget an.</string>
+</resources>
