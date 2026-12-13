@@ -288,7 +288,7 @@
     <string name="player_notification_second_action_description">Escolha a segunda ação configurável na notificação de reprodução.</string>
     <string name="player_pause_between_songs_description">Inserir a pausa selecionada entre trilhas consecutivas.</string>
     <string name="player_pause_listen_history">Pausar histórico de escuta</string>
-    <string name="player_pause_listen_history_info">Não salva eventos de reprodução usados para estatísticas, histórico e sugestões nas escolhas rápidas</string>
+    <string name="player_pause_listen_history_info">Parar de gravar histórico, estatísticas e Home. Adições aos favoritos e playlists também permanecerão fora do histórico.</string>
     <string name="player_pause_on_volume_zero">Pausar no volume zero</string>
     <string name="player_picture_in_picture_content_description">Escolha o conteúdo exibido na janela picture-in-pic.</string>
     <string name="player_picture_in_picture_fixed_content_description">A janela picture-in-picture exibe a capa da faixa.</string>
@@ -422,9 +422,12 @@
     <string name="widget_action_play_pause">Reproduzir / Pausar</string>
     <string name="widget_action_tap_to_play">Toque para reproduzir</string>
     <string name="widget_configuration_choose_item_hint">Escolha algo abaixo</string>
+    <string name="widget_home_empty">Abra N-Zik para encontrar música</string>
     <string name="widget_music_player_description">Reprodutor de músicas N-Zik</string>
     <string name="widget_not_playing_status">Não reproduzindo</string>
     <string name="widget_playlists_description">Playlists N-Zik</string>
+    <string name="widget_quick_access_description">Abra seus atalhos e recomendações de Página inicial.</string>
+    <string name="widget_quick_picks_description">Reproduzir músicas de suas escolhas rápidas em casa.</string>
     <string name="widget_turntable_description">N-Zik Disponível</string>
     <string name="audio_device_battery_format">Bateria: %1$d%%</string>
     <string name="audio_output_bluetooth_device_label">Dispositivo Bluetooth</string>
