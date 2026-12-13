@@ -7,7 +7,8 @@ Interface YouTube Music multilíngue para Android, focada em desempenho, refinam
 🎨 <b>Interface Personalizável</b>
 - Compor interface Jetpack
 - Temas: AMOLED, Deep Dark, Crisp Light + acentos coloridos
-- 3D Carousel Player, widgets de tela inicial, player e mini-player unificados
+- Carrossel 3D e mini-jogador
+- Widgets: Música, Turbina, Playlist, acesso rápido, escolha rápida
 - Perfis de artistas, Discovery e humores, cabeçalhos recolhíveis
 
 🎨 <b>Loja de temas (BETA)</b>
