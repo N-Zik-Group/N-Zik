@@ -614,6 +614,7 @@
     <string name="settings_youtube_authenticated_browsing_description">Gebruik login om te bladeren (thuis, verkennen, etc.)</string>
     <string name="settings_youtube_authenticated_browsing_label">Login om te bladeren</string>
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
+    <string name="settings_youtube_search_paused_description">Zoekopdrachten gebruiken gastmodus terwijl de zoekgeschiedenis is onderbroken. Uw keuze zal worden hersteld wanneer de geschiedenis opnieuw wordt opgestart.</string>
     <string name="settings_youtube_authenticated_search_label">Account gebruiken voor zoekopdrachten</string>
     <string name="settings_youtube_logout_confirmation">Afmelden van YouTube muziek in N-Zik? Uw lokale bibliotheek en downloads blijven op dit apparaat staan.</string>
     <string name="settings_youtube_connection_required_description">Verbind eerst met YouTube om deze optie in te schakelen</string>
