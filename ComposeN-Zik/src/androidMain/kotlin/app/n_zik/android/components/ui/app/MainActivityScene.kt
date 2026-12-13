@@ -59,8 +59,10 @@ import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.LocalShimmerClock
 import app.n_zik.android.ui.components.LocalShimmerPalette
+import app.n_zik.android.ui.screens.player.components.ClipPanelHost
 import app.n_zik.android.ui.screens.player.components.LocalPlayerMusicVideo
 import app.n_zik.android.ui.screens.player.components.ManualVideoSearchSheet
+import app.n_zik.android.ui.screens.player.components.MusicVideoPresentation
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.utils.LocalMonetCompat
@@ -185,6 +187,14 @@ internal fun MainActivity.MainActivityScene(
                             focusSessionKey = navController.currentBackStackEntryAsState().value?.id,
                         ) {
                             playerQueue(miniQueueVisible, { miniQueueMounted = it }, sheetPlayer, currentMediaId)
+
+                            // Keep the fullscreen clip below the shared menu and dialog overlays.
+                            if (!pipState.value && !offlineMode) {
+                                if (videoSession.selected && videoSession.fullscreen) {
+                                    MusicVideoPresentation(videoSession, binder?.player, inPip = false)
+                                }
+                                videoSession.clip?.let { ClipPanelHost(it, binder) }
+                            }
 
                             ManualVideoSearchSheet(
                                 query = videoSession.manualSearchQuery.takeUnless { pipState.value },

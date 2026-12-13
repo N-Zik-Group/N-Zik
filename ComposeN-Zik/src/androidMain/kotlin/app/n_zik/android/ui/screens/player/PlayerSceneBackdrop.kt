@@ -83,6 +83,7 @@ import app.n_zik.android.components.theme.paletteDarkness
 import app.n_zik.android.enums.AnimatedGradient
 import app.n_zik.android.enums.PlayerBackgroundColors
 import app.n_zik.android.ui.styling.ColorPalette
+import app.n_zik.android.ui.screens.player.components.LocalPlayerMusicVideo
 import app.n_zik.android.utils.isLandscape
 
 internal class PlayerSceneEnvironment(
@@ -333,6 +334,8 @@ internal fun PlayerSceneBackdrop(
     val artworkControlsSource = backdrop.artworkControlsSource
     val backgroundSampling = backdrop.backgroundSampling
     val playerVisibleBackdrop = backdrop.playerVisibleBackdrop
+    val video = LocalPlayerMusicVideo.current
+    val videoCoversPlayer = video?.selected == true && video.fullscreen
     val capturePlayerScene = backdrop.capturePlayerScene
     val captureGlassSource = backdrop.captureGlassSource
 
@@ -371,7 +374,7 @@ internal fun PlayerSceneBackdrop(
                     .playerTransportGeometryHost()
                     .onGloballyPositioned { backgroundSampling.coordinates = it }
                     .glassPlayerSceneSource(playerVisibleBackdrop, active = capturePlayerScene,
-                        fullyCovering = playerSheetState.isExpanded)
+                        fullyCovering = playerSheetState.isExpanded && !videoCoversPlayer)
             ) {
                 content()
             }
