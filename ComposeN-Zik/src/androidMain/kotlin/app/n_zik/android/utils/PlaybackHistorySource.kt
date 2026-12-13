@@ -44,6 +44,11 @@ private const val HISTORY_ID = "nzik.history.id"
 private const val HISTORY_TITLE = "nzik.history.title"
 private const val HISTORY_THUMBNAIL = "nzik.history.thumbnail"
 
+internal fun MediaItem.hasHistorySource(type: String, id: String): Boolean {
+    val extras = mediaMetadata.extras ?: return false
+    return extras.getString(HISTORY_TYPE) == type && extras.getString(HISTORY_ID) == id
+}
+
 internal fun MediaItem.withHistorySource(
     type: String,
     id: String?,

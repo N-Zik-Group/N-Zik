@@ -1,19 +1,19 @@
 package app.n_zik.android.core.database
 
-
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.RewriteQueriesToDropUnusedColumns
 import androidx.room.Transaction
+import kotlinx.coroutines.flow.Flow
+
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Event
 import app.n_zik.android.models.HistoryAddition
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.models.Song
-import kotlinx.coroutines.flow.Flow
 import app.n_zik.android.core.database.ext.AlbumListeningStat
 import app.n_zik.android.core.database.ext.ArtistListeningStat
 import app.n_zik.android.core.database.ext.EventWithSong
@@ -42,17 +42,15 @@ interface EventTable : RewindEventSource {
     @Query("SELECT (SELECT COUNT(*) FROM Event) + (SELECT COUNT(*) FROM HistoryAddition)")
     fun countHistoryEntries(): Flow<Long>
 
+    /** Keeps older snapshots when a later listen has no title or artwork. */
     @Query("""
-        SELECT P.id FROM Playlist P JOIN (
-            SELECT sourceId, sourceType, MAX(timestamp) AS lastPlayed FROM Event
-            WHERE sourceType IN ('playlist', 'rewindPlaylist', 'youtubePlaylist') AND sourceId IS NOT NULL AND sourceId != ''
-            GROUP BY sourceType, sourceId
-        ) E ON (E.sourceType IN ('playlist', 'rewindPlaylist') AND E.sourceId = CAST(P.id AS TEXT))
-            OR (E.sourceType = 'youtubePlaylist' AND P.browseId != '' AND
-                (P.browseId = E.sourceId OR 'VL' || P.browseId = E.sourceId OR P.browseId = 'VL' || E.sourceId))
-        GROUP BY P.id ORDER BY MAX(E.lastPlayed) DESC, P.id ASC
+        SELECT sourceType, sourceId, sourceTitle, sourceThumbnail, MAX(timestamp) AS lastPlayed
+        FROM Event
+        WHERE sourceType IN ('playlist', 'rewindPlaylist', 'youtubePlaylist') AND TRIM(sourceId) != ''
+        GROUP BY sourceType, sourceId, sourceTitle, sourceThumbnail
+        ORDER BY lastPlayed DESC, MAX(id) DESC
     """)
-    fun historyPlaylistIds(): Flow<List<Long>>
+    fun historyPlaylistSources(): Flow<List<PlaylistHistorySource>>
 
     @Query("SELECT COUNT(*) FROM Event")
     fun countAll(): Flow<Long>
@@ -77,7 +75,7 @@ interface EventTable : RewindEventSource {
         JOIN Event E ON E.songId = S.id
         WHERE E."timestamp" BETWEEN :from AND :to
         AND (S.likedAt IS NULL OR S.likedAt >= 0)
-        GROUP BY E.songId 
+        GROUP BY E.songId
         ORDER BY SUM(E.playtime) DESC
         LIMIT :limit
     """)
@@ -373,4 +371,13 @@ data class PlaylistListening(
     val playlistId: Long,
     val playCount: Int,
     val totalPlayTimeMs: Long
+)
+
+/** A recorded playlist identity, independent of the current library. */
+data class PlaylistHistorySource(
+    val sourceType: String,
+    val sourceId: String,
+    val sourceTitle: String?,
+    val sourceThumbnail: String?,
+    val lastPlayed: Long,
 )

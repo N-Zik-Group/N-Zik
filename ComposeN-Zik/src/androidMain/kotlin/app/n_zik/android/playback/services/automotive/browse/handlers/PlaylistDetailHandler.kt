@@ -1,20 +1,49 @@
 package app.n_zik.android.playback.services.automotive.browse.handlers
 
-import app.n_zik.android.hasExplicitPrefix
-import app.n_zik.android.playback.services.hasCompleteStreamingEntry
-import androidx.compose.ui.util.fastFilter
-
-import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import android.content.Context
+import androidx.compose.ui.util.fastFilter
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import app.n_zik.android.R
-import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.browsableMediaItem
-import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
 import androidx.media3.exoplayer.offline.Download
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import timber.log.Timber
+
+import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.R
+import app.n_zik.android.components.menu.playlist.OnlinePlaylistCheckpoint
+import app.n_zik.android.components.menu.playlist.OnlinePlaylistContent
+import app.n_zik.android.components.menu.playlist.fromOnlinePlaylist
+import app.n_zik.android.components.menu.playlist.loadOnlinePlaylistContent
+import app.n_zik.android.components.ui.screens.home.onDevice.getProfileLocalSongs
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.podcastEpisodeFallback
+import app.n_zik.android.core.database.podcastSourceBrowseId
+import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
+import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.MaxTopPlaylistItems
+import app.n_zik.android.enums.OnDeviceSongSortBy
 import app.n_zik.android.enums.SongSortBy
 import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.automotive.browse.AutoCatalogueCheckpointStore
+import app.n_zik.android.playback.services.automotive.browse.AutoCatalogueScope
+import app.n_zik.android.playback.services.automotive.browse.loadAutoFavorites
+import app.n_zik.android.playback.services.automotive.browse.loadAutoPlaylistSongs
+import app.n_zik.android.playback.services.automotive.browse.showAutoDevicePlaylists
+import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.browsableMediaItem
+import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
+import app.n_zik.android.playback.services.automotive.models.AutoSearchState
+import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
+import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
+import app.n_zik.android.playback.services.hasCompleteStreamingEntry
+import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
 import app.n_zik.android.utils.MaxTopPlaylistItemsKey
 import app.n_zik.android.utils.Preference
@@ -24,35 +53,6 @@ import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.withPodcastSource
 import app.n_zik.android.utils.withPodcastSourceFallback
-import app.n_zik.android.components.menu.playlist.OnlinePlaylistContent
-import app.n_zik.android.components.menu.playlist.OnlinePlaylistCheckpoint
-import app.n_zik.android.components.menu.playlist.loadOnlinePlaylistContent
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
-import app.n_zik.android.core.database.podcastSourceBrowseId
-import app.n_zik.android.core.database.podcastEpisodeFallback
-import app.n_zik.android.playback.services.automotive.browse.loadAutoFavorites
-import app.n_zik.android.playback.services.automotive.browse.AutoCatalogueCheckpointStore
-import app.n_zik.android.playback.services.automotive.browse.AutoCatalogueScope
-import app.n_zik.android.playback.services.automotive.browse.loadAutoPlaylistSongs
-import app.n_zik.android.playback.services.automotive.browse.showAutoDevicePlaylists
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
-import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
-import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.playback.services.automotive.models.AutoSearchState
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
-import app.n_zik.android.enums.OnDeviceSongSortBy
-import app.n_zik.android.components.ui.screens.home.onDevice.getProfileLocalSongs
-import app.n_zik.android.MODIFIED_PREFIX
-import timber.log.Timber
-
 import app.n_zik.innertube.Innertube
 
 class PlaylistDetailHandler internal constructor(
@@ -188,7 +188,9 @@ class PlaylistDetailHandler internal constructor(
             .filterNot { parentalControl && (it.title.hasExplicitPrefix() || it.id in unknownRatings) }
             .distinctBy { it.id }
         val rows = songs.map { song ->
-            CancellableAutoMediaItemMapper.mapSongToMediaItem(song, sourceParent).withPodcastSource(podcastId)
+            CancellableAutoMediaItemMapper.mapSongToMediaItem(song, sourceParent)
+                .withPodcastSource(podcastId)
+                .fromOnlinePlaylist(browseId, content.title, content.thumbnailUrl)
         }
         currentCoroutineContext().ensureActive()
         if (!canLoad()) return emptyList()

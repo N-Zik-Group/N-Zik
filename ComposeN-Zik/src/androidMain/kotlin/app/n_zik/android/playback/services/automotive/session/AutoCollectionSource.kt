@@ -15,6 +15,7 @@ import app.n_zik.android.playback.services.automotive.browse.HOME_MOOD
 import app.n_zik.android.playback.services.automotive.browse.handlers.autoOriginParent
 import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.fromSurface
+import app.n_zik.android.utils.hasHistorySource
 import app.n_zik.android.utils.withHistorySource
 
 internal class AutoCollectionSource(
@@ -27,7 +28,9 @@ internal class AutoCollectionSource(
     constructor(artist: Artist) : this("artist", artist.id, artist.cleanName(), artist.thumbnailUrl)
     constructor(playlist: Playlist) : this("playlist", playlist.id.toString(), playlist.cleanName())
 
-    fun tag(item: MediaItem): MediaItem = item.withHistorySource(type, id, title, thumbnail)
+    fun tag(item: MediaItem): MediaItem =
+        if (title == null && thumbnail == null && item.hasHistorySource(type, id)) item
+        else item.withHistorySource(type, id, title, thumbnail)
 }
 
 internal suspend fun autoCollectionSource(database: Database, parentId: String): AutoCollectionSource? {

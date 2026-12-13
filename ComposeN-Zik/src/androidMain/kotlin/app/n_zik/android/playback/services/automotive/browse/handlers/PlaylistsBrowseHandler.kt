@@ -1,6 +1,7 @@
 package app.n_zik.android.playback.services.automotive.browse.handlers
 
 import android.content.Context
+import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import kotlinx.coroutines.flow.first
@@ -8,8 +9,10 @@ import kotlinx.coroutines.flow.first
 import app.n_zik.android.PINNED_PREFIX
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.settings.libraryPlaylistChipOrder
+import app.n_zik.android.components.ui.screens.home.LibraryPlaylistRow
 import app.n_zik.android.components.ui.screens.home.YOUTUBE_LIBRARY_FILTER_KEY
 import app.n_zik.android.components.ui.screens.home.YouTubeLibraryFilter
+import app.n_zik.android.components.ui.screens.home.historyRows
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.PlaylistLinkKind
 import app.n_zik.android.core.database.playlistLinkKind
@@ -17,6 +20,8 @@ import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.RewindPlaylists.rewindDisplayName
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.enums.PlaylistSortBy
+import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.autoDevicePlaylistCounts
@@ -86,10 +91,19 @@ class PlaylistsBrowseHandler : BrowseHandler {
 
     private suspend fun playlistItems(context: Context, database: Database, parentId: String): List<MediaItem> {
         val deviceOnly = parentId == AutoSessionConstants.ID_PLAYLISTS_ON_DEVICE
-        val previews = loadAutoLibraryPlaylists(context, database, parentId)
-        if (deviceOnly && previews.isEmpty()) return emptyList()
-        val deviceIds = if (deviceOnly) emptySet() else database.songPlaylistMapTable.onDeviceOnlyPlaylistIds().first().toSet()
-        val playlists = previews.map { preview ->
+        val rows = loadAutoLibraryPlaylists(context, database, parentId)
+        if (deviceOnly && rows.isEmpty()) return emptyList()
+        val hasStored = rows.any { it is LibraryPlaylistRow.Stored }
+        val deviceIds = if (deviceOnly || !hasStored) emptySet() else database.songPlaylistMapTable.onDeviceOnlyPlaylistIds().first().toSet()
+        val playlists = rows.map { row ->
+            if (row is LibraryPlaylistRow.Online) {
+                return@map browsableMediaItem(
+                    "${PlayerServiceModern.PLAYLIST}/${row.browseId}", row.name, null,
+                    row.thumbnail?.toUri() ?: drawableUri(context, R.drawable.ytmusic),
+                    MediaMetadata.MEDIA_TYPE_PLAYLIST,
+                )
+            }
+            val preview = (row as LibraryPlaylistRow.Stored).preview
             val playlist = preview.playlist
             val playlistId = "${PlayerServiceModern.PLAYLIST}/${playlist.id}"
             val countResource = if (playlistLinkKind(playlist.browseId) == PlaylistLinkKind.YouTubePodcast) {
@@ -109,6 +123,7 @@ class PlaylistsBrowseHandler : BrowseHandler {
                     .setMediaMetadata(item.mediaMetadata.buildUpon().setArtist(author).build()).build()
             }
         }
+        if (!hasStored) return playlists
         return listOf(AutoSessionConstants.shuffleItem(context, "${parentId}_SHUFFLE")) + playlists
     }
 
@@ -132,8 +147,8 @@ class PlaylistsBrowseHandler : BrowseHandler {
         )
         val historyId = AutoSessionConstants.ID_PLAYLISTS_HISTORY
         if (autoPlaylistCategoryVisible(context, historyId)) {
-            val history = autoLibraryPlaylistScope(context, historyId).visible(
-                previews, historyPlaylistIds = database.eventTable.historyPlaylistIds().first(),
+            val history = autoLibraryPlaylistScope(context, historyId).historyRows(
+                previews, database.eventTable.historyPlaylistSources().first(), PlaylistSortBy.LastPlayed, SortOrder.Descending,
             )
             categories["history"] = folder(context, historyId, R.string.library_history_title, R.drawable.history, history.size)
         }

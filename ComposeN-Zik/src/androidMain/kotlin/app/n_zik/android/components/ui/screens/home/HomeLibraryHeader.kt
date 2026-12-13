@@ -29,7 +29,7 @@ internal fun HomeLibraryHeader(
     titleOffsetState: MutableFloatState,
     titleHeightState: MutableIntState,
     search: Search,
-    displayedGrid: List<PlaylistPreview>?,
+    displayedGrid: List<LibraryPlaylistRow>?,
     toolbarButtons: List<Button>,
     smartShuffle: CollectionSmartShuffle,
     chips: List<Pair<PlaylistsType, String>>,

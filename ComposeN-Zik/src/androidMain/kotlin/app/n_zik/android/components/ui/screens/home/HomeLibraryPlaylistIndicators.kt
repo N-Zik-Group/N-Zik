@@ -11,13 +11,12 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 
 import app.n_zik.android.R
-import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.ui.components.themed.HeaderInfo
 
 internal fun Modifier.playlistSelectionSemantics(isSelected: Boolean?): Modifier =
     if (isSelected == null) this else semantics { selected = isSelected }
 
 @Composable
-internal fun HomeLibraryPlaylistCount(displayedGrid: List<PlaylistPreview>?) {
+internal fun HomeLibraryPlaylistCount(displayedGrid: List<*>?) {
     if (displayedGrid != null) HeaderInfo(displayedGrid.size.toString(), R.drawable.playlist)
 }

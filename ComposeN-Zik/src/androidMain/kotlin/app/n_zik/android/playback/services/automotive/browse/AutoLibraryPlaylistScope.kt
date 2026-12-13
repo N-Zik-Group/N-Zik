@@ -4,7 +4,9 @@ import android.content.Context
 import kotlinx.coroutines.flow.first
 
 import app.n_zik.android.components.ui.screens.home.HomeLibraryPlaylistScope
+import app.n_zik.android.components.ui.screens.home.LibraryPlaylistRow
 import app.n_zik.android.components.ui.screens.home.YouTubeLibraryFilter
+import app.n_zik.android.components.ui.screens.home.historyRows
 import app.n_zik.android.components.ui.screens.home.availableDevicePlaylistSongCounts
 import app.n_zik.android.components.ui.screens.home.projectDevicePlaylistPreviews
 import app.n_zik.android.core.database.Database
@@ -92,7 +94,7 @@ internal suspend fun loadAutoLibraryPlaylists(
     database: Database,
     parentId: String,
     availableSongIds: Set<String>? = null,
-): List<PlaylistPreview> {
+): List<LibraryPlaylistRow> {
     if (!autoPlaylistCategoryVisible(context, parentId)) return emptyList()
     val scope = autoLibraryPlaylistScope(context, parentId)
     val (sortKey, orderKey) = when (scope.type) {
@@ -114,16 +116,16 @@ internal suspend fun loadAutoLibraryPlaylists(
         autoDevicePlaylistCounts(database, availableSongIds ?: context.scanDeviceLibrary().songIds)
     } else emptyMap()
     val previews = database.playlistTable.sortPreviews(databaseSort, databaseOrder).first()
-    val visible = if (scope.type == PlaylistsType.History) {
-        scope.visible(
-            previews, deviceCounts.keys, database.eventTable.historyPlaylistIds().first(),
-            sortOrder.takeIf { sortBy == PlaylistSortBy.LastPlayed },
-        )
-    } else visibleAutoLibraryPlaylists(scope, parentId, previews, deviceCounts.keys)
-    if (deviceOnly) {
-        return projectDevicePlaylistPreviews(visible, deviceCounts, sortOrder.takeIf { sortBy == PlaylistSortBy.SongCount })
+    if (scope.type == PlaylistsType.History) {
+        return scope.historyRows(previews, database.eventTable.historyPlaylistSources().first(), sortBy, sortOrder, deviceCounts.keys)
     }
-    return if (groupByDevice) visible.groupByDeviceAvailability(sortOrder) { it.playlist.id in deviceCounts } else visible
+    val visible = visibleAutoLibraryPlaylists(scope, parentId, previews, deviceCounts.keys)
+    val stored = when {
+        deviceOnly -> projectDevicePlaylistPreviews(visible, deviceCounts, sortOrder.takeIf { sortBy == PlaylistSortBy.SongCount })
+        groupByDevice -> visible.groupByDeviceAvailability(sortOrder) { it.playlist.id in deviceCounts }
+        else -> visible
+    }
+    return stored.map(LibraryPlaylistRow::Stored)
 }
 
 internal suspend fun autoDevicePlaylistCounts(database: Database, availableSongIds: Set<String>): Map<Long, Int> =

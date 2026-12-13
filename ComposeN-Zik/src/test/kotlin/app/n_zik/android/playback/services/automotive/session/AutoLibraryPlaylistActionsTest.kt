@@ -30,6 +30,7 @@ import org.robolectric.annotation.Config
 
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
+import app.n_zik.android.components.menu.playlist.OnlinePlaylistContent
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
@@ -45,6 +46,8 @@ import app.n_zik.android.models.Event
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.automotive.browse.handlers.PlaylistDetailHandler
+import app.n_zik.android.playback.services.automotive.browse.handlers.PlaylistsBrowseHandler
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.session.AutoPlaylistActionTestFixtures.download
 import app.n_zik.android.playback.services.automotive.session.AutoPlaylistActionTestFixtures.onDatabase
@@ -53,6 +56,7 @@ import app.n_zik.android.playback.services.automotive.session.AutoPlaylistAction
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.historyEvent
 import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.showMonthlyPlaylistsKey
@@ -98,6 +102,50 @@ class AutoLibraryPlaylistActionsTest {
 
     @Test fun `collection history follows explicit sources and phone visibility for browsing and playback`() =
         collectionHistory()
+
+    @Test fun `remote history opens one online folder without inventing a stored playlist or shuffle`() {
+        onDatabase {
+            Database.songTable.upsert(song("track"))
+            for ((index, id) in listOf("PL123", "VLPL123").withIndex()) {
+                Database.eventTable.insertIgnore(Event(
+                    songId = "track", timestamp = index.toLong(), playTime = 5000,
+                    sourceType = "youtubePlaylist", sourceId = id, sourceTitle = "Mix",
+                ))
+            }
+            val handler = PlaylistsBrowseHandler()
+            suspend fun children(id: String) = handler.getChildren(id, context, Database, MyDownloadHelper, null)
+            val folder = AutoSessionConstants.ID_PLAYLISTS_HISTORY
+            val count = children(PlayerServiceModern.PLAYLIST).single { it.mediaId == folder }.mediaMetadata.subtitle
+            assertEquals("1", count.toString())
+            val row = children(folder).single()
+            assertEquals("playlist/VLPL123", row.mediaId)
+            assertEquals("Mix", row.mediaMetadata.title.toString())
+            assertEquals("android.resource", row.mediaMetadata.artworkUri?.scheme)
+            assertEquals(true, row.mediaMetadata.isBrowsable)
+            val art = "https://example.org/mix.jpg"
+            val detail = PlaylistDetailHandler { id, _, _ ->
+                assertEquals("VLPL123", id)
+                OnlinePlaylistContent("Updated Mix", null, art, listOf(song("track")))
+            }
+            assertTrue(detail.handles(row.mediaId))
+            val track = detail.getChildren(row.mediaId, context, Database, MyDownloadHelper, null).last()
+            val source = requireNotNull(autoCollectionSource(Database, row.mediaId))
+            val event = source.tag(track).historyEvent("track", 3, 5000, false)
+            assertEquals("youtubePlaylist", event.sourceType)
+            assertEquals("VLPL123", event.sourceId)
+            assertEquals("Updated Mix", event.sourceTitle)
+            assertEquals(art, event.sourceThumbnail)
+            val other = requireNotNull(autoCollectionSource(Database, "playlist/VLPL456"))
+            val changed = other.tag(track).historyEvent("track", 4, 5000, false)
+            assertNull(changed.sourceTitle)
+            assertNull(changed.sourceThumbnail)
+            Database.eventTable.insertIgnore(event)
+            val updated = children(folder).single().mediaMetadata
+            assertEquals("Updated Mix", updated.title.toString())
+            assertEquals(art, updated.artworkUri.toString())
+            assertTrue(Database.playlistTable.getAll().isEmpty())
+        }
+    }
 
     @Test fun `category action contract accepts only exact known actions and canonicalizes old YouTube`() {
         val parents = listOf(

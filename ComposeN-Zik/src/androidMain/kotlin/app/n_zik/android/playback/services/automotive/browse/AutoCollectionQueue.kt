@@ -5,6 +5,7 @@ import androidx.media3.common.MediaItem
 
 import app.n_zik.android.components.ui.screens.home.loadHomeLibraryGroupItems
 import app.n_zik.android.components.ui.screens.home.loadHomeParentItems
+import app.n_zik.android.components.ui.screens.home.storedPreviews
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.podcastEpisodeFallback
 import app.n_zik.android.core.ondevice.isDeviceAlbumId
@@ -87,7 +88,7 @@ internal suspend fun loadAutoCollectionQueue(
             val deviceIds = if (category == AutoSessionConstants.ID_PLAYLISTS_ON_DEVICE) {
                 context.scanDeviceLibrary().songIds
             } else null
-            val playlists = loadAutoLibraryPlaylists(context, database, category, deviceIds)
+            val playlists = loadAutoLibraryPlaylists(context, database, category, deviceIds).storedPreviews()
             val sources = playlists.associate { it.playlist.id to it.playlist }
             loadHomeParentItems(sources.keys.toList(), database.songPlaylistMapTable::songsForHomePlaylists,
                 include = { _, song -> eligible(song) && (deviceIds == null || (song.isLocal && song.id in deviceIds)) },

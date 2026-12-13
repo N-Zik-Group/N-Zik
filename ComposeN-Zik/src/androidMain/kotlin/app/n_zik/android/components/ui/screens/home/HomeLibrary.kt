@@ -58,6 +58,7 @@ import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.components.menu.playlist.LocalLibraryPlaylistImport
 import app.n_zik.android.components.menu.playlist.LocalPlaylistItemMenu
 import app.n_zik.android.components.menu.playlist.rememberLibraryPlaylistImportMenu
+import app.n_zik.android.components.navigation.onlinePlaylistRoute
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchNoResults
@@ -179,11 +180,12 @@ fun HomeLibrary(
         context, previewSession, libraryScope, showOnDevice, sort, ::playlistDisplayName,
     )
     var itemsOnDisplay by playlistObservation.itemsOnDisplay
-    val filteredItems by playlistObservation.filteredItems
+    val rows by playlistObservation.rows
+    val filteredItems = remember(rows) { rows.storedPreviews() }
     val devicePlaylistIds by playlistObservation.devicePlaylistIds
     val playlistIdsWithDeviceTracks by playlistObservation.playlistIdsWithDeviceTracks
     val gridReady = playlistObservation.gridReady
-    val displayedGrid = rememberHomeFilteredGrid("playlists", lazyGridState, gridReady, filteredItems) { it.playlist.id }
+    val displayedGrid = rememberHomeFilteredGrid("playlists", lazyGridState, gridReady, rows) { it.key }
     fun actionTargets() = if (gridReady) {
         homeLibraryActionTargets(filteredItems, itemSelector, itemSelector.isActive)
     } else emptyList()
@@ -292,7 +294,7 @@ fun HomeLibrary(
 
                 SearchEmptyFeedback(
                     query = search.filterQuery,
-                    empty = filteredItems.isEmpty(),
+                    empty = rows.isEmpty(),
                     loading = !gridReady
                 )
 
@@ -355,7 +357,9 @@ fun HomeLibrary(
                     val headerHeight by headerHeightState
                     val headerOffset by headerOffsetState
 
-                        val nestedScrollConnection = rememberHomeHeaderConnection(headerHeight, headerOffsetState, filteredItems.isNotEmpty(), scrollState = lazyGridState)
+                    val nestedScrollConnection = rememberHomeHeaderConnection(
+                        headerHeight, headerOffsetState, rows.isNotEmpty(), scrollState = lazyGridState,
+                    )
 
                     HomeChromeLayout(
                         modifier = Modifier.fillMaxSize().nestedScroll(nestedScrollConnection),
@@ -405,6 +409,10 @@ fun HomeLibrary(
                                 },
                                 sortBy = { sort.sortBy },
                                 listeningTotal = { listeningTotals[it] },
+                                onOpenOnline = { browseId ->
+                                    search.hideIfEmpty()
+                                    navController.navigate(onlinePlaylistRoute(browseId))
+                                },
                                 onOpenPlaylist = { playlist ->
                                     search.hideIfEmpty()
                                     if (playlistType == PlaylistsType.OnDevice) {

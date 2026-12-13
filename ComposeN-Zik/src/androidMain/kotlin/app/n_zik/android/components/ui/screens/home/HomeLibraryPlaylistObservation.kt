@@ -33,7 +33,7 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 @Stable
 internal class HomeLibraryPlaylistObservation(
     val itemsOnDisplay: MutableState<List<PlaylistPreview>>,
-    val filteredItems: State<List<PlaylistPreview>>,
+    val rows: State<List<LibraryPlaylistRow>>,
     val devicePlaylistIds: State<List<Long>?>,
     val playlistIdsWithDeviceTracks: State<Set<Long>>,
     val gridReady: Boolean,
@@ -68,16 +68,14 @@ internal fun observeHomeLibraryPlaylists(
     val availableDevicePlaylistSongCounts =
         if (onDeviceSource) rememberAvailableDevicePlaylistSongCounts() else emptyMap()
 
-    val historyIds: List<Long>? = when {
-        playlistType != PlaylistsType.History -> emptyList()
-        previewSession != null -> ThemePreviewDemo.playlists.map { it.playlist.id }
-        else -> remember { Database.eventTable.historyPlaylistIds().distinctUntilChanged() }
+    val history = playlistType == PlaylistsType.History && previewSession == null
+    val sources = if (history) {
+        remember { Database.eventTable.historyPlaylistSources().distinctUntilChanged() }
             .collectAsStateWithLifecycle(initialValue = null, context = NzikDispatchers.DATA).value
-    }
-    val lastPlayedOrder = sort.sortOrder.takeIf { sort.sortBy == PlaylistSortBy.LastPlayed }
+    } else emptyList()
     val scopeWithoutQuery = remember(libraryScope) { libraryScope.copy(query = "") }
-    val filteredItemsState = key(playlistType) { persistList<PlaylistPreview>("home/playlists/$playlistType/filtered") }
-    var filteredItems by filteredItemsState
+    val rowsState = key(playlistType) { persistList<LibraryPlaylistRow>("home/playlists/$playlistType/rows") }
+    var rows by rowsState
     val deviceSortOrder = sort.sortOrder.takeIf { sort.sortBy == PlaylistSortBy.OnDevice }
     val sortDevicePlaylistIds = if (deviceSortOrder != null && previewSession == null) {
         rememberAvailableDevicePlaylistSongCounts()?.keys
@@ -106,12 +104,12 @@ internal fun observeHomeLibraryPlaylists(
             }
     }
 
-    LaunchedEffect(searchDataReady, items, libraryScope.query, context) {
+    LaunchedEffect(searchDataReady, items, libraryScope.query, context, playlistType, history) {
         if (!searchDataReady) return@LaunchedEffect
         val query = libraryScope.query
         val candidates = items
         itemsOnDisplay = withContext(NzikDispatchers.DATA) {
-            if (query.isBlank()) candidates
+            if (history || query.isBlank()) candidates
             else candidates.filter { libraryScope.matchesName(it.playlist.name, playlistDisplayName) }
         }
         completedSearchQuery = query
@@ -122,34 +120,44 @@ internal fun observeHomeLibraryPlaylists(
     val deviceSongCountOrder = sort.sortOrder.takeIf { onDeviceSource && sort.sortBy == PlaylistSortBy.SongCount }
     var projectionReady by remember(
         searchReady, itemsOnDisplay, scopeWithoutQuery, deviceIdsReady, availableDevicePlaylistSongCounts,
-        deviceSongCountOrder, deviceSortOrder, sortDevicePlaylistIds, historyIds, lastPlayedOrder,
+        deviceSongCountOrder, deviceSortOrder, sortDevicePlaylistIds, sources, libraryScope.query, sort.sortBy, sort.sortOrder,
     ) {
         mutableStateOf(false)
     }
     LaunchedEffect(
         searchReady, itemsOnDisplay, scopeWithoutQuery, deviceIdsReady, availableDevicePlaylistSongCounts,
-        deviceSongCountOrder, deviceSortOrder, sortDevicePlaylistIds, historyIds, lastPlayedOrder,
+        deviceSongCountOrder, deviceSortOrder, sortDevicePlaylistIds, sources, libraryScope.query, sort.sortBy, sort.sortOrder,
     ) {
-        if (historyIds == null || !searchReady || !deviceIdsReady ||
+        if (sources == null || !searchReady || !deviceIdsReady ||
             availableDevicePlaylistSongCounts == null || sortDevicePlaylistIds == null
         ) {
             return@LaunchedEffect
         }
         val candidates = itemsOnDisplay
-        filteredItems = withContext(NzikDispatchers.DATA) {
-            val visible = scopeWithoutQuery.visible(
-                candidates, availableDevicePlaylistSongCounts.keys, historyIds, lastPlayedOrder,
+        val sortBy = sort.sortBy
+        val order = sort.sortOrder
+        rows = withContext(NzikDispatchers.DATA) {
+            if (history) return@withContext libraryScope.historyRows(
+                candidates, sources, sortBy, order, sortDevicePlaylistIds, playlistDisplayName,
             )
-            if (scopeWithoutQuery.type == PlaylistsType.OnDevice) {
+            val visible = scopeWithoutQuery.visible(
+                candidates, availableDevicePlaylistSongCounts.keys,
+                historyPlaylistIds = if (playlistType == PlaylistsType.History) {
+                    ThemePreviewDemo.playlists.map { it.playlist.id }
+                } else emptyList(),
+                lastPlayedOrder = order.takeIf { sortBy == PlaylistSortBy.LastPlayed },
+            )
+            val stored = if (scopeWithoutQuery.type == PlaylistsType.OnDevice) {
                 projectDevicePlaylistPreviews(visible, availableDevicePlaylistSongCounts, deviceSongCountOrder)
             } else if (deviceSortOrder != null) {
                 visible.groupByDeviceAvailability(deviceSortOrder) { it.playlist.id in sortDevicePlaylistIds }
             } else visible
+            stored.map(LibraryPlaylistRow::Stored)
         }
         projectionReady = true
     }
     val gridReady = searchReady && projectionReady
     return HomeLibraryPlaylistObservation(
-        itemsOnDisplayState, filteredItemsState, devicePlaylistIdsState, playlistIdsWithDeviceTracksState, gridReady,
+        itemsOnDisplayState, rowsState, devicePlaylistIdsState, playlistIdsWithDeviceTracksState, gridReady,
     )
 }
