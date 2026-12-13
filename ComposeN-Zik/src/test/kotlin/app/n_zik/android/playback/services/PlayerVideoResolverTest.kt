@@ -1,16 +1,118 @@
 package app.n_zik.android.playback.services
 
+import com.metrolist.innertubex.extraction.ExtractedStream
+import com.metrolist.innertubex.sabr.ExperimentalSabrApi
+import com.metrolist.innertubex.sabr.SabrBootstrap
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
+import app.n_zik.android.appContext
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.boundProcessStorageIdentity
+import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.requests.MusicVideoPositionMap
 import app.n_zik.innertube.models.NavigationEndpoint.Endpoint.Browse
 import app.n_zik.innertube.models.NavigationEndpoint.Endpoint.Watch
 import app.n_zik.innertube.models.NavigationEndpoint.Endpoint.Watch.WatchEndpointMusicSupportedConfigs
 import app.n_zik.innertube.models.NavigationEndpoint.Endpoint.Watch.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig
 
 class PlayerVideoResolverTest {
+    @Test
+    @OptIn(ExperimentalSabrApi::class)
+    fun `renewal keeps the same clip height and mapped clock and rejects stale or inconsistent results`() = runTest {
+        val owner = capturePlaybackTransportSession()
+        val id = "abcdefghijk"
+        val bootstrap = mockk<SabrBootstrap> {
+            every { videoId } returns id
+            every { selectedVideoHeight } returns 720
+            every { videoVariants } returns emptyList()
+        }
+        val fresh = mockk<ExtractedStream> {
+            every { videoId } returns id
+            every { sabrVideoBootstrap } returns bootstrap
+            every { videoContentLengthBytes } returns 123L
+            every { videoMimeType } returns "video/mp4"
+        }
+        val map = mockk<MusicVideoPositionMap> { every { mapPosition(1_000L) } returns 3_000L }
+        val source = PlayerVideoSource.Sabr(bootstrap, 123L, owner, "video/mp4")
+        val clip = PlayerVideoStream(id, source, true, 50_000L, map)
+        var refreshed = false
+        val renewed = clip.renew(SabrAttestationRejectedException { refreshed = true }, 0) { videoId, explicit, height ->
+            assertTrue(refreshed)
+            assertEquals(id, videoId)
+            assertTrue(explicit)
+            assertEquals(720, height)
+            fresh
+        }
+        assertEquals(3_000L, checkNotNull(renewed).positionForAudio(1_000L))
+        every { fresh.videoId } returns "abcdefghijl"
+        assertNull(clip.renew(SabrBootstrapExpiredException(), 0) { _, _, _ -> fresh })
+        every { fresh.videoId } returns id
+        every { bootstrap.selectedVideoHeight } returns 360
+        assertNull(clip.renew(SabrBootstrapExpiredException(), 0) { _, _, _ -> fresh })
+
+        val stale = owner.copy(accountGeneration = owner.accountGeneration - 1)
+        val old = PlayerVideoSource.Sabr(bootstrap, 123L, stale, "video/mp4")
+        val failure = SabrAttestationRejectedException { error("Stale attestation") }
+        assertNull(PlayerVideoStream(id, old, true, null).renew(failure, 0) { _, _, _ -> error("Stale request") })
+    }
+
+    @Test
+    @OptIn(ExperimentalSabrApi::class)
+    fun `a profile generation change during extraction invalidates the response despite a frozen process owner`() = runTest {
+        val profile = ProfileStorageIdentity("profile", "first")
+        var active = profile
+        val owner = capturePlaybackTransportSession()
+        val bootstrap = mockk<SabrBootstrap> {
+            every { videoId } returns "abcdefghijk"
+            every { selectedVideoHeight } returns 720
+            every { videoVariants } returns emptyList()
+        }
+        val fresh = mockk<ExtractedStream> {
+            every { videoId } returns "abcdefghijk"
+            every { sabrVideoBootstrap } returns bootstrap
+            every { videoContentLengthBytes } returns 123L
+            every { videoMimeType } returns "video/mp4"
+        }
+        mockkStatic(::boundProcessStorageIdentity)
+        mockkStatic(::appContext)
+        try {
+            every { appContext() } returns mockk()
+            every { boundProcessStorageIdentity() } returns profile
+            every { isCurrentProcessStorageProfile(any(), profile) } answers { active == profile }
+            val source = PlayerVideoSource.Sabr(bootstrap, 123L, owner, "video/mp4")
+            val clip = PlayerVideoStream("abcdefghijk", source, true, null)
+            assertTrue(clip.ownsSession())
+            val started = CompletableDeferred<Unit>()
+            val resume = CompletableDeferred<Unit>()
+            val result = async {
+                clip.renew(SabrBootstrapExpiredException(), 720) { _, _, _ ->
+                    started.complete(Unit)
+                    resume.await()
+                    fresh
+                }
+            }
+            started.await()
+            active = profile.copy(generation = "second")
+            resume.complete(Unit)
+            assertNull(result.await())
+            assertTrue(!clip.ownsSession())
+        } finally {
+            unmockkStatic(::appContext)
+            unmockkStatic(::boundProcessStorageIdentity)
+        }
+    }
+
     @Test
     fun selectsUniqueOfficialClipWithMatchingMetadata() {
         val official = video("abcdefghijk", title = "Artist - The Song (Official Music Video)")

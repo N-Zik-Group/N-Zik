@@ -8,6 +8,7 @@ import com.metrolist.innertubex.sabr.SabrVideoVariant
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
@@ -15,6 +16,31 @@ import org.junit.jupiter.api.Test
 
 @OptIn(ExperimentalSabrApi::class)
 class PlayerVideoSourceTest {
+    @Test
+    fun `video attestation fills only a missing token without changing the bootstrap context`() = runTest {
+        val bootstrap = SabrBootstrap(
+            videoId = "abcdefghijk",
+            serverAbrStreamingUrl = "https://example.invalid/stream",
+            videoPlaybackUstreamerConfig = byteArrayOf(1),
+            clientName = 1,
+            clientVersion = "1",
+            audioFormat = SabrFormatId(140, 3L),
+            discardVideoFormat = SabrFormatId(136, 1L),
+            discardVideoHeight = 720,
+            durationMs = 50_000L,
+            contentLengthBytes = 90L,
+            mimeType = "audio/mp4",
+            tokenVisitorData = "visitor",
+        )
+        assertSame(bootstrap, bootstrap.withVideoAttestation(null))
+        assertSame(bootstrap, bootstrap.withVideoAttestation { null })
+        val prepared = bootstrap.withVideoAttestation { byteArrayOf(2) }
+        assertArrayEquals(byteArrayOf(2), prepared.poToken)
+        assertEquals(bootstrap, prepared.copy(poToken = null))
+        assertSame(prepared, prepared.withVideoAttestation { error("Already supplied") })
+        assertNull(bootstrap.poToken)
+    }
+
     @Test
     fun `automatic quality saves data on metered networks without overriding manual choices`() {
         assertEquals(144, videoQualityForNetwork(0, true))

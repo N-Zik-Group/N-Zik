@@ -29,10 +29,13 @@ import com.metrolist.innertubex.models.PoTokenBinding
 import com.metrolist.innertubex.sabr.ExperimentalSabrApi
 import com.metrolist.innertubex.sabr.SabrAudioStream
 import com.metrolist.innertubex.sabr.SabrBootstrap
+import com.metrolist.innertubex.sabr.SabrVideoStream
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okio.ByteString.Companion.decodeBase64
@@ -155,6 +158,7 @@ object InnerTubeXPlayer {
         httpClient: HttpClient,
         bootstrap: SabrBootstrap,
         validateSession: () -> Unit,
+        video: Boolean = false,
     ): SabrStreamAttempt {
         val owner = capturePlaybackTransportSession()
         fun checkOwner() {
@@ -180,9 +184,20 @@ object InnerTubeXPlayer {
         return SabrStreamAttempt(
             bootstrap,
             chunksAt = { startMs ->
-                SabrAudioStream(
-                    httpClient, bootstrap, initialPlayerTimeMs = startMs, tokenSupplier = supplier,
-                ).chunks().onStart { checkOwner() }.catch { failure ->
+                flow {
+                    checkOwner()
+                    val chunks = if (video) {
+                        val prepared = bootstrap.withVideoAttestation(supplier)
+                        checkOwner()
+                        SabrVideoStream(httpClient, prepared, initialPlayerTimeMs = startMs)
+                            .chunks().onEach { checkOwner() }
+                    } else {
+                        SabrAudioStream(
+                            httpClient, bootstrap, initialPlayerTimeMs = startMs, tokenSupplier = supplier,
+                        ).chunks()
+                    }
+                    emitAll(chunks)
+                }.catch { failure ->
                     if (failure !is Exception || SabrPlaybackDataSource.producerFailure(failure) !is SabrAttestationRejectedException) {
                         throw failure
                     }

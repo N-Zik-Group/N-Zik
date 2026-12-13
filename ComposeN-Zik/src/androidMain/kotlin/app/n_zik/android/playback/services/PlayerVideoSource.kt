@@ -2,19 +2,23 @@ package app.n_zik.android.playback.services
 
 import android.net.Uri
 import androidx.core.net.toUri
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.extractor.DefaultExtractorsFactory
 import com.metrolist.innertubex.extraction.ExtractedStream
 import com.metrolist.innertubex.sabr.ExperimentalSabrApi
 import com.metrolist.innertubex.sabr.SabrBootstrap
-import com.metrolist.innertubex.sabr.SabrVideoStream
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
+import timber.log.Timber
 
+import app.n_zik.android.appContext
+import app.n_zik.android.core.profiles.boundProcessStorageIdentity
+import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
 import app.n_zik.innertube.Innertube
 
 @OptIn(ExperimentalSabrApi::class)
@@ -78,13 +82,37 @@ internal fun playerVideoSource(stream: ExtractedStream, owner: PlaybackTransport
     )
 }
 
+// SDK v0.14.0 only accepts the video token on the bootstrap, unlike its audio stream.
+@OptIn(ExperimentalSabrApi::class)
+internal suspend fun SabrBootstrap.withVideoAttestation(supplier: (suspend () -> ByteArray?)?): SabrBootstrap {
+    if (poToken?.isNotEmpty() == true) return this
+    val token = supplier?.invoke()?.takeIf { it.isNotEmpty() } ?: return this
+    return copy(poToken = token)
+}
+
+@UnstableApi
+private class VideoLoadPolicy : DefaultLoadErrorHandlingPolicy() {
+    override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
+        val error = loadErrorInfo.exception
+        if (error is SabrBootstrapExpiredException || error is PlaybackTransportSessionChangedException ||
+            error.isPlaybackCancellation()
+        ) return C.TIME_UNSET
+        return super.getRetryDelayMsFor(loadErrorInfo)
+    }
+}
+
 /** Builds a video-only source for the player's independent Media3 instance. */
 @UnstableApi
 @OptIn(ExperimentalSabrApi::class)
 internal fun createPlayerVideoMediaSource(source: PlayerVideoSource): MediaSource {
+    val profile = boundProcessStorageIdentity()
     fun validateSession() {
+        if (profile != null && !isCurrentProcessStorageProfile(appContext(), profile)) {
+            throw PlaybackTransportSessionChangedException()
+        }
         if (source.owner != capturePlaybackTransportSession()) throw PlaybackTransportSessionChangedException()
     }
+    Timber.tag("PlayerMusicVideo").d("Preparing video (%s)", source.javaClass.simpleName)
     val item = MediaItem.Builder().setMimeType(source.mimeType)
     return when (source) {
         is PlayerVideoSource.Direct -> {
@@ -100,17 +128,16 @@ internal fun createPlayerVideoMediaSource(source: PlayerVideoSource): MediaSourc
                     video = true,
                     durationMs = source.bootstrap.durationMs,
                     chunksAt = { startMs ->
-                        SabrVideoStream(
-                            httpClient = transport.httpClient,
-                            bootstrap = source.bootstrap,
-                            initialPlayerTimeMs = startMs,
-                        ).chunks().onStart { validateSession() }.onEach { validateSession() }
+                        InnerTubeXPlayer.sabrAttempt(
+                            transport.httpClient, source.bootstrap, ::validateSession, video = true,
+                        ).chunksAt(startMs)
                     },
                     seekTimeMs = seekHints::timeMs,
                 )
             }
             val extractors = seekHints.wrap(DefaultExtractorsFactory())
             ProgressiveMediaSource.Factory(factory, extractors)
+                .setLoadErrorHandlingPolicy(VideoLoadPolicy())
                 .createMediaSource(item.setUri("sabr-video://stream").build())
         }
     }

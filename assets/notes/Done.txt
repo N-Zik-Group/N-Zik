@@ -230,6 +230,8 @@ Updater, build and diagnostics:
   - Retain the existing network client for unchanged configuration. Sample unchanged storage totals at longer intervals and resume promptly on changes.
 
 Fixed:
+- fix(video): renew expired SABR clips without restarting audio
+  - Retry once for the current clip and profile. Preserve pause and playback position, and restore the previous quality if a change fails before the first frame.
 - fix(video): respect auto-hide preferences in fullscreen
   - Cancel the pending five-second timer when auto-hide is disabled or playback pauses.
   - Restart the timer only when the controls are visible and playback is active without an open menu or interaction.

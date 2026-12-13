@@ -4,6 +4,7 @@ import kotlin.math.abs
 
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import com.metrolist.innertubex.extraction.ExtractedStream
 import com.metrolist.innertubex.extraction.StreamResolveException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -11,7 +12,10 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
+import app.n_zik.android.appContext
 import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.profiles.boundProcessStorageIdentity
+import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.isExplicit
@@ -43,12 +47,41 @@ internal class PlayerVideoStream(
     val durationMs: Long?,
     private val positionMap: MusicVideoPositionMap? = null,
 ) {
+    private val profile = boundProcessStorageIdentity()
     val availableHeights = source.availableHeights
     val selectedHeight = source.selectedHeight
 
+    suspend fun ownsSession(): Boolean =
+        withContext(NzikDispatchers.DATA) { isCurrentProfile() } && ownsTransport()
+
+    private fun ownsTransport(): Boolean =
+        source.owner == capturePlaybackTransportSession() && profile == boundProcessStorageIdentity()
+
+    private fun isCurrentProfile(): Boolean =
+        ownsTransport() && (profile == null || isCurrentProcessStorageProfile(appContext(), profile))
+
+    /** Refreshes only this clip, preserving its rendition and the audio clock mapping. */
+    suspend fun renew(
+        failure: SabrBootstrapExpiredException,
+        qualityLimit: Int,
+        extract: suspend (String, Boolean, Int) -> ExtractedStream? = InnerTubeXPlayer::extractPlayerVideo,
+    ): PlayerVideoStream? = withContext(NzikDispatchers.DATA) {
+        tryVideoLookup("video renewal") {
+            if (source !is PlayerVideoSource.Sabr || !isCurrentProfile()) return@tryVideoLookup null
+            (failure as? SabrAttestationRejectedException)?.refreshAttestation?.invoke()
+            currentCoroutineContext().ensureActive()
+            if (!isCurrentProfile()) return@tryVideoLookup null
+            val fresh = extract(videoId, isExplicit, selectedHeight ?: qualityLimit) ?: return@tryVideoLookup null
+            if (fresh.videoId != videoId || !isCurrentProfile()) return@tryVideoLookup null
+            val replacement = playerVideoSource(fresh, source.owner) ?: return@tryVideoLookup null
+            if (replacement.selectedHeight != selectedHeight) return@tryVideoLookup null
+            PlayerVideoStream(videoId, replacement, isExplicit, durationMs, positionMap)
+        }
+    }
+
     /** Keeps the original counterpart and time map, even if a new signed URL is required. */
     suspend fun withQuality(maxHeight: Int): PlayerVideoStream? = withContext(NzikDispatchers.DATA) {
-        if (source.owner != capturePlaybackTransportSession()) return@withContext null
+        if (!isCurrentProfile()) return@withContext null
         val limit = videoHeightLimit(maxHeight)
         // Match the extractor when even the smallest rendition exceeds the preference.
         val height = availableHeights.firstOrNull { it <= limit }

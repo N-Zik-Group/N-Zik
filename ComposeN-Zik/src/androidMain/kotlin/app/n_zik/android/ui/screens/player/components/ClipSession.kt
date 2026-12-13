@@ -26,7 +26,9 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 import app.n_zik.android.playback.services.createPlayerVideoMediaSource
+import app.n_zik.android.playback.services.PlayerVideoSource
 import app.n_zik.android.playback.services.PlayerVideoStream
+import app.n_zik.android.playback.services.SabrBootstrapExpiredException
 import app.n_zik.android.playback.services.videoQualityForNetwork
 import app.n_zik.android.R
 import app.n_zik.android.ui.components.MenuState
@@ -69,6 +71,9 @@ internal class ClipSession(
 ) {
     var stream by mutableStateOf(initial)
     private var previous: PlayerVideoStream? = null
+    private var renewalUsed = false
+    var renewing by mutableStateOf(false)
+        private set
     private var pendingOverride: Int? = null
     var awaitingFrame by mutableStateOf(false)
         private set
@@ -115,7 +120,7 @@ internal class ClipSession(
     }
 
     fun beginChange(target: ClipQuality): Boolean {
-        if (awaitingFrame) return false
+        if (awaitingFrame || renewing) return false
         changing = false
         if (requested == null && target == activeQuality) {
             if (failedQuality?.setting == target.setting) failedQuality = null
@@ -153,7 +158,42 @@ internal class ClipSession(
         awaitingFrame = true
     }
 
+    suspend fun recoverVideo(
+        failure: SabrBootstrapExpiredException?,
+        current: () -> Boolean,
+        unavailable: () -> Unit,
+        prepare: (PlayerVideoStream) -> Unit,
+    ) {
+        if (renewing || !current()) return
+        val failed = stream
+        renewing = true
+        changing = true
+        // One renewal per clip, including quality changes and their rollback.
+        val renewed = if (failure != null && !renewalUsed && failed.source is PlayerVideoSource.Sabr) {
+            renewalUsed = true
+            Timber.tag("PlayerMusicVideo").d("Renewing SABR video")
+            failed.renew(failure, activeQuality.limit)
+        } else null
+        if (!current() || stream !== failed) return
+        val candidate = renewed ?: previous?.takeIf { awaitingFrame }
+        val owned = candidate?.ownsSession() == true
+        if (!current() || stream !== failed) return
+        renewing = false
+        if (!owned || candidate == null) {
+            unavailable()
+            return
+        }
+        if (renewed != null) {
+            stream = renewed
+            awaitingFrame = true
+        } else {
+            rollback()
+        }
+        prepare(candidate)
+    }
+
     fun confirmFrame() {
+        if (renewing) return
         if (!awaitingFrame) return
         awaitingFrame = false
         if (previous != null) {
@@ -201,9 +241,11 @@ internal fun ClipEffects(clip: ClipSession, session: PlayerMusicVideo, audio: Pl
             delay(3_000)
         }
     }
-    LaunchedEffect(clip.requested, target, clip.awaitingFrame) {
+    LaunchedEffect(clip.requested, target, clip.awaitingFrame, clip.renewing) {
         if (audio == null || !clip.beginChange(target)) return@LaunchedEffect
-        val replacement = clip.stream.withQuality(target.limit)
+        val original = clip.stream
+        val replacement = original.withQuality(target.limit)
+        if (!original.ownsSession() || clip.renewing || clip.stream !== original) return@LaunchedEffect
         if (session.clip !== clip || audio.currentMediaItem?.mediaId != clip.mediaId) return@LaunchedEffect
         clip.finishChange(replacement, target)
         if (replacement != null && clip.awaitingFrame) {

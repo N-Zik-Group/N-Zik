@@ -94,6 +94,7 @@ internal fun PlayerServiceModern.createAudioTransportFactory(
                 createChild = { item, initial ->
                     val stream = initial?.result?.getOrNull()
                     val transport = stream?.playbackTransport
+                    Timber.tag("TransportMediaSource").d("Audio route (%s)", transport?.javaClass?.simpleName ?: "shared")
                     if (stream == null || transport == PlaybackTransport.Progressive) {
                         val sourceFactory = factory(createDataSourceFactory(sourceSession, initial, beforeRemotePlayback))
                         TransportChild(sourceFactory.createMediaSource(item))

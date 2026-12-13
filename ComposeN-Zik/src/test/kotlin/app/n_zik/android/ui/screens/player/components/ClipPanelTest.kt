@@ -21,9 +21,13 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.test.core.app.ApplicationProvider
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verifyOrder
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -39,7 +43,9 @@ import app.n_zik.android.components.player.rememberOverlayButtons
 import app.n_zik.android.components.ui.app.MenuStackContent
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.enums.TransitionEffect
+import app.n_zik.android.playback.services.PlayerVideoSource
 import app.n_zik.android.playback.services.PlayerVideoStream
+import app.n_zik.android.playback.services.SabrBootstrapExpiredException
 import app.n_zik.android.R
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
@@ -178,6 +184,118 @@ class ClipPanelTest {
         old.cues = listOf(ClipCue(0, 1000, "late response"))
         session.selectVideo(true)
         assertNull(session.clip)
+    }
+
+    @Test
+    @OptIn(UnstableApi::class)
+    fun `failed renewal restores the prior quality at the paused position once`() = runTest {
+        val audio = mockk<Player>()
+        val video = mockk<ExoPlayer>(relaxed = true)
+        val media = mockk<MediaSource>()
+        val original = mockk<PlayerVideoStream> {
+            coEvery { ownsSession() } returns true
+            every { positionForAudio(12_000) } returns 14_000L
+        }
+        val started = CompletableDeferred<Unit>()
+        val resumed = CompletableDeferred<Unit>()
+        val failed = mockk<PlayerVideoStream> {
+            every { source } returns mockk<PlayerVideoSource.Sabr>()
+            coEvery { renew(any(), 1080, any()) } coAnswers {
+                started.complete(Unit)
+                resumed.await()
+                null
+            }
+        }
+        val clip = ClipSession("abcdefghijk", original, 720)
+        clip.requestQuality(1080)
+        val target = clip.targetQuality(720)
+        assertTrue(clip.beginChange(target))
+        clip.finishChange(failed, target)
+        var stopped = false
+        val job = launch {
+            clip.recoverVideo(SabrBootstrapExpiredException(), { true }, { stopped = true }) {
+                video.prepareClip(media, it, audio)
+            }
+        }
+        started.await()
+        clip.confirmFrame()
+        assertTrue(clip.awaitingFrame)
+        assertNull(clip.overrideHeight)
+        assertFalse(clip.beginChange(target))
+        every { audio.currentPosition } returns 12_000L
+        every { audio.isPlaying } returns false
+        resumed.complete(Unit)
+        job.join()
+        assertFalse(stopped)
+        verifyOrder {
+            video.playWhenReady = false
+            video.setMediaSource(media, 14_000L)
+            video.prepare()
+        }
+        assertEquals(original, clip.stream)
+        assertEquals(720, clip.applied)
+        clip.confirmFrame()
+        assertFalse(clip.changing)
+        clip.recoverVideo(SabrBootstrapExpiredException(), { true }, { stopped = true }) { error("Repeated rollback") }
+        assertTrue(stopped)
+    }
+
+    @Test
+    fun `exhausted renewal still rolls back an unconfirmed quality once`() = runTest {
+        val original = mockk<PlayerVideoStream> { coEvery { ownsSession() } returns true }
+        val initial = mockk<PlayerVideoStream> {
+            every { source } returns mockk<PlayerVideoSource.Sabr>()
+            coEvery { renew(any(), 720, any()) } returns original
+        }
+        val clip = ClipSession("abcdefghijk", initial, 720)
+        val error = SabrBootstrapExpiredException()
+        val prepared = mutableListOf<PlayerVideoStream>()
+        clip.recoverVideo(error, { true }, { error("Unexpected stop") }) { prepared.add(it) }
+        clip.confirmFrame()
+        clip.requestQuality(1080)
+        val target = clip.targetQuality(720)
+        assertTrue(clip.beginChange(target))
+        clip.finishChange(mockk(), target)
+        clip.recoverVideo(error, { true }, { error("Unexpected stop") }) { prepared.add(it) }
+        assertEquals(listOf(original, original), prepared)
+        assertEquals(720, clip.applied)
+    }
+
+    @Test
+    fun `closing switching or losing ownership while suspended never publishes a replacement`() = runTest {
+        for (change in listOf("close", "switch", "profile")) {
+            val started = CompletableDeferred<Unit>()
+            val resumed = CompletableDeferred<Unit>()
+            var owned = true
+            val replacement = mockk<PlayerVideoStream> { coEvery { ownsSession() } answers { owned } }
+            val initial = mockk<PlayerVideoStream> {
+                every { source } returns mockk<PlayerVideoSource.Sabr>()
+                coEvery { renew(any(), 720, any()) } coAnswers {
+                    started.complete(Unit)
+                    resumed.await()
+                    replacement
+                }
+            }
+            val clip = ClipSession("abcdefghijk", initial, 720)
+            val session = PlayerMusicVideo()
+            session.selectVideo(true)
+            session.clip = clip
+            val job = launch {
+                clip.recoverVideo(SabrBootstrapExpiredException(), { session.clip === clip }, session::unavailable) {
+                    error("Stale video after $change")
+                }
+            }
+            started.await()
+            when (change) {
+                "close" -> session.selectVideo(false)
+                "switch" -> session.clip = ClipSession("abcdefghijl", mockk(), 720)
+                "profile" -> owned = false
+            }
+            resumed.complete(Unit)
+            job.join()
+            assertEquals(initial, clip.stream)
+            assertEquals(change == "profile", session.failed)
+        }
     }
 
     @Test

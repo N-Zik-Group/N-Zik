@@ -57,7 +57,9 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import timber.log.Timber
 
 import app.n_zik.android.colorPalette
@@ -88,6 +90,7 @@ import app.n_zik.android.components.player.LocalPlayerToolbarScrolling
 import app.n_zik.android.components.ui.InlineCircularLoader
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.PlayerOpeningMode
+import app.n_zik.android.playback.services.SabrBootstrapExpiredException
 import app.n_zik.android.playback.services.canResolvePlayerVideo
 import app.n_zik.android.playback.services.createPlayerVideoMediaSource
 import app.n_zik.android.playback.services.resolvePlayerVideo
@@ -258,18 +261,32 @@ internal fun rememberPlayerMusicVideo(
         val stream = resolvePlayerVideo(current, duration) { videoId ->
             videoQualityForNetwork(initialQuality(videoId), metered)
         }
-        if (current.mediaId != audio.currentMediaItem?.mediaId) return@LaunchedEffect
-        if (stream == null) {
+        val owned = stream?.ownsSession() == true
+        if (!started || !session.selected || current.mediaId != audio.currentMediaItem?.mediaId) return@LaunchedEffect
+        if (stream == null || !owned) {
             session.unavailable()
             return@LaunchedEffect
         }
         val clip = ClipSession(current.mediaId, stream, initialQuality(stream.videoId), metered)
         val video = ExoPlayer.Builder(context.applicationContext).build()
+        fun currentClip() = started && session.selected && session.clip === clip &&
+            session.player === video && audio.currentMediaItem?.mediaId == clip.mediaId
+
         val listener = object : Player.Listener {
             override fun onRenderedFirstFrame() {
-                clip.confirmFrame()
-                session.ready = true
-                Timber.tag("PlayerMusicVideo").d("Rendered first frame (%s)", stream.source.javaClass.simpleName)
+                if (!currentClip() || clip.renewing) return
+                val rendered = clip.stream
+                launch {
+                    val valid = rendered.ownsSession()
+                    if (!currentClip() || clip.renewing || clip.stream !== rendered) return@launch
+                    if (!valid) {
+                        session.unavailable()
+                        return@launch
+                    }
+                    clip.confirmFrame()
+                    session.ready = true
+                    Timber.tag("PlayerMusicVideo").d("Rendered first frame (%s)", rendered.source.javaClass.simpleName)
+                }
             }
 
             override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -278,13 +295,15 @@ internal fun rememberPlayerMusicVideo(
 
             override fun onPlayerError(error: PlaybackException) {
                 Timber.tag("PlayerMusicVideo").w("Video playback failed (%d)", error.errorCode)
-                if (session.clip !== clip) return
-                val fallback = clip.rollback()
-                if (fallback == null) {
-                    session.unavailable()
-                    return
+                if (!currentClip() || clip.renewing) return
+                val expired = generateSequence<Throwable>(error) { it.cause }.take(16)
+                    .filterIsInstance<SabrBootstrapExpiredException>().firstOrNull()
+                session.ready = false
+                launch(start = CoroutineStart.UNDISPATCHED) {
+                    clip.recoverVideo(expired, ::currentClip, session::unavailable) { replacement ->
+                        video.prepareClip(createPlayerVideoMediaSource(replacement.source), replacement, audio)
+                    }
                 }
-                video.prepareClip(createPlayerVideoMediaSource(fallback.source), fallback, audio)
             }
         }
         var lastVideoSeekMs = 0L
@@ -334,12 +353,17 @@ internal fun rememberPlayerMusicVideo(
             video.addListener(listener)
             audio.addListener(audioListener)
             video.playbackParameters = audio.playbackParameters
-            video.prepareClip(createPlayerVideoMediaSource(stream.source), stream, audio)
             session.player = video
             session.resumeClip(clip)
+            video.prepareClip(createPlayerVideoMediaSource(stream.source), stream, audio)
             while (true) {
                 delay(750)
-                if (audio.currentMediaItem?.mediaId != current.mediaId) break
+                val valid = clip.stream.ownsSession()
+                if (!currentClip()) break
+                if (!valid) {
+                    session.unavailable()
+                    break
+                }
                 synchronize(forceSeek = false)
             }
         } finally {
