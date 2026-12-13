@@ -614,6 +614,7 @@
     <string name="settings_youtube_authenticated_browsing_description">Використовувати логін для перегляду запитів (додому, досліду і т.д.)</string>
     <string name="settings_youtube_authenticated_browsing_label">Вхід для перегляду</string>
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
+    <string name="settings_youtube_search_paused_description">Пошукові запити використовують гостьовий режим коли історія пошуку припинена. Ваш вибір буде відновлений при відновленні історії.</string>
     <string name="settings_youtube_authenticated_search_label">Використати обліковий запис для пошуку</string>
     <string name="settings_youtube_logout_confirmation">Вийти з YouTube Music в N-Zik? Ваша локальна бібліотека і завантаження залишаться на цьому пристрої.</string>
     <string name="settings_youtube_connection_required_description">Підключіться до YouTube, щоб увімкнути цей параметр</string>
