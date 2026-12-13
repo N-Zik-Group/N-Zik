@@ -7,7 +7,8 @@ Android için hızlı, özelleştirilebilir ve uzun süre desteklenen çok dilli
 🎨 <b>Ayarlanabilir Arayüz</b>
 - Jetpack Compose kullanıcı arayüzü
 - Temalar: AMOLED, Derin Karanlık, Net Işık + renkli vurgular
-- 3D Karusel Oynatıcı, ana sayfa widget'ları, birleştirilmiş oynatıcı ve mini oynatıcı
+- 3D Carousel and mini-player
+- Widgets: Music, Turntable, Playlist, Quick access, Quick picks
 - Sanatçı profilleri, Keşif/ruh halleri, katlanabilir ana ekran başlıkları
 
 🎨 <b>Tema Mağazası (BETA)</b>
