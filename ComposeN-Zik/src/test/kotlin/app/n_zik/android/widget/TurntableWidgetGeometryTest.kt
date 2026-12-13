@@ -15,8 +15,6 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
@@ -32,6 +30,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
+import app.n_zik.android.R
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -53,9 +54,14 @@ class TurntableWidgetGeometryTest {
         val original = LayoutInflater.from(context).inflate(R.layout.widget_turntable,
             FrameLayout(context), false) as ViewGroup
         for (id in listOf(R.id.widget_turntable_chronometer, R.id.widget_turntable_total_duration)) {
-            original.findViewById<TextView>(id).text = square.findViewById<TextView>(id).text
+            original.findViewById<TextView>(id).apply {
+                visibility = View.VISIBLE
+                text = square.findViewById<TextView>(id).text
+            }
         }
         measure(original, 200, 200)
+        assertEquals(Rect(16, 140, 60, 184), bounds(square, R.id.widget_turntable_play_container))
+        assertEquals(Rect(140, 140, 184, 184), bounds(square, R.id.widget_turntable_like_button))
         for (id in ids) assertEquals("Square layout changed for $id", bounds(original, id), bounds(square, id))
 
         for ((width, height) in listOf(200 to 200, 200 to 300, 300 to 200)) {
@@ -80,9 +86,8 @@ class TurntableWidgetGeometryTest {
         }
     }
 
-    // Preserve the legacy minimum-size composition; its pre-existing crowding is a separate concern.
     // The suspend RemoteViews factory requires a coroutine from this synchronous Robolectric test.
-    @Test fun `minimum width tall host does not change legacy control geometry`() = runBlocking {
+    @Test fun `minimum width tall host translates the compact control geometry`() = runBlocking {
         val square = render(110, 110)
         val tall = render(110, 210)
         for (id in ids) {

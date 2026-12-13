@@ -1,9 +1,10 @@
 package app.n_zik.android.widget
 
+import kotlin.math.roundToInt
+
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
-import androidx.core.content.ContextCompat
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.Bundle
@@ -11,14 +12,14 @@ import android.os.SystemClock
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
-import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.toArgb
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.withContext
 
+import app.n_zik.android.R
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.ui.styling.ColorPalette
-import app.n_zik.android.R
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 /** Keeps the explicit badge while hiding stored metadata markers on every widget layout. */
@@ -27,8 +28,10 @@ internal fun widgetDisplayTitle(title: String): String {
     return (if (explicit) "\uD83C\uDD74 " else "") + cleanPrefix(title)
 }
 
+/** Builds music and turntable widgets for each launcher size. */
 object NZikWidgetManager {
 
+    /** Publishes the empty state when playback is unavailable. */
     suspend fun updateIdleWidgets(context: Context) {
         updateWidgets(
             context = context,
@@ -62,11 +65,10 @@ object NZikWidgetManager {
         val (albumArt, snapshot) = withContext(NzikDispatchers.MEDIA) {
             val appWidgetManager = AppWidgetManager.getInstance(context)
 
-            // Extract palette from ORIGINAL bitmap (before scaling) to match in-app colors
             val snapshot = loadWidgetArtworkColors(context, artworkUri, artworkBitmap)
             val palette = widgetArtworkPalette(context, snapshot)
 
-            // Scale down the bitmap to prevent RemoteViews memory limit exception (TransactionTooLarge)
+            // Bound bitmap size to stay below the RemoteViews transaction limit.
             val albumArt: Bitmap? = artworkBitmap?.let {
                 if (it.width > 300 || it.height > 300) {
                     val size = maxOf(it.width, it.height)
@@ -79,7 +81,6 @@ object NZikWidgetManager {
                 }
             }
 
-            // Update main music player widgets
             val componentName = ComponentName(context, MusicWidgetReceiver::class.java)
             val widgetIds = appWidgetManager.getAppWidgetIds(componentName)
             if (widgetIds.isNotEmpty()) {
@@ -102,7 +103,6 @@ object NZikWidgetManager {
                 }
             }
 
-            // Update turntable widgets
             val turntableComponentName = ComponentName(context, TurntableWidgetReceiver::class.java)
             val turntableWidgetIds = appWidgetManager.getAppWidgetIds(turntableComponentName)
             if (turntableWidgetIds.isNotEmpty()) {
@@ -151,13 +151,12 @@ object NZikWidgetManager {
         val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
         val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
         val fullHeight = maxOf(160f, 112f + 44f * context.resources.configuration.fontScale)
-        val isShort = minHeight < fullHeight
 
         val views = when {
-            minWidth < 180 && isShort -> {
+            minWidth < 180 -> {
                 createCompactSquareRemoteViews(context, isPlaying, likeState, palette)
             }
-            minWidth >= 180 && isShort -> {
+            minHeight < fullHeight -> {
                 createCompactWideRemoteViews(context, title, artist, isPlaying, likeState, palette, duration)
             }
             else -> {
@@ -165,12 +164,18 @@ object NZikWidgetManager {
             }
         }
 
-        // Responsive scaling (Android 12+)
         val maxHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
         val isNarrow = minWidth < 340
-        val isCompactWide = minWidth >= 180 && isShort
-        val isFullWidget = !isShort
+        val isCompactWide = views.layoutId == R.layout.widget_compact_wide
+        val isFullWidget = views.layoutId == R.layout.widget_music_player
 
+        // Older hosts cannot resize the cover, so recover horizontal room for the transport row.
+        if (isFullWidget && minWidth < 242 && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            val density = context.resources.displayMetrics.density
+            val side = (4 * density).roundToInt()
+            val vertical = (16 * density).roundToInt()
+            views.setViewPadding(R.id.widget_music_content, side, vertical, side, vertical)
+        }
         if (isCompactWide) {
             val density = context.resources.displayMetrics.density
             val verticalPadding = if (minHeight < 56) 0 else 4
@@ -183,16 +188,15 @@ object NZikWidgetManager {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             if (isFullWidget) {
                 val artSize = when {
-                    isNarrow -> 56f // Must be checked FIRST so narrow tall widgets don't break
+                    isNarrow -> 56f
                     maxHeight >= 280 -> 110f
                     maxHeight >= 200 -> 96f
-                    else -> 80f // Reduced default from 88f
+                    else -> 80f
                 }
                 views.setViewLayoutWidth(R.id.widget_album_art_container, artSize, TypedValue.COMPLEX_UNIT_DIP)
                 views.setViewLayoutWidth(R.id.widget_album_art, artSize, TypedValue.COMPLEX_UNIT_DIP)
                 views.setViewLayoutHeight(R.id.widget_album_art, artSize, TypedValue.COMPLEX_UNIT_DIP)
 
-                // Controls scaling for narrow vs wide
                 val smallBtn = if (isNarrow) 30f else 38f
                 val playBtn = if (isNarrow) 38f else 48f
 
@@ -439,52 +443,44 @@ object NZikWidgetManager {
         val bgArgb = palette.background1.toArgb()
         val accentArgb = palette.accent.toArgb()
 
-        // Keyed on the effective palette tone, not isSystemInDarkMode (spec-achromatic-ramp-luminance-cap)
         val iconTintArgb = widgetIconTintArgb(palette)
         val textArgb = widgetTextArgb(palette)
 
-        // Text colors - full-size widget
         views.setTextColor(R.id.widget_song_title, textArgb)
         views.setTextColor(R.id.widget_artist_name, textArgb)
         views.setTextColor(R.id.widget_chronometer, textArgb)
         views.setTextColor(R.id.widget_total_duration, textArgb)
-        // Compact wide widget
         views.setTextColor(R.id.widget_wide_song_title, textArgb)
         views.setTextColor(R.id.widget_wide_artist_name, textArgb)
         views.setTextColor(R.id.widget_wide_chronometer, textArgb)
         views.setTextColor(R.id.widget_wide_total_duration, textArgb)
-        // Turntable widget
         views.setTextColor(R.id.widget_turntable_chronometer, textArgb)
         views.setTextColor(R.id.widget_turntable_total_duration, textArgb)
 
-        // Full-size widget (widget_music_player)
         views.setInt(R.id.widget_bg_image, "setColorFilter", bgArgb)
         views.setInt(R.id.widget_play_pause_bg_image, "setColorFilter", accentArgb)
         views.setInt(R.id.widget_like_button_bg_image, "setColorFilter", accentArgb)
         views.setInt(R.id.widget_progress_track, "setColorFilter", palette.background2.toArgb())
         views.setInt(R.id.widget_progress_fill, "setColorFilter", accentArgb)
 
-        // Compact Square Widget
         views.setInt(R.id.widget_compact_bg_image, "setColorFilter", bgArgb)
         views.setInt(R.id.widget_compact_play_pill_bg, "setColorFilter", accentArgb)
         views.setInt(R.id.widget_compact_like_button_bg, "setColorFilter", accentArgb)
 
-        // Compact Wide Widget
         views.setInt(R.id.widget_wide_bg_image, "setColorFilter", bgArgb)
         views.setInt(R.id.widget_wide_play_pause_bg, "setColorFilter", accentArgb)
         views.setInt(R.id.widget_wide_like_button_bg, "setColorFilter", accentArgb)
 
-        // Turntable Widget
         views.setInt(R.id.widget_turntable_nav_bg_image, "setColorFilter", bgArgb)
         views.setInt(R.id.widget_turntable_play_bg_image, "setColorFilter", accentArgb)
         views.setInt(R.id.widget_turntable_like_bg_image, "setColorFilter", accentArgb)
 
-        // Icon tints - black on light album art, white on dark
         views.setInt(R.id.widget_play_pause, "setColorFilter", iconTintArgb)
         views.setInt(R.id.widget_like_button, "setColorFilter", iconTintArgb)
         views.setInt(R.id.widget_prev_icon, "setColorFilter", iconTintArgb)
         views.setInt(R.id.widget_next_icon, "setColorFilter", iconTintArgb)
         views.setInt(R.id.widget_compact_play_pause, "setColorFilter", iconTintArgb)
+        views.setInt(R.id.widget_compact_like_button, "setColorFilter", iconTintArgb)
         views.setInt(R.id.widget_compact_prev_icon, "setColorFilter", iconTintArgb)
         views.setInt(R.id.widget_compact_next_icon, "setColorFilter", iconTintArgb)
         views.setInt(R.id.widget_wide_play_pause, "setColorFilter", iconTintArgb)

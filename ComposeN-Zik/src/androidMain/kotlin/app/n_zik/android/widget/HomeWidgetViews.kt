@@ -83,6 +83,7 @@ internal suspend fun homeWidgetViews(
         context, views, options, player.title, player.artist, player.playback.isPlaying,
         player.likeState, player.playback.durationMs, palette, player.playback,
     )
+    views.setViewVisibility(R.id.widget_home_title, View.VISIBLE)
     views.setTextViewText(R.id.widget_home_title, ContextCompat.getString(context, title))
     views.setTextColor(R.id.widget_home_title, widgetTextArgb(palette))
     val density = context.resources.displayMetrics.density

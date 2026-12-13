@@ -2,10 +2,11 @@
 <resources>
     <color name="ic_launcher_foreground">#ffffff</color>
     <color name="ic_launcher_background_dark">#140421</color>
-    
-    <!-- Widget Colors -->
-    <color name="widget_text_primary">#FFFFFF</color>
-    <color name="widget_text_secondary">#B3FFFFFF</color>
+
+    <color name="widget_surface">#1F2029</color>
+    <color name="widget_accent">#8B5CF6</color>
+    <color name="widget_text_primary">#E1E1E2</color>
+    <color name="widget_text_secondary">#A3A4A6</color>
 
     <!-- App shortcut icons: day/night qualifier picked from the launcher's resource context -->
     <color name="shortcut_icon">#000000</color>

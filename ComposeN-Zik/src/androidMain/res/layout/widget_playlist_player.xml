@@ -16,8 +16,8 @@
             android:id="@+id/widget_playlist_album_art"
             android:layout_width="64dp"
             android:layout_height="64dp"
-            android:scaleType="centerCrop"
-            android:src="@drawable/ic_launcher_box"
+            android:scaleType="fitXY"
+            android:src="@drawable/widget_default_art"
             android:contentDescription="@string/album_art" />
 
         <LinearLayout
@@ -29,6 +29,7 @@
 
             <Chronometer
                 android:id="@+id/widget_playlist_chronometer"
+                android:visibility="gone"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textSize="9sp"
@@ -37,6 +38,7 @@
 
             <TextView
                 android:id="@+id/widget_playlist_total_duration"
+                android:visibility="gone"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textSize="9sp"
@@ -88,7 +90,7 @@
                 android:layout_height="36dp">
                 <ImageView
                     android:id="@+id/widget_playlist_prev_icon"
-                    android:layout_width="22dp"
+                    android:layout_width="match_parent"
                     android:layout_height="22dp"
                     android:layout_gravity="center"
                     android:src="@drawable/ic_widget_skip_previous"
@@ -126,7 +128,7 @@
                 android:layout_height="36dp">
                 <ImageView
                     android:id="@+id/widget_playlist_next_icon"
-                    android:layout_width="22dp"
+                    android:layout_width="match_parent"
                     android:layout_height="22dp"
                     android:layout_gravity="center"
                     android:src="@drawable/ic_widget_skip_next"
@@ -151,7 +153,10 @@
                     android:id="@+id/widget_playlist_like_button"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:padding="8dp"
+                    android:paddingStart="2dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="2dp"
+                    android:paddingBottom="8dp"
                     android:scaleType="fitCenter"
                     android:background="@android:color/transparent"
                     android:src="@drawable/ic_widget_heart_outline_nav"
@@ -165,6 +170,7 @@
             android:layout_marginTop="8dp">
             <ImageView
                 android:id="@+id/widget_progress_track"
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:src="@drawable/widget_progress_track"
@@ -172,6 +178,7 @@
                 android:contentDescription="@null" />
             <ImageView
                 android:id="@+id/widget_playlist_progress_fill"
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:src="@drawable/widget_progress_clip"

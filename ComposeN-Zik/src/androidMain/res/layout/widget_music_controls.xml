@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="48dp"
+    android:baselineAligned="false"
+    android:orientation="horizontal"
+    android:gravity="center_vertical">
+
+    <FrameLayout
+        android:id="@+id/widget_like_container"
+        android:layout_width="32dp"
+        android:layout_height="wrap_content">
+
+        <ImageView
+            android:id="@+id/widget_like_button_bg_image"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:maxHeight="32dp"
+            android:adjustViewBounds="true"
+            android:src="@drawable/widget_like_button_bg"
+            android:scaleType="fitXY" />
+
+        <ImageButton
+            android:id="@+id/widget_like_button"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="2dp"
+            android:scaleType="fitCenter"
+            android:background="@android:color/transparent"
+            android:src="@drawable/ic_widget_heart_outline_nav"
+            android:contentDescription="@string/player_action_like" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:layout_gravity="end"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <FrameLayout
+                android:id="@+id/widget_prev_container"
+                android:layout_weight="1"
+                android:layout_width="38dp"
+                android:layout_height="match_parent">
+                <ImageView
+                    android:id="@+id/widget_prev_icon"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:adjustViewBounds="true"
+                    android:maxHeight="22dp"
+                    android:maxWidth="22dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_widget_skip_previous"
+                    android:contentDescription="@string/common_action_previous" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/widget_play_pause_container"
+                android:layout_weight="1"
+                android:layout_width="48dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="4dp">
+
+                <ImageView
+                    android:id="@+id/widget_play_pause_bg_image"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:src="@drawable/widget_play_pill_bg"
+                    android:scaleType="fitXY" />
+
+                <ImageView
+                    android:id="@+id/widget_play_pause"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:adjustViewBounds="true"
+                    android:maxHeight="24dp"
+                    android:maxWidth="24dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_widget_play"
+                    android:contentDescription="@string/widget_action_play_pause" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/widget_next_container"
+                android:layout_weight="1"
+                android:layout_width="38dp"
+                android:layout_height="match_parent">
+                <ImageView
+                    android:id="@+id/widget_next_icon"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:adjustViewBounds="true"
+                    android:maxHeight="22dp"
+                    android:maxWidth="22dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_widget_skip_next"
+                    android:contentDescription="@string/common_action_next" />
+            </FrameLayout>
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>

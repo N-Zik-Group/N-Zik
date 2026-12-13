@@ -33,10 +33,12 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:minHeight="22dp"
+                android:visibility="gone"
                 android:ellipsize="end"
                 android:fontFamily="sans-serif-medium"
                 android:gravity="center_vertical"
                 android:maxLines="1"
+                android:textColor="@color/widget_text_primary"
                 android:textSize="17sp" />
 
             <TextView
@@ -45,7 +47,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="center"
                 android:text="@string/widget_home_empty"
-                android:textColor="@android:color/black" />
+                android:textColor="@color/widget_text_primary" />
 
             <LinearLayout
                 android:id="@+id/widget_home_rows"
