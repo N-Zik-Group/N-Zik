@@ -1,5 +1,7 @@
 package app.n_zik.android.components.ui.screens.home.onDevice
 
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
 import app.n_zik.android.utils.player.playNextFromSwipe
 import kotlinx.coroutines.flow.map
 import app.n_zik.android.components.ui.screens.home.HomeFilterScrollAnchor
@@ -420,7 +422,7 @@ fun OnDeviceSong(
                 SongItemPlaceholder(title = song.cleanTitle(), artist = song.cleanArtistsText(), onDevice = true)
                 return@items
             }
-            val mediaItem = remember(song) { song.asMediaItem }
+            val mediaItem = remember(song) { song.asMediaItem.fromSurface(PlaybackSurface.Device) }
 
             Box(Modifier.animateItem()) {
                 SwipeablePlaylistItem(
@@ -436,6 +438,7 @@ fun OnDeviceSong(
                 ) {
                     SongItem(
                         song = song,
+                        sourceMediaItem = { mediaItem },
                         isLiked = song.rowLikeState(),
                         observeLikeState = false,
                         observeStoredMetadata = false,
@@ -453,7 +456,7 @@ fun OnDeviceSong(
                                 playbackJob?.cancel()
                                 playbackJob = playbackScope.launch {
                                     val mediaItems = withContext(NzikDispatchers.MEDIA) {
-                                        targets.filter(Song::isLocal).map(Song::asMediaItem)
+                                        targets.filter(Song::isLocal).map { it.asMediaItem.fromSurface(PlaybackSurface.Device) }
                                     }
                                     val index = mediaItems.indexOfFirst { it.mediaId == song.id }
                                     if (index >= 0) {

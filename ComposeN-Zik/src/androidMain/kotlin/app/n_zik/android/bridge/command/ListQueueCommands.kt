@@ -4,22 +4,7 @@ import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.forcePlayAtIndex
-import app.n_zik.android.bridge.BridgeContract
-import app.n_zik.android.bridge.BridgeJson
-import app.n_zik.android.bridge.library.LibraryLists
-import app.n_zik.android.bridge.library.LibraryProvider
-import app.n_zik.android.bridge.library.ListRef
-import app.n_zik.android.bridge.library.ListResolution
-import app.n_zik.android.bridge.state.BridgeStateHub
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.utils.Shuffler
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.player.addNextOffMain
-import app.n_zik.android.utils.player.enqueueOffMain
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -27,6 +12,29 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import timber.log.Timber
+
+import app.n_zik.android.bridge.BridgeContract
+import app.n_zik.android.bridge.BridgeJson
+import app.n_zik.android.bridge.library.LibraryLists
+import app.n_zik.android.bridge.library.LibraryProvider
+import app.n_zik.android.bridge.library.LibraryQueries
+import app.n_zik.android.bridge.library.ListKind
+import app.n_zik.android.bridge.library.ListRef
+import app.n_zik.android.bridge.library.ListResolution
+import app.n_zik.android.bridge.library.SongFilter
+import app.n_zik.android.bridge.state.BridgeStateHub
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.utils.Shuffler
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.forcePlayAtIndex
+import app.n_zik.android.utils.fromSurface
+import app.n_zik.android.utils.player.addNextOffMain
+import app.n_zik.android.utils.player.enqueueOffMain
+import app.n_zik.android.utils.withHistorySource
 
 private const val TAG = "BridgeListCommands"
 private const val SONG_LOOKUP_CHUNK_SIZE = 900
@@ -132,8 +140,8 @@ internal class BinderPhoneQueue(
 }
 
 /** Media items of the tracks of a resolved list, in order; tracks gone from the database are skipped. */
-internal fun interface ListItemResolver {
-    suspend fun resolve(trackIds: List<String>): List<Pair<String, MediaItem>>
+internal interface ListItemResolver {
+    suspend fun resolve(trackIds: List<String>, list: ListRef? = null): List<Pair<String, MediaItem>>
 }
 
 /** Reads each distinct ID once, in batches under SQLite's bound-parameter limit. */
@@ -148,9 +156,45 @@ internal suspend fun loadQueueSongsById(trackIds: List<String>): Map<String, Son
 /** Resolves the list against the phone's `Song` table off the main thread, in list order. */
 @OptIn(UnstableApi::class)
 internal object DatabaseListItemResolver : ListItemResolver {
-    override suspend fun resolve(trackIds: List<String>): List<Pair<String, MediaItem>> = withContext(NzikDispatchers.DATA) {
-        val songs = loadQueueSongsById(trackIds)
-        orderResolved(trackIds) { id -> songs[id]?.asMediaItem }
+    override suspend fun resolve(trackIds: List<String>, list: ListRef?): List<Pair<String, MediaItem>> =
+        withContext(NzikDispatchers.DATA) {
+            val songs = loadQueueSongsById(trackIds)
+            val origin = list?.playbackSource()
+            orderResolved(trackIds) { id ->
+                songs[id]?.asMediaItem?.let { item -> origin?.invoke(item) ?: item }
+            }
+        }
+}
+
+private fun collectionOrigin(
+    type: String,
+    id: String?,
+    title: String?,
+    thumbnail: String? = null,
+): (MediaItem) -> MediaItem = { item -> item.withHistorySource(type, id, title, thumbnail) }
+
+internal suspend fun ListRef.playbackSource(): (MediaItem) -> MediaItem = when (kind) {
+    ListKind.ALBUM -> {
+        val album = id?.let { Database.albumTable.findByIdDirect(it) }
+        collectionOrigin("album", id, album?.cleanTitle(), album?.thumbnailUrl)
+    }
+    ListKind.ARTIST -> {
+        val artist = id?.let { Database.artistTable.findByIdDirect(it) }
+        collectionOrigin("artist", id, artist?.cleanName(), artist?.thumbnailUrl)
+    }
+    ListKind.PLAYLIST -> {
+        val playlistId = LibraryQueries.parsePlaylistId(id)
+        val playlist = playlistId?.let { Database.playlistTable.findById(it).first() }
+        collectionOrigin("playlist", playlistId?.toString(), playlist?.cleanName())
+    }
+    ListKind.SONGS -> when (LibraryQueries.parseSongFilter(filter)) {
+        SongFilter.LIKED -> collectionOrigin("favorites", null, null)
+        SongFilter.LOCAL -> { item -> item.fromSurface(PlaybackSurface.Device) }
+        SongFilter.DOWNLOADED -> { item -> item.fromSurface(PlaybackSurface.Downloads) }
+        SongFilter.DISLIKED -> { item -> item.fromSurface(PlaybackSurface.Disliked) }
+        SongFilter.OFFLINE -> { item -> item.fromSurface(PlaybackSurface.Cached) }
+        SongFilter.TOP -> { item -> item.fromSurface(PlaybackSurface.Top) }
+        SongFilter.ALL, null -> { item -> item.fromSurface(PlaybackSurface.Songs) }
     }
 }
 
@@ -182,7 +226,7 @@ internal class ListQueueExecutor(
             ListResolution.Invalid -> return@withLock ListCommandResult.BadRequest
             ListResolution.Unknown -> return@withLock ListCommandResult.NotFound
         }
-        val resolved = items.resolve(tracks.map { it.id })
+        val resolved = items.resolve(tracks.map { it.id }, command.list)
         val mediaItems = resolved.map { it.second }
         val applied = when (command.action) {
             ListAction.PLAY -> {

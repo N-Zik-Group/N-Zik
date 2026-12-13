@@ -43,6 +43,7 @@ import app.n_zik.android.utils.forcePlay
 @OptIn(ExperimentalFoundationApi::class)
 @UnstableApi
 internal fun LazyListScope.artistOverviewMediaShelves(
+    source: ArtistPlaybackSource,
     sectionTitle: String,
     sectionAlbums: List<Innertube.AlbumItem>,
     sectionPlaylists: List<Innertube.PlaylistItem>,
@@ -159,13 +160,13 @@ internal fun LazyListScope.artistOverviewMediaShelves(
                                 menuState.display {
                                     VideoItemMenu(
                                         navController = navController,
-                                        mediaItem = video.asMediaItem
+                                        mediaItem = source.tag(video.asMediaItem)
                                     ).MenuComponent()
                                 }
                             },
                             onClick = {
                                 binder?.stopRadio()
-                                binder?.player?.forcePlay(video.asMediaItem)
+                                binder?.player?.forcePlay(source.tag(video.asMediaItem))
                             }
                         )
                     )

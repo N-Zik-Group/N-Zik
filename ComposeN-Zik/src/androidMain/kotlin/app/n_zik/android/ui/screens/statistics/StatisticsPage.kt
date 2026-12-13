@@ -1,5 +1,7 @@
 package app.n_zik.android.ui.screens.statistics
 
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
 import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import androidx.compose.ui.unit.Dp
@@ -50,7 +52,6 @@ import app.n_zik.android.enums.MaxStatisticsItems
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.StatisticsCategory
 import app.n_zik.android.enums.StatisticsType
-import app.n_zik.android.models.Song
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.ButtonsRow
 import app.n_zik.android.ui.components.LocalMenuState
@@ -246,18 +247,19 @@ fun StatisticsPage(
                         SwipeablePlaylistItem(
                             mediaItem = mediaItem,
                             onDownload = playlistSwipeDownload(mediaItem),
-                            onPlayNext = { binder?.player.playNextFromSwipe(mediaItem) },
-                            onEnqueue = { binder?.player?.enqueueFromSwipe(mediaItem) }
+                            onPlayNext = { binder?.player.playNextFromSwipe(mediaItem.fromSurface(PlaybackSurface.Statistics)) },
+                            onEnqueue = { binder?.player?.enqueueFromSwipe(mediaItem.fromSurface(PlaybackSurface.Statistics)) }
                         ) {
                             SongItem(
                                 song = songs[it],
+                                sourceMediaItem = { mediaItem.fromSurface(PlaybackSurface.Statistics) },
                                 isLiked = data.likeStatesMap[songs[it].id],
                                 inPlaylist = data.playlistStatesMap[songs[it].id],
                                 navController = navController,
                                 onClick = {
                                     binder?.stopRadio()
                                     binder?.player?.forcePlayAtIndex(
-                                        songs.map(Song::asMediaItem),
+                                        songs.map { it.asMediaItem.fromSurface(PlaybackSurface.Statistics) },
                                         it
                                     )
                                 },

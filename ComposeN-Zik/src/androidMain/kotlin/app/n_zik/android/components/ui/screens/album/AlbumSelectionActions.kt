@@ -11,6 +11,7 @@ import app.n_zik.android.models.Album
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.withHistorySource
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.player.queueMediaItemsOffMain
 import app.n_zik.android.utils.withPlaybackAlbum
@@ -27,6 +28,7 @@ internal class AlbumSelectionActions(
     fun getSongs() = itemSelector.actionTargets(visibleSongs, Song::id, Song::id, selectionOrder = true)
     fun hasSelection() = getSongs().isNotEmpty()
     fun albumMediaItem(song: Song) = song.asMediaItem.withPlaybackAlbum(browseId, album?.cleanTitle())
+        .withHistorySource("album", browseId, album?.cleanTitle(), album?.thumbnailUrl)
 
     fun queueSelection(playNext: Boolean) {
         if (currentBinder() == null) return

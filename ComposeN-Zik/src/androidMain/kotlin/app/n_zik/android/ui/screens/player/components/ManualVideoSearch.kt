@@ -1,5 +1,7 @@
 package app.n_zik.android.ui.screens.player.components
 
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.asPaddingValues
@@ -195,11 +197,11 @@ internal fun ManualVideoSearch(
                         modifier = Modifier.animateItem().clip(uiRoundnessShape()).combinedClickable(
                             enabled = !guestLocked && (binder != null || onVideoMenu != null),
                             onLongClickLabel = menuLabel,
-                            onLongClick = onVideoMenu?.let { open -> { open(result.asMediaItem) } },
+                            onLongClick = onVideoMenu?.let { open -> { open(result.asMediaItem.fromSurface(PlaybackSurface.Video)) } },
                             onClick = {
                                 val playerBinder = binder ?: return@combinedClickable
                                 playerBinder.stopRadio()
-                                playerBinder.player.forcePlay(result.asMediaItem)
+                                playerBinder.player.forcePlay(result.asMediaItem.fromSurface(PlaybackSurface.Video))
                                 videoSession?.chooseMode(true)
                                 onDismiss()
                             },

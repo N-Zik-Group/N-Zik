@@ -1,6 +1,8 @@
 package app.n_zik.android.intents
 
 import android.content.Context
+import app.n_zik.android.components.ui.screens.home.quickpicks.deliverHomeShortcut
+import app.n_zik.android.core.profiles.ProfileWorkOwner
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.runtime.snapshotFlow
@@ -15,6 +17,9 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.listentogether.openListenTogetherInvite
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
+import app.n_zik.android.utils.withHistorySource
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.forcePlay
@@ -28,6 +33,12 @@ internal suspend fun Context.openLibraryUri(
     uri: Uri,
     currentBinder: () -> PlayerServiceModern.Binder?,
 ) {
+    if (uri.scheme == "nzik-widget") {
+        val owner = ProfileWorkOwner.capture(this) ?: return
+        val shortcut = uri.homeWidgetShortcut(owner) ?: return
+        navController.deliverHomeShortcut(shortcut, this, owner, currentBinder)
+        return
+    }
     val destination = libraryLinkDestination(uri)
     if (destination !is LibraryLinkDestination.Theme && destination !is LibraryLinkDestination.Invite) {
         Toaster.n(
@@ -47,7 +58,9 @@ internal suspend fun Context.openLibraryUri(
         }
         LibraryLinkDestination.Favorites -> {
             val mediaItems = withContext(NzikDispatchers.DATA) {
-                Database.songTable.allFavorites().first().map { it.asMediaItem }
+                Database.songTable.allFavorites().first().map {
+                    it.asMediaItem.withHistorySource("favorites", null, null).fromSurface(PlaybackSurface.Link)
+                }
             }
             if (mediaItems.isNotEmpty()) {
                 val validBinder = snapshotFlow { currentBinder() }.filterNotNull().first()
@@ -60,7 +73,7 @@ internal suspend fun Context.openLibraryUri(
                 Toaster.w(R.string.parental_control_is_enabled)
             } else {
                 val validBinder = snapshotFlow { currentBinder() }.filterNotNull().first()
-                validBinder.player.forcePlay(track.item)
+                validBinder.player.forcePlay(track.item.fromSurface(PlaybackSurface.Link))
             }
         }
         LibraryLinkDestination.Unsupported -> Unit

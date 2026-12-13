@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
+import app.n_zik.android.components.shuffleButtonIcon
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.GlassSectionAction
 import app.n_zik.android.components.glass.GlassSectionActions
@@ -31,8 +32,8 @@ internal fun ArtistOverviewSectionHeader(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
         Text(text = title, style = typography().m.semiBold, modifier = Modifier.weight(1f))
-        val shuffleDescription = stringResource(R.string.glass_effect_action_shuffle)
-        val playDescription = stringResource(R.string.glass_effect_action_play_all)
+        val shuffleDescription = stringResource(R.string.home_action_shuffle)
+        val playDescription = stringResource(R.string.home_action_play_all)
         if (isSectionLoading) {
             Box(
                 Modifier.size(HeaderActionCanvasSize * 2, HeaderActionCanvasSize),
@@ -44,21 +45,22 @@ internal fun ArtistOverviewSectionHeader(
                 )
             }
         }
+        val shuffleIcon = shuffleButtonIcon()
         val actions = buildList {
             if (canPlaySection && !isSectionLoading) {
-                add(GlassSectionAction(
-                    icon = R.drawable.dice,
-                    contentDescription = shuffleDescription,
-                    enabled = playbackEnabled,
-                    nativeEndPadding = 12.dp,
-                    onClick = onShuffle,
-                ))
                 add(GlassSectionAction(
                     icon = R.drawable.play,
                     contentDescription = playDescription,
                     enabled = playbackEnabled,
                     nativeEndPadding = 12.dp,
                     onClick = onPlay,
+                ))
+                add(GlassSectionAction(
+                    icon = shuffleIcon,
+                    contentDescription = shuffleDescription,
+                    enabled = playbackEnabled,
+                    nativeEndPadding = 12.dp,
+                    onClick = onShuffle,
                 ))
             }
             if (onMore != null) {

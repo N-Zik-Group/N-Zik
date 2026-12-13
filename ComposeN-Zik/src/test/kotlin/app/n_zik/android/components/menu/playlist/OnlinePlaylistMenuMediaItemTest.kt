@@ -16,6 +16,7 @@ import org.robolectric.annotation.Config
 
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.models.Song
+import app.n_zik.android.utils.historyEvent
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.models.NavigationEndpoint
@@ -104,6 +105,11 @@ class OnlinePlaylistMenuMediaItemTest {
             val content = page.toOnlinePlaylistMenuContent()
             val edited = requireNotNull(content.availableSongs).single().copy(title = "Edited title")
             val item = onlinePlaylistMenuMediaItem(edited, content, "VLplaylist")
+                .fromOnlinePlaylist("VLplaylist", "My list", null)
+            val event = item.historyEvent(item.mediaId, 1L, 5000L, false)
+            assertEquals("youtubePlaylist", event.sourceType)
+            assertEquals("VLplaylist", event.sourceId)
+            assertEquals("My list", event.sourceTitle)
             assertEquals(track.key, item.mediaId)
             assertEquals("Edited title", item.mediaMetadata.title)
             assertEquals("Provider album", item.mediaMetadata.albumTitle)

@@ -44,11 +44,8 @@ import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.PlaylistSongSortBy
 import app.n_zik.android.enums.QueueSwipeAction
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
 import app.n_zik.android.ui.components.SwipeableQueueItem
 import app.n_zik.android.ui.components.themed.IconButton
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.withPodcastSourceFallback
 
 @ExperimentalFoundationApi
 @UnstableApi
@@ -62,6 +59,7 @@ internal fun LazyItemScope.LocalPlaylistSongRow(
     hapticFeedback: HapticFeedback,
     isRecommended: Boolean,
     podcastEpisodeFallback: String?,
+    playbackItem: (Song) -> MediaItem,
     membershipEditable: Boolean,
     queueSwipeLeftAction: () -> QueueSwipeAction,
     queueSwipeRightAction: () -> QueueSwipeAction,
@@ -111,9 +109,7 @@ internal fun LazyItemScope.LocalPlaylistSongRow(
                 }
             }
 
-            val sourceMediaItem = remember(song, podcastEpisodeFallback, isRecommended) {
-                song.asMediaItem.withPodcastSourceFallback(podcastEpisodeFallback).asSmartShuffleRecommendation(isRecommended)
-            }
+            val sourceMediaItem = remember(song, playbackItem, isRecommended) { playbackItem(song) }
             SwipeableQueueItem(
                 mediaItem = sourceMediaItem,
                 onPlayNext = { onPlayNext(sourceMediaItem) },
@@ -134,7 +130,7 @@ internal fun LazyItemScope.LocalPlaylistSongRow(
                     navController = navController,
                     podcastBrowseId = song.podcastBrowseId ?: podcastEpisodeFallback,
                     isRecommended = isRecommended,
-                    sourceMediaItem = if (isRecommended) ({ sourceMediaItem }) else null,
+                    sourceMediaItem = { sourceMediaItem },
                     trailingContent = {
                         LocalPlaylistRowTrailing(
                             showUnmatched = showUnmatched,
@@ -164,6 +160,7 @@ internal fun LazyListScope.localPlaylistSongRows(
     rippleIndication: Indication?,
     hapticFeedback: HapticFeedback,
     podcastEpisodeFallback: String?,
+    playbackItem: (Song) -> MediaItem,
     membershipEditable: Boolean,
     queueSwipeLeftAction: () -> QueueSwipeAction,
     queueSwipeRightAction: () -> QueueSwipeAction,
@@ -215,6 +212,7 @@ internal fun LazyListScope.localPlaylistSongRows(
             hapticFeedback = hapticFeedback,
             isRecommended = isRecommended,
             podcastEpisodeFallback = podcastEpisodeFallback,
+            playbackItem = playbackItem,
             membershipEditable = membershipEditable,
             queueSwipeLeftAction = queueSwipeLeftAction,
             queueSwipeRightAction = queueSwipeRightAction,

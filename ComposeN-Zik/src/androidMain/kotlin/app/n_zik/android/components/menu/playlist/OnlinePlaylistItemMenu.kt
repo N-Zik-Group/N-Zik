@@ -214,9 +214,12 @@ class OnlinePlaylistItemMenu private constructor(
 
         val currentContent = sourceContent
         fun mediaItem(song: Song) = onlinePlaylistMenuMediaItem(song, currentContent, localPlaylist.podcastEpisodeFallback())
+        fun playbackItem(song: Song) = mediaItem(song).fromOnlinePlaylist(
+            sourceId, localPlaylist?.cleanName() ?: displayTitle, displayThumbnailUrl,
+        )
 
         val (playNext, enqueue) = collectionQueueActions(
-            context, menuState, { binder?.captureMenuQueueEdit() }, songs, contentUnavailable, mediaItemForQueue = ::mediaItem,
+            context, menuState, { binder?.captureMenuQueueEdit() }, songs, contentUnavailable, mediaItemForQueue = ::playbackItem,
             queueAvailable = binder != null,
         )
 
@@ -334,7 +337,7 @@ class OnlinePlaylistItemMenu private constructor(
                     }
                 } else songs.orEmpty()
                 if (!ownsSource() || !menuState.isCurrentMenu(menuKey)) return@shuffle null
-                shuffleSongs.map(::mediaItem)
+                shuffleSongs.map(::playbackItem)
             }
             load
         }

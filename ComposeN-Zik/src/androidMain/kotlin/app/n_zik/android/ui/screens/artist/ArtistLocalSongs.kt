@@ -1,5 +1,6 @@
 package app.n_zik.android.ui.screens.artist
 
+import app.n_zik.android.utils.withHistorySource
 import app.n_zik.android.utils.player.playNextFromSwipe
 import androidx.compose.ui.res.pluralStringResource
 import app.n_zik.android.utils.durationTextToMillis
@@ -131,6 +132,9 @@ fun ArtistLocalSongs(
 ) {
     localArtist ?: return
     val browseId = localArtist.id
+    fun artistTrack(song: Song) = song.asMediaItem.withHistorySource(
+        "artist", browseId, localArtist.name, localArtist.thumbnailUrl,
+    )
     val context = LocalContext.current
     val forceShimmer = forceLoadingShimmerPreview()
     val guestLocked = rememberListenTogetherGuestLock()
@@ -157,7 +161,7 @@ fun ArtistLocalSongs(
         val songsToAdd = actionSongs().toList().ifEmpty { return }
         val finishQueueEdit = itemSelector.captureQueueEditCompletion()
         NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
-            val items = withContext(NzikDispatchers.DATA) { songsToAdd.map(Song::asMediaItem) }
+            val items = withContext(NzikDispatchers.DATA) { songsToAdd.map(::artistTrack) }
             if (queueMediaItemsOffMain(items, context, playNext) { currentBinder?.player }) finishQueueEdit()
         }
     }
@@ -183,7 +187,7 @@ fun ArtistLocalSongs(
     }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
     val favoriteTargets = actionSongs()
     val favorites = rememberCollectionFavoritesButton(
-        mediaItems = remember(favoriteTargets) { favoriteTargets.map(Song::asMediaItem) },
+        mediaItems = remember(favoriteTargets) { favoriteTargets.map(::artistTrack) },
         kind = CollectionFavoritesKind.Artist,
         enabled = songs != null && !forceShimmer,
         collectionKey = browseId,
@@ -273,7 +277,7 @@ fun ArtistLocalSongs(
                 ) {
                     val activeBinder = currentBinder
                     if (!shufflePending && activeBinder != null && Shuffler.canStart()) {
-                        val tracks = actionSongs().map(Song::asMediaItem)
+                        val tracks = actionSongs().map(::artistTrack)
                         if (tracks.isNotEmpty()) {
                             val mediaItems = if (itemSelector.isActive) tracks else smartShuffle.mix(tracks)
                             shufflePending = true
@@ -350,7 +354,7 @@ fun ArtistLocalSongs(
                 row.recommendation?.let { recommendation ->
                     CollectionRecommendationSong(
                         recommendation, smartShuffle, navController, itemSelector.isActive, Modifier.animateItem(),
-                    ) { visibleSongs.map(Song::asMediaItem) }
+                    ) { visibleSongs.map(::artistTrack) }
                     return@itemsIndexed
                 }
                 val (index, song) = requireNotNull(row.original)
@@ -361,7 +365,7 @@ fun ArtistLocalSongs(
                 Box(
                     Modifier.animateItem().fillMaxWidth()
                 ) {
-                    val mediaItem = song.asMediaItem
+                    val mediaItem = artistTrack(song)
                     SwipeablePlaylistItem(
                         mediaItem = mediaItem,
                         onDownload = playlistSwipeDownload(mediaItem),
@@ -378,6 +382,7 @@ fun ArtistLocalSongs(
                     ) {
                         SongItem(
                             song = song,
+                            sourceMediaItem = { mediaItem },
                             isLiked = likeStatesMap[song.id],
                             inPlaylist = playlistStatesMap[song.id],
                             navController = navController,
@@ -386,7 +391,7 @@ fun ArtistLocalSongs(
                             onClick = {
                                 if (!itemSelector.isActive) {
                                     binder?.stopRadio()
-                                    val (tracks, start) = smartShuffle.mixPlayback(visibleSongs.map(Song::asMediaItem), index)
+                                    val (tracks, start) = smartShuffle.mixPlayback(visibleSongs.map(::artistTrack), index)
                                     if (start >= 0) binder?.player?.forcePlayAtIndex(tracks, start)
                                 }
                             }

@@ -1,5 +1,7 @@
 package app.n_zik.android.ui.screens.search
 
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
@@ -92,7 +94,7 @@ internal suspend fun resolveGoToLink(
                 if (track.explicit != false && appContext().preferences.getBoolean(parentalControlEnabledKey, false)) {
                     Toaster.w(R.string.parental_control_is_enabled)
                 } else {
-                    binder?.player?.forcePlay(track.item)
+                    binder?.player?.forcePlay(track.item.fromSurface(PlaybackSurface.Link))
                 }
             }
         }

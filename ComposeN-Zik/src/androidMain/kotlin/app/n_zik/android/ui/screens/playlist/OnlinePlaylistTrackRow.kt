@@ -16,7 +16,6 @@ import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
-import app.n_zik.android.utils.asMediaItem
 import app.n_zik.innertube.Innertube
 
 @UnstableApi
@@ -24,7 +23,7 @@ import app.n_zik.innertube.Innertube
 @Composable
 internal fun OnlinePlaylistTrackRow(
     song: Song,
-    sourceSong: Innertube.SongItem,
+    sourceItem: MediaItem,
     modifier: Modifier,
     onPlayNext: () -> Unit,
     onDownload: () -> Unit,
@@ -40,7 +39,7 @@ internal fun OnlinePlaylistTrackRow(
     onClick: () -> Unit,
 ) {
     SwipeablePlaylistItem(
-        mediaItem = sourceSong.asMediaItem,
+        mediaItem = sourceItem,
         modifier = modifier,
         onPlayNext = onPlayNext,
         onDownload = onDownload,
@@ -55,7 +54,7 @@ internal fun OnlinePlaylistTrackRow(
             observeStoredMetadata = false,
             isLiked = isLiked,
             inPlaylist = inPlaylist,
-            sourceMediaItem = { sourceSong.asMediaItem },
+            sourceMediaItem = { sourceItem },
             itemSelector = itemSelector,
             navController = navController,
             onClick = onClick,
@@ -70,6 +69,7 @@ internal fun LazyListScope.onlinePlaylistTrackRows(
     smartShuffle: CollectionSmartShuffle,
     navController: NavController,
     itemSelector: ItemSelector<Song>,
+    playbackItem: (Innertube.SongItem) -> MediaItem,
     recommendationPlayback: () -> List<MediaItem>,
     canQueueRow: (Innertube.SongItem) -> Boolean,
     queueRow: (Innertube.SongItem, Boolean) -> Unit,
@@ -100,7 +100,7 @@ internal fun LazyListScope.onlinePlaylistTrackRows(
         val queueAvailable = canQueueRow(ytSong)
         OnlinePlaylistTrackRow(
             song = song,
-            sourceSong = ytSong,
+            sourceItem = playbackItem(ytSong),
             modifier = Modifier.animateItem(),
             onPlayNext = { queueRow(ytSong, true) },
             onDownload = { onDownload(ytSong) },

@@ -1,5 +1,7 @@
 package app.n_zik.android.components.ui.screens.home.onDevice
 
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -88,6 +90,7 @@ import app.n_zik.android.typography
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.withHistorySource
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.excludeMediaItems
@@ -109,6 +112,7 @@ internal fun OnDeviceAlbumScreen(navController: NavController, id: String, miniP
     val album = detail?.first
     OnDeviceGroupScreen(
         navController,
+        "album", id,
         album?.cleanTitle()?.takeIf { it.isNotBlank() } ?: stringResource(R.string.library_sort_album),
         R.drawable.album,
         album?.thumbnailUrl,
@@ -145,6 +149,7 @@ internal fun OnDeviceArtistScreen(navController: NavController, id: String, mini
     val artist = detail?.first
     OnDeviceGroupScreen(
         navController,
+        "artist", id,
         artist?.cleanName()?.takeIf { it.isNotBlank() } ?: stringResource(R.string.artist_title),
         R.drawable.artist,
         artist?.thumbnailUrl,
@@ -232,6 +237,8 @@ private fun DeviceInfoAndCommunity(
 @Composable
 private fun OnDeviceGroupScreen(
     navController: NavController,
+    sourceType: String,
+    sourceId: String,
     title: String,
     @DrawableRes placeholder: Int,
     thumbnailUrl: String?,
@@ -268,11 +275,15 @@ private fun OnDeviceGroupScreen(
         .map(::cleanPrefix)
         .firstOrNull { it.startsWith("content:") || it.startsWith("file:") }
 
+    fun deviceTrack(song: Song) = song.asMediaItem
+        .withHistorySource(sourceType, sourceId, title, thumbnailUrl)
+        .fromSurface(PlaybackSurface.Device)
+
     fun play(tracksToPlay: List<Song>, selectedId: String? = null) {
         scope.launch {
             val service = binder ?: return@launch
             val mediaItems = withContext(NzikDispatchers.DATA) {
-                service.player.excludeMediaItems(tracksToPlay.map(Song::asMediaItem), context)
+                service.player.excludeMediaItems(tracksToPlay.map(::deviceTrack), context)
             }
             val index = if (selectedId == null) 0 else mediaItems.indexOfFirst { it.mediaId == selectedId }
             if (index in mediaItems.indices) {
@@ -293,7 +304,7 @@ private fun OnDeviceGroupScreen(
         val endSelection = itemSelector.captureSelectionCompletion()
         val menuKey = menuState.transitionKey
         scope.launch {
-            val items = withContext(NzikDispatchers.DATA) { songs.map(Song::asMediaItem) }
+            val items = withContext(NzikDispatchers.DATA) { songs.map(::deviceTrack) }
             val queued = if (playNext) player.addNextOffMain(items, context)
                 else player.enqueueOffMain(items, context)
             if (queued) {
@@ -311,7 +322,7 @@ private fun OnDeviceGroupScreen(
         navController = navController,
         captureMediaItems = {
             val snapshot = actionTracks().toList()
-            if (snapshot.isEmpty()) null else suspend { snapshot.map(Song::asMediaItem) }
+            if (snapshot.isEmpty()) null else suspend { snapshot.map(::deviceTrack) }
         },
         onFailure = { error, preview ->
             Timber.tag("OnDeviceGroupScreen").e(error, "Failed to add songs to playlist ${preview.playlist.name}")
@@ -434,6 +445,7 @@ private fun OnDeviceGroupScreen(
             } else {
                 items(matchingTracks, key = { it.id }) { song ->
                     SongItem(song, navController = navController, itemSelector = itemSelector,
+                        sourceMediaItem = { deviceTrack(song) },
                         modifier = Modifier.animateItem(),
                         onClick = { if (!itemSelector.isActive) play(matchingTracks, song.id) })
                 }

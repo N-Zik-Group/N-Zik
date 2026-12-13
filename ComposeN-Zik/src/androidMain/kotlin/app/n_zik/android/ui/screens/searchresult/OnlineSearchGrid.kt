@@ -1,5 +1,7 @@
 package app.n_zik.android.ui.screens.searchresult
 
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
 import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.themePreviewSearchPage
@@ -156,19 +158,19 @@ fun OnlineSearchGrid(
                 is Innertube.SongItem -> {
                     SwipeablePlaylistItem(
                         mediaItem = item.asMediaItem,
-                        onPlayNext = { binder?.player.playNextFromSwipe(item.asMediaItem) },
+                        onPlayNext = { binder?.player.playNextFromSwipe(item.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch)) },
                         onDownload = { if (!preview) startPlaylistRowDownload(context, item.asMediaItem) },
-                        onEnqueue = { binder?.player?.enqueueFromSwipe(item.asMediaItem) }
+                        onEnqueue = { binder?.player?.enqueueFromSwipe(item.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch)) }
                     ) {
                         SongItem(
                             song = resolveSongDisplayMetadata(item.asSong, storedRows[item.key]),
                             observeStoredMetadata = false,
                             artistCredits = linkedCredits[item.key].orEmpty(),
-                            sourceMediaItem = { item.asMediaItem },
+                            sourceMediaItem = { item.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch) },
                             navController = navController,
                             modifier = Modifier,
                             onClick = {
-                                binder?.startRadio(item.asMediaItem, false, item.info?.endpoint)
+                                binder?.startRadio(item.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch), false, item.info?.endpoint)
                             }
                         )
                     }
@@ -176,9 +178,9 @@ fun OnlineSearchGrid(
                 is Innertube.VideoItem -> {
                     SwipeablePlaylistItem(
                         mediaItem = item.asMediaItem,
-                        onPlayNext = { binder?.player.playNextFromSwipe(item.asMediaItem) },
+                        onPlayNext = { binder?.player.playNextFromSwipe(item.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch)) },
                         onDownload = { Toaster.w(R.string.search_video_download_unsupported_message) },
-                        onEnqueue = { binder?.player?.enqueueFromSwipe(item.asMediaItem) }
+                        onEnqueue = { binder?.player?.enqueueFromSwipe(item.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch)) }
                     ) {
                         val source = remember(item) { item.asMediaItem }
                         val videoSong = resolveSongDisplayMetadata(source.asSong, storedRows[item.key])
@@ -197,14 +199,14 @@ fun OnlineSearchGrid(
                                         menuState.display {
                                             VideoItemMenu(
                                                 navController = navController,
-                                                mediaItem = item.asMediaItem
+                                                mediaItem = item.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch)
                                             ).MenuComponent()
                                         }
                                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                                     },
                                     onClick = {
                                         binder?.stopRadio()
-                                        binder?.player?.forcePlay(item.asMediaItem)
+                                        binder?.player?.forcePlay(item.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch))
                                     }
                                 ),
                             disableScrollingText = disableScrollingText
@@ -365,12 +367,3 @@ private fun getItemFrom(tabIndex: Int): (MusicShelfRenderer.Content) -> Innertub
     3 -> Innertube.VideoItem.Companion::from
     else -> Innertube.PlaylistItem.Companion::from
 }
-
-
-
-
-
-
-
-
-

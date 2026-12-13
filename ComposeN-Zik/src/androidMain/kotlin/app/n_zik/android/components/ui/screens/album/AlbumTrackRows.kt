@@ -104,6 +104,7 @@ internal fun LazyListScope.albumTrackRows(
                 inPlaylist = inPlaylist(song.id),
                 itemSelector = itemSelector,
                 navController = navController,
+                sourceMediaItem = { albumMediaItem(song) },
                 playbackAlbumId = browseId,
                 playbackAlbumTitle = albumTitle(),
                 showThumbnail = false,

@@ -21,6 +21,7 @@ import app.n_zik.android.utils.asMediaItem
 @OptIn(ExperimentalFoundationApi::class)
 @UnstableApi
 internal fun LazyListScope.artistOverviewTrackRows(
+    source: ArtistPlaybackSource,
     sectionTitle: String,
     trackRows: List<CollectionTrackRow<IndexedValue<Song>>>,
     smartShuffle: CollectionSmartShuffle,
@@ -51,7 +52,7 @@ internal fun LazyListScope.artistOverviewTrackRows(
             SongItemPlaceholder(title = song.cleanTitle(), artist = song.cleanArtistsText())
             return@itemsIndexed
         }
-        val mediaItem = song.asMediaItem
+        val mediaItem = source.tag(song.asMediaItem)
         SwipeablePlaylistItem(
             mediaItem = mediaItem,
             onDownload = playlistSwipeDownload(mediaItem),
@@ -61,6 +62,7 @@ internal fun LazyListScope.artistOverviewTrackRows(
         ) {
             SongItem(
                 song = song,
+                sourceMediaItem = { mediaItem },
                 observeStoredMetadata = false,
                 isLiked = likeState(song.id),
                 inPlaylist = playlistState(song.id),

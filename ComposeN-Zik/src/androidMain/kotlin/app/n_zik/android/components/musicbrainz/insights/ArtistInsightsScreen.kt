@@ -68,6 +68,7 @@ import app.n_zik.android.musicbrainz.utils.toFlagEmoji
 import app.n_zik.android.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.withHistorySource
 import app.n_zik.android.utils.center
 import app.n_zik.android.utils.compactPlayTimeLabel
 import app.n_zik.android.utils.color
@@ -204,13 +205,17 @@ fun ArtistInsightsScreen(
                 item(key = "top_songs") {
                     InfoCard(title = stringResource(R.string.metadata_musicbrainz_insights_top_songs), icon = R.drawable.musical_notes) {
                         state.topTracks.forEachIndexed { index, song ->
+                            val mediaItem = song.asMediaItem.withHistorySource(
+                                "artist", artist.id, artist.cleanName(), artist.thumbnailUrl,
+                            )
                             if (forceShimmer) RankedInsightsSongPlaceholder(song, index + 1) else InsightsSwipeableSongItem(
-                                mediaItem = song.asMediaItem,
+                                mediaItem = mediaItem,
                                 onPlayNext = {
-                                    binder?.player.playNextFromSwipe(song.asMediaItem)
+                                    binder?.player.playNextFromSwipe(mediaItem)
                                 }
                             ) {
                                 SongItem(
+                                    sourceMediaItem = { mediaItem },
                                     song = song,
                                     isLiked = likeStatesMap[song.id],
                                     inPlaylist = playlistStatesMap[song.id],
@@ -222,7 +227,7 @@ fun ArtistInsightsScreen(
                                     },
                                     onClick = {
                                         binder?.stopRadio()
-                                        binder?.player?.forcePlay(song.asMediaItem)
+                                        binder?.player?.forcePlay(mediaItem)
                                     }
                                 )
                             }

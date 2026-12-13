@@ -1,5 +1,7 @@
 package app.n_zik.android.ui.screens.search
 
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -279,14 +281,14 @@ fun OnlineSearch(
                     item(key = "search_recommended_song:${mediaItem.mediaId}", contentType = "song") {
                         SongItem(
                             song = mediaItem.asSong,
-                            sourceMediaItem = { mediaItem },
+                            sourceMediaItem = { mediaItem.fromSurface(PlaybackSurface.OnlineSearch) },
                             navController = navController,
                             modifier = Modifier.animateItem()
                                 .clip(uiRoundnessShape()),
                             onClick = {
                                 if (!suggestionsPending) {
                                     recordOnlineQuery()
-                                    binder?.player?.forcePlay(mediaItem)
+                                    binder?.player?.forcePlay(mediaItem.fromSurface(PlaybackSurface.OnlineSearch))
                                 }
                             }
                         )
@@ -388,13 +390,13 @@ fun OnlineSearch(
                                         menuState.display {
                                             VideoItemMenu(
                                                 navController = navController,
-                                                mediaItem = video.asMediaItem
+                                                mediaItem = video.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch)
                                             ).MenuComponent()
                                         }
                                     },
                                     onClick = {
                                         recordOnlineQuery()
-                                        binder?.player?.forcePlay(video.asMediaItem)
+                                        binder?.player?.forcePlay(video.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch))
                                     }
                                 ),
                             disableScrollingText = disableScrollingText
@@ -461,7 +463,7 @@ fun OnlineSearch(
                     val historyFirst = searchDisplayOrder == SearchDisplayOrder.SavedSearchesFirst
                     val sectionGap = SettingsSearchBarPadding.calculateBottomPadding()
                     TitleMiniSection(
-                        title = stringResource(R.string.search_suggestions_empty_message),
+                        title = stringResource(R.string.common_load_failed),
                         modifier = Modifier.padding(
                             start = 24.dp,
                             top = if (historyFirst) sectionGap else 0.dp,

@@ -137,6 +137,12 @@ internal fun ArtistOverview(
     onRetryInlineSections: () -> Unit = {},
 ) {
     artistPage ?: return
+    val source = ArtistPlaybackSource(
+        localArtist?.id ?: artistPage.artist.info?.endpoint?.browseId ?: artistPage.artist.channelId,
+        localArtist?.cleanName() ?: artistPage.artist.info?.name,
+        localArtist?.thumbnailUrl,
+    )
+    fun artistTrack(song: Song) = source.tag(song.asMediaItem)
     val forceShimmer = forceLoadingShimmerPreview()
 
     val binder = LocalPlayerServiceBinder.current
@@ -211,7 +217,7 @@ internal fun ArtistOverview(
                     if (allSongs.isNotEmpty()) {
                         shufflerWillClear = true
                         Shuffler.play(
-                            activeBinder, allSongs.map(Song::asMediaItem).let { tracks ->
+                            activeBinder, allSongs.map(::artistTrack).let { tracks ->
                                 if (itemSelector.isActive) tracks else smartShuffle.mix(tracks)
                             },
                             onQueueApplied = onQueueApplied,
@@ -241,7 +247,7 @@ internal fun ArtistOverview(
     )
     val downloadAllDialog = DownloadAllSongsDialog(::getSongs)
     val deleteAllDownloadsDialog = DeleteAllDownloadedSongsDialog(::getSongs)
-    val radio = Radio(::getSongs)
+    val radio = Radio.fromMediaItem { getSongs().randomOrNull()?.let(::artistTrack) }
     var queueEditPending by remember { mutableStateOf(false) }
     fun queueSelection(playNext: Boolean) {
         if (currentBinder == null || queueEditPending) return
@@ -250,7 +256,7 @@ internal fun ArtistOverview(
         queueEditPending = true
         scope.launch {
             try {
-                val mediaItems = withContext(NzikDispatchers.DATA) { allSongs.map(Song::asMediaItem) }
+                val mediaItems = withContext(NzikDispatchers.DATA) { allSongs.map(::artistTrack) }
                 if (queueMediaItemsOffMain(mediaItems, appContext(), playNext) { currentBinder?.player }) finishQueueEdit()
             } finally {
                 queueEditPending = false
@@ -425,6 +431,7 @@ internal fun ArtistOverview(
                     val sectionVideos = sectionItems.filterIsInstance<Innertube.VideoItem>()
                     val sectionArtists = sectionItems.filterIsInstance<Innertube.ArtistItem>()
                     artistOverviewSectionHeaderItem(
+                        source = source,
                         section = section,
                         sectionSongs = sectionSongs,
                         sectionItems = sectionItems,
@@ -441,6 +448,7 @@ internal fun ArtistOverview(
                     )
 
                     artistOverviewTrackRows(
+                        source = source,
                         sectionTitle = section.title,
                         trackRows = trackRows,
                         smartShuffle = smartShuffle,
@@ -449,18 +457,19 @@ internal fun ArtistOverview(
                         forceShimmer = forceShimmer,
                         likeState = { likeStatesMap[it] },
                         playlistState = { playlistStatesMap[it] },
-                        playbackTracks = { sectionSongs.map(Song::asMediaItem) },
-                        onPlayNext = { song -> binder?.player.playNextFromSwipe(song.asMediaItem) },
-                        onEnqueue = { song -> binder?.player.enqueueFromSwipe(song.asMediaItem, appContext()) },
+                        playbackTracks = { sectionSongs.map(::artistTrack) },
+                        onPlayNext = { song -> binder?.player.playNextFromSwipe(artistTrack(song)) },
+                        onEnqueue = { song -> binder?.player.enqueueFromSwipe(artistTrack(song), appContext()) },
                         onTrackClick = play@{ index ->
                             if (itemSelector.isActive) return@play
                             scope.launchMobileCollectionPlayback(
-                                appContext(), { currentBinder }, sectionSongs, index, Song::asMediaItem,
+                                appContext(), { currentBinder }, sectionSongs, index, ::artistTrack,
                             ) { items, selected -> smartShuffle.mixPlayback(items, selected).first }
                         },
                     )
 
                     artistOverviewMediaShelves(
+                        source = source,
                         sectionTitle = section.title,
                         sectionAlbums = sectionAlbums,
                         sectionPlaylists = sectionPlaylists,

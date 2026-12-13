@@ -1,5 +1,7 @@
 package app.n_zik.android.components.ui.screens.home
 
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
@@ -229,7 +231,7 @@ private fun PrivateMusicDialog(action: YouTubeAction, dismiss: () -> Unit) {
                                 if (id != null && binder != null) {
                                     val song = Song(id, track.title, durationText = null, thumbnailUrl = null, isYoutubeSong = true)
                                     binder.stopRadio()
-                                    binder.player.forcePlay(song.asMediaItem)
+                                    binder.player.forcePlay(song.asMediaItem.fromSurface(PlaybackSurface.Uploads))
                                     dismiss()
                                 }
                             }, enabled = binder != null, primary = true))

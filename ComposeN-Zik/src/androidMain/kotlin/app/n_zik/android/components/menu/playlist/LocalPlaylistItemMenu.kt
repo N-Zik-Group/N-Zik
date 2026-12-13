@@ -46,6 +46,7 @@ import app.n_zik.android.ui.components.tab.toolbar.DynamicColor
 import app.n_zik.android.ui.components.tab.toolbar.Menu
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.withHistorySource
 import app.n_zik.android.utils.withPodcastSourceFallback
 import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.utils.getActiveProfile
@@ -298,12 +299,14 @@ class LocalPlaylistItemMenu private constructor(
         renameAuthor.Render()
         changePlaylistId.Render()
         val source = savedPlaylist.podcastEpisodeFallback()
-        val (playNext, enqueue) = collectionQueueActions(context, menuState, { binder?.captureMenuQueueEdit() }, playableSongs, queueAvailable = binder != null) {
-            it.asMediaItem.withPodcastSourceFallback(source)
-        }
+        fun playlistTrack(song: Song) = song.asMediaItem.withPodcastSourceFallback(source)
+            .withHistorySource("playlist", savedPlaylist.id.toString(), savedPlaylist.cleanName())
+        val (playNext, enqueue) = collectionQueueActions(
+            context, menuState, { binder?.captureMenuQueueEdit() }, playableSongs, queueAvailable = binder != null,
+        ) { playlistTrack(it) }
 
         val shuffleAction = SongShuffler.fromMediaItems {
-            playableSongs.orEmpty().map { it.asMediaItem.withPodcastSourceFallback(source) }
+            playableSongs.orEmpty().map(::playlistTrack)
         }
         val shuffle = shuffleAction.withMenuGuestLock(enabled = binder != null && playableSongs?.isEmpty() != true) {
             if (playableSongs == null) ToastRelay.loadingWarning()

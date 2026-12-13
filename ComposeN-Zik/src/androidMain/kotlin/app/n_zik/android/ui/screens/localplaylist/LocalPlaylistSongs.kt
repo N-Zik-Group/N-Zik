@@ -82,6 +82,7 @@ import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.ui.components.themed.Synchronize
 import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.withHistorySource
 import app.n_zik.android.utils.withPodcastSourceFallback
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.disableScrollingTextKey
@@ -196,7 +197,9 @@ fun LocalPlaylistSongs(
     val songProjectionReady = rows.ready
     var itemsOnDisplay by rows.items
     val recommendationsOnDisplay = rows.recommendationIds
+    val sourceThumbnail = thumbnailUrl.value
     fun playbackItem(song: Song) = song.asMediaItem
+        .withHistorySource("playlist", playlistId.toString(), playlist?.cleanName(), sourceThumbnail)
         .withPodcastSourceFallback(podcastEpisodeFallback)
         .asSmartShuffleRecommendation(song.id in recommendationsOnDisplay)
 
@@ -290,8 +293,7 @@ fun LocalPlaylistSongs(
         itemSelector = itemSelector,
         queueMenuState = queueMenuState,
         context = context,
-        recommendationsOnDisplay = { recommendationsOnDisplay },
-        podcastEpisodeFallback = podcastEpisodeFallback,
+        playbackItem = ::playbackItem,
     )
 
     val playNext = PlayNext(dismissOnClick = false) { queueSelection(playNext = true) }

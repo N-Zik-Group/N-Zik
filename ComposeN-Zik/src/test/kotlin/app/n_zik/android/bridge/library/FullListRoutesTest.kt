@@ -73,7 +73,7 @@ private class RecordingQueue(private val available: Boolean = true) : PhoneQueue
 
 /** Every id resolves to a (mocked) media item, except the ones in [gone]. */
 private class FakeItems(private val gone: Set<String> = emptySet()) : ListItemResolver {
-    override suspend fun resolve(trackIds: List<String>): List<Pair<String, MediaItem>> =
+    override suspend fun resolve(trackIds: List<String>, list: ListRef?): List<Pair<String, MediaItem>> =
         trackIds.filterNot { it in gone }.map { it to mockk<MediaItem>(relaxed = true) }
 }
 

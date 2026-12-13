@@ -1,5 +1,6 @@
 package app.n_zik.android.ui.screens.podcast
 
+import app.n_zik.android.utils.withHistorySource
 import app.n_zik.android.utils.player.playNextFromSwipe
 import timber.log.Timber
 import app.n_zik.android.components.podcast.PodcastBannerThumbnail
@@ -203,7 +204,7 @@ fun Podcast(
     val searchTargets = remember(visibleEpisodes) { visibleEpisodes.map { it.third } }
     fun targetEpisodes() = itemSelector.actionTargets(searchTargets, Song::id,
         { collectionFavoriteSongId(it.videoId) })
-    fun targetMediaItems() = targetEpisodes().map { it.asPodcastMediaItem(browseId) }
+    fun targetMediaItems() = targetEpisodes().map { it.asPodcastMediaItem(browseId).withHistorySource("podcast", browseId, podcastMetadata?.title) }
     var shufflePending by remember(browseId) { mutableStateOf(false) }
     fun shuffleSelection(dismissOverflow: Boolean) {
         if (shufflePending || !Shuffler.canStart()) return
@@ -220,7 +221,7 @@ fun Podcast(
     val radioActive = binder?.isRadioActive == true
     val ltGuestLocked = rememberListenTogetherGuestLock()
     val canUseRadio = binder != null && !ltGuestLocked && (hasEpisodeTargets || radioActive)
-    val targetItems = remember(browseId, episodes) { episodes.map { it.asPodcastMediaItem(browseId) } }
+    val targetItems = remember(browseId, episodes) { episodes.map { it.asPodcastMediaItem(browseId).withHistorySource("podcast", browseId, podcastMetadata?.title) } }
     val downloadTargets = remember(targetItems) { targetItems.map { it.asSong } }
     val downloadDialog = key(browseId) { DownloadAllSongsDialog { downloadTargets } }
     val removeDownloadsDialog = key(browseId) { DeleteAllDownloadedSongsDialog { downloadTargets } }
@@ -257,7 +258,7 @@ fun Podcast(
                     } else {
                         val filterExplicit = context.preferences.getBoolean(parentalControlEnabledKey, false)
                         selected.filterNot { filterExplicit && it.title.hasExplicitPrefix() }
-                            .map { it.asPodcastMediaItem(browseId) }
+                            .map { it.asPodcastMediaItem(browseId).withHistorySource("podcast", browseId, podcastMetadata?.title) }
                     }
                 }
             } else {
@@ -285,7 +286,7 @@ fun Podcast(
         ) { text ->
             val page = checkNotNull(podcastLoadState.page)
             val playlist = Playlist(name = text, browseId = browseId).withSourcePlaylistOwner(page.owner)
-            val songs = page.listEpisode.map { it.asPodcastMediaItem(browseId).asSong }
+            val songs = page.listEpisode.map { it.asPodcastMediaItem(browseId).withHistorySource("podcast", browseId, podcastMetadata?.title).asSong }
             launchLoadedPlaylistImport(context, playlist, songs)
         }
     }
@@ -432,7 +433,7 @@ fun Podcast(
                     PodcastBookmarkAction(
                         browseId = browseId,
                         title = podcastPage?.title.orEmpty(),
-                        episodes = podcastPage?.listEpisode.orEmpty().map { it.asPodcastMediaItem(browseId) },
+                        episodes = podcastPage?.listEpisode.orEmpty().map { it.asPodcastMediaItem(browseId).withHistorySource("podcast", browseId, podcastMetadata?.title) },
                         owner = podcastPage?.owner,
                         enabled = podcastPage != null && !forceShimmer,
                         onExistingImport = importDialog::onShortClick,
@@ -472,7 +473,7 @@ fun Podcast(
                         search.clearAndClose()
                         detailScope.launchMobileCollectionPlayback(
                             context, { currentBinder }, collectionEpisodes, index,
-                            toMediaItem = { it.asPodcastMediaItem(browseId) },
+                            toMediaItem = { it.asPodcastMediaItem(browseId).withHistorySource("podcast", browseId, podcastMetadata?.title) },
                         )
                     },
                 )

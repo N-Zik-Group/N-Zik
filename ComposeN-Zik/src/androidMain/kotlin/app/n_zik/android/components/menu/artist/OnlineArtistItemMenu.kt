@@ -57,6 +57,7 @@ import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.withHistorySource
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.disableScrollingTextKey
@@ -362,7 +363,7 @@ class OnlineArtistItemMenu private constructor(
                 ?.takeIf { menuAllowsTrack(it.title.orEmpty(), parentalControlEnabled) }
                 ?.asMediaItem
             else -> null
-        }
+        }?.withHistorySource("artist", entity.id, entity.cleanName(), entity.thumbnailUrl)
 
         val radioSeed = artistPage?.sections.orEmpty().asSequence()
             .flatMap { it.items.asSequence() }
@@ -398,7 +399,9 @@ class OnlineArtistItemMenu private constructor(
                     Toaster.e(R.string.common_load_failed)
                 } else {
                     val allMediaItems = if (useSavedSongs) {
-                        savedSongs.filter { menuAllowsTrack(it.title, parentalControlEnabled) }.map { it.asMediaItem }
+                        savedSongs.filter { menuAllowsTrack(it.title, parentalControlEnabled) }.map {
+                            it.asMediaItem.withHistorySource("artist", entity.id, entity.cleanName(), entity.thumbnailUrl)
+                        }
                     } else {
                         artistPage?.sections.orEmpty().flatMap { section ->
                             section.items.mapNotNull(::playableArtistItem)
@@ -488,4 +491,3 @@ internal fun onlineArtistMenuEntity(
         ),
     )
 }
-

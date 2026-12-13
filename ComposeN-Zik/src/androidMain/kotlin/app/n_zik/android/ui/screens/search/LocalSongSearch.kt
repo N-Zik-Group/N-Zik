@@ -1,5 +1,8 @@
 package app.n_zik.android.ui.screens.search
 
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
+import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
 import androidx.compose.ui.unit.Dp
@@ -260,14 +263,15 @@ fun LocalSongSearch(
                                 if (!queryPending) menuState.display {
                                     SongItemMenu(
                                         navController = navController,
-                                        song = song
+                                        song = song,
+                                        sourceMediaItem = { song.asMediaItem.fromSurface(PlaybackSurface.LocalSearch) },
                                     ).MenuComponent()
                                 }
                             },
                             onClick = {
                                 if (!queryPending) {
                                     recordSearchQuery()
-                                    binder?.startRadio(song)
+                                    binder?.startRadio(song.asMediaItem.fromSurface(PlaybackSurface.LocalSearch))
                                 }
                             }
                         )

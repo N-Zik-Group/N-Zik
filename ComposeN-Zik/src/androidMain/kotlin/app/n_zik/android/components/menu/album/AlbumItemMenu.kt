@@ -37,6 +37,7 @@ import app.n_zik.android.ui.components.tab.toolbar.Menu
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.withHistorySource
 import app.n_zik.android.utils.withPlaybackAlbum
 import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.utils.preferences
@@ -231,9 +232,9 @@ class AlbumItemMenu private constructor(
             ?.filter { it.isLocal == deviceGroup && (!deviceGroup || it.id in eligible) }
         val songs = availableSongs.orEmpty()
         val playbackSongs = albumMenuPlaybackSongs(availableSongs, parentalControlEnabled)
-        fun albumMediaItem(song: Song) = song.asMediaItem.let {
-            if (deviceGroup) it else it.withPlaybackAlbum(album.id, album.cleanTitle())
-        }
+        fun albumMediaItem(song: Song) = song.asMediaItem
+            .withHistorySource("album", album.id, album.cleanTitle(), album.thumbnailUrl)
+            .let { if (deviceGroup) it else it.withPlaybackAlbum(album.id, album.cleanTitle()) }
 
         val headerArtists by produceState<List<Artist>?>(null, album.id, offlineMode) {
             if (!deviceGroup && !offlineMode && !album.id.startsWith("LOCAL_ALBUM_")) {
@@ -366,8 +367,3 @@ internal fun currentAlbumShareUrl(album: Album): String? {
     return album.shareUrl?.takeUnless { album.id.startsWith(MODIFIED_PREFIX) }
         ?: "https://music.youtube.com/browse/${Uri.encode(id)}"
 }
-
-
-
-
-

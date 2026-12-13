@@ -65,7 +65,7 @@ internal object SongRecommendations {
         if (previous != value) changeListener?.invoke()
     }
 
-    /** The wire `filter` of a phone tab (contract §10.1 `/library/songs`); `null` for the phone's "On device" tab, which the bridge does not expose as a chip of its own. */
+    /** Phone-only collections have no Bridge filter. */
     fun filterOf(tab: BuiltInPlaylist): SongFilter? = when (tab) {
         BuiltInPlaylist.All -> SongFilter.ALL
         BuiltInPlaylist.Favorites -> SongFilter.LIKED
@@ -73,6 +73,6 @@ internal object SongRecommendations {
         BuiltInPlaylist.Downloaded -> SongFilter.DOWNLOADED
         BuiltInPlaylist.Top -> SongFilter.TOP
         BuiltInPlaylist.Disliked -> SongFilter.DISLIKED
-        BuiltInPlaylist.OnDevice -> null
+        BuiltInPlaylist.OnDevice, BuiltInPlaylist.History -> null
     }
 }

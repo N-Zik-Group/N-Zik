@@ -1,21 +1,16 @@
 package app.n_zik.android.themed.n_zik.screen.artist
 
-import app.n_zik.android.utils.player.playNextFromSwipe
-import app.n_zik.android.ui.styling.Dimensions
-import androidx.compose.foundation.layout.PaddingValues
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
-import androidx.compose.ui.draw.clip
-
-import app.n_zik.android.uiRoundnessShape
-
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -23,31 +18,36 @@ import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import app.n_zik.android.R
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.YtMusic
-import app.n_zik.innertube.models.BrowseEndpoint
+
 import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.ui.components.LocalMenuState
+import app.n_zik.android.components.menu.video.VideoItemMenu
 import app.n_zik.android.components.navigation.Skeleton
+import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.ui.screens.artist.ArtistPlaybackSource
+import app.n_zik.android.compose.persist.persist
+import app.n_zik.android.core.database.artistEntryNames
+import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
 import app.n_zik.android.ui.components.playlistSwipeDownload
 import app.n_zik.android.ui.components.themed.Title
 import app.n_zik.android.ui.items.VideoItem
 import app.n_zik.android.ui.items.VideoItemPlaceholder
-import app.n_zik.android.components.menu.video.VideoItemMenu
 import app.n_zik.android.ui.screens.searchresult.ItemsPage
 import app.n_zik.android.ui.screens.searchresult.rememberItemsPageScope
-
-import app.n_zik.android.core.database.artistEntryNames
+import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.forcePlay
+import app.n_zik.android.utils.player.enqueueFromSwipe
+import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.compose.persist.persist
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.YtMusic
+import app.n_zik.innertube.models.BrowseEndpoint
 
 @OptIn(ExperimentalFoundationApi::class)
 @UnstableApi
@@ -60,6 +60,12 @@ fun ArtistVideos(
     params: String?,
     miniPlayer: @Composable () -> Unit
 ) {
+    val source = remember(navController, browseId, params) {
+        ArtistPlaybackSource.fromVideoOrigin(
+            navController.previousBackStackEntry?.savedStateHandle?.get(ArtistPlaybackSource.VIDEO_ORIGIN),
+            browseId,
+        )
+    }
     val binder = LocalPlayerServiceBinder.current
     val menuState = LocalMenuState.current
     val hapticFeedback = LocalHapticFeedback.current
@@ -95,7 +101,7 @@ fun ArtistVideos(
                 val video = item as? Innertube.VideoItem
                 val song = item as? Innertube.SongItem
 
-                val mediaItem = video?.asMediaItem ?: song?.asMediaItem
+                val mediaItem = (video?.asMediaItem ?: song?.asMediaItem)?.let { source?.tag(it) ?: it }
                 if (mediaItem != null) {
                     SwipeablePlaylistItem(
                         mediaItem = mediaItem,

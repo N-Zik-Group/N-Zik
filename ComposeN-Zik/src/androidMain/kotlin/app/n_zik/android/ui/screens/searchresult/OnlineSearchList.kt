@@ -1,5 +1,7 @@
 package app.n_zik.android.ui.screens.searchresult
 
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
 import app.n_zik.android.utils.player.playNextFromSwipe
 import androidx.media3.exoplayer.offline.Download as OfflineDownload
 import kotlinx.coroutines.flow.flowOf
@@ -175,9 +177,9 @@ fun OnlineSearchList(
             is Innertube.SongItem -> {
                 SwipeablePlaylistItem(
                     mediaItem = item.asMediaItem,
-                    onPlayNext = { binder?.player.playNextFromSwipe(item.asMediaItem) },
+                    onPlayNext = { binder?.player.playNextFromSwipe(item.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch)) },
                     onDownload = { if (!preview) startPlaylistRowDownload(context, item.asMediaItem) },
-                    onEnqueue = { binder?.player?.enqueueFromSwipe(item.asMediaItem) },
+                    onEnqueue = { binder?.player?.enqueueFromSwipe(item.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch)) },
                     downloadStateParam = downloadsMapState[item.asMediaItem.mediaId]?.state ?: Download.STATE_STOPPED,
                     downloadedStateMediaParam = downloadStatesMap[item.asMediaItem.mediaId] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,
                     swipeLeftActionParam = playlistSwipeLeftAction,
@@ -187,11 +189,11 @@ fun OnlineSearchList(
                         song = resolveSongDisplayMetadata(item.asSong, storedRows[item.key]),
                         observeStoredMetadata = false,
                         artistCredits = linkedCredits[item.key].orEmpty(),
-                        sourceMediaItem = { item.asMediaItem },
+                        sourceMediaItem = { item.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch) },
                         navController = navController,
                         modifier = Modifier,
                         onClick = {
-                            binder?.startRadio(item.asMediaItem, false, item.info?.endpoint)
+                            binder?.startRadio(item.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch), false, item.info?.endpoint)
                         }
                     )
                 }
@@ -200,9 +202,9 @@ fun OnlineSearchList(
                 val videoLikeState = videoLikeStatesMap[item.key]
                 SwipeablePlaylistItem(
                     mediaItem = item.asMediaItem,
-                    onPlayNext = { binder?.player.playNextFromSwipe(item.asMediaItem) },
+                    onPlayNext = { binder?.player.playNextFromSwipe(item.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch)) },
                     onDownload = { Toaster.w(R.string.search_video_download_unsupported_message) },
-                    onEnqueue = { binder?.player?.enqueueFromSwipe(item.asMediaItem) },
+                    onEnqueue = { binder?.player?.enqueueFromSwipe(item.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch)) },
                     downloadStateParam = downloadsMapState[item.asMediaItem.mediaId]?.state ?: Download.STATE_STOPPED,
                     downloadedStateMediaParam = downloadStatesMap[item.asMediaItem.mediaId] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,
                     swipeLeftActionParam = playlistSwipeLeftAction,
@@ -225,14 +227,14 @@ fun OnlineSearchList(
                                     menuState.display {
                                         VideoItemMenu(
                                             navController = navController,
-                                            mediaItem = item.asMediaItem
+                                            mediaItem = item.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch)
                                         ).MenuComponent()
                                     }
                                     hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                                 },
                                 onClick = {
                                     binder?.stopRadio()
-                                    binder?.player?.forcePlay(item.asMediaItem)
+                                    binder?.player?.forcePlay(item.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch))
                                 }
                             ),
                         disableScrollingText = disableScrollingText
@@ -438,11 +440,3 @@ private fun getItemFrom(tabIndex: Int): (MusicShelfRenderer.Content) -> Innertub
     3 -> Innertube.VideoItem.Companion::from
     else -> Innertube.PlaylistItem.Companion::from
 }
-
-
-
-
-
-
-
-

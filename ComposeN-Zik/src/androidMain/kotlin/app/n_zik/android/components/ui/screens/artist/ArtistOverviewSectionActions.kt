@@ -2,6 +2,10 @@ package app.n_zik.android.components.ui.screens.artist
 
 import android.content.Context
 import androidx.media3.common.MediaItem
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
 import app.n_zik.android.R
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.utils.Toaster
@@ -17,12 +21,10 @@ import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.ArtistSection
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 internal fun launchArtistSectionPlayback(
     scope: CoroutineScope,
+    source: ArtistPlaybackSource,
     section: ArtistSection,
     matchingSongs: List<Song>?,
     playableItems: List<Innertube.Item>,
@@ -42,7 +44,7 @@ internal fun launchArtistSectionPlayback(
                 section, matchingSongs, playableItems,
                 parentalControlEnabled = { context.preferences.getBoolean(parentalControlEnabledKey, false) },
                 ownsBrowse = ownsBrowse,
-            )
+            ).map(source::tag)
             if (!ownsBrowse()) return@launch
             if (mediaItems.isEmpty()) {
                 withContext(NzikDispatchers.UI) { Toaster.e(R.string.player_no_song_found) }

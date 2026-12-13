@@ -39,7 +39,6 @@ import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.ui.CollectionFavoritesKind
 import app.n_zik.android.components.ui.rememberCollectionFavoritesButton
-import app.n_zik.android.core.database.podcastEpisodeFallback
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistLinkKind
 import app.n_zik.android.core.database.PlaylistStateManager
@@ -207,6 +206,7 @@ internal fun LocalPlaylistTrackList(
                 rippleIndication = rippleIndication,
                 hapticFeedback = hapticFeedback,
                 podcastEpisodeFallback = podcastEpisodeFallback,
+                playbackItem = playbackItem,
                 membershipEditable = membershipEditable,
                 queueSwipeLeftAction = { queueSwipeLeftAction },
                 queueSwipeRightAction = { queueSwipeRightAction },

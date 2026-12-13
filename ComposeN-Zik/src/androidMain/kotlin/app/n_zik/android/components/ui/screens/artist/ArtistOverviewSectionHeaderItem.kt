@@ -23,6 +23,7 @@ import app.n_zik.innertube.requests.ArtistSection
 
 @UnstableApi
 internal fun LazyListScope.artistOverviewSectionHeaderItem(
+    source: ArtistPlaybackSource,
     section: ArtistSection,
     sectionSongs: List<Song>,
     sectionItems: List<Innertube.Item>,
@@ -59,12 +60,12 @@ internal fun LazyListScope.artistOverviewSectionHeaderItem(
             isSectionLoading = canPlaySection && sectionLoadingId() == sectionId,
             playbackEnabled = binder != null,
             onShuffle = {
-                launchArtistSectionPlayback(scope, section, matchingSongs, playableItems, binder, context, mixForShuffle) {
+                launchArtistSectionPlayback(scope, source, section, matchingSongs, playableItems, binder, context, mixForShuffle) {
                     onSectionLoadingIdChange(if (it) sectionId else null)
                 }
             },
             onPlay = {
-                launchArtistSectionPlayback(scope, section, matchingSongs, playableItems, binder, context) {
+                launchArtistSectionPlayback(scope, source, section, matchingSongs, playableItems, binder, context) {
                     onSectionLoadingIdChange(if (it) sectionId else null)
                 }
             },
@@ -84,6 +85,10 @@ internal fun LazyListScope.artistOverviewSectionHeaderItem(
                     else
                         return@onMore
 
+                    if (route == NavRoutes.artistVideos) {
+                        navController.currentBackStackEntry?.savedStateHandle
+                            ?.set(ArtistPlaybackSource.VIDEO_ORIGIN, source.videoOrigin(it))
+                    }
                     route.navigateHere(navController, path)
                 }
             },

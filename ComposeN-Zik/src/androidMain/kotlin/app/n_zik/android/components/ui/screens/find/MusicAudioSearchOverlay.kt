@@ -1,5 +1,7 @@
 package app.n_zik.android.components.ui.screens.find
 
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
@@ -141,7 +143,7 @@ fun MusicAudioSearchOverlay(
             }
             if (song != null) {
                 Timber.tag("MusicAudioSearchOverlay").d("Playing: ${song.title}")
-                binder?.startRadio(song.asMediaItem, false, song.info?.endpoint)
+                binder?.startRadio(song.asMediaItem.fromSurface(PlaybackSurface.Recognition), false, song.info?.endpoint)
                 stopListening(resetToIdle = false)
                 onDismiss()
             } else {

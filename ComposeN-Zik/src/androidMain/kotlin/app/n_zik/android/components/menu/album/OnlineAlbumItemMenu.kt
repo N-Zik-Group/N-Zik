@@ -57,6 +57,7 @@ import app.n_zik.android.components.menu.menuAllowsTrack
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.ui.screens.playlist.loadPlaylistTrackContinuations
 import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.withHistorySource
 import app.n_zik.android.utils.withPlaybackAlbum
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.menuStyleKey
@@ -319,7 +320,9 @@ class OnlineAlbumItemMenu private constructor(
             songs?.filter { menuAllowsTrack(it.title, parentalControlEnabled) }
         }
         val playbackSources = sourceTracks
-        fun playbackItem(song: Song) = onlineAlbumMenuMediaItem(song, playbackSources[song.id], browseId, playbackAlbumTitle)
+        fun playbackItem(song: Song) = onlineAlbumMenuMediaItem(
+            song, playbackSources[song.id], browseId, playbackAlbumTitle, displayedAlbum.thumbnailUrl,
+        )
         val (playNext, enqueue) = collectionQueueActions(
             context, menuState, { binder?.captureMenuQueueEdit() }, playableSongs, songsUnavailable,
             queueAvailable = binder != null,
@@ -477,9 +480,16 @@ class OnlineAlbumItemMenu private constructor(
 }
 
 @UnstableApi
-internal fun onlineAlbumMenuMediaItem(song: Song, source: Innertube.SongItem?, albumId: String, albumTitle: String?): MediaItem =
+internal fun onlineAlbumMenuMediaItem(
+    song: Song,
+    source: Innertube.SongItem?,
+    albumId: String,
+    albumTitle: String?,
+    thumbnailUrl: String? = null,
+): MediaItem =
     (source?.let { playerMenuMediaItem(it.asMediaItem, song) } ?: song.asMediaItem)
         .withPlaybackAlbum(albumId, albumTitle)
+        .withHistorySource("album", albumId, albumTitle, thumbnailUrl)
 
 /** Stores provider credits while leaving album identity and ordering to the membership writer. */
 internal suspend fun Database.storeOnlineAlbumMenuSongs(album: Album, tracks: List<Innertube.SongItem>) {

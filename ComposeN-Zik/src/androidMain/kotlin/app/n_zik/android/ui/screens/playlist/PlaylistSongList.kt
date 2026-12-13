@@ -82,6 +82,7 @@ import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.adaptiveThumbnailContent
 import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.withHistorySource
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.contentTranslationLanguage
 import app.n_zik.android.utils.contentTranslationTarget
@@ -178,6 +179,9 @@ internal fun PlaylistSongList(
     val showSongPlaceholders = forceSongPlaceholders || isInitialLoading
     val headerPlaylist = (playlistPage ?: initialPlaylistDetails)?.playlist
     val sourceOwner = headerPlaylist?.channel
+    fun playlistTrack(song: Innertube.SongItem) = song.asMediaItem.withHistorySource(
+        "youtubePlaylist", browseId, headerPlaylist?.title, headerPlaylist?.thumbnail?.url,
+    )
     val storedPlaylist = localPlaylist
     LaunchedEffect(
         storedPlaylist?.id,
@@ -252,7 +256,7 @@ internal fun PlaylistSongList(
     fun queueRow(song: Innertube.SongItem, playNext: Boolean) {
         if (!ownsBrowse() || song.key in dislikedSongs) return
         rowActionScope.launch {
-            queueMediaItemsOffMain(listOf(song.asMediaItem), context, playNext) {
+            queueMediaItemsOffMain(listOf(playlistTrack(song)), context, playNext) {
                 currentBinder?.player?.takeIf { ownsBrowse() && song.key !in dislikedSongs }
             }
         }
@@ -265,7 +269,7 @@ internal fun PlaylistSongList(
             return
         }
         binder?.let {
-            val tracks = songs.map(Innertube.SongItem::asMediaItem)
+            val tracks = songs.map(::playlistTrack)
             Shuffler.play(
                 it,
                 if (itemSelector.isActive) tracks else smartShuffle.mix(tracks),
@@ -283,7 +287,7 @@ internal fun PlaylistSongList(
     val playNext = PlayNext(enabled = hasNonDislikedSongs && !ltGuestLocked && binder != null, dismissOnClick = false) {
         if (!ownsBrowse()) return@PlayNext
         val player = binder?.player ?: return@PlayNext
-        val items = playableSelection().map(Innertube.SongItem::asMediaItem).ifEmpty { return@PlayNext }
+        val items = playableSelection().map(::playlistTrack).ifEmpty { return@PlayNext }
         val completeSelection = itemSelector.captureSelectionCompletion()
         val menuKey = menuState.transitionKey
         NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
@@ -356,7 +360,7 @@ internal fun PlaylistSongList(
             dismissMenu = false,
         ) {
             if (ownsBrowse()) {
-                val items = playableSelection().map(Innertube.SongItem::asMediaItem)
+                val items = playableSelection().map(::playlistTrack)
                 val completeSelection = itemSelector.captureSelectionCompletion()
                 val menuKey = menuState.transitionKey
                 NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
@@ -383,7 +387,7 @@ internal fun PlaylistSongList(
             dismissMenu = false,
         ) {
             val applied = ownsBrowse() &&
-                currentBinder.toggleCollectionRadio { playableSelection().map(Innertube.SongItem::asMediaItem) }
+                currentBinder.toggleCollectionRadio { playableSelection().map(::playlistTrack) }
             if (applied && menuState.isDisplayed) menuState.hide()
         },
         ToolbarControl.ADD_TO_PLAYLIST to addAction,
@@ -406,8 +410,9 @@ internal fun PlaylistSongList(
         showEmptyTracks, filter, parentalControlEnabled, filteredPageSongs, trackRows, smartShuffle,
         navController, itemSelector, downloadsMapState, downloadStatesMap, translator, languageDestination,
         translateEnabledState, showTranslateLanguageDialogState, otherLanguageAppState,
+        playbackItem = ::playlistTrack,
         recommendationPlayback = {
-            filteredPageSongs.orEmpty().filterNot { it.key in dislikedSongs }.map(Innertube.SongItem::asMediaItem)
+            filteredPageSongs.orEmpty().filterNot { it.key in dislikedSongs }.map(::playlistTrack)
         },
         canQueueRow = { song -> binder != null && !ltGuestLocked && song.key !in dislikedSongs },
         queueRow = ::queueRow,
@@ -433,6 +438,7 @@ internal fun PlaylistSongList(
                 rowPlaybackJob = rowActionScope.launch {
                     player.playPlaylistRow(
                         selected = ytSong,
+                        playbackItem = ::playlistTrack,
                         occurrence = occurrence,
                         remainder = {
                             snapshotFlow { trackLoad.continuationLoading.value }.first { !it }

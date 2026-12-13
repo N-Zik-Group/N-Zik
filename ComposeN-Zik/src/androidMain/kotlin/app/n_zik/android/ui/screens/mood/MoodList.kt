@@ -1,5 +1,7 @@
 package app.n_zik.android.ui.screens.mood
 
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
 import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.components.ui.screens.CollectionPageStatus
 import androidx.compose.foundation.layout.PaddingValues
@@ -337,9 +339,9 @@ fun MoodList(
                                     is Innertube.SongItem -> {
                                         SwipeablePlaylistItem(
                                             mediaItem = childItem.asMediaItem,
-                                            onPlayNext = { binder?.player.playNextFromSwipe(childItem.asMediaItem) },
+                                            onPlayNext = { binder?.player.playNextFromSwipe(childItem.asMediaItem.fromSurface(PlaybackSurface.Moods)) },
                                             onDownload = { startPlaylistRowDownload(context, childItem.asMediaItem) },
-                                            onEnqueue = { binder?.player?.enqueueFromSwipe(childItem.asMediaItem) },
+                                            onEnqueue = { binder?.player?.enqueueFromSwipe(childItem.asMediaItem.fromSurface(PlaybackSurface.Moods)) },
                                             downloadStateParam = downloadsMapState[childItem.key]?.state ?: Download.STATE_STOPPED,
                                             downloadedStateMediaParam = downloadStatesMap[childItem.key] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,
                                             swipeLeftActionParam = playlistSwipeLeftAction,
@@ -353,7 +355,7 @@ fun MoodList(
                                                 modifier = Modifier.width(300.dp).clip(uiRoundnessShape()).combinedClickable(
                                                     onClick = {
                                                         binder?.stopRadio()
-                                                        binder?.player?.forcePlay(childItem.asMediaItem)
+                                                        binder?.player?.forcePlay(childItem.asMediaItem.fromSurface(PlaybackSurface.Moods))
                                                     },
                                                     onLongClick = {
                                                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -361,14 +363,14 @@ fun MoodList(
                                                             SongItemMenu(
                                                                 navController = navController,
                                                                 song = childItem.asMediaItem.asSong,
-                                                                sourceMediaItem = { childItem.asMediaItem },
+                                                                sourceMediaItem = { childItem.asMediaItem.fromSurface(PlaybackSurface.Moods) },
                                                             ).MenuComponent()
                                                         }
                                                     }
                                                 ),
                                                 onClick = {
                                                     binder?.stopRadio()
-                                                    binder?.player?.forcePlay(childItem.asMediaItem)
+                                                    binder?.player?.forcePlay(childItem.asMediaItem.fromSurface(PlaybackSurface.Moods))
                                                 }
                                             )
                                         }
@@ -377,9 +379,9 @@ fun MoodList(
                                     is Innertube.VideoItem -> {
                                         SwipeablePlaylistItem(
                                             mediaItem = childItem.asMediaItem,
-                                            onPlayNext = { binder?.player.playNextFromSwipe(childItem.asMediaItem) },
+                                            onPlayNext = { binder?.player.playNextFromSwipe(childItem.asMediaItem.fromSurface(PlaybackSurface.Moods)) },
                                             onDownload = { Toaster.w(R.string.search_video_download_unsupported_message) },
-                                            onEnqueue = { binder?.player?.enqueueFromSwipe(childItem.asMediaItem) },
+                                            onEnqueue = { binder?.player?.enqueueFromSwipe(childItem.asMediaItem.fromSurface(PlaybackSurface.Moods)) },
                                             downloadStateParam = downloadsMapState[childItem.key]?.state ?: Download.STATE_STOPPED,
                                             downloadedStateMediaParam = downloadStatesMap[childItem.key] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,
                                             swipeLeftActionParam = playlistSwipeLeftAction,
@@ -395,14 +397,14 @@ fun MoodList(
                                                     .clip(uiRoundnessShape()).combinedClickable(
                                                         onClick = {
                                                             binder?.stopRadio()
-                                                            binder?.player?.forcePlay(childItem.asMediaItem)
+                                                            binder?.player?.forcePlay(childItem.asMediaItem.fromSurface(PlaybackSurface.Moods))
                                                         },
                                                         onLongClick = {
                                                             hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                                                             menuState.display {
                                                                 VideoItemMenu(
                                                                     navController = navController,
-                                                                    mediaItem = childItem.asMediaItem
+                                                                    mediaItem = childItem.asMediaItem.fromSurface(PlaybackSurface.Moods)
                                                                 ).MenuComponent()
                                                             }
                                                         }
