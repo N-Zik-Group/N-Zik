@@ -501,6 +501,16 @@
     <string name="playlist_youtube_cover_remove">إزالة الغطاء</string>
     <string name="playlist_youtube_cover_confirm">إزالة الغلاف من %1$s على اليوتيوب ك %2$s؟</string>
     <string name="playlist_youtube_description_confirm">مسح وصف %1$s على اليوتيوب ك %2$s؟</string>
+    <string name="playlist_youtube_select_tracks">حدد الأغاني</string>
+    <string name="playlist_youtube_select">الأغاني المحددة · %1$d</string>
+    <string name="playlist_youtube_row">%1$d. %2$s</string>
+    <string name="playlist_youtube_move_group">نقل</string>
+    <string name="playlist_youtube_copy_group">نسخ</string>
+    <string name="playlist_youtube_remove_group">إزالة التحديد (%1$d) من %2$s على اليوتيوب ك %3$s؟</string>
+    <string name="playlist_youtube_copy_selection">نسخ التحديد (%1$d) من %2$s إلى %3$s ك %4$s؟</string>
+    <string name="library_yt_upload_progress">%1$d. %2$s · %3$d%%</string>
+    <string name="library_yt_upload_unconfirmed">%1$d. %2$s · لم يتم التأكيد</string>
+    <string name="library_yt_upload_skipped">%1$d. لم يتم الإرسال</string>
     <string name="playlist_youtube_move">نقل أغنية</string>
     <string name="playlist_youtube_from">المنصب الحالي (1 إلى %1$d)</string>
     <string name="playlist_youtube_to">موضع جديد (1 إلى %1$d)</string>
