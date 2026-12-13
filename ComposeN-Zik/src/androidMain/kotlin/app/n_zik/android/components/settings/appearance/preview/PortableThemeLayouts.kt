@@ -23,14 +23,33 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 
-internal fun ThemeFields.homeLayouts() {
+internal fun ThemeFields.homeLayouts(schemaVersion: Int) {
     optional("homeSections") {
         group("homeSections") {
-            layout("songs", homeSongsOrderKey, songsDefaultOrder, songsThemeToggleKeys, excludeDislikedSongsKey)
-            layout("albums", homeAlbumsOrderKey, albumsDefaultOrder, albumsThemeToggleKeys, excludeDislikedAlbumsKey)
-            layout("artists", homeArtistsOrderKey, artistsDefaultOrder, artistsThemeToggleKeys, excludeDislikedArtistsKey)
-            layout("playlists", homePlaylistsOrderKey, playlistsDefaultOrder, playlistsThemeToggleKeys)
-            val quickPicks = buildSectionDefs()
+            val historySupported = schemaVersion >= ThemeAppearanceV3
+            layout(
+                "songs", homeSongsOrderKey,
+                if (historySupported) songsDefaultOrder else songsDefaultOrder - "history",
+                if (historySupported) songsThemeToggleKeys else songsThemeToggleKeys - "history",
+                excludeDislikedSongsKey,
+            )
+            layout(
+                "albums", homeAlbumsOrderKey,
+                if (historySupported) albumsDefaultOrder else albumsDefaultOrder - "history",
+                if (historySupported) albumsThemeToggleKeys else albumsThemeToggleKeys - "history", excludeDislikedAlbumsKey,
+            )
+            layout(
+                "artists", homeArtistsOrderKey,
+                if (historySupported) artistsDefaultOrder else artistsDefaultOrder - "history",
+                if (historySupported) artistsThemeToggleKeys else artistsThemeToggleKeys - "history", excludeDislikedArtistsKey,
+            )
+            layout(
+                "playlists", homePlaylistsOrderKey,
+                if (historySupported) playlistsDefaultOrder else playlistsDefaultOrder - "history",
+                if (historySupported) playlistsThemeToggleKeys else playlistsThemeToggleKeys - "history",
+            )
+            val quickPicks = if (schemaVersion >= ThemeAppearanceV3) buildSectionDefs()
+                else buildSectionDefs() - setOf("quick_access", "history")
             layout("quickPicks", quickPicksSectionOrderKey, quickPicks.keys, quickPicks.mapValues { it.value.preferenceKey })
         }
     }

@@ -397,7 +397,7 @@ private fun ThemeFields.fields(category: ThemeCategory, schemaVersion: Int) {
             optional("playlistSwipeRight") { option<PlaylistSwipeAction>("playlistSwipeRight", playlistSwipeRightActionKey, PlaylistSwipeAction.PlayNext) }
             optional("albumSwipeLeft") { option<AlbumSwipeAction>("albumSwipeLeft", albumSwipeLeftActionKey, AlbumSwipeAction.PlayNext) }
             optional("albumSwipeRight") { option<AlbumSwipeAction>("albumSwipeRight", albumSwipeRightActionKey, AlbumSwipeAction.Bookmark) }
-            homeLayouts()
+            homeLayouts(schemaVersion)
             toolbars(schemaVersion)
             portableBurgerMenu(schemaVersion)
             optional("homeTabs") {

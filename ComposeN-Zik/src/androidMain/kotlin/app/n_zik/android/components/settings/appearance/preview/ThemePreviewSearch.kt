@@ -34,7 +34,7 @@ internal fun themePreviewOnlinePlaylist(): PlaylistPage {
     return PlaylistPage(playlist, "Indie tracks for a quiet morning.", ThemePreviewDemo.queue.map(::demoOnlineSong), null, null)
 }
 
-internal fun themePreviewQuickPicksPage(): HomePage {
+internal fun themePreviewHomePage(): HomePage {
     val playlists = themePreviewSearchPage(4, null).items.orEmpty().filterIsInstance<Innertube.PlaylistItem>()
     val mixes = listOf("Late Night Transit", "Quiet Indie Mornings", "Silver Coast Radio", "After Hours Mix")
     val community = listOf("Songs for Rainy Windows", "Night Bus Diaries", "Sunday Headphones", "Slow City Sessions")

@@ -1,5 +1,8 @@
 package app.n_zik.android.components.settings.appearance.preview
 
+import app.n_zik.android.components.ui.screens.home.quickpicks.showHomeHistoryKey
+import app.n_zik.android.components.ui.screens.home.quickpicks.showQuickAccessKey
+import app.n_zik.android.utils.quickPicksSectionOrderKey
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import app.n_zik.android.enums.FontType
@@ -39,7 +42,10 @@ import app.n_zik.android.utils.floatActionIconOffsetXkey
 import app.n_zik.android.utils.showMiniPlayerAudioOutputKey
 import app.n_zik.android.utils.uiRoundnessDpKey
 import app.n_zik.android.utils.homeTabsOrderKey
+import app.n_zik.android.utils.homeSongsHistorySortMenuOrderKey
+import app.n_zik.android.utils.homeSongsHistoryToolbarOrderKey
 import app.n_zik.android.utils.homeSongsOrderKey
+import app.n_zik.android.utils.showHistoryPlaylistKey
 import app.n_zik.android.utils.playerActionBarButtonOrderKey
 import app.n_zik.android.utils.thumbnailSizeDpKey
 import app.n_zik.android.utils.thumbnailSizeLDpKey
@@ -62,6 +68,21 @@ import app.n_zik.android.utils.videoSubtitlesEnabledKey
 import app.n_zik.android.utils.visualizerCoverDimmingOpacityKey
 
 class ThemePreviewFormatTest {
+    @Test
+    fun `V3 preserves Home activity sections and their custom order`() {
+        val plain = mapOf(
+            quickPicksSectionOrderKey to """["history","quick_access","tips"]""",
+            showQuickAccessKey to false,
+            showHomeHistoryKey to true,
+        )
+        for (entry in plain.entries) {
+            assertEquals(ThemeAppearanceV3, themeAppearanceSchemaFor(100, mapOf(entry.toPair())))
+        }
+        val document = encodeThemeAppearance(plain, emptyMap<String, Any>(), schemaVersion = ThemeAppearanceV3)
+        val nav = parseThemeAppearance(document).toStoreGroups().getValue(StoreGroup.Navigation).plain
+        assertEquals(plain, nav.filterKeys { it in plain })
+    }
+
     @Test
     fun `V3 preserves only saved subtitle visuals in export application and both previews`() {
         val empty = emptyMap<String, Any>()
@@ -308,6 +329,24 @@ class ThemePreviewFormatTest {
 
         assertEquals(UseThemeDefault, decode(mapOf(thumbnailSizeDpKey to 83f))[thumbnailSizeLDpKey])
         assertEquals(52f, decode(mapOf(thumbnailSizeDpKey to 83f, thumbnailSizeLDpKey to 52f))[thumbnailSizeLDpKey])
+    }
+
+    @Test
+    fun `songs history controls round trip in version three independently of home history`() {
+        val plain = mapOf(
+            homeSongsOrderKey to """["history","all"]""",
+            showHistoryPlaylistKey to false,
+            homeSongsHistoryToolbarOrderKey to """["shuffle","sort"]""",
+            homeSongsHistorySortMenuOrderKey to """["DatePlayed","Title"]""",
+            "history_sort_Title_visible" to false,
+            "history_ts_shuffle" to false,
+        )
+        plain.forEach { (key, value) ->
+            assertEquals(ThemeAppearanceV3, themeAppearanceSchemaFor(1, mapOf(key to value)))
+        }
+        val document = encodeThemeAppearance(plain, emptyMap<String, Any>(), schemaVersion = ThemeAppearanceV3)
+        val decoded = parseThemeAppearance(document).getValue(ThemeCategory.NAVIGATION).plain
+        assertEquals(plain, decoded.filterKeys { it in plain })
     }
 
     @Test

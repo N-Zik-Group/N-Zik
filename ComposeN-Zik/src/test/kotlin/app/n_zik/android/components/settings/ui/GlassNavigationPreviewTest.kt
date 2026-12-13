@@ -181,7 +181,7 @@ class GlassNavigationPreviewTest {
 
         val tabs = composeRule.onAllNodes(isTab).fetchSemanticsNodes().sortedBy { it.positionInRoot.x }
         assertEquals(
-            listOf(R.string.library_playlists_title, R.string.library_albums_title, R.string.library_songs_title, R.string.recommendations_title).map(context::getString),
+            listOf(R.string.library_playlists_title, R.string.library_albums_title, R.string.library_songs_title, R.string.home_title).map(context::getString),
             tabs.map { it.config[SemanticsProperties.ContentDescription].single() },
         )
         composeRule.onNodeWithContentDescription(context.getString(R.string.library_artists_title)).assertDoesNotExist()
@@ -193,11 +193,11 @@ class GlassNavigationPreviewTest {
 
     @Test fun offlineChangesRemoveQuickPicksAndKeepThePreviewSelectionValid() {
         showPreview()
-        composeRule.onNodeWithContentDescription(context.getString(R.string.recommendations_title)).assertIsSelected()
+        composeRule.onNodeWithContentDescription(context.getString(R.string.home_title)).assertIsSelected()
         composeRule.runOnIdle {
             context.preferences.edit().putBoolean(fullOfflineModeKey, true).commit()
         }
-        composeRule.onNodeWithContentDescription(context.getString(R.string.recommendations_title)).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(context.getString(R.string.home_title)).assertDoesNotExist()
         composeRule.onNodeWithContentDescription(context.getString(R.string.library_songs_title)).assertIsSelected()
         composeRule.onAllNodes(isTab).assertCountEquals(4)
     }

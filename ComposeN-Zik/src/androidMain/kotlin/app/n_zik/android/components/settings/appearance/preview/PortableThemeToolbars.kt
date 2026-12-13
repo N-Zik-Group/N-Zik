@@ -53,9 +53,17 @@ private fun sortMenuLists(): List<PortableControlList> =
     librarySortMenuLists().values.flatMap { it.values } + LocalPlaylistSortSettingsDialog.portableList() +
         HistorySortSettingsDialog.portableList()
 
+private val historySortKeys = setOf("history", "art_hist", "alb_hist", "lib_history")
+
 internal fun hasV3ToolbarSettings(preferences: Map<String, *>): Boolean {
     fun hasOrderEntry(key: String, id: String): Boolean =
         (preferences[key] as? String)?.let(DockToolbarPreferences::parseOrder)?.contains(id) == true
+
+    val historyLists = libraryToolbarLists().values.mapNotNull { it["history"] } +
+        librarySortMenuLists().values.flatMap { it.filterKeys(historySortKeys::contains).values }
+    if (historyLists.any { list ->
+        list.orderKey in preferences || list.ids.any { id -> list.visibilityPrefix + id + list.visibilitySuffix in preferences }
+    }) return true
 
     val lists = libraryToolbarLists().filterKeys { it != "songs" }.values.flatMap { it.values } +
         LocalPlaylistToolbarSettingsDialog.portableList()
@@ -76,8 +84,11 @@ internal fun ThemeFields.toolbars(schemaVersion: Int) {
     optional("toolbars") {
         group("toolbars") {
             libraryToolbarLists().forEach { (field, lists) ->
-                val compatibleLists = if (field == "songs" || schemaVersion >= ThemeAppearanceV3) lists
-                    else lists.mapValues { (_, list) -> list.copy(ids = list.ids - "smart_shuffle") }
+                val compatibleLists = when {
+                    schemaVersion >= ThemeAppearanceV3 -> lists
+                    field == "songs" -> lists - "history"
+                    else -> (lists - "history").mapValues { (_, list) -> list.copy(ids = list.ids - "smart_shuffle") }
+                }
                 controlLists(field, compatibleLists, legacyHomeToolbar = field != "songs")
             }
             val localPlaylist = LocalPlaylistToolbarSettingsDialog.portableList()
@@ -92,7 +103,8 @@ internal fun ThemeFields.toolbars(schemaVersion: Int) {
     optional("sortMenus") {
         group("sortMenus") {
             librarySortMenuLists().forEach { (field, lists) ->
-                controlLists(field, lists.mapValues { it.value.withoutDeviceSort() })
+                val compatible = if (schemaVersion < ThemeAppearanceV3) lists - historySortKeys else lists
+                controlLists(field, compatible.mapValues { it.value.withoutDeviceSort() })
             }
             controlList("localPlaylist", LocalPlaylistSortSettingsDialog.portableList().withoutDeviceSort())
             controlList("history", HistorySortSettingsDialog.portableList().withoutDeviceSort())

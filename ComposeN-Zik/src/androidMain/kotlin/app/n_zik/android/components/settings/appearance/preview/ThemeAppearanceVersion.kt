@@ -3,6 +3,19 @@
 
 package app.n_zik.android.components.settings.appearance.preview
 
+import app.n_zik.android.components.ui.screens.home.quickpicks.showHomeHistoryKey
+import app.n_zik.android.components.ui.screens.home.quickpicks.showQuickAccessKey
+import app.n_zik.android.utils.homeSongsHistorySortMenuOrderKey
+import app.n_zik.android.utils.homeSongsHistoryToolbarOrderKey
+import app.n_zik.android.utils.homeSongsOrderKey
+import app.n_zik.android.utils.quickPicksSectionOrderKey
+import app.n_zik.android.utils.showHistoryAlbumsKey
+import app.n_zik.android.utils.showHistoryArtistsKey
+import app.n_zik.android.utils.showHistoryPlaylistsKey
+import app.n_zik.android.utils.homeAlbumsOrderKey
+import app.n_zik.android.utils.homeArtistsOrderKey
+import app.n_zik.android.utils.homePlaylistsOrderKey
+import app.n_zik.android.utils.showHistoryPlaylistKey
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
@@ -69,6 +82,17 @@ internal fun themeAppearanceSchemaFor(
     versionCode >= ThemeAppearanceV3MinimumVersionCode || playerActionBarTopSlotsKey in preferences ||
         preferences[playerActionBarBottomAudioVideoKey] == true ||
         preferences[actionspacedevenlyKey] is Boolean ||
+        showQuickAccessKey in preferences || showHomeHistoryKey in preferences ||
+        showHistoryPlaylistKey in preferences || homeSongsHistoryToolbarOrderKey in preferences ||
+        homeSongsHistorySortMenuOrderKey in preferences ||
+        preferences.keys.any { it.startsWith("history_ts_") || it.startsWith("history_sort_") } ||
+        listOf(showHistoryAlbumsKey, showHistoryArtistsKey, showHistoryPlaylistsKey).any(preferences::containsKey) ||
+        listOf(homeSongsOrderKey, homeAlbumsOrderKey, homeArtistsOrderKey, homePlaylistsOrderKey).any { key ->
+            (preferences[key] as? String)?.contains("\"history\"") == true
+        } ||
+        (preferences[quickPicksSectionOrderKey] as? String)?.let { order ->
+            listOf("quick_access", "history").any { id -> order.contains("\"$id\"") }
+        } == true ||
         playerActionBarWidthKeys.any(preferences::containsKey) ||
         clipAndLyricsAppearanceKeys.any(preferences::containsKey) ||
         coverDimmingKeys.any(preferences::containsKey) ||
