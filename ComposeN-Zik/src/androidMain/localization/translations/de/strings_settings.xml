@@ -163,7 +163,7 @@
     <string name="settings_cache_private_location_description">Privater Cache-Speicherort, kann nicht durch das System bereinigt werden</string>
     <string name="settings_cache_song_size_limit_label">Maximale Größe des Song-Cache</string>
     <string name="settings_cache_title">Zwischenspeicher</string>
-    <string name="settings_category_ai">KI / Schnellauswahl</string>
+    <string name="settings_category_ai_home">Home &amp; Empfehlungen</string>
     <string name="settings_category_audio">Audio</string>
     <string name="settings_category_behavior">Verhalten</string>
     <string name="settings_category_interface">Theme &amp; Schnittstelle</string>
@@ -254,11 +254,11 @@
     <string name="settings_group_background_style">Hintergrundstil und Farben</string>
     <string name="settings_group_fullscreen_elements">Bildschirm-Elemente</string>
     <string name="settings_group_notification_controls">Benachrichtigungssteuerung</string>
-    <string name="settings_group_recommendation_sources">Schnellauswahl-Verfügbarkeit</string>
-    <string name="settings_group_quick_picks_content">Schnellauswahl-Inhalt</string>
+    <string name="settings_group_home_availability">Heimverfügbarkeit</string>
+    <string name="settings_group_home_content">Home-Inhalt</string>
     <string name="settings_group_suggestion_strategy">Vorschlagsstrategie</string>
     <string name="settings_group_recommendation_data">Vorschläge aktualisieren</string>
-    <string name="settings_section_quick_picks_visibility_title">Schnellauswahl-Sichtbarkeit</string>
+    <string name="settings_section_home_visibility_title">Heimsichtbarkeit</string>
     <string name="settings_section_quick_picks_refresh_title">Empfehlung aktualisieren</string>
     <string name="settings_group_listening_insights">Hörende Einblicke</string>
     <string name="settings_group_playlist_rankings">Playlist-Ranglisten</string>
@@ -393,7 +393,7 @@
     <string name="settings_network_quality_title">Qualität</string>
     <string name="settings_network_title">Netzwerk</string>
     <string name="settings_page_about_description">Erfahren Sie mehr über N-Zik, seine Mitwirkenden und Möglichkeiten zur Unterstützung des Projekts.</string>
-    <string name="settings_page_ai_description">Personalisieren Sie Empfehlungen, Schnellauswahlen und Höreinsichten.</string>
+    <string name="settings_page_home_recommendations_description">Personalisieren Sie Empfehlungen, Einsichten zu Hause und Hören.</string>
     <string name="settings_page_audio_description">Tonverarbeitung und Audioeffekte anpassen.</string>
     <string name="settings_page_behavior_description">Passen Sie Gesten und Aktionen beim Surfen und Hören an.</string>
     <string name="settings_page_data_description">Verwalten Sie lokale Musik, Caches, Backups und gespeicherte App-Daten.</string>
@@ -527,8 +527,8 @@
     <string name="settings_proxy_port_label">Proxy-Port</string>
     <string name="settings_proxy_username">Proxy Benutzername</string>
     <string name="settings_queue_management_title">Warteschlangen-Management</string>
-    <string name="settings_recommendations_quick_picks_enabled_label">Schnellauswahl-Seite aktiveren</string>
-    <string name="settings_recommendations_song_count_description">Wähle wie viele empfohlene Titel in Schnellauswahl angezeigt werden sollen</string>
+    <string name="settings_home_tab_enabled_label">Home-Tab aktivieren</string>
+    <string name="quick_picks_song_count_label">Anzahl der Titel in Schnellauswahl</string>
     <string name="settings_recommendations_title">AI-Empfehlungen</string>
     <string name="settings_region_override">Region überschreiben</string>
     <string name="settings_reset">Zurücksetzen</string>
