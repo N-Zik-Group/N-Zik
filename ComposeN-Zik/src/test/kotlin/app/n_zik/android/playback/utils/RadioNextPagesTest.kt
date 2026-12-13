@@ -11,6 +11,27 @@ import app.n_zik.innertube.models.NavigationEndpoint
 
 class RadioNextPagesTest {
     @Test
+    fun `an anonymous song after another track is a new occurrence`() = runTest {
+        fun song(id: String) = requireNotNull(page(id, null).items).single()
+        val initial = Innertube.ItemsPage(listOf(song("A"), song("B")), "next")
+        val batch = collectUpNextPages(initial, "PLtest", false, null, { true }) {
+            Result.success(Innertube.ItemsPage(listOf(song("C"), song("A")), null))
+        }
+        assertEquals(listOf("A", "B", "C", "A"), batch.songs.map { it.key })
+    }
+
+    @Test
+    fun `finite panel keeps repeated occurrences including distinct playlist entries across pages`() = runTest {
+        val first = requireNotNull(page("repeat", null).items).single()
+        val second = first.copy(setVideoId = "second")
+        val initial = Innertube.ItemsPage(listOf(first, first), "next")
+        val batch = collectUpNextPages(initial, "PLtest", false, null, { true }) {
+            Result.success(Innertube.ItemsPage(listOf(second), null))
+        }
+        assertEquals(listOf(first, first, second), batch.songs)
+    }
+
+    @Test
     fun `finite panel continues past empty and repeated rows and retries the failed token`() = runTest {
         val seen = mutableListOf<String>()
         val batch = collectUpNextPages(page("one", "a"), "PLtest", false, null, { true }) { token ->

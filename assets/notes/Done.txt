@@ -1,4 +1,6 @@
 Added:
+- feat(radio): filter upcoming tracks from the queue
+  - Show the available radio filters inside the queue. Keep playback history and the current track when changing filters. Handle mixed Next pages and retry a single-track seed once.
 - feat(youtube): manage playlists and personal music on the selected channel
   - Use the online playlist menu to edit details, artwork and track order or copy a playlist into another one. YouTubePlaylistEditor checks ownership and uses occurrence IDs for repeated tracks.
   - Browse uploads from Songs, send a selected file and confirm removal of a private entry. Keep local files and song ratings separate from YouTube ratings.

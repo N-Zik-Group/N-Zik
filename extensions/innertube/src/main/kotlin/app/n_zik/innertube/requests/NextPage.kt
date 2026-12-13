@@ -1,10 +1,17 @@
 package app.n_zik.innertube.requests
 
 import io.ktor.http.isSuccess
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.innertubeBody
+import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.models.NextResponse
+import app.n_zik.innertube.models.PlaylistPanelVideoRenderer
 import app.n_zik.innertube.utils.runCatchingNonCancellable
 
 private typealias PlaylistPanel = NextResponse.MusicQueueRenderer.Content.PlaylistPanelRenderer
@@ -26,17 +33,19 @@ suspend fun Innertube.nextPage(
         params = params,
     )
     check(response.status.isSuccess()) { "Up Next request failed" }
-    val panel = response.innertubeBody<NextResponse>().initialPlaylistPanel(playlistId)
+    val queue = response.innertubeBody<NextResponse>().initialQueue(playlistId)
+    val panel = queue?.content?.playlistPanelRenderer
     val slice = panel?.toSongsPage()
     cursor.checkCurrent()
 
-    if (playlistId == null && slice?.tokens.isNullOrEmpty()) {
+    if (playlistId == null && slice?.tokens.isNullOrEmpty() && slice?.items.orEmpty().all { it.key == videoId }) {
         val endpoint = panel?.contents.orEmpty().lastOrNull()
             ?.automixPreviewVideoRenderer?.content?.automixPlaylistVideoRenderer
             ?.navigationEndpoint?.watchPlaylistEndpoint
         val mixPlaylistId = endpoint?.playlistId?.takeIf(String::isNotBlank)
         if (mixPlaylistId != null) {
             return nextPage(videoId = videoId, playlistId = mixPlaylistId, params = endpoint?.params)
+                ?.map { it.copy(followedAutomix = true) }
         }
     }
 
@@ -44,6 +53,7 @@ suspend fun Innertube.nextPage(
         playlistId = playlistId ?: panel?.playlistId,
         playlistSetVideoId = playlistSetVideoId,
         params = params,
+        radioFilters = queue?.radioFilters().orEmpty(),
         itemsPage = slice?.let { cursor.page(it.copy(flow = it.flow ?: playlistId?.removePrefix("VL"))) },
     )
 }
@@ -62,23 +72,23 @@ suspend fun Innertube.nextPageContinuation(
 internal fun NextResponse.continuationSongsPage(): CatalogueSlice<Innertube.SongItem> {
     val panels = listOfNotNull(continuationContents?.playlistPanelContinuation, playlistPanelContinuation).distinct()
     check(panels.size <= 1) { "Ambiguous Up Next continuation" }
-    val panel = panels.singleOrNull() ?: initialPlaylistPanel() ?: error("Unrecognized Up Next continuation")
+    val panel = panels.singleOrNull() ?: initialQueue()?.content?.playlistPanelRenderer ?: error("Unrecognized Up Next continuation")
     return panel.toSongsPage()
 }
 
-private fun NextResponse.initialPlaylistPanel(playlistId: String? = null): PlaylistPanel? {
+internal fun NextResponse.initialQueue(playlistId: String? = null): NextResponse.MusicQueueRenderer? {
     val panels = contents?.singleColumnMusicWatchNextResultsRenderer?.tabbedRenderer?.watchNextTabbedResultsRenderer
         ?.tabs.orEmpty().mapNotNull {
-            it.tabRenderer?.content?.musicQueueRenderer?.content?.playlistPanelRenderer
+            it.tabRenderer?.content?.musicQueueRenderer?.takeIf { queue -> queue.content?.playlistPanelRenderer != null }
         }.distinct()
     val expected = playlistId?.removePrefix("VL")
     if (panels.size <= 1) {
         val panel = panels.singleOrNull()
-        val actual = panel?.playlistId?.takeIf(String::isNotBlank)?.removePrefix("VL")
+        val actual = panel?.content?.playlistPanelRenderer?.playlistId?.takeIf(String::isNotBlank)?.removePrefix("VL")
         check(actual == null || expected == null || expected == actual) { "Unexpected Up Next playlist" }
         return panel
     }
-    return panels.singleOrNull { expected != null && it.playlistId?.removePrefix("VL") == expected }
+    return panels.singleOrNull { expected != null && it.content?.playlistPanelRenderer?.playlistId?.removePrefix("VL") == expected }
         ?: error("Ambiguous Up Next panels")
 }
 
@@ -101,15 +111,45 @@ private fun PlaylistPanel.toSongsPage(): CatalogueSlice<Innertube.SongItem> {
     check(contents != null || tokens.isNotEmpty()) { "Unrecognized Up Next continuation panel" }
     val rows = contents.orEmpty()
     check(rows.all {
-        it.playlistPanelVideoRenderer != null || it.continuationItemRenderer != null || it.automixPreviewVideoRenderer != null
+        it.video != null || it.continuationItemRenderer != null || it.automixPreviewVideoRenderer != null
     }) { "Unrecognized Up Next continuation items" }
     return CatalogueSlice(
         items = rows.mapNotNull { row ->
-            row.playlistPanelVideoRenderer?.takeIf {
-                !it.navigationEndpoint?.watchEndpoint?.videoId.isNullOrBlank()
-            }?.let(Innertube.SongItem::parse)
+            row.video?.withVideoId()?.let(Innertube.SongItem::parse)
         },
         tokens = tokens,
         flow = playlistId?.takeIf(String::isNotBlank)?.removePrefix("VL"),
     )
+}
+
+private fun PlaylistPanelVideoRenderer.withVideoId(): PlaylistPanelVideoRenderer? {
+    val endpoint = navigationEndpoint?.watchEndpoint
+    if (!endpoint?.videoId.isNullOrBlank()) return this
+    val id = videoId?.takeIf(String::isNotBlank) ?: return null
+    val watch = endpoint?.copy(videoId = id) ?: NavigationEndpoint.Endpoint.Watch(videoId = id)
+    return copy(navigationEndpoint = NavigationEndpoint(watch, null, null, null))
+}
+
+internal fun NextResponse.MusicQueueRenderer.radioFilters(): List<Innertube.RadioFilter> {
+    fun JsonObject.child(key: String) = get(key) as? JsonObject
+    fun JsonObject.text(key: String) = (get(key) as? JsonPrimitive)?.takeIf { it.isString }
+        ?.contentOrNull?.trim()?.takeIf(String::isNotEmpty)
+
+    val chips = subHeaderChipCloud?.child("chipCloudRenderer")?.get("chips") as? JsonArray ?: return emptyList()
+    return chips.mapNotNull { chip ->
+        val renderer = (chip as? JsonObject)?.child("chipCloudChipRenderer") ?: return@mapNotNull null
+        val runs = renderer.child("text")?.get("runs") as? JsonArray ?: return@mapNotNull null
+        val title = (runs.firstOrNull() as? JsonObject)?.text("text") ?: return@mapNotNull null
+        val watch = renderer.child("navigationEndpoint")?.child("queueUpdateCommand")
+            ?.child("fetchContentsCommand")?.child("watchEndpoint") ?: return@mapNotNull null
+        val playlistId = watch.text("playlistId") ?: return@mapNotNull null
+        val params = watch.text("params")
+        Innertube.RadioFilter(
+            id = renderer.text("uniqueId") ?: "$playlistId:${params.orEmpty()}",
+            title = title,
+            playlistId = playlistId,
+            params = params,
+            selected = (renderer["isSelected"] as? JsonPrimitive)?.booleanOrNull == true,
+        )
+    }.distinctBy { it.id }
 }

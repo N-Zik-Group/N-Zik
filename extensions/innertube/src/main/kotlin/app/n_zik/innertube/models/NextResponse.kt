@@ -3,6 +3,7 @@ package app.n_zik.innertube.models
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNames
+import kotlinx.serialization.json.JsonObject
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -18,7 +19,8 @@ data class NextResponse(
 
     @Serializable
     data class MusicQueueRenderer(
-        val content: Content?
+        val content: Content?,
+        val subHeaderChipCloud: JsonObject? = null,
     ) {
         @Serializable
         data class Content(
@@ -33,10 +35,20 @@ data class NextResponse(
             ) {
                 @Serializable
                 data class Content(
-                    val playlistPanelVideoRenderer: PlaylistPanelVideoRenderer?,
+                    val playlistPanelVideoRenderer: PlaylistPanelVideoRenderer? = null,
+                    val playlistPanelVideoWrapperRenderer: Wrapper? = null,
                     val automixPreviewVideoRenderer: AutomixPreviewVideoRenderer?,
                     val continuationItemRenderer: MusicShelfRenderer.Content.ContinuationItemRenderer? = null,
                 ) {
+
+                    val video: PlaylistPanelVideoRenderer?
+                        get() = playlistPanelVideoRenderer ?: playlistPanelVideoWrapperRenderer?.primaryRenderer?.playlistPanelVideoRenderer
+
+                    @Serializable
+                    data class Wrapper(val primaryRenderer: Primary? = null) {
+                        @Serializable
+                        data class Primary(val playlistPanelVideoRenderer: PlaylistPanelVideoRenderer? = null)
+                    }
 
                     @Serializable
                     data class AutomixPreviewVideoRenderer(
@@ -151,7 +163,7 @@ data class NextResponse(
                                     val shortViewCount: Runs?
                                 )
                             }
-                            
+
                             @Serializable
                             data class VideoActions(
                                 val menuRenderer: MenuRenderer?

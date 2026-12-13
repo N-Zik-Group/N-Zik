@@ -6,6 +6,7 @@ import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -48,6 +49,8 @@ import app.n_zik.android.components.glass.GlassScope
 import app.n_zik.android.components.glass.LocalQueueGlassBackdrop
 import app.n_zik.android.components.glass.LocalQueueRowBackdrop
 import app.n_zik.android.components.glass.glassGlobalIndication
+import app.n_zik.android.components.glass.glassQueueListBackdrop
+import app.n_zik.android.components.glass.glassQueueListBackground
 import app.n_zik.android.components.glass.queueContentBackground
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.rememberQueueRowGlassBackdrop
@@ -401,36 +404,43 @@ fun Queue(
                 LocalDownloadStatesMap provides downloadStatesMap,
                 LocalQueueRowBackdrop provides rememberQueueRowGlassBackdrop(queueBackground, queueGlassSettings),
             ) {
-                QueueListContent(
-                    lazyListState = lazyListState,
-                    reorderableLazyListState = reorderableLazyListState,
-                    timelineWindows = timelineWindows,
-                    rowsOnDisplay = rowsOnDisplay,
-                    search = search,
-                    queueSearchPending = queueSearchPending,
-                    forceShimmer = forceShimmer,
-                    placeholderCount = placeholderCount,
-                    currentMediaId = currentMediaId,
-                    itemSelector = itemSelector,
-                    hasReorderSlot = hasReorderSlot,
-                    showReorderHandle = showReorderHandle,
-                    guestLockAlpha = guestLockAlpha,
-                    itemBackground = itemBackground,
-                    queueBackground = queueBackground,
-                    queueGlassSettings = queueGlassSettings,
-                    preview = preview,
-                    hapticFeedback = hapticFeedback,
-                    rippleIndication = rippleIndication,
-                    likeState = { likeStatesMap[it] },
-                    isInPlaylist = { playlistStatesMap[it] },
-                    downloadState = { downloadsMapState[it]?.state ?: Download.STATE_STOPPED },
-                    downloadedStateMedia = { downloadStatesMap[it] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED },
-                    queueSwipeLeftAction = { queueSwipeLeftAction },
-                    queueSwipeRightAction = { queueSwipeRightAction },
-                    isLoadingRadio = { binder?.isLoadingRadio == true },
-                    navController = navController,
-                    rowActions = rowActions,
-                )
+                Column(
+                    Modifier.fillMaxSize()
+                        .glassQueueListBackdrop(lazyListState)
+                        .glassQueueListBackground(queueBackground, queueGlassSettings),
+                ) {
+                    if (preview == null && !listenTogetherGuestLock && !searchVisible && !itemSelector.isActive) {
+                        binder?.service?.radioOrNull?.let { RadioFilters(it) }
+                    }
+                    QueueListContent(
+                        lazyListState = lazyListState,
+                        reorderableLazyListState = reorderableLazyListState,
+                        timelineWindows = timelineWindows,
+                        rowsOnDisplay = rowsOnDisplay,
+                        search = search,
+                        queueSearchPending = queueSearchPending,
+                        forceShimmer = forceShimmer,
+                        placeholderCount = placeholderCount,
+                        currentMediaId = currentMediaId,
+                        itemSelector = itemSelector,
+                        hasReorderSlot = hasReorderSlot,
+                        showReorderHandle = showReorderHandle,
+                        guestLockAlpha = guestLockAlpha,
+                        itemBackground = itemBackground,
+                        preview = preview,
+                        hapticFeedback = hapticFeedback,
+                        rippleIndication = rippleIndication,
+                        likeState = { likeStatesMap[it] },
+                        isInPlaylist = { playlistStatesMap[it] },
+                        downloadState = { downloadsMapState[it]?.state ?: Download.STATE_STOPPED },
+                        downloadedStateMedia = { downloadStatesMap[it] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED },
+                        queueSwipeLeftAction = { queueSwipeLeftAction },
+                        queueSwipeRightAction = { queueSwipeRightAction },
+                        isLoadingRadio = { binder?.isLoadingRadio == true },
+                        navController = navController,
+                        rowActions = rowActions,
+                    )
+                }
             }
 
             QueueSearchOverlay(search)

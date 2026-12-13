@@ -49,6 +49,7 @@ internal data class RadioPageBatch(
     val generated: Boolean,
     val failedInitialRequest: RadioInitialRetry? = null,
     val continuationFailed: Boolean = false,
+    val filters: List<Innertube.RadioFilter> = emptyList(),
 ) {
     val resume: RadioPageResume? get() = cursor ?: failedInitialRequest
     val finiteIncomplete: Boolean get() = !generated && resume != null
@@ -61,12 +62,13 @@ internal suspend fun loadUpNextPages(
     videoId: String,
     playlistId: String?,
     cursor: RadioPageCursor?,
+    params: String? = null,
     ownsRequest: suspend () -> Boolean,
 ): RadioPageBatch {
     if (!ownsRequest()) throw CancellationException("Up Next scope changed")
     var requestedPlaylistId = playlistId
     suspend fun loadInitial(): Result<Innertube.NextPage>? {
-        val result = Innertube.nextPage(videoId = videoId, playlistId = requestedPlaylistId)
+        val result = Innertube.nextPage(videoId = videoId, playlistId = requestedPlaylistId, params = params)
         currentCoroutineContext().ensureActive()
         if (!ownsRequest()) throw CancellationException("Up Next scope changed")
         val error = result?.exceptionOrNull()
@@ -77,10 +79,23 @@ internal suspend fun loadUpNextPages(
     val first = if (cursor != null) null else {
         var result = loadInitial()
         val seed = result?.getOrNull()
-        val discoveredPlaylist = seed?.itemsPage?.items?.firstOrNull()?.info?.endpoint?.playlistId
-        if (requestedPlaylistId == null && !discoveredPlaylist.isNullOrBlank() && seed?.itemsPage?.continuation == null) {
-            requestedPlaylistId = discoveredPlaylist
-            result = loadInitial()
+        val songs = seed?.itemsPage?.items.orEmpty()
+        if (requestedPlaylistId == null && seed != null && !seed.followedAutomix &&
+            seed.itemsPage?.continuation == null && songs.isNotEmpty()
+        ) {
+            val discovered = songs.singleOrNull()?.info?.endpoint?.playlistId?.takeIf(String::isNotBlank)
+            if (songs.all { it.key == videoId } && isGeneratedFeed(seed.playlistId) && seed.playlistId != "RDAMVM$videoId") {
+                requestedPlaylistId = "RDAMVM$videoId"
+                val mix = loadInitial()?.getOrNull()
+                if (mix != null && (mix.itemsPage?.continuation != null || mix.itemsPage?.items.orEmpty().any { it.key != videoId })) {
+                    result = Result.success(mix.copy(radioFilters = mix.radioFilters.ifEmpty { seed.radioFilters }))
+                } else {
+                    requestedPlaylistId = null
+                }
+            } else if (discovered != null && songs.single().key != videoId && seed.radioFilters.isEmpty()) {
+                requestedPlaylistId = discovered
+                result = loadInitial()
+            }
         }
         if (result?.isFailure == true ||
             !isGeneratedFeed(requestedPlaylistId) && result?.getOrNull()?.itemsPage == null
@@ -95,7 +110,7 @@ internal suspend fun loadUpNextPages(
     val generated = cursor?.generated ?: isGeneratedFeed(feedPlaylistId)
     return collectUpNextPages(first?.itemsPage, feedPlaylistId, generated, cursor, ownsRequest) {
         Innertube.nextPageContinuation(it)
-    }
+    }.copy(filters = first?.radioFilters.orEmpty())
 }
 
 internal suspend fun collectUpNextPages(
@@ -108,6 +123,8 @@ internal suspend fun collectUpNextPages(
 ): RadioPageBatch {
     val completed = cursor?.completedTokens.orEmpty().toMutableSet()
     val songs = (cursor?.finitePrefix ?: first?.items.orEmpty()).toMutableList()
+    fun Innertube.SongItem.occurrenceId() = (setVideoId ?: info?.endpoint?.playlistSetVideoId)?.takeIf(String::isNotBlank)
+    val seen = songs.mapNotNullTo(HashSet()) { it.occurrenceId() }
     var token = cursor?.token ?: first?.continuation
     var stoppedOnCycle = cursor?.stoppedOnCycle == true
     var continuationFailed = false
@@ -123,7 +140,14 @@ internal suspend fun collectUpNextPages(
             continuationFailed = true
             break
         }
-        songs += next.items.orEmpty()
+        val page = next.items.orEmpty()
+        // Without a playlist entry ID, only an identical boundary row indicates overlap.
+        val boundary = songs.lastOrNull()
+        page.forEachIndexed { index, song ->
+            val id = song.occurrenceId()
+            val overlap = if (id != null) !seen.add(id) else index == 0 && song == boundary
+            if (!overlap) songs += song
+        }
         if (next.continuation == token || next.continuation?.let(completed::contains) == true) {
             Timber.tag("NZikRadio").w("Repeated Up Next continuation")
             stoppedOnCycle = true
@@ -134,7 +158,7 @@ internal suspend fun collectUpNextPages(
         // Generated pages are filtered against the live queue before requesting another batch.
         if (generated) break
     }
-    val tracks = songs.distinctBy { it.key }
+    val tracks = songs.toList()
     val pending = token?.let {
         RadioPageCursor(
             playlistId, it, completed, generated, stoppedOnCycle,

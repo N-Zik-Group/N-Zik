@@ -11,4 +11,5 @@ data class PlaylistPanelVideoRenderer(
     val badges: List<Badges> = emptyList(),
     val navigationEndpoint: NavigationEndpoint?,
     val thumbnail: ThumbnailRenderer.MusicThumbnailRenderer.Thumbnail?,
+    val videoId: String? = null,
 )

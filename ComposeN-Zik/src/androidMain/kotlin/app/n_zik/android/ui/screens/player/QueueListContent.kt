@@ -39,10 +39,7 @@ import sh.calvin.reorderable.ReorderableLazyListState
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.SongItem
-import app.n_zik.android.components.glass.GlassSettings
 import app.n_zik.android.components.glass.QueueGlassRowObjects
-import app.n_zik.android.components.glass.glassQueueListBackdrop
-import app.n_zik.android.components.glass.glassQueueListBackground
 import app.n_zik.android.components.glass.glassQueueObjectBackdrop
 import app.n_zik.android.components.glass.queueToolbarBottomInset
 import app.n_zik.android.components.menu.player.playerMenuMediaItem
@@ -91,8 +88,6 @@ internal fun QueueListContent(
     showReorderHandle: Boolean,
     guestLockAlpha: Float,
     itemBackground: Color,
-    queueBackground: Color,
-    queueGlassSettings: GlassSettings,
     preview: ThemePreviewSession?,
     hapticFeedback: HapticFeedback,
     rippleIndication: Indication?,
@@ -113,10 +108,7 @@ internal fun QueueListContent(
             top = 8.dp,
             bottom = Dimensions.bottomSpacer + queueToolbarBottomInset(),
         ).asPaddingValues(),
-        modifier = Modifier
-            .fillMaxSize()
-            .glassQueueListBackdrop(lazyListState)
-            .glassQueueListBackground(queueBackground, queueGlassSettings),
+        modifier = Modifier.fillMaxSize(),
     ) {
         if (!forceShimmer && search.filterQuery.isNotBlank() && !queueSearchPending && rowsOnDisplay.isEmpty()) {
             item(key = "search_no_results") {

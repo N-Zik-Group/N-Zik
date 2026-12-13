@@ -295,7 +295,17 @@ object Innertube {
         val itemsPage: ItemsPage<SongItem>?,
         val playlistId: String?,
         val params: String? = null,
-        val playlistSetVideoId: String? = null
+        val playlistSetVideoId: String? = null,
+        val radioFilters: List<RadioFilter> = emptyList(),
+        val followedAutomix: Boolean = false,
+    )
+
+    data class RadioFilter(
+        val id: String,
+        val title: String,
+        val playlistId: String,
+        val params: String?,
+        val selected: Boolean,
     )
 
     @Serializable

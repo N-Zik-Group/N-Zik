@@ -16,6 +16,32 @@ import app.n_zik.innertube.utils.from
 
 class CatalogueContinuationParsingTest {
     @Test
+    fun `up next preserves primary occurrences and reads only actionable radio filters`() {
+        val wrapped = """{"playlistPanelVideoWrapperRenderer":{"primaryRenderer":{
+            "playlistPanelVideoRenderer":{"videoId":"b"}}}}"""
+        val response = innertubeResponseJson.decodeFromString<NextResponse>(
+            """{"contents":{"singleColumnMusicWatchNextResultsRenderer":{"tabbedRenderer":{
+                "watchNextTabbedResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"musicQueueRenderer":{
+                    "subHeaderChipCloud":{"chipCloudRenderer":{"chips":[{},{"chipCloudChipRenderer":{
+                        "text":{"runs":[{"text":"Fresh"}]},"isSelected":true,
+                        "navigationEndpoint":{"queueUpdateCommand":{"fetchContentsCommand":{
+                            "watchEndpoint":{"playlistId":"RDmix","params":"p"}}}}
+                    }}]}},
+                    "content":{"playlistPanelRenderer":{"playlistId":"RDmix","contents":[
+                        {"playlistPanelVideoRenderer":{"navigationEndpoint":{"watchEndpoint":{"videoId":"a"}}}},
+                        $wrapped,$wrapped,${token("after")}
+                    ]}}
+                }}}}]}
+            }}}}""",
+        )
+        val slice = response.continuationSongsPage()
+        assertEquals(listOf("a", "b", "b"), slice.items.map { it.key })
+        assertEquals(listOf("after"), slice.tokens)
+        val filters = response.initialQueue("RDmix")?.radioFilters()
+        assertEquals(listOf(Innertube.RadioFilter("RDmix:p", "Fresh", "RDmix", "p", true)), filters)
+    }
+
+    @Test
     fun `search decodes inline legacy and appended continuations in order`() {
         val first = innertubeResponseJson.decodeFromString<SearchResponse>(
             """{"contents":{"tabbedSearchResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{
