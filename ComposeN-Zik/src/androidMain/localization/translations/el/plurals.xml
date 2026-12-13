@@ -93,13 +93,21 @@
         <item quantity="one">%1$d song heard</item>
         <item quantity="other">%1$d τραγούδια που ακούστηκαν</item>
     </plurals>
+    <plurals name="history_tracks_played">
+        <item quantity="one">Το τραγούδι %1$d έπαιξε</item>
+        <item quantity="other">%1$d songs played</item>
+    </plurals>
+    <plurals name="history_tracks_added">
+        <item quantity="one">Προστέθηκε τραγούδι %1$d</item>
+        <item quantity="other">%1$d songs added</item>
+    </plurals>
     <plurals name="history_delete_search_query_count">
         <item quantity="one">Διαγραφή ερωτήματος %1$d αναζήτησης</item>
         <item quantity="other">Διαγραφή ερωτημάτων %1$d αναζήτησης</item>
     </plurals>
     <plurals name="history_delete_playback_event_count">
-        <item quantity="one">Διαγραφή συμβάντος %1$d αναπαραγωγής</item>
-        <item quantity="other">Διαγραφή συμβάντων %1$d αναπαραγωγής</item>
+        <item quantity="one">Διαγραφή καταχώρησης ιστορικού %1$d</item>
+        <item quantity="other">Διαγραφή καταχωρήσεων ιστορικού %1$d</item>
     </plurals>
     <plurals name="podcast_episode_count_with_duration">
         <item quantity="one">%1$d επεισόδιο · %2$s</item>
