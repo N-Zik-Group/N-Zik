@@ -288,7 +288,7 @@
     <string name="player_notification_second_action_description">Vælg den anden konfigurerbare handling i afspilningsnotifikationen.</string>
     <string name="player_pause_between_songs_description">Indsæt den markerede pause mellem på hinanden følgende spor.</string>
     <string name="player_pause_listen_history">Sæt lyttehistorik på pause</string>
-    <string name="player_pause_listen_history_info">Gemmer ikke afspilningshændelser til statistikker, historik eller forslag i Hurtige Valg</string>
+    <string name="player_pause_listen_history_info">Stop optagelse spiller for historie, statistik og Home. Tilføjelser til favoritter og afspilningslister vil også holde sig ude af historien.</string>
     <string name="player_pause_on_volume_zero">Pause ved nul lydstyrke</string>
     <string name="player_picture_in_picture_content_description">Vælg det indhold, der vises i vinduet billede-i-billede.</string>
     <string name="player_picture_in_picture_fixed_content_description">Billede-i-billede vinduet viser spordækningen.</string>
@@ -422,9 +422,12 @@
     <string name="widget_action_play_pause">Afspil / Pause</string>
     <string name="widget_action_tap_to_play">Tryk for at spille</string>
     <string name="widget_configuration_choose_item_hint">Vælg noget nedenfor</string>
+    <string name="widget_home_empty">Åbn N-Zik for at finde musik</string>
     <string name="widget_music_player_description">N-Zik musikafspiller</string>
     <string name="widget_not_playing_status">Afspiller ikke</string>
     <string name="widget_playlists_description">N-Zik Spillelister</string>
+    <string name="widget_quick_access_description">Åbn dine startgenveje og anbefalinger.</string>
+    <string name="widget_quick_picks_description">Spil sange fra dit hjem hurtige pluk.</string>
     <string name="widget_turntable_description">N-Zik-pladespiller</string>
     <string name="audio_device_battery_format">Batteri: %1$d%%</string>
     <string name="audio_output_bluetooth_device_label">Bluetooth enhed</string>
