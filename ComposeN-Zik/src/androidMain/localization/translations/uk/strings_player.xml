@@ -288,7 +288,7 @@
     <string name="player_notification_second_action_description">Виберіть другу конфігураційну дію в сповіщенні відтворення.</string>
     <string name="player_pause_between_songs_description">Вставити позначену паузу між послідовними напрямками.</string>
     <string name="player_pause_listen_history">Призупинити історію прослуховування</string>
-    <string name="player_pause_listen_history_info">Не показувати та не зберігати нову історію відтворення</string>
+    <string name="player_pause_listen_history_info">Зупинити запис відтворюється для історії, статистики та Дом. Додавання до обраного та списків відтворення будуть також залишатися поза історією.</string>
     <string name="player_pause_on_volume_zero">Пауза при нульовій гучності</string>
     <string name="player_picture_in_picture_content_description">Виберіть вміст, відображений у вікні зображення всередині зображення.</string>
     <string name="player_picture_in_picture_fixed_content_description">У вікні \"Картинку\" відображається обкладинка треку.</string>
@@ -422,9 +422,12 @@
     <string name="widget_action_play_pause">Відтворення / Пауза</string>
     <string name="widget_action_tap_to_play">Торкніться, щоб грати</string>
     <string name="widget_configuration_choose_item_hint">Виберіть щось нижче</string>
+    <string name="widget_home_empty">Відкрийте N-Zik щоб знайти музику</string>
     <string name="widget_music_player_description">Музичний плеєр N-Zik</string>
     <string name="widget_not_playing_status">Не відтворюється</string>
     <string name="widget_playlists_description">Плейлісти N-Zik</string>
+    <string name="widget_quick_access_description">Відкрийте головні ярлики та рекомендації.</string>
+    <string name="widget_quick_picks_description">Відтворити пісні з домашнього швидкого вибору.</string>
     <string name="widget_turntable_description">Переворот Н-Зик</string>
     <string name="audio_device_battery_format">Акумулятор: %1$d%%</string>
     <string name="audio_output_bluetooth_device_label">Пристрій Bluetooth</string>
