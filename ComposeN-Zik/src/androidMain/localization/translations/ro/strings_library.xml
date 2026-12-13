@@ -79,6 +79,11 @@
     <string name="library_filter_nzik_origin_label">N-Zik doar</string>
     <string name="library_filter_online_songs_label">Melodii online</string>
     <string name="library_filter_unmatched_songs_label">Melodii nepotrivite</string>
+    <string name="history_activity">Activitate</string>
+    <string name="history_activity_playlist">Playlist</string>
+    <string name="history_activity_album">Album</string>
+    <string name="history_activity_artist">Artist</string>
+    <string name="history_activity_description">%1$s · %2$s</string>
     <string name="library_history_title">Istoric</string>
     <string name="library_layout_grid_label">Grilă</string>
     <string name="library_layout_list_label">Listă</string>
@@ -301,7 +306,7 @@
     <string name="playlist_song_already_present">Melodia este prezentă într-una dintre playlisturi</string>
     <string name="playlist_top">Top Playlisturi</string>
     <string name="playlist_top_maximum_items_description">Limitează câte melodii sunt incluse în lista ta de redare.</string>
-    <string name="playlist_top_show_description">Arată lista ta de redare în Quick Picks.</string>
+    <string name="home_top_playlist_description">Arată lista ta de redare de top pe Home.</string>
     <string name="playlist_youtube_song_limit_message">Listele de redare YouTube sunt limitate la 5000 de melodii</string>
     <string name="playlist_youtube_title">Playlist YouTube</string>
     <!-- Podcast -->
@@ -329,22 +334,24 @@
     <string name="recognition_listening_duration">Se analizează %1$ds din audio</string>
     <string name="recognition_ready_message">Ţineţi telefonul lângă muzică</string>
     <!-- Recommendations -->
-    <string name="recommendations_action_reset_quick_picks">Resetează selecțiile rapide</string>
+    <string name="home_feed_action_reset">Resetare Acasă</string>
     <string name="recommendations_adaptive">Adaptiv</string>
     <string name="recommendations_adaptive_description">Adaptive: scări cu dimensiunea listei de redare (10-150 recomandări)</string>
     <string name="recommendations_albums_for_you_title">Albume pentru dumneavoastră</string>
     <string name="recommendations_all_hits_title">Toate hit-urile</string>
     <string name="recommendations_charts_title">Topuri</string>
     <string name="recommendations_community_title">Din partea comunității</string>
-    <string name="recommendations_content">Sectiuni Liste Rapide</string>
+    <string name="home_sections_title">Secțiuni principale</string>
     <string name="recommendations_content_description">Alegeți care secțiuni apar pe pagina de pornire</string>
     <string name="recommendations_covers_and_remixes_title">Copertă și remixuri</string>
     <string name="recommendations_daily_discover_title">Descoperă zilnic</string>
-    <string name="recommendations_description">Secţiunea de alegere rapidă conţine setări pentru pagina de alegere rapidă şi recomandări alimentate de AI</string>
+    <string name="home_feed_description">Personalizați secțiunile Acasă și recomandările personalizate.</string>
     <string name="recommendations_featured_playlists_title">Liste de redare recomandate pentru tine</string>
     <string name="recommendations_followed_artists_new_albums_title">Albume noi ale artiștilor tăi</string>
     <string name="recommendations_followed_artists_no_new_releases">Nu există noi lansări pentru artiștii tăi preferați</string>
-    <string name="recommendations_for_you_title">Recomandări</string>
+    <string name="recommendations_quick_access">Acces rapid</string>
+    <string name="recommendations_replace_shortcut">Înlocuiește scurtătura</string>
+    <string name="recommendations_quick_picks_title">Alegeri rapide</string>
     <string name="recommendations_forgotten_favorites_title">Favorite uitate</string>
     <string name="recommendations_fresh_finds_old_favorites_title">Găsiri proaspete, favorite vechi</string>
     <string name="recommendations_fresh_new_music_title">Muzică nouă nouă</string>
@@ -361,17 +368,17 @@
     <string name="recommendations_new_albums_title">Albume noi</string>
     <string name="recommendations_new_releases_title">Partajări noi</string>
     <string name="recommendations_number">Număr de recomandări</string>
-    <string name="recommendations_page_enabled_description">Arătați pagina Listelor Rapide cu recomandări bazate pe activitatea dvs. de ascultare.</string>
+    <string name="home_feed_enabled_description">Arată fila de pornire cu recomandări bazate pe activitatea ta de ascultare.</string>
     <string name="recommendations_personal_top_title">Topul meu</string>
     <string name="recommendations_playlists_title">Playlisturi sugerate</string>
-    <string name="recommendations_reset_complete">Selecțiile rapide au fost șterse</string>
+    <string name="home_feed_reset_complete">Recomandări acasă eliminate</string>
     <string name="recommendations_reset_content_description">Reîncarcă Listele Rapide cu noi recomandări. Istoricul tău de ascultare este păstrat.</string>
     <string name="recommendations_section_other_youtube_title">Alte secțiuni</string>
     <string name="recommendations_smart_shuffle_add_failed">Amestecarea inteligentă nu a putut adăuga nicio piesă.</string>
     <string name="recommendations_section_visibility_description">Dezactivează dacă nu dorești să vezi</string>
     <string name="recommendations_show_section_label">Arată</string>
     <string name="recommendations_smart_song_count_description">Setați numărul de recomandări inteligente sau lăsați aplicația să-l ajusteze automat.</string>
-    <string name="recommendations_title">Selecții rapide</string>
+    <string name="home_feed_title">Acasă</string>
     <string name="recommendations_todays_biggest_hits_title">Cele mai mari lovituri de astăzi</string>
     <string name="recommendations_top_music_videos_title">Videoclipuri de top</string>
     <string name="recommendations_trending_community_playlists_title">Liste de redare populare</string>
@@ -534,4 +541,5 @@
     <string name="library_yt_neutral">Elimină evaluarea</string>
     <string name="library_yt_dislike">Dislike</string>
     <string name="library_yt_updated">YouTube a confirmat modificarea.</string>
+    <string name="home_songs_tab_required">Activați fila Melodii pentru a deschide această colecție.</string>
 </resources>
