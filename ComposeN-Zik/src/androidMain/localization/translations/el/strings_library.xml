@@ -501,6 +501,16 @@
     <string name="playlist_youtube_cover_remove">Αφαίρεση καλύμματος</string>
     <string name="playlist_youtube_cover_confirm">Αφαιρέστε το εξώφυλλο από το %1$s στο YouTube ως %2$s?</string>
     <string name="playlist_youtube_description_confirm">Εκκαθάριση της περιγραφής του %1$s στο YouTube ως %2$s?</string>
+    <string name="playlist_youtube_select_tracks">Επιλογή τραγουδιών</string>
+    <string name="playlist_youtube_select">Επιλεγμένα τραγούδια · %1$d</string>
+    <string name="playlist_youtube_row">%1$d. %2$s</string>
+    <string name="playlist_youtube_move_group">Μετακίνηση</string>
+    <string name="playlist_youtube_copy_group">Αντιγραφή</string>
+    <string name="playlist_youtube_remove_group">Αφαιρέστε την επιλογή (%1$d) από το %2$s στο YouTube ως %3$s?</string>
+    <string name="playlist_youtube_copy_selection">Αντιγραφή της επιλογής (%1$d) από %2$s σε %3$s ως %4$s?</string>
+    <string name="library_yt_upload_progress">%1$d. %2$s · %3$d%%</string>
+    <string name="library_yt_upload_unconfirmed">%1$d. %2$s · Δεν επιβεβαιώθηκε</string>
+    <string name="library_yt_upload_skipped">%1$d. Δεν στάλθηκε</string>
     <string name="playlist_youtube_move">Μετακίνηση ενός τραγουδιού</string>
     <string name="playlist_youtube_from">Τρέχουσα θέση (1 προς %1$d)</string>
     <string name="playlist_youtube_to">Νέα θέση (1 προς %1$d)</string>
