@@ -1,0 +1,25 @@
+package app.n_zik.android.ui.components
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
+
+import app.n_zik.android.R
+import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.startPlaylistRowDownload
+
+/** Supplies only the start action. SwipeablePlaylistItem handles local files and removal. */
+@OptIn(UnstableApi::class)
+@Composable
+internal fun playlistSwipeDownload(mediaItem: MediaItem, isVideo: Boolean = false): () -> Unit {
+    val context = LocalContext.current
+    val preview = LocalThemePreview.current != null
+    return {
+        if (!preview) {
+            if (isVideo) Toaster.w(R.string.search_video_download_unsupported_message)
+            else startPlaylistRowDownload(context, mediaItem)
+        }
+    }
+}

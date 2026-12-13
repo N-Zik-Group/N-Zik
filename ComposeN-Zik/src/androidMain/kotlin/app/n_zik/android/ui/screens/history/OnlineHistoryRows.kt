@@ -23,6 +23,7 @@ import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
+import app.n_zik.android.ui.components.playlistSwipeDownload
 import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.utils.asSong
 import app.n_zik.innertube.requests.HistoryPage
@@ -79,6 +80,7 @@ internal fun LazyListScope.onlineHistoryRows(
             ) {
                 SwipeablePlaylistItem(
                     mediaItem = mediaItem,
+                    onDownload = playlistSwipeDownload(mediaItem),
                     onPlayNext = {
                         onPlayNext(mediaItem)
                     },

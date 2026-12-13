@@ -56,7 +56,6 @@ import app.n_zik.android.utils.queueSwipeRightActionKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import app.n_zik.android.core.sync.YouTubeSync
 import app.n_zik.android.R
@@ -166,10 +165,7 @@ fun SwipeableQueueItem(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val showDisliked = remember {
-        context.preferences.getString(excludeDislikedSongsKey, DislikeMode.Enabled.name)
-            ?.let { runCatching { DislikeMode.valueOf(it) }.getOrNull() }?.isEnabled ?: true
-    }
+    val showDisliked = rememberPreference(excludeDislikedSongsKey, DislikeMode.Enabled).value.isEnabled
 
     val downloadState = downloadStateParam ?: getDownloadState(mediaItem.mediaId)
     val downloadedStateMedia = downloadedStateMediaParam ?: if (!mediaItem.isLocal) downloadedStateMedia(mediaItem.mediaId)
@@ -179,18 +175,10 @@ fun SwipeableQueueItem(
         toggleSwipeDownload(context, mediaItem, downloadState, downloadedStateMedia, onDownload)
     }
 
-    val songLikeState by if (likeState != null) {
-        remember(likeState) { mutableStateOf(likeState) }
-    } else {
-        remember {
-            if (skipLikeQuery) {
-                flowOf(null)
-            } else {
-                Database.songTable
-                    .likeState( mediaItem.mediaId )
-                    .distinctUntilChanged()
-            }
-        }.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
+    val songLikeState = if (skipLikeQuery || likeState != null) likeState else {
+        remember(mediaItem.mediaId) {
+            Database.songTable.likeState(mediaItem.mediaId).distinctUntilChanged()
+        }.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA).value
     }
 
     val onFavourite: () -> Unit = {

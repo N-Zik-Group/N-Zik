@@ -55,6 +55,7 @@ import app.n_zik.android.typography
 import app.n_zik.android.ui.components.ButtonsRow
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
+import app.n_zik.android.ui.components.playlistSwipeDownload
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.HeaderWithIcon
 import app.n_zik.android.ui.items.AlbumItem
@@ -241,10 +242,12 @@ fun StatisticsPage(
                             RankedInsightsSongPlaceholder(songs[it], it + 1)
                             return@items
                         }
+                        val mediaItem = songs[it].asMediaItem
                         SwipeablePlaylistItem(
-                            mediaItem = songs[it].asMediaItem,
-                            onPlayNext = { binder?.player.playNextFromSwipe(songs[it].asMediaItem) },
-                            onEnqueue = { binder?.player?.enqueueFromSwipe(songs[it].asMediaItem) }
+                            mediaItem = mediaItem,
+                            onDownload = playlistSwipeDownload(mediaItem),
+                            onPlayNext = { binder?.player.playNextFromSwipe(mediaItem) },
+                            onEnqueue = { binder?.player?.enqueueFromSwipe(mediaItem) }
                         ) {
                             SongItem(
                                 song = songs[it],

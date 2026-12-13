@@ -67,6 +67,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.ExperimentalTextApi
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
+import app.n_zik.android.ui.components.playlistSwipeDownload
 import app.n_zik.android.components.artist.FollowButton
 import app.n_zik.android.components.ui.CollectionButtonToolbar
 import app.n_zik.android.components.ui.CollectionSmartShuffleCount
@@ -360,13 +361,15 @@ fun ArtistLocalSongs(
                 Box(
                     Modifier.animateItem().fillMaxWidth()
                 ) {
+                    val mediaItem = song.asMediaItem
                     SwipeablePlaylistItem(
-                        mediaItem = song.asMediaItem,
+                        mediaItem = mediaItem,
+                        onDownload = playlistSwipeDownload(mediaItem),
                         onPlayNext = {
-                            binder?.player.playNextFromSwipe(song.asMediaItem)
+                            binder?.player.playNextFromSwipe(mediaItem)
                         },
                         onEnqueue = {
-                            binder?.player?.enqueueFromSwipe(song.asMediaItem)
+                            binder?.player?.enqueueFromSwipe(mediaItem)
                         },
                         downloadStateParam = downloadsMapState[song.id]?.state ?: Download.STATE_STOPPED,
                         downloadedStateMediaParam = downloadStatesMap[song.id] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,

@@ -17,7 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -33,6 +32,7 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.components.navigation.Skeleton
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
+import app.n_zik.android.ui.components.playlistSwipeDownload
 import app.n_zik.android.ui.components.themed.Title
 import app.n_zik.android.ui.items.VideoItem
 import app.n_zik.android.ui.items.VideoItemPlaceholder
@@ -63,7 +63,6 @@ fun ArtistVideos(
     val binder = LocalPlayerServiceBinder.current
     val menuState = LocalMenuState.current
     val hapticFeedback = LocalHapticFeedback.current
-    val context = LocalContext.current
 
     val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
 
@@ -103,9 +102,7 @@ fun ArtistVideos(
                         onPlayNext = {
                             binder?.player.playNextFromSwipe(mediaItem)
                         },
-                        onDownload = {
-                            // Downloading videos not supported
-                        },
+                        onDownload = playlistSwipeDownload(mediaItem, isVideo = video != null),
                         onEnqueue = {
                             binder?.player?.enqueueFromSwipe(mediaItem)
                         }
@@ -165,9 +162,3 @@ fun ArtistVideos(
         )
     }
 }
-
-
-
-
-
-

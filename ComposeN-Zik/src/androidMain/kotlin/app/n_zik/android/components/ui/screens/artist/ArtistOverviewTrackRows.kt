@@ -14,6 +14,7 @@ import app.n_zik.android.components.ui.CollectionSmartShuffle
 import app.n_zik.android.components.ui.CollectionTrackRow
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
+import app.n_zik.android.ui.components.playlistSwipeDownload
 import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.utils.asMediaItem
 
@@ -50,8 +51,10 @@ internal fun LazyListScope.artistOverviewTrackRows(
             SongItemPlaceholder(title = song.cleanTitle(), artist = song.cleanArtistsText())
             return@itemsIndexed
         }
+        val mediaItem = song.asMediaItem
         SwipeablePlaylistItem(
-            mediaItem = song.asMediaItem,
+            mediaItem = mediaItem,
+            onDownload = playlistSwipeDownload(mediaItem),
             modifier = Modifier.animateItem(),
             onPlayNext = { onPlayNext(song) },
             onEnqueue = { onEnqueue(song) },

@@ -17,6 +17,7 @@ import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
+import app.n_zik.android.ui.components.playlistSwipeDownload
 import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.utils.asMediaItem
 
@@ -59,13 +60,15 @@ internal fun LazyListScope.localHistoryRows(
                     .fillMaxWidth()
                     .graphicsLayer { alpha = contentAlpha() }
             ) {
+                val mediaItem = event.song.asMediaItem
                 SwipeablePlaylistItem(
-                    mediaItem = event.song.asMediaItem,
+                    mediaItem = mediaItem,
+                    onDownload = playlistSwipeDownload(mediaItem),
                     onPlayNext = {
-                        onPlayNext(event.song.asMediaItem)
+                        onPlayNext(mediaItem)
                     },
                     onEnqueue = {
-                        onEnqueue(event.song.asMediaItem)
+                        onEnqueue(mediaItem)
                     },
                     downloadStateParam = downloadState(event.song.id),
                     downloadedStateMediaParam = downloadedState(event.song.id),
