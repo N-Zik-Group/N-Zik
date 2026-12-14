@@ -1,17 +1,38 @@
 package app.n_zik.android.ui.screens.searchresult
 
-import app.n_zik.android.ui.screens.player.components.mergeManualVideos
-import app.n_zik.android.enums.ContentType
-import app.n_zik.android.models.Song
-import app.n_zik.android.renamedSongTitle
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.NavigationEndpoint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+import app.n_zik.android.enums.ContentType
+import app.n_zik.android.models.Song
+import app.n_zik.android.renamedSongTitle
+import app.n_zik.android.ui.screens.player.components.mergeManualVideos
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.models.NavigationEndpoint
+
 class OnlineSearchTrackRowsTest {
+    @Test
+    fun `recommendations hide pending and explicit tracks but preserve queries and manual clear choices`() {
+        val song = song("song", explicit = false)
+        val video = video("video", explicit = true)
+        val suggestions = Innertube.SearchSuggestions(listOf("query"), song, null, null, null, video)
+        val hidden = suggestions.copy(recommendedSong = null, recommendedVideo = null)
+        val pending = OnlineSearchTrackRows(setOf("old"), emptyMap())
+        val ready = OnlineSearchTrackRows(setOf(song.key, video.key), emptyMap())
+        val marked = ready.copy(rows = mapOf(song.key to stored(song.key, true)))
+        val edited = marked.copy(rows = marked.rows + (video.key to stored(video.key, false)))
+
+        assertEquals(hidden, suggestions.visibleRecommendations(pending))
+        assertEquals(suggestions.copy(recommendedVideo = null), suggestions.visibleRecommendations(ready))
+        assertEquals(hidden, suggestions.visibleRecommendations(marked))
+        assertEquals(suggestions.copy(recommendedSong = null), suggestions.visibleRecommendations(edited))
+        val cleanVideo = this.video("video", explicit = false)
+        val local = marked.copy(rows = marked.rows + (video.key to stored(video.key, true)))
+        assertEquals(hidden, suggestions.copy(recommendedVideo = cleanVideo).visibleRecommendations(local))
+    }
+
     @Test
     fun `song and video results use committed choices before provider flags`() {
         val markedSong = song("marked-song", explicit = false)

@@ -1,7 +1,5 @@
 package app.n_zik.android.ui.screens.history
 
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.fromSurface
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -54,7 +52,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
 
-import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
@@ -66,7 +63,7 @@ import app.n_zik.android.components.navigation.LocalSideRailContentInsets
 import app.n_zik.android.components.navigation.TopOverlayContentPadding
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.rememberSongRowArtistCredits
-import app.n_zik.android.components.rememberSongRowMetadata
+import app.n_zik.android.components.rememberSongRowMetadataFlow
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchEmptySpace
 import app.n_zik.android.components.search.SearchHistorySection
@@ -90,18 +87,21 @@ import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.HistorySortOrder
 import app.n_zik.android.enums.HistoryType
-import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.enums.PlaylistSwipeAction
+import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.models.Song
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.ButtonsRow
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.HeaderWithIcon
+import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.forcePlay
+import app.n_zik.android.utils.fromSurface
 import app.n_zik.android.utils.historySortMenuOrderKey
 import app.n_zik.android.utils.historyTypeKey
 import app.n_zik.android.utils.parentalControlEnabledKey
@@ -150,11 +150,10 @@ fun HistoryList(
         if (search.isFocused) {
             lazyListState.scrollToItem(0, 0)
         }
-        }
+    }
     LaunchedEffect(search.isVisible) {
         if (!search.isVisible) search.isVisible = true
     }
-
 
     var selectedHistoryType by rememberPreference(historyTypeKey, HistoryType.History)
     val youtubeHistory = rememberYouTubeHistory(selectedHistoryType)
@@ -183,13 +182,14 @@ fun HistoryList(
                 .allWithSong()
                 .distinctUntilChanged()
                 .combine(deviceIds) { list, availableIds ->
-                    projectLocalHistory(context, list, availableIds, sort) { parentalControlEnabled }
+                    projectLocalHistory(context, list, availableIds, sort, parentalControlEnabled)
                 }
                 .combine(if (showActivity) Database.historyAdditions() else flowOf(emptyList())) { grouped, additions ->
                     val rows = if (!showActivity) emptyList() else historyActivities(
                         grouped.values.flatten(),
-                        additions.filterNot { parentalControlEnabled && it.song.title.startsWith(EXPLICIT_PREFIX, true) },
-                    ).filterNot { parentalControlEnabled && it.sourceTitle?.startsWith(EXPLICIT_PREFIX, true) == true }
+                        additions,
+                        parental = parentalControlEnabled,
+                    )
                     Result.success(grouped to if (sort.sortOrder == SortOrder.Ascending) rows.asReversed() else rows)
                 }
                 .catch { error ->
@@ -212,29 +212,31 @@ fun HistoryList(
     val filteredEvents = remember(events, query, deviceSort) {
         events.mapValues { (_, details) ->
             val rows = if (deviceSort) details else details.fastDistinctBy { it.song.id }
-            rows.filter { event ->
-                event.song.matchesCollectionSearch(query)
-            }
+            rows.filter { it.song.matchesCollectionSearch(query) }
         }.filterValues { it.isNotEmpty() }
     }
-    val onlineHistorySections = remember(historyPage, parentalControlEnabled) {
+    val onlineHistorySections = remember(historyPage) {
         historyPage?.sections.orEmpty().map { section ->
-            section.title to section.events.map { OnlineHistoryRow(it, it.song.asMediaItem.fromSurface(PlaybackSurface.History)) }.filter { row ->
-                val mediaItem = row.mediaItem
-                mediaItem.mediaId.isNotEmpty() &&
-                    (!parentalControlEnabled || mediaItem.mediaMetadata.title?.startsWith(EXPLICIT_PREFIX, true) != true)
-            }
+            section.title to section.events.map { event ->
+                OnlineHistoryRow(event, event.song.asMediaItem.fromSurface(PlaybackSurface.History))
+            }.filter { it.mediaItem.mediaId.isNotEmpty() }
         }
     }
     val onlineHistoryIds = remember(onlineHistorySections) {
         onlineHistorySections.flatMap { (_, songs) -> songs.map { it.mediaItem.mediaId } }.distinct()
     }
-    val storedOnlineHistorySongs by rememberSongRowMetadata(onlineHistoryIds)
+    val historyMetadata by key(historyPage, onlineHistoryIds, parentalControlEnabled) {
+        rememberSongRowMetadataFlow(onlineHistoryIds)
+            .collectAsStateWithLifecycle<Map<String, Song>?>(null, context = NzikDispatchers.DATA)
+    }
+    val storedOnlineHistorySongs = historyMetadata.orEmpty()
+    val waitingForMarkers = parentalControlEnabled && onlineHistoryIds.isNotEmpty() && historyMetadata == null
     val onlineHistoryCredits by rememberSongRowArtistCredits(onlineHistoryIds)
-    val filteredHistorySections = remember(onlineHistorySections, storedOnlineHistorySongs, query) {
+    val filteredHistorySections = remember(onlineHistorySections, historyMetadata, parentalControlEnabled, query) {
         onlineHistorySections.map { (title, songs) ->
             title to songs.filter { row ->
                 val mediaItem = row.mediaItem
+                if (!mediaItem.visibleInOnlineHistory(parentalControlEnabled, historyMetadata)) return@filter false
                 query.isBlank() || resolveSongDisplayMetadata(
                     mediaItem.asSong, storedOnlineHistorySongs[mediaItem.mediaId],
                 ).matchesCollectionSearch(query)
@@ -309,7 +311,7 @@ fun HistoryList(
         val forceShimmer = forceLoadingShimmerPreview()
         val isLoading = forceShimmer || when (historyType) {
             HistoryType.History -> loadedEvents == null
-            HistoryType.YTMHistory -> historyPage == null && (youtubeHistory.isLoading || !youtubeHistory.didRefreshFail)
+            HistoryType.YTMHistory -> waitingForMarkers || (historyPage == null && (youtubeHistory.isLoading || !youtubeHistory.didRefreshFail))
         }
         val loadFailed = when (historyType) {
             HistoryType.History -> loadedEvents?.isFailure == true
@@ -427,7 +429,6 @@ fun HistoryList(
                     if (showRetry) item(key = "history_error") {
                         failureContent(Modifier.fillMaxWidth().padding(vertical = 12.dp))
                     }
-
 
                     if (noSearchResults && !loadFailed) {
                         item(key = "search_no_results") {

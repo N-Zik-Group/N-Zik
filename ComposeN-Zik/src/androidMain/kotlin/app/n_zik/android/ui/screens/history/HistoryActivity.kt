@@ -4,10 +4,11 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-import app.n_zik.android.utils.historySourceType
 import app.n_zik.android.core.database.ext.EventWithSong
 import app.n_zik.android.core.database.ext.HistoryAdditionWithSong
 import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.isExplicitPlaybackTitle
+import app.n_zik.android.utils.historySourceType
 
 internal data class PlayOrigin(val page: String?, val section: String?)
 
@@ -29,9 +30,11 @@ internal fun historyActivities(
     events: List<EventWithSong>,
     additions: List<HistoryAdditionWithSong>,
     zone: ZoneId = ZoneId.systemDefault(),
+    parental: Boolean = false,
 ): List<HistoryActivity> {
     val entries = buildList<HistoryActivity> {
         fun append(song: Song, time: Long, rawType: String?, id: String?, title: String?, cover: String?, added: Boolean, origin: PlayOrigin? = null) {
+            if (parental && (song.title.isExplicitPlaybackTitle() || title?.isExplicitPlaybackTitle() == true)) return
             val type = rawType?.historySourceType()
             val day = Instant.ofEpochMilli(time).atZone(zone).toLocalDate()
             val source = when {

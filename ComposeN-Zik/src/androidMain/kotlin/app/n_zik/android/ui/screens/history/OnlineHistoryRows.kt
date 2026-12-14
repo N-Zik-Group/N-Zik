@@ -22,11 +22,19 @@ import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.committedExplicitMarker
+import app.n_zik.android.playback.services.isExplicitForPlayback
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
 import app.n_zik.android.ui.components.playlistSwipeDownload
 import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.utils.asSong
 import app.n_zik.innertube.requests.HistoryPage
+
+internal fun MediaItem.visibleInOnlineHistory(parental: Boolean, stored: Map<String, Song>?): Boolean {
+    if (!parental) return true
+    if (stored == null) return false
+    return isExplicitForPlayback(stored[mediaId]?.title?.committedExplicitMarker(), this) != true
+}
 
 internal class OnlineHistoryRow(val event: HistoryPage.Event, val mediaItem: MediaItem)
 

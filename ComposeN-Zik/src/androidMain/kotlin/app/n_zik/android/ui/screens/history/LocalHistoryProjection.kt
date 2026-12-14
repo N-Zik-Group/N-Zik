@@ -10,7 +10,6 @@ import java.util.Locale
 
 import android.content.Context
 
-import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.R
 import app.n_zik.android.components.Sort
 import app.n_zik.android.components.history.historyArtistGroups
@@ -19,15 +18,16 @@ import app.n_zik.android.core.database.ext.EventWithSong
 import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.enums.HistorySortOrder
 import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.playback.services.isExplicitPlaybackTitle
 
 internal fun projectLocalHistory(
     context: Context,
     list: List<EventWithSong>,
     availableIds: Set<String>,
     sort: Sort<HistorySortOrder>,
-    parentalControlEnabled: () -> Boolean,
+    parentalControlEnabled: Boolean,
 ): Map<out String?, List<EventWithSong>> {
-    val filtered = list.filter { !parentalControlEnabled() || !it.song.title.startsWith( EXPLICIT_PREFIX, true ) }
+    val filtered = if (parentalControlEnabled) list.filterNot { it.song.title.isExplicitPlaybackTitle() } else list
     val sorted = when (sort.sortOrder) {
         SortOrder.Ascending -> filtered
         SortOrder.Descending -> filtered.reversed()

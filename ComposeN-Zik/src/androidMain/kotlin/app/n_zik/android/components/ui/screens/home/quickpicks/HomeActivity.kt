@@ -29,8 +29,8 @@ import app.n_zik.android.core.database.isPodcastBrowseId
 import app.n_zik.android.core.database.playlistLinkKind
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.RewindPlaylists.rewindDisplayName
-import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.isExplicitPlaybackTitle
 import app.n_zik.android.ui.screens.history.HistoryActivity
 import app.n_zik.android.ui.screens.history.historyActivities
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -118,10 +118,7 @@ private fun homeActivityFlow(
         Database.eventTable.recentWithSong(RECENT_LIMIT),
         Database.historyAdditions(RECENT_LIMIT),
     ) { plays, additions ->
-        historyActivities(
-            plays.filter { allowedTitle(it.song.title, parental) },
-            additions.filter { allowedTitle(it.song.title, parental) },
-        ).filter { allowedTitle(it.sourceTitle.orEmpty(), parental) }.take(RECENT_LIMIT)
+        historyActivities(plays, additions, parental = parental).take(RECENT_LIMIT)
     }
     val favoritesTitle = context.getString(R.string.library_favorites_title)
     val limit = if (selecting) Int.MAX_VALUE else 32
@@ -179,7 +176,7 @@ internal fun Song.asShortcut() =
     HomeShortcut(if (isPodcastBrowseId(podcastBrowseId)) "episode" else "track", id, title, thumbnailUrl)
 
 internal fun allowedTitle(title: String, parental: Boolean) =
-    !parental || !title.hasExplicitPrefix()
+    !parental || !title.isExplicitPlaybackTitle()
 
 internal fun homeSuggestions(page: HomePage?): List<HomeShortcut> =
     page?.sections.orEmpty().asSequence().flatMap { it.items.asSequence() }.mapNotNull { item ->

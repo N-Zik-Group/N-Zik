@@ -8,6 +8,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import app.n_zik.android.components.rememberSongRowMetadataFlow
 import app.n_zik.android.enums.ContentType
 import app.n_zik.android.models.Song
@@ -48,6 +49,15 @@ internal fun rememberOnlineSearchTrackRows(ids: Set<String>, query: String): Onl
             latest
         }
     }
+}
+
+internal fun Innertube.SearchSuggestions.visibleRecommendations(rows: OnlineSearchTrackRows): Innertube.SearchSuggestions {
+    val tracks = listOfNotNull<Innertube.Item>(recommendedSong, recommendedVideo)
+    val visible = projectItemsPage(tracks, ContentType.All, parentalControl = true, searchTrackRows = rows).visibleItems
+    return copy(
+        recommendedSong = recommendedSong?.takeIf { it in visible },
+        recommendedVideo = recommendedVideo?.takeIf { it in visible },
+    )
 }
 
 internal data class ItemsPageProjection<T : Innertube.Item>(

@@ -27,6 +27,17 @@ class HomeShortcutConfigTest {
     private val downloads = HomeShortcut("downloaded", "", "Downloaded")
     private val manual = ShortcutConfig(mode = ShortcutMode.Manual)
 
+    @Test
+    fun `Home and widget shortcuts apply the same parental markers to automatic and pinned tracks`() {
+        val clean = HomeShortcut("track", "one", "Clean")
+        val tracks = listOf(clean, clean.copy(id = "two", title = "modified:e:Hidden"), clean.copy(id = "three", title = "E:Hidden"))
+        val data = HomeActivityData(library = tracks, pinnedSongs = tracks)
+        val pins = manual.copy(pins = tracks)
+        assertEquals(listOf(clean), homeShortcuts(data, emptyList(), online = false, parental = true))
+        assertEquals(listOf(clean), data.selection(pins, emptyList(), emptyList(), online = false, parental = true))
+        assertEquals(tracks, data.selection(pins, emptyList(), emptyList(), online = false, parental = false))
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `shortcut edits keep the old grid until the matching tracks arrive and ignore stale results`() = runTest {

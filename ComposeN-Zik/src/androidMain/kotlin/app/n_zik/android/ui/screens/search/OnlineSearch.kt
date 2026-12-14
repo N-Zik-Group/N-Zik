@@ -1,7 +1,5 @@
 package app.n_zik.android.ui.screens.search
 
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.fromSurface
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -23,6 +21,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -84,14 +83,19 @@ import app.n_zik.android.ui.items.ArtistItem
 import app.n_zik.android.ui.items.PlaylistItem
 import app.n_zik.android.ui.items.VideoItem
 import app.n_zik.android.ui.screens.searchresult.rememberItemsPageScope
+import app.n_zik.android.ui.screens.searchresult.rememberOnlineSearchTrackRows
+import app.n_zik.android.ui.screens.searchresult.visibleRecommendations
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.px
 import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.forcePlay
+import app.n_zik.android.utils.fromSurface
+import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.pauseSearchHistoryKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
@@ -145,10 +149,20 @@ fun OnlineSearch(
             if (suggestionScope.isCurrent(context)) suggestionResponse = suggestionQuery to result
         }
     }
-    val suggestionsPending = suggestionQuery.isNotBlank() && suggestionResponse?.first != suggestionQuery
-    val suggestionsResult = suggestionResponse?.second?.takeIf {
-        suggestionQuery.isNotBlank() && (!suggestionsPending || it.isSuccess)
+    val queryPending = suggestionQuery.isNotBlank() && suggestionResponse?.first != suggestionQuery
+    val response = suggestionResponse?.second?.takeIf {
+        suggestionQuery.isNotBlank() && (!queryPending || it.isSuccess)
     }
+    val parental by rememberPreference(parentalControlEnabledKey, false)
+    val recommendations = response?.getOrNull()
+    val trackIds = if (parental) {
+        setOfNotNull(recommendations?.recommendedSong?.key, recommendations?.recommendedVideo?.key)
+    } else emptySet()
+    val rows = if (trackIds.isNotEmpty()) key(suggestionScope) {
+        rememberOnlineSearchTrackRows(trackIds, suggestionQuery)
+    } else null
+    val suggestionsPending = queryPending || (rows != null && !rows.readyIds.containsAll(trackIds))
+    val suggestionsResult = if (rows == null) response else response?.map { it.visibleRecommendations(rows) }
 
     val forceShimmer = forceLoadingShimmerPreview()
     val showSuggestionPlaceholders = suggestionsPending &&
@@ -286,7 +300,7 @@ fun OnlineSearch(
                             modifier = Modifier.animateItem()
                                 .clip(uiRoundnessShape()),
                             onClick = {
-                                if (!suggestionsPending) {
+                                if (!queryPending) {
                                     recordOnlineQuery()
                                     binder?.player?.forcePlay(mediaItem.fromSurface(PlaybackSurface.OnlineSearch))
                                 }
@@ -303,7 +317,7 @@ fun OnlineSearch(
                             thumbnailSizeDp = songThumbnailSizeDp,
                             modifier = Modifier.animateItem()
                                 .clip(uiRoundnessShape()).combinedClickable(
-                                    enabled = !suggestionsPending,
+                                    enabled = !queryPending,
                                     onLongClick = {
                                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                                         menuState.display {
@@ -330,7 +344,7 @@ fun OnlineSearch(
                             thumbnailSizeDp = songThumbnailSizeDp,
                             modifier = Modifier.animateItem()
                                 .clip(uiRoundnessShape()).combinedClickable(
-                                    enabled = !suggestionsPending,
+                                    enabled = !queryPending,
                                     onLongClick = {
                                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                                         menuState.display {
@@ -357,7 +371,7 @@ fun OnlineSearch(
                             thumbnailSizeDp = songThumbnailSizeDp,
                             modifier = Modifier.animateItem()
                                 .clip(uiRoundnessShape()).combinedClickable(
-                                    enabled = !suggestionsPending,
+                                    enabled = !queryPending,
                                     onLongClick = {
                                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                                         menuState.display {
@@ -384,7 +398,7 @@ fun OnlineSearch(
                             thumbnailWidthDp = songThumbnailSizeDp,
                             modifier = Modifier.animateItem()
                                 .clip(uiRoundnessShape()).combinedClickable(
-                                    enabled = !suggestionsPending,
+                                    enabled = !queryPending,
                                     onLongClick = {
                                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                                         menuState.display {
