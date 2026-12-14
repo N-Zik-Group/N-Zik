@@ -7,11 +7,6 @@ import android.os.Looper
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.appContext
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.playback.services.automotive.session.enrichAutoQueueDurations
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -22,6 +17,12 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+import app.n_zik.android.appContext
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.playback.services.automotive.session.enrichAutoQueueDurations
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.getActiveProfile
 
 private val storedDurationSelections = AtomicReference<StoredDurationSelectionOwner?>()
 private val unboundSelectionScope by lazy { NzikDispatchers.fireAndForget(NzikDispatchers.MEDIA) }
@@ -90,8 +91,8 @@ internal fun launchStoredDurationSelection(
 }
 
 /** Claims a phone selection that starts playing before preparing the rest of the queue. */
-internal fun beginImmediateQueueSelection(player: Player): () -> Boolean =
-    storedDurationSelections.get()?.beginImmediateSelection(player) ?: { true }
+internal fun beginImmediateQueueSelection(player: Player, awaitingTracks: Boolean = false): () -> Boolean =
+    storedDurationSelections.get()?.beginImmediateSelection(player, awaitingTracks) ?: { true }
 
 /** Keeps optional local metadata preparation from publishing a superseded phone selection. */
 internal class StoredDurationSelectionOwner(
@@ -149,8 +150,9 @@ internal class StoredDurationSelectionOwner(
     internal val pendingRequestCount: Int
         get() = synchronized(requests) { requests.size }
 
-    fun beginImmediateSelection(player: Player): () -> Boolean {
+    fun beginImmediateSelection(player: Player, awaitingTracks: Boolean = false): () -> Boolean {
         checkUiThread()
+        val initialGeneration = generation
         val (revision, previous) = synchronized(requests) {
             if (closed || observedPlayer !== player) return { false }
             requestRevision++
@@ -159,7 +161,8 @@ internal class StoredDurationSelectionOwner(
         previous?.cancel()
         return {
             synchronized(requests) {
-                !closed && observedPlayer === player && requestRevision == revision
+                !closed && observedPlayer === player && requestRevision == revision &&
+                    (!awaitingTracks || generation == initialGeneration)
             }
         }
     }

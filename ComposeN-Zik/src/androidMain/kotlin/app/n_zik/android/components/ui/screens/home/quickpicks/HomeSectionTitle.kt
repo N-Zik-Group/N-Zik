@@ -1,56 +1,57 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
-import app.n_zik.android.utils.remoteHomeSection
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.fromSurface
-import app.n_zik.android.utils.semiBold
+import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.components.shuffleButtonIcon
+import app.n_zik.android.appContext
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.GlassSectionAction
 import app.n_zik.android.components.glass.GlassSectionActions
 import app.n_zik.android.components.glass.GlassTitleActionRow
-import app.n_zik.android.typography
 import app.n_zik.android.components.navigation.LocalSideRailContentInsets
 import app.n_zik.android.components.navigation.header.sectionHeaderPadding
-import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.components.shuffleButtonIcon
 import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.enums.MaxSongs
+import app.n_zik.android.playback.services.beginImmediateQueueSelection
 import app.n_zik.android.playback.utils.Shuffler
+import app.n_zik.android.typography
+import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.forcePlayFromBeginning
-import app.n_zik.android.appContext
-import app.n_zik.android.enums.MaxSongs
+import app.n_zik.android.utils.fromSurface
 import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.maxSongsInQueueKey
 import app.n_zik.android.utils.isExplicit
+import app.n_zik.android.utils.maxSongsInQueueKey
 import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.remoteHomeSection
+import app.n_zik.android.utils.semiBold
 
 internal val homeSectionSpacing = 12.dp
 internal val homeItemInset = 16.dp
@@ -76,11 +77,14 @@ internal fun HomeSectionTitle(
     fun start(shuffle: Boolean) {
         if (loading || binder == null || tracks == null) return
         val owner = currentHomeAccountIdentity()
+        val player = binder.player
+        val ownsSelection = beginImmediateQueueSelection(player, awaitingTracks = true)
+        fun current() = ownsSelection() && binder.player === player && owner == currentHomeAccountIdentity()
         loading = true
         scope.launch {
             try {
                 val songs = withContext(NzikDispatchers.DATA) { tracks() }
-                if (owner != currentHomeAccountIdentity()) return@launch
+                if (!current()) return@launch
                 val playable = songs.filterNot { parental?.value == true && it.isExplicit }
                     .map { it.fromSurface(PlaybackSurface.Home, historySection) }
                 if (playable.isEmpty()) Toaster.e(R.string.player_no_song_found)
@@ -93,7 +97,7 @@ internal fun HomeSectionTitle(
                 throw cancelled
             } catch (error: Exception) {
                 Timber.tag("HomePlayback").w("Shelf failed: %s", error.javaClass.simpleName)
-                Toaster.e(R.string.common_load_failed)
+                if (current()) Toaster.e(R.string.common_load_failed)
             } finally {
                 loading = false
             }

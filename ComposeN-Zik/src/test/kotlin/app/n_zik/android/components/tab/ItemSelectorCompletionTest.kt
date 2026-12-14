@@ -24,6 +24,28 @@ class ItemSelectorCompletionTest {
     val compose = createComposeRule()
 
     @Test
+    fun `playback resolves the original selection order after the menu closes`() {
+        lateinit var selector: ItemSelector<String>
+        compose.setContent {
+            val current = ItemSelector<String>()
+            SideEffect { selector = current }
+        }
+        compose.runOnIdle {
+            selector.onShortClick()
+            selector.add("C")
+            selector.add("A")
+            var keyReads = 0
+            val targets = selector.capturePlaybackTargets(listOf("A", "B", "C")) {
+                keyReads++
+                it
+            }
+            assertEquals(0, keyReads)
+            selector.onShortClick()
+            assertEquals(listOf("C", "A"), targets())
+        }
+    }
+
+    @Test
     fun `selection cannot start without rows and can exit after the last row is filtered out`() {
         lateinit var selector: ItemSelector<String>
         compose.setContent {

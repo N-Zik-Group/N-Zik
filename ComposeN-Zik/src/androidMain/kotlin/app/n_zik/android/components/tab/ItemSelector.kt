@@ -85,6 +85,13 @@ class ItemSelector<E> private constructor(
         selectionOrder: Boolean = false,
     ): List<T> = selectionActionTargets(isActive, selected, items, selectionKey, itemKey, selectionOrder)
 
+    // Selection updates replace the list, so the media dispatcher can use this snapshot.
+    internal fun <K> capturePlaybackTargets(items: List<E>, key: (E) -> K): () -> List<E> {
+        val active = isActive
+        val snapshot = selected
+        return { selectionActionTargets(active, snapshot, items, key, key, selectionOrder = true) }
+    }
+
     internal fun captureSelectionCompletion(): () -> Unit {
         val wasActive = isActive
         val openingSelection = selected

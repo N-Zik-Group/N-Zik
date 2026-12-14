@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -33,12 +34,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
 import app.n_zik.android.LocalPlayerServiceBinder
@@ -106,7 +104,6 @@ import app.n_zik.android.utils.autosyncLikesKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.excludeDislikedSongsKey
 import app.n_zik.android.utils.excludeSongsWithDurationLimitKey
-import app.n_zik.android.utils.forcePlayAtIndex
 import app.n_zik.android.utils.homeSongsAllSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsCachedSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsDislikedSortMenuOrderKey
@@ -117,6 +114,7 @@ import app.n_zik.android.utils.homeSongsTopSortMenuOrderKey
 import app.n_zik.android.utils.importYTMLikedSongs
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.player.enqueueFromSwipe
+import app.n_zik.android.utils.player.launchMobileCollectionPlayback
 import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.utils.playlistSwipeLeftActionKey
 import app.n_zik.android.utils.playlistSwipeRightActionKey
@@ -163,7 +161,7 @@ fun HomeSongs(
 
     val downloads = rememberSongRowDownloads()
     val playbackScope = rememberCoroutineScope()
-    var playbackJob by remember { mutableStateOf<Job?>(null) }
+    val currentBinder by rememberUpdatedState(binder)
 
     val songSort = when( builtInPlaylist ) {
         BuiltInPlaylist.Favorites -> Sort( HOME_SONGS_FAVORITES_SORT_BY, HOME_SONGS_FAVORITES_SORT_ORDER, homeSongsFavoritesSortMenuOrderKey, "favs" )
@@ -446,27 +444,18 @@ fun HomeSongs(
                             if (preview == null && song.isUnmatched) {
                                 Toaster.w(R.string.player_matching_required_message)
                             } else {
-                                val playerBinder = binder
-                                if (playerBinder != null) {
-                                    val targets = itemSelector.actionTargets(
-                                        itemsOnDisplay.toList(), Song::id, Song::id, selectionOrder = true,
-                                    )
-                                    if (itemSelector.isActive && targets.none { it.id == song.id }) return@HomeSongListRow
-                                    val source = builtInPlaylist
-                                    val recommendationIds = recommendationsOnDisplay.value
-                                    playbackJob?.cancel()
-                                    playbackJob = playbackScope.launch {
-                                        val mediaItems = withContext(NzikDispatchers.MEDIA) {
-                                            targets.filter { (includeDeviceSongs || !it.isLocal) && !it.isUnmatched }.map {
-                                                it.homePlaybackItem(source, recommendationIds)
-                                            }
-                                        }
-                                        val startIndex = mediaItems.indexOfFirst { it.mediaId == song.id }
-                                        if (startIndex >= 0) {
-                                            playerBinder.stopRadio()
-                                            playerBinder.player.forcePlayAtIndex(mediaItems, startIndex)
-                                        }
-                                    }
+                                if (song.isUnmatched || (!includeDeviceSongs && song.isLocal)) return@HomeSongListRow
+                                if (itemSelector.isActive && !itemSelector.isSelected(song, Song::id)) return@HomeSongListRow
+                                val rows = itemsOnDisplay.toList()
+                                if (rows.getOrNull(index)?.id != song.id) return@HomeSongListRow
+                                val targets = itemSelector.capturePlaybackTargets(rows, Song::id)
+                                val source = builtInPlaylist
+                                val recommendationIds = recommendationsOnDisplay.value
+                                playbackScope.launchMobileCollectionPlayback(
+                                    context, { currentBinder }, song.homePlaybackItem(source, recommendationIds),
+                                ) {
+                                    targets().filter { (includeDeviceSongs || !it.isLocal) && !it.isUnmatched }
+                                        .map { it.homePlaybackItem(source, recommendationIds) }
                                 }
                             }
                         },

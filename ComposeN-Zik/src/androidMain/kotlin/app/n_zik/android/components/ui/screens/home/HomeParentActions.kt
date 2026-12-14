@@ -4,15 +4,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.media3.common.MediaItem
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withContext
+import timber.log.Timber
+
 import app.n_zik.android.R
 import app.n_zik.android.core.database.HomeParentSong
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.withContext
-import timber.log.Timber
 
 internal suspend fun <Id> loadHomeParentSongs(
     ids: List<Id>,
@@ -38,13 +39,6 @@ internal suspend fun <Id, T> loadHomeParentItems(
         }
     }
 }
-
-internal suspend fun loadHomeLibraryGroupSongs(
-    ids: List<String>,
-    load: suspend (List<String>) -> List<HomeParentSong>,
-    isDeviceGroup: (String) -> Boolean,
-    loadDeviceGroups: suspend () -> Map<String, Set<String>>,
-): List<Song> = loadHomeLibraryGroupItems(ids, load, isDeviceGroup, loadDeviceGroups) { _, song -> song }
 
 internal fun hasHomeLibraryGroupTracks(
     ids: Sequence<String>,

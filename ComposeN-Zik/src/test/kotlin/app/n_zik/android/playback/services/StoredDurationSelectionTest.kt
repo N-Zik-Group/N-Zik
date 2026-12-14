@@ -11,9 +11,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.ExoPlayer
-import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.automotive.session.enrichAutoQueueDurations
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
@@ -34,6 +31,10 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
+
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.automotive.session.enrichAutoQueueDurations
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -101,6 +102,16 @@ class StoredDurationSelectionTest {
         assertTrue(old.isCancelled)
         assertEquals(listOf("latest"), published)
         assertEquals(1, source.listeners.size)
+    }
+
+    @Test
+    fun `a direct song tap invalidates a slow Home shelf before it can replace the queue`() {
+        val owner = owner { items, _ -> items }
+        val shelf = owner.beginImmediateSelection(source.player, awaitingTracks = true)
+        source.change(Player.TIMELINE_CHANGE_REASON_SOURCE_UPDATE)
+        assertTrue(shelf())
+        source.change(Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED)
+        assertFalse(shelf())
     }
 
     @Test

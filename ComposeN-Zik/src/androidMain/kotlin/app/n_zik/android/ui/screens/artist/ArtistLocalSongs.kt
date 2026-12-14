@@ -1,118 +1,116 @@
 package app.n_zik.android.ui.screens.artist
 
-import app.n_zik.android.utils.withHistorySource
-import app.n_zik.android.utils.player.playNextFromSwipe
-import androidx.compose.ui.res.pluralStringResource
-import app.n_zik.android.utils.durationTextToMillis
-import app.n_zik.android.utils.formatAsDuration
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
-
-
-
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.R
-import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
-import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.items.FullSongListPlaceholderCount
-import app.n_zik.android.ui.items.SongItemPlaceholder
-import app.n_zik.android.ui.items.SongItemPlaceholders
-import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.player.enqueueFromSwipe
-import app.n_zik.android.utils.forcePlayAtIndex
-import app.n_zik.android.utils.rememberPreference
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import timber.log.Timber
+
+import app.n_zik.android.LocalDownloadStatesMap
+import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.playback.services.isLocal
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.text.ExperimentalTextApi
-import app.n_zik.android.typography
-import app.n_zik.android.ui.components.SwipeablePlaylistItem
-import app.n_zik.android.ui.components.playlistSwipeDownload
+import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.artist.FollowButton
-import app.n_zik.android.components.ui.CollectionButtonToolbar
-import app.n_zik.android.components.ui.CollectionSmartShuffleCount
-import app.n_zik.android.components.ui.CollectionRecommendationSong
-import app.n_zik.android.components.ui.trackRows
-import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
+import app.n_zik.android.components.dialog.common.RenderAboveMenu
+import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
+import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
+import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.search.SearchEmptyFeedback
+import app.n_zik.android.components.search.matchesCollectionSearch
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
-import app.n_zik.android.components.ui.CollectionFavoritesKind
-import app.n_zik.android.components.ui.rememberCollectionFavoritesButton
-import app.n_zik.android.components.tab.Locator
 import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.settings.ui.ordered
-
-import app.n_zik.android.components.search.SearchEmptyFeedback
-import app.n_zik.android.components.search.matchesCollectionSearch
-import app.n_zik.android.components.dialog.common.RenderAboveMenu
-import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
-import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
-import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.components.tab.Search
-import app.n_zik.android.playback.utils.Shuffler
-import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.shuffleButtonIcon
+import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.Locator
+import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.tab.shuffleMenuQueueApplied
-import app.n_zik.android.models.Artist
+import app.n_zik.android.components.ui.CollectionButtonToolbar
+import app.n_zik.android.components.ui.CollectionFavoritesKind
+import app.n_zik.android.components.ui.CollectionRecommendationSong
+import app.n_zik.android.components.ui.CollectionSmartShuffleCount
+import app.n_zik.android.components.ui.rememberCollectionFavoritesButton
+import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
+import app.n_zik.android.components.ui.trackRows
+import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager
-import app.n_zik.android.utils.player.queueMediaItemsOffMain
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.innertube.requests.ArtistPage
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import app.n_zik.android.LocalDownloadStatesMap
+import app.n_zik.android.core.network.OfflineMode
+import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.PlaylistSwipeAction
+import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
+import app.n_zik.android.models.Artist
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.playback.utils.Shuffler
+import app.n_zik.android.typography
+import app.n_zik.android.ui.components.LocalMenuState
+import app.n_zik.android.ui.components.SwipeablePlaylistItem
+import app.n_zik.android.ui.components.forceLoadingShimmerPreview
+import app.n_zik.android.ui.components.playlistSwipeDownload
+import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
+import app.n_zik.android.ui.components.themed.PlaylistsMenu
+import app.n_zik.android.ui.items.FullSongListPlaceholderCount
+import app.n_zik.android.ui.items.SongItemPlaceholder
+import app.n_zik.android.ui.items.SongItemPlaceholders
+import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.disableScrollingTextKey
+import app.n_zik.android.utils.durationTextToMillis
+import app.n_zik.android.utils.formatAsDuration
+import app.n_zik.android.utils.player.enqueueFromSwipe
+import app.n_zik.android.utils.player.launchMobileCollectionPlayback
+import app.n_zik.android.utils.player.playNextFromSwipe
+import app.n_zik.android.utils.player.queueMediaItemsOffMain
 import app.n_zik.android.utils.playlistSwipeLeftActionKey
 import app.n_zik.android.utils.playlistSwipeRightActionKey
-import app.n_zik.android.download.utils.MyDownloadHelper
-import androidx.compose.runtime.derivedStateOf
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.CompositionLocalProvider
-import app.n_zik.android.ui.components.themed.PlaylistsMenu
-import timber.log.Timber
+import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.withHistorySource
+import app.n_zik.innertube.requests.ArtistPage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @ExperimentalTextApi
@@ -140,6 +138,7 @@ fun ArtistLocalSongs(
     val guestLocked = rememberListenTogetherGuestLock()
     val binder = LocalPlayerServiceBinder.current
     val currentBinder by rememberUpdatedState(binder)
+    val playbackScope = rememberCoroutineScope()
     var songs by songsState
     val disableScrollingText by rememberPreference(disableScrollingTextKey, false)
     val search = key(browseId) { Search.detail() }
@@ -390,9 +389,9 @@ fun ArtistLocalSongs(
 
                             onClick = {
                                 if (!itemSelector.isActive) {
-                                    binder?.stopRadio()
-                                    val (tracks, start) = smartShuffle.mixPlayback(visibleSongs.map(::artistTrack), index)
-                                    if (start >= 0) binder?.player?.forcePlayAtIndex(tracks, start)
+                                    playbackScope.launchMobileCollectionPlayback(
+                                        context, { currentBinder }, visibleSongs, index, ::artistTrack,
+                                    ) { items, selected -> smartShuffle.mixPlayback(items, selected).first }
                                 }
                             }
                         )

@@ -3,13 +3,6 @@ package app.n_zik.android.ui.screens.playlist
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.components.ui.CollectionSmartShuffle
-import app.n_zik.android.models.Song
-import app.n_zik.android.utils.player.collectionQueueRemainder
-import app.n_zik.android.utils.player.playCollectionSelection
-import app.n_zik.android.utils.player.positionedQueueRemainder
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.NavigationEndpoint
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -19,6 +12,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+
+import app.n_zik.android.components.ui.CollectionSmartShuffle
+import app.n_zik.android.models.Song
+import app.n_zik.android.utils.player.collectionQueueRemainder
+import app.n_zik.android.utils.player.playCollectionSelection
+import app.n_zik.android.utils.player.positionedQueueRemainder
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.models.NavigationEndpoint
 
 @RunWith(RobolectricTestRunner::class)
 class PlaylistRowPlaybackTest {
@@ -40,6 +41,15 @@ class PlaylistRowPlaybackTest {
         assertEquals(listOf("A"), queue.before.map { it.mediaId })
         assertEquals(listOf("B"), queue.after.map { it.mediaId })
         assertTrue(positionedQueueRemainder(items, index, 2).before.isEmpty())
+    }
+
+    @Test
+    fun `local selection retains song 65 of 80 within 50 and ignores an absent selection`() {
+        val songs = (1..80).map { item(it.toString()) }
+        val queue = collectionQueueRemainder(songs, selectedId = "65", maxQueueSize = 50)
+        assertEquals(songs.takeLast(50), queue.before + songs[64] + queue.after)
+        val missing = collectionQueueRemainder(songs, selectedId = "81", maxQueueSize = 50)
+        assertTrue(missing.before.isEmpty() && missing.after.isEmpty())
     }
 
     @Test
@@ -94,6 +104,7 @@ class PlaylistRowPlaybackTest {
             )
 
             player.playCollectionSelection(selected, maxQueueSize = limit, canApply = { true }) {
+                assertTrue(Thread.currentThread().name.startsWith("nzik-media-"))
                 assertEquals(selected.mediaId, current?.mediaId)
                 verify(exactly = 1) { player.playWhenReady = true }
                 val sources = originals + selected

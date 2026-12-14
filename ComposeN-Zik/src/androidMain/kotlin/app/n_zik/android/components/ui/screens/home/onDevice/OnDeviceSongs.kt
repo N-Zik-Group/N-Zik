@@ -1,18 +1,7 @@
 package app.n_zik.android.components.ui.screens.home.onDevice
 
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.fromSurface
-import app.n_zik.android.utils.player.playNextFromSwipe
-import kotlinx.coroutines.flow.map
-import app.n_zik.android.components.ui.screens.home.HomeFilterScrollAnchor
-import app.n_zik.android.compose.persist.persist
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.privacy.PermissionUsageJournal
-import app.n_zik.android.privacy.PermissionFeature
-import app.n_zik.android.privacy.JournalPermission
-import app.n_zik.android.privacy.PermissionEventKind
-import app.n_zik.android.components.search.SearchEmptyFeedback
-import app.n_zik.android.components.search.SearchNoResults
+import java.io.IOException
+
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -23,87 +12,98 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.ui.items.SongItemPlaceholder
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
-import app.n_zik.android.R
-import timber.log.Timber
-import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.SwipeablePlaylistItem
-import app.n_zik.android.ui.components.tab.toolbar.Button
-import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_SONGS_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_SONGS_SORT_ORDER
-import app.n_zik.android.utils.homeSongsOnDeviceSortMenuOrderKey
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.player.enqueueFromSwipe
-import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.utils.forcePlayAtIndex
-import app.n_zik.android.utils.isAtLeastAndroid13
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showFoldersOnDeviceKey
-import app.n_zik.android.utils.defaultFolderKey
-import app.n_zik.android.utils.getActiveProfile
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.collectLatest
-import app.n_zik.android.components.rowLikeState
-import app.n_zik.android.components.ui.screens.home.searchHomeSongs
-import app.n_zik.android.utils.playlistindicatorKey
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.launch
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import timber.log.Timber
+
+import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.R
 import app.n_zik.android.components.AppPullToRefreshBox
 import app.n_zik.android.components.FolderItem
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.Sort
-import app.n_zik.android.core.database.PlaylistStateManager
+import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.rowLikeState
+import app.n_zik.android.components.search.SearchEmptyFeedback
+import app.n_zik.android.components.search.SearchNoResults
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.ui.screens.home.HomeFilterScrollAnchor
+import app.n_zik.android.components.ui.screens.home.searchHomeSongs
+import app.n_zik.android.compose.persist.persist
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.core.utils.PathUtils
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.PlaylistSwipeAction
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.privacy.JournalPermission
+import app.n_zik.android.privacy.PermissionEventKind
+import app.n_zik.android.privacy.PermissionFeature
+import app.n_zik.android.privacy.PermissionUsageJournal
+import app.n_zik.android.ui.components.SwipeablePlaylistItem
+import app.n_zik.android.ui.components.forceLoadingShimmerPreview
+import app.n_zik.android.ui.components.tab.toolbar.Button
+import app.n_zik.android.ui.items.SongItemPlaceholder
+import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_SONGS_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_ON_DEVICE_SONGS_SORT_ORDER
+import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.defaultFolderKey
+import app.n_zik.android.utils.fromSurface
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.homeSongsOnDeviceSortMenuOrderKey
+import app.n_zik.android.utils.isAtLeastAndroid13
+import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.player.enqueueFromSwipe
+import app.n_zik.android.utils.player.launchMobileCollectionPlayback
+import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.utils.playlistSwipeLeftActionKey
 import app.n_zik.android.utils.playlistSwipeRightActionKey
-import androidx.compose.runtime.derivedStateOf
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
-import androidx.media3.exoplayer.offline.Download
-import java.io.IOException
+import app.n_zik.android.utils.playlistindicatorKey
+import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.showFoldersOnDeviceKey
 
 @UnstableApi
 @ExperimentalFoundationApi
@@ -334,7 +334,7 @@ fun OnDeviceSong(
         if (showPlaylistIndicator) PlaylistStateManager.getPlaylistStates(songIds) else flowOf(emptyMap())
     }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
     val playbackScope = rememberCoroutineScope()
-    var playbackJob by remember { mutableStateOf<Job?>(null) }
+    val currentBinder by rememberUpdatedState(binder)
 
     AppPullToRefreshBox(
         isRefreshing = pendingRefreshRevision != null,
@@ -447,23 +447,12 @@ fun OnDeviceSong(
                         navController = navController,
                         onClick = {
                             search.hideIfEmpty()
-                            val playerBinder = binder
-                            if (playerBinder != null) {
-                                val targets = itemSelector.actionTargets(
-                                    displayedSongs, Song::id, Song::id, selectionOrder = true,
-                                )
-                                if (itemSelector.isActive && targets.none { it.id == song.id }) return@SongItem
-                                playbackJob?.cancel()
-                                playbackJob = playbackScope.launch {
-                                    val mediaItems = withContext(NzikDispatchers.MEDIA) {
-                                        targets.filter(Song::isLocal).map { it.asMediaItem.fromSurface(PlaybackSurface.Device) }
-                                    }
-                                    val index = mediaItems.indexOfFirst { it.mediaId == song.id }
-                                    if (index >= 0) {
-                                        playerBinder.stopRadio()
-                                        playerBinder.player.forcePlayAtIndex(mediaItems, index)
-                                    }
-                                }
+                            if (!song.isLocal || (itemSelector.isActive && !itemSelector.isSelected(song, Song::id))) return@SongItem
+                            val targets = itemSelector.capturePlaybackTargets(displayedSongs, Song::id)
+                            playbackScope.launchMobileCollectionPlayback(
+                                context, { currentBinder }, song.asMediaItem.fromSurface(PlaybackSurface.Device),
+                            ) {
+                                targets().filter(Song::isLocal).map { it.asMediaItem.fromSurface(PlaybackSurface.Device) }
                             }
                         }
                     )

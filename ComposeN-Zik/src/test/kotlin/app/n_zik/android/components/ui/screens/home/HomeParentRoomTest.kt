@@ -3,13 +3,6 @@ package app.n_zik.android.components.ui.screens.home
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.core.ondevice.isDeviceAlbumId
-import app.n_zik.android.core.ondevice.isDeviceArtistId
-import app.n_zik.android.enums.AlbumSortBy
-import app.n_zik.android.enums.ArtistSortBy
-import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.models.Song
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -17,6 +10,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.core.database.DatabaseInitializer
+import app.n_zik.android.core.ondevice.isDeviceAlbumId
+import app.n_zik.android.core.ondevice.isDeviceArtistId
+import app.n_zik.android.enums.AlbumSortBy
+import app.n_zik.android.enums.ArtistSortBy
+import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.models.Song
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -78,12 +79,14 @@ class HomeParentRoomTest {
                 ArtistSortBy.ListeningTime, SortOrder.Ascending, includeDeviceGroups = true,
             ).first().map { it.id })
 
-            val albumSongs = loadHomeLibraryGroupSongs(
+            val albumSongs = loadHomeLibraryGroupItems(
                 listOf(localAlbum, "remote-album"), database.songAlbumMapTable::songsForHomeAlbums, ::isDeviceAlbumId,
-            ) { mapOf(localAlbum to setOf("local:1")) }
-            val artistSongs = loadHomeLibraryGroupSongs(
+                { mapOf(localAlbum to setOf("local:1")) },
+            ) { _, song -> song }
+            val artistSongs = loadHomeLibraryGroupItems(
                 listOf(localArtist, "remote-artist"), database.songArtistMapTable::songsForHomeArtists, ::isDeviceArtistId,
-            ) { mapOf(localArtist to setOf("local:1")) }
+                { mapOf(localArtist to setOf("local:1")) },
+            ) { _, song -> song }
             assertEquals(listOf("local:1", "remote"), albumSongs.map(Song::id))
             assertEquals(listOf("local:1", "remote"), artistSongs.map(Song::id))
 
