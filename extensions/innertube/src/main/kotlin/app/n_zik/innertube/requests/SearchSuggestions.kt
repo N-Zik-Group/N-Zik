@@ -2,18 +2,18 @@ package app.n_zik.innertube.requests
 
 import com.metrolist.innertubex.models.YouTubeClient
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.decodeFromJsonElement
-import app.n_zik.innertube.innertubeResponseJson
-import app.n_zik.innertube.models.SearchSuggestionsSectionRenderer
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.decodeFromJsonElement
 
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YouTubeAction
 import app.n_zik.innertube.checkedYouTubeResult
 import app.n_zik.innertube.innertubeBody
+import app.n_zik.innertube.innertubeResponseJson
 import app.n_zik.innertube.models.GetSearchSuggestionsResponse
+import app.n_zik.innertube.models.SearchSuggestionsSectionRenderer
 import app.n_zik.innertube.submitHistoryFeedback
 import app.n_zik.innertube.utils.runCatchingNonCancellable
 
@@ -96,8 +96,8 @@ private fun JsonElement?.suggestionText(): String? =
 
 internal fun parseSearchHistory(response: JsonObject): Map<String, String?> {
     val suggestions = suggestionSections(response).flatMap { checkNotNull(it["contents"] as? JsonArray) }
-    val rows = linkedMapOf<String, String?>()
-    val seen = mutableSetOf<String>()
+    val spelling = sortedMapOf<String, String>(String.CASE_INSENSITIVE_ORDER)
+    val rows = linkedMapOf<String, MutableSet<String>>()
     // Prefer explicit history entries over duplicate legacy search suggestions.
     for (entry in suggestions.sortedBy { it.field("historySuggestionRenderer") == null }) {
         val history = entry.field("historySuggestionRenderer")
@@ -123,7 +123,9 @@ internal fun parseSearchHistory(response: JsonObject): Map<String, String?> {
         }.distinct().toList()
         val icon = row.string("icon", "iconType")
         if (history == null && icon != "HISTORY" && icon != "SEARCH_HISTORY" && tokens.isEmpty()) continue
-        if (seen.add(query.lowercase())) rows[query] = tokens.singleOrNull()
+        val display = spelling.getOrPut(query) { query }
+        rows.getOrPut(display) { mutableSetOf() }.addAll(tokens)
     }
-    return rows
+    val occurrences = rows.values.flatten().groupingBy { it }.eachCount()
+    return rows.mapValues { (_, tokens) -> tokens.singleOrNull()?.takeIf { occurrences[it] == 1 } }
 }

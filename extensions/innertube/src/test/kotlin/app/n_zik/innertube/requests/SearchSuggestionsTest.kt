@@ -155,4 +155,22 @@ class SearchSuggestionsTest {
         }.isFailure)
         assertEquals(listOf("one"), sent)
     }
+
+    @Test
+    fun `case variants with conflicting feedback stay readable and cannot be deleted`() = runTest {
+        fun entry(query: String, token: String) = """{"historySuggestionRenderer":{
+            "suggestion":{"simpleText":"$query"},"feedbackEndpoint":{"feedbackToken":"$token"}}}"""
+        val response = section(listOf(
+            entry("Jazz", "one"), entry("jazz", "two"),
+            entry("ΟΣ", "three"), entry("οσ", "four"),
+        ).joinToString())
+        val sent = mutableListOf<String>()
+        val history = loadSearchHistory({ true }, { response }) { sent += it }
+        assertEquals(listOf("Jazz", "ΟΣ"), history.queries)
+        assertFalse(history.canRemove("ΟΣ"))
+        assertFalse(history.canRemove("Jazz"))
+        assertTrue(runCatching { history.removeQuery("Jazz") }.isFailure)
+        assertTrue(runCatching { history.clear() }.isFailure)
+        assertTrue(sent.isEmpty())
+    }
 }

@@ -7,8 +7,8 @@ import io.ktor.utils.io.ByteChannel
 import io.ktor.utils.io.writeFully
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -99,20 +99,32 @@ suspend fun YouTubeAction.privateTracks(): List<PrivateTrack> = execute { source
             continuation = token,
             setLogin = true,
         ).checkedYouTubeResult("privateTracks")
+        currentCoroutineContext().ensureActive()
+        check(isCurrent())
         val key = if (token == null) "musicShelfRenderer" else "musicShelfContinuation"
-        val shelf = page.nodes(key).filterIsInstance<JsonObject>().singleOrNull()
-        if (shelf == null && token == null && page.nodes("musicEmptyStateRenderer").any()) break
-        val rows = checkNotNull(checkNotNull(shelf)["contents"] as? JsonArray)
-        tracks += rows.mapNotNull { (it as? JsonObject)?.get("musicResponsiveListItemRenderer") as? JsonObject }
-            .mapNotNull { row ->
-                val targets = row.deletionTargets()
-                targets.filterNotNull().forEach { entities.merge(it, 1, Int::plus) }
-                privateTrack(this, row, targets)
+        val shelves = page.nodes(key).toList()
+        val actions = if (token != null) page.nodes("appendContinuationItemsAction").toList() else emptyList()
+        if (shelves.isEmpty() && token == null && page.nodes("musicEmptyStateRenderer").any()) break
+        val shelf = checkNotNull((shelves + actions).singleOrNull() as? JsonObject)
+        val rows = checkNotNull(shelf[if (actions.isEmpty()) "contents" else "continuationItems"] as? JsonArray)
+        for (item in rows) {
+            val cursor = item.field("continuationItemRenderer")
+            if (cursor != null) {
+                check(cursor.nodes("continuationCommand").any())
+                continue
             }
+            val row = checkNotNull(item.field("musicResponsiveListItemRenderer") as? JsonObject)
+            check(row.isNotEmpty()) { "Empty private track renderer" }
+            val targets = row.deletionTargets()
+            targets.filterNotNull().forEach { entities.merge(it, 1, Int::plus) }
+            privateTrack(this, row, targets)?.let(tracks::add)
+        }
         val continuations = shelf.nodes("nextContinuationData").map { "continuation" to it } +
             shelf.nodes("continuationCommand").map { "token" to it }
         val tokens = continuations.map { (name, value) ->
-            checkNotNull((value as? JsonObject)?.get(name)?.textValue())
+            val id = checkNotNull(value.field(name) as? JsonPrimitive)
+            check(id.isString && id.content.isNotBlank())
+            id.content
         }.distinct().toList()
         check(tokens.size <= 1)
         token = tokens.firstOrNull()

@@ -27,11 +27,13 @@ class HistoryPage internal constructor(
 ) {
     class HistorySection internal constructor(val title: String, val events: List<Event>)
 
-    class Event internal constructor(val position: Int, val song: Innertube.SongItem, internal val token: String?)
+    class Event internal constructor(val position: Int, val song: Innertube.SongItem, internal val tokens: Set<String>)
 
     private val sent = AtomicBoolean()
-    private val unique = sections.flatMap { it.events }.filter { it.token != null }
-        .groupBy { it.token }.values.mapNotNull { it.singleOrNull() }.toSet()
+    private val occurrences = sections.flatMap { it.events }.flatMap { it.tokens }.groupingBy { it }.eachCount()
+    private val unique = sections.flatMap { it.events }.filter { event ->
+        event.tokens.singleOrNull()?.let { occurrences[it] } == 1
+    }.toSet()
 
     /** Missing and ambiguous removal tokens never enable an action. */
     fun canRemove(event: Event) = complete && !sent.get() && event in unique
@@ -40,7 +42,7 @@ class HistoryPage internal constructor(
     suspend fun removeConfirmed(event: Event) {
         currentCoroutineContext().ensureActive()
         check(current() && canRemove(event) && sent.compareAndSet(false, true))
-        remove(requireNotNull(event.token))
+        remove(event.tokens.single())
         check(current())
     }
 }
@@ -142,7 +144,7 @@ private class HistoryResults {
                         continue
                     }
                     sections.getOrPut(title) { mutableListOf() }
-                        .add(HistoryPage.Event(position++, song, renderer.removalToken()))
+                        .add(HistoryPage.Event(position++, song, renderer.removalTokens()))
                 }
             }
         }
@@ -195,17 +197,17 @@ private fun JsonObject.title(): String? {
         .joinToString("") { it.text("text").orEmpty() }.takeIf { it.isNotBlank() }
 }
 
-private fun JsonObject.removalToken(): String? {
+private fun JsonObject.removalTokens(): Set<String> {
     val items = obj("menu")?.obj("menuRenderer")?.array("items").orEmpty()
-    return items.filterIsInstance<JsonObject>().mapNotNull { item ->
-        val action = item.obj("menuServiceItemRenderer") ?: item.obj("toggleMenuServiceItemRenderer")
-            ?: return@mapNotNull null
-        val icon = action.obj("icon") ?: action.obj("defaultIcon")
-        if (icon?.text("iconType") != "REMOVE_FROM_HISTORY") return@mapNotNull null
-        listOf("serviceEndpoint", "defaultServiceEndpoint", "toggledServiceEndpoint").firstNotNullOfOrNull { name ->
+    return items.filterIsInstance<JsonObject>().flatMap { item ->
+        listOfNotNull(item.obj("menuServiceItemRenderer"), item.obj("toggleMenuServiceItemRenderer"))
+    }.filter { action ->
+        (action.obj("icon") ?: action.obj("defaultIcon"))?.text("iconType") == "REMOVE_FROM_HISTORY"
+    }.flatMap { action ->
+        listOf("serviceEndpoint", "defaultServiceEndpoint", "toggledServiceEndpoint").mapNotNull { name ->
             action.obj(name)?.obj("feedbackEndpoint")?.text("feedbackToken")
         }
-    }.distinct().singleOrNull()
+    }.toSet()
 }
 
 private fun JsonObject.song(): Innertube.SongItem? {

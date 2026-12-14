@@ -129,4 +129,19 @@ class HistoryPageTest {
         repeat(2) { assertTrue(runCatching { page.removeConfirmed(events.last()) }.isFailure) }
         assertEquals(1, sent)
     }
+
+    @Test
+    fun `a toggle with conflicting targets stays readable without granting feedback`() = runTest {
+        val toggle = row("one").replace("menuServiceItemRenderer", "toggleMenuServiceItemRenderer")
+            .replace("\"serviceEndpoint\"", """"toggledServiceEndpoint":{"feedbackEndpoint":{"feedbackToken":"two"}},"defaultServiceEndpoint"""")
+        val sent = mutableListOf<String>()
+        val page = collectHistory({ true }, { sent += it }) { first(toggle, row("two")) }
+        assertTrue(page.complete)
+        assertEquals(2, page.sections.single().events.size)
+        for (event in page.sections.single().events) {
+            assertFalse(page.canRemove(event))
+            assertTrue(runCatching { page.removeConfirmed(event) }.isFailure)
+        }
+        assertTrue(sent.isEmpty())
+    }
 }

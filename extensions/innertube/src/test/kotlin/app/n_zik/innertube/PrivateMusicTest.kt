@@ -167,4 +167,32 @@ internal class PrivateMusicTest : CatalogueRequestFixture() {
         }
         assertEquals(3, requests.size)
     }
+
+    @Test
+    fun `private appends preserve order and reject loops and malformed rows`() = runTest {
+        val action = requireNotNull(Innertube.manualYouTubeAction("@channel") { true })
+        fun cursor(id: String) = """{"continuationItemRenderer":{"continuationEndpoint":{
+            "continuationCommand":{"token":"$id"}}}}"""
+        fun append(items: String) = """{"onResponseReceivedActions":[{
+            "appendContinuationItemsAction":{"continuationItems":[$items]}}]}"""
+        for (last in listOf(row("three", "C"), cursor("a"), "{}", """{"musicResponsiveListItemRenderer":{}}""", cursor(""))) {
+            var reads = 0
+            respond = {
+                when (++reads) {
+                    1 -> account
+                    2 -> """{"musicShelfRenderer":{"contents":[${row("one", "A")},${cursor("a")}]}}"""
+                    3 -> append(row("two", "B") + "," + cursor("b"))
+                    4 -> append(last)
+                    else -> error("Unexpected request")
+                }
+            }
+            val result = runCatching { action.privateTracks() }
+            if (last == row("three", "C")) {
+                assertEquals(listOf("one", "two", "three"), result.getOrThrow().map { it.entityId })
+            } else {
+                assertTrue(result.isFailure)
+            }
+            assertEquals(4, reads)
+        }
+    }
 }
