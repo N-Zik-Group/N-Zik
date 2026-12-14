@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
+    <string name="home_action_play_all">Αναπαραγωγή όλων</string>
+    <string name="home_action_shuffle">Τυχαία σειρά</string>
     <string name="glass_effect_active_tab_indicator">Ενεργή καρτέλα</string>
     <string name="glass_effect_back">Πίσω</string>
     <string name="glass_effect_color_vibrancy">Χρώμα</string>
