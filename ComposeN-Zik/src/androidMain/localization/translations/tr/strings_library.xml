@@ -37,7 +37,7 @@
     <string name="artist_songs_unavailable_message">Şarkılar bulunamadı</string>
     <string name="artist_title">Sanatçı</string>
     <!-- History -->
-    <string name="history_clear_listen_history_description">Dinleme geçmişinden kaydedilmiş çalma olaylarını sil.</string>
+    <string name="history_clear_listen_history_description">Kaydedilmiş çalma listelerini ve favorilere ile çalma listelerine eklenen öğelerin kayıtlarını silin. Favorileriniz ve çalma listeleriniz değişmeden kalacaktır.</string>
     <string name="history_clear_listen_history_failed">Dinleme geçmişi temizleme işlemi tamamlanamadı.</string>
     <string name="history_clear_search_history_description">Arama geçmişi tercihlerini değiştirmeden, her arama geçmişi sayfasından kaydedilmiş aramaları silin.</string>
     <!-- Home -->
@@ -306,7 +306,7 @@
     <string name="playlist_song_already_present">Şarkı çalma listelerinden birinde mevcut</string>
     <string name="playlist_top">En Popüler Çalma Listesi</string>
     <string name="playlist_top_maximum_items_description">En çok dinlenen çalma listenize eklenecek şarkı sayısını sınırlayın.</string>
-    <string name="home_top_playlist_description">Show your top-played playlist on Home.</string>
+    <string name="home_top_playlist_description">En çok dinlediğin çalma listesini Ana Sayfada göster.</string>
     <string name="playlist_youtube_song_limit_message">YouTube Çalma Listeleri 5000 şarkı ile sınırlıdır</string>
     <string name="playlist_youtube_title">YouTube Çalma Listesi</string>
     <!-- Podcast -->
@@ -334,24 +334,24 @@
     <string name="recognition_listening_duration">Ses kaydının %1$d saniyesini analiz ediyor</string>
     <string name="recognition_ready_message">Telefonunuzu müziğin yakınına tutun</string>
     <!-- Recommendations -->
-    <string name="home_feed_action_reset">Reset Home</string>
+    <string name="home_feed_action_reset">Ana Sayfayı Sıfırla</string>
     <string name="recommendations_adaptive">Uyarlanabilir</string>
     <string name="recommendations_adaptive_description">Uyarlanabilir: Çalma listesinin büyüklüğüne göre ölçeklenir (10-150 öneri)</string>
     <string name="recommendations_albums_for_you_title">Sizin için albümler</string>
     <string name="recommendations_all_hits_title">Tüm hitler</string>
     <string name="recommendations_charts_title">Listeler</string>
     <string name="recommendations_community_title">Topluluktan gelenler</string>
-    <string name="home_sections_title">Home sections</string>
+    <string name="home_sections_title">Ana Sayfa bölümleri</string>
     <string name="recommendations_content_description">Ana sayfada hangi bölümlerin görüneceğini seçin</string>
     <string name="recommendations_covers_and_remixes_title">Cover ve remiksler</string>
     <string name="recommendations_daily_discover_title">Günlük keşfiniz</string>
-    <string name="home_feed_description">Customize Home sections and personalized recommendations.</string>
+    <string name="home_feed_description">Ana Sayfa bölümlerini ve kişiselleştirilmiş önerileri özelleştirin.</string>
     <string name="recommendations_featured_playlists_title">Sizin için öne çıkan çalma listeleri</string>
     <string name="recommendations_followed_artists_new_albums_title">Sanatçılarınızdan yeni albümler</string>
     <string name="recommendations_followed_artists_no_new_releases">Favori sanatçılarınızın yeni albümleri yok</string>
-    <string name="recommendations_quick_access">Quick access</string>
-    <string name="recommendations_replace_shortcut">Replace shortcut</string>
-    <string name="recommendations_quick_picks_title">Quick picks</string>
+    <string name="recommendations_quick_access">Hızlı erişim</string>
+    <string name="recommendations_replace_shortcut">Kısayolu değiştir</string>
+    <string name="recommendations_quick_picks_title">Hızlı seçimler</string>
     <string name="recommendations_forgotten_favorites_title">Unutulmuş favoriler</string>
     <string name="recommendations_fresh_finds_old_favorites_title">Yeni keşifler, eski favoriler</string>
     <string name="recommendations_fresh_new_music_title">Taze yeni müzikler</string>
@@ -368,10 +368,10 @@
     <string name="recommendations_new_albums_title">Yeni albümler</string>
     <string name="recommendations_new_releases_title">Yeni çıkanlar</string>
     <string name="recommendations_number">Öneri sayısı</string>
-    <string name="home_feed_enabled_description">Show the Home tab with recommendations based on your listening activity.</string>
+    <string name="home_feed_enabled_description">Dinleme faaliyetlerinize dayalı öneriler içeren Ana Sayfa sekmesini gösterin.</string>
     <string name="recommendations_personal_top_title">En Beğendiklerim</string>
     <string name="recommendations_playlists_title">Beğenebileceğiniz çalma listeleri</string>
-    <string name="home_feed_reset_complete">Home recommendations cleared</string>
+    <string name="home_feed_reset_complete">Ana sayfa önerileri kaldırıldı</string>
     <string name="recommendations_reset_content_description">Hızlı Seçimleri yeni önerilerle yenileyin. Dinleme geçmişiniz korunur.</string>
     <string name="recommendations_section_other_youtube_title">Diğer bölümler</string>
     <string name="recommendations_smart_shuffle_add_failed">Akıllı Karıştırma hiçbir parça ekleyemedi.</string>
@@ -541,5 +541,5 @@
     <string name="library_yt_neutral">Puanı kaldır</string>
     <string name="library_yt_dislike">Beğenme</string>
     <string name="library_yt_updated">YouTube bu değişikliği doğruladı.</string>
-    <string name="home_songs_tab_required">Enable the Songs tab to open this collection.</string>
+    <string name="home_songs_tab_required">Bu koleksiyonu açmak için Şarkılar sekmesini etkinleştirin.</string>
 </resources>
