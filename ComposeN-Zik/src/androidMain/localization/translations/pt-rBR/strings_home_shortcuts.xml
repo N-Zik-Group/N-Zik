@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_shortcuts_all_songs">Todas as músicas</string>
+    <string name="home_shortcuts_youtube_playlists">Playlists do YouTube</string>
+    <string name="home_shortcuts_mode">Modo de acesso rápido</string>
+    <string name="home_shortcuts_mode_value">Modo: %1$s</string>
+    <string name="home_shortcuts_auto">Automático</string>
+    <string name="home_shortcuts_manual">Manualmente</string>
+    <string name="home_shortcuts_mixed">Misto</string>
+    <string name="home_shortcuts_auto_hint">Mostrar sugestões do seu histórico de escuta e da biblioteca. Marque um atalho para alternar para o modo misto.</string>
+    <string name="home_shortcuts_manual_hint">Mostre apenas seus alfinetes. Arraste para reordenar ou desmarque para remover na aplicação.</string>
+    <string name="home_shortcuts_mixed_hint">Mostrar os pinos primeiro e preencher os espaços restantes com sugestões. Arraste para reordenar ou desmarque para remover na aplicação.</string>
+    <string name="home_shortcuts_pin">Fixar atalho</string>
+    <string name="home_shortcuts_edit">Editar atalhos</string>
+    <string name="home_shortcuts_add">Adicionar atalho</string>
+    <string name="home_shortcuts_count">Adicionar atalho (%1$d/%2$d)</string>
+    <string name="home_shortcuts_settings">Escolha e organize os atalhos para a Tela Inicial e o widget de Acesso rápido.</string>
+</resources>
