@@ -108,18 +108,23 @@ internal suspend fun publishHomeWidgets(
     if (published && !playbackUpdate) requestPlayerUpdate(context)
 }
 
+internal data class HomeWidgetArtworkKey(val profile: String, val heart: Int, val accent: Int)
+
+internal data class HomeWidgetShelf(
+    val key: HomeWidgetArtworkKey,
+    val shortcuts: List<HomeShortcut>,
+    val items: List<HomeWidgetItem>,
+) {
+    fun reuseFor(playbackUpdate: Boolean, requested: HomeWidgetArtworkKey): HomeWidgetShelf? =
+        takeIf { playbackUpdate && key == requested }
+}
+
 private enum class HomeWidget(private val receiver: Class<out HomeWidgetReceiver>) {
     ACCESS(QuickAccessWidgetReceiver::class.java),
     PICKS(QuickPicksWidgetReceiver::class.java);
 
     private val mutex = Mutex()
-    private data class Shelf(
-        val profile: String,
-        val heart: Int,
-        val shortcuts: List<HomeShortcut>,
-        val items: List<HomeWidgetItem>,
-    )
-    @Volatile private var shelf: Shelf? = null
+    @Volatile private var shelf: HomeWidgetShelf? = null
 
     fun installed(context: Context, manager: AppWidgetManager): IntArray =
         manager.getAppWidgetIds(ComponentName(context, receiver))
@@ -139,15 +144,15 @@ private enum class HomeWidget(private val receiver: Class<out HomeWidgetReceiver
         try {
             val player = PlaylistWidgetManager.currentPlayer(context, profile)
             val palette = widgetArtworkPalette(context, player.artworkColors)
-            val heart = context.widgetLikedIcon()
-            val content = shelf?.takeIf { playbackUpdate && it.profile == profile && it.heart == heart } ?: run {
+            val key = HomeWidgetArtworkKey(profile, context.widgetLikedIcon(), palette.accent.toArgb())
+            val content = shelf?.reuseFor(playbackUpdate, key) ?: run {
                 val songs = if (this == PICKS) QuickPicksRepository.widgetSongs(context).take(MAX_WIDGET_SONGS) else null
                 val shortcuts = songs?.map { HomeShortcut("quickPick", it.id, it.title, it.thumbnailUrl) }
                     ?: widgetShortcuts(context, recommendationsOnly = false).take(QUICK_ACCESS_SIZE)
                 if (profile != getActiveProfile(context)) return@withLock false
-                val cards = widgetCards(context, profile, shortcuts, palette.accent.toArgb())
+                val cards = widgetCards(context, profile, shortcuts, key.accent)
                 if (cards.size != shortcuts.size) return@withLock false
-                Shelf(profile, heart, shortcuts, prepareHomeWidgetItems(context, cards, songs?.map { it.cleanArtistsText() }))
+                HomeWidgetShelf(key, shortcuts, prepareHomeWidgetItems(context, cards, songs?.map { it.cleanArtistsText() }))
             }
             if (profile != getActiveProfile(context)) return@withLock false
             val badges = widgetBadges(context, content.shortcuts)
