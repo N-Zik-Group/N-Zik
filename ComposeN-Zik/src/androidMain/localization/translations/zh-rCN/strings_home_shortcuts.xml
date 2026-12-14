@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_shortcuts_all_songs">所有歌曲</string>
+    <string name="home_shortcuts_youtube_playlists">YouTube 播放列表</string>
+    <string name="home_shortcuts_mode">快速访问模式</string>
+    <string name="home_shortcuts_mode_value">模式: %1$s</string>
+    <string name="home_shortcuts_auto">自动</string>
+    <string name="home_shortcuts_manual">手动模式</string>
+    <string name="home_shortcuts_mixed">混合的</string>
+    <string name="home_shortcuts_auto_hint">显示您的监听历史和库中的建议。按一个快捷键切换到混合模式。</string>
+    <string name="home_shortcuts_manual_hint">只显示您的粉丝。拖动以重新排序或取消选中以移除。</string>
+    <string name="home_shortcuts_mixed_hint">首先显示引脚并以建议填充剩余的空格。拖动以重新排序或取消选中以移除。</string>
+    <string name="home_shortcuts_pin">固定快捷方式</string>
+    <string name="home_shortcuts_edit">编辑快捷方式</string>
+    <string name="home_shortcuts_add">添加快捷方式</string>
+    <string name="home_shortcuts_count">Add shortcut (%1$d/%2$d)</string>
+    <string name="home_shortcuts_settings">选择并安排主页和快速访问小部件的快捷方式。</string>
+</resources>
