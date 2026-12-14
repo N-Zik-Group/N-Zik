@@ -2,21 +2,18 @@ package app.n_zik.android.components.glass
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.compositionLocalOf
 
 /** Suspends sampling without changing material preferences or geometry. */
 val LocalGlassOpticsEnabled = compositionLocalOf { true }
-
-/** The expanded endpoint requests full optics; deployment fades to the inexpensive fill. */
-internal fun playerGlassOpticsEnabled(isExpanded: Boolean): Boolean = isExpanded
 
 /** True only when opaque paint covers the viewport; visible decorations may then pause. */
 val LocalGlassUnderlayCovered = compositionLocalOf { false }

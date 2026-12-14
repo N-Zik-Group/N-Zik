@@ -1,10 +1,5 @@
 package app.n_zik.android.themed.n_zik.screen.player.timeline
 
-import androidx.media3.common.Player
-import app.n_zik.android.components.player.PlayerSkipTimeGlass
-import app.n_zik.android.components.player.playerTextOutlineColor
-import app.n_zik.android.components.player.displayedTimeRemainingOf
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -18,9 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
-import app.n_zik.android.R
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -30,16 +22,23 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import timber.log.Timber
+
+import app.n_zik.android.R
 import app.n_zik.android.colorPalette
+import app.n_zik.android.components.player.PlayerSkipTimeGlass
+import app.n_zik.android.components.player.displayedTimeRemainingOf
+import app.n_zik.android.components.player.playerTextOutlineColor
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
-import timber.log.Timber
 import app.n_zik.android.typography
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.utils.DURATION_INDICATOR_HEIGHT
@@ -47,24 +46,15 @@ import app.n_zik.android.utils.formatAsDuration
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.showRemainingSongTimeKey
-import app.n_zik.android.utils.textoutlineKey
 import app.n_zik.android.utils.showSkipTimeButtonsKey
+import app.n_zik.android.utils.textoutlineKey
 
-/**
- * Adjust timeline based on provided values.
- *
- * @param operation of [Long] to get desired position (either [Long.plus] or [Long.minus])
- * @param valueSelector takes a value between position and [comparedValue] to ensure position isn't outside of allowed range
- * @param comparedValue either end of position, this value sets the limit for calculated position
- */
+/** Uses the current playback bounds at tap time. */
 @UnstableApi
 @Composable
 private fun RowScope.SkipTimeButton(
     player: Player,
-    // Issue #881 (gh-881), Phase 3.1: base and bound are read at TAP time — a composed value
-    // can be stale when the player UI stops recomposing (screen-off track change, field logs
-
-    // 2026-10-04); [composedPosition] is only kept for the SKIP_TAP diagnostic line.
+    // A screen-off track change can leave the composed position stale.
     position: () -> Long,
     composedPosition: Long,
     operation: Long.(Long) -> Long,
@@ -79,8 +69,7 @@ private fun RowScope.SkipTimeButton(
     longTapAdjustment: Long = 30_000L,
     onSeekIssued: (Long) -> Unit = {}
 ) {
-    // Issue #881 (gh-881), Phase 3 Fix E: a guest's seek is vetoed by the guarded facade —
-    // publishing the target would hold the label on a position the player never reaches.
+    // A guest cannot seek, so the label must not hold its target.
     val ltGuestLocked = rememberListenTogetherGuestLock()
     fun seekTo( adjustment: Long ) {
         val base = position()
@@ -90,13 +79,7 @@ private fun RowScope.SkipTimeButton(
             "SKIP_TAP adj=%d base=%d composed=%d target=%d",
             adjustedPosition - base, base, composedPosition, newPosition
         )
-        // Issue #881 (gh-881), Phase 3 Fix E (review patch): while the stream is still loading
-        // `duration` is `C.TIME_UNSET` (Long.MIN_VALUE) — the forward button then computes
-
-        // `minOf(x, Long.MIN_VALUE)` = Long.MIN_VALUE, which would hold a garbage target on
-        // the label (up to the 10 s release timeout) and feed it to `seekTo`. Rewind clamps
-
-        // at 0, so only the forward tap can ever produce a negative target here.
+        // An unset duration can produce a negative forward target.
         if ( newPosition < 0 ) return
         if ( !ltGuestLocked ) onSeekIssued( newPosition )
         player.seekTo( newPosition )
@@ -122,12 +105,16 @@ private fun RowScope.SkipTimeButton(
 @Composable
 private fun timelineOutlineColor(): Color {
     val textOutline by rememberPreference( textoutlineKey, false )
-    return if (textOutline) playerTextOutlineColor(colorPalette().isDark, .5f) else Color.Transparent
+    return timelineOutlineColor(textOutline, colorPalette().isDark)
+}
+
+@Composable
+internal fun timelineOutlineColor(textOutline: Boolean, isDark: Boolean): Color {
+    return if (textOutline) playerTextOutlineColor(isDark, .5f) else Color.Transparent
 }
 
 @Composable
 private fun OutlinedText( text: String, outlineColor: Color ) {
-    // Main text
     BasicText(
         text = text,
         style = typography().xxs.semiBold,
@@ -135,7 +122,6 @@ private fun OutlinedText( text: String, outlineColor: Color ) {
         overflow = TextOverflow.Ellipsis
     )
 
-    // Outline
     BasicText(
         text = text,
         style = typography().xxs
@@ -158,13 +144,9 @@ fun DurationIndicator(
     scrubbingPosition: Long?,
     position: Long,
     duration: Long,
-    // Issue #881 (gh-881), Phase 3 Fix E: invoked with the target whenever a skip button
-    // issues a seek, so the label can hold that position until the player commits it
-
-    // (GetSeekBar publishes its pendingSeekTarget state through it).
+    // Hold the requested position until the player commits it.
     onSeekIssued: (Long) -> Unit = {},
-    // Issue #881 (gh-881), Phase 3.1: live skip base evaluated at tap time (GetSeekBar reads
-    // the pending target / player position); defaults to the composed [position].
+    // Use the pending seek when taps arrive before recomposition.
     seekBasePosition: () -> Long = { position },
 ) {
     Row(
@@ -182,33 +164,21 @@ fun DurationIndicator(
             Spacer( Modifier.width( 5.dp ) )
         }
 
-        /**
-         * Current implement of [rememberPreference] creates new [MutableState]
-         * each time the function is called. To prevent creation of multiple instances,
-         * this variable is placed in parent class and passed to each [OutlinedText].
-         *
-         * When it's updated, all [OutlinedText] are updated as well.
-         */
+        // Both labels share the same preference state.
         val outlineColor = timelineOutlineColor()
 
-        // Scrubbing position
         Box(
             modifier = Modifier.weight( 1f )
                                .height( DURATION_INDICATOR_HEIGHT.dp ),
             contentAlignment = Alignment.CenterStart
         ) {
-            // Issue #881 (gh-881), Phase 3 Fix E (review patch): the held seek target arrives
-            // through the `scrubbingPosition` parameter — it must be in the remember key, or
-
-            // the label keeps showing the stale player position while the bar holds the target
-            // (the captured parameter is a plain value, so only a key change re-derives it).
+            // Include the pending target in the keys to avoid stale elapsed time.
             val toDisplay by remember( scrubbingPosition, position ) {
                 derivedStateOf { formatAsDuration( scrubbingPosition ?: position ) }
             }
             OutlinedText( toDisplay, outlineColor )
         }
 
-        // Remaining duration
         val showRemainingSongTime by rememberPreference( showRemainingSongTimeKey, true )
         if( showRemainingSongTime ) {
             Box(
@@ -225,7 +195,6 @@ fun DurationIndicator(
             }
         }
 
-        // Song's duration
         Box(
             modifier = Modifier.weight( 1f )
                                .height( DURATION_INDICATOR_HEIGHT.dp ),
@@ -246,6 +215,3 @@ fun DurationIndicator(
         }
     }
 }
-
-
-

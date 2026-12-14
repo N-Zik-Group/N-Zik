@@ -1,13 +1,14 @@
 package app.n_zik.android.components.glass
 
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.lerp
-import app.n_zik.android.ui.styling.LocalAppearance
+
 import app.n_zik.android.components.theme.withColor
+import app.n_zik.android.ui.styling.LocalAppearance
 
 /** Scope readable foreground roles to a real Artwork Glass surface, preserving its native theme. */
 @Composable
@@ -59,15 +60,3 @@ internal fun GlassArtworkContent(
         content = content,
     )
 }
-
-/** Explicit glyph colors may have been evaluated outside the surface's content provider. */
-@Composable
-internal fun glassArtworkForeground(settings: GlassSettings, original: Color, active: Boolean = true): Color =
-    if (active && settings.enabled && isNeutralForeground(original)) {
-        val darkness = glassArtworkDarkness(settings)
-        if (darkness <= 0f) original else {
-            val corrected = glassPaneForeground(original, glassSurfaceTint(settings), IconContrast,
-                glassSurfaceDarkness(settings), glyph = true)
-            if (darkness == 1f || original == corrected) corrected else lerp(original, corrected, darkness)
-        }
-    } else original

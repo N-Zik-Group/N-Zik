@@ -8,24 +8,13 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.colorPalette
-import app.n_zik.android.components.dialog.common.ValueSelectorDialog
-import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
-import app.n_zik.android.components.menu.GlassDropdownMenu
-import app.n_zik.android.components.player.playerControlContrast
-import app.n_zik.android.components.player.playerTintedArtworkSample
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.ui.styling.DefaultLightColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.Typography
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -33,6 +22,16 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.colorPalette
+import app.n_zik.android.components.dialog.common.ValueSelectorDialog
+import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
+import app.n_zik.android.components.menu.GlassDropdownMenu
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.DefaultLightColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.Typography
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")
@@ -185,13 +184,13 @@ class SurfaceForegroundTest {
     @Test fun `bright dark and mixed artwork adapt and the bottom tint participates`() {
         val dark = Color(0xFF303030)
         val light = Color(0xFFF0F0F0)
-        assertEquals(Color.White, neutralForeground(playerControlContrast(dark, listOf(dark)).surface))
-        assertEquals(Color.Black, neutralForeground(playerControlContrast(light, listOf(light)).surface))
-        val mixed = playerControlContrast(dark, listOf(dark, light))
-        assertTrue(mixed.scrim.alpha > 0f)
-        assertTrue(contrastAgainst(Color.White, effectiveSurfaceColor(light, mixed.scrim)) >= TextContrast)
-        val tinted = playerTintedArtworkSample(dark, Color.Transparent, Color.White.copy(alpha = .75f),
-            gradientStart = 100f, height = 200f, position = 1f)
+        assertEquals(Color.White, measuredPlayerTextForeground(Color.Black, dark))
+        assertEquals(Color.Black, measuredPlayerTextForeground(Color.White, light))
+        for (sample in listOf(dark, light)) {
+            val ink = measuredPlayerTextForeground(Color.White, sample)
+            assertTrue(contrastAgainst(ink, sample) >= TextContrast)
+        }
+        val tinted = effectiveSurfaceColor(dark, Color.White.copy(alpha = .75f))
         assertEquals(Color.Black, neutralForeground(tinted))
     }
 

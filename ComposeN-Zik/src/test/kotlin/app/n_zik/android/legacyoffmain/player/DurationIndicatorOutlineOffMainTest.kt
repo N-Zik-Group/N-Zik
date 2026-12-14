@@ -1,48 +1,38 @@
 package app.n_zik.android.legacyoffmain.player
 
+import android.app.Application
 import androidx.compose.ui.graphics.Color
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.ui.styling.DefaultLightColorPalette
-import app.n_zik.android.components.player.durationOutlineColorOf
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Test
+import androidx.compose.ui.test.junit4.createComposeRule
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
-/**
- * Pin of [durationOutlineColorOf] (spec-achromatic-ramp-luminance-cap, loopback 2, VG-3): the
- * the themed `DurationIndicator`'s outline decision was extracted into this pure helper so it can
- * be pinned — it is keyed on the effective palette tone instead of `colorPaletteMode`, and the
- * legacy light-mode quirk (the opt-out ignored, `White.copy(0.5f)` returned even with
- * `textOutline=false`) is fixed.
- *
- * Tested here in a plain JVM unit test; `internal` visibility is module-scoped in Kotlin, so it
- * resolves without sharing the legacy package (same convention as
- * `DurationIndicatorTimeRemainingOffMainTest`).
- */
+import app.n_zik.android.themed.n_zik.screen.player.timeline.timelineOutlineColor
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28], application = Application::class)
 class DurationIndicatorOutlineOffMainTest {
+    @get:Rule val compose = createComposeRule()
 
     @Test
-    fun `the text outline opt-out is honored in both tones`() {
-        // The legacy light-mode branch returned the white halo even when the user opted out —
-        // the opt-out must now win in every tone.
-        assertEquals(
-            Color.Transparent,
-            durationOutlineColorOf(textOutline = false, palette = DefaultLightColorPalette)
-        )
-        assertEquals(
-            Color.Transparent,
-            durationOutlineColorOf(textOutline = false, palette = DefaultDarkColorPalette)
-        )
-    }
-
-    @Test
-    fun `the outline halo follows the effective tone at half alpha`() {
-        assertEquals(
-            Color.White.copy(alpha = 0.5f),
-            durationOutlineColorOf(textOutline = true, palette = DefaultLightColorPalette)
-        )
-        assertEquals(
-            Color.Black.copy(alpha = 0.5f),
-            durationOutlineColorOf(textOutline = true, palette = DefaultDarkColorPalette)
-        )
+    fun `timeline honors the outline opt-out and effective palette tone`() {
+        var outlines = emptyList<Color>()
+        compose.setContent {
+            outlines = listOf(
+                timelineOutlineColor(false, false),
+                timelineOutlineColor(false, true),
+                timelineOutlineColor(true, false),
+                timelineOutlineColor(true, true),
+            )
+        }
+        compose.runOnIdle {
+            assertEquals(
+                listOf(Color.Transparent, Color.Transparent, Color.White.copy(alpha = .5f), Color.Black.copy(alpha = .5f)),
+                outlines,
+            )
+        }
     }
 }

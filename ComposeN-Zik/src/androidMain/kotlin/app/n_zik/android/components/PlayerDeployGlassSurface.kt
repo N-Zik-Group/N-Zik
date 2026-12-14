@@ -1,5 +1,7 @@
 package app.n_zik.android.components
 
+import kotlin.math.roundToInt
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,13 +23,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+
 import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.GlassSettings
 import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.LayerBackdrop
 import app.n_zik.android.components.glass.glassAreaContour
 import app.n_zik.android.components.glass.glassMiniPlayerBackground
-import kotlin.math.roundToInt
 
 /** Samples the moving card live, with reduced blur capture cost during its transition. */
 @Composable
@@ -50,7 +52,7 @@ internal fun PlayerDeployGlassSurface(
     val visible by remember {
         derivedStateOf {
             val position = sheetProgress()
-            position.isFinite() && position > 0f && !(glassHandoff() >= 1f)
+            isPlayerDeployGlassActive(position, glassHandoff())
         }
     }
     if (!visible) return
@@ -79,5 +81,5 @@ internal fun PlayerDeployGlassSurface(
 }
 
 /** The transition's optical layers must not survive at either settled endpoint. */
-internal fun isPlayerDeployGlassActive(progress: Float): Boolean =
-    progress.isFinite() && progress > 0f && progress < 1f
+internal fun isPlayerDeployGlassActive(progress: Float, handoff: Float): Boolean =
+    progress.isFinite() && progress > 0f && !(handoff >= 1f)

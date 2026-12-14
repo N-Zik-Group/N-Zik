@@ -7,22 +7,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.Typography
-import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
-import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -33,6 +27,13 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
+import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.Typography
+
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -40,8 +41,18 @@ class PlayerGlassTransitionPolicyTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun `player optics require the exact expanded endpoint`() {
-        assertFalse(playerGlassOpticsEnabled(false))
-        assertTrue(playerGlassOpticsEnabled(true))
+        val expanded = mutableStateOf(false)
+        var enabled = false
+        compose.setContent {
+            CompositionLocalProvider(LocalGlassOpticsEnabled provides expanded.value) {
+                enabled = glassOpticsEnabled(GlassSettings(enabled = true))
+            }
+        }
+        compose.runOnIdle {
+            assertFalse(enabled)
+            expanded.value = true
+        }
+        compose.runOnIdle { assertTrue(enabled) }
     }
 
     @Test fun `settled cheap mode never records source and restores fresh live pixels without changing geometry`() {

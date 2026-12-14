@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.GlassSettings
@@ -28,6 +29,9 @@ import app.n_zik.android.components.player.PlayerTopAction
 import app.n_zik.android.components.player.rememberPlayerActionSlots
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.ui.styling.collapsedPlayerProgressBar
+
+internal fun visibleTopAction(id: String?, showTopActionsBar: Boolean, showMenu: Boolean): String? =
+    id.takeIf { showTopActionsBar && (showMenu || it != ToolbarAction.MENU.id) }
 
 @Composable
 internal fun PlayerPortraitHeader(
@@ -46,7 +50,7 @@ internal fun PlayerPortraitHeader(
     onOpenMenu: () -> Unit,
 ) {
     val slots = List(3) { index ->
-        val id = actions.getOrNull(index).takeIf { showTopActionsBar }
+        val id = visibleTopAction(actions.getOrNull(index), showTopActionsBar, showMenu)
         val action = when (id) {
             null -> null
             ToolbarAction.COLLAPSE_PLAYER.id -> PlayerActionSlot(id) {
@@ -60,7 +64,7 @@ internal fun PlayerPortraitHeader(
                 )
             }
             ToolbarAction.AUDIO_VIDEO.id -> audioVideoAction
-            ToolbarAction.MENU.id -> if (showMenu) PlayerActionSlot(id) {
+            ToolbarAction.MENU.id -> PlayerActionSlot(id) {
                 PlayerTopAction(
                     icon = R.drawable.ellipsis_vertical,
                     color = colorPalette().collapsedPlayerProgressBar,
@@ -69,7 +73,7 @@ internal fun PlayerPortraitHeader(
                     contentDescription = stringResource(R.string.common_action_show_more),
                     onClick = onOpenMenu,
                 )
-            } else null
+            }
             else -> placedActions[id]?.let { PlayerActionSlot(it.id) { PlayerPlacedTopAction(it, glassSettings) } }
         }
         rememberPlayerActionSlots(listOfNotNull(action), artworkTransitionRunning, atTop = true)

@@ -10,10 +10,12 @@ class CustomBottomSheetThresholdTest {
     @Test
     fun `transition glass exists only between settled endpoints`() {
         listOf(-1f, 0f, 1f, 2f, Float.NaN, Float.POSITIVE_INFINITY).forEach {
-            assertFalse(isPlayerDeployGlassActive(it))
+            assertFalse(isPlayerDeployGlassActive(it, handoff = it))
         }
+        assertTrue(isPlayerDeployGlassActive(1f, handoff = .5f))
+        assertFalse(isPlayerDeployGlassActive(.9f, handoff = 1f))
         listOf(.001f, .12f, .45f, .999f).forEach {
-            assertTrue(isPlayerDeployGlassActive(it))
+            assertTrue(isPlayerDeployGlassActive(it, handoff = it))
         }
     }
 

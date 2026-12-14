@@ -3,9 +3,9 @@ package app.n_zik.android.components.glass
 import android.app.Application
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -14,19 +14,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.DefaultLightColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.colorPalette
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.colorPalette
+import app.n_zik.android.enums.FontType
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultLightColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.typographyOf
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -54,7 +55,9 @@ class GlassArtworkContentTest {
                 GlassArtworkContent(settings) {
                     val palette = colorPalette()
                     val inherited = LocalContentColor.current
-                    val ink = glassArtworkForeground(settings, gray)
+                    val ink = glassPaneForeground(
+                        gray, glassSurfaceTint(settings), IconContrast, glassSurfaceDarkness(settings), glyph = true,
+                    )
                     SideEffect { actual = palette; content = inherited; glyph = ink }
                 }
             }
@@ -78,7 +81,6 @@ class GlassArtworkContentTest {
         var inherited = Color.Unspecified
         var glyph = Color.Unspecified
         var neutralGlyph = Color.Unspecified
-        var pane = Color.Unspecified
         compose.setContent {
             val host = remember { GlassMenuHostState() }
             host.artworkTint = GlassArtworkTint(Color(0xFF242424), darkness = 1f)
@@ -92,11 +94,14 @@ class GlassArtworkContentTest {
                 GlassArtworkContent(settings) {
                     val palette = colorPalette()
                     val inheritedInk = LocalContentColor.current
-                    val selectedGlyph = glassArtworkForeground(settings, colored.iconButtonPlayer)
-                    val grayGlyph = glassArtworkForeground(settings, Color.Black.copy(alpha = .4f))
-                    val actualPane = glassSurfaceTint(settings)
+                    val selectedGlyph = glassPaneForeground(
+                        colored.iconButtonPlayer, glassSurfaceTint(settings), IconContrast, glassSurfaceDarkness(settings), glyph = true,
+                    )
+                    val grayGlyph = glassPaneForeground(
+                        Color.Black.copy(alpha = .4f), glassSurfaceTint(settings), IconContrast, glassSurfaceDarkness(settings), glyph = true,
+                    )
                     SideEffect {
-                        actual = palette; inherited = inheritedInk; glyph = selectedGlyph; neutralGlyph = grayGlyph; pane = actualPane
+                        actual = palette; inherited = inheritedInk; glyph = selectedGlyph; neutralGlyph = grayGlyph
                     }
                 }
             }

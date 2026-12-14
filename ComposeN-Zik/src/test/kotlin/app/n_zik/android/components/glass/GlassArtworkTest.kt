@@ -1,5 +1,9 @@
 package app.n_zik.android.components.glass
 
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
+
 import android.app.Application
 import android.graphics.Bitmap
 import android.net.Uri
@@ -12,16 +16,12 @@ import androidx.media3.common.FlagSet
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
-import app.n_zik.android.components.player.SharedArtworkColors
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CompletableDeferred
-import kotlin.coroutines.Continuation
-import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -30,6 +30,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.components.player.SharedArtworkColors
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = Application::class)
@@ -145,6 +147,7 @@ class GlassArtworkTest {
         }
     }
 
+    // Bridge the suspend operation to the synchronous JUnit test.
     @Test
     fun `cover tint follows shared dominant color despite a small vibrant patch`() = runBlocking {
         val bitmap = Bitmap.createBitmap(40, 40, Bitmap.Config.ARGB_8888)
@@ -152,18 +155,20 @@ class GlassArtworkTest {
             if (index % 40 < 4) 0xFF00FF40.toInt() else 0xFF8899AA.toInt()
         }
         bitmap.setPixels(pixels, 0, 40, 0, 0, 40, 40)
-        val expected = requireNotNull(SharedArtworkColors.fromBitmap(bitmap)?.display(isDark = true, keepDark = false)?.colors)
+        val display = requireNotNull(SharedArtworkColors.fromBitmap(bitmap)?.display(isDark = true, keepDark = false))
+        val expected = requireNotNull(display.colors)
         assertNotEquals(expected.vibrant, expected.dominant)
-        assertEquals(expected.dominant, extractGlassArtworkColor(bitmap, isDark = true)?.toArgb())
+        assertEquals(expected.dominant, display.dominant?.toArgb())
         bitmap.recycle()
     }
 
+    // Bridge the suspend operation to the synchronous JUnit test.
     @Test
     fun `white and black covers retain neutral tint instead of falling back to theme`() = runBlocking {
         listOf(android.graphics.Color.WHITE, android.graphics.Color.BLACK).forEach { source ->
             val bitmap = Bitmap.createBitmap(20, 20, Bitmap.Config.ARGB_8888)
             bitmap.eraseColor(source)
-            val actual = requireNotNull(extractGlassArtworkColor(bitmap, isDark = true))
+            val actual = requireNotNull(SharedArtworkColors.fromBitmap(bitmap)?.display(isDark = true, keepDark = false)?.dominant)
             assertEquals(actual.red, actual.green, .0001f)
             assertEquals(actual.red, actual.blue, .0001f)
             assertEquals(if (source == android.graphics.Color.WHITE) 1f else 0f, actual.red, .04f)

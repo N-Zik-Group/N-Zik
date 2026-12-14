@@ -1,6 +1,5 @@
 package app.n_zik.android.components.glass
 
-import android.graphics.Bitmap
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
@@ -19,18 +18,18 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.media3.common.Player
-import app.n_zik.android.components.theme.DynamicPaletteArtworkListener
-import app.n_zik.android.colorPalette
-import app.n_zik.android.components.player.ArtworkDisplayColors
-import app.n_zik.android.components.player.ArtworkDisplayResult
-import app.n_zik.android.components.player.SharedArtworkColors
-import app.n_zik.android.components.player.rememberArtworkDisplayResult
-import app.n_zik.android.components.theme.LocalPaletteFadeTarget
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collect
 import timber.log.Timber
+
+import app.n_zik.android.colorPalette
+import app.n_zik.android.components.player.ArtworkDisplayColors
+import app.n_zik.android.components.player.ArtworkDisplayResult
+import app.n_zik.android.components.player.rememberArtworkDisplayResult
+import app.n_zik.android.components.theme.DynamicPaletteArtworkListener
+import app.n_zik.android.components.theme.LocalPaletteFadeTarget
 
 @Immutable
 internal data class GlassArtwork(val mediaId: String?, val uri: String?)
@@ -122,10 +121,6 @@ internal fun rememberPlayerArtworkObservation(player: Player?, playerGeneration:
     }
     return remember(player, artwork) { PlayerArtworkObservation(player, artwork) }
 }
-
-/** Uses NZik's shared dominant-cover extraction rather than an unrelated vibrant accent. */
-internal suspend fun extractGlassArtworkColor(bitmap: Bitmap, isDark: Boolean): Color? =
-    SharedArtworkColors.fromBitmap(bitmap)?.display(isDark, keepDark = false)?.dominant
 
 /** Keeps the current tint visible while the replacement cover loads. */
 @Composable
