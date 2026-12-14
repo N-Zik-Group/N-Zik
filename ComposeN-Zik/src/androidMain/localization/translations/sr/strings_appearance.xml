@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
+    <string name="home_action_play_all">Play all</string>
+    <string name="home_action_shuffle">Nasumično</string>
     <string name="glass_effect_active_tab_indicator">Active tab</string>
     <string name="glass_effect_back">Back</string>
     <string name="glass_effect_color_vibrancy">Colour</string>
