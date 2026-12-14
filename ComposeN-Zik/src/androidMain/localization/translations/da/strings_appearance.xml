@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
+    <string name="home_action_play_all">Afspil alle</string>
+    <string name="home_action_shuffle">Bland</string>
     <string name="glass_effect_active_tab_indicator">Aktiv fane</string>
     <string name="glass_effect_back">Tilbage</string>
     <string name="glass_effect_color_vibrancy">Farve</string>
