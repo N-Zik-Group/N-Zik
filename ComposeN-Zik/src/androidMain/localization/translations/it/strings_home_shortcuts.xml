@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_shortcuts_all_songs">Tutti i brani</string>
+    <string name="home_shortcuts_youtube_playlists">Playlist di YouTube</string>
+    <string name="home_shortcuts_mode">Modalità accesso rapido</string>
+    <string name="home_shortcuts_mode_value">Modalità: %1$s</string>
+    <string name="home_shortcuts_auto">Automatica</string>
+    <string name="home_shortcuts_manual">Manuale</string>
+    <string name="home_shortcuts_mixed">Misto</string>
+    <string name="home_shortcuts_auto_hint">Mostra suggerimenti dalla cronologia di ascolto e dalla libreria. Aggiungi una scorciatoia per passare alla modalità mista.</string>
+    <string name="home_shortcuts_manual_hint">Mostra solo i tuoi pin. Trascina per riordinare o deselezionare per rimuovere su Applica.</string>
+    <string name="home_shortcuts_mixed_hint">Mostra prima i pin e riempi gli spazi rimanenti con i suggerimenti. Trascina per riordinare o deselezionare per rimuovere su Applica.</string>
+    <string name="home_shortcuts_pin">Scorciatoia pin</string>
+    <string name="home_shortcuts_edit">Modifica scorciatoie</string>
+    <string name="home_shortcuts_add">Aggiungi scorciatoia</string>
+    <string name="home_shortcuts_count">Aggiungi collegamento (%1$d/%2$d)</string>
+    <string name="home_shortcuts_settings">Scegli e organizza le scorciatoie per Home e il widget di accesso rapido.</string>
+</resources>
