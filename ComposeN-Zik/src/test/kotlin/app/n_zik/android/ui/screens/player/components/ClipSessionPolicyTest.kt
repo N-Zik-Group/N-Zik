@@ -3,6 +3,7 @@ package app.n_zik.android.ui.screens.player.components
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
+import android.os.SystemClock
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockkObject
@@ -50,6 +51,42 @@ class ClipSessionPolicyTest {
             assertNull(context.clipMetered())
         } finally {
             unmockkObject(NetworkQualityHelper)
+        }
+    }
+
+    @Test
+    fun `auto retries the only lower height after cooldown while playing and never overrides manual selection`() {
+        val original = mockk<PlayerVideoStream> {
+            every { selectedHeight } returns 720
+            every { availableHeights } returns listOf(720, 480)
+        }
+        for (rollback in listOf(false, true)) {
+            val clip = ClipSession("audio", original, 0)
+            val lower = ClipQuality(0, 480)
+            assertTrue(clip.beginChange(lower))
+            if (rollback) {
+                clip.finishChange(mockk(), lower)
+                assertEquals(original, clip.rollback())
+                clip.confirmFrame()
+            } else {
+                clip.finishChange(null, lower)
+            }
+            val now = SystemClock.elapsedRealtime()
+            clip.adapt(now, true, true, false)
+            clip.adapt(now + 4_000, true, true, false)
+            assertFalse(clip.beginChange(lower))
+            clip.adapt(now + 13_000, false, true, false)
+            assertEquals(0, clip.autoRetry)
+            clip.adapt(now + 14_000, true, true, false)
+            clip.adapt(now + 18_000, true, true, false)
+            assertEquals(1, clip.autoRetry)
+            assertEquals(lower, clip.targetQuality(0))
+            assertTrue(clip.beginChange(lower))
+            clip.finishChange(null, lower)
+            clip.requestQuality(720)
+            clip.adapt(now + 35_000, true, true, false)
+            assertEquals(720, clip.targetQuality(0).setting)
+            assertEquals(1, clip.autoRetry)
         }
     }
 

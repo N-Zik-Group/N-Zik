@@ -5,6 +5,7 @@ import java.util.Locale
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,10 +26,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
+import app.n_zik.android.playback.services.AutoVideoQuality
+import app.n_zik.android.playback.services.VideoThroughput
 import app.n_zik.android.playback.services.createPlayerVideoMediaSource
 import app.n_zik.android.playback.services.PlayerVideoSource
 import app.n_zik.android.playback.services.PlayerVideoStream
 import app.n_zik.android.playback.services.SabrBootstrapExpiredException
+import app.n_zik.android.playback.services.videoHeightLimit
 import app.n_zik.android.playback.services.videoQualityForNetwork
 import app.n_zik.android.R
 import app.n_zik.android.ui.components.MenuState
@@ -61,6 +65,8 @@ internal fun ExoPlayer.prepareClip(source: MediaSource, stream: PlayerVideoStrea
     prepare()
 }
 
+private const val AUTO_RETRY_DELAY_MS = 12_000L
+
 internal data class ClipQuality(val setting: Int, val limit: Int)
 
 @Stable
@@ -71,6 +77,46 @@ internal class ClipSession(
     initialMetered: Boolean = false,
 ) {
     var stream by mutableStateOf(initial)
+    private val adaptation = AutoVideoQuality()
+    private var automaticHeight by mutableStateOf<Int?>(null)
+    private var meter = VideoThroughput()
+
+    @OptIn(UnstableApi::class)
+    fun mediaSource(): MediaSource {
+        meter = VideoThroughput()
+        adaptation.reset(SystemClock.elapsedRealtime())
+        return createPlayerVideoMediaSource(stream.source, meter)
+    }
+
+    fun onSeek(nowMs: Long) {
+        adaptation.reset(nowMs, graceMs = 2_000L)
+    }
+
+    fun adapt(nowMs: Long, playing: Boolean, buffering: Boolean, restricted: Boolean): Boolean {
+        if (metered != restricted) {
+            adaptation.reset(nowMs)
+            automaticHeight = stream.selectedHeight
+            metered = restricted
+        }
+        if (!playing || renewing || requested != null || changing && !awaitingFrame) {
+            adaptation.reset(nowMs)
+            return false
+        }
+        val stalled = adaptation.stalled(nowMs, buffering)
+        if (awaitingFrame) return stalled && previous != null
+        val current = stream.selectedHeight ?: return false
+        val height = adaptation.choose(nowMs, stream.availableHeights, current, restricted, stalled, meter.latestSample())
+        if (height == current) return false
+        if (failedQuality == ClipQuality(0, height)) {
+            if (nowMs < retryAutoAt) return false
+            failedQuality = null
+            // The target may be unchanged after rollback, so restart the quality effect explicitly.
+            autoRetry++
+        }
+        automaticHeight = height
+        return false
+    }
+
     private var previous: PlayerVideoStream? = null
     private var renewalUsed = false
     var renewing by mutableStateOf(false)
@@ -86,6 +132,15 @@ internal class ClipSession(
     )
     private var previousQuality = activeQuality
     private var failedQuality by mutableStateOf<ClipQuality?>(null)
+    private var retryAutoAt = 0L
+    var autoRetry by mutableIntStateOf(0)
+        private set
+
+    private fun recordQualityFailure(quality: ClipQuality) {
+        failedQuality = quality
+        if (quality.setting == 0) retryAutoAt = SystemClock.elapsedRealtime() + AUTO_RETRY_DELAY_MS
+    }
+
     val applied get() = activeQuality.setting
     val qualityError get() = failedQuality != null
     var overrideHeight by mutableStateOf<Int?>(null)
@@ -112,12 +167,18 @@ internal class ClipSession(
     }
 
     fun requestQuality(height: Int) {
-        if (!changing && requested == null) requested = height
+        if (!changing && requested == null) {
+            automaticHeight = null
+            requested = height
+        }
     }
 
     fun targetQuality(defaultQuality: Int): ClipQuality {
         val setting = requested ?: overrideHeight ?: defaultQuality
-        return ClipQuality(setting, videoQualityForNetwork(setting, metered))
+        val limit = videoQualityForNetwork(setting, metered)
+        if (setting != 0) return ClipQuality(setting, limit)
+        val adaptive = automaticHeight ?: return ClipQuality(setting, limit)
+        return ClipQuality(setting, minOf(adaptive, videoHeightLimit(limit)))
     }
 
     fun beginChange(target: ClipQuality): Boolean {
@@ -155,7 +216,7 @@ internal class ClipSession(
     fun finishChange(replacement: PlayerVideoStream?, target: ClipQuality) {
         when {
             replacement == null -> {
-                failedQuality = target
+                recordQualityFailure(target)
                 changing = false
             }
             replacement === stream -> {
@@ -232,7 +293,7 @@ internal class ClipSession(
         previous = null
         pendingOverride = null
         stream = fallback
-        failedQuality = activeQuality
+        recordQualityFailure(activeQuality)
         activeQuality = previousQuality
         return fallback
     }
@@ -257,14 +318,28 @@ internal fun ClipEffects(clip: ClipSession, session: PlayerMusicVideo, audio: Pl
     val context = LocalContext.current
     val video = session.player ?: return
     val target = clip.targetQuality(defaultQuality)
-    LaunchedEffect(clip, target.setting == 0) {
-        if (target.setting != 0) return@LaunchedEffect
-        while (true) {
-            context.clipMetered()?.let { clip.metered = it }
-            delay(3_000)
+    LaunchedEffect(clip, target.setting == 0, audio, video) {
+        if (target.setting != 0 || audio == null) return@LaunchedEffect
+        var checkNetworkAt = 0L
+        var restricted = clip.metered
+        fun current() = session.clip === clip && session.player === video && audio.currentMediaItem?.mediaId == clip.mediaId
+        while (current()) {
+            val now = SystemClock.elapsedRealtime()
+            if (now >= checkNetworkAt) {
+                restricted = context.clipMetered() ?: restricted
+                checkNetworkAt = now + 2_000L
+            }
+            val playing = audio.isPlaying && video.playWhenReady
+            if (clip.adapt(now, playing, video.playbackState == Player.STATE_BUFFERING, restricted)) {
+                clip.recoverVideo(null, ::current, session::unavailable) { replacement ->
+                    session.videoSize = VideoSize.UNKNOWN
+                    video.prepareClip(clip.mediaSource(), replacement, audio)
+                }
+            }
+            delay(250L)
         }
     }
-    LaunchedEffect(clip.requested, target, clip.awaitingFrame, clip.renewing) {
+    LaunchedEffect(clip.requested, target, clip.awaitingFrame, clip.renewing, clip.autoRetry) {
         if (audio == null) return@LaunchedEffect
         clip.changeQuality(
             target,
@@ -272,7 +347,7 @@ internal fun ClipEffects(clip: ClipSession, session: PlayerMusicVideo, audio: Pl
             unavailable = session::unavailable,
         ) { replacement ->
             session.videoSize = VideoSize.UNKNOWN
-            video.prepareClip(createPlayerVideoMediaSource(replacement.source), replacement, audio)
+            video.prepareClip(clip.mediaSource(), replacement, audio)
         }
     }
 

@@ -36,7 +36,6 @@ import timber.log.Timber
 import app.n_zik.android.enums.PlayerOpeningMode
 import app.n_zik.android.playback.services.SabrBootstrapExpiredException
 import app.n_zik.android.playback.services.canResolvePlayerVideo
-import app.n_zik.android.playback.services.createPlayerVideoMediaSource
 import app.n_zik.android.playback.services.resolvePlayerVideo
 import app.n_zik.android.playback.services.videoQualityForNetwork
 import app.n_zik.android.utils.DEFAULT_VIDEO_QUALITY
@@ -261,7 +260,8 @@ internal fun rememberPlayerMusicVideo(
                     val forbidden = generateSequence<Throwable>(error) { it.cause }.take(16)
                         .any { it is HttpDataSource.InvalidResponseCodeException && it.responseCode == 403 }
                     clip.recoverVideo(expired, ::currentClip, session::unavailable, directForbidden = forbidden) { replacement ->
-                        video.prepareClip(createPlayerVideoMediaSource(replacement.source), replacement, audio)
+                        session.videoSize = VideoSize.UNKNOWN
+                        video.prepareClip(clip.mediaSource(), replacement, audio)
                     }
                 }
             }
@@ -287,6 +287,7 @@ internal fun rememberPlayerMusicVideo(
             val needsSeek = canCatchUp && !autoSeekUsed && abs(driftMs) > 800L && elapsedSinceSeek >= 2_000L
             val audioParameters = audio.playbackParameters
             if (forceSeek || needsSeek || alignBoundary && driftMs != 0L) {
+                clip.onSeek(nowMs)
                 video.seekTo(position)
                 lastVideoSeekMs = nowMs
                 autoSeekUsed = !forceSeek && needsSeek
@@ -320,7 +321,7 @@ internal fun rememberPlayerMusicVideo(
             video.playbackParameters = audio.playbackParameters
             session.player = video
             session.resumeClip(clip)
-            video.prepareClip(createPlayerVideoMediaSource(stream.source), stream, audio)
+            video.prepareClip(clip.mediaSource(), stream, audio)
             var lastCheck = SystemClock.elapsedRealtime()
             while (true) {
                 delay(if (clip.stream.hasMappedSegments && audio.isPlaying) 100L else 750L)

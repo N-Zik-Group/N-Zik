@@ -43,10 +43,38 @@ class PlayerVideoSourceTest {
 
     @Test
     fun `automatic quality saves data on metered networks without overriding manual choices`() {
-        assertEquals(144, videoQualityForNetwork(0, true))
+        assertEquals(480, videoQualityForNetwork(0, true))
         assertEquals(Int.MAX_VALUE, videoHeightLimit(videoQualityForNetwork(0, false)))
         assertEquals(1080, videoQualityForNetwork(1080, true))
         assertEquals(360, videoQualityForNetwork(360, false))
+    }
+
+    @Test
+    fun `Auto respects offered heights and only upgrades one level after sustained headroom`() {
+        val policy = AutoVideoQuality()
+        val heights = listOf(1080, 720, 360, 144)
+        assertEquals(360, policy.choose(1_000, heights, 1080, false, false, VideoRate(1_000, 900)))
+        assertEquals(360, policy.choose(2_000, heights, 360, false, false, VideoRate(2_000, 12_000)))
+        assertEquals(360, policy.choose(8_000, heights, 360, false, false, VideoRate(8_000, 12_000)))
+        assertEquals(360, policy.choose(14_000, heights, 360, false, false, VideoRate(8_000, 12_000)))
+        assertEquals(720, policy.choose(14_000, heights, 360, false, false, VideoRate(14_000, 12_000)))
+        assertEquals(360, policy.choose(15_000, heights, 720, true, false, null))
+        assertEquals(720, policy.choose(16_000, listOf(1080, 720), 1080, true, false, null))
+        assertEquals(720, policy.choose(30_000, heights, 720, false, false, VideoRate(18_000, 400)))
+    }
+
+    @Test
+    fun `Auto ignores short stalls and the seek grace period before a four second downgrade`() {
+        val policy = AutoVideoQuality()
+        assertEquals(false, policy.stalled(0, true))
+        assertEquals(false, policy.stalled(3_999, true))
+        assertEquals(false, policy.stalled(4_000, false))
+        policy.reset(4_500, graceMs = 2_000)
+        assertEquals(false, policy.stalled(5_000, true))
+        assertEquals(false, policy.stalled(6_500, true))
+        assertEquals(false, policy.stalled(10_499, true))
+        assertEquals(true, policy.stalled(10_500, true))
+        assertEquals(480, policy.choose(10_500, listOf(1080, 720, 480), 720, false, true, null))
     }
 
     @Test

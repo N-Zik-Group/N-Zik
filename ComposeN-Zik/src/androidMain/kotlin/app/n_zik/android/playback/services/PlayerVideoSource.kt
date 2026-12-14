@@ -55,9 +55,10 @@ internal sealed interface PlayerVideoSource {
     }
 }
 
-/** Auto mirrors audio streaming. A manual selection wins even on a metered network. */
+internal const val RESTRICTED_VIDEO_HEIGHT = 480
+
 internal fun videoQualityForNetwork(quality: Int, metered: Boolean): Int =
-    if (quality == 0 && metered) 144 else quality
+    if (quality == 0 && metered) RESTRICTED_VIDEO_HEIGHT else quality
 
 internal fun videoHeightLimit(maxHeight: Int): Int = when {
     maxHeight == 0 -> Int.MAX_VALUE
@@ -104,7 +105,7 @@ private class VideoLoadPolicy : DefaultLoadErrorHandlingPolicy() {
 /** Builds a video-only source for the player's independent Media3 instance. */
 @UnstableApi
 @OptIn(ExperimentalSabrApi::class)
-internal fun createPlayerVideoMediaSource(source: PlayerVideoSource): MediaSource {
+internal fun createPlayerVideoMediaSource(source: PlayerVideoSource, meter: VideoThroughput): MediaSource {
     val profile = boundProcessStorageIdentity()
     fun validateSession() {
         if (profile != null && !isCurrentProcessStorageProfile(appContext(), profile)) {
@@ -117,7 +118,7 @@ internal fun createPlayerVideoMediaSource(source: PlayerVideoSource): MediaSourc
     return when (source) {
         is PlayerVideoSource.Direct -> {
             val dataSource = remoteMediaDataSourceFactory(source.uri.toString(), source.headers, ::validateSession)
-            ProgressiveMediaSource.Factory(dataSource).createMediaSource(item.setUri(source.uri).build())
+            ProgressiveMediaSource.Factory(meter.measure(dataSource)).createMediaSource(item.setUri(source.uri).build())
         }
         is PlayerVideoSource.Sabr -> {
             val transport = Innertube.extractionTransport()
@@ -136,7 +137,7 @@ internal fun createPlayerVideoMediaSource(source: PlayerVideoSource): MediaSourc
                 )
             }
             val extractors = seekHints.wrap(DefaultExtractorsFactory())
-            ProgressiveMediaSource.Factory(factory, extractors)
+            ProgressiveMediaSource.Factory(meter.measure(factory), extractors)
                 .setLoadErrorHandlingPolicy(VideoLoadPolicy())
                 .createMediaSource(item.setUri("sabr-video://stream").build())
         }

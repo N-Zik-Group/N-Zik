@@ -68,16 +68,31 @@ object InnerTubeXPlayer {
     suspend fun prewarm() = bundle().extractor.prewarm()
 
     /** Resolves video independently of the current audio source. */
-    internal suspend fun extractPlayerVideo(videoId: String, isExplicit: Boolean, maxHeight: Int): ExtractedStream? =
-        bundle().extractor.extract(
-            videoId = videoId,
-            hints = ContentHints(
-                isExplicit = isExplicit,
-                wantVideo = true,
-                // A null hint would impose the SDK default of 2160p even in Auto mode.
-                maxVideoHeight = videoHeightLimit(maxHeight),
-            ).withStreamCapabilities(allowHls = false, allowSabr = true, allowBoundedRange = false),
-        )
+    internal suspend fun extractPlayerVideo(videoId: String, isExplicit: Boolean, maxHeight: Int): ExtractedStream? {
+        val transport = Innertube.extractionTransport()
+        val shared = bundle()
+        if (transport.generation != shared.transportGeneration) throw PlaybackTransportSessionChangedException()
+        val guest = transport.innerTube.createIsolatedSession(includeAccount = false)
+        return try {
+            val store = RemotePlayerConfigStore(transport.httpClient, configRepository, logger)
+            InnerTubeExtractor(
+                configParser = YtConfigParserImpl(transport.httpClient, guest, store, logger).withEmbeddedConfigFallback(),
+                cipherService = shared.cipherService,
+                innerTube = guest,
+                tokenProvider = tokenProvider,
+                logger = logger,
+            ).extract(
+                videoId = videoId,
+                hints = ContentHints(
+                    isExplicit = isExplicit,
+                    wantVideo = true,
+                    maxVideoHeight = videoHeightLimit(maxHeight),
+                ).withStreamCapabilities(allowHls = false, allowSabr = true, allowBoundedRange = false),
+            )
+        } finally {
+            guest.close()
+        }
+    }
 
     /** Resolves audio for the transport capabilities of the caller. */
     internal suspend fun playerResponseForPlayback(
@@ -171,7 +186,7 @@ object InnerTubeXPlayer {
         val supplier: (suspend () -> ByteArray?)? = if (visitor != null && binding != null) {
             {
                 checkOwner()
-                val token = tokenProvider.getPoToken(bootstrap.videoId, visitor, owner.account.cookie)
+                val token = tokenProvider.getPoToken(bootstrap.videoId, visitor, owner.account.cookie.takeUnless { video })
                 checkOwner()
                 val matching = token?.takeIf { it.visitorData == visitor }
                 val encoded = when (binding) {

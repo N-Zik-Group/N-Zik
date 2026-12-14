@@ -243,13 +243,37 @@ class ClipPanelPlaybackTest {
     }
 
     @Test
+    fun `a stalled automatic replacement rolls back once and never switches on a pause`() = runTest {
+        val original = mockk<PlayerVideoStream> {
+            every { selectedHeight } returns 720
+            every { availableHeights } returns listOf(720, 480, 360)
+            coEvery { ownsSession() } returns true
+        }
+        val clip = ClipSession("audio", original, 0)
+        assertFalse(clip.adapt(1_000, playing = false, buffering = true, restricted = false))
+        assertFalse(clip.adapt(6_000, playing = true, buffering = true, restricted = false))
+        assertFalse(clip.beginChange(clip.targetQuality(0)))
+        assertFalse(clip.adapt(10_000, playing = true, buffering = true, restricted = false))
+        val lower = clip.targetQuality(0)
+        assertEquals(ClipQuality(0, 480), lower)
+        assertTrue(clip.beginChange(lower))
+        clip.finishChange(mockk(), lower)
+        assertFalse(clip.adapt(11_000, playing = true, buffering = true, restricted = false))
+        assertTrue(clip.adapt(15_000, playing = true, buffering = true, restricted = false))
+        clip.recoverVideo(null, { true }, { error("Original unavailable") }) { assertEquals(original, it) }
+        clip.confirmFrame()
+        assertEquals(original, clip.stream)
+        assertFalse(clip.beginChange(clip.targetQuality(0)))
+    }
+
+    @Test
     fun `auto follows metering and retries a failed limit only after a network change`() {
         val original = mockk<PlayerVideoStream>()
         val clip = ClipSession("audio", original, 0)
         assertFalse(clip.beginChange(clip.targetQuality(0)))
         clip.metered = true
         val capped = clip.targetQuality(0)
-        assertEquals(ClipQuality(0, 144), capped)
+        assertEquals(ClipQuality(0, 480), capped)
         assertTrue(clip.beginChange(capped))
         clip.finishChange(mockk<PlayerVideoStream>(), capped)
         assertEquals(original, clip.rollback())
