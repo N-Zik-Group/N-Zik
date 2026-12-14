@@ -1,7 +1,15 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
-import app.n_zik.android.utils.asPodcastMediaItem
 import androidx.media3.common.MediaItem
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import timber.log.Timber
+
+import app.n_zik.android.utils.historySourceType
+import app.n_zik.android.utils.asPodcastMediaItem
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.appContext
 import app.n_zik.android.components.playlist.loadCompletePodcastEpisodes
@@ -10,7 +18,6 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.DislikedExclusion
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeSongs
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
-import kotlinx.coroutines.flow.first
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.models.Mood
 import app.n_zik.android.ui.screens.playlist.loadPlaylistTrackContinuations
@@ -20,11 +27,6 @@ import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.albumPage
 import app.n_zik.innertube.requests.completeInlineItems
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import timber.log.Timber
 import app.n_zik.innertube.requests.browseCategory
 import app.n_zik.innertube.requests.playlistPage
 
@@ -129,7 +131,7 @@ internal fun shortcutSongsParent(type: String): String? = when (type) {
 internal fun HomeShortcut.tagTracks(tracks: List<MediaItem>): List<MediaItem> =
     tracks.map { song ->
         if (type == "favorites") song.withHistorySource(type, null, null)
-        else song.withHistorySource(type, id, title, artwork)
+        else song.withHistorySource(type.historySourceType(), id, title, artwork)
     }
 
 private suspend fun HomeShortcut.loadTracks(binder: PlayerServiceModern.Binder? = null): List<MediaItem> {

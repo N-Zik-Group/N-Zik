@@ -1,12 +1,9 @@
 package app.n_zik.android.ui.screens.history
 
-import app.n_zik.android.utils.getLikedIcon
-import app.n_zik.android.utils.shimmerEffect
-import app.n_zik.android.ui.items.ItemArtworkPlaceholder
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -27,7 +24,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import app.n_zik.android.utils.PlaybackSurface
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +33,17 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+
+import app.n_zik.android.components.dialog.settings.buildSectionDefs
+import app.n_zik.android.components.ui.screens.home.quickpicks.displayLabel
+import app.n_zik.android.enums.Countries
+import app.n_zik.android.utils.homeSectionId
+import app.n_zik.android.utils.remoteSectionTitle
+import app.n_zik.android.utils.getLikedIcon
+import app.n_zik.android.utils.shimmerEffect
+import app.n_zik.android.ui.items.ItemArtworkPlaceholder
+import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.isGlassMotionAllowed
 import app.n_zik.android.artistThumbnailShape
@@ -99,6 +106,22 @@ internal fun LazyListScope.historyActivityRows(
     }
 }
 
+private val homeSectionLabels by lazy { buildSectionDefs().mapValues { it.value.labelRes } }
+
+@Composable
+internal fun homeSectionLabel(section: String): String {
+    val id = section.homeSectionId() ?: return section.remoteSectionTitle()
+    if (id.startsWith("charts:")) {
+        val country = Countries.entries.firstOrNull { it.name == id.substringAfter(':') }
+        if (country != null) return stringResource(
+            R.string.recommendations_charts_country_format,
+            stringResource(R.string.recommendations_charts_title),
+            country.displayLabel(),
+        )
+    }
+    return homeSectionLabels[id]?.let { stringResource(it) } ?: section
+}
+
 @Composable
 private fun HistoryActivity.originLabel(songId: String): String? {
     if (added) return null
@@ -121,7 +144,7 @@ private fun HistoryActivity.originLabel(songId: String): String? {
         }
         else -> surface.label
     }
-    val section = origin.section ?: when {
+    val section = origin.section?.let { if (surface == PlaybackSurface.Home) homeSectionLabel(it) else it } ?: when {
         surface != null && page != surface.label -> stringResource(surface.label)
         sourceType == "favorites" -> stringResource(R.string.library_favorites_title)
         else -> sourceTitle

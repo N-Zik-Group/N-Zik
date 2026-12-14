@@ -29,6 +29,21 @@ internal enum class PlaybackSurface(val label: Int) {
     Video(R.string.player_video_mode),
 }
 
+internal fun String.historySourceType(): String = if (this == "rewindPlaylist") "playlist" else this
+
+private const val HOME_PREFIX = "nzik:home:"
+private const val REMOTE_PREFIX = "nzik:text:"
+
+internal fun localHomeSection(id: String): String = HOME_PREFIX + id
+
+internal fun remoteHomeSection(title: String): String = title.trim().let {
+    if (it.startsWith(HOME_PREFIX) || it.startsWith(REMOTE_PREFIX)) REMOTE_PREFIX + it else it
+}
+
+internal fun String.homeSectionId(): String? = takeIf { it.startsWith(HOME_PREFIX) }?.removePrefix(HOME_PREFIX)
+
+internal fun String.remoteSectionTitle(): String = removePrefix(REMOTE_PREFIX)
+
 internal fun MediaItem.fromSurface(surface: PlaybackSurface, section: String? = null): MediaItem {
     val extras = Bundle(mediaMetadata.extras ?: Bundle.EMPTY).apply {
         putString(HISTORY_PAGE, surface.name)
@@ -70,7 +85,7 @@ internal fun MediaItem.historyEvent(songId: String, timestamp: Long, playTime: L
         songId = songId,
         timestamp = timestamp,
         playTime = playTime,
-        sourceType = extras?.getString(HISTORY_TYPE),
+        sourceType = extras?.getString(HISTORY_TYPE)?.historySourceType(),
         sourceId = extras?.getString(HISTORY_ID),
         sourceTitle = extras?.getString(HISTORY_TITLE),
         sourceThumbnail = extras?.getString(HISTORY_THUMBNAIL),

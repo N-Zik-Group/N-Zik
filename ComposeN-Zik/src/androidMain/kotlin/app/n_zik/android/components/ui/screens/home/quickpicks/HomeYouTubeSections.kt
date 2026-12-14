@@ -24,6 +24,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import timber.log.Timber
 
+import app.n_zik.android.utils.localHomeSection
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.album.OnlineAlbumItemMenu
 import app.n_zik.android.components.menu.artist.OnlineArtistItemMenu
@@ -49,6 +50,7 @@ fun YtmSectionByTitle(
     ytmSections: List<HomePage.Section>,
     titlePredicate: (String) -> Boolean,
     titleOverride: String,
+    sectionId: String? = null,
     itemInHorizontalGridWidth: Dp,
     albumThumbnailSizePx: Int,
     albumThumbnailSizeDp: Dp,
@@ -106,6 +108,7 @@ fun YtmSectionByTitle(
     YtmSectionItems(
         section = matching.first().copy(items = items),
         titleOverride = titleOverride,
+        sectionId = sectionId,
         itemInHorizontalGridWidth = itemInHorizontalGridWidth,
         albumThumbnailSizePx = albumThumbnailSizePx,
         albumThumbnailSizeDp = albumThumbnailSizeDp,
@@ -151,6 +154,7 @@ fun NewAlbumsOfYourArtistsSection(
                 if (showTitle) {
                     HomeSectionTitle(
                         title = stringResource(R.string.recommendations_followed_artists_new_albums_title),
+                        historySection = localHomeSection("new_albums_artists"),
                         tracks = if (forcePlaceholder) null else { -> shelfTracks(newReleaseAlbumsFiltered) },
                     )
                 }
@@ -222,6 +226,7 @@ fun NewAlbumsSection(
                     if (showTitle) {
                         HomeSectionTitle(
                             title = stringResource(R.string.recommendations_new_albums_title),
+                            historySection = localHomeSection("new_albums"),
                             tracks = if (forcePlaceholder) null else { -> shelfTracks(albums) },
                             onClick = { navController.navigate(NavRoutes.newAlbums.name) },
                             verticalPadding = 12.dp,
@@ -295,6 +300,7 @@ fun RelatedAlbumsSection(
                 displayedSectionTitles.add("Related albums")
                 HomeSectionTitle(
                     title = stringResource(R.string.album_related_title),
+                    historySection = localHomeSection("related_albums"),
                     tracks = if (forcePlaceholder) null else { -> shelfTracks(albums) },
                 )
 
@@ -366,6 +372,7 @@ fun SimilarArtistsSection(
                 displayedSectionTitles.add("Similar artists")
                 HomeSectionTitle(
                     title = stringResource(R.string.artist_similar_title),
+                    historySection = localHomeSection("similar_artists"),
                     tracks = if (forcePlaceholder) null else { -> shelfTracks(artists) },
                 )
 

@@ -1,9 +1,11 @@
 package app.n_zik.android.ui.screens.history
 
 import java.time.ZoneOffset
+
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+
 import app.n_zik.android.core.database.ext.EventWithSong
 import app.n_zik.android.core.database.ext.HistoryAdditionWithSong
 import app.n_zik.android.models.Event
@@ -43,6 +45,23 @@ class HistoryActivityTest {
         assertEquals(true, rows.first().added)
         assertNull(rows[1].sourceType)
         assertEquals("q", rows[2].sourceId)
+        assertEquals(listOf(second, first), rows.last().songs)
+    }
+
+    @Test
+    fun `legacy rewind and playlist share a group only for the same day and id`() {
+        val rewind = EventWithSong(
+            Event(songId = second.id, timestamp = 2L, playTime = 5000,
+                sourceType = "rewindPlaylist", sourceId = "p", sourceTitle = "Rewind"),
+            second,
+        )
+        val rows = historyActivities(
+            listOf(play(first, 1), rewind, play(first, 3, "q"), play(second, 86_400_000L)),
+            emptyList(), ZoneOffset.UTC,
+        )
+        assertEquals(3, rows.size)
+        assertEquals("playlist", rows.last().sourceType)
+        assertEquals("Rewind", rows.last().sourceTitle)
         assertEquals(listOf(second, first), rows.last().songs)
     }
 

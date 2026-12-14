@@ -1,7 +1,5 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.fromSurface
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,16 +13,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.utils.semiBold
-import app.n_zik.android.R
-import app.n_zik.android.components.shuffleButtonIcon
-import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassSectionAction
-import app.n_zik.android.components.glass.GlassSectionActions
-import app.n_zik.android.components.glass.GlassTitleActionRow
-import app.n_zik.android.typography
-import app.n_zik.android.components.navigation.LocalSideRailContentInsets
-import app.n_zik.android.components.navigation.header.sectionHeaderPadding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +23,21 @@ import androidx.media3.common.MediaItem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import timber.log.Timber
+
+import app.n_zik.android.utils.remoteHomeSection
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
+import app.n_zik.android.utils.semiBold
+import app.n_zik.android.R
+import app.n_zik.android.components.shuffleButtonIcon
+import app.n_zik.android.colorPalette
+import app.n_zik.android.components.glass.GlassSectionAction
+import app.n_zik.android.components.glass.GlassSectionActions
+import app.n_zik.android.components.glass.GlassTitleActionRow
+import app.n_zik.android.typography
+import app.n_zik.android.components.navigation.LocalSideRailContentInsets
+import app.n_zik.android.components.navigation.header.sectionHeaderPadding
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.playback.utils.Shuffler
@@ -45,7 +48,6 @@ import app.n_zik.android.enums.MaxSongs
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.maxSongsInQueueKey
-import timber.log.Timber
 import app.n_zik.android.utils.isExplicit
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.rememberPreference
@@ -63,6 +65,7 @@ internal fun HomeSectionTitle(
     onClick: (() -> Unit)? = null,
     settingsAction: Boolean = false,
     tracks: ShelfTracks? = null,
+    historySection: String = remoteHomeSection(title),
 ) {
     val arrowScaleX = if (!settingsAction && LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
     val actionLabel = if (settingsAction) stringResource(R.string.home_shortcuts_edit) else title
@@ -79,7 +82,7 @@ internal fun HomeSectionTitle(
                 val songs = withContext(NzikDispatchers.DATA) { tracks() }
                 if (owner != currentHomeAccountIdentity()) return@launch
                 val playable = songs.filterNot { parental?.value == true && it.isExplicit }
-                    .map { it.fromSurface(PlaybackSurface.Home, title) }
+                    .map { it.fromSurface(PlaybackSurface.Home, historySection) }
                 if (playable.isEmpty()) Toaster.e(R.string.player_no_song_found)
                 else if (shuffle) Shuffler.play(binder, playable)
                 else {

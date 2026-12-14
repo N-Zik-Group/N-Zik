@@ -148,6 +148,7 @@ internal class HomeYtmShelves(
                     ytmSections = sections,
                     titlePredicate = shelf::matchesTitle,
                     titleOverride = stringResource(shelf.title),
+                    sectionId = sectionId,
                     itemInHorizontalGridWidth = railWidth,
                     albumThumbnailSizePx = albumThumbnailSizePx,
                     albumThumbnailSizeDp = albumThumbnailSizeDp,

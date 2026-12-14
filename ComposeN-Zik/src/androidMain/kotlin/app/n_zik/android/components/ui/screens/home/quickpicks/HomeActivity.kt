@@ -203,7 +203,7 @@ internal fun homeShortcuts(
     val recent = data.recent.mapNotNull { activity ->
         val type = activity.sourceType ?: return@mapNotNull null
         val id = if (type == "favorites") "" else activity.sourceId.orEmpty()
-        val local = library["$type:$id"]
+        val local = library["$type:$id"] ?: if (type == "playlist") library["rewindPlaylist:$id"] else null
         when {
             local != null -> local.copy(artwork = local.artwork ?: activity.sourceThumbnail)
             online && type in setOf("album", "artist", "youtubePlaylist") ->

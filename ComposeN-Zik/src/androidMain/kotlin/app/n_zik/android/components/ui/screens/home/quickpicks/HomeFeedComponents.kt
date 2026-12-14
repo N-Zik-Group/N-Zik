@@ -1,7 +1,5 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.fromSurface
 import kotlin.random.Random
 
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -41,6 +39,10 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
 
+import app.n_zik.android.utils.localHomeSection
+import app.n_zik.android.utils.remoteHomeSection
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.colorPalette
@@ -89,6 +91,7 @@ import app.n_zik.innertube.requests.HomePage
 fun YtmSectionItems(
     section: HomePage.Section,
     titleOverride: String? = null,
+    sectionId: String? = null,
     itemInHorizontalGridWidth: Dp,
     albumThumbnailSizePx: Int,
     albumThumbnailSizeDp: Dp,
@@ -107,6 +110,7 @@ fun YtmSectionItems(
     forcePlaceholder: Boolean = false,
 ) {
     if (section.items.isNotEmpty() && section.items.firstOrNull()?.key != null) {
+        val historySection = sectionId?.let(::localHomeSection) ?: remoteHomeSection(section.title)
         val isSongOnly = section.items.all { item -> item is Innertube.SongItem }
         val sectionSongIds = remember(section.items) {
             section.items.filterIsInstance<Innertube.SongItem>().mapNotNull { it.key }
@@ -118,6 +122,7 @@ fun YtmSectionItems(
             if (showTitle) {
                 HomeSectionTitle(
                     title = titleOverride ?: section.title,
+                    historySection = historySection,
                     tracks = if (forcePlaceholder) null else { -> shelfTracks(section.items) },
                     verticalPadding = 12.dp
                 )
@@ -178,15 +183,19 @@ fun YtmSectionItems(
                                     song = resolveSongDisplayMetadata(song ?: Song.makePlaceholder(""), storedRows[item.key]),
                                     observeStoredMetadata = false,
                                     artistCredits = linkedCredits[item.key].orEmpty(),
-                                    sourceMediaItem = { item.asMediaItem.fromSurface(PlaybackSurface.Home, titleOverride ?: section.title) },
+                                    sourceMediaItem = { item.asMediaItem.fromSurface(PlaybackSurface.Home, historySection) },
                                     isLiked = sectionLikeStatesMap[item.key],
                                     inPlaylist = sectionPlaylistStatesMap[item.key],
                                     navController = navController,
                                     onClick = {
                                         val mediaItem = item.asMediaItem
                                         binder?.stopRadio()
-                                        binder?.player?.forcePlay(mediaItem.fromSurface(PlaybackSurface.Home, titleOverride ?: section.title))
-                                        binder?.player?.addMediaItems(songItems.remainingShelfItems(item).map { s -> s.asMediaItem.fromSurface(PlaybackSurface.Home, titleOverride ?: section.title) })
+                                        binder?.player?.forcePlay(mediaItem.fromSurface(PlaybackSurface.Home, historySection))
+                                        binder?.player?.addMediaItems(
+                                            songItems.remainingShelfItems(item, homeQueueLimit()).map {
+                                                it.asMediaItem.fromSurface(PlaybackSurface.Home, historySection)
+                                            },
+                                        )
                                     },
                                     modifier = Modifier.width(itemInHorizontalGridWidth)
                                 )
@@ -249,10 +258,10 @@ fun YtmSectionItems(
                                             .combinedClickable(
                                                 onClick = {
                                                     binder?.stopRadio()
-                                                    binder?.player?.forcePlay(mediaItem.fromSurface(PlaybackSurface.Home, titleOverride ?: section.title))
+                                                    binder?.player?.forcePlay(mediaItem.fromSurface(PlaybackSurface.Home, historySection))
                                                 },
                                                 onLongClick = {
-                                                    menuState.display { SongItemMenu(navController = navController, song = song, sourceMediaItem = { mediaItem.fromSurface(PlaybackSurface.Home, titleOverride ?: section.title) }).MenuComponent() }
+                                                    menuState.display { SongItemMenu(navController = navController, song = song, sourceMediaItem = { mediaItem.fromSurface(PlaybackSurface.Home, historySection) }).MenuComponent() }
                                                 }
                                             ),
                                         disableScrollingText = disableScrollingText
@@ -334,9 +343,9 @@ fun YtmSectionItems(
                                             .combinedClickable(
                                                 onClick = {
                                                     binder?.stopRadio()
-                                                    binder?.player?.forcePlay(item.asMediaItem.fromSurface(PlaybackSurface.Home, titleOverride ?: section.title))
+                                                    binder?.player?.forcePlay(item.asMediaItem.fromSurface(PlaybackSurface.Home, historySection))
                                                 },
-                                                onLongClick = { menuState.display { VideoItemMenu(navController = navController, mediaItem = item.asMediaItem.fromSurface(PlaybackSurface.Home, titleOverride ?: section.title)).MenuComponent() } }
+                                                onLongClick = { menuState.display { VideoItemMenu(navController = navController, mediaItem = item.asMediaItem.fromSurface(PlaybackSurface.Home, historySection)).MenuComponent() } }
                                             )
                                     )
                                 }

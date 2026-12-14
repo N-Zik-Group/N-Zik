@@ -1,8 +1,11 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
 import java.time.LocalDate
+import java.util.Locale
 
 import android.app.Application
+import android.content.res.Configuration
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
@@ -12,6 +15,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
@@ -35,6 +40,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+import app.n_zik.android.ui.screens.history.homeSectionLabel
+import app.n_zik.android.utils.localHomeSection
 import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.components.dialog.settings.buildSectionDefs
 import app.n_zik.android.enums.FontType
@@ -91,6 +98,36 @@ class HomeActivityTest {
         assertEquals(null, event.sourceTitle)
         assertEquals(null, event.sourceThumbnail)
         assertEquals(null, songs.first().historyEvent("one", 1, 2, false).sourceType)
+    }
+
+    @Test
+    fun `rewind writes a playlist event but keeps its original shortcut`() {
+        val shortcut = HomeShortcut("rewindPlaylist", "1", "Rewind")
+        val song = MediaItem.Builder().setMediaId("one").build()
+        val event = shortcut.tagTracks(listOf(song)).single().historyEvent("one", 1, 2, false)
+        assertEquals("playlist", event.sourceType)
+        assertEquals("1", event.sourceId)
+        val data = HomeActivityData(
+            recent = listOf(activity),
+            library = listOf(HomeShortcut("favorites", "", "Favorites"), shortcut),
+        )
+        assertEquals(shortcut, homeShortcuts(data, emptyList(), online = false, parental = false).first())
+    }
+
+    @Test
+    fun `home section labels follow the current locale while remote names stay unchanged`() {
+        val section = localHomeSection("history")
+        val locale = mutableStateOf(Locale.ENGLISH)
+        compose.setContent {
+            val configuration = Configuration(LocalConfiguration.current).apply { setLocale(locale.value) }
+            val localized = LocalContext.current.createConfigurationContext(configuration)
+            CompositionLocalProvider(LocalConfiguration provides configuration, LocalContext provides localized) {
+                BasicText(homeSectionLabel(section) + " / " + homeSectionLabel("History"))
+            }
+        }
+        compose.onNodeWithText("History / History").assertIsDisplayed()
+        compose.runOnIdle { locale.value = Locale.forLanguageTag("es") }
+        compose.onNodeWithText("Historial / History").assertIsDisplayed()
     }
 
     private val appearance = Appearance(

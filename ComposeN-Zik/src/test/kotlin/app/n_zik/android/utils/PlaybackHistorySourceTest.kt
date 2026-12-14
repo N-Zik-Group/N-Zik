@@ -29,6 +29,19 @@ class PlaybackHistorySourceTest {
     }
 
     @Test
+    fun `home section keys survive queue storage without interpreting remote titles`() {
+        val key = localHomeSection("quick_access")
+        val track = MediaItem.Builder().setMediaId("one").build().fromSurface(PlaybackSurface.Home, key)
+        val item = checkNotNull(Converters.mediaItemFromByteArray(Converters.mediaItemToByteArray(track)))
+        assertEquals("quick_access", item.historyEvent("one", 1, 2, false).sourceSection?.homeSectionId())
+        for (title in listOf("Quick access", "quick_access", key, "nzik:text:custom")) {
+            val stored = remoteHomeSection(title)
+            assertNull(stored.homeSectionId())
+            assertEquals(title, stored.remoteSectionTitle())
+        }
+    }
+
+    @Test
     fun `duplicate tracks retain their own origin after a queue round trip`() {
         val track = MediaItem.Builder().setMediaId("s").build().withPlaybackAlbum("detected", "Detected", derived = true)
         val album = track.withHistorySource("album", "album", "Album")

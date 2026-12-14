@@ -25,8 +25,22 @@ class HomeProgressiveShelfTest {
         val selected = Any()
         val other = Any()
         val visible = listOf(other, selected, selected)
-        assertEquals(listOf(other, selected), visible.remainingShelfItems(selected))
-        assertEquals(emptyList<Any>(), listOf(selected).remainingShelfItems(selected))
+        assertEquals(listOf(other, selected), visible.remainingShelfItems(selected, Int.MAX_VALUE))
+        assertEquals(emptyList<Any>(), listOf(selected).remainingShelfItems(selected, Int.MAX_VALUE))
+    }
+
+    @Test
+    fun `tapped item occupies the first slot even beyond the queue cap`() {
+        val shelf = List(51) { Any() }
+        for (index in listOf(0, 25, 50)) {
+            val selected = shelf[index]
+            val queue = listOf(selected) + shelf.remainingShelfItems(selected, 50)
+            assertEquals(50, queue.size)
+            assertEquals(selected, queue.first())
+            assertEquals((shelf - selected).take(49), queue.drop(1))
+            assertEquals(shelf - selected, shelf.remainingShelfItems(selected, Int.MAX_VALUE))
+            assertEquals(emptyList<Any>(), shelf.remainingShelfItems(selected, 1))
+        }
     }
 
     @get:Rule val compose = createComposeRule()

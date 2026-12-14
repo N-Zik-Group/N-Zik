@@ -13,6 +13,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
+
+import app.n_zik.android.utils.localHomeSection
 import app.n_zik.android.MainActivity
 import app.n_zik.android.R
 import app.n_zik.android.components.navigation.onlinePlaylistRoute
@@ -113,7 +115,7 @@ internal suspend fun NavController.deliverHomeShortcut(
         val items = withContext(NzikDispatchers.DATA) {
             if (quick) QuickPicksRepository.widgetSongs(app).map { it.asMediaItem.fromSurface(PlaybackSurface.QuickPicks) }
             else shortcutTracks(listOf(shortcut)).map {
-                it.fromSurface(PlaybackSurface.Home, app.getString(R.string.recommendations_quick_access))
+                it.fromSurface(PlaybackSurface.Home, localHomeSection("quick_access"))
             }
         }
         if (!ProfileWorkOwner.isBound(app, owner) || currentBinder() !== binder || account != currentHomeAccountIdentity()) return

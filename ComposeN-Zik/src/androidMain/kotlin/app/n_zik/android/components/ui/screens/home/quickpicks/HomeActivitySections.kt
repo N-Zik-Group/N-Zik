@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 
+import app.n_zik.android.utils.localHomeSection
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.cleanPrefix
@@ -136,6 +137,7 @@ internal fun QuickAccessSection(
     Column {
         HomeSectionTitle(
             title = stringResource(R.string.recommendations_quick_access),
+            historySection = localHomeSection("quick_access"),
             onClick = onEdit?.let { edit -> { edit(null) } },
             settingsAction = true,
             tracks = if (pool.isEmpty()) null else ({ shortcutTracks(pool.take(QUICK_ACCESS_SIZE), binder) }),
@@ -233,6 +235,7 @@ internal fun HomeHistorySection(
     Column {
         HomeSectionTitle(
             title = stringResource(R.string.library_history_title),
+            historySection = localHomeSection("history"),
             verticalPadding = 12.dp,
             onClick = onShowAll,
             tracks = { activities.take(12).flatMap { it.songs }.distinctBy { it.id }.map { it.asMediaItem.fromSurface(PlaybackSurface.History) } },

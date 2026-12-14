@@ -4,6 +4,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
+import app.n_zik.android.utils.historySourceType
 import app.n_zik.android.core.database.ext.EventWithSong
 import app.n_zik.android.core.database.ext.HistoryAdditionWithSong
 import app.n_zik.android.models.Song
@@ -30,7 +31,8 @@ internal fun historyActivities(
     zone: ZoneId = ZoneId.systemDefault(),
 ): List<HistoryActivity> {
     val entries = buildList<HistoryActivity> {
-        fun append(song: Song, time: Long, type: String?, id: String?, title: String?, cover: String?, added: Boolean, origin: PlayOrigin? = null) {
+        fun append(song: Song, time: Long, rawType: String?, id: String?, title: String?, cover: String?, added: Boolean, origin: PlayOrigin? = null) {
+            val type = rawType?.historySourceType()
             val day = Instant.ofEpochMilli(time).atZone(zone).toLocalDate()
             val source = when {
                 type == "favorites" -> type

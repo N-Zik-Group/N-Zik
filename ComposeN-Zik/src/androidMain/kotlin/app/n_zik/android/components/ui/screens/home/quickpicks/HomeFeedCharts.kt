@@ -1,7 +1,5 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.fromSurface
 import java.util.Locale
 
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -37,6 +35,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 
+import app.n_zik.android.utils.localHomeSection
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
 import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
@@ -134,6 +135,7 @@ fun ChartsSection(
         displayedSectionTitles.add("Charts")
         ShimmerHost {
             HomeSectionTitle(
+                historySection = localHomeSection("charts:${selectedCountryCode.name}"),
                 tracks = if (forcePlaceholder || chartsPageInit == null) null else { ->
                     shelfTracks(chartsPageInit.playbackCards())
                 },
@@ -264,7 +266,11 @@ fun ChartsSection(
                                             val mediaItem = song.asMediaItem
                                             binder?.stopRadio()
                                             binder?.player?.forcePlay(mediaItem.fromSurface(PlaybackSurface.Charts))
-                                            binder?.player?.addMediaItems(rankedSongs.remainingShelfItems(song).map { it.asMediaItem.fromSurface(PlaybackSurface.Charts) })
+                                            binder?.player?.addMediaItems(
+                                                rankedSongs.remainingShelfItems(song, homeQueueLimit()).map {
+                                                    it.asMediaItem.fromSurface(PlaybackSurface.Charts)
+                                                },
+                                            )
                                         }
                                     )
                                 }
@@ -344,7 +350,7 @@ fun ChartsSection(
 }
 
 @Composable
-private fun Countries.displayLabel(): String {
+internal fun Countries.displayLabel(): String {
     if (this == Countries.ZZ) return stringResource(R.string.recommendations_charts_global)
     val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.getDefault()
     return Locale.Builder().setRegion(name).build().getDisplayCountry(locale).ifBlank { countryName }

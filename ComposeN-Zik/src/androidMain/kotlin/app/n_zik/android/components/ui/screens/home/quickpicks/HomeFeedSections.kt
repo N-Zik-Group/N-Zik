@@ -1,7 +1,5 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.fromSurface
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.ScrollableDefaults
@@ -30,6 +28,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import timber.log.Timber
 
+import app.n_zik.android.utils.localHomeSection
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.utils.asMediaItem
@@ -84,6 +85,7 @@ fun MyTopSection(
             Column {
                 HomeSectionTitle(
                     title = stringResource(R.string.recommendations_personal_top_title),
+                    historySection = localHomeSection("my_top"),
                     tracks = if (forcePlaceholder) null else { -> myTopSongs.map { it.asMediaItem.fromSurface(PlaybackSurface.Top) } },
                 )
 
@@ -141,6 +143,7 @@ fun RewindSection(
             Column {
                 HomeSectionTitle(
                     title = stringResource(R.string.rewind_title),
+                    historySection = localHomeSection("rewind"),
                     tracks = if (forcePlaceholder) null else { ->
                         shortcutTracks(rewindPlaylists.map {
                             HomeShortcut("playlist", it.playlist.id.toString(), it.playlist.cleanName())
@@ -215,6 +218,7 @@ fun MoodsSection(
             Column {
                 HomeSectionTitle(
                     title = stringResource(R.string.recommendations_moods_title),
+                    historySection = localHomeSection("moods"),
                     tracks = if (forcePlaceholder) null else { -> moodTracks(chips.map { it.toUiMood() }) },
                     verticalPadding = 12.dp,
                 )
@@ -261,6 +265,7 @@ fun MoodsAndGenresSection(
             Column {
                 HomeSectionTitle(
                     title = stringResource(R.string.recommendations_moods_and_genres_title),
+                    historySection = localHomeSection("moods_genres"),
                     tracks = if (forcePlaceholder) null else { -> moodTracks(moods.map { it.toUiMood() }) },
                     onClick = { navController.navigate(NavRoutes.moodsPage.name) },
                     verticalPadding = 12.dp,

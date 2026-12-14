@@ -1,7 +1,5 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.fromSurface
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.ScrollableDefaults
@@ -27,6 +25,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 
+import app.n_zik.android.utils.remoteHomeSection
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
 import app.n_zik.android.components.menu.album.OnlineAlbumItemMenu
 import app.n_zik.android.components.menu.artist.OnlineArtistItemMenu
 import app.n_zik.android.components.menu.playlist.OnlinePlaylistItemMenu
@@ -93,6 +94,7 @@ fun GenericYtmSections(
         if (section.items.isEmpty() || section.items.firstOrNull()?.key == null) return@forEach
 
         val title = section.title
+        val historySection = remoteHomeSection(title)
         val videosAsAlbums = title.contains("retrospective", ignoreCase = true) ||
             title.contains("rétrospective", ignoreCase = true)
         if (title in displayedSectionTitles) return@forEach
@@ -112,6 +114,7 @@ fun GenericYtmSections(
 
                 HomeSectionTitle(
                     title = section.title,
+                    historySection = historySection,
                     tracks = if (forcePlaceholder) null else { -> shelfTracks(section.items) },
                     verticalPadding = if (label == null) 12.dp else 4.dp,
                     sectionSpacing = if (label == null) homeSectionSpacing else 0.dp,
@@ -149,15 +152,19 @@ fun GenericYtmSections(
                                 song = resolveSongDisplayMetadata(song ?: Song.makePlaceholder(""), storedRows[item.key]),
                                 observeStoredMetadata = false,
                                 artistCredits = linkedCredits[item.key].orEmpty(),
-                                sourceMediaItem = { item.asMediaItem.fromSurface(PlaybackSurface.Home, section.title) },
+                                sourceMediaItem = { item.asMediaItem.fromSurface(PlaybackSurface.Home, historySection) },
                                 isLiked = sectionLikeStatesMap[item.key],
                                 inPlaylist = sectionPlaylistStatesMap[item.key],
                                 navController = navController,
                                 onClick = {
                                     val mediaItem = item.asMediaItem
                                     binder?.stopRadio()
-                                    binder?.player?.forcePlay(mediaItem.fromSurface(PlaybackSurface.Home, section.title))
-                                    binder?.player?.addMediaItems(songItems.remainingShelfItems(item).map { s -> s.asMediaItem.fromSurface(PlaybackSurface.Home, section.title) })
+                                    binder?.player?.forcePlay(mediaItem.fromSurface(PlaybackSurface.Home, historySection))
+                                    binder?.player?.addMediaItems(
+                                        songItems.remainingShelfItems(item, homeQueueLimit()).map {
+                                            it.asMediaItem.fromSurface(PlaybackSurface.Home, historySection)
+                                        },
+                                    )
                                 },
                                 modifier = Modifier.width(itemInHorizontalGridWidth)
                             )
@@ -217,10 +224,10 @@ fun GenericYtmSections(
                                             .combinedClickable(
                                                 onClick = {
                                                     binder?.stopRadio()
-                                                    binder?.player?.forcePlay(mediaItem.fromSurface(PlaybackSurface.Home, section.title))
+                                                    binder?.player?.forcePlay(mediaItem.fromSurface(PlaybackSurface.Home, historySection))
                                                 },
                                                 onLongClick = {
-                                                    menuState.display { SongItemMenu(navController = navController, song = song, sourceMediaItem = { mediaItem.fromSurface(PlaybackSurface.Home, section.title) }).MenuComponent() }
+                                                    menuState.display { SongItemMenu(navController = navController, song = song, sourceMediaItem = { mediaItem.fromSurface(PlaybackSurface.Home, historySection) }).MenuComponent() }
                                                 }
                                             ),
                                         disableScrollingText = disableScrollingText
@@ -287,9 +294,9 @@ fun GenericYtmSections(
                                                 .combinedClickable(
                                                     onClick = {
                                                         binder?.stopRadio()
-                                                        binder?.player?.forcePlay(item.asMediaItem.fromSurface(PlaybackSurface.Home, section.title))
+                                                        binder?.player?.forcePlay(item.asMediaItem.fromSurface(PlaybackSurface.Home, historySection))
                                                     },
-                                                    onLongClick = { menuState.display { VideoItemMenu(navController = navController, mediaItem = item.asMediaItem.fromSurface(PlaybackSurface.Home, section.title)).MenuComponent() } }
+                                                    onLongClick = { menuState.display { VideoItemMenu(navController = navController, mediaItem = item.asMediaItem.fromSurface(PlaybackSurface.Home, historySection)).MenuComponent() } }
                                                 ),
                                             disableScrollingText = disableScrollingText
                                         )
@@ -304,9 +311,9 @@ fun GenericYtmSections(
                                             modifier = Modifier.clip(uiRoundnessShape()).combinedClickable(
                                                 onClick = {
                                                     binder?.stopRadio()
-                                                    binder?.player?.forcePlay(item.asMediaItem.fromSurface(PlaybackSurface.Home, section.title))
+                                                    binder?.player?.forcePlay(item.asMediaItem.fromSurface(PlaybackSurface.Home, historySection))
                                                 },
-                                                onLongClick = { menuState.display { VideoItemMenu(navController = navController, mediaItem = item.asMediaItem.fromSurface(PlaybackSurface.Home, section.title)).MenuComponent() } }
+                                                onLongClick = { menuState.display { VideoItemMenu(navController = navController, mediaItem = item.asMediaItem.fromSurface(PlaybackSurface.Home, historySection)).MenuComponent() } }
                                             )
                                         )
                                     }
