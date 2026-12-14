@@ -7,8 +7,8 @@ Un lecteur de musique YouTube multilingue pour Android.
 🎨 <b>UI personnalisable</b>
 - Interface Jetpack Compose
 - Thèmes : AMOLED, Deep Dark, Crisp Light + accents colorés
-- Carrousel 3D et mini-joueur
-- Widgets : Musique, Tournable, Playlist, Accès Rapide, Sélections Rapides
+- Carrousel 3D et mini-lecteur
+- Widgets : Musique, Platine, Playlist, Accès Rapide, Sélection Rapide
 - Profils des artistes, Découvertes, humeurs et en-têtes de maison pliables
 - Épingler les raccourcis dans l'accès rapide et revisiter les jeux récents dans l'historique
 
