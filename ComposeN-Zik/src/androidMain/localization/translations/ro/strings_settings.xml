@@ -163,6 +163,7 @@
     <string name="settings_cache_private_location_description">Locație cache privată, nu poate fi curățată de sistem</string>
     <string name="settings_cache_song_size_limit_label">Dimensiunea maximă a cache-ului de melodii</string>
     <string name="settings_cache_title">Geocutie</string>
+    <string name="settings_category_ai_home">Casa &amp; recomandări</string>
     <string name="settings_category_audio">Audio</string>
     <string name="settings_category_behavior">Comportament</string>
     <string name="settings_category_interface">Tema &amp; Interfata</string>
@@ -253,8 +254,11 @@
     <string name="settings_group_background_style">Stilul și culorile fundalului</string>
     <string name="settings_group_fullscreen_elements">Elemente pe ecran</string>
     <string name="settings_group_notification_controls">Comenzi notificare</string>
+    <string name="settings_group_home_availability">Disponibilitatea casei</string>
+    <string name="settings_group_home_content">Conținut acasă</string>
     <string name="settings_group_suggestion_strategy">Strategie de sugestii</string>
     <string name="settings_group_recommendation_data">Reîmprospătare sugestii</string>
+    <string name="settings_section_home_visibility_title">Vizibilitate acasă</string>
     <string name="settings_section_quick_picks_refresh_title">Reîmprospătare recomandare</string>
     <string name="settings_group_listening_insights">Ascultare perspective</string>
     <string name="settings_group_playlist_rankings">Clasament pe lista de redare</string>
@@ -381,6 +385,19 @@
     <string name="settings_navigation_position_label">Poziția barei de navigare</string>
     <string name="settings_navigation_style_label">Stilul barei de navigare</string>
     <string name="settings_navigation_transition_effect_label">Efect de tranziție</string>
+    <string name="settings_allow_mobile_downloads">Permite descărcări prin date mobile</string>
+    <string name="settings_downloads_wifi_only">Numai Wi-Fi. Descărcaţi pentru Wi-Fi şi reluaţi-l atunci când se reîntoarce.</string>
+    <string name="settings_downloads_mobile_allowed">Descărcările pot utiliza Wi-Fi și date mobile.</string>
+    <string name="settings_follow_data_saver">Urmăriți Android Data Saver</string>
+    <string name="settings_follow_data_saver_description">Reduce calitatea automată atunci când Android Data Saver restricționează această aplicație.</string>
+    <string name="settings_save_while_roaming">Salvează datele în roaming</string>
+    <string name="settings_save_while_roaming_description">Reduce calitatea automată atunci când conexiunea este în roaming.</string>
+    <string name="settings_data_saving_forced_hint">Economisirea datelor este întotdeauna activată. Dezactivați această opțiune pentru a utiliza cele două opțiuni automate de mai jos. Opțiunile dvs. sunt salvate.</string>
+    <string name="settings_data_saving_status">Salvare date în N-Zik</string>
+    <string name="settings_data_saving_none">Fără restricții privind calitatea automată.</string>
+    <string name="settings_data_saving_manual">Activ deoarece ați activat salvarea datelor manuală.</string>
+    <string name="settings_data_saving_android">Activ pentru că Android Data Saver este pornit.</string>
+    <string name="settings_data_saving_roaming">Activ deoarece conexiunea dvs. este în roaming.</string>
     <string name="settings_network_data_saver_description">Economisirea de date scade calitatea, utilizați numai dacă aveți o conexiune cu date limitate</string>
     <string name="settings_network_data_saver_label">Utilizați conexiunea contorizată pentru a salva datele</string>
     <string name="settings_network_image_quality_label">Calitatea imaginii</string>
@@ -389,6 +406,7 @@
     <string name="settings_network_quality_title">Calitate</string>
     <string name="settings_network_title">Rețea</string>
     <string name="settings_page_about_description">Aflați despre N-Zik, despre contribuitorii săi și despre modalitățile de a sprijini proiectul.</string>
+    <string name="settings_page_home_recommendations_description">Personalizați recomandări, informații Acasă și ascultare.</string>
     <string name="settings_page_audio_description">Reglaţi procesarea sunetului şi efectele audio.</string>
     <string name="settings_page_behavior_description">Personalizați gesturile și acțiunile în timp ce navigați și ascultați.</string>
     <string name="settings_page_data_description">Gestionați muzica locală, geocutiile, copiile de rezervă și datele aplicațiilor stocate.</string>
@@ -522,6 +540,8 @@
     <string name="settings_proxy_port_label">Port Proxy</string>
     <string name="settings_proxy_username">Utilizator Proxy</string>
     <string name="settings_queue_management_title">Gestionare coadă</string>
+    <string name="settings_home_tab_enabled_label">Activează fila principală</string>
+    <string name="quick_picks_song_count_label">Numărul de melodii în Listele Rapide</string>
     <string name="settings_recommendations_title">Recomandări AI</string>
     <string name="settings_region_override">Suprascrie regiunea</string>
     <string name="settings_reset">Resetează</string>
@@ -607,6 +627,7 @@
     <string name="settings_youtube_authenticated_browsing_description">Utilizează autentificarea pentru a răsfoi cererile (acasă, explorare, etc.)</string>
     <string name="settings_youtube_authenticated_browsing_label">Autentificare pentru navigare</string>
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
+    <string name="settings_youtube_search_paused_description">Căutările folosesc modul vizitator în timp ce istoricul căutărilor este pauzat. Alegerea dvs. va fi restaurată atunci când istoricul va fi reluat.</string>
     <string name="settings_youtube_authenticated_search_label">Utilizați contul pentru căutări</string>
     <string name="settings_youtube_logout_confirmation">Deconectează-te de pe YouTube Music în N-Zik? Biblioteca și descărcările tale locale vor rămâne pe acest dispozitiv.</string>
     <string name="settings_youtube_connection_required_description">Conectați-vă mai întâi la YouTube pentru a activa această opțiune</string>
@@ -624,4 +645,17 @@
     <string name="settings_local_music_summary_description">Vezi muzica și dosarele detectate pentru acest profil.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
     <string name="settings_local_music_start_folder_path_example">Muzică/Viață</string>
+    <string name="video_quality">Calitate video</string>
+    <string name="video_quality_description">Auto se adaptează la viteza de transfer și buffering. La conexiunile restricționate se aplică 480p sau mai mic atunci când este disponibil. Selectați o rezoluție pentru a seta o limită.</string>
+    <string name="video_quality_auto_restricted">Auto (țintă până la %1$dp)</string>
+    <string name="video_subtitles">Subtitrări video</string>
+    <string name="video_subtitles_enabled">Afișare subtitrări video</string>
+    <string name="video_subtitles_enabled_description">Arată subtitrările automat când un videoclip le au.</string>
+    <string name="video_subtitle_language">Limba preferată pentru subtitrare</string>
+    <string name="video_subtitle_language_description">Utilizați această limbă atunci când videoclipul are o piesă de subtitrare potrivită.</string>
+    <string name="video_subtitle_auto">Automat</string>
+    <string name="video_subtitle_size">Dimensiune text subtitrare</string>
+    <string name="video_subtitle_size_description">Reglaţi dimensiunea subtitrărilor pe videoclipuri.</string>
+    <string name="video_subtitle_background">Fundal subtitrare</string>
+    <string name="video_subtitle_background_description">Adaugă un fundal întunecat în spatele subtitrărilor pentru un contrast mai bun.</string>
 </resources>
