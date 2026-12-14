@@ -10,9 +10,11 @@ import kotlinx.coroutines.launch
 
 import app.n_zik.android.core.profiles.LegacyMediaAccess
 import app.n_zik.android.core.profiles.ProfileDataItem
+import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.exoPlayerDiskCacheMaxSizeKey
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.getEnum
@@ -73,19 +75,24 @@ internal class PlaybackServiceCache(
             StoredPlaybackMetadata(service.applicationContext, service.coroutineScope, it, cache, downloadCache)
         }
 
-        // Pre-load persisted stream client data into playbackDataCache
-        // Keep saved metadata available to the library after a stream cache wipe.
-        service.coroutineScope.launch {
-            PlaybackDataStore.loadStreamClients(service.applicationContext).forEach { (videoId, streamClient) ->
-                playbackDataCache.putIfAbsent(videoId, PlaybackData(
-                    streamUrl = "",
-                    format = null,
-                    loudnessDb = null,
-                    videoDetails = null,
-                    playbackTracking = null,
-                    streamExpiresInSeconds = null,
-                    streamClient = streamClient,
-                ))
+        if (owner != null) service.coroutineScope.launch(NzikDispatchers.DATA) {
+            val context = service.applicationContext
+            synchronized(streamMetadataLock) {
+                if (!isCurrentProcessStorageProfile(context, owner)) return@synchronized
+                val clients = PlaybackDataStore.loadStreamClients(context, owner)
+                // Never evict a live resolution to make space for historical metadata.
+                val room = PLAYBACK_METADATA_LIMIT - playbackDataCache.size
+                for ((videoId, client) in clients.toList().takeLast(room)) {
+                    playbackDataCache.putIfAbsent(videoId, PlaybackData(
+                        streamUrl = "",
+                        format = null,
+                        loudnessDb = null,
+                        videoDetails = null,
+                        playbackTracking = null,
+                        streamExpiresInSeconds = null,
+                        streamClient = client,
+                    ))
+                }
             }
         }
     }

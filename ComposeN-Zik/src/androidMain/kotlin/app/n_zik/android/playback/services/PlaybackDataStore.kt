@@ -1,55 +1,60 @@
 package app.n_zik.android.playback.services
 
+import java.util.Collections
+
 import android.content.Context
+import androidx.core.content.edit
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import timber.log.Timber
 
-/**
- * Persists stream client data per videoId in SharedPreferences.
- * Survives app cache wipes (SharedPreferences lives in filesDir, not cacheDir).
- * Used to restore playbackDataCache after process death.
- */
-object PlaybackDataStore {
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.boundProcessStorageIdentity
+import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
+import app.n_zik.android.core.profiles.profileDataPrefs
 
-    private const val PREFS_NAME = "playback_data"
-    private const val STREAM_CLIENT_PREFIX = "stream_client_"
+internal const val PLAYBACK_METADATA_LIMIT = 128
+
+internal fun <T> playbackMetadataCache(): MutableMap<String, T> =
+    Collections.synchronizedMap(object : LinkedHashMap<String, T>(PLAYBACK_METADATA_LIMIT, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, T>): Boolean =
+            size > PLAYBACK_METADATA_LIMIT
+    })
+
+/** Legacy playback_data rows have no verifiable owner and cannot be restored. */
+internal object PlaybackDataStore {
+    private val ProfileStorageIdentity.key get() = "playback_clients_$generation"
 
     fun saveStreamClient(context: Context, videoId: String, streamClient: String) {
-        runCatching {
-            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .edit()
-                .putString("$STREAM_CLIENT_PREFIX$videoId", streamClient)
-                .apply()
-            Timber.tag("PlaybackDataStore").d("Saved streamClient=$streamClient for videoId=$videoId")
-        }.onFailure { e ->
-            Timber.tag("PlaybackDataStore").e(e, "Failed to save streamClient for videoId=$videoId")
-        }
+        val owner = boundProcessStorageIdentity() ?: return
+        if (!isCurrentProcessStorageProfile(context, owner)) return
+        save(context, owner, videoId, streamClient)
     }
 
+    @Synchronized
+    internal fun save(context: Context, owner: ProfileStorageIdentity, videoId: String, streamClient: String) {
+        runCatching {
+            val clients = loadStreamClients(context, owner).toMutableMap()
+            clients.remove(videoId)
+            clients[videoId] = streamClient
+            while (clients.size > PLAYBACK_METADATA_LIMIT) clients.remove(clients.keys.first())
+            profileDataPrefs(context, owner.id).edit { putString(owner.key, Json.encodeToString(clients)) }
+        }.onFailure { Timber.tag("PlaybackDataStore").w(it, "Could not persist stream clients") }
+    }
+
+    @Synchronized
     fun clearStreamClients(context: Context) {
-        runCatching {
-            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val keys = prefs.all.keys.filter { it.startsWith(STREAM_CLIENT_PREFIX) }
-            prefs.edit().apply {
-                keys.forEach { remove(it) }
-                apply()
-            }
-            Timber.tag("PlaybackDataStore").d("Cleared ${keys.size} streamClient entries")
-        }.onFailure { e ->
-            Timber.tag("PlaybackDataStore").e(e, "Failed to clear stream clients")
-        }
+        val owner = boundProcessStorageIdentity() ?: return
+        profileDataPrefs(context, owner.id).edit { remove(owner.key) }
     }
 
-    fun loadStreamClients(context: Context): Map<String, String> {
-        return runCatching {
-            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            prefs.all
-                .filterKeys { it.startsWith(STREAM_CLIENT_PREFIX) }
-                .mapKeys { it.key.removePrefix(STREAM_CLIENT_PREFIX) }
-                .mapValues { it.value as? String ?: "" }
-                .also { Timber.tag("PlaybackDataStore").d("Loaded ${it.size} streamClient entries") }
-        }.getOrElse { e ->
-            Timber.tag("PlaybackDataStore").e(e, "Failed to load stream clients")
+    @Synchronized
+    fun loadStreamClients(context: Context, owner: ProfileStorageIdentity): Map<String, String> =
+        runCatching {
+            val encoded = profileDataPrefs(context, owner.id).getString(owner.key, null) ?: return emptyMap()
+            Json.decodeFromString<Map<String, String>>(encoded).toList().takeLast(PLAYBACK_METADATA_LIMIT).toMap()
+        }.getOrElse {
+            Timber.tag("PlaybackDataStore").w("Could not read stream clients (%s)", it.javaClass.simpleName)
             emptyMap()
         }
-    }
 }
