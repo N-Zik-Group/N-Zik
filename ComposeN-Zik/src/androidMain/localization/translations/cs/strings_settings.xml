@@ -163,6 +163,7 @@
     <string name="settings_cache_private_location_description">Soukromé umístění mezipaměti, které systém nemůže vyčistit</string>
     <string name="settings_cache_song_size_limit_label">Maximální velikost mezipaměti skladeb</string>
     <string name="settings_cache_title">Mezipaměť</string>
+    <string name="settings_category_ai_home">Home &amp; doporučení</string>
     <string name="settings_category_audio">Zvuk</string>
     <string name="settings_category_behavior">Chování</string>
     <string name="settings_category_interface">Šablona &amp; Rozhraní</string>
@@ -253,8 +254,11 @@
     <string name="settings_group_background_style">Styl a barvy pozadí</string>
     <string name="settings_group_fullscreen_elements">Prvky na obrazovce</string>
     <string name="settings_group_notification_controls">Ovládání oznámení</string>
+    <string name="settings_group_home_availability">Dostupnost domů</string>
+    <string name="settings_group_home_content">Obsah domovské stránky</string>
     <string name="settings_group_suggestion_strategy">Strategie návrhu</string>
     <string name="settings_group_recommendation_data">Obnovit návrhy</string>
+    <string name="settings_section_home_visibility_title">Viditelnost domů</string>
     <string name="settings_section_quick_picks_refresh_title">Obnovení doporučení</string>
     <string name="settings_group_listening_insights">Poslouchání postřehů</string>
     <string name="settings_group_playlist_rankings">Hodnocení playlistu</string>
@@ -381,6 +385,19 @@
     <string name="settings_navigation_position_label">Pozice navigačního panelu</string>
     <string name="settings_navigation_style_label">Typ navigačního panelu</string>
     <string name="settings_navigation_transition_effect_label">Přechodový efekt</string>
+    <string name="settings_allow_mobile_downloads">Povolit stahování přes mobilní data</string>
+    <string name="settings_downloads_wifi_only">Pouze Wi-Fi. Stahování čeká na Wi-Fi a pokračuje po návratu.</string>
+    <string name="settings_downloads_mobile_allowed">Stažení může používat Wi-Fi a mobilní data.</string>
+    <string name="settings_follow_data_saver">Sledujte Android Spořič dat</string>
+    <string name="settings_follow_data_saver_description">Snížit automatickou kvalitu, když spořič dat Android omezuje tuto aplikaci.</string>
+    <string name="settings_save_while_roaming">Uložit data při roamingu</string>
+    <string name="settings_save_while_roaming_description">Snížit automatickou kvalitu, když je vaše připojení roamingové.</string>
+    <string name="settings_data_saving_forced_hint">Ukládání dat je vždy zapnuto. Vypněte to pro použití dvou automatických možností níže. Vaše možnosti jsou uloženy.</string>
+    <string name="settings_data_saving_status">Úspora dat v N-Zik</string>
+    <string name="settings_data_saving_none">Bez omezení automatické jakosti.</string>
+    <string name="settings_data_saving_manual">Aktivní protože jste povolili ruční ukládání dat.</string>
+    <string name="settings_data_saving_android">Aktivní protože Android Spořič dat je zapnutý.</string>
+    <string name="settings_data_saving_roaming">Aktivní protože vaše připojení je roaming.</string>
     <string name="settings_network_data_saver_description">Úspora dat snižuje kvalitu, používejte pouze v případě, že máte připojení s omezeným objemem dat</string>
     <string name="settings_network_data_saver_label">Použití měřeného připojení pro úsporu dat</string>
     <string name="settings_network_image_quality_label">Kvalita obrázku</string>
@@ -389,6 +406,7 @@
     <string name="settings_network_quality_title">Kvalita</string>
     <string name="settings_network_title">Síť</string>
     <string name="settings_page_about_description">Přečtěte si o N-Zik, jeho přispěvatelích a způsobech, jak projekt podpořit.</string>
+    <string name="settings_page_home_recommendations_description">Přizpůsobte si doporučení, Domů a postřehy naslouchání.</string>
     <string name="settings_page_audio_description">Upravte zpracování zvuku a zvukové efekty.</string>
     <string name="settings_page_behavior_description">Přizpůsobit gesta a akce při prohlížení a poslouchání.</string>
     <string name="settings_page_data_description">Spravovat místní hudbu, keše, zálohy a uložená data aplikací.</string>
@@ -522,6 +540,8 @@
     <string name="settings_proxy_port_label">Port proxy</string>
     <string name="settings_proxy_username">Proxy uživatelské jméno</string>
     <string name="settings_queue_management_title">Správa fronty</string>
+    <string name="settings_home_tab_enabled_label">Povolit kartu Domů</string>
+    <string name="quick_picks_song_count_label">Počet skladeb v rychlém výběru</string>
     <string name="settings_recommendations_title">Doporučení AI</string>
     <string name="settings_region_override">Přepsat oblast</string>
     <string name="settings_reset">Obnovit</string>
@@ -607,6 +627,7 @@
     <string name="settings_youtube_authenticated_browsing_description">Použít přihlášení pro žádosti o procházení (domov, průzkum, atd.)</string>
     <string name="settings_youtube_authenticated_browsing_label">Přihlaste se pro procházení</string>
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
+    <string name="settings_youtube_search_paused_description">Vyhledávání používá režim hosta, zatímco je pozastavena historie vyhledávání. Vaše volba bude obnovena, jakmile se obnoví historie.</string>
     <string name="settings_youtube_authenticated_search_label">Použít účet pro vyhledávání</string>
     <string name="settings_youtube_logout_confirmation">Odhlásit se z YouTube Music v N-Zik? Vaše lokální knihovna a stahování zůstanou na tomto zařízení.</string>
     <string name="settings_youtube_connection_required_description">Pro povolení této volby se nejprve připojte k YouTube</string>
@@ -624,4 +645,17 @@
     <string name="settings_local_music_summary_description">Zobrazit detekovanou hudbu a složky pro tento profil.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
     <string name="settings_local_music_start_folder_path_example">Hudba/Živé</string>
+    <string name="video_quality">Kvalita videa</string>
+    <string name="video_quality_description">Automaticky se přizpůsobovat rychlosti přenosu a ukládání do vyrovnávací paměti. Na omezených připojeních je cílem 480p nebo méně, je-li k dispozici. Vyberte rozlišení a nastavte limit.</string>
+    <string name="video_quality_auto_restricted">Automatické (cíl až do %1$dp)</string>
+    <string name="video_subtitles">Video titulky</string>
+    <string name="video_subtitles_enabled">Zobrazit titulky videa</string>
+    <string name="video_subtitles_enabled_description">Automaticky zobrazit titulky, pokud je má hudební video.</string>
+    <string name="video_subtitle_language">Preferovaný jazyk titulků</string>
+    <string name="video_subtitle_language_description">Použít tento jazyk, pokud video má odpovídající stopu titulků.</string>
+    <string name="video_subtitle_auto">Automaticky</string>
+    <string name="video_subtitle_size">Velikost textu titulků</string>
+    <string name="video_subtitle_size_description">Upravte velikost titulků hudebních videí.</string>
+    <string name="video_subtitle_background">Pozadí titulků</string>
+    <string name="video_subtitle_background_description">Přidejte tmavé pozadí za titulky pro lepší kontrast.</string>
 </resources>
