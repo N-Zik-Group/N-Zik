@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="player_queue_added_next_track_count">
+        <item quantity="one">%1$d track added to play next</item>
+        <item quantity="two">%1$d tracks added to play next</item>
+        <item quantity="other">%1$d tracks added to play next</item>
+    </plurals>
+    <plurals name="player_queue_added_track_count">
+        <item quantity="one">%1$d track added to queue</item>
+        <item quantity="two">%1$d tracks added to queue</item>
+        <item quantity="other">%1$d tracks added to queue</item>
+    </plurals>
     <plurals name="artist_play_songs_queued">
         <item quantity="one">Started playback with %1$d song in the queue.</item>
         <item quantity="two">Started playback with %1$d songs in the queue.</item>
@@ -106,15 +116,25 @@
         <item quantity="two">%1$d songs heard</item>
         <item quantity="other">%1$d songs heard</item>
     </plurals>
+    <plurals name="history_tracks_played">
+        <item quantity="one">%1$d song played</item>
+        <item quantity="two">%1$d songs played</item>
+        <item quantity="other">%1$d songs played</item>
+    </plurals>
+    <plurals name="history_tracks_added">
+        <item quantity="one">%1$d song added</item>
+        <item quantity="two">%1$d songs added</item>
+        <item quantity="other">%1$d songs added</item>
+    </plurals>
     <plurals name="history_delete_search_query_count">
         <item quantity="one">Delete %1$d search query</item>
         <item quantity="two">Delete %1$d search queries</item>
         <item quantity="other">Delete %1$d search queries</item>
     </plurals>
     <plurals name="history_delete_playback_event_count">
-        <item quantity="one">Delete %1$d playback event</item>
-        <item quantity="two">Delete %1$d playback events</item>
-        <item quantity="other">Delete %1$d playback events</item>
+        <item quantity="one">Delete %1$d history entry</item>
+        <item quantity="two">Delete %1$d history entries</item>
+        <item quantity="other">Delete %1$d history entries</item>
     </plurals>
     <plurals name="podcast_episode_count_with_duration">
         <item quantity="one">%1$d episode · %2$s</item>
@@ -201,10 +221,30 @@
         <item quantity="two">Restored %1$d profiles: relaunch the app</item>
         <item quantity="other">Restored %1$d profiles: relaunch the app</item>
     </plurals>
+    <plurals name="album_load_incomplete">
+        <item quantity="one">%1$d track available. The album could not be loaded in full.</item>
+        <item quantity="two">%1$d tracks available. The album could not be loaded in full.</item>
+        <item quantity="other">%1$d tracks available. The album could not be loaded in full.</item>
+    </plurals>
     <plurals name="album_loading_song_count">
         <item quantity="one">Loading %1$d song…</item>
         <item quantity="two">Loading %1$d songs…</item>
         <item quantity="other">Loading %1$d songs…</item>
+    </plurals>
+    <plurals name="playlist_loading_alternative_count">
+        <item quantity="one">Checking second source… %1$d track read</item>
+        <item quantity="two">Checking second source… %1$d tracks read</item>
+        <item quantity="other">Checking second source… %1$d tracks read</item>
+    </plurals>
+    <plurals name="playlist_loading_count">
+        <item quantity="one">Loading… %1$d track received</item>
+        <item quantity="two">Loading… %1$d tracks received</item>
+        <item quantity="other">Loading… %1$d tracks received</item>
+    </plurals>
+    <plurals name="catalogue_loading_count">
+        <item quantity="one">Loading… %1$d item received</item>
+        <item quantity="two">Loading… %1$d items received</item>
+        <item quantity="other">Loading… %1$d items received</item>
     </plurals>
     <plurals name="artist_deduplication_result_count">
         <item quantity="one">Merged %1$d duplicate artist with the right artist</item>
