@@ -2552,3 +2552,27 @@ Refactor:
 - refactor(android): split large Kotlin sources and test fixtures
   - Extract Home shelf, history query and automotive playlist helpers. Share setup across the split Android test suites.
   - Keep individual Kotlin files within the 500-line limit and retain the original regression scenarios.
+
+Added:
+- feat(network): control data saving and mobile downloads independently
+  - NetworkConnectionCard shows the active restriction and opens a single dialog. Android Data Saver and roaming start enabled. The manual override preserves both choices while disabling their switches.
+  - NetworkDownloadCard requires Wi-Fi by default for new and existing profiles. Enable mobile downloads under Settings > Download. Reset and settings search include the new controls.
+- feat(video): adapt automatic quality to transfer speed and buffering
+  - VideoThroughput tracks direct and SABR transfers. ClipSession steps down after sustained buffering, ignores seeks and waits for stable throughput before upgrading.
+  - Auto targets up to 480p on restricted networks when available. Preserve manual quality, pause and position, and retry a failed automatic switch after a cooldown.
+
+Fixed:
+- fix(download): pause remote transfers when Wi-Fi is lost
+  - DownloadHttpRangeDataSource checks the active network before opening each range and forwards response headers. OfflineDownloadPause preserves manual pauses when connectivity returns.
+  - DownloadManagerBinding resumes pending lyrics and artwork for the current profile, including restored requests. Completing the audio transfer no longer interrupts metadata already loading.
+- fix(sabr): keep verified audio across interruptions
+  - SabrDownloadCheckpoint verifies the owner, representation, initialization and replayed segment before appending. Reject changed overlap bytes and preserve valid progress when disk space runs low.
+  - DownloadDataSources handles bounded HTTP requests separately and checks partial responses before continuing.
+- fix(search): protect account privacy and filter manual video results
+  - InnertubeDirectRequests uses guest requests for non-empty suggestions and automatic clip lookups. Keep account settings for submitted searches and empty history queries.
+  - ManualVideoSearch checks parental restrictions on initial and subsequent pages, then rechecks the selected item before opening actions.
+- fix(cache): defer streaming cache cleanup while data is in use
+  - StreamSettingsCleanup retries busy spans after client or sign-in changes. Stop the retry if the service binding or cache owner changes.
+- fix(home): respect the queue limit and preserve listening origins
+  - ShelfPlayback counts the selected track toward the queue limit even when it comes from beyond the first page.
+  - HistoryActivity groups Rewind and playlist events by collection and day. Local section names follow the current language while remote labels remain unchanged.
