@@ -1,6 +1,8 @@
 package app.n_zik.android.playback.services
 
+import java.io.IOException
 import java.net.InetSocketAddress
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.TimeUnit
 
 import android.content.Context
@@ -46,6 +48,7 @@ import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.appContext
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
+import app.n_zik.android.core.network.fullOfflineModeKey
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.RestoredDownloader
 import app.n_zik.android.models.Song
@@ -92,6 +95,44 @@ class RestoredDownloadHttpTest {
         }
         assertThrows(DownloadRepresentationMismatch::class.java) {
             readResponse(206, tail, "bytes 7-11/*", position = 7L)
+        }
+    }
+
+    @Test
+    fun `first HTTP open is blocked when offline after source creation`() = checkOfflineOpen(0)
+
+    @Test
+    fun `fourth HTTP open is blocked offline after three successes on the same source`() = checkOfflineOpen(3)
+
+    private fun checkOfflineOpen(priorOpens: Int) {
+        val prefs = ApplicationProvider.getApplicationContext<Context>().preferences
+        val audio = "abcde".encodeToByteArray()
+        val requests = AtomicInteger()
+        withFreshDownload(200, audio, range = null, total = 5L, onRequest = { requests.incrementAndGet() }) {
+                source, spec, _, formats ->
+            try {
+                repeat(priorOpens) {
+                    try {
+                        assertArrayEquals(audio, readOpenedResponse(source, spec))
+                    } finally {
+                        source.close()
+                    }
+                }
+                assertEquals(priorOpens, requests.get())
+                assertEquals(priorOpens, formats.size)
+                prefs.edit().putBoolean(fullOfflineModeKey, true).commit()
+                assertThrows(IOException::class.java) { source.open(spec) }
+                source.close()
+                assertEquals(priorOpens, requests.get())
+                assertEquals(priorOpens, formats.size)
+
+                prefs.edit().putBoolean(fullOfflineModeKey, false).commit()
+                assertArrayEquals(audio, readOpenedResponse(source, spec))
+                assertEquals(priorOpens + 1, requests.get())
+                assertEquals(priorOpens + 1, formats.size)
+            } finally {
+                prefs.edit().remove(fullOfflineModeKey).commit()
+            }
         }
     }
 
@@ -215,8 +256,9 @@ class RestoredDownloadHttpTest {
         bytes: ByteArray,
         range: String?,
         total: Long,
+        onRequest: () -> Unit = {},
         check: (DataSource, DataSpec, SimpleCache, List<DownloadStreamFormat>) -> Unit,
-    ) = withHttpResponse(status, bytes, range, chunked = false) { url ->
+    ) = withHttpResponse(status, bytes, range, chunked = false, onRequest = onRequest) { url ->
         val context = ApplicationProvider.getApplicationContext<Context>()
         val videoId = "ABXtWqmArUY"
         val key = "fresh-download"
@@ -297,10 +339,12 @@ class RestoredDownloadHttpTest {
         bytes: ByteArray,
         range: String?,
         chunked: Boolean,
+        onRequest: () -> Unit = {},
         check: (String) -> T,
     ): T {
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/audio") { exchange ->
+            onRequest()
             range?.let { exchange.responseHeaders.add("Content-Range", it) }
             val responseLength = when {
                 bytes.isEmpty() -> -1L

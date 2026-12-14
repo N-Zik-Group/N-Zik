@@ -1,5 +1,10 @@
 package app.n_zik.android.download.utils
 
+import java.io.Closeable
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+
 import android.content.Context
 import android.net.Uri
 import android.os.Looper
@@ -18,16 +23,13 @@ import androidx.media3.exoplayer.offline.Downloader
 import androidx.media3.exoplayer.offline.WritableDownloadIndex
 import androidx.media3.exoplayer.scheduler.Requirements
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.enums.DownloadQualityFormat
-import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
-import app.n_zik.android.playback.services.StreamingCacheReaders
 import com.metrolist.innertubex.extraction.AudioQuality
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -38,10 +40,15 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.io.Closeable
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.TimeUnit
+
+import app.n_zik.android.core.database.DatabaseInitializer
+import app.n_zik.android.core.network.fullOfflineModeKey
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.download.services.ProfileDownloadCommands
+import app.n_zik.android.enums.DownloadQualityFormat
+import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.playback.services.StreamingCacheReaders
+import app.n_zik.android.utils.preferences
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
@@ -101,6 +108,114 @@ class MyDownloadHelperStartupRestoreTest {
         } finally {
             manager.release()
         }
+    }
+
+    @Test
+    fun `manual pause survives offline and online changes on the Media3 looper`() = runTest {
+        val identity = ProfileStorageIdentity("default", "legacy")
+        val owner = ProfileDownloadCommands(identity, identity)
+        val manager = DownloadManager(context, startupIndex()) { error("Unexpected download") }
+        try {
+            awaitCondition(pumpMain = true) { manager.isInitialized }
+            manager.resumeDownloads()
+            val policy = OfflineDownloadPause(false)
+            policy.observe(context, manager, owner, { true }, backgroundScope)
+            setOffline(manager, true)
+            assertTrue(manager.downloadsPaused)
+            owner.setPaused(context, true)
+            manager.pauseDownloads()
+            setOffline(manager, false)
+            assertTrue(manager.downloadsPaused)
+            assertTrue(owner.isPaused(context))
+
+            owner.setPaused(context, false)
+            setOffline(manager, true)
+            setOffline(manager, false)
+            assertFalse(manager.downloadsPaused)
+        } finally {
+            owner.setPaused(context, false)
+            context.preferences.edit().remove(fullOfflineModeKey).commit()
+            manager.release()
+        }
+    }
+
+    @Test
+    fun `reconnect waits for the last cleanup even when cleanup started offline`() = runTest {
+        val identity = ProfileStorageIdentity("default", "legacy")
+        val owner = ProfileDownloadCommands(identity, identity)
+        val manager = DownloadManager(context, startupIndex()) { error("Unexpected download") }
+        try {
+            awaitCondition(pumpMain = true) { manager.isInitialized }
+            val policy = OfflineDownloadPause(false)
+            policy.observe(context, manager, owner, { true }, backgroundScope)
+            for (alreadyOffline in listOf(false, true)) {
+                manager.resumeDownloads()
+                if (alreadyOffline) setOffline(manager, true)
+                policy.holdForCleanup(manager) { true }.use {
+                    if (!alreadyOffline) setOffline(manager, true)
+                    policy.holdForCleanup(manager) { true }.use {
+                        setOffline(manager, false)
+                        assertTrue(manager.downloadsPaused)
+                    }
+                    assertTrue(manager.downloadsPaused)
+                }
+                assertFalse(manager.downloadsPaused)
+            }
+        } finally {
+            context.preferences.edit().remove(fullOfflineModeKey).commit()
+            manager.release()
+        }
+    }
+
+    @Test
+    fun `idle manager stays paused when the user pauses after reconnect during cleanup`() = runTest {
+        val identity = ProfileStorageIdentity("default", "legacy")
+        val owner = ProfileDownloadCommands(identity, identity)
+        val manager = DownloadManager(context, startupIndex()) { error("Unexpected download") }
+        try {
+            awaitCondition(pumpMain = true) { manager.isInitialized }
+            manager.resumeDownloads()
+            awaitCondition(pumpMain = true) { manager.isIdle }
+            val policy = OfflineDownloadPause(false)
+            policy.observe(context, manager, owner, { true }, backgroundScope)
+            policy.holdForCleanup(manager) { !owner.isPaused(context) }.use {
+                assertTrue(manager.downloadsPaused)
+                setOffline(manager, true)
+                setOffline(manager, false)
+                assertTrue(manager.downloadsPaused)
+                owner.setPaused(context, true)
+            }
+            assertTrue(manager.downloadsPaused)
+        } finally {
+            owner.setPaused(context, false)
+            context.preferences.edit().remove(fullOfflineModeKey).commit()
+            manager.release()
+        }
+    }
+
+    @Test
+    fun `idle manager resumes after cleanup without a network or user event`() {
+        val manager = DownloadManager(context, startupIndex()) { error("Unexpected download") }
+        try {
+            awaitCondition(pumpMain = true) { manager.isInitialized }
+            manager.resumeDownloads()
+            awaitCondition(pumpMain = true) { manager.isIdle }
+            assertFalse(manager.downloadsPaused)
+            OfflineDownloadPause(false).holdForCleanup(manager) { true }.use {
+                assertTrue(manager.downloadsPaused)
+            }
+            assertFalse(manager.downloadsPaused)
+        } finally {
+            manager.release()
+        }
+    }
+
+    private fun TestScope.setOffline(manager: DownloadManager, offline: Boolean) {
+        testScheduler.runCurrent()
+        context.preferences.edit().putBoolean(fullOfflineModeKey, offline).commit()
+        shadowOf(manager.applicationLooper).idle()
+        testScheduler.runCurrent()
+        shadowOf(manager.applicationLooper).idle()
     }
 
     @Test

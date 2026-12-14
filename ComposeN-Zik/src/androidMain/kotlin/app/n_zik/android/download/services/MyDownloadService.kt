@@ -1,5 +1,10 @@
 package app.n_zik.android.download.services
 
+import java.io.InterruptedIOException
+import java.net.SocketException
+import java.net.UnknownHostException
+import java.nio.channels.UnresolvedAddressException
+
 import android.app.Notification
 import android.content.Context
 import android.content.Intent
@@ -9,24 +14,29 @@ import androidx.core.content.ContextCompat
 import androidx.media3.common.util.NotificationUtil
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.media3.exoplayer.scheduler.PlatformScheduler
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import timber.log.Timber
+
 import app.n_zik.android.R
 import app.n_zik.android.awaitLibraryReady
 import app.n_zik.android.core.backup.LibraryStartupException
 import app.n_zik.android.core.backup.isLibraryReady
+import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.notifications.channelId
-import app.n_zik.android.core.notifications.ensureStartupNotificationChannel
 import app.n_zik.android.core.profiles.LegacyMediaAccess
 import app.n_zik.android.core.profiles.ProfileDataItem
-import app.n_zik.android.playback.services.StreamingCacheReaders
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.MyDownloadHelper.DOWNLOAD_NOTIFICATION_CHANNEL_ID
-import app.n_zik.android.download.utils.MyDownloadHelper.batchTotal
 import app.n_zik.android.download.utils.MyDownloadHelper.batchCompleted
+import app.n_zik.android.download.utils.MyDownloadHelper.batchTotal
 import app.n_zik.android.download.utils.MyDownloadHelper.incrementBatchCompleted
 import app.n_zik.android.download.utils.MyDownloadHelper.resetBatch
 import app.n_zik.android.download.utils.cacheKey
@@ -34,9 +44,6 @@ import app.n_zik.android.download.utils.downloadDisplayName
 import app.n_zik.android.download.utils.isPendingStartupTransfer
 import app.n_zik.android.download.utils.replacementSongId
 import app.n_zik.android.download.utils.whenInitialized
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.isNetworkConnected
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.playback.exceptions.ExplicitContentException
 import app.n_zik.android.playback.exceptions.LoginRequiredException
@@ -48,15 +55,10 @@ import app.n_zik.android.playback.exceptions.TimeoutException
 import app.n_zik.android.playback.exceptions.UnknownException
 import app.n_zik.android.playback.exceptions.UnplayableException
 import app.n_zik.android.playback.exceptions.VideoIdMismatchException
+import app.n_zik.android.playback.services.StreamingCacheReaders
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import androidx.media3.datasource.HttpDataSource
-import java.io.InterruptedIOException
-import java.net.SocketException
-import java.net.UnknownHostException
-import java.nio.channels.UnresolvedAddressException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
-import timber.log.Timber
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.isNetworkConnected
 
 private const val JOB_ID = 8888
 const val FOREGROUND_NOTIFICATION_ID = 8989
@@ -76,6 +78,8 @@ class MyDownloadService : DownloadService(
 
     private data class PendingStart(val intent: Intent?, val flags: Int, val id: Int)
 
+    private val pausedStop = PausedDownloadStop(this)
+    private var cleanupPauseOwner: ProfileDownloadCommands? = null
     private val pendingStarts = ArrayDeque<PendingStart>()
     private var startupJob: Job? = null
     private var downloadManagerStarted = false
@@ -85,13 +89,19 @@ class MyDownloadService : DownloadService(
     private var dispatchedStart = false
 
     override fun onCreate() {
-        if (isLibraryReady()) {
+        // Media3 resumes the manager inside super.onCreate(), before it sees the first intent.
+        val ready = isLibraryReady()
+        if (ready && MyDownloadHelper.activeCleanup == null) {
             initializeDownloadManager()
             return
         }
+        waitForStartup(ready)
+    }
+
+    private fun waitForStartup(ready: Boolean) {
         startupJob = NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
             try {
-                awaitLibraryReady()
+                if (!ready) awaitLibraryReady()
             } catch (error: LibraryStartupException) {
                 Timber.tag("MyDownloadService").e(error, "Library is unavailable for downloads")
                 pendingStarts.forEach { releaseRejectedCommand(it.intent) }
@@ -99,15 +109,32 @@ class MyDownloadService : DownloadService(
                 stopSelf()
                 return@launch
             }
-            initializeDownloadManager()
+            // Recheck on the UI looper in case another cleanup started while this service waited.
+            while (true) (MyDownloadHelper.activeCleanup ?: break).awaitCleanup()
+            pendingStarts.lastOrNull { it.intent?.action == ACTION_PAUSE_DOWNLOADS }?.intent?.let {
+                if (cleanupPauseOwner == null) cleanupPauseOwner = recordPendingPause(it)
+            }
+            val owner = cleanupPauseOwner ?: ProfileDownloadCommands.capture(this@MyDownloadService)
+            val service = this@MyDownloadService
+            val paused = owner != null && owner == ProfileDownloadCommands.capture(service) &&
+                owner.isPaused(service) && MyDownloadHelper.isBoundDownloadOwner(owner) &&
+                pendingStarts.lastOrNull { owner.isPlaybackToggle(it.intent) }?.intent?.action != ACTION_RESUME_DOWNLOADS
+            initializeDownloadManager(attach = !paused)
+            val lastId = pendingStarts.lastOrNull()?.id
             while (pendingStarts.isNotEmpty()) {
                 val pending = pendingStarts.removeFirst()
-                onStartCommand(pending.intent, pending.flags, pending.id)
+                if (!paused || legacyStorageProtected) onStartCommand(pending.intent, pending.flags, pending.id)
+                else if (pending.intent?.action != ACTION_RESUME_DOWNLOADS) {
+                    dispatchStart(pending.intent, pending.flags, pending.id)
+                }
+            }
+            if (paused && lastId != null && !legacyStorageProtected) {
+                pausedStop.schedule(MyDownloadHelper.getDownloadManager(service), lastId)
             }
         }
     }
 
-    private fun initializeDownloadManager() {
+    private fun initializeDownloadManager(attach: Boolean = true) {
         commands = ProfileDownloadCommands.capture(this)
         legacyStorageProtected = commands == null ||
             LegacyMediaAccess.isProtected(this, getActiveProfile(this), ProfileDataItem.DOWNLOADS)
@@ -115,48 +142,49 @@ class MyDownloadService : DownloadService(
             stopSelf()
             return
         }
+        if (!attach) return
         super.onCreate()
         downloadManagerStarted = true
-        if (commands?.isPaused(this) == true) MyDownloadHelper.getDownloadManager(this).pauseDownloads()
+        if (commands?.isPaused(this) == true || OfflineMode.enabled(this)) MyDownloadHelper.getDownloadManager(this).pauseDownloads()
     }
 
     override fun onStartCommand(command: Intent?, flags: Int, startId: Int): Int {
-        // A stale notification must never delete audio, but Media3 still needs its start ID.
-        val intent = if (command?.action == ACTION_REMOVE_ALL_DOWNLOADS) {
-            Intent(command).setAction(ACTION_INIT)
-        } else command
+        pausedStop.cancel()
+        val intent = command
         if (legacyStorageProtected) {
             releaseRejectedCommand(intent)
             stopSelfResult(startId)
             return START_NOT_STICKY
         }
-        if (intent?.data == null && (intent?.action == ACTION_ADD_DOWNLOAD || intent?.action == ACTION_REMOVE_DOWNLOAD)) {
-            // Unowned starts, including previously redelivered ones, cannot be attributed.
-            return rejectStart(intent, startId)
-        }
         if (!downloadManagerStarted) {
             if (!waitingForeground &&
                 (intent?.getBooleanExtra(KEY_FOREGROUND, false) == true || intent?.action == SCHEDULED_RESTART)
             ) {
-                val channel = ensureStartupNotificationChannel(this, DOWNLOAD_NOTIFICATION_CHANNEL_ID, getActiveProfile(this))
-                val strings = ContextCompat.getContextForLanguage(this).resources
-                startForeground(
-                    FOREGROUND_NOTIFICATION_ID,
-                    NotificationCompat.Builder(this, channel)
-                        .setSmallIcon(R.drawable.ic_launcher_monochrome)
-                        .setContentTitle(strings.getString(R.string.downloads_title))
-                        .setContentText(strings.getString(R.string.backup_startup_preparing_library))
-                        .setProgress(0, 0, true)
-                        .setOngoing(true)
-                        .build(),
-                )
+                showDownloadStartupNotification()
                 waitingForeground = true
             }
-            pendingStarts.addLast(PendingStart(command, flags, startId))
+            if (intent?.action == ACTION_PAUSE_DOWNLOADS && isLibraryReady()) {
+                recordPendingPause(intent)?.let { cleanupPauseOwner = it }
+            }
+            pendingStarts.addLast(PendingStart(intent, flags, startId))
+            // Android can already have issued a newer start when stopSelfResult runs.
+            if (startupJob?.isActive != true) waitForStartup(isLibraryReady())
             return if (intent == null) START_STICKY else START_REDELIVER_INTENT
         }
+        return dispatchStart(intent, flags, startId)
+    }
+
+    private fun dispatchStart(command: Intent?, flags: Int, startId: Int): Int {
+        // A stale notification must never delete audio, but Media3 still needs its start ID.
+        val intent = if (command?.action == ACTION_REMOVE_ALL_DOWNLOADS) {
+            Intent(command).setAction(ACTION_INIT)
+        } else command
+        if (intent?.data == null && (intent?.action == ACTION_ADD_DOWNLOAD || intent?.action == ACTION_REMOVE_DOWNLOAD)) {
+            // Unowned starts, including previously redelivered ones, cannot be attributed.
+            return rejectStart(intent, startId)
+        }
         if (command == null || command.action == SCHEDULED_RESTART || command.action == ACTION_INIT) {
-            commands?.takeIf { command == null || command.data == null || it.matches(command) }?.let(::releaseStartupTransfers)
+            commands?.takeIf { intent?.data == null || it.matches(intent) }?.let(::releaseStartupTransfers)
         }
         var admittedIntent = intent
         when (intent?.action) {
@@ -167,7 +195,6 @@ class MyDownloadService : DownloadService(
                 ) {
                     releaseStartupTransfers(target)
                 }
-                // A foreground request still needs Media3's start bookkeeping if Pause raced it.
                 admittedIntent = Intent(intent).setAction(ACTION_INIT)
             }
             ACTION_CANCEL_ONGOING, ACTION_PAUSE_DOWNLOADS, ACTION_RESUME_DOWNLOADS,
@@ -185,6 +212,9 @@ class MyDownloadService : DownloadService(
                     ACTION_PAUSE_DOWNLOADS -> MyDownloadHelper.pauseDownloadCommands(this, target)
                     ACTION_RESUME_DOWNLOADS -> {
                         MyDownloadHelper.resumeDownloadCommands(this, target)
+                        if (MyDownloadHelper.offlinePause.deferResumeForCleanup() || OfflineMode.enabled(this)) {
+                            admittedIntent = Intent(intent).setAction(ACTION_INIT)
+                        }
                         releaseStartupTransfers(target)
                     }
                     ACTION_ADD_DOWNLOAD -> {
@@ -215,6 +245,10 @@ class MyDownloadService : DownloadService(
                 }
             }
         }
+        if (!downloadManagerStarted) {
+            MyDownloadHelper.getDownloadManager(this).applyPausedCommand(admittedIntent)
+            return START_NOT_STICKY
+        }
         dispatchedStart = true
         return super.onStartCommand(admittedIntent, flags, startId)
     }
@@ -237,7 +271,7 @@ class MyDownloadService : DownloadService(
 
     private fun rejectStart(intent: Intent?, startId: Int): Int {
         releaseRejectedCommand(intent)
-        if (!dispatchedStart) stopSelfResult(startId)
+        if (downloadManagerStarted && !dispatchedStart) stopSelfResult(startId)
         return START_NOT_STICKY
     }
 
@@ -301,6 +335,7 @@ class MyDownloadService : DownloadService(
     }
 
     override fun onDestroy() {
+        pausedStop.cancel()
         startupJob?.cancel()
         pendingStarts.forEach { releaseRejectedCommand(it.intent) }
         pendingStarts.clear()

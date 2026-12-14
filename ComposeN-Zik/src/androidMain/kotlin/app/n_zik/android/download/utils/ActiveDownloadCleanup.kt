@@ -1,5 +1,7 @@
 package app.n_zik.android.download.utils
 
+import java.io.File
+
 import android.content.Context
 import android.system.Os
 import android.system.OsConstants
@@ -7,6 +9,11 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+
+import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.profiles.LegacyMediaAccess
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
@@ -14,14 +21,10 @@ import app.n_zik.android.core.profiles.downloadsDir
 import app.n_zik.android.core.profiles.isProcessStorageProfile
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.rescue.ProfileResetSnapshot
-import app.n_zik.android.playback.services.ActiveStreamingCleanup
 import app.n_zik.android.download.services.ProfileDownloadCommands
+import app.n_zik.android.playback.services.ActiveStreamingCleanup
 import app.n_zik.android.playback.services.StreamingCacheReaders
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import java.io.File
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 
 /** Uses only the manager already bound to the confirmed active profile. */
 @UnstableApi
@@ -135,13 +138,13 @@ internal object ActiveDownloadCleanup {
             var changed = false
             var submitted = false
             var abandoned = false
-            val temporarilyPause = !manager.isIdle && !manager.downloadsPaused
+            val cleanupPause = MyDownloadHelper.offlinePause.holdForCleanup(manager) {
+                target.commands == ProfileDownloadCommands.capture(context) &&
+                    !target.commands.isPaused(context) && !OfflineMode.enabled(context)
+            }
             fun release() {
                 reserved.forEach { (_, reservation) -> reservation.close() }
-                if (temporarilyPause && manager.downloadsPaused &&
-                    target.commands == ProfileDownloadCommands.capture(context) &&
-                    !target.commands.isPaused(context)
-                ) manager.resumeDownloads()
+                cleanupPause.close()
             }
             val listener = object : DownloadManager.Listener {
                 override fun onDownloadChanged(
@@ -170,15 +173,12 @@ internal object ActiveDownloadCleanup {
             }
             manager.addListener(listener)
             try {
-                if (temporarilyPause) manager.pauseDownloads()
                 if (!manager.isIdle && withTimeoutOrNull(5_000L) { idle.await(); true } != true) {
                     return@withContext Outcome.SKIPPED
                 }
                 changed = false
                 val current = capture(context, target.commands.consumer, target.protectedMediaId)
-                // This comparison and enqueue share the manager's application looper turn.
-                // Its background queue is idle, and the listener catches any completed mutation
-                // that occurred while the physical snapshot was read.
+                // Compare and enqueue on the same looper turn. Reject mutations during the disk read.
                 if (current == null || current.root != target.root || current.rootIdentity != target.rootIdentity ||
                     changed || !manager.isIdle || target.commands != ProfileDownloadCommands.capture(context)
                 ) return@withContext Outcome.SKIPPED

@@ -74,6 +74,8 @@ object MyDownloadHelper {
 
     private val commandLedger = DownloadCommandLedger(this, coroutineScope)
     private val managerBinding = DownloadManagerBinding(this, coroutineScope, commandLedger, progressTracker)
+    internal val offlinePause get() = managerBinding.offlinePause
+    internal val activeCleanup get() = managerBinding.activeCleanup
     private val offline = OfflineDownloadCoordinator(this, coroutineScope, commandLedger, managerBinding)
     private val submission = DownloadSubmission(this, coroutineScope, commandLedger, offline)
 

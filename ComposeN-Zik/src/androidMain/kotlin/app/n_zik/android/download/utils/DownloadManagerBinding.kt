@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
+import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.profiles.LegacyMediaAccess
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.cacheDatabaseProvider
@@ -51,6 +52,11 @@ internal class DownloadManagerBinding(
     private lateinit var databaseProvider: DatabaseProvider
 
     private lateinit var downloadManager: DownloadManager
+    lateinit var offlinePause: OfflineDownloadPause
+        private set
+    val activeCleanup: OfflineDownloadPause?
+        get() = if (::offlinePause.isInitialized && offlinePause.cleaning) offlinePause else null
+
     private lateinit var attemptIndex: DownloadAttemptIndex
     private lateinit var notificationCancellation: DownloadNotificationCancellation
     private val startupManager = MutableStateFlow<DownloadManager?>(null)
@@ -100,6 +106,7 @@ internal class DownloadManagerBinding(
                 DefaultDownloadIndex(provider), provider, cache, notificationCancellation, isOwnerCurrent,
             )
             val progressTicker = DownloadProgressTicker()
+            offlinePause = OfflineDownloadPause(OfflineMode.enabled(context))
             downloadManager = DownloadManager(
                 context,
                 attemptIndex,
@@ -118,8 +125,7 @@ internal class DownloadManagerBinding(
                 minRetryCount = 2
                 requirements = Requirements(Requirements.NETWORK)
 
-                val wasPaused = ProfileDownloadCommands.capture(context)?.isPaused(context) == true
-                if (wasPaused || protected) {
+                if (commandOwner == null || commandOwner.isPaused(context) || protected || offlinePause.suspended) {
                     pauseDownloads()
                 }
 
@@ -172,6 +178,9 @@ internal class DownloadManagerBinding(
             }
 
             val manager = downloadManager
+            if (commandOwner != null && !protected) {
+                offlinePause.observe(context.applicationContext, manager, commandOwner, isOwnerCurrent, coroutineScope)
+            }
             coroutineScope.launch {
                 progressTracker.track(manager, progressTicker)
             }

@@ -22,6 +22,7 @@ import timber.log.Timber
 import app.n_zik.android.LOCAL_KEY_PREFIX
 import app.n_zik.android.appContext
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.profiles.ScopedTemporaryFiles
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.download.utils.DownloadQuotaCache
@@ -67,6 +68,7 @@ internal fun MyDownloadHelper.createDownloadDataSourceFactory(
     }
     fun checkSession() {
         checkOwner()
+        requireDownloadOnline(OfflineMode.enabled(appContext()))
         cdnRetry.validateSession()
     }
 
@@ -77,7 +79,7 @@ internal fun MyDownloadHelper.createDownloadDataSourceFactory(
         var validateSabrSession: (() -> Unit)? = null
         val upstream = upstreamFactory.createDataSource()
         val alternate = DownloadAlternateDataSource(
-            upstream, checkOwner = ::checkOwner, canFallBack = { verifiedSabr == null },
+            upstream, checkOwner = ::checkSession, canFallBack = { verifiedSabr == null },
         ) { verifiedSabr?.dataSource() }
         val resolving = ResolvingDataSource(alternate) { dataSpec ->
             fun resolve(): DataSpec {
@@ -186,12 +188,18 @@ internal fun <T> resolveDownloadWithRetry(
 }
 
 private class DownloadResolutionInterrupted(cause: Throwable) : IOException("Download stream resolution interrupted", cause)
+internal fun requireDownloadOnline(offline: Boolean) {
+    if (offline) throw DownloadOfflineException()
+}
+
+private class DownloadOfflineException : IOException("Remote downloads suspended while offline")
+
 private class DownloadOwnerChangedException : IOException("The download owner changed")
 
 private fun Throwable.rethrowDownloadInterruption() {
     if (this is DownloadResolutionInterrupted || this is DownloadRepresentationMismatch ||
         this is DownloadSabrRefresh || this is DownloadCdnRejection || this is PlaybackTransportSessionChangedException ||
-        this is DownloadOwnerChangedException || isFatalCustomException()
+        this is DownloadOfflineException || this is DownloadOwnerChangedException || isFatalCustomException()
     ) throw this
     if (Thread.currentThread().isInterrupted || generateSequence(this) { it.cause }.take(16).any { it is InterruptedException }) {
         throw DownloadResolutionInterrupted(this)

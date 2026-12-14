@@ -24,6 +24,8 @@ import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.core.notifications.channelId
 import app.n_zik.android.download.utils.DOWNLOAD_STARTUP_HOLD
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.download.utils.OfflineDownloadPause
+import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -64,6 +66,8 @@ class DownloadNotificationLifecycleTest {
 
     @After
     fun tearDown() {
+        // Media3 caches the first service manager across Robolectric tests.
+        DownloadService.clearDownloadManagerHelpers()
         MyDownloadHelper.resetBatch()
         unmockkAll()
     }
@@ -180,7 +184,54 @@ class DownloadNotificationLifecycleTest {
     }
 
     @Test
-    fun `automatic restore respects pause and explicit resume releases only the startup hold`() {
+    fun `service startup waits for both cleanups before attaching Media3 and draining starts`() {
+        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.backup.LibraryStartupWorkerGateKt")
+        every { app.n_zik.android.appContext() } returns context
+        every { any<Context>().isLibraryReady() } returns true
+        mockkObject(MyDownloadHelper)
+        val policy = OfflineDownloadPause(false)
+        val target = checkNotNull(ProfileDownloadCommands.capture(context))
+        target.setPaused(context, false)
+        val manager = mockk<DownloadManager>(relaxed = true)
+        every { manager.downloadsPaused } returns true
+        every { manager.isInitialized } returns true
+        every { manager.currentDownloads } returns emptyList()
+        every { MyDownloadHelper.getDownloadManager(any()) } returns manager
+        every { MyDownloadHelper.activeCleanup } answers { policy.takeIf { it.cleaning } }
+        every { MyDownloadHelper.isBoundDownloadOwner(target) } returns true
+        val main = shadowOf(Looper.getMainLooper())
+        val first = policy.holdForCleanup(manager) { true }
+        val last = policy.holdForCleanup(manager) { true }
+        val controller = Robolectric.buildService(MyDownloadService::class.java).create()
+        try {
+            val service = controller.get()
+            val command = target.intent(context, MyDownloadService.ACTION_RESTORE_QUEUE)
+            assertEquals(Service.START_REDELIVER_INTENT, service.onStartCommand(command, 0, 1))
+            main.idle()
+            first.close()
+            main.idle()
+            verify(exactly = 0) { manager.resumeDownloads() }
+            last.close()
+            main.idle()
+            verify(exactly = 1) { manager.resumeDownloads() }
+            val startId = DownloadService::class.java.getDeclaredField("lastStartId").apply { isAccessible = true }
+            assertEquals(1, startId.getInt(service))
+        } finally {
+            controller.destroy()
+            first.close()
+            last.close()
+        }
+    }
+
+    @Test
+    fun `ordinary online resume reaches Media3 without a cleanup`() = verifyServiceResume(cleaning = false)
+
+    @Test
+    fun `automatic restore respects pause and explicit resume releases only the startup hold`() =
+        verifyServiceResume(cleaning = true)
+
+    private fun verifyServiceResume(cleaning: Boolean) {
         mockkStatic("app.n_zik.android.GlobalVarsKt")
         mockkStatic("app.n_zik.android.core.backup.LibraryStartupWorkerGateKt")
         every { app.n_zik.android.appContext() } returns context
@@ -198,6 +249,9 @@ class DownloadNotificationLifecycleTest {
         }
         every { MyDownloadHelper.getDownloadManager(any()) } returns manager
         every { MyDownloadHelper.isBoundDownloadOwner(target) } returns true
+        val policy = OfflineDownloadPause(false)
+        every { MyDownloadHelper.offlinePause } returns policy
+        every { manager.downloadsPaused } returns true
         val controller = Robolectric.buildService(MyDownloadService::class.java).create()
         try {
             val service = controller.get()
@@ -206,7 +260,21 @@ class DownloadNotificationLifecycleTest {
             verify(exactly = 0) { manager.setStopReason(any(), any()) }
             assertTrue(target.isPaused(context))
 
-            service.onStartCommand(target.intent(context, DownloadService.ACTION_RESUME_DOWNLOADS), 0, 2)
+            // Ignore the resume issued by Media3 during service creation.
+            clearMocks(manager, answers = false)
+            val resume = target.intent(context, DownloadService.ACTION_RESUME_DOWNLOADS)
+            if (cleaning) {
+                val outer = policy.holdForCleanup(manager) { !target.isPaused(context) }
+                val inner = policy.holdForCleanup(manager) { !target.isPaused(context) }
+                service.onStartCommand(resume, 0, 2)
+                inner.close()
+                inner.close()
+                verify(exactly = 0) { manager.resumeDownloads() }
+                outer.close()
+            } else {
+                service.onStartCommand(resume, 0, 2)
+            }
+            verify(exactly = 1) { manager.resumeDownloads() }
 
             verify(exactly = 1) { manager.setStopReason("track", Download.STOP_REASON_NONE) }
             verify(exactly = 0) { manager.setStopReason("stopped", any()) }
