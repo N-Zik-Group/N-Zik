@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
-    <string name="home_action_play_all">Jouer tout</string>
+    <string name="home_action_play_all">Tout lire</string>
     <string name="home_action_shuffle">Aléatoire</string>
     <string name="glass_effect_active_tab_indicator">Onglet actif</string>
     <string name="glass_effect_back">Retour</string>
