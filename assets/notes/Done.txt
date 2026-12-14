@@ -2576,3 +2576,24 @@ Fixed:
 - fix(home): respect the queue limit and preserve listening origins
   - ShelfPlayback counts the selected track toward the queue limit even when it comes from beyond the first page.
   - HistoryActivity groups Rewind and playlist events by collection and day. Local section names follow the current language while remote labels remain unchanged.
+- fix(parental): filter search suggestions, history and shortcuts consistently
+  - OnlineSearchTrackRows and HistoryList wait for local metadata before exposing playable results. Respect manual overrides and explicit markers on edited titles.
+  - Apply the same title checks to local history, Home and widget shortcuts.
+- fix(search): preserve filtered results and stop repeated video pages
+  - SearchPage reads direct sections and nested shelves with their continuation tokens. ManualVideoSearch waits for a retry when a cursor repeats.
+  - SameNameArtistProviderResolver and SongTruthResolver use anonymous lookups for artist maintenance.
+- fix(queue): keep the selected song within the queue limit
+  - HomeSongs and OnDeviceSongs prepare the rest of the queue off the main thread. A direct song selection supersedes a pending Home shelf lookup.
+- fix(download): resume interrupted lyrics when Wi-Fi returns
+  - LyricsFetchWorker checks connectivity between providers. Keep unfinished work in memory after the audio completes.
+  - Match metadata to the profile and request token so rejected or older attempts cannot clear a newer retry.
+- fix(sabr): reject segments that restart the playback timeline
+  - SabrTransfer and SabrDurableCapture check new segments while allowing verified replays.
+
+Refactor:
+- refactor(android): remove unused helpers and exercise production behavior
+  - Replace duplicate settings inventories with registry checks and cover scrolling to the last navigation control on a short rail.
+
+Other:
+- chore(roadmap): allow pull request assignment during reconciliation
+  - Grant the Android caller pull request write access and check the workflow permissions in CI.
