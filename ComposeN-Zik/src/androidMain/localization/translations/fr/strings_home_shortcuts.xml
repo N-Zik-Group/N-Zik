@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_shortcuts_all_songs">Toutes les chansons</string>
-    <string name="home_shortcuts_youtube_playlists">Listes de lecture YouTube</string>
+    <string name="home_shortcuts_all_songs">Tous les titres</string>
+    <string name="home_shortcuts_youtube_playlists">Playlists YouTube</string>
     <string name="home_shortcuts_mode">Mode d\'accès rapide</string>
     <string name="home_shortcuts_mode_value">Mode : %1$s</string>
     <string name="home_shortcuts_auto">Automatique</string>
-    <string name="home_shortcuts_manual">Manuelle</string>
+    <string name="home_shortcuts_manual">Manuel</string>
     <string name="home_shortcuts_mixed">Mixte</string>
-    <string name="home_shortcuts_auto_hint">Afficher les suggestions de votre historique d\'écoute et de votre bibliothèque. Épingler un raccourci pour passer en mode mixte.</string>
-    <string name="home_shortcuts_manual_hint">Montrer seulement vos épingles. Faites glisser pour réordonner ou décocher pour supprimer sur Appliquer.</string>
-    <string name="home_shortcuts_mixed_hint">Afficher les épingles d\'abord et remplir les espaces restants avec des suggestions. Faites glisser pour réorganiser ou décochez pour supprimer sur Appliquer.</string>
+    <string name="home_shortcuts_auto_hint">Affichez les suggestions issues de votre historique d\'écoute et de votre bibliothèque. Épinglez un raccourci pour passer en mode aléatoire.</string>
+    <string name="home_shortcuts_manual_hint">Affichez uniquement vos épingles. Faites glisser pour les réorganiser ou décochez la case pour les supprimer en cliquant sur « Appliquer ».</string>
+    <string name="home_shortcuts_mixed_hint">Affichez d\'abord les épingles, puis complétez les espaces restants avec des suggestions. Faites glisser pour réorganiser ou décochez pour supprimer en cliquant sur « Appliquer ».</string>
     <string name="home_shortcuts_pin">Épingler le raccourci</string>
     <string name="home_shortcuts_edit">Modifier les raccourcis</string>
     <string name="home_shortcuts_add">Ajouter un raccourci</string>
     <string name="home_shortcuts_count">Ajouter un raccourci (%1$d/%2$d)</string>
-    <string name="home_shortcuts_settings">Choisissez et organisez les raccourcis pour la page d\'accueil et le widget d\'accès rapide.</string>
+    <string name="home_shortcuts_settings">Sélectionnez et organisez les raccourcis pour l\'écran d\'accueil et le widget « Accès Rapide ».</string>
 </resources>
