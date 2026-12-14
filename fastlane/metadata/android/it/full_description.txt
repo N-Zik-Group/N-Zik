@@ -1,4 +1,4 @@
-Frontend multilingue di YouTube Music per Android, focalizzato su prestazioni, UI/UX, espansione delle funzioni e supporto a lungo termine.
+Un lettore musicale multilingue di YouTube per Android.
 
 <b>Uso dell'IA:</b> Uso IA generativa per il codice (tramite <a href="https://github.com/bmad-code-org/BMAD-METHOD">BMAD Method</a>), revisionato e testato prima del rilascio.
 
@@ -9,14 +9,15 @@ Frontend multilingue di YouTube Music per Android, focalizzato su prestazioni, U
 - Temi: AMOLED, Deep Dark, Crisp Light + accenti colorati
 - Carosello 3D e mini-player
 - Widget: Musica, Turntable, Playlist, Accesso rapido, Selezione rapida
-- Profili artisti, Discovery e mood, intestazioni richiudibili
+- Profili d'artista, Discovery, stati d'animo e intestazioni pieghevoli Home
+- Pin scorciatoie in accesso rapido e rivisitare le riproduzioni recenti nella cronologia
 
 🎨 <b>Negozio dei Temi (BETA)</b>
-- Sfoglia e scarica i temi della comunità, visualizzali in anteprima normale o con effetto Glass, e scegli quali impostazioni di aspetto applicare.
-- Crea temi locali o condividi i tuoi progetti con la comunità. Importa ed esporta temi come file ZIP.
+- Anteprima temi di comunità in Normale o Vetro, quindi scegliere quali impostazioni applicare.
+- Crea, importa, esporta e condividi temi come file ZIP.
 
 <b>Glass opzionale (BETA)</b>
-Disattivato nelle nuove installazioni; attivalo in Impostazioni. Per categoria: nativo, solo contorni o Glass; qualità regolabile. Può pesare su rendering e batteria; riduci la qualità o disattivalo.
+Off per impostazione predefinita. Scegli nativo, contorno o Vetro per categoria. Abbassare la qualità o spegnerla per risparmiare batteria.
 Crediti: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / Backdrop (Apache-2.0).
 
 🎵 <b>Esperienza Audio</b>
@@ -27,15 +28,18 @@ Crediti: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / Backdrop 
 - Seekbar a forma d'onda Audio Bar per navigazione precisa
 
 💾 <b>Offline, Metadati e Privacy</b>
-- Caching intelligente e download di brani/playlist, qualità selezionabile
+- Smart cache e qualità di download selezionabile per brani e playlist
+- I download attendono il Wi-Fi per impostazione predefinita. Consenti dati mobili in Impostazioni → Download.
+- Impostazioni → La rete consente di seguire Android Data Saver e limitare l'utilizzo dei dati durante il roaming separatamente.
+- Scegli una risoluzione video o lascia che Auto si adatti alla tua connessione.
 - Esportazione FFmpeg con metadati completi (solo build standard)
-- Riparazione automatica dei metadati cerca i crediti dell'artista mancanti e i link dell'album durante la riproduzione online. I controlli di avvio rimuovono i collegamenti fissi, uniscono gli artisti duplicati verificati e allineano i nomi degli artisti salvati.
+- Riparazione mancanti crediti artista e link album durante la riproduzione. I controlli di avvio puliscono i link raid e gli artisti duplicati verificati.
 - Editor metadati in-app (AAC/Opus, copertina)
 - Statistiche d'ascolto e cronologia locali
 - Backup automatico con intervalli e conservazione personalizzati
 
 🔗 <b>Integrazioni</b>
-- Passa tra gli account Google e i canali YouTube. Ogni profilo N-Zik utilizza un canale YouTube Music attivo per consigli e riproduzione.
+- Cambia account Google e canali YouTube. Ogni profilo utilizza un canale attivo.
 - Sincronizzazione della libreria di YouTube sperimentale bidirezionale in Debug e Dev builds.
 - Scrobbling Last.fm con Now Playing e love/unlove
 - Informazioni su artisti e album di MusicBrainz
@@ -43,10 +47,10 @@ Crediti: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / Backdrop 
 - Importazione/esportazione playlist: RiPlay, Spotify, YouTube Music, N-Zik
 
 👥 <b>Ascolta Insieme</b>
-- Unisciti o crea sessioni di ascolto live con altri utenti tramite codice o link di invito
+- Host o entra in una sessione live con un codice o link di invito
 
 🗓️ <b>Riavvolgi</b>
-- Riepiloghi annuali e mensili di ascolto, playlist Rewind auto-generate
+- Ricapitoli mensili e annuali con playlist Rewind automatiche
 
 📱 <b>Riproduci Ovunque:</b> Android Auto, Automotive, TV e Tablets
 
@@ -54,7 +58,7 @@ Crediti: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / Backdrop 
 - Multi-profilo: database e impostazioni isolate
 - Ripresa auto su Bluetooth, coda persistente e auto-riempimento
 - Cestino smart, brani nascosti, sistema di dislike, controllo parentale
-- Supporto proxy, adattamento qualità rete, export log
+- Supporto proxy ed esportazione log
 - Rescue Center, schermo di manutenzione, onboarding, scorciatoie app
 - Aggiornamenti OTA da GitHub, sleep timer, riproduzione in background
 
