@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="player_queue_added_next_track_count">
+        <item quantity="one">%1$d spor tilføjet til næste afspilning</item>
+        <item quantity="other">%1$d spor tilføjet til næste afspilning</item>
+    </plurals>
+    <plurals name="player_queue_added_track_count">
+        <item quantity="one">%1$d spor tilføjet til kø</item>
+        <item quantity="other">%1$d spor tilføjet til kø</item>
+    </plurals>
     <plurals name="artist_play_songs_queued">
         <item quantity="one">Startede afspilning med %1$d sang i køen.</item>
         <item quantity="other">Startede afspilning med %1$d sange i køen.</item>
@@ -85,13 +93,21 @@
         <item quantity="one">%1$d sang hørt</item>
         <item quantity="other">%1$d sange hørt</item>
     </plurals>
+    <plurals name="history_tracks_played">
+        <item quantity="one">%1$d sang spillet</item>
+        <item quantity="other">%1$d afspillede sange</item>
+    </plurals>
+    <plurals name="history_tracks_added">
+        <item quantity="one">%1$d sang tilføjet</item>
+        <item quantity="other">%1$d sange tilføjet</item>
+    </plurals>
     <plurals name="history_delete_search_query_count">
         <item quantity="one">Slet %1$d søgeforespørgsel</item>
         <item quantity="other">Slet %1$d søgeforespørgsler</item>
     </plurals>
     <plurals name="history_delete_playback_event_count">
-        <item quantity="one">Slet %1$d afspilningsbegivenhed</item>
-        <item quantity="other">Slet %1$d afspilningsbegivenheder</item>
+        <item quantity="one">Slet %1$d historikindtastning</item>
+        <item quantity="other">Slet %1$d historikposter</item>
     </plurals>
     <plurals name="podcast_episode_count_with_duration">
         <item quantity="one">%1$d episode · %2$s</item>
@@ -161,9 +177,25 @@
         <item quantity="one">Gendannede %1$d profil: genstart app\'en</item>
         <item quantity="other">Gendannede %1$d profiler: genstart app\'en</item>
     </plurals>
+    <plurals name="album_load_incomplete">
+        <item quantity="one">%1$d spor tilgængelige. Albummet kunne ikke indlæses fuldt ud.</item>
+        <item quantity="other">%1$d tilgængelige spor. Albummet kunne ikke indlæses fuldt ud.</item>
+    </plurals>
     <plurals name="album_loading_song_count">
         <item quantity="one">Indlæser %1$d sang…</item>
         <item quantity="other">Indlæser %1$d sange…</item>
+    </plurals>
+    <plurals name="playlist_loading_alternative_count">
+        <item quantity="one">Kontrollerer anden kilde… %1$d spor læst</item>
+        <item quantity="other">Kontrollerer anden kilde… %1$d spor læst</item>
+    </plurals>
+    <plurals name="playlist_loading_count">
+        <item quantity="one">Indlæser… %1$d spor modtaget</item>
+        <item quantity="other">Indlæser… %1$d spor modtaget</item>
+    </plurals>
+    <plurals name="catalogue_loading_count">
+        <item quantity="one">Indlæser… %1$d modtaget vare</item>
+        <item quantity="other">Indlæser… %1$d modtagne varer</item>
     </plurals>
     <plurals name="artist_deduplication_result_count">
         <item quantity="one">Fusionerede %1$d duplikerede kunstner med den rigtige kunstner</item>
