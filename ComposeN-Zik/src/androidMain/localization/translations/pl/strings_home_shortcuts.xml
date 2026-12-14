@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_shortcuts_all_songs">Wszystkie utwory</string>
+    <string name="home_shortcuts_youtube_playlists">Listy odtwarzania YouTube</string>
+    <string name="home_shortcuts_mode">Tryb szybkiego dostępu</string>
+    <string name="home_shortcuts_mode_value">Tryb: %1$s</string>
+    <string name="home_shortcuts_auto">Automatyczne</string>
+    <string name="home_shortcuts_manual">Ręcznie</string>
+    <string name="home_shortcuts_mixed">Mieszane</string>
+    <string name="home_shortcuts_auto_hint">Pokaż sugestie z historii słuchania i biblioteki. Przypnij skrót, aby przełączyć do trybu mieszanego.</string>
+    <string name="home_shortcuts_manual_hint">Pokaż tylko swoje piny. Przeciągnij, aby zmienić kolejność lub odznaczyć aby usunąć przy zastosowaniu.</string>
+    <string name="home_shortcuts_mixed_hint">Pokaż najpierw piny i wypełnij pozostałe spacje sugestiami. Przeciągnij, aby zmienić kolejność lub odznaczyć aby usunąć przy zastosowaniu.</string>
+    <string name="home_shortcuts_pin">Skrót pinu</string>
+    <string name="home_shortcuts_edit">Edytuj skróty</string>
+    <string name="home_shortcuts_add">Dodaj skrót</string>
+    <string name="home_shortcuts_count">Dodaj skrót (%1$d/%2$d)</string>
+    <string name="home_shortcuts_settings">Wybierz i uporządkuj skróty dla Domu i widżetu szybkiego dostępu.</string>
+</resources>
