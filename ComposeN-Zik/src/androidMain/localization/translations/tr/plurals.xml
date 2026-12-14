@@ -96,12 +96,14 @@
         <item quantity="other">%1$d şarkılar dinlendi</item>
     </plurals>
     <plurals name="history_tracks_played">
-        <item quantity="one">%1$d song played</item>
-        <item quantity="other">%1$d songs played</item>
+        <item quantity="one">%1$d şarkı çalındı</item>
+        <item quantity="other">%1$d şarkılar çalındı</item>
     </plurals>
     <plurals name="history_tracks_added">
-        <item quantity="one">%1$d song added</item>
-        <item quantity="other">%1$d songs added</item>
+        <item quantity="one">%1$d şarkı eklendi
+</item>
+        <item quantity="other">%1$d şarkılar eklendi
+</item>
     </plurals>
     <plurals name="history_delete_search_query_count">
         <item quantity="one">%1$d arama sorgusunu sil
@@ -110,8 +112,8 @@
 </item>
     </plurals>
     <plurals name="history_delete_playback_event_count">
-        <item quantity="one">Delete %1$d history entry</item>
-        <item quantity="other">Delete %1$d history entries</item>
+        <item quantity="one">%1$d geçmiş kaydını sil</item>
+        <item quantity="other">%1$d geçmiş kayıtlarını sil</item>
     </plurals>
     <plurals name="podcast_episode_count_with_duration">
         <item quantity="one">%1$d bölüm · %2$s
