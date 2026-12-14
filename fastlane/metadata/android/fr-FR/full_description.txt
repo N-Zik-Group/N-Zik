@@ -1,4 +1,4 @@
-Un lecteur de musique YouTube multilingue pour Android.
+Un lecteur YouTube Music multilingue pour Android.
 
 <b>Utilisation de l'IA :</b> J'utilise l'IA générative pour le code (via <a href="https://github.com/bmad-code-org/BMAD-METHOD">BMAD Method</a>), révisé et testé avant publication.
 
@@ -9,15 +9,15 @@ Un lecteur de musique YouTube multilingue pour Android.
 - Thèmes : AMOLED, Deep Dark, Crisp Light + accents colorés
 - Carrousel 3D et mini-lecteur
 - Widgets : Musique, Platine, Playlist, Accès Rapide, Sélection Rapide
-- Profils des artistes, Découvertes, humeurs et en-têtes de maison pliables
-- Épingler les raccourcis dans l'accès rapide et revisiter les jeux récents dans l'historique
+- Profils d'artistes, rubrique « Découverte », ambiances et en-têtes repliables de la page d'accueil
+- Épingler des raccourcis dans « Accès Rapide » et consulter les lectures récentes dans l'« Historique »
 
 🎨 <b>Boutique de Thèmes (BÊTA)</b>
-- Aperçu des thèmes de la communauté en mode Normal ou en verre, puis choisissez quels paramètres appliquer.
+- Prévisualisez les thèmes de la communauté en mode « Normal » ou « Glass », puis choisissez les paramètres à appliquer.
 - Créer, importer, exporter et partager des thèmes sous forme de fichiers ZIP.
 
 🫧 <b>Effet Glass (BETA, facultatif)</b>
-Désactivé par défaut. Choisissez natif, contour ou verre par catégorie. Diminuez la qualité ou éteignez-la pour économiser la batterie.
+Désactivé par défaut. Choisissez « natif », « contour » ou « Glass » par catégorie. Réduisez la qualité ou désactivez cette fonction pour économiser la batterie.
 Crédits Glass : Square / Convx Project (GPL-3.0) ; Kyant0 AndroidLiquidGlass / Backdrop (Apache-2.0).
 
 🎵 <b>Expérience audio</b>
@@ -28,18 +28,18 @@ Crédits Glass : Square / Convx Project (GPL-3.0) ; Kyant0 AndroidLiquidGlass / 
 - Barre ondulée Audio Bar pour une navigation précise
 
 💾 <b>Hors ligne, métadonnées et confidentialité</b>
-- Mise en cache intelligente et qualité de téléchargement sélectionnable pour les chansons et les playlists
-- Les téléchargements attendent le Wi-Fi par défaut. Autoriser les données mobiles dans Paramètres → Télécharger.
-- Paramètres → Réseau vous permet de suivre l'économiseur de données Android et de limiter l'utilisation des données en itinérance séparément.
-- Choisissez une résolution vidéo ou laissez Auto s'adapter à votre connexion.
+- Mise en cache intelligente et qualité de téléchargement sélectionnable pour les morceaux et les playlists
+- Par défaut, les téléchargements s'effectuent via le Wi-Fi. Activez les données mobiles dans Paramètres → Téléchargement.
+- L'option « Paramètres → Réseau » vous permet d'utiliser la fonction « Économiseur de données » d'Android et de limiter séparément la consommation de données en itinérance.
+- Choisissez une résolution vidéo ou laissez le mode « Automatique » s'adapter à votre connexion.
 - Exportation via FFmpeg avec toutes les métadonnées (téléchargeables lors de la première utilisation ; indisponible sur les appareils x86 32 bits)
-- Réparer les crédits d'artistes manquants et les liens d'albums pendant la lecture. Les contrôles de démarrage nettoient les liens périmés et vérifient les artistes en double.
+- Corriger les informations manquantes concernant les artistes et les liens vers les albums pendant la lecture. Les vérifications de démarrage permettent de supprimer les liens obsolètes et de repérer les artistes en double.
 - Éditeur de métadonnées intégré (AAC/Opus, pochette)
 - Statistiques d'écoute et historiques locaux
 - Sauvegarde auto, intervalles et rétention personnalisés
 
 🔗 <b>Intégrations</b>
-- Basculer entre les comptes Google et les canaux YouTube. Chaque profil utilise un canal actif.
+- Changer de compte Google et de chaîne YouTube. Chaque profil utilise un canal actif.
 - Synchronisation bidirectionnelle expérimentale de la bibliothèque YouTube Music dans les versions « Debug » et « Dev ».
 - Scrobbling Last.fm avec Now Playing et love/unlove
 - Analyses MusicBrainz des artistes et des albums
@@ -47,10 +47,10 @@ Crédits Glass : Square / Convx Project (GPL-3.0) ; Kyant0 AndroidLiquidGlass / 
 - Import/export de playlists : RiPlay, Spotify, YouTube Music, N-Zik
 
 👥 <b>Écouter ensemble</b>
-- Héberger ou rejoindre une session en direct avec un code ou un lien d'invitation
+- Organiser ou rejoindre une session en direct à l'aide d'un code ou d'un lien d'invitation
 
 🗓️ <b>Rembobiner</b>
-- Récapitulatifs mensuels et annuels avec listes de lecture automatique de retour
+- Récapitulatifs mensuels et annuels avec des playlists « Rétrospective » générées automatiquement
 
 📱 <b>Écoutez n'importe où :</b> Android Auto, Automotive, TV et Tablets
 
@@ -58,7 +58,7 @@ Crédits Glass : Square / Convx Project (GPL-3.0) ; Kyant0 AndroidLiquidGlass / 
 - Multi-profils : base de données et réglages distincts
 - Reprise auto Bluetooth, file persistante et auto-remplie
 - Corbeille intelligente, morceaux cachés, système de dislike, contrôle parental
-- Prise en charge du proxy et exportation des logs
+- Prise en charge des serveurs proxy et exportation des journaux
 - Rescue Center, écran de maintenance, onboarding, raccourcis app
 - Mises à jour OTA GitHub, minuteur, lecture en arrière-plan
 
