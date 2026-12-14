@@ -29,9 +29,6 @@ import app.n_zik.android.utils.streamClientAndroidEnabledKey
 import app.n_zik.android.components.settings.common.settingsPlayerRestartRequest
 import app.n_zik.android.utils.streamClientRestartNeededKey
 import app.n_zik.android.utils.streamClientsOrderKey
-import app.n_zik.android.playback.services.clearStreamCaches
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import kotlinx.coroutines.launch
 import org.json.JSONArray
 import android.content.Context
 
@@ -197,10 +194,7 @@ object StreamClientsSettingsDialog : ContentFramedDialog {
                 if (hasChanges) {
                     editor.putBoolean(streamClientRestartNeededKey, true)
                     requestPlayerRestart()
-                    clearStreamCaches()
-                    NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                        clearAudioCache(binder?.cache)
-                    }
+                    invalidateStreamSettings(binder)
                 }
                 editor.apply()
                 hideDialog()

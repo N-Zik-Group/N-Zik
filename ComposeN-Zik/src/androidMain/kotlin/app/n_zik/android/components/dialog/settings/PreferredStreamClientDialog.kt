@@ -38,11 +38,7 @@ import app.n_zik.android.components.dialog.common.ContentFramedDialog
 import app.n_zik.android.components.dialog.common.DialogFrame
 import app.n_zik.android.components.settings.common.settingsPlayerRestartRequest
 import app.n_zik.android.utils.streamClientRestartNeededKey
-import app.n_zik.android.playback.services.clearStreamCaches
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import android.content.Context
-import androidx.media3.datasource.cache.Cache
-import kotlinx.coroutines.launch
 
 object PreferredStreamClientDialog : ContentFramedDialog {
 
@@ -60,7 +56,6 @@ object PreferredStreamClientDialog : ContentFramedDialog {
         val prefs = remember { context.getSharedPreferences("preferences", Context.MODE_PRIVATE) }
         val savedPref = remember { prefs.getString(preferredStreamClientKey, "WEB_REMIX") ?: "WEB_REMIX" }
 
-        // Local state - not saved until OK is clicked
         var selectedClient by remember { mutableStateOf(savedPref) }
 
         val options = listOf(
@@ -72,7 +67,6 @@ object PreferredStreamClientDialog : ContentFramedDialog {
         footer = {
             ButtonRow(
                 buttons = listOf(
-                    // Reset button (grey) - only changes local state
                     DialogButton(
                         text = stringResource(R.string.common_action_reset),
                         enabled = selectedClient != "WEB_REMIX",
@@ -81,13 +75,11 @@ object PreferredStreamClientDialog : ContentFramedDialog {
                             selectedClient = "WEB_REMIX"
                         }
                     ),
-                    // Cancel button (red) - closes without saving
                     DialogButton(
                         text = stringResource(R.string.common_action_cancel),
                         onClick = { hideDialog() },
                         danger = true
                     ),
-                    // OK button (accent filled) - saves only if changed
                     DialogButton(
                         text = stringResource(R.string.common_action_apply),
                         onClick = {
@@ -95,11 +87,7 @@ object PreferredStreamClientDialog : ContentFramedDialog {
                                 prefs.edit().putString(preferredStreamClientKey, selectedClient).apply()
                                 prefs.edit().putBoolean(streamClientRestartNeededKey, true).apply()
                                 requestPlayerRestart()
-                                clearStreamCaches()
-                                // Clear audio cache
-                                NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                                    clearAudioCache(binder?.cache)
-                                }
+                                invalidateStreamSettings(binder)
                             }
                             hideDialog()
                         },
@@ -160,16 +148,5 @@ object PreferredStreamClientDialog : ContentFramedDialog {
     fun reset(context: Context) {
         val prefs = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
         prefs.edit().putString(preferredStreamClientKey, "WEB_REMIX").apply()
-    }
-}
-
-/**
- * Purges the full streaming audio cache (issue #606 H3) — one `removeResource` per key.
- * Callers dispatch this on a background dispatcher; a null [cache] is a safe no-op and
- * individual removal failures are already tolerated by the cache itself.
- */
-internal suspend fun clearAudioCache(cache: Cache?) {
-    cache?.keys?.forEach { key ->
-        cache.removeResource(key)
     }
 }

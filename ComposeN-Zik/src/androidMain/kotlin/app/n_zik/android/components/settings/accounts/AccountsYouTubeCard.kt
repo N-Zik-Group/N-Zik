@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.innertube.Innertube
-import kotlinx.coroutines.launch
 
 import app.n_zik.android.extensions.youtubelogin.YouTubeLogin
 import app.n_zik.android.extensions.youtubelogin.clearSavedYouTubeSession
@@ -81,7 +80,7 @@ import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DefaultDialog
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.dialog.settings.clearAudioCache
+import app.n_zik.android.components.dialog.settings.invalidateStreamSettings
 import app.n_zik.android.components.glass.CustomModalBottomSheet
 import app.n_zik.android.components.menu.MenuSheetDragHandle
 import app.n_zik.android.components.settings.YtSearchAccountToggle
@@ -96,12 +95,10 @@ import app.n_zik.android.components.settings.common.settingsCardExit
 import app.n_zik.android.components.settings.common.settingsSearchTarget
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.playback.services.clearStreamCaches
 import app.n_zik.innertube.YouTubeSession
 import app.n_zik.android.thumbnailShape
 import app.n_zik.android.typography
 import app.n_zik.android.uiRoundnessShape
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
@@ -200,13 +197,8 @@ internal fun AccountsYouTubeCard(search: Search) {
                                     else -> CookieStatus.INVALID
                                 }
                             }
-                            // Clear stream caches and mark restart needed
-                            clearStreamCaches()
+                            invalidateStreamSettings(binder)
                             requestPlayerRestart()
-                            // Clear audio cache
-                            NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
-                                clearAudioCache(binder?.cache)
-                            }
                         },
                         icon = R.drawable.ytmusic
                     )
