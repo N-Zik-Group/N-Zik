@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_youtube_remove">Verwijder uit YouTube luistergeschiedenis</string>
+    <string name="history_youtube_confirm">Verwijder dit spel van %1$s (%2$s) uit de YouTube-geschiedenis van %3$s? Je lokale geschiedenis blijft ongewijzigd.</string>
+    <string name="history_youtube_incomplete">Alleen een deel van uw YouTube-geschiedenis geladen. Ververs de pagina om de rest te zien.</string>
+    <string name="history_youtube_remove_failed">YouTube heeft de verwijdering niet bevestigd. Vernieuw de geschiedenis voordat u het opnieuw probeert.</string>
+</resources>
