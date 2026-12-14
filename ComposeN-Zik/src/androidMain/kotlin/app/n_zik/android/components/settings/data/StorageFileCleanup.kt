@@ -5,12 +5,12 @@ import java.io.StringReader
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.attribute.BasicFileAttributes
-import javax.xml.parsers.DocumentBuilderFactory
 
 import android.content.Context
 import android.os.Build
 import android.system.Os
 import android.system.OsConstants
+import javax.xml.parsers.DocumentBuilderFactory
 import kotlinx.coroutines.delay
 import org.xml.sax.InputSource
 import org.xml.sax.helpers.DefaultHandler
@@ -264,9 +264,6 @@ internal fun captureFiles(
         else -> null
     }
 }
-
-internal fun cleanConfirmedWaveforms(context: Context, confirmed: WaveformCleanupTarget): CleanupResult =
-    cleanConfirmedFiles(context, listOf(confirmed))
 
 internal fun cleanConfirmedFiles(context: Context, confirmed: List<WaveformCleanupTarget>): CleanupResult =
     DatabaseRestoreJournal.withProfileStorageMutation(context) {

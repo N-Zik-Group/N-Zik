@@ -1,26 +1,28 @@
 package app.n_zik.android.components.settings.data
 
-import android.content.Context
-import android.content.pm.ApplicationInfo
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.profiles.ScopedTemporaryFiles
-import app.n_zik.android.core.profiles.resolveProfileDataDirNames
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
-import java.util.UUID
-import java.util.concurrent.TimeUnit
-import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
-import app.n_zik.android.core.backup.DatabaseRestoreJournal
-import app.n_zik.android.core.profiles.invalidateProfileStorageIdentity
-import app.n_zik.android.core.profiles.profileStorageIdentity
-import io.mockk.every
-import io.mockk.mockk
-import app.n_zik.android.core.rescue.ProfileResetSnapshot
 import java.io.DataOutputStream
 import java.io.File
+import java.util.UUID
+import java.util.concurrent.TimeUnit
+
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import io.mockk.every
+import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+
+import app.n_zik.android.core.backup.DatabaseRestoreJournal
+import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.profiles.ScopedTemporaryFiles
+import app.n_zik.android.core.profiles.invalidateProfileStorageIdentity
+import app.n_zik.android.core.profiles.profileStorageIdentity
+import app.n_zik.android.core.profiles.resolveProfileDataDirNames
+import app.n_zik.android.core.rescue.ProfileResetSnapshot
+import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
 
 class ProfileStorageCleanupTargetTest {
     @TempDir
@@ -119,7 +121,7 @@ class ProfileStorageCleanupTargetTest {
         registry.writeText("travel\tTravel")
         waveform.writeText("recreated")
 
-        assertEquals(CleanupResult.SKIPPED, cleanConfirmedWaveforms(context, confirmed))
+        assertEquals(CleanupResult.SKIPPED, cleanConfirmedFiles(context, listOf(confirmed)))
         assertEquals("recreated", waveform.readText())
     }
 

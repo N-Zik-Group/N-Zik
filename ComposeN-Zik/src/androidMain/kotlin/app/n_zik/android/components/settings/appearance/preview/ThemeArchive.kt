@@ -1,25 +1,13 @@
 package app.n_zik.android.components.settings.appearance.preview
 
+import java.io.File
+import java.io.InputStream
+import java.util.UUID
+import java.util.zip.ZipFile
+
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.util.AtomicFile
-import java.io.File
-import java.io.InputStream
-import java.io.OutputStream
-import java.util.UUID
-import java.util.zip.ZipEntry
-import java.util.zip.ZipFile
-import java.util.zip.ZipOutputStream
-
-internal fun writeThemeArchive(output: OutputStream, files: Map<String, ByteArray>) {
-    ZipOutputStream(output).use { zip ->
-        files.forEach { (path, bytes) ->
-            zip.putNextEntry(ZipEntry(path))
-            zip.write(bytes)
-            zip.closeEntry()
-        }
-    }
-}
 
 internal fun readThemeArchive(context: Context, source: InputStream): SavedTheme {
     val archive = File.createTempFile("theme-", ".zip", context.cacheDir)

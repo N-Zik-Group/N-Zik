@@ -46,6 +46,9 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
+internal suspend fun <T> runStorageCleanupOffMain(clean: suspend () -> T): T =
+    withContext(NzikDispatchers.DATA) { clean() }
+
 private val cleanupInProgress = MutableStateFlow(false)
 private val cleanupRevision = MutableStateFlow(0L)
 internal val storageCleanupRevision = cleanupRevision.asStateFlow()
@@ -70,7 +73,7 @@ internal suspend fun cleanConfirmedStreamingFromLibrary(
 ): CleanupResult {
     if (!cleanupInProgress.compareAndSet(false, true)) return CleanupResult.SKIPPED
     try {
-        return withContext(NzikDispatchers.DATA) {
+        return runStorageCleanupOffMain {
             if (hasUnpublishedCleanupCopy(context, target.bound.owner, CleanupAction.STREAMING)) {
                 CleanupResult.SKIPPED
             } else {
@@ -259,7 +262,7 @@ internal fun DataStorageCleanup(
                 NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {
                     try {
                         val targets = plan.targets.filter { it.target != null || it.blockedReason != R.string.storage_cleanup_no_files }
-                        val outcomes = withContext(NzikDispatchers.DATA) {
+                        val outcomes = runStorageCleanupOffMain {
                             executeStorageCleanupTargets(context, targets, plan.targets, binder, restartPlayer)
                         }
                         if (outcomes.any { it == CleanupResult.SKIPPED || it == CleanupResult.FAILED || it == CleanupResult.TARGET_CHANGED }) {
