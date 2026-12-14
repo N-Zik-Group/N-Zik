@@ -1,4 +1,4 @@
-Ett flerspråkigt YouTube Music-skal för Android, fokuserat på prestanda, UI/UX-förbättringar, funktionsexpansion och långsiktigt stöd.
+En flerspråkig YouTube Music spelare för Android.
 
 <b>AI-användning:</b> Jag använder generativ AI för kod (via <a href="https://github.com/bmad-code-org/BMAD-METHOD">BMAD metod</a>), granskas och testas innan frakt.
 
@@ -9,14 +9,15 @@ Ett flerspråkigt YouTube Music-skal för Android, fokuserat på prestanda, UI/U
 - Teman: AMOLED, Deep Dark, Crisp Light + tonade accenter
 - 3D karusell och minispelare
 - Widgets: Musik, Turntable, Spellista, Snabb åtkomst, Snabbval
-- Konstnärsprofiler, Upptäckt och stämningar, kollapsbara hem rubriker
+- Konstnärsprofiler, Upptäckt, stämningar och kollapsbara hem-rubriker
+- Fäst genvägar i Snabb åtkomst och återbesök nyligen spelade i Historik
 
 🎨 <b>Temabutik (BETA)</b>
-- Bläddra bland och ladda ner gemenskapsteman, förhandsgranska dem i Normal och Glas, och välj vilka inställningar för utseende som ska tillämpas.
-- Skapa lokala teman eller dela din design med gemenskapen. Importera och exportera teman som ZIP-filer.
+- Förhandsgranska gemenskapsteman i Normal eller Glas, välj sedan vilka inställningar som ska tillämpas.
+- Skapa, importera, exportera och dela teman som ZIP-filer.
 
 :bubblor: <b>Glaseffekt (BETA, valfritt)</b>
-Inaktiverad vid nya installationer. Aktivera i Inställningar: inföding, endast kontur eller glas per kategori, med justerbar kvalitet. Kan öka rendering arbete och batterianvändning; minska kvaliteten eller inaktivera om det behövs.
+Av som standard. Välj inföding, skiss eller glas per kategori. Sänk kvaliteten eller stäng av den för att spara batteri.
 Glaskrediter: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / Backdrop (Apache-2,0).
 
 🎵 <b>Audio Experience</b>
@@ -27,15 +28,18 @@ Glaskrediter: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / Back
 - Audio Bar waveform sökfält för exakt navigering
 
 💾 <b>Offline, Metadata & Sekretess</b>
-- Smart caching och nedladdningar för spår och spellistor, med valbar nedladdningskvalitet
+- Smart caching och valbar nedladdningskvalitet för låtar och spellistor
+- Nedladdningar väntar på Wi-Fi som standard. Tillåt mobildata i Inställningar → Nedladdning.
+- Inställningar → Nätverket låter dig följa Android Data Saver och begränsa användningen av data vid roaming separat.
+- Välj en videoupplösning eller låt Auto anpassa sig till din anslutning.
 - FFmpeg-driven export med full metadata (nedladdningsbar vid första användningen, otillgänglig på 32-bitars x86-enheter)
-- Automatisk metadata reparation ser upp saknade artist krediter och album länkar under online-uppspelning. Start kontroller ta bort inaktuella länkar, slå samman verifierade duplicerade artister och anpassa sparade artistnamn.
+- Reparera saknade artistkrediter och albumlänkar under uppspelningen. Startup kontrollerar rensa upp inaktuella länkar och verifierade duplikatartister.
 - Redigerare för metadata i appen (AAC/Opus, omslagsbild)
 - Lokal lyssningsstatistik och historik
 - Automatisk säkerhetskopiering med anpassade intervall och lagring
 
 🔗 <b>Integrationer</b>
-- Växla mellan Google-konton och YouTube-kanaler. Varje N-Zik-profil använder en aktiv YouTube Music kanal för rekommendationer och uppspelning.
+- Växla Google-konton och YouTube-kanaler. Varje profil använder en aktiv kanal.
 - Experimentell tvåvägs YouTube Musikbibliotek synkroniseras i Debug och Dev bygger.
 - Last.fm scrobbling med Nu Spela och kärlek/okärlek
 - MusikBrainz artist och album insikter
@@ -43,10 +47,10 @@ Glaskrediter: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / Back
 - Import/export av spellistor: RiPlay, Spotify, YouTube Musik, N-Zik
 
 :busts_in_siluett: <b>Lyssna tillsammans</b>
-- Gå med i eller värd live lyssningssessioner med andra användare via kod eller inbjudningslänk
+- Värd eller gå med i en live-session med en kod eller inbjudningslänk
 
 :spiral_kalender: <b>Rewind</b>
-- Årligt och månatligt lyssnande återkommer med auto-genererade Rewind spellistor
+- Månatliga och årliga recaps med automatiska Rewind spellistor
 
 :mobile_telefon: <b>Spela varsomhelst:</b> Android Auto, Automotive, TV och surfplattor
 
@@ -54,7 +58,7 @@ Glaskrediter: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / Back
 - Multiprofil: isolerad databas och inställningar per profil
 - Auto-återuppta vid Bluetooth-anslutning, ihållande kö, auto-fyll kö
 - Smart papperskorg, dolda låtar, ogillar system, föräldrakontroll
-- Proxystöd, nätverkskvalitetsanpassning, loggexport
+- Proxysupport och loggexport
 - Räddningscentral, underhållsskärm, ombordstigning, appgenvägar
 - OTA-uppdateringar från GitHub, sömntimer, bakgrundsuppspelning
 
