@@ -260,6 +260,7 @@ class SabrPlaybackDataSourceTest {
             SabrStreamAttempt(bootstrap, { flowOf(anchor.copy(data = "bx".encodeToByteArray()), tail) }),
             SabrStreamAttempt(bootstrap, { flowOf(tail) }),
             SabrStreamAttempt(bootstrap, { flowOf(anchor, tail.copy(sequenceNumber = 3)) }),
+            SabrStreamAttempt(bootstrap, { flowOf(anchor, tail.copy(startMs = 0L, durationMs = 2_000L)) }),
         )) {
             val delivered = mutableListOf<SabrChunk>()
             val error = runCatching { original.downloadChunks({}, { null }) { replacement }.toList(delivered) }

@@ -37,6 +37,21 @@ class SabrDownloadCheckpointTest {
     }
 
     @Test
+    fun `new contiguous bytes cannot restart the timeline after a verified replay`() {
+        val first = chunk(1, "b", 0).copy(sequenceNumber = 1, durationMs = 5_000L)
+        val second = chunk(2, "c", 5_000).copy(sequenceNumber = 2, durationMs = 5_000L)
+        capture().use {
+            it.append(init)
+            it.append(first)
+            it.append(second)
+            assertFalse(it.append(first))
+            val regression = chunk(3, "de", 0).copy(sequenceNumber = 3, durationMs = 5_000L)
+            assertThrows(IOException::class.java) { it.append(regression) }
+        }
+        assertEquals(0, folder.root.listFiles()?.size)
+    }
+
+    @Test
     fun `a reopened capture validates the original init and segment before appending`() {
         save()
         capture().use {

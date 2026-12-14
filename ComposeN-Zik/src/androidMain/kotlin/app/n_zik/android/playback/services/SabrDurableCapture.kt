@@ -208,10 +208,11 @@ internal class SabrDurableCapture private constructor(
             if (lengthMs <= 0L || startMs < 0L || startMs > Long.MAX_VALUE - lengthMs) {
                 throw IOException("SABR capture has an invalid media duration")
             }
-            if (startMs - endTimeMs > END_TOLERANCE_MS) {
-                throw IOException("SABR capture skipped part of the audio timeline")
+            val nextEndMs = startMs + lengthMs
+            if (startMs - endTimeMs > END_TOLERANCE_MS || nextEndMs <= endTimeMs) {
+                throw IOException("SABR capture has a discontinuous audio timeline")
             }
-            endTimeMs = maxOf(endTimeMs, startMs + lengthMs)
+            endTimeMs = nextEndMs
             lastSequence = sequence
         }
         val appended = chunk.data.size - overlap

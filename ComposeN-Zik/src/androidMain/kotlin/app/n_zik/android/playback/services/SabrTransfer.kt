@@ -80,7 +80,15 @@ internal fun SabrStreamAttempt.chunksWithRenewal(
         var originalFailure: Throwable? = null
         var initialization: SabrChunk? = null
         var frontier = 0L
+        var latestEndMs = 0L
         var cutover = false
+
+        fun checkProgress(chunk: SabrChunk) {
+            if (chunk.isInitialization || !chunk.hasValidRange() || chunk.endRangeExclusive <= frontier) return
+            val end = chunk.mediaEndTimeMs() ?: return
+            if (end <= latestEndMs) throw IOException("SABR audio timeline did not advance")
+            latestEndMs = end
+        }
 
         fun discardCandidate() {
             candidate?.cancel()
@@ -119,6 +127,8 @@ internal fun SabrStreamAttempt.chunksWithRenewal(
                                     preparation = null
                                     original.cancel()
                                     cutover = true
+                                    checkProgress(extension)
+                                    frontier = extension.endRangeExclusive
                                     emit(extension)
                                 }
                             }
@@ -136,6 +146,7 @@ internal fun SabrStreamAttempt.chunksWithRenewal(
                             if (frontier == bootstrap.contentLengthBytes) discardCandidate()
                         } else {
                             val chunk = originalChunk.chunk
+                            checkProgress(chunk)
                             emit(chunk)
                             if (chunk.isInitialization && chunk.data.isNotEmpty() && initialization == null) initialization = chunk
                             if (!chunk.isInitialization && chunk.hasValidRange() && chunk.endRangeExclusive > frontier) {
@@ -177,6 +188,8 @@ internal fun SabrStreamAttempt.chunksWithRenewal(
                     if (chunk.isInitialization) {
                         chunk.verifyInitialization(initialization)
                     } else if (chunk.endRangeExclusive > frontier) {
+                        checkProgress(chunk)
+                        frontier = chunk.endRangeExclusive
                         emit(chunk)
                     }
                 }
@@ -355,11 +368,15 @@ private fun SabrChunk.verifyInitialization(original: SabrChunk?) {
 
 @OptIn(ExperimentalSabrApi::class)
 private fun SabrChunk.verifyMediaContinuity(previous: SabrChunk) {
-    val previousSequence = previous.sequenceNumber ?: return
     val previousEndMs = previous.mediaEndTimeMs()
+    val endMs = mediaEndTimeMs()
+    if (previousEndMs != null && endMs != null && endMs <= previousEndMs) {
+        throw IOException("Renewed SABR audio timeline did not advance")
+    }
+    val previousSequence = previous.sequenceNumber ?: return
     val time = startMs
     if (sequenceNumber?.toLong() != previousSequence.toLong() + 1L ||
-        time == null || mediaEndTimeMs() == null || previousEndMs == null ||
+        time == null || endMs == null || previousEndMs == null ||
         time - previousEndMs > SabrPlaybackDataSource.END_TOLERANCE_MS
     ) throw IOException("Renewed SABR has discontinuous media metadata")
 }
