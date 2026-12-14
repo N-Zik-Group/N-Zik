@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_youtube_remove">Κατάργηση από το ιστορικό ακρόασης YouTube</string>
+    <string name="history_youtube_confirm">Αφαιρέστε αυτό το παιχνίδι του %1$s (%2$s) από το ιστορικό του YouTube του %3$s? Το τοπικό ιστορικό σας θα παραμείνει αμετάβλητο.</string>
+    <string name="history_youtube_incomplete">Φορτώθηκε μόνο μέρος του ιστορικού σας στο YouTube. Ανανεώστε για να δείτε τα υπόλοιπα.</string>
+    <string name="history_youtube_remove_failed">Το YouTube δεν επιβεβαίωσε την αφαίρεση. Ανανεώστε το ιστορικό πριν προσπαθήσετε ξανά.</string>
+</resources>
