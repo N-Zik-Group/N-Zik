@@ -1,4 +1,4 @@
-Een meertalige YouTube Music frontend voor Android, gericht op prestaties, UI/UX raffinaderijen, feature expansie en langdurige ondersteuning.
+Een meertalige YouTube-muziekspeler voor Android.
 
 <b>AI gebruik:</b> Ik gebruik generative AI voor code (via <a href="https://github.com/bmad-code-org/BMAD-METHOD">BMAD Method</a>), herzien en getest voor verzending.
 
@@ -9,14 +9,15 @@ Een meertalige YouTube Music frontend voor Android, gericht op prestaties, UI/UX
 - Thema's: AMOLED, Deep Dark, Crisp Licht + getinteerde accenten
 - 3D carrousel en mini-speler
 - Widgets: Music, Turntable, Playlist, Snelle toegang, Quick picks
-- Kunstenaar profielen, ontdekking en spoelen, inklapbare huiskoppen
+- Artiest profielen, ontdekkingen, stemmingen en inklapbare Home headers
+-Snelkoppelingen vastzetten in Snelle toegang en recente spelen opnieuw bekijken in de geschiedenis
 
 🎨 <b>Theme Store (BETA)</b>
-- Blader en download de communitythema's, bekijk ze in Normaal en Glass, en kies welke weergave-instellingen van toepassing zijn.
-- Maak lokale thema's aan of deel uw ontwerpen met de community. Importeer en exporteer thema's als ZIP bestanden.
+- Bekijk eens gemeenschapsthema's in Normaal of Glass, en kies welke instellingen toegepast moeten worden.
+- Maak, import, exporteer en deel thema's als ZIP-bestanden.
 
 🫧 <b>Glazen Effect (BETA, optioneel)</b>
-Uitgeschakeld met verse installaties. Inschakelen in Instellingen: natieve, enkel contouren of glas per categorie, met verstelbare kwaliteit. Kan het rendering en accugebruik vergroten; kwaliteit verminderen of uitschakelen indien nodig.
+Standaard uitgeschakeld. Kies natief, omlijnd of glas per categorie. Verlaag de kwaliteit of schakel deze uit om batterij te besparen.
 Glazen credits: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / Achtergrond (Apache-2.0).
 
 🎵 <b>Audio-ervaring</b>
@@ -27,15 +28,18 @@ Glazen credits: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / Ac
 - Audiobalk golveform zoekbalk voor nauwkeurige navigatie
 
 💾 <b>Offline, Metadata & Privacy</b>
-- Slimme caching en downloads voor tracks en afspeellijsten, met selecteerbare downloadkwaliteit
+- Slimme caching en selecteerbare download kwaliteit voor nummers en afspeellijsten
+- Downloads wachten standaard op Wi-Fi. Mobiele gegevens toestaan in Instellingen → Download.
+- Instellingen → Netwerk laat je Android-gegevensbesparing volgen en gegevensgebruik beperken tijdens roaming apart.
+- Kies een videoresolutie of laat automatisch aanpassen aan uw verbinding.
 - FFmpeg-export met volledige metadata, behalve op 32-bit x86
-- Automatische metadata reparatie zoekt op ontbrekende artiest credits en album links tijdens het online afspelen. Opstart controleert het verwijderen van verouderde links, het samenvoegen van geverifieerde dubbele kunstenaars en het uitlijnen van opgeslagen artiestnamen.
+- Repareer ontbrekende artiest credits en album links tijdens het afspelen. Startup controleert op het opruimen van verouderde links en geverifieerde dubbele artiesten.
 - In-app metadata editor (AAC/Opus, cover kunst)
 - Lokale luisterstatistieken en geschiedenis
 -Automatische back-up met aangepaste intervallen en retentie
 
 🔗 <b>Integraties</b>
-- Schakel tussen Google-accounts en YouTube-kanalen. Elk N-Zik-profiel gebruikt één actief YouTube-muziekkanaal voor aanbevelingen en afspelen.
+- Wissel van Google-accounts en YouTube-kanalen. Elk profiel gebruikt één actief kanaal.
 - Experimentele twee-weg YouTube Music library synchronisatie in Debug en Dev builds.
 - Last.fm scrobblen met nu spelen en liefde/los
 - MusicBrainz artiest en album inzichten
@@ -43,10 +47,10 @@ Glazen credits: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / Ac
 - Afspeellijst import/export: RiPlay, Spotify, YouTube Music, N-Zik
 
 👥 <b>Luister samen</b>
-- Deelnemen aan of hosten van live luistersessies met andere gebruikers via code of uitnodigingslink
+- Host of neem deel aan een live sessie met een code of uitnodigingslink
 
 🗓️ <b>Terugspoelen</b>
-- Jaarlijkse en maandelijkse luisterherhalingen met automatisch gegenereerde Rewind afspeellijsten
+- Maandelijkse en jaarlijkse samenvattingen met automatische terugspoeling afspeellijsten
 
 📱 <b>Speel overal in:</b> Android Auto, Automotive, TV en Tablets
 
@@ -54,7 +58,7 @@ Glazen credits: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / Ac
 - Multi-profiel: geïsoleerde database en instellingen per profiel
 - Auto-doorgaan op Bluetooth-verbinding, aanhoudende wachtrij, automatisch aanvullen van wachtrij
 - Slimme afgrond, verborgen nummers, afwijkend systeem, ouderlijk toezicht
-- Proxyondersteuning, netwerkkwaliteit adaptatie, log export
+- Proxyondersteuning en log export
 - Reddingscentrum, onderhoudsscherm, onboarding, app snelkoppelingen
 - OTA updates vanaf GitHub, slaap timer, achtergrond afspelen
 
