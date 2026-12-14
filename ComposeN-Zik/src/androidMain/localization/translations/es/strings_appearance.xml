@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
+    <string name="home_action_play_all">Jugar todo</string>
+    <string name="home_action_shuffle">Aleatorio</string>
     <string name="glass_effect_active_tab_indicator">Pestaña activa</string>
     <string name="glass_effect_back">Atrás</string>
     <string name="glass_effect_color_vibrancy">Color</string>
