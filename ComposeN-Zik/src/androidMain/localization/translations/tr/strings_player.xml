@@ -288,7 +288,7 @@
     <string name="player_notification_second_action_description">Oynatma bildirimindeki ikinci yapılandırılabilir eylemi seçin.</string>
     <string name="player_pause_between_songs_description">Seçilen duraklamayı ardışık parçaların arasına ekleyin.</string>
     <string name="player_pause_listen_history">Dinleme geçmişini duraklat</string>
-    <string name="player_pause_listen_history_info">Stop recording plays for history, statistics and Home. Additions to favorites and playlists will also stay out of history.</string>
+    <string name="player_pause_listen_history_info">Geçmiş, istatistikler ve Ana Sayfa için oynatma kayıtlarını durdurun. Sık kullanılanlara ve çalma listelerine eklenenler de gemişte yer almayacaktır.</string>
     <string name="player_pause_on_volume_zero">Ses seviyesi sıfırda duraklat</string>
     <string name="player_picture_in_picture_content_description">Resim içinde resim penceresinde görüntülenecek içeriği seçin.</string>
     <string name="player_picture_in_picture_fixed_content_description">Resim içinde resim penceresi parça kapağını gösterir.</string>
@@ -422,12 +422,12 @@
     <string name="widget_action_play_pause">Oynat / Duraklat</string>
     <string name="widget_action_tap_to_play">Oynatmak için dokunun</string>
     <string name="widget_configuration_choose_item_hint">Aşağıdakilerden birini seçin</string>
-    <string name="widget_home_empty">Open N-Zik to find music</string>
+    <string name="widget_home_empty">N-Zik’i açıp müzikleri keşfedin</string>
     <string name="widget_music_player_description">N-Zik Müzik Çalar</string>
     <string name="widget_not_playing_status">Oynatılmıyor</string>
     <string name="widget_playlists_description">N-Zik Çalma Listeleri</string>
-    <string name="widget_quick_access_description">Open your Home shortcuts and recommendations.</string>
-    <string name="widget_quick_picks_description">Play songs from your Home quick picks.</string>
+    <string name="widget_quick_access_description">Ana Sayfa kısayollarınızı ve önerilerinizi açın.</string>
+    <string name="widget_quick_picks_description">Ana sayfanızdaki hızlı seçimler listesindeki şarkıları çalın.</string>
     <string name="widget_turntable_description">N-Zik Plak Çalar</string>
     <string name="audio_device_battery_format">Pil: %1$d%%</string>
     <string name="audio_output_bluetooth_device_label">Bluetooth cihazı</string>
