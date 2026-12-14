@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
+    <string name="home_action_play_all">Toista kaikki</string>
+    <string name="home_action_shuffle">Sekoita</string>
     <string name="glass_effect_active_tab_indicator">Aktiivinen välilehti</string>
     <string name="glass_effect_back">Takaisin</string>
     <string name="glass_effect_color_vibrancy">Väri</string>
