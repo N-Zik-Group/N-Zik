@@ -1,4 +1,4 @@
-Un frontend multilingue YouTube Music pour Android, axé sur les performances, les raffinements UI/UX, l'expansion des fonctionnalités et le support à long terme.
+Un lecteur YouTube Music multilingue pour Android.
 
 <b>Utilisation de l'IA :</b> J'utilise l'IA générative pour le code (via <a href="https://github.com/bmad-code-org/BMAD-METHOD">BMAD Method</a>), révisé et testé avant publication.
 
@@ -7,15 +7,17 @@ Un frontend multilingue YouTube Music pour Android, axé sur les performances, l
 🎨 <b>UI personnalisable</b>
 - Interface Jetpack Compose
 - Thèmes : AMOLED, Deep Dark, Crisp Light + accents colorés
-- 3D Carousel Player, widgets d'accueil, lecteur unifié + mini-lecteur
-- Profils d'artistes, Discovery et ambiances, en-têtes pliables
+- Carrousel 3D et mini-lecteur
+- Widgets : Musique, Platine, Playlist, Accès Rapide, Sélection Rapide
+- Profils d'artistes, rubrique « Découverte », ambiances et en-têtes repliables de la page d'accueil
+- Épingler des raccourcis dans « Accès Rapide » et consulter les lectures récentes dans l'« Historique »
 
 🎨 <b>Boutique de Thèmes (BÊTA)</b>
-- Parcourez et téléchargez les thèmes de la communauté, prévisualisez-les dans les styles « Normal » et « Glass », puis choisissez les paramètres d'apparence à appliquer.
-- Créez des thèmes locaux ou partagez vos créations avec la communauté. Importer et exporter des thèmes sous forme de fichiers ZIP.
+- Prévisualisez les thèmes de la communauté en mode « Normal » ou « Glass », puis choisissez les paramètres à appliquer.
+- Créer, importer, exporter et partager des thèmes sous forme de fichiers ZIP.
 
 🫧 <b>Effet Glass (BETA, facultatif)</b>
-Désactivé à l’installation. Activez dans Paramètres : natif, contour seul ou Glass par catégorie, qualité réglable. Peut alourdir le rendu et consommer plus de batterie ; réduisez la qualité ou désactivez si besoin.
+Désactivé par défaut. Choisissez « natif », « contour » ou « Glass » par catégorie. Réduisez la qualité ou désactivez cette fonction pour économiser la batterie.
 Crédits Glass : Square / Convx Project (GPL-3.0) ; Kyant0 AndroidLiquidGlass / Backdrop (Apache-2.0).
 
 🎵 <b>Expérience audio</b>
@@ -26,15 +28,18 @@ Crédits Glass : Square / Convx Project (GPL-3.0) ; Kyant0 AndroidLiquidGlass / 
 - Barre ondulée Audio Bar pour une navigation précise
 
 💾 <b>Hors ligne, métadonnées et confidentialité</b>
-- Cache intelligent et téléchargements pistes/playlist, qualité au choix
+- Mise en cache intelligente et qualité de téléchargement sélectionnable pour les morceaux et les playlists
+- Par défaut, les téléchargements s'effectuent via le Wi-Fi. Activez les données mobiles dans Paramètres → Téléchargement.
+- L'option « Paramètres → Réseau » vous permet d'utiliser la fonction « Économiseur de données » d'Android et de limiter séparément la consommation de données en itinérance.
+- Choisissez une résolution vidéo ou laissez le mode « Automatique » s'adapter à votre connexion.
 - Exportation via FFmpeg avec toutes les métadonnées (téléchargeables lors de la première utilisation ; indisponible sur les appareils x86 32 bits)
-- La correction automatique des métadonnées recherche les informations manquantes concernant les artistes et les liens vers les albums lors de la lecture en ligne. Les vérifications de démarrage suppriment les liens obsolètes, fusionnent les artistes en double dont l'identité a été vérifiée et harmonisent les noms d'artistes enregistrés.
+- Corriger les informations manquantes concernant les artistes et les liens vers les albums pendant la lecture. Les vérifications de démarrage permettent de supprimer les liens obsolètes et de repérer les artistes en double.
 - Éditeur de métadonnées intégré (AAC/Opus, pochette)
 - Statistiques d'écoute et historiques locaux
 - Sauvegarde auto, intervalles et rétention personnalisés
 
 🔗 <b>Intégrations</b>
-- Passer d'un compte Google à un autre et d'une chaîne YouTube à une autre. Chaque profil N-Zik utilise une chaîne YouTube Music active pour les recommandations et la lecture.
+- Changer de compte Google et de chaîne YouTube. Chaque profil utilise un canal actif.
 - Synchronisation bidirectionnelle expérimentale de la bibliothèque YouTube Music dans les versions « Debug » et « Dev ».
 - Scrobbling Last.fm avec Now Playing et love/unlove
 - Analyses MusicBrainz des artistes et des albums
@@ -42,10 +47,10 @@ Crédits Glass : Square / Convx Project (GPL-3.0) ; Kyant0 AndroidLiquidGlass / 
 - Import/export de playlists : RiPlay, Spotify, YouTube Music, N-Zik
 
 👥 <b>Écouter ensemble</b>
-- Rejoignez ou créez des sessions d'écoute live via code ou lien d'invitation
+- Organiser ou rejoindre une session en direct à l'aide d'un code ou d'un lien d'invitation
 
 🗓️ <b>Rembobiner</b>
-- Bilans d'écoute annuels et mensuels avec des playlists « Rétrospective » générées automatiquement
+- Récapitulatifs mensuels et annuels avec des playlists « Rétrospective » générées automatiquement
 
 📱 <b>Écoutez n'importe où :</b> Android Auto, Automotive, TV et Tablets
 
@@ -53,7 +58,7 @@ Crédits Glass : Square / Convx Project (GPL-3.0) ; Kyant0 AndroidLiquidGlass / 
 - Multi-profils : base de données et réglages distincts
 - Reprise auto Bluetooth, file persistante et auto-remplie
 - Corbeille intelligente, morceaux cachés, système de dislike, contrôle parental
-- Proxy, adaptation qualité réseau, export des journaux
+- Prise en charge des serveurs proxy et exportation des journaux
 - Rescue Center, écran de maintenance, onboarding, raccourcis app
 - Mises à jour OTA GitHub, minuteur, lecture en arrière-plan
 
