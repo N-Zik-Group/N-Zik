@@ -1,33 +1,40 @@
 package app.n_zik.android.components.settings.network
 
-import app.n_zik.android.components.settings.common.settingsSearchTarget
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+
 import app.n_zik.android.R
+import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry
+import app.n_zik.android.components.settings.common.SETTINGS_CARD_ENTER_MILLIS
+import app.n_zik.android.components.settings.common.SETTINGS_CARD_EXIT_MILLIS
+import app.n_zik.android.components.settings.common.SettingsSectionCard
+import app.n_zik.android.components.settings.common.settingsEntrySearchIndex
+import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.utils.allowMobileDownloadsKey
 import app.n_zik.android.utils.autoDownloadSongKey
 import app.n_zik.android.utils.autoDownloadSongWhenAlbumBookmarkedKey
 import app.n_zik.android.utils.autoDownloadSongWhenLikedKey
 import app.n_zik.android.utils.autoDownloadSongWhenPlaylistBookmarkedKey
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.SETTINGS_CARD_ENTER_MILLIS
-import app.n_zik.android.components.settings.common.SETTINGS_CARD_EXIT_MILLIS
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 
 @Composable
 internal fun NetworkDownloadCard(query: String, searchTarget: String) {
+    var mobileAllowed by rememberPreference(allowMobileDownloadsKey, false)
+    val showMobile = query.isBlank() ||
+        settingsEntrySearchIndex(LocalContext.current.resources).search(query).any { it.id == MOBILE_DOWNLOADS_TARGET }
     var autoDownloadSong by rememberPreference(autoDownloadSongKey, false)
     var autoDownloadSongWhenLiked by rememberPreference(autoDownloadSongWhenLikedKey, false)
     var autoDownloadSongWhenAlbumBookmarked by rememberPreference(autoDownloadSongWhenAlbumBookmarkedKey, false)
@@ -40,6 +47,19 @@ internal fun NetworkDownloadCard(query: String, searchTarget: String) {
         title = stringResource(R.string.downloads_title),
         icon = R.drawable.download,
         content = {
+            if (showMobile) {
+                OtherSwitchSettingEntry(
+                    modifier = Modifier.settingsSearchTarget(MOBILE_DOWNLOADS_TARGET),
+                    title = stringResource(R.string.settings_allow_mobile_downloads),
+                    text = stringResource(
+                        if (mobileAllowed) R.string.settings_downloads_mobile_allowed else R.string.settings_downloads_wifi_only,
+                    ),
+                    isChecked = mobileAllowed,
+                    onCheckedChange = { mobileAllowed = it },
+                    icon = R.drawable.network,
+                )
+            }
+
             if (query.isBlank() || stringResource(R.string.settings_enable_autodownload_song).contains(query, true) || stringResource(R.string.settings_downloads_automatic_description).contains(query, true)) {
                 OtherSwitchSettingEntry(
                     modifier = Modifier.settingsSearchTarget("network.download.settings_enable_autodownload_song"),

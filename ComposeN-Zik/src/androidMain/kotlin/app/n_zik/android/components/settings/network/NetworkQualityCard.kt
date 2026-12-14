@@ -24,6 +24,7 @@ import app.n_zik.android.components.settings.common.videoQualityOptions
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.enums.AudioQualityFormat
 import app.n_zik.android.enums.ImageQualityFormat
+import app.n_zik.android.playback.services.RESTRICTED_VIDEO_HEIGHT
 import app.n_zik.android.utils.DEFAULT_VIDEO_QUALITY
 import app.n_zik.android.utils.audioQualityFormatKey
 import app.n_zik.android.utils.imageQualityFormatKey
@@ -78,10 +79,10 @@ internal fun NetworkQualityCard(
                     selectedValue = videoQuality,
                     values = videoQualityOptions,
                     onValueSelected = { videoQuality = it },
-                    selectedValueText = if (videoQuality == DEFAULT_VIDEO_QUALITY) {
-                        automaticMediaQualityStatusText(connectionMetered)
+                    selectedValueText = if (videoQuality == 0 && connectionMetered) {
+                        stringResource(R.string.video_quality_auto_restricted, RESTRICTED_VIDEO_HEIGHT)
                     } else null,
-                    valueText = { if (it == DEFAULT_VIDEO_QUALITY) stringResource(R.string.audio_quality_automatic) else "${it}p" },
+                    valueText = { if (it == 0) stringResource(R.string.audio_quality_automatic) else "${it}p" },
                 )
             }
 

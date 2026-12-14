@@ -6,18 +6,11 @@ import android.net.ConnectivityManager
 import android.net.ConnectivityManager.NetworkCallback
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.core.network.models.NetworkQuality
-import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.isConnectionMeteredEnabledKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.profilePreferences
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
@@ -36,6 +29,17 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+
+import app.n_zik.android.core.network.OfflineMode
+import app.n_zik.android.core.network.models.NetworkQuality
+import app.n_zik.android.core.profiles.profileDataPrefs
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.followAndroidDataSaverKey
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.isConnectionMeteredEnabledKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.profilePreferences
+import app.n_zik.android.utils.saveDataWhileRoamingKey
 
 object NetworkQualityHelper {
 
@@ -79,34 +83,44 @@ object NetworkQualityHelper {
     private val applicationObservationLock = Any()
     private var applicationObservation: ApplicationObservation? = null
 
-    fun isMetered(context: Context): Boolean {
+    internal enum class Restriction { NONE, MANUAL, ROAMING, DATA_SAVER }
+
+    internal fun restriction(context: Context): Restriction {
+        val prefs = context.preferences
+        if (prefs.getBoolean(isConnectionMeteredEnabledKey, false)) return Restriction.MANUAL
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return Restriction.NONE
         return try {
-            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-            val activeNetwork = cm.activeNetwork ?: return false
-            val capabilities = cm.getNetworkCapabilities(activeNetwork) ?: return false
-            
-            var metered = false
-            
-            // 1. Check if Roaming
-            if (!capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING)) {
-                metered = true
+            val network = cm.activeNetwork ?: return Restriction.NONE
+            val roaming = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                cm.getNetworkCapabilities(network)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING) == false
+            } else {
+                @Suppress("DEPRECATION")
+                cm.activeNetworkInfo?.isRoaming == true
             }
-
-            // 2. Check System Data Saver
-            if (cm.restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED) {
-                metered = true
-            }
-
-            // 3. Check user override preference in the app (Manual button)
-            val forceMetered = context.preferences.getBoolean(isConnectionMeteredEnabledKey, false)
-            if (forceMetered) {
-                metered = true
-            }
-            metered
-        } catch (e: Exception) {
-            false
+            automaticRestriction(
+                roaming = roaming,
+                dataSaver = cm.restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED,
+                saveWhileRoaming = prefs.getBoolean(saveDataWhileRoamingKey, true),
+                followDataSaver = prefs.getBoolean(followAndroidDataSaverKey, true),
+            )
+        } catch (failure: SecurityException) {
+            Timber.tag("NetworkQualityHelper").w("Network restrictions unavailable")
+            Restriction.NONE
         }
     }
+
+    internal fun automaticRestriction(
+        roaming: Boolean,
+        dataSaver: Boolean,
+        saveWhileRoaming: Boolean,
+        followDataSaver: Boolean,
+    ): Restriction = when {
+        roaming && saveWhileRoaming -> Restriction.ROAMING
+        dataSaver && followDataSaver -> Restriction.DATA_SAVER
+        else -> Restriction.NONE
+    }
+
+    fun isMetered(context: Context): Boolean = restriction(context) != Restriction.NONE
 
     fun isNetworkConnected(context: Context): Boolean {
         // Full offline mode overrides real connectivity: every existing gate sees "offline"
@@ -141,11 +155,11 @@ object NetworkQualityHelper {
         return try {
             val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
             val capabilities = cm.getNetworkCapabilities(cm.activeNetwork) ?: return NetworkQuality.LOW
-            
+
             // Use our centralized metered check
             val metered = isMetered(context)
             val bandwidth = capabilities.linkDownstreamBandwidthKbps
-            
+
             var quality = when {
                 bandwidth > 20000 -> NetworkQuality.HIGH
                 bandwidth > 5000 -> NetworkQuality.MEDIUM

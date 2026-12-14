@@ -1,16 +1,12 @@
 package app.n_zik.android.components.settings.network
 
+import java.net.Proxy
+import java.util.Locale
+
 import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.R
-import app.n_zik.android.components.settings.common.SettingsCards
-import app.n_zik.android.components.settings.common.searchSettingsEntries
-import app.n_zik.android.components.settings.common.visibleCardTitleRes
-import app.n_zik.android.components.settings.other.proxyModeLabel
-import java.net.Proxy
-import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -18,6 +14,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.R
+import app.n_zik.android.components.settings.common.SettingsCards
+import app.n_zik.android.components.settings.common.searchSettingsEntries
+import app.n_zik.android.components.settings.common.visibleCardTitleRes
+import app.n_zik.android.components.settings.other.proxyModeLabel
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -40,9 +42,18 @@ class NetworkSettingsSearchTest {
             Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(languageTag)) },
         )
 
+    @Test fun `network policy switches open their own searchable destinations`() {
+        for (entry in networkPolicyEntries) {
+            val label = context.getString(entry.labelRes)
+            assertTrue(searchSettingsEntries(context, label).any { it.id == entry.id })
+            assertTrue(entry.cardTitleRes in visibleCardTitleRes(context, 6, label))
+        }
+    }
+
     @Test fun `network search retains localized entry keywords and no result behavior`() {
         listOf(
             R.string.bridge_server_description to R.string.bridge_server,
+            R.string.settings_data_saving_status to R.string.network_settings,
             R.string.settings_network_data_saver_description to R.string.network_settings,
             R.string.settings_network_offline_mode_description to R.string.settings_network_offline_mode_label,
             R.string.settings_enable_autodownload_song_when_album_bookmarked to R.string.downloads_title,

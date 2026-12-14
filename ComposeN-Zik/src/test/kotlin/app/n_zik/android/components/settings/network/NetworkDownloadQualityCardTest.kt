@@ -22,6 +22,13 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.isNotEnabled
+import androidx.compose.ui.test.isOff
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -48,11 +55,14 @@ import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.common.LocalSettingsPlayerRestartState
+import app.n_zik.android.components.settings.common.LocalSettingsTargets
+import app.n_zik.android.components.settings.common.SettingsTargetRegistry
 import app.n_zik.android.components.settings.common.RestartPlayerService
 import app.n_zik.android.components.settings.common.SettingsPlayerRestartState
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.network.fullOfflineModeKey
+import app.n_zik.android.core.network.utils.NetworkQualityHelper.Restriction
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.AudioQualityFormat
 import app.n_zik.android.enums.DownloadQualityFormat
@@ -67,6 +77,10 @@ import app.n_zik.android.utils.audioQualityFormatKey
 import app.n_zik.android.utils.imageQualityFormatKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.setActiveProfile
+import app.n_zik.android.utils.allowMobileDownloadsKey
+import app.n_zik.android.utils.followAndroidDataSaverKey
+import app.n_zik.android.utils.isConnectionMeteredEnabledKey
+import app.n_zik.android.utils.saveDataWhileRoamingKey
 import app.n_zik.android.utils.videoQualityKey
 
 @RunWith(RobolectricTestRunner::class)
@@ -141,6 +155,51 @@ class NetworkDownloadQualityCardTest {
         composeRule.onAllNodesWithText(context.getString(R.string.settings_player_action_restart_service)).assertCountEquals(1)
     }
 
+    @Test fun `a single data saving row opens manual and preserved conditional switches`() {
+        val registry = SettingsTargetRegistry()
+        val target = connectionSettingsEntries.getValue(saveDataWhileRoamingKey)
+        val title = context.getString(R.string.settings_data_saving_status)
+        val manual = context.getString(R.string.settings_network_data_saver_label)
+        val saver = context.getString(R.string.settings_follow_data_saver)
+        val roaming = context.getString(target.labelRes)
+        content {
+            CompositionLocalProvider(LocalSettingsTargets provides registry) {
+                NetworkConnectionCard(roaming, Restriction.ROAMING, target.id)
+            }
+        }
+        composeRule.onAllNodesWithText(title).assertCountEquals(1)
+        composeRule.onAllNodesWithText(roaming).assertCountEquals(0)
+        composeRule.onNodeWithText(context.getString(R.string.settings_data_saving_roaming)).assertExists()
+        composeRule.onNode(hasTestTag("settings.target.${target.id}") and hasText(title))
+            .performSemanticsAction(SemanticsActions.OnClick) { it() }
+        awaitCount(hasText(saver) and isEnabled())
+        composeRule.onNodeWithText(saver).assertIsOn().performSemanticsAction(SemanticsActions.OnClick) { it() }
+        awaitCount(hasText(saver) and isOff())
+        composeRule.onNodeWithText(manual).assertIsOff().performSemanticsAction(SemanticsActions.OnClick) { it() }
+        awaitCount(hasText(roaming) and isNotEnabled())
+        composeRule.onNodeWithText(saver).assertIsNotEnabled().assertIsOff()
+        composeRule.onNodeWithText(roaming).assertIsNotEnabled().assertIsOn()
+        composeRule.onNodeWithText(manual).assertIsOn().performSemanticsAction(SemanticsActions.OnClick) { it() }
+        awaitCount(hasText(roaming) and isEnabled())
+        composeRule.onNodeWithText(saver).assertIsEnabled().assertIsOff()
+        composeRule.onNodeWithText(roaming).assertIsEnabled().assertIsOn()
+        assertEquals(false, context.preferences.getBoolean(isConnectionMeteredEnabledKey, true))
+        assertEquals(false, context.preferences.getBoolean(followAndroidDataSaverKey, true))
+        assertEquals(true, context.preferences.getBoolean(saveDataWhileRoamingKey, true))
+        assertEquals(false, context.preferences.contains(allowMobileDownloadsKey))
+    }
+
+    @Test fun `existing profiles require Wi-Fi until mobile downloads are independently enabled`() {
+        context.preferences.edit().putBoolean("autoDownloadSong", false).commit()
+        content { NetworkDownloadCard("", "") }
+        composeRule.onNodeWithText(context.getString(R.string.settings_downloads_wifi_only)).assertExists()
+        composeRule.onNodeWithText(context.getString(R.string.settings_allow_mobile_downloads))
+            .performSemanticsAction(SemanticsActions.OnClick) { it() }
+        awaitTextCount(context.getString(R.string.settings_downloads_mobile_allowed))
+        assertEquals(true, context.preferences.getBoolean(allowMobileDownloadsKey, false))
+        assertEquals(false, context.preferences.getBoolean("autoDownloadSong", true))
+    }
+
     @Test fun `thematic network quality excludes download controls`() {
         content {
             NetworkQualityCard("", remember { mutableStateOf(false) },
@@ -213,13 +272,15 @@ class NetworkDownloadQualityCardTest {
         val lowText = currentValue(context.getString(R.string.audio_quality_auto_fmt, context.getString(R.string.network_quality_low)))
         val highText = currentValue(context.getString(R.string.audio_quality_auto_fmt, context.getString(R.string.network_quality_high)))
         composeRule.onAllNodesWithText(lowText).assertCountEquals(1)
-        composeRule.onAllNodesWithText(highText).assertCountEquals(3)
+        composeRule.onAllNodesWithText(highText).assertCountEquals(2)
+        composeRule.onNodeWithText(currentValue(context.getString(R.string.audio_quality_automatic))).assertExists()
         composeRule.runOnIdle {
             quality.value = ImageCacheFactory.NetworkQuality.HIGH
             metered.value = true
         }
         awaitTextCount(highText)
-        awaitTextCount(lowText, count = 3)
+        awaitTextCount(lowText, count = 2)
+        awaitTextCount(currentValue(context.getString(R.string.video_quality_auto_restricted, 480)))
         assertEquals(before, context.preferences.all)
     }
 

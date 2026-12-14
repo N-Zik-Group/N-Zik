@@ -7,6 +7,7 @@ import app.n_zik.android.components.ui.screens.bridge.BridgePairedDevicesSetting
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.settings.appearanceToolbarSettingsDialogs
 import app.n_zik.android.components.settings.accounts.DiscordButtonField
+import app.n_zik.android.components.settings.network.networkPolicyEntries
 import app.n_zik.android.components.settings.ui.interfaceToolbarEntryTargets
 import app.n_zik.android.enums.PlayerActionBarWidth
 import app.n_zik.android.enums.PlayerOpeningMode
@@ -445,7 +446,7 @@ val SettingsEntryTargets: List<SettingsEntryTarget> = listOf(
     SettingsEntryTarget("accounts.youtube_music.account_logoff", 5, R.string.settings_youtube_music_title, R.string.account_action_logout),
     SettingsEntryTarget("accounts.youtube_music.change_account", 5, R.string.settings_youtube_music_title, R.string.account_youtube_change_account, listOf(R.string.account_youtube_change_account_description)),
     SettingsEntryTarget("accounts.youtube_music.login_for_browse", 5, R.string.settings_youtube_music_title, R.string.settings_youtube_authenticated_browsing_label, listOf(R.string.settings_youtube_connection_required_description, R.string.settings_youtube_authenticated_browsing_description)),
-    SettingsEntryTarget("network.connection_settings.enable_connection_metered", 6, R.string.network_settings, R.string.settings_network_data_saver_label, listOf(R.string.settings_network_data_saver_description)),
+    *networkPolicyEntries,
     SettingsEntryTarget("network.download.settings_enable_autodownload_song", 6, R.string.downloads_title, R.string.settings_enable_autodownload_song, listOf(R.string.settings_downloads_automatic_description)),
     SettingsEntryTarget("network.download.settings_enable_autodownload_song_when_liked", 6, R.string.downloads_title, R.string.settings_enable_autodownload_song_when_liked, listOf(R.string.settings_downloads_on_like_description)),
     SettingsEntryTarget("network.download.settings_enable_autodownload_song_when_album_bookmarked", 6, R.string.downloads_title, R.string.settings_enable_autodownload_song_when_album_bookmarked, listOf(R.string.settings_downloads_on_album_bookmark_description)),

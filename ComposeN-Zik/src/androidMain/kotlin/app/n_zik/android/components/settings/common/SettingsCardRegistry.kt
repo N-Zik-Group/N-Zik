@@ -364,7 +364,12 @@ val SettingsCards: List<SettingsCardRegistryEntry> = listOf(
             R.string.network_status, R.string.network_current_download_audio_quality_description,
         )),
     SettingsCardRegistryEntry(6, R.string.network_settings, R.drawable.wifi, groupTitleRes = R.string.settings_group_network_connection,
-        keywordRes = listOf(R.string.network_settings, R.string.settings_network_data_saver_label, R.string.settings_network_data_saver_description)),
+        keywordRes = listOf(
+            R.string.network_settings, R.string.settings_data_saving_status,
+            R.string.settings_network_data_saver_label, R.string.settings_network_data_saver_description,
+            R.string.settings_follow_data_saver, R.string.settings_follow_data_saver_description,
+            R.string.settings_save_while_roaming, R.string.settings_save_while_roaming_description,
+        )),
     SettingsCardRegistryEntry(6, R.string.settings_network_offline_mode_label, R.drawable.airplane, groupTitleRes = R.string.settings_group_offline_availability, focusId = "offline",
         keywordRes = listOf(R.string.settings_network_offline_mode_label, R.string.settings_network_offline_mode_description)),
     SettingsCardRegistryEntry(6, R.string.bridge_server, R.drawable.devices, groupTitleRes = R.string.settings_group_computer_connection, focusId = "pcserver",
@@ -372,6 +377,8 @@ val SettingsCards: List<SettingsCardRegistryEntry> = listOf(
     SettingsCardRegistryEntry(6, R.string.downloads_title, R.drawable.download, groupTitleRes = R.string.settings_group_download_behavior,
         keywordRes = listOf(
             R.string.downloads_title, R.string.settings_enable_autodownload_song,
+            R.string.settings_allow_mobile_downloads, R.string.settings_downloads_wifi_only,
+            R.string.settings_downloads_mobile_allowed,
             R.string.settings_enable_autodownload_song_when_liked,
             R.string.settings_enable_autodownload_song_when_album_bookmarked,
             R.string.settings_enable_autodownload_song_when_playlist_bookmarked,

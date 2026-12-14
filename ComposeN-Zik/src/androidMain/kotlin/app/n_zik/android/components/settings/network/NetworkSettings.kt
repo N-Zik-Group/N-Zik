@@ -1,11 +1,7 @@
 package app.n_zik.android.components.settings.network
 
-import app.n_zik.android.components.settings.common.LocalSettingsResetRestart
-import app.n_zik.android.components.settings.common.settingsPlayerRestartRequest
-import app.n_zik.android.components.settings.common.RestartPlayerService
-import app.n_zik.android.components.settings.common.settingsTopContentPadding
+import kotlin.math.roundToInt
 
-import app.n_zik.android.components.tab.Search
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -13,48 +9,55 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.runtime.produceState
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.utils.isConnectionMetered
-import app.n_zik.android.utils.isConnectionMeteredEnabledKey
-import kotlinx.coroutines.delay
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import androidx.compose.ui.text.input.TextFieldValue
-import app.n_zik.android.utils.pauseSearchHistoryKey
-import app.n_zik.android.components.search.SearchHistoryStore
 import app.n_zik.android.components.search.SearchHistorySection
-import app.n_zik.android.components.settings.common.filterSettingsSearchHistory
+import app.n_zik.android.components.search.SearchHistoryStore
 import app.n_zik.android.components.search.rememberSearchHistory
+import app.n_zik.android.components.settings.OfflineModeSettingsCard
+import app.n_zik.android.components.settings.common.LocalSettingsResetRestart
+import app.n_zik.android.components.settings.common.RestartPlayerService
 import app.n_zik.android.components.settings.common.SettingsCardSlot
+import app.n_zik.android.components.settings.common.SettingsDescription
+import app.n_zik.android.components.settings.common.filterSettingsSearchHistory
 import app.n_zik.android.components.settings.common.rememberSettingsSearchFocus
-import app.n_zik.android.components.settings.common.visibleCardTitleRes
+import app.n_zik.android.components.settings.common.settingsPlayerRestartRequest
 import app.n_zik.android.components.settings.common.settingsSearchContent
 import app.n_zik.android.components.settings.common.settingsSearchDescription
 import app.n_zik.android.components.settings.common.settingsSearchTitle
-import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.components.settings.common.settingsTopContentPadding
+import app.n_zik.android.components.settings.common.visibleCardTitleRes
+import app.n_zik.android.components.tab.Search
+import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.utils.followAndroidDataSaverKey
+import app.n_zik.android.utils.isConnectionMeteredEnabledKey
+import app.n_zik.android.utils.pauseSearchHistoryKey
 import app.n_zik.android.utils.preferences
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.runtime.LaunchedEffect
-import app.n_zik.android.components.settings.OfflineModeSettingsCard
-import kotlin.math.roundToInt
-import kotlinx.coroutines.flow.first
-import app.n_zik.android.components.settings.common.SettingsDescription
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.saveDataWhileRoamingKey
 
 @ExperimentalAnimationApi
 @UnstableApi
@@ -159,14 +162,17 @@ internal fun NetworkSettingsContent(
     val imageDialog = rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val forceMetered by rememberPreference(isConnectionMeteredEnabledKey, false)
-    val initialQuality = remember(context) { ImageCacheFactory.getCurrentNetworkQuality() to context.isConnectionMetered() }
-    val qualityStatus by produceState(initialQuality, forceMetered) {
+    val followSaver by rememberPreference(followAndroidDataSaverKey, true)
+    val saveRoaming by rememberPreference(saveDataWhileRoamingKey, true)
+    val initialQuality = remember(context) { ImageCacheFactory.getCurrentNetworkQuality() to NetworkQualityHelper.restriction(context) }
+    val qualityStatus by produceState(initialQuality, forceMetered, followSaver, saveRoaming) {
         while (true) {
-            value = ImageCacheFactory.getCurrentNetworkQuality() to context.isConnectionMetered()
+            value = ImageCacheFactory.getCurrentNetworkQuality() to NetworkQualityHelper.restriction(context)
             delay(5000)
         }
     }
-    val (networkQuality, connectionMetered) = qualityStatus
+    val (networkQuality, restriction) = qualityStatus
+    val connectionMetered = restriction != NetworkQualityHelper.Restriction.NONE
 
     cardsContainer {
         if (selectedCards == null) {
@@ -186,7 +192,7 @@ internal fun NetworkSettingsContent(
             }
         }
         if (selectedCards == null || R.string.network_settings in selectedCards) {
-            SettingsCardSlot(R.string.network_settings, modifier = { cardModifier(R.string.network_settings) }) { NetworkConnectionCard(search.inputValue) }
+            SettingsCardSlot(R.string.network_settings, modifier = { cardModifier(R.string.network_settings) }) { NetworkConnectionCard(search.inputValue, restriction, searchTarget) }
         }
         if (selectedCards == null || R.string.settings_network_offline_mode_label in selectedCards) {
             SettingsCardSlot(R.string.settings_network_offline_mode_label, modifier = { cardModifier(R.string.settings_network_offline_mode_label) }) { val matches = search.inputValue.isBlank() || stringResource(R.string.settings_network_offline_mode_label).contains(search.inputValue, true) || stringResource(R.string.settings_network_offline_mode_description).contains(search.inputValue, true)

@@ -3,11 +3,6 @@ package app.n_zik.android.components.settings.network
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.Dependencies
-import app.n_zik.android.MainApplication
-import app.n_zik.android.isConnectionMeteredEnabled
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.After
@@ -18,6 +13,17 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.Dependencies
+import app.n_zik.android.MainApplication
+import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.network.utils.NetworkQualityHelper.Restriction
+import app.n_zik.android.isConnectionMeteredEnabled
+import app.n_zik.android.utils.allowMobileDownloadsKey
+import app.n_zik.android.utils.followAndroidDataSaverKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.saveDataWhileRoamingKey
+import app.n_zik.android.utils.setActiveProfile
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -36,6 +42,9 @@ class NetworkSettingsPreferencesTest {
     private val clients = listOf("web_remix", "android_vr", "visionos", "tv_embedded", "tv_simply", "tv_html5", "android_creator", "android", "ios", "ipados", "web", "web_creator", "mobile")
     private val defaults: Map<String, Any> = mapOf(
         "isConnectionMeteredEnabled" to false,
+        followAndroidDataSaverKey to true,
+        saveDataWhileRoamingKey to true,
+        allowMobileDownloadsKey to false,
         "autoDownloadSong" to false,
         "autoDownloadSongWhenLiked" to false,
         "autoDownloadSongWhenAlbumBookmarked" to false,
@@ -48,6 +57,23 @@ class NetworkSettingsPreferencesTest {
         "stream_client_web_remix" to true,
         "stream_client_android_vr" to true,
     )
+
+    @Test fun `automatic restrictions follow independent opt outs and ignore ordinary mobile data`() {
+        val states = listOf(false, true)
+        for (roaming in states) for (saver in states) {
+            for (saveRoaming in states) for (followSaver in states) {
+                val expected = when {
+                    roaming && saveRoaming -> Restriction.ROAMING
+                    saver && followSaver -> Restriction.DATA_SAVER
+                    else -> Restriction.NONE
+                }
+                assertEquals(expected, NetworkQualityHelper.automaticRestriction(roaming, saver, saveRoaming, followSaver))
+            }
+        }
+        context.preferences.edit().putBoolean("isConnectionMeteredEnabled", true)
+            .putBoolean(followAndroidDataSaverKey, false).putBoolean(saveDataWhileRoamingKey, false).commit()
+        assertEquals(Restriction.MANUAL, NetworkQualityHelper.restriction(context))
+    }
 
     @Test fun `metered connection getter agrees before and after network reset`() {
         val application = mockk<MainApplication>()
@@ -80,6 +106,9 @@ class NetworkSettingsPreferencesTest {
             .putString("legacy-unrelated", "keep").commit()
         val globalBefore = store("app_settings").all.toMap()
         applyNetworkDefaults(context)
+        assertTrue(context.preferences.getBoolean(allowMobileDownloadsKey, false))
+        assertTrue(context.preferences.getBoolean(followAndroidDataSaverKey, false))
+        assertTrue(context.preferences.getBoolean(saveDataWhileRoamingKey, false))
         assertTrue(context.preferences.getBoolean("autoDownloadSongWhenLiked", false))
         assertEquals("changed", context.preferences.getString("downloadQualityFormat", null))
         applyDownloadDefaults(context)
