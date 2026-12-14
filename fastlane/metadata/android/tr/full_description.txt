@@ -1,4 +1,4 @@
-Android için hızlı, özelleştirilebilir ve uzun süre desteklenen çok dilli YouTube Music uygulaması.
+Android için çok dilli bir YouTube Music oynatıcı.
 
 <b>AI Kullanımı:</b> Kod için üretken AI kullanıyorum (<a href="https://github.com/bmad-code-org/BMAD-METHOD">BMAD Method</a> aracılığıyla), her şey yayına alınmadan önce incelenir ve test edilir.
 
@@ -7,15 +7,17 @@ Android için hızlı, özelleştirilebilir ve uzun süre desteklenen çok dilli
 🎨 <b>Ayarlanabilir Arayüz</b>
 - Jetpack Compose kullanıcı arayüzü
 - Temalar: AMOLED, Derin Karanlık, Net Işık + renkli vurgular
-- 3D Karusel Oynatıcı, ana sayfa widget'ları, birleştirilmiş oynatıcı ve mini oynatıcı
-- Sanatçı profilleri, Keşif/ruh halleri, katlanabilir ana ekran başlıkları
+- 3D Karusel ve mini oynatıcı
+- Widget'lar: Müzik, Pikap, Çalma Listesi, Hızlı erişim, Hızlı seçimler
+- Sanatçı profilleri, Keşif, ruh halleri ve daraltılabilir Ana Sayfa başlıkları
+- Kısayolları Hızlı Erişim bölümüne sabitleyin ve Geçmiş bölümünden son oynatılanları tekrar dinleyin
 
 🎨 <b>Tema Mağazası (BETA)</b>
-- Topluluk temalarını inceleyin ve indirin, bunları Normal ve Cam modlarında önizleyin ve hangi görünüm ayarlarını uygulayacağınızı seçin.
-- Yerel temalar oluşturun veya tasarımlarınızı toplulukla paylaşın. Temaları ZIP dosyaları olarak içe ve dışa aktarın.
+- Topluluk temalarını Normal veya Cam modunda önizleyin, ardından hangi ayarları uygulamak istediğinizi seçin.
+- Temaları ZIP dosyaları olarak oluşturun, içe aktarın, dışa aktarın ve paylaşın.
 
 🫧 <b>Cam efekti (BETA, isteğe bağlı)</b>
-Yeni kurulumlarda kapalıdır. Ayarlarda kategoriye göre yerel, yalnızca kenar veya Cam ve kalite seçilir. İşleme yükünü ve pil tüketimini artırabilir; kaliteyi düşürün veya kapatın.
+Varsayılan olarak kapalıdır. Kategoriye göre yerel, ana hat veya Cam seçeneklerinden birini seçin. Pil tasarrufu yapmak için kaliteyi düşürün veya bu özelliği kapatın.
 Cam katkıları: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / Backdrop (Apache-2.0).
 
 🎵 <b>Ses Deneyimi</b>
@@ -26,15 +28,18 @@ Cam katkıları: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / B
 - Hassas gezinme için Ses Çubuğu waveform kaydırma çubuğu
 
 💾 <b>Çevrimdışı, Meta Veri ve Gizlilik</b>
-- Parçalar ve listeler için akıllı önbellekleme/indirme, seçilebilir indirme kalitesi
+- Şarkılar ve çalma listeleri için akıllı önbellekleme ve seçilebilir indirme kalitesi
+- İndirmeler varsayılan olarak Wi-Fi bağlantısını bekler. Ayarlar → İndirme bölümünden mobil veriyi etkinleştirin.
+- Ayarlar → Ağ seçeneği Android Veri Tasarrufu özelliğini takip etmenizi ve dolaşımdayken veri kullanımını ayrı olarak sınırlamanızı sağlar.
+- Bir video çözünürlüğü seçin ya da Otomatik seçeneğiyle bağlantınıza göre ayarlanmasını sağlayın.
 - Tam meta verili FFmpeg dışa aktarımı, 32 bit x86 hariç
-- Otomatik meta veri onarımı, çevrimiçi çalma sırasında eksik sanatçı bilgileri ve albüm bağlantılarını arar. Geçersiz bağlantıları kaldırır, doğrulanmış yinelenen sanatçıları birleştirir ve kaydedilmiş sanatçı adlarını uyumlu hale getirir.
+- Oynatma sırasında eksik kalan sanatçı bilgileri ve albüm bağlantılarını düzeltin. Başlangıç kontrolleri geçersiz bağlantıları temizler ve yinelenen sanatçıları doğrular.
 - Uygulama içi meta veri düzenleyici (AAC/Opus, kapak resmi)
 - Yerel dinleme istatistikleri ve geçmişi
 - Özel aralıklı ve saklama süreli otomatik yedekleme
 
 🔗 <b>Entegrasyonlar</b>
-- Google hesapları ve YouTube kanalları arasında geçiş yapın. Her bir N-Zik profili, öneriler ve çalma işlemleri için tek bir aktif YouTube Music kanalı kullanır.
+- Google hesapları ve YouTube kanalları arasında geçiş yapın. Her profil bir aktif kanal kullanır.
 - Hata Ayıklama ve Geliştirici sürümlerinde deneysel olarak sunulan iki yönlü YouTube Music kütüphane senkronizasyonu.
 - Şimdi Çalıyor ve beğenme/beğenme seçenekleriyle Last.fm'e kaydetme
 - MusicBrainz sanatçı ve albüm bilgileri
@@ -42,10 +47,10 @@ Cam katkıları: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / B
 - Çalma listesi içe/dışa aktarma: RiPlay, Spotify, YouTube Music, N-Zik
 
 👥 <b>Birlikte Dinleyin</b>
-- Kod veya davet bağlantısıyla canlı oturum başlatın ya da katılın
+- Bir kod veya davet bağlantısı kullanarak canlı oturum düzenleyin veya bu oturuma katılın
 
 🗓️ <b>Geri Sarma</b>
-- Otomatik Geri Sarma listeleriyle yıllık/aylık dinleme özetleri
+- Otomatik Geri Sarma çalma listeleriyle aylık ve yıllık özetler
 
 📱 <b>Her Yerde Oynatın:</b> Android Auto, Araç Sistemi, TV ve Tabletler
 
@@ -53,7 +58,7 @@ Cam katkıları: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / B
 - Çoklu profil: profil başına izole veritabanı ve ayarlar
 - Bluetooth bağlantısında otomatik devam, kalıcı kuyruk, otomatik doldurma
 - Akıllı çöp kutusu, gizli şarkılar, beğenmeme sistemi, ebeveyn denetimi
-- Proxy desteği, ağ kalitesi uyarlama, günlük dışa aktarma
+- Proxy desteği ve günlük aktarma
 - Kurtarma Merkezi, bakım ekranı, ilk kullanım kılavuzu, uygulama kısayolları
 - GitHub'dan OTA güncellemeleri, uyku zamanlayıcısı, arka plan oynatma
 
