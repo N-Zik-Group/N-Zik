@@ -47,7 +47,14 @@ data class SectionListRenderer(
         val musicPlaylistShelfRenderer: MusicPlaylistShelfRenderer?,
         val musicEditablePlaylistDetailHeaderRenderer: MusicEditablePlaylistDetailHeaderRenderer?,
         val musicResponsiveHeaderRenderer: MusicResponsiveHeaderRenderer?,
+        val itemSectionRenderer: ItemSection? = null,
     ) {
+
+        @Serializable
+        data class ItemSection(val contents: List<Shelf>? = null) {
+            @Serializable
+            data class Shelf(val musicShelfRenderer: MusicShelfRenderer? = null)
+        }
 
         @Serializable
         data class MusicDescriptionShelfRenderer(

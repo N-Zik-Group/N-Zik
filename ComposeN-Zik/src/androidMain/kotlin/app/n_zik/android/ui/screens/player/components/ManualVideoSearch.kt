@@ -1,25 +1,12 @@
 package app.n_zik.android.ui.screens.player.components
 
-import androidx.compose.runtime.key
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.enums.ContentType
-import app.n_zik.android.ui.screens.searchresult.OnlineSearchTrackRows
-import app.n_zik.android.ui.screens.searchresult.projectItemsPage
-import app.n_zik.android.ui.screens.searchresult.rememberOnlineSearchTrackRows
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.preferences
-import kotlinx.coroutines.launch
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.fromSurface
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -29,8 +16,11 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -42,38 +32,49 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import androidx.media3.common.util.UnstableApi
-import androidx.media3.common.MediaItem
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import timber.log.Timber
+
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.GlassRippleProvider
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.menu.MenuSheetDragHandle
 import app.n_zik.android.components.menu.song.SongMenuSurface
+import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.UnifiedSearchBar
 import app.n_zik.android.components.theme.AppearanceMenuSheet
 import app.n_zik.android.components.ui.UiTextButton
+import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.LikeStateManager
+import app.n_zik.android.enums.ContentType
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.items.VideoItem
 import app.n_zik.android.ui.items.VideoItemPlaceholder
+import app.n_zik.android.ui.screens.searchresult.OnlineSearchTrackRows
+import app.n_zik.android.ui.screens.searchresult.projectItemsPage
 import app.n_zik.android.ui.screens.searchresult.rememberItemsPageScope
-import app.n_zik.android.components.search.SearchEmptyFeedback
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
+import app.n_zik.android.ui.screens.searchresult.rememberOnlineSearchTrackRows
+import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.forcePlay
+import app.n_zik.android.utils.fromSurface
+import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.searchPage
 import app.n_zik.innertube.requests.searchPageContinuation
 import app.n_zik.innertube.utils.from
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.withContext
-import timber.log.Timber
 
 /** Opens the standard menu surface at the expanded anchor. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -146,8 +147,13 @@ internal fun ManualVideoSearch(
             if (result == null) error("Video search did not return a result")
             val page = result.getOrThrow()
             rawResults = mergeManualVideos(rawResults, page?.items.orEmpty())
+            val next = page?.continuation?.takeIf(String::isNotBlank)
+            if (next != null && (next == pageToken || next in completedPages)) {
+                failed = true
+                return@LaunchedEffect
+            }
             pageToken?.let(completedPages::add)
-            continuation = page?.continuation?.takeIf { it.isNotBlank() && it !in completedPages }
+            continuation = next
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {

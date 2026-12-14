@@ -42,6 +42,23 @@ class CatalogueContinuationParsingTest {
     }
 
     @Test
+    fun `filtered direct sections and nested shelves preserve items and cursors`() {
+        val shelf = """{"musicShelfRenderer":{"contents":[${searchSong("song")},${token("a")}]}}"""
+        val nested = """{"itemSectionRenderer":{"contents":[{},$shelf]}}"""
+        for (row in listOf(shelf, nested)) {
+            val section = """{"contents":[$row]}"""
+            val page = innertubeResponseJson.decodeFromString<SearchResponse>(
+                """{"contents":{"sectionListRenderer":$section}}""",
+            ).toSearchPage(Innertube.SongItem::from, "songs")
+            assertEquals(listOf("song"), page?.items?.map { it.key })
+            assertEquals(listOf("a"), page?.tokens)
+            val more = searchContinuation("""{"continuationContents":{"sectionListContinuation":$section}}""")
+            assertEquals(listOf("song"), more.items.map { it.key })
+            assertEquals(listOf("a"), more.tokens)
+        }
+    }
+
+    @Test
     fun `search decodes inline legacy and appended continuations in order`() {
         val first = innertubeResponseJson.decodeFromString<SearchResponse>(
             """{"contents":{"tabbedSearchResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{

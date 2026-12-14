@@ -442,6 +442,27 @@ internal class DialogPresenceTest : DialogPresenceTestBase() {
     }
 
     @OptIn(UnstableApi::class)
+    @Test fun `manual video search stops a repeated cursor until the same page is retried`() {
+        val requests = AtomicInteger()
+        dialogPresenceAnimationScenarios.content {
+            ManualVideoSearch(initialQuery = "sample", onDismiss = {}, loadPage = { _, token ->
+                val request = requests.incrementAndGet()
+                assertEquals(if (request == 1) null else "A", token)
+                Result.success(Innertube.ItemsPage<Innertube.VideoItem>(emptyList(), if (request < 3) "A" else null))
+            })
+        }
+        compose.waitUntil(5_000) {
+            dialogPresenceAnimationScenarios.advance(32)
+            requests.get() == 2
+        }
+        dialogPresenceAnimationScenarios.advance()
+        assertEquals(2, requests.get())
+        compose.onNodeWithText(context.getString(R.string.common_action_retry)).performClick()
+        dialogPresenceAnimationScenarios.advance()
+        compose.waitUntil(5_000) { requests.get() == 3 }
+    }
+
+    @OptIn(UnstableApi::class)
     @Test fun `manual video search can retry the same failed request`() {
         val requests = AtomicInteger()
         dialogPresenceAnimationScenarios.content {

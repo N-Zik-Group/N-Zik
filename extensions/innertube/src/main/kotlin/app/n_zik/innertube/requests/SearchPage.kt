@@ -9,6 +9,7 @@ import app.n_zik.innertube.models.BrowseResponse
 import app.n_zik.innertube.models.Continuation
 import app.n_zik.innertube.models.MusicShelfRenderer
 import app.n_zik.innertube.models.SearchResponse
+import app.n_zik.innertube.models.SectionListRenderer
 import app.n_zik.innertube.utils.runCatchingNonCancellable
 
 /** Automatic lookups never return a continuation that could later be sent with login. */
@@ -58,10 +59,15 @@ internal fun <T : Innertube.Item> SearchResponse.toSearchPage(
 ): CatalogueSlice<T>? {
     val section = contents?.tabbedSearchResultsRenderer?.tabs?.firstNotNullOfOrNull {
         it.tabRenderer?.content?.sectionListRenderer
-    } ?: return null
-    val shelves = section.contents.orEmpty().mapNotNull { it.musicShelfRenderer }
+    } ?: contents?.sectionListRenderer ?: return null
+    val shelves = section.contents.orEmpty().searchShelves()
     if (shelves.isEmpty() && section.continuations.isNullOrEmpty()) return null
     return searchShelves(shelves, section.continuations, mapper, params)
+}
+
+private fun List<SectionListRenderer.Content>.searchShelves() = flatMap { section ->
+    listOfNotNull(section.musicShelfRenderer) +
+        section.itemSectionRenderer?.contents.orEmpty().mapNotNull { it.musicShelfRenderer }
 }
 
 @Serializable
@@ -94,7 +100,7 @@ internal data class SearchContinuationResponse(
     ): CatalogueSlice<T> {
         val section = continuationContents?.sectionListContinuation
         val shelves = listOfNotNull(continuationContents?.musicShelfContinuation) +
-            section?.contents.orEmpty().mapNotNull { it.musicShelfRenderer }
+            section?.contents.orEmpty().searchShelves()
         if (continuationContents != null && (section != null || shelves.isNotEmpty())) {
             check(shelves.isNotEmpty() || section?.contents?.isEmpty() == true || !section?.continuations.isNullOrEmpty()) {
                 "Unrecognized search section continuation"
