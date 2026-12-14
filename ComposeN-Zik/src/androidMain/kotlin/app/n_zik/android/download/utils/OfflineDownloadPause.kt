@@ -10,13 +10,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.download.services.ProfileDownloadCommands
 
 /** Serialized on Media3's application looper, independent of the stored manual pause. */
 internal class OfflineDownloadPause(initiallyOffline: Boolean) {
-    var suspended = initiallyOffline
+    @Volatile var suspended = initiallyOffline
         private set
+
+    @Volatile private var observing = false
+    val observedNetworkBlock: Boolean? get() = suspended.takeIf { observing }
 
     private val cleanups = MutableStateFlow(0)
     val cleaning: Boolean get() = cleanups.value > 0
@@ -35,17 +37,26 @@ internal class OfflineDownloadPause(initiallyOffline: Boolean) {
     ) {
         val handler = Handler(manager.applicationLooper)
         scope.launch {
-            OfflineMode.enabledFlow(context).collect { offline ->
+            downloadPolicyChanges(context) { observing = it }.collect {
                 handler.post {
+                    val blocked = !isOwnerCurrent() || downloadNetworkBlocked(context)
                     update(
-                        offline = offline,
-                        canResume = { !OfflineMode.enabled(context) && isOwnerCurrent() && !owner.isPaused(context) },
+                        offline = blocked,
+                        canResume = { !owner.isPaused(context) },
                         pause = manager::pauseDownloads,
                         resume = manager::resumeDownloads,
                     )
                 }
             }
         }
+    }
+
+    /** A service command can observe a restriction before the network callback reaches the looper. */
+    fun suspendIfBlocked(context: Context, manager: DownloadManager): Boolean {
+        if (!downloadNetworkBlocked(context)) return false
+        suspended = true
+        manager.pauseDownloads()
+        return true
     }
 
     /** The service records the user's intent immediately, but Media3 must stay paused until cleanup finishes. */

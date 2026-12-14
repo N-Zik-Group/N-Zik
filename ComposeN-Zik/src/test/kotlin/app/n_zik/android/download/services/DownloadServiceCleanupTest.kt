@@ -4,6 +4,8 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Looper
 import androidx.media3.common.util.UnstableApi
@@ -22,6 +24,7 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -35,7 +38,11 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowNetworkCapabilities
 
+import app.n_zik.android.utils.allowMobileDownloadsKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.download.utils.downloadNetworkBlocked
 import app.n_zik.android.core.backup.isLibraryReady
 import app.n_zik.android.download.utils.DOWNLOAD_STARTUP_HOLD
 import app.n_zik.android.download.utils.MyDownloadHelper
@@ -60,6 +67,7 @@ class DownloadServiceCleanupTest {
 
     @Before
     fun setup() {
+        context.preferences.edit().putBoolean(allowMobileDownloadsKey, true).commit()
         mockkStatic("app.n_zik.android.GlobalVarsKt")
         mockkStatic("app.n_zik.android.core.backup.LibraryStartupWorkerGateKt")
         every { app.n_zik.android.appContext() } returns context
@@ -91,6 +99,7 @@ class DownloadServiceCleanupTest {
 
     @After
     fun release() {
+        context.preferences.edit().remove(allowMobileDownloadsKey).commit()
         DownloadService.clearDownloadManagerHelpers()
         unmockkAll()
         pauseField.set(binding, previous)
@@ -234,6 +243,65 @@ class DownloadServiceCleanupTest {
         assertEquals(requirements, manager.requirements)
         assertTrue(manager.downloadsPaused)
         assertNull(starts.poll())
+    }
+
+    @Test
+    fun `startup and explicit resume wait for metered wifi without clearing unrelated stops`() = runTest {
+        val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val network = checkNotNull(connectivity.activeNetwork)
+        val shadow = shadowOf(connectivity)
+        val existingCallbacks = shadow.getNetworkCallbacks().toSet()
+        fun transport(wifi: Boolean) {
+            val caps = ShadowNetworkCapabilities.newInstance()
+            shadowOf(caps).apply {
+                addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                if (!wifi) addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+                addTransportType(if (wifi) NetworkCapabilities.TRANSPORT_WIFI else NetworkCapabilities.TRANSPORT_CELLULAR)
+            }
+            shadow.setNetworkCapabilities(network, caps)
+            (shadow.getNetworkCallbacks() - existingCallbacks).forEach { it.onCapabilitiesChanged(network, caps) }
+            testScheduler.runCurrent()
+            main.idle()
+        }
+        fun allowMobile(allow: Boolean) {
+            context.preferences.edit().putBoolean(allowMobileDownloadsKey, allow).commit()
+            main.idle()
+            testScheduler.runCurrent()
+            main.idle()
+        }
+        context.preferences.edit().remove(allowMobileDownloadsKey).commit()
+        transport(wifi = false)
+        assertTrue(downloadNetworkBlocked(context))
+        policy.observe(context, manager, owner, { true }, backgroundScope)
+        testScheduler.runCurrent()
+        main.idle()
+        owner.setPaused(context, true)
+        val controller = Robolectric.buildService(MyDownloadService::class.java).create()
+        try {
+            controller.get().onStartCommand(owner.intent(context, DownloadService.ACTION_RESUME_DOWNLOADS), 0, 1)
+            main.idle()
+            assertFalse(owner.isPaused(context))
+            assertTrue(manager.downloadsPaused)
+            assertNull(starts.poll(200, TimeUnit.MILLISECONDS))
+            transport(wifi = true)
+            assertFalse(downloadNetworkBlocked(context))
+            assertFalse(manager.downloadsPaused)
+            assertEquals("held", starts.poll(5, TimeUnit.SECONDS))
+            assertEquals(17, disk.getDownload("other")?.stopReason)
+            transport(wifi = false)
+            assertTrue(manager.downloadsPaused)
+            allowMobile(true)
+            assertFalse(manager.downloadsPaused)
+            allowMobile(false)
+            assertTrue(manager.downloadsPaused)
+            owner.setPaused(context, true)
+            transport(wifi = true)
+            assertTrue(manager.downloadsPaused)
+        } finally {
+            controller.destroy()
+            owner.setPaused(context, false)
+        }
     }
 
     @Test

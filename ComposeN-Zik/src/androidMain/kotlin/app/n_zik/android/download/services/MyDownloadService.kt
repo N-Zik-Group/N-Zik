@@ -28,7 +28,6 @@ import app.n_zik.android.R
 import app.n_zik.android.awaitLibraryReady
 import app.n_zik.android.core.backup.LibraryStartupException
 import app.n_zik.android.core.backup.isLibraryReady
-import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.notifications.channelId
 import app.n_zik.android.core.profiles.LegacyMediaAccess
 import app.n_zik.android.core.profiles.ProfileDataItem
@@ -145,7 +144,9 @@ class MyDownloadService : DownloadService(
         if (!attach) return
         super.onCreate()
         downloadManagerStarted = true
-        if (commands?.isPaused(this) == true || OfflineMode.enabled(this)) MyDownloadHelper.getDownloadManager(this).pauseDownloads()
+        val manager = MyDownloadHelper.getDownloadManager(this)
+        if (commands?.isPaused(this) == true) manager.pauseDownloads()
+        else MyDownloadHelper.suspendForDownloadNetwork(this, manager)
     }
 
     override fun onStartCommand(command: Intent?, flags: Int, startId: Int): Int {
@@ -212,7 +213,9 @@ class MyDownloadService : DownloadService(
                     ACTION_PAUSE_DOWNLOADS -> MyDownloadHelper.pauseDownloadCommands(this, target)
                     ACTION_RESUME_DOWNLOADS -> {
                         MyDownloadHelper.resumeDownloadCommands(this, target)
-                        if (MyDownloadHelper.offlinePause.deferResumeForCleanup() || OfflineMode.enabled(this)) {
+                        if (MyDownloadHelper.offlinePause.deferResumeForCleanup() ||
+                            MyDownloadHelper.suspendForDownloadNetwork(this, MyDownloadHelper.getDownloadManager(this))
+                        ) {
                             admittedIntent = Intent(intent).setAction(ACTION_INIT)
                         }
                         releaseStartupTransfers(target)
@@ -344,7 +347,6 @@ class MyDownloadService : DownloadService(
     }
 
     override fun getDownloadManager(): DownloadManager {
-
         // Media3 caches the helper per service class.
         val downloadManager: DownloadManager = MyDownloadHelper.getDownloadManager(this)
         downloadManager.addListener(

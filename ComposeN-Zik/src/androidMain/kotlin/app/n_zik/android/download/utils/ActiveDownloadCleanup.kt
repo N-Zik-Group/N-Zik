@@ -13,7 +13,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.profiles.LegacyMediaAccess
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
@@ -140,7 +139,7 @@ internal object ActiveDownloadCleanup {
             var abandoned = false
             val cleanupPause = MyDownloadHelper.offlinePause.holdForCleanup(manager) {
                 target.commands == ProfileDownloadCommands.capture(context) &&
-                    !target.commands.isPaused(context) && !OfflineMode.enabled(context)
+                    !target.commands.isPaused(context) && !downloadNetworkBlocked(context)
             }
             fun release() {
                 reserved.forEach { (_, reservation) -> reservation.close() }

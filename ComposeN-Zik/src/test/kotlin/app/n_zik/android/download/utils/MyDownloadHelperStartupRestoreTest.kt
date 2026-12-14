@@ -41,6 +41,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
+import app.n_zik.android.utils.allowMobileDownloadsKey
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.network.fullOfflineModeKey
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
@@ -119,6 +120,7 @@ class MyDownloadHelperStartupRestoreTest {
             awaitCondition(pumpMain = true) { manager.isInitialized }
             manager.resumeDownloads()
             val policy = OfflineDownloadPause(false)
+            context.preferences.edit().putBoolean(allowMobileDownloadsKey, true).commit()
             policy.observe(context, manager, owner, { true }, backgroundScope)
             setOffline(manager, true)
             assertTrue(manager.downloadsPaused)
@@ -134,7 +136,7 @@ class MyDownloadHelperStartupRestoreTest {
             assertFalse(manager.downloadsPaused)
         } finally {
             owner.setPaused(context, false)
-            context.preferences.edit().remove(fullOfflineModeKey).commit()
+            context.preferences.edit().remove(fullOfflineModeKey).remove(allowMobileDownloadsKey).commit()
             manager.release()
         }
     }
@@ -147,6 +149,7 @@ class MyDownloadHelperStartupRestoreTest {
         try {
             awaitCondition(pumpMain = true) { manager.isInitialized }
             val policy = OfflineDownloadPause(false)
+            context.preferences.edit().putBoolean(allowMobileDownloadsKey, true).commit()
             policy.observe(context, manager, owner, { true }, backgroundScope)
             for (alreadyOffline in listOf(false, true)) {
                 manager.resumeDownloads()
@@ -162,7 +165,7 @@ class MyDownloadHelperStartupRestoreTest {
                 assertFalse(manager.downloadsPaused)
             }
         } finally {
-            context.preferences.edit().remove(fullOfflineModeKey).commit()
+            context.preferences.edit().remove(fullOfflineModeKey).remove(allowMobileDownloadsKey).commit()
             manager.release()
         }
     }
@@ -177,6 +180,7 @@ class MyDownloadHelperStartupRestoreTest {
             manager.resumeDownloads()
             awaitCondition(pumpMain = true) { manager.isIdle }
             val policy = OfflineDownloadPause(false)
+            context.preferences.edit().putBoolean(allowMobileDownloadsKey, true).commit()
             policy.observe(context, manager, owner, { true }, backgroundScope)
             policy.holdForCleanup(manager) { !owner.isPaused(context) }.use {
                 assertTrue(manager.downloadsPaused)
@@ -188,7 +192,7 @@ class MyDownloadHelperStartupRestoreTest {
             assertTrue(manager.downloadsPaused)
         } finally {
             owner.setPaused(context, false)
-            context.preferences.edit().remove(fullOfflineModeKey).commit()
+            context.preferences.edit().remove(fullOfflineModeKey).remove(allowMobileDownloadsKey).commit()
             manager.release()
         }
     }

@@ -148,6 +148,9 @@ class DownloadAttemptIndexTest {
         val restarted = DownloadAttemptIndex(DefaultDownloadIndex(provider), provider, cache) { true }
         restarted.setDownloadingStatesToQueued()
         assertTrue(restarted.wasRestored(retryRequest))
+        assertTrue(restarted.claimRestoredMetadata(retryRequest))
+        assertFalse(restarted.claimRestoredMetadata(retryRequest))
+        assertTrue(restarted.wasRestored(retryRequest))
     }
 
     @Test

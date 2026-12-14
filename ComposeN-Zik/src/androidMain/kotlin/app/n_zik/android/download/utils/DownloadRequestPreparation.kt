@@ -1,11 +1,16 @@
 package app.n_zik.android.download.utils
 
+import java.util.concurrent.ConcurrentHashMap
+
 import android.content.Context
 import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.DownloadRequest
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+
 import app.n_zik.android.R
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.core.coil.ImageCacheFactory
@@ -52,6 +57,24 @@ internal suspend fun createDownloadRequest(
         .build()
 }
 
+private class MetadataPreload(var item: MediaItem?) {
+    val mutex = Mutex()
+    var lyricsLoaded = false
+}
+
+private val pendingMetadata = ConcurrentHashMap<Pair<ProfileDownloadCommands, String>, MetadataPreload>()
+
+internal fun forgetDownloadMetadata(owner: ProfileDownloadCommands, songId: String) {
+    pendingMetadata.remove(owner to songId)
+}
+
+/** Register on the manager looper so completion cannot overtake the restored transfer. */
+internal fun prepareDownloadMetadataResume(owner: ProfileDownloadCommands, songId: String, restored: Boolean): Boolean {
+    val key = owner to songId
+    if (restored) pendingMetadata.putIfAbsent(key, MetadataPreload(null))
+    return pendingMetadata.containsKey(key)
+}
+
 @UnstableApi
 internal suspend fun preloadDownloadMetadata(
     context: Context,
@@ -59,7 +82,46 @@ internal suspend fun preloadDownloadMetadata(
     owner: ProfileDownloadCommands,
 ) = withContext(NzikDispatchers.DATA) {
     if (owner != ProfileDownloadCommands.capture(context)) return@withContext
-    downloadSyncedLyrics(mediaItem.asSong)
-    if (owner != ProfileDownloadCommands.capture(context)) return@withContext
-    ImageCacheFactory.preloadImage(mediaItem.mediaMetadata.artworkUri.toString())
+    pendingMetadata.putIfAbsent(owner to mediaItem.mediaId, MetadataPreload(mediaItem))
+    resumeDownloadMetadata(context, owner, mediaItem.mediaId)
+}
+
+// The transfer callback can race submission or repeat after a pause. Only run unfinished steps.
+@UnstableApi
+internal suspend fun resumeDownloadMetadata(
+    context: Context,
+    owner: ProfileDownloadCommands,
+    songId: String,
+    completed: Boolean = false,
+) {
+    val key = owner to songId
+    val pending = pendingMetadata[key] ?: return
+    fun eligible(): Boolean {
+        if (pendingMetadata[key] !== pending) return false
+        if (owner != ProfileDownloadCommands.capture(context)) {
+            pendingMetadata.remove(key, pending)
+            return false
+        }
+        return !downloadNetworkBlocked(context)
+    }
+    pending.mutex.withLock {
+        try {
+            if (!eligible()) return
+            val item = pending.item ?: qualityRefreshMediaItem(songId).also { pending.item = it }
+            if (!pending.lyricsLoaded) {
+                if (!eligible()) return
+                downloadSyncedLyrics(item.asSong)
+                pending.lyricsLoaded = true
+            }
+            if (!eligible()) return
+            ImageCacheFactory.preloadImage(item.mediaMetadata.artworkUri.toString())
+        } catch (failure: Exception) {
+            pendingMetadata.remove(key, pending)
+            throw failure
+        } finally {
+            // Completion waits behind ongoing lyrics/artwork before retiring any blocked work.
+            if (completed) pendingMetadata.remove(key, pending)
+        }
+        pendingMetadata.remove(key, pending)
+    }
 }

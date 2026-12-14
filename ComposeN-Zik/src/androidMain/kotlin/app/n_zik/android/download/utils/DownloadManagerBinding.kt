@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
-import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.profiles.LegacyMediaAccess
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.cacheDatabaseProvider
@@ -52,8 +51,9 @@ internal class DownloadManagerBinding(
     private lateinit var databaseProvider: DatabaseProvider
 
     private lateinit var downloadManager: DownloadManager
-    lateinit var offlinePause: OfflineDownloadPause
+    @Volatile lateinit var offlinePause: OfflineDownloadPause
         private set
+    val networkPause: OfflineDownloadPause? get() = if (::offlinePause.isInitialized) offlinePause else null
     val activeCleanup: OfflineDownloadPause?
         get() = if (::offlinePause.isInitialized && offlinePause.cleaning) offlinePause else null
 
@@ -106,7 +106,7 @@ internal class DownloadManagerBinding(
                 DefaultDownloadIndex(provider), provider, cache, notificationCancellation, isOwnerCurrent,
             )
             val progressTicker = DownloadProgressTicker()
-            offlinePause = OfflineDownloadPause(OfflineMode.enabled(context))
+            offlinePause = OfflineDownloadPause(downloadNetworkBlocked(context))
             downloadManager = DownloadManager(
                 context,
                 attemptIndex,
@@ -139,6 +139,26 @@ internal class DownloadManagerBinding(
                             finalException: Exception?
                         ) = run {
                             val replacementId = download.request.replacementSongId()
+                            val songId = replacementId ?: download.request.id
+                            val completed = download.state == Download.STATE_COMPLETED
+                            if (commandOwner != null && download.state == Download.STATE_FAILED) {
+                                forgetDownloadMetadata(commandOwner, songId)
+                            }
+                            if (commandOwner != null && (download.state == Download.STATE_DOWNLOADING || completed) &&
+                                isOwnerCurrent() && prepareDownloadMetadataResume(
+                                    commandOwner, songId, attemptIndex.claimRestoredMetadata(download.request),
+                                )
+                            ) {
+                                coroutineScope.launch(NzikDispatchers.DATA) {
+                                    try {
+                                        resumeDownloadMetadata(context, commandOwner, songId, completed)
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (error: Exception) {
+                                        Timber.tag("MyDownloadHelper").w(error, "Unable to resume download metadata")
+                                    }
+                                }
+                            }
                             if (replacementId != null) {
                                 onReplacementChanged(context, downloadManager, download, replacementId, commandOwner, cache)
                                 return@run
@@ -164,6 +184,7 @@ internal class DownloadManagerBinding(
                         ) = run {
                             resolvedDownloadFormats.remove(download.request)
                             val replacementId = download.request.replacementSongId()
+                            if (commandOwner != null) forgetDownloadMetadata(commandOwner, replacementId ?: download.request.id)
                             if (replacementId != null) {
                                 attemptIndex.finish(download.request.id)
                                 ledger.releaseDownloadAdd(download.request.copyWithId(replacementId))

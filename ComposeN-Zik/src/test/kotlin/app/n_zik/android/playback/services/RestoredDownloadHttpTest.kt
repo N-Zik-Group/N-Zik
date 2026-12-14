@@ -53,6 +53,7 @@ import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.RestoredDownloader
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.exceptions.ExplicitContentException
+import app.n_zik.android.utils.allowMobileDownloadsKey
 import app.n_zik.android.utils.okHttpUpstreamDataSourceFactory
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
@@ -271,6 +272,7 @@ class RestoredDownloadHttpTest {
         mockkStatic("app.n_zik.android.GlobalVarsKt", "app.n_zik.android.utils.DataSourceKt")
         try {
             every { appContext() } returns context
+            context.preferences.edit().putBoolean(allowMobileDownloadsKey, true).commit()
             every { okHttpUpstreamDataSourceFactory() } returns OkHttpDataSource.Factory(client)
             MyDownloadHelper.songUrlCache.put(
                 mediaId = videoId,
@@ -292,12 +294,22 @@ class RestoredDownloadHttpTest {
                 source.close()
             }
         } finally {
+            context.preferences.edit().remove(allowMobileDownloadsKey).commit()
             MyDownloadHelper.songUrlCache.invalidate(videoId)
             unmockkStatic("app.n_zik.android.GlobalVarsKt", "app.n_zik.android.utils.DataSourceKt")
             client.connectionPool.evictAll()
             cache.release()
             provider.close()
         }
+    }
+
+    @Test
+    fun `bounded downloads require partial content even on a fresh transfer`() {
+        val audio = "abcde".encodeToByteArray()
+        assertThrows(DownloadRepresentationMismatch::class.java) {
+            readResponse(200, audio, position = 0L, length = 5L, total = 5L, bounded = true)
+        }
+        assertArrayEquals(audio, readResponse(206, audio, "bytes 0-4/10", 0L, 5L, 10L, bounded = true))
     }
 
     private fun readResponse(
@@ -308,13 +320,15 @@ class RestoredDownloadHttpTest {
         length: Long = C.LENGTH_UNSET.toLong(),
         total: Long? = null,
         chunked: Boolean = false,
+        bounded: Boolean = false,
     ): ByteArray = withHttpResponse(status, bytes, range, chunked) { url ->
         val client = OkHttpClient.Builder().callTimeout(5, TimeUnit.SECONDS).build()
         val upstream = OkHttpDataSource.Factory(client).createDataSource()
         val resolving = ResolvingDataSource(upstream) { it }
-        val source = DownloadHttpRangeDataSource(resolving, upstream) { total }
+        val source = DownloadHttpRangeDataSource(resolving, upstream, verifyResumedRanges = !bounded) { total }
         try {
-            val spec = DataSpec.Builder().setUri(url).setPosition(position).setLength(length).build()
+            val spec = DataSpec.Builder().setUri(url).setPosition(position).setLength(length)
+                .setCustomData(if (bounded) BoundedStreamRange(length, total) else null).build()
             readOpenedResponse(source, spec)
         } finally {
             source.close()

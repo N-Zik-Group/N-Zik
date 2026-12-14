@@ -18,9 +18,11 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.download.services.DOWNLOAD_REMOVE_TOKEN_EXTRA
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.enums.DownloadQualityFormat
+import app.n_zik.android.utils.allowMobileDownloadsKey
 import app.n_zik.android.utils.artistTextOrDb
 import app.n_zik.android.utils.downloadSyncedLyrics
 import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.preferences
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -33,6 +35,7 @@ import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
 import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -52,6 +55,110 @@ import org.robolectric.annotation.Config
 @Config(sdk = [33])
 class MyDownloadHelperCommandOrderTest {
     @Test
+    fun `transfer retries blocked metadata once for the same owner without repeating lyrics`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val owner = checkNotNull(ProfileDownloadCommands.capture(context))
+        val item = MediaItem.Builder().setMediaId("waiting-song")
+            .setMediaMetadata(MediaMetadata.Builder().setTitle("Track").setArtworkUri(Uri.parse("https://example.com/art")).build())
+            .build()
+        var blocked = true
+        mockkStatic(::downloadNetworkBlocked, ::downloadSyncedLyrics)
+        mockkObject(ImageCacheFactory)
+        try {
+            every { downloadNetworkBlocked(context, false) } answers { blocked }
+            coEvery { downloadSyncedLyrics(any()) } coAnswers { blocked = true }
+            coEvery { ImageCacheFactory.preloadImage(any(), any()) } just Runs
+            preloadDownloadMetadata(context, item, owner)
+            coVerify(exactly = 0) { downloadSyncedLyrics(any()) }
+            blocked = false
+            resumeDownloadMetadata(context, owner.copy(consumer = owner.consumer.copy(generation = "other")), item.mediaId)
+            coVerify(exactly = 0) { downloadSyncedLyrics(any()) }
+            resumeDownloadMetadata(context, owner, item.mediaId)
+            coVerify(exactly = 0) { ImageCacheFactory.preloadImage(any(), any()) }
+            blocked = false
+            repeat(2) { resumeDownloadMetadata(context, owner, item.mediaId) }
+            coVerify(exactly = 1) { downloadSyncedLyrics(any()) }
+            coVerify(exactly = 1) { ImageCacheFactory.preloadImage("https://example.com/art", any()) }
+        } finally {
+            forgetDownloadMetadata(owner, item.mediaId)
+            unmockkObject(ImageCacheFactory)
+            unmockkStatic(::downloadNetworkBlocked, ::downloadSyncedLyrics)
+        }
+    }
+
+    @Test
+    fun `a restored transfer loads local library metadata once and only when allowed`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val owner = checkNotNull(ProfileDownloadCommands.capture(context))
+        val item = MediaItem.Builder().setMediaId("restored-song")
+            .setMediaMetadata(MediaMetadata.Builder().setTitle("Track").setArtworkUri(Uri.parse("https://example.com/art")).build())
+            .build()
+        var blocked = true
+        mockkStatic(::downloadNetworkBlocked, ::downloadSyncedLyrics, ::qualityRefreshMediaItem)
+        mockkObject(ImageCacheFactory)
+        try {
+            every { downloadNetworkBlocked(context, false) } answers { blocked }
+            coEvery { qualityRefreshMediaItem(item.mediaId) } returns item
+            coEvery { downloadSyncedLyrics(any()) } just Runs
+            coEvery { ImageCacheFactory.preloadImage(any(), any()) } just Runs
+            assertTrue(prepareDownloadMetadataResume(owner, item.mediaId, restored = true))
+            resumeDownloadMetadata(context, owner, item.mediaId)
+            coVerify(exactly = 0) { qualityRefreshMediaItem(any()) }
+            blocked = false
+            repeat(2) { resumeDownloadMetadata(context, owner, item.mediaId) }
+            coVerify(exactly = 1) { qualityRefreshMediaItem(item.mediaId) }
+            coVerify(exactly = 1) { downloadSyncedLyrics(any()) }
+            coVerify(exactly = 1) { ImageCacheFactory.preloadImage("https://example.com/art", any()) }
+        } finally {
+            forgetDownloadMetadata(owner, item.mediaId)
+            unmockkObject(ImageCacheFactory)
+            unmockkStatic(::downloadNetworkBlocked, ::downloadSyncedLyrics, ::qualityRefreshMediaItem)
+        }
+    }
+
+    @Test
+    fun `completion before transfer dispatch or during lyrics preserves the artwork exactly once`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val owner = checkNotNull(ProfileDownloadCommands.capture(context))
+        val item = MediaItem.Builder().setMediaId("fast-song")
+            .setMediaMetadata(MediaMetadata.Builder().setTitle("Track").setArtworkUri(Uri.parse("https://example.com/art")).build())
+            .build()
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        mockkStatic(::downloadNetworkBlocked, ::downloadSyncedLyrics, ::qualityRefreshMediaItem)
+        mockkObject(ImageCacheFactory)
+        try {
+            every { downloadNetworkBlocked(context, false) } returns false
+            coEvery { qualityRefreshMediaItem(item.mediaId) } returns item
+            coEvery { downloadSyncedLyrics(any()) } coAnswers {
+                started.complete(Unit)
+                release.await()
+            }
+            coEvery { ImageCacheFactory.preloadImage(any(), any()) } just Runs
+            assertTrue(prepareDownloadMetadataResume(owner, item.mediaId, restored = true))
+            val transfer = launch { resumeDownloadMetadata(context, owner, item.mediaId) }
+            started.await()
+            val completion = launch { resumeDownloadMetadata(context, owner, item.mediaId, completed = true) }
+            kotlinx.coroutines.yield()
+            release.complete(Unit)
+            transfer.join()
+            completion.join()
+            coVerify(exactly = 1) { ImageCacheFactory.preloadImage("https://example.com/art", any()) }
+            assertTrue(prepareDownloadMetadataResume(owner, item.mediaId, restored = true))
+            resumeDownloadMetadata(context, owner, item.mediaId, completed = true)
+            resumeDownloadMetadata(context, owner, item.mediaId)
+            coVerify(exactly = 2) { downloadSyncedLyrics(any()) }
+            coVerify(exactly = 2) { ImageCacheFactory.preloadImage("https://example.com/art", any()) }
+            assertTrue(!prepareDownloadMetadataResume(owner, item.mediaId, restored = false))
+        } finally {
+            release.complete(Unit)
+            forgetDownloadMetadata(owner, item.mediaId)
+            unmockkObject(ImageCacheFactory)
+            unmockkStatic(::downloadNetworkBlocked, ::downloadSyncedLyrics, ::qualityRefreshMediaItem)
+        }
+    }
+
+    @Test
     fun `remove waits for its track to be scheduled and proceeds while lyrics are loading`() {
         val commands = Channel<Pair<String, String>>(Channel.UNLIMITED)
         val metadataStarted = CompletableDeferred<Unit>()
@@ -68,6 +175,8 @@ class MyDownloadHelperCommandOrderTest {
             .setMediaMetadata(MediaMetadata.Builder().setTitle("Track").build())
             .build()
         val other = MediaItem.Builder().setMediaId("other-track").build()
+        val prefs = context.preferences
+        val previousMobile = prefs.all[allowMobileDownloadsKey] as? Boolean
 
         mockkObject(Database)
         mockkStatic("app.n_zik.android.utils.SyncedLyricsDownloadKt", "app.n_zik.android.utils.MediaItemUtilsKt")
@@ -75,6 +184,7 @@ class MyDownloadHelperCommandOrderTest {
         val originalSchedule = MyDownloadHelper.scheduleDownloadRequest
         try {
             every { Database.asyncTransaction(any(), any()) } just Runs
+            prefs.edit().putBoolean(allowMobileDownloadsKey, true).commit()
             every { isNetworkConnected(context) } returns true
             coEvery { pending.artistTextOrDb() } coAnswers {
                 metadataStarted.complete(Unit)
@@ -110,6 +220,10 @@ class MyDownloadHelperCommandOrderTest {
         } finally {
             releaseMetadata.complete(Unit)
             releaseLyrics.complete(Unit)
+            prefs.edit().apply {
+                if (previousMobile == null) remove(allowMobileDownloadsKey)
+                else putBoolean(allowMobileDownloadsKey, previousMobile)
+            }.commit()
             MyDownloadHelper.scheduleDownloadRequest = originalSchedule
             unmockkStatic("app.n_zik.android.utils.SyncedLyricsDownloadKt", "app.n_zik.android.utils.MediaItemUtilsKt")
             unmockkStatic(::isNetworkConnected)

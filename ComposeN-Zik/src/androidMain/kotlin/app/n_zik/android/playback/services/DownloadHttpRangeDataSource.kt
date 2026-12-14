@@ -19,16 +19,23 @@ internal class DownloadHttpRangeDataSource(
     private val upstream: HttpDataSource,
     private val isVerifiedSabr: () -> Boolean = { false },
     private val verifyResumedRanges: Boolean = true,
+    private val beforeOpen: () -> Unit = {},
     private val expectedLength: () -> Long?,
 ) : DataSource by source {
     private var remaining = C.LENGTH_UNSET.toLong()
 
+    // Kotlin delegation does not forward the Java default implementation to the HTTP source.
+    override fun getResponseHeaders(): Map<String, List<String>> = source.responseHeaders
+
     override fun open(dataSpec: DataSpec): Long {
+        // A bounded range can open inside read(), before the network callback reaches the looper.
+        beforeOpen()
         remaining = C.LENGTH_UNSET.toLong()
+        val bounded = dataSpec.customData is BoundedStreamRange
         val opened = try {
             source.open(dataSpec)
         } catch (error: IOException) {
-            if (verifyResumedRanges && dataSpec.position > 0L &&
+            if ((bounded || verifyResumedRanges && dataSpec.position > 0L) &&
                 (DataSourceException.isCausedByPositionOutOfRange(error) ||
                     generateSequence<Throwable>(error) { it.cause }.any {
                         it is HttpDataSource.InvalidResponseCodeException && it.responseCode == HTTP_RANGE_NOT_SATISFIABLE
@@ -38,6 +45,7 @@ internal class DownloadHttpRangeDataSource(
         }
         if (isVerifiedSabr()) return opened
         val status = upstream.responseCode
+        if (bounded && status != HttpURLConnection.HTTP_PARTIAL) throw DownloadRepresentationMismatch()
         if (!verifyResumedRanges && status != HttpURLConnection.HTTP_PARTIAL) return opened
 
         val headers = source.responseHeaders

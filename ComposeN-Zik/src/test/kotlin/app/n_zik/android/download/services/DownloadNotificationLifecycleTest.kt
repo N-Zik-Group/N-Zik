@@ -1,5 +1,8 @@
 package app.n_zik.android.download.services
 
+import java.text.NumberFormat
+import java.util.Locale
+
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.Service
@@ -16,15 +19,6 @@ import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.R
-import app.n_zik.android.awaitLibraryReady
-import app.n_zik.android.core.backup.isLibraryReady
-import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
-import app.n_zik.android.core.notifications.channelId
-import app.n_zik.android.download.utils.DOWNLOAD_STARTUP_HOLD
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.download.utils.OfflineDownloadPause
 import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.every
@@ -48,8 +42,18 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.text.NumberFormat
-import java.util.Locale
+
+import app.n_zik.android.utils.allowMobileDownloadsKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.R
+import app.n_zik.android.awaitLibraryReady
+import app.n_zik.android.core.backup.isLibraryReady
+import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
+import app.n_zik.android.core.notifications.channelId
+import app.n_zik.android.download.utils.DOWNLOAD_STARTUP_HOLD
+import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.download.utils.OfflineDownloadPause
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
@@ -69,6 +73,7 @@ class DownloadNotificationLifecycleTest {
         // Media3 caches the first service manager across Robolectric tests.
         DownloadService.clearDownloadManagerHelpers()
         MyDownloadHelper.resetBatch()
+        context.preferences.edit().remove(allowMobileDownloadsKey).commit()
         unmockkAll()
     }
 
@@ -232,6 +237,7 @@ class DownloadNotificationLifecycleTest {
         verifyServiceResume(cleaning = true)
 
     private fun verifyServiceResume(cleaning: Boolean) {
+        context.preferences.edit().putBoolean(allowMobileDownloadsKey, true).commit()
         mockkStatic("app.n_zik.android.GlobalVarsKt")
         mockkStatic("app.n_zik.android.core.backup.LibraryStartupWorkerGateKt")
         every { app.n_zik.android.appContext() } returns context

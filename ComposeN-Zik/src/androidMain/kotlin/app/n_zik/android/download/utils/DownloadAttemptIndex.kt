@@ -63,11 +63,14 @@ internal class DownloadAttemptIndex(
     private val admissions = ConcurrentHashMap<String, Admission>()
     private val promotions = ConcurrentHashMap<String, Promotion>()
 
-    private val restored = ConcurrentHashMap.newKeySet<DownloadRequest>()
+    private val restored = ConcurrentHashMap<DownloadRequest, Boolean>()
     private var startupReconciled = false
     @Volatile private var startupOwnerDenied = false
 
-    fun wasRestored(request: DownloadRequest): Boolean = request in restored
+    fun wasRestored(request: DownloadRequest): Boolean = restored.containsKey(request)
+
+    /** Media3 may start a restored request repeatedly. Claim its library lookup only once. */
+    fun claimRestoredMetadata(request: DownloadRequest): Boolean = restored.replace(request, false, true)
 
     /** Publishes a verified local copy while its admitted canonical row is absent or still failed. */
     fun publishOfflineCopy(
@@ -171,7 +174,7 @@ internal class DownloadAttemptIndex(
                     cache.getContentMetadata(key).get(RETIRED_DOWNLOAD_KEY, 0L) != 1L
                 when {
                     !staged && eligible && row.state in STARTUP_PENDING_STATES -> {
-                        restored += request
+                        restored[request] = false
                         if (row.state != Download.STATE_STOPPED) {
                             // DownloadService resumes its manager on first attach, before app commands are admitted.
                             index.putDownload(row.withStartupState(Download.STATE_STOPPED, DOWNLOAD_STARTUP_HOLD))

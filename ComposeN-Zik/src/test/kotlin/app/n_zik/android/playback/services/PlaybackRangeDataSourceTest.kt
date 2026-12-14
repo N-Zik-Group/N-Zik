@@ -7,6 +7,8 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.TransferListener
+import io.mockk.every
+import io.mockk.mockk
 import java.io.EOFException
 import java.io.IOException
 import org.junit.Assert.assertArrayEquals
@@ -22,6 +24,33 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class PlaybackRangeDataSourceTest {
+    @Test
+    fun `download rechecks live policy at range rollover without polling on each read`() {
+        val remote = RangeFixture()
+        var blocked = false
+        var checks = 0
+        val response = mockk<HttpDataSource> { every { responseCode } returns 206 }
+        val http = DownloadHttpRangeDataSource(remote, response, beforeOpen = {
+            checks++
+            requireDownloadOnline(blocked)
+        }) { remote.audio.size.toLong() }
+        val source = PlaybackRangeDataSource(http)
+        try {
+            source.open(request())
+            assertEquals(listOf("bytes 0-3/11"), http.responseHeaders["Content-Range"])
+            val buffer = ByteArray(4)
+            assertEquals(2, source.read(buffer, 0, 2))
+            assertEquals(2, source.read(buffer, 2, 2))
+            assertEquals(1, checks)
+            blocked = true
+            assertThrows(IOException::class.java) { source.read(buffer, 0, 4) }
+            assertEquals(2, checks)
+            assertEquals(listOf(0L), remote.positions)
+        } finally {
+            source.close()
+        }
+    }
+
     @Test
     fun `unknown length is resolved from the full resource and reads through the final short block`() {
         val remote = RangeFixture()

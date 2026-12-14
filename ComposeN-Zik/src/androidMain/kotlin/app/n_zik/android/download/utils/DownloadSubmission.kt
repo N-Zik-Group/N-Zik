@@ -114,8 +114,7 @@ internal class DownloadSubmission(
                 return@withDownloadCommand false
             }
             if (submitted) insertDownloadSong(context, mediaItem, owner)
-            val scheduled = prepareAndScheduleDownload(context, mediaItem, owner, skipExisting)
-            !skipExisting || scheduled
+            prepareAndScheduleDownload(context, mediaItem, owner, skipExisting)
         }
         if (preload) preloadDownloadMetadata(context, mediaItem, owner)
     }

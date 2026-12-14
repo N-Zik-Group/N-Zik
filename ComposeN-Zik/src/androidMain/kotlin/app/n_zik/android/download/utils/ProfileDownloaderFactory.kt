@@ -21,6 +21,7 @@ import app.n_zik.android.playback.services.DownloadStreamFormat
 import app.n_zik.android.playback.services.StreamingCacheReaders
 import app.n_zik.android.playback.services.createDownloadDataSourceFactory
 import app.n_zik.android.playback.services.downloadQualityToInnerTubeX
+import app.n_zik.android.playback.services.requireDownloadOnline
 import app.n_zik.android.playback.services.verifyCompletedRestoredDownload
 import app.n_zik.android.playback.services.verifyRestoredDownload
 import app.n_zik.android.utils.isConnectionMetered
@@ -57,6 +58,7 @@ internal fun createProfileDownloaderFactory(
         val downloader = DefaultDownloaderFactory(source, executor).createDownloader(request)
         return object : Downloader by downloader {
             override fun download(progressListener: Downloader.ProgressListener?) {
+                requireDownloadOnline(downloadNetworkBlocked(context))
                 downloader.download(progressListener)
                 if (!isOwnerCurrent()) throw IOException("The download owner changed")
                 val representation = cache.getContentMetadata(request.cacheKey)
