@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
+    <string name="home_action_play_all">Spela alla</string>
+    <string name="home_action_shuffle">Blanda</string>
     <string name="glass_effect_active_tab_indicator">Aktiv flik</string>
     <string name="glass_effect_back">Tillbaka</string>
     <string name="glass_effect_color_vibrancy">Färg</string>
