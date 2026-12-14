@@ -1,4 +1,4 @@
-Interface YouTube Music multilíngue para Android, focada em desempenho, refinamentos de UI/UX, novos recursos e suporte a longo prazo.
+Um player de Música multilíngue do YouTube para Android.
 
 <b>Uso de IA:</b> Uso IA generativa no código (via <a href="https://github.com/bmad-code-org/BMAD-METHOD">BMAD Method</a>), revisada e testada antes de lançar.
 
@@ -9,14 +9,15 @@ Interface YouTube Music multilíngue para Android, focada em desempenho, refinam
 - Temas: AMOLED, Deep Dark, Crisp Light + acentos coloridos
 - Carrossel 3D e mini-jogador
 - Widgets: Música, Turbina, Playlist, acesso rápido, escolha rápida
-- Perfis de artistas, Discovery e humores, cabeçalhos recolhíveis
+- Perfis de artista, descoberta, humor e cabeçalhos residenciais colapsáveis
+- Fixar atalhos no Acesso rápido e revisitar as peças recentes no Histórico
 
 🎨 <b>Loja de temas (BETA)</b>
-- Navegue e baixe os temas da comunidade, pré-visualize-os no Normal e no Vidro, e escolha quais configurações de aparência serão aplicadas.
-- Crie temas locais ou compartilhe seus projetos com a comunidade. Importar e exportar temas como arquivos ZIP.
+- Pré-visualize os temas da comunidade no Normal ou Vidro, e então escolha quais configurações aplicar.
+- Criar, importar, exportar e compartilhar temas como arquivos ZIP.
 
 🫧 <b>Efeito Glass (BETA, opcional)</b>
-Desativado numa nova instalação. Ative nas Configurações: nativo, só contorno ou Glass por categoria, qualidade ajustável. Pode aumentar a carga gráfica e o consumo da bateria; reduza a qualidade ou desative.
+Desativado por padrão. Escolha nativo, contorno ou Vidro por categoria. Diminua a qualidade ou desative-a para economizar bateria.
 Créditos Glass: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / Backdrop (Apache-2.0).
 
 🎵 <b>Experiência de Áudio</b>
@@ -27,15 +28,18 @@ Créditos Glass: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / B
 - Audio Bar com seekbar de onda para navegação
 
 💾 <b>Offline, Metadados e Privacidade</b>
-- Cache inteligente e downloads de faixas/playlists, com qualidade selecionável
+- Qualidade inteligente de cache e download selecionável para músicas e playlists
+- Os downloads aguardam o Wi-Fi por padrão. Permitir dados móveis em Configurações → Download.
+- Configurações → Rede permite seguir o sistema Android Saver de dados e limitar o uso de dados em roaming separadamente.
+- Escolha uma resolução de vídeo ou permita a adaptação automática à sua conexão.
 - Exportação via FFmpeg com metadados completos (apenas builds padrão)
-- Reparo automático de metadados procura links de álbuns e créditos do artista ausentes durante a reprodução online. Verificação de inicialização para remover links obsoletos, mesclar artistas duplicados verificados e alinhar os nomes de artistas salvos.
+- Reparar links de álbuns e créditos de artista ausentes durante a reprodução. Verifique a limpeza de links obsoletos e artistas duplicados verificados.
 - Editor de metadados no app (AAC/Opus, capa)
 - Estatísticas de audição e histórico locais
 - Backup automático com intervalos e retenção próprios
 
 🔗 <b>Integrações</b>
-- Alternar entre contas do Google e canais do YouTube. Cada perfil N-Zik utiliza um canal de música do YouTube ativo para recomendações e reprodução.
+- Alterne contas do Google e canais do YouTube. Cada perfil usa um canal ativo.
 - Sincronização bilateral experimental da biblioteca do YouTube Music nas compilações Dev e Dev.
 - Scrobbling no Last.fm com Now Playing e love/unlove
 - Informações de artistas e álbuns do MusicBrainz
@@ -43,10 +47,10 @@ Créditos Glass: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / B
 - Importação/exportação de playlists: RiPlay, Spotify, YouTube Music, N-Zik
 
 👥 <b>Ouvir Juntos</b>
-- Junte-se ou crie sessões ao vivo com outros usuários, por código ou link de convite
+- Hospede ou entre em uma sessão ao vivo com um código ou link de convite
 
 🗓️ <b>Rewind</b>
-- Resumos anuais e mensais de audição, com playlists Rewind automáticas
+- Registos mensais e anuais com playlists automáticas de retrocesso
 
 📱 <b>Toque em Qualquer Lugar:</b> Android Auto, Automotive, TV e Tablets
 
@@ -54,7 +58,7 @@ Créditos Glass: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / B
 - Multi-perfil: banco de dados e configurações isoladas por perfil
 - Retomada automática ao conectar Bluetooth, fila persistente, auto-preenchimento
 - Lixeira inteligente, músicas ocultas, descurtir, controle parental
-- Suporte a proxy, adaptação da rede, exportação de logs
+- Suporte ao proxy e exportação de log
 - Rescue Center, tela de manutenção, onboarding, atalhos do app
 - Atualizações OTA do GitHub, temporizador de sono, reprodução em segundo plano
 
