@@ -1,102 +1,47 @@
-package app.n_zik.android.updater.services
-
-import android.app.Application
-import android.content.Intent
-import android.os.Environment
-import android.net.Uri
-import androidx.core.content.FileProvider
+package app.n_zik.android.updater.services
+
 import java.io.File
-import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.BuildConfig
-import app.n_zik.android.Dependencies
-import app.n_zik.android.MainApplicationimport app.n_zik.android.MainActivity
+import java.net.UnknownHostException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import android.app.Application
+import android.content.Intent
+import android.net.Uri
+import android.os.Environment
+import androidx.core.content.FileProvider
+import androidx.test.core.app.ApplicationProvider
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
+import io.mockk.verify
+import kotlinx.coroutines.runBlocking
+import okhttp3.Call
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import app.n_zik.android.BuildConfig
+import app.n_zik.android.MainActivity
 import app.n_zik.android.components.dialog.updater.CheckForUpdateDialog
-import app.n_zik.android.components.dialog.updater.NewUpdateAvailableDialog
+import app.n_zik.android.components.dialog.updater.NewUpdateAvailableDialog
 import app.n_zik.android.components.settings.common.hasAutoUpdate
-import app.n_zik.android.core.network.client.NetworkClientFactory
+import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.updater.models.CheckUpdateState
-import app.n_zik.android.updater.models.GithubRelease
 import app.n_zik.android.utils.checkBetaUpdatesKey
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.lastUpdateCheckKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.setActiveProfile
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.mockkObject
-import io.mockk.mockkStatic
-import io.mockk.unmockkObject
-import io.mockk.unmockkStatic
-import io.mockk.verify
-import kotlinx.coroutines.runBlocking
-import okhttp3.Call
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Protocol
-import okhttp3.Request
-import okhttp3.Response
-import okhttp3.ResponseBody
-import org.junit.After
-import org.junit.Assert.assertEqualsimport org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Assert.assertNull
-import org.junit.Before
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
-import java.net.UnknownHostException
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-
-/**
- * Pins the [Updater.githubRelease] state machine around `fetchUpdate`:
- * a previously published release is cleared when a re-check fails (bad
- * network response, or a release whose APK cannot be extracted for the
- * user), and a release is only published once its APK resolved. That is
- * what keeps a failed or undeliverable update from staying visible in
- * the UI (review #2 fix, pinned here per review #3).
- *
- * Robolectric + plain [Application] (the repo idiom from
- * NewUpdateAvailableDialogLandscapeWidthTest) so SharedPreferences,
- * resources and toasts behave natively; the network is scripted through
- * [NetworkClientFactory]. JUnit 4 executed through the project's
- * junit-vintage-engine on the JUnit 5 platform.
- */
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], application = Application::class)
-class UpdaterFetchStateTest {
-
-    private lateinit var httpClient: OkHttpClient
-
-    @Before
-    fun setUp() {
-        // Service-locator stub — the repo convention (MediaItemUtilsTest):
-        // a mockk'd MainApplication over the running plain Application
-        val appContext = ApplicationProvider.getApplicationContext<Application>()
-        val mainApplication = mockk<MainApplication>()
-        every { mainApplication.applicationContext } returns appContext
-        Dependencies.init(mainApplication)
-
-        httpClient = mockk()
-        mockkObject(NetworkClientFactory)
-        every { NetworkClientFactory.getClient() } returns httpClient
-        mockkStatic(::hasAutoUpdate)
-        every { hasAutoUpdate() } returns true
-        NewUpdateAvailableDialog.isCancelled = false
-    }
-
-    @After
-    fun tearDown() {
-        unmockkObject(NetworkClientFactory)
-        unmockkStatic(::hasAutoUpdate)
-        Updater.githubRelease = null
-        Updater.latestChangelog = null
-        NewUpdateAvailableDialog.isCancelled = false
-        NewUpdateAvailableDialog.isActive = false
-    }
-
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], application = Application::class)
+internal class UpdaterFetchStateTest : UpdaterFetchStateTestBase() {
     @Test
     fun `unsupported build ignores forced release checks`() {
         every { hasAutoUpdate() } returns false
@@ -128,7 +73,9 @@ class UpdaterFetchStateTest {
         every { call.execute() } returns response(200, "[]")
         runBlocking { Updater.checkForUpdate(isForced = true).join() }
         assertTrue(context.preferences.getLong(lastUpdateCheckKey, 0L) > 42L)
-        assertTrue(Updater.noCompatibleRelease)        assertNull(Updater.githubRelease)    }
+        assertTrue(Updater.noCompatibleRelease)
+        assertNull(Updater.githubRelease)
+    }
 
     @Test
     // The synchronous JUnit test waits for both updater requests to finish.
@@ -158,7 +105,26 @@ class UpdaterFetchStateTest {
         verify(exactly = 0) { NetworkClientFactory.getClient() }
     }
     @Test
-    fun `dismissing Ask only suppresses the prompt until the next mode activation`() {        Updater.reconcileUpdatePreferences(CheckUpdateState.Disabled, checkBetaUpdates = false)        try {            Updater.reconcileUpdatePreferences(CheckUpdateState.Ask, checkBetaUpdates = false)            assertTrue(CheckForUpdateDialog.isActive)            CheckForUpdateDialog.onDismiss()            Updater.reconcileUpdatePreferences(CheckUpdateState.Ask, checkBetaUpdates = false)            Updater.reconcileUpdatePreferences(CheckUpdateState.Ask, checkBetaUpdates = true)            assertFalse(CheckForUpdateDialog.isActive)            Updater.reconcileUpdatePreferences(CheckUpdateState.Disabled, checkBetaUpdates = true)            Updater.reconcileUpdatePreferences(CheckUpdateState.Ask, checkBetaUpdates = true)            assertTrue(CheckForUpdateDialog.isActive)            verify(exactly = 0) { NetworkClientFactory.getClient() }        } finally {            Updater.reconcileUpdatePreferences(CheckUpdateState.Disabled, checkBetaUpdates = false)        }    }    @Test    fun `changing mode invalidates a pending automatic result and preserves a manual result`() {        val automaticStarted = CountDownLatch(1)
+    fun `dismissing Ask only suppresses the prompt until the next mode activation`() {
+        Updater.reconcileUpdatePreferences(CheckUpdateState.Disabled, checkBetaUpdates = false)
+        try {
+            Updater.reconcileUpdatePreferences(CheckUpdateState.Ask, checkBetaUpdates = false)
+            assertTrue(CheckForUpdateDialog.isActive)
+            CheckForUpdateDialog.onDismiss()
+            Updater.reconcileUpdatePreferences(CheckUpdateState.Ask, checkBetaUpdates = false)
+            Updater.reconcileUpdatePreferences(CheckUpdateState.Ask, checkBetaUpdates = true)
+            assertFalse(CheckForUpdateDialog.isActive)
+            Updater.reconcileUpdatePreferences(CheckUpdateState.Disabled, checkBetaUpdates = true)
+            Updater.reconcileUpdatePreferences(CheckUpdateState.Ask, checkBetaUpdates = true)
+            assertTrue(CheckForUpdateDialog.isActive)
+            verify(exactly = 0) { NetworkClientFactory.getClient() }
+        } finally {
+            Updater.reconcileUpdatePreferences(CheckUpdateState.Disabled, checkBetaUpdates = false)
+        }
+    }
+    @Test
+    fun `changing mode invalidates a pending automatic result and preserves a manual result`() {
+        val automaticStarted = CountDownLatch(1)
         val manualStarted = CountDownLatch(1)
         val finishAutomatic = CountDownLatch(1)
         val finishManual = CountDownLatch(1)
@@ -304,24 +270,19 @@ class UpdaterFetchStateTest {
         }
     }
 
-    @Test
-    fun `a failed fetch clears a previously published release`() {
-        Updater.githubRelease = release("v8.5.0")
-        scriptResponse(code = 404)
-
-        // Wait for the request to finish before asserting the cleared release.
-
-        runBlocking { Updater.checkForUpdate(isForced = true, showDialog = false).join() }
-        assertNull(Updater.githubRelease)
-    }
-
-    @Test
-    fun `a successful fetch publishes the release only after the asset extracted`() {
-        // The test source set runs per build type — serve the asset this
-        // variant's user can actually install, derived from the same pure
+    @Test
+    fun `a failed fetch clears a previously published release`() {
+        Updater.githubRelease = release("v8.5.0")
+        scriptResponse(code = 404)
 
-        // helpers the production code uses (dev variants live on the dated
-        // dev channel, so they need the dated dev tag)
+        // Wait for the request to finish before asserting the cleared release.
+
+        runBlocking { Updater.checkForUpdate(isForced = true, showDialog = false).join() }
+        assertNull(Updater.githubRelease)
+    }
+
+    @Test
+    fun `a successful fetch publishes the release only after the asset extracted`() {
         val currentVersion = BuildConfig.VERSION_NAME
         val tag = if (Updater.isDevFamily(currentVersion)) "v9.0.0-dev-20260101" else "v9.0.0"
         val assets = Updater.targetBuildTypes(currentVersion, checkBetaUpdates = false)
@@ -330,11 +291,6 @@ class UpdaterFetchStateTest {
         scriptResponse(code = 200, body = releasesJson(tag, *assets.toTypedArray()))
 
         if (!Updater.isKnownFlavor(currentVersion)) {
-            // Unrecognized flavors (e.g. debug) are targeted at the
-            // non-existent "-unknown" tag — the served stable release with
-            // the matching base asset is never published: a previously
-            // published release is cleared and the no-update path completes
-            // (isCancelled flips) with nothing republished
             Updater.githubRelease = release("v8.5.0")
             Updater.checkForUpdate(isForced = true, showDialog = false)
             awaitUntil { NewUpdateAvailableDialog.isCancelled }
@@ -347,63 +303,17 @@ class UpdaterFetchStateTest {
         awaitUntil { Updater.githubRelease != null }
         assertEquals(tag, Updater.githubRelease?.tagName)
         assertEquals(assets.first(), Updater.build.name)
-    }
-
-    @Test
-    fun `a release without an installable asset leaves no published release`() {
-        Updater.githubRelease = release("v8.5.0")
-        scriptResponse(code = 200, body = releasesJson("v9.0.0", "N-Zik-beta.apk"))
-
+    }
+
+    @Test
+    fun `a release without an installable asset leaves no published release`() {
+        Updater.githubRelease = release("v8.5.0")
+        scriptResponse(code = 200, body = releasesJson("v9.0.0", "N-Zik-beta.apk"))
+
         // Wait for the request to finish before asserting the cleared release.
-
+
         runBlocking { Updater.checkForUpdate(isForced = true, showDialog = false).join() }
-        assertNull(Updater.githubRelease)
-    }
-
-    /** Scripts every [OkHttpClient.newCall] to the same canned [Response] (the releases list; the changelog fetch reuses it harmlessly). */
-    private fun scriptResponse(code: Int, body: String? = null) {
-        val call = mockk<Call>()
-        every { httpClient.newCall(any()) } returns call
-        every { call.execute() } returns response(code, body)
-    }
-
-    private fun response(code: Int, body: String?): Response {
-        val request = Request.Builder()
-            .url("https://api.github.com/repos/N-Zik-Group/N-Zik/releases")
-            .build()
-        val builder = Response.Builder()
-            .request(request)
-            .protocol(Protocol.HTTP_1_1)
-            .code(code)
-            .message(if (code == 200) "OK" else "Failed")
-        builder.body(ResponseBody.create("application/json".toMediaType(), body.orEmpty()))
-        return builder.build()
-    }
-
-    /** A single GitHub release carrying the given APK assets. */
-    private fun releasesJson(tagName: String, vararg assetNames: String): String {
-        val assets = assetNames.joinToString(",") { name ->
-            """{"id":1,"url":"https://api.github.com/repos/N-Zik-Group/N-Zik/releases/assets/1","name":"$name","size":1048576,"created_at":"2026-01-01T00:00:00Z","browser_download_url":"https://github.com/N-Zik-Group/N-Zik/releases/download/$tagName/$name"}"""
-        }
-        return """[{"id":1,"tag_name":"$tagName","name":"$tagName","body":"","prerelease":false,"assets":[$assets]}]"""
-    }
-
-    private fun release(tagName: String): GithubRelease = GithubRelease(
-        id = 1u,
-        tagName = tagName,
-        name = tagName,
-        body = "",
-        builds = emptyList()
-    )
-
-    /** `checkForUpdate` is fire-and-forget on a background dispatcher — poll until the asserted terminal state is reached (or fail loudly). */
-    private fun awaitUntil(timeoutMs: Long = 20_000, condition: () -> Boolean) {
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (!condition()) {
-            check(System.currentTimeMillis() < deadline) {
-                "condition not met within ${timeoutMs} ms"
-            }
-            Thread.sleep(50)
-        }
-    }
-}
+        assertNull(Updater.githubRelease)
+    }
+
+}

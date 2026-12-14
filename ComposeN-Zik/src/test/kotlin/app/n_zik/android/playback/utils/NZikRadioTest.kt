@@ -1,39 +1,27 @@
-package app.n_zik.android.playback.utils
-
-import android.net.Uri
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.R
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.SongTable
-import androidx.core.os.bundleOf
+package app.n_zik.android.playback.utils
+
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import io.mockk.Runs
-import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
-import io.mockk.just
-import io.mockk.mockk
-import io.mockk.mockkObject
-import io.mockk.mockkStatic
 import io.mockk.verify
-import app.n_zik.android.utils.maxSongsInQueueKey
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.nextPage
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Test
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import app.n_zik.android.R
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubEmptyFetch
 import app.n_zik.android.playback.utils.NZikRadioResponseFixtures.stubRadioFetch
-
-@OptIn(ExperimentalCoroutinesApi::class)
-class NZikRadioTest {
-
+import app.n_zik.android.utils.maxSongsInQueueKey
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.requests.nextPage
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class NZikRadioTest {
     private val fixture = NZikRadioTestFixture()
     internal val sharedPreferences get() = fixture.sharedPreferences
     internal val mockPlayer get() = fixture.mockPlayer
@@ -75,33 +63,6 @@ class NZikRadioTest {
         assertEquals(listOf("seed", "instrumental", "next"), queue.map(MediaItem::mediaId))
     }
 
-    /**
-     * Makes the relaxed [ExoPlayer] mock behave like a live queue backed by [queue].
-     *
-     * The media3 `Player` interface DOES declare `getMediaItems()`, but nothing in [NZikRadio]
-     * reads it: `discoverFilter` uses the legacy extension `Player.mediaItems`, which is an
-     * `AbstractList` over `mediaItemCount`/`getMediaItemAt`, and `injectIntoPlayer` reads
-     * `mediaItemCount` directly — so stubbing exactly those two members (plus the mutating
-     * `addMediaItems`/`removeMediaItems`/`moveMediaItem`) is what actually drives the queue in
-     * both code paths and in the assertions below.
-     */
-    internal fun stubQueue(queue: MutableList<MediaItem>) {
-        every { mockPlayer.mediaItemCount } answers { queue.size }
-        every { mockPlayer.getMediaItemAt(any()) } answers { queue[firstArg<Int>()] }
-        every { mockPlayer.addMediaItems(any<List<MediaItem>>()) } answers {
-            queue.addAll(firstArg())
-            Unit
-        }
-        every { mockPlayer.removeMediaItems(any<Int>(), any<Int>()) } answers {
-            queue.subList(firstArg<Int>(), secondArg<Int>()).clear()
-            Unit
-        }
-        every { mockPlayer.moveMediaItem(any<Int>(), any<Int>()) } answers {
-            queue.add(secondArg<Int>(), queue.removeAt(firstArg<Int>()))
-            Unit
-        }
-    }
-
     @Test
     fun `generated up next follows two exact tokens when the first pages only contain the seed`() =
         continuesGeneratedRadioPastSeedOnlyPages()
@@ -166,57 +127,6 @@ class NZikRadioTest {
     fun `a room marked seed cannot replace the protected queue`() =
         protectsRoomQueue()
 
-    /**
-     * Deterministic fetch harness for the issue #880 tests:
-     *
-     * - [NZikRadio.fetchDispatcher] is swapped for an [UnconfinedTestDispatcher] (same seam
-     *   pattern as `ShufflerTest`/`Shuffler.backgroundDispatcher`) so the fetch job runs to
-     *   completion synchronously on the test thread — assertions right after `startRadio` /
-     *   `autoFillQueue` are deterministic; no wall-clock polling, no `verify(timeout = ...)`.
-     * - `Dispatchers.Main` (== `NzikDispatchers.UI`) is likewise an [UnconfinedTestDispatcher],
-     *   because `fetchAndInject` hops to it for the queue read and the injection.
-     * - `Innertube.nextPage` (top-level suspend extension in `NextPageKt`) is static-mocked;
-     *   see [nextPageResult] for the double-wrap.
-     * - [Database] is object-mocked: `asyncTransaction` is a no-op (its block — the
-     *   `insertIgnore` writes — never runs) and `songTable` is a relaxed child mock whose
-     *   dislike lookups come back empty, so the filters keep every fetched song.
-     * - The real `SongItem.asMediaItem` (legacy, read-only) calls `Uri.parse` and
-     *   `androidx.core.os.BundleKt.bundleOf`, which are unavailable on the JVM — both are
-     *   static-mocked with relaxed stand-ins here and released by `unmockkAll()` in [teardown].
-     */
-    internal fun setupFetchHarness() {
-        nZikRadio.fetchDispatcher = UnconfinedTestDispatcher()
-
-        mockkStatic("app.n_zik.innertube.requests.NextPageKt")
-        mockkObject(Database)
-        every { Database.asyncTransaction(any(), any()) } just Runs
-        coEvery { Database.awaitWriteBatch<Boolean>(any(), any()) } coAnswers {
-            secondArg<suspend Database.() -> Boolean>()(Database)
-        }
-        every { Database.songTable } returns mockk<SongTable>(relaxed = true)
-        // `asMediaItem` calls `Uri.parse(...)` and `bundleOf(...)` per song — the returned
-        // mocks are only ever stored by the MediaItem/MediaMetadata builders.
-        mockkStatic(Uri::class)
-        every { Uri.parse(any()) } returns mockk(relaxed = true)
-        mockkStatic("androidx.core.os.BundleKt")
-        // the vararg signature of `bundleOf` requires the spread syntax
-        every { bundleOf(*anyVararg<Pair<String, Any?>>()) } returns mockk(relaxed = true)
-    }
-
-    /**
-     * Models production `forcePlay` = `setMediaItem(item, true)`, which replaces the WHOLE
-     * queue with the tapped song. Faithful to the real Player semantics: the replace-branch of
-     * `injectIntoPlayer` (`mediaItemCount > 1`) is therefore NOT exercised after a forcePlay —
-     * only the "mid-queue" test (tapped == current, no forcePlay) exercises it.
-     */
-    internal fun modelForcePlayReplacesQueue(queue: MutableList<MediaItem>) {
-        every { mockPlayer.setMediaItem(any<MediaItem>(), any<Boolean>()) } answers {
-            queue.clear()
-            queue.add(firstArg())
-            Unit
-        }
-    }
-
     @Test
     fun `protected recommendations use committed overrides without changing the order of allowed tracks`() =
         preservesAllowedRecommendationOrder()
@@ -224,7 +134,7 @@ class NZikRadioTest {
     @Test
     fun `enabling protection during the fetch leaves the queue in place when every recommendation is blocked`() =
         vetoesQueueWriteAfterPolicyChange()
-
+
     @Test
     fun `starting radio from the paused current track resumes that track`() {
         setupState(autoFillEnabled = false, discoverEnabled = false)
@@ -242,153 +152,126 @@ class NZikRadioTest {
         verify(exactly = 1) { mockPlayer.play() }
     }
 
-    // --- MATRIX CASES ---
-
-    // 1: ON, ON, ON -> Radio started (Discoveries only)
-    @Test
+    // 1: ON, ON, ON -> Radio started (Discoveries only)
+    @Test
     fun `case 1 - startRadio with Radio ON, AutoFill ON, Discover ON`() = startWithAutoFillAndDiscovery()
-
-    // 2: ON, ON, OFF -> Radio started (Includes known songs)
-    @Test
+
+    // 2: ON, ON, OFF -> Radio started (Includes known songs)
+    @Test
     fun `case 2 - startRadio with Radio ON, AutoFill ON, Discover OFF`() = startWithAutoFillAndClassic()
-
-    // 3: ON, OFF, ON -> Radio started (Discoveries only)
-    @Test
+
+    // 3: ON, OFF, ON -> Radio started (Discoveries only)
+    @Test
     fun `case 3 - startRadio with Radio ON, AutoFill OFF, Discover ON`() = startWithDiscoveryWithoutAutoFill()
-
-    // 4: ON, OFF, OFF -> Radio started (Includes known songs)
-    @Test
+
+    // 4: ON, OFF, OFF -> Radio started (Includes known songs)
+    @Test
     fun `case 4 - startRadio with Radio ON, AutoFill OFF, Discover OFF`() = startClassicWithoutAutoFill()
-
-    // --- AUTO-CORRECTION AND ERROR CASES ---
-
-    // --- ISSUE #880: reliable stop on the first tap + queue that really gets replaced ---
 
-    /**
-     * STOP_FROM_OTHER_SONG — regression for #880 scene 2: the "Stop radio" entry from ANOTHER
-     * song's menu must stop the radio on the very first tap. The old mediaId equality check
-     * re-started the radio on the tapped song instead (the first tap "did nothing").
-     */
-    @Test
-    fun `radio ON stops on the first tap from another song menu`() {
-        setupState(autoFillEnabled = true, discoverEnabled = false)
-        setupFetchHarness()
-        val queue = mutableListOf(mediaItem("A"))
-        stubQueue(queue)
-        every { mockPlayer.currentMediaItem } returns mediaItem("A")
-        every { mockPlayer.currentMediaItemIndex } returns 0
-        stubRadioFetch("A", "PL_880_a", listOf("r1", "r2"))
-
-        // Start the radio on the current song (successful fetch -> queue gains the radio songs)
-        nZikRadio.startRadio(mediaItem("A"), isExplicit = true)
-        assertTrue(nZikRadio.isRadioActive)
-
-        // The "Stop radio" entry of another song's menu: the FIRST tap must stop it
-        nZikRadio.startRadio(mediaItem("B"), isExplicit = true)
-
-        assertFalse(nZikRadio.isRadioActive, "the radio must stop on the very first tap")
-        verify { Toaster.i(R.string.radio_stopped_message) }
-        // No forcePlay for the tapped song...
-        verify(exactly = 0) { mockPlayer.setMediaItem(any<MediaItem>(), any<Boolean>()) }
-        // ...and no re-fetch: the initial start's seed + playlist calls exactly once, and NOT a
-        // single fetch for the tapped song "B" (a re-fetch would only hit the strict static mock
+    @Test
+    fun `radio ON stops on the first tap from another song menu`() {
+        setupState(autoFillEnabled = true, discoverEnabled = false)
+        setupFetchHarness()
+        val queue = mutableListOf(mediaItem("A"))
+        stubQueue(queue)
+        every { mockPlayer.currentMediaItem } returns mediaItem("A")
+        every { mockPlayer.currentMediaItemIndex } returns 0
+        stubRadioFetch("A", "PL_880_a", listOf("r1", "r2"))
 
-        // on the IO thread and stay invisible without this assertion)
-        coVerify(exactly = 1) { Innertube.nextPage(videoId = "A") }
-        coVerify(exactly = 1) { Innertube.nextPage(videoId = "A", playlistId = "PL_880_a") }
-        coVerify(exactly = 0) { Innertube.nextPage(videoId = "B") }
-        coVerify(exactly = 0) { Innertube.nextPage(videoId = "B", playlistId = any()) }
-        // The queue is untouched by the stop
-        assertEquals(3, queue.size)
-    }
-
-    /** STOP_NO_CURRENT: an explicit stop tap while `currentMediaItem` is null must stop the radio on the first tap (the old check `currentMediaItem?.mediaId == mediaItem.mediaId` could never match a null current item, so the tap re-started the radio instead). */
-    @Test
-    fun `radio ON stops on the first tap when currentMediaItem is null`() {
-        setupState(autoFillEnabled = true, discoverEnabled = false)
-        setupFetchHarness()
-        val queue = mutableListOf<MediaItem>()
-        stubQueue(queue)
-        every { mockPlayer.currentMediaItem } returns null
-        every { mockPlayer.currentMediaItemIndex } returns 0
-        modelForcePlayReplacesQueue(queue)
-        stubRadioFetch("A", "PL_880_b", listOf("r1", "r2"))
-
-        // Start: currentMediaItem is null -> forcePlay(A) replaces the (empty) queue
-        nZikRadio.startRadio(mediaItem("A"), isExplicit = true)
-        assertTrue(nZikRadio.isRadioActive)
-        assertEquals(3, queue.size) // [A, r?, r?]
-
-        // "Stop radio" from another song's menu — first tap stops
-        nZikRadio.startRadio(mediaItem("B"), isExplicit = true)
-
-        assertFalse(nZikRadio.isRadioActive, "the radio must stop on the first tap even when currentMediaItem is null")
+        // Start the radio on the current song (successful fetch -> queue gains the radio songs)
+        nZikRadio.startRadio(mediaItem("A"), isExplicit = true)
+        assertTrue(nZikRadio.isRadioActive)
+
+        // The "Stop radio" entry of another song's menu: the FIRST tap must stop it
+        nZikRadio.startRadio(mediaItem("B"), isExplicit = true)
+
+        assertFalse(nZikRadio.isRadioActive, "the radio must stop on the very first tap")
         verify { Toaster.i(R.string.radio_stopped_message) }
-        // forcePlay happened exactly once (the initial start) — the stop tap did not (re)play
-        verify(exactly = 1) { mockPlayer.setMediaItem(any<MediaItem>(), any<Boolean>()) }
-        coVerify(exactly = 1) { Innertube.nextPage(videoId = "A") }
-        coVerify(exactly = 1) { Innertube.nextPage(videoId = "A", playlistId = "PL_880_b") }
-    }
-
+        // No forcePlay for the tapped song...
+        verify(exactly = 0) { mockPlayer.setMediaItem(any<MediaItem>(), any<Boolean>()) }
+        coVerify(exactly = 1) { Innertube.nextPage(videoId = "A") }
+        coVerify(exactly = 1) { Innertube.nextPage(videoId = "A", playlistId = "PL_880_a") }
+        coVerify(exactly = 0) { Innertube.nextPage(videoId = "B") }
+        coVerify(exactly = 0) { Innertube.nextPage(videoId = "B", playlistId = any()) }
+        // The queue is untouched by the stop
+        assertEquals(3, queue.size)
+    }
+
+    @Test
+    fun `radio ON stops on the first tap when currentMediaItem is null`() {
+        setupState(autoFillEnabled = true, discoverEnabled = false)
+        setupFetchHarness()
+        val queue = mutableListOf<MediaItem>()
+        stubQueue(queue)
+        every { mockPlayer.currentMediaItem } returns null
+        every { mockPlayer.currentMediaItemIndex } returns 0
+        modelForcePlayReplacesQueue(queue)
+        stubRadioFetch("A", "PL_880_b", listOf("r1", "r2"))
+
+        // Start: currentMediaItem is null -> forcePlay(A) replaces the (empty) queue
+        nZikRadio.startRadio(mediaItem("A"), isExplicit = true)
+        assertTrue(nZikRadio.isRadioActive)
+        assertEquals(3, queue.size) // [A, r?, r?]
+
+        // "Stop radio" from another song's menu - first tap stops
+        nZikRadio.startRadio(mediaItem("B"), isExplicit = true)
+
+        assertFalse(nZikRadio.isRadioActive, "the radio must stop on the first tap even when currentMediaItem is null")
+        verify { Toaster.i(R.string.radio_stopped_message) }
+        // forcePlay happened exactly once (the initial start) - the stop tap did not (re)play
+        verify(exactly = 1) { mockPlayer.setMediaItem(any<MediaItem>(), any<Boolean>()) }
+        coVerify(exactly = 1) { Innertube.nextPage(videoId = "A") }
+        coVerify(exactly = 1) { Innertube.nextPage(videoId = "A", playlistId = "PL_880_b") }
+    }
+
     /** Canonical stop flow (AC "chanson courante ou non"): "Stop radio" from the CURRENT song's own entry point must stop the radio on the first tap. */
-    @Test
-    fun `radio ON stops on the first tap when the tapped song is the current song`() {
-        setupState(autoFillEnabled = true, discoverEnabled = false)
-        setupFetchHarness()
-        val queue = mutableListOf(mediaItem("A"))
-        stubQueue(queue)
-        every { mockPlayer.currentMediaItem } returns mediaItem("A")
-        every { mockPlayer.currentMediaItemIndex } returns 0
-        stubRadioFetch("A", "PL_880_c", listOf("r1", "r2"))
-
-        nZikRadio.startRadio(mediaItem("A"), isExplicit = true)
-        assertTrue(nZikRadio.isRadioActive)
-
-        // "Stop radio" from the current song's own entry point — first tap stops
-        nZikRadio.startRadio(mediaItem("A"), isExplicit = true)
-
-        assertFalse(nZikRadio.isRadioActive, "tapping the current song while the radio is active must stop it")
+    @Test
+    fun `radio ON stops on the first tap when the tapped song is the current song`() {
+        setupState(autoFillEnabled = true, discoverEnabled = false)
+        setupFetchHarness()
+        val queue = mutableListOf(mediaItem("A"))
+        stubQueue(queue)
+        every { mockPlayer.currentMediaItem } returns mediaItem("A")
+        every { mockPlayer.currentMediaItemIndex } returns 0
+        stubRadioFetch("A", "PL_880_c", listOf("r1", "r2"))
+
+        nZikRadio.startRadio(mediaItem("A"), isExplicit = true)
+        assertTrue(nZikRadio.isRadioActive)
+
+        // "Stop radio" from the current song's own entry point - first tap stops
+        nZikRadio.startRadio(mediaItem("A"), isExplicit = true)
+
+        assertFalse(nZikRadio.isRadioActive, "tapping the current song while the radio is active must stop it")
         verify { Toaster.i(R.string.radio_stopped_message) }
-        verify(exactly = 0) { mockPlayer.setMediaItem(any<MediaItem>(), any<Boolean>()) }
-        coVerify(exactly = 1) { Innertube.nextPage(videoId = "A") }
-    }
-
-    /** START_FROM_LIST (issue #880 scene 1): an explicit start on a song in the MIDDLE of a list queue must leave a queue of only [current] + the radio songs — the list songs before AND after the current one are gone (the old `removeMediaItems(curIndex + 1, endIndex)` left the songs BEFORE the current one, so they played before the radio). */
-    @Test
-    fun `start from the middle of a queue keeps only the current song plus the radio songs`() {
-        setupState(autoFillEnabled = true, discoverEnabled = false)
-        setupFetchHarness()
-        val queue = mutableListOf(mediaItem("A"), mediaItem("B"), mediaItem("C"), mediaItem("D"))
-        stubQueue(queue)
-        every { mockPlayer.currentMediaItem } returns mediaItem("B")
-        every { mockPlayer.currentMediaItemIndex } returns 1
-        stubRadioFetch("B", "PL_880_d", listOf("r1", "r2"))
-
-        // Explicit start on the CURRENT song (no forcePlay -> the replace branch is exercised)
-        nZikRadio.startRadio(mediaItem("B"), isExplicit = true)
-
-        assertTrue(nZikRadio.isRadioActive)
-        assertEquals(3, queue.size)
-        assertEquals("B", queue[0].mediaId, "the current song must stay at the front")
-        assertEquals(setOf("B", "r1", "r2"), queue.map { it.mediaId }.toSet(), "only the current song + the radio songs survive")
-    }
-
-    /**
-     * FETCH_FAILED (explicit start on a NON-CURRENT song): an empty Innertube fetch must leave
-     * the queue intact, keep the radio ON, and show `state_radio_fetch_error`.
-     *
-     * Fidelity: `forcePlay` = `setMediaItem(item, true)` replaces the WHOLE queue in
-     * production, so the "intact" queue here is exactly [tapped song] (count 1) — and the
-     * replace-branch of `injectIntoPlayer` cannot run, so `moveMediaItem`/`removeMediaItems`
-     * must be verified absent (that branch is only exercised by the "mid-queue" test).
-     */
-    @Test
+        verify(exactly = 0) { mockPlayer.setMediaItem(any<MediaItem>(), any<Boolean>()) }
+        coVerify(exactly = 1) { Innertube.nextPage(videoId = "A") }
+    }
+
+    @Test
+    fun `start from the middle of a queue keeps only the current song plus the radio songs`() {
+        setupState(autoFillEnabled = true, discoverEnabled = false)
+        setupFetchHarness()
+        val queue = mutableListOf(mediaItem("A"), mediaItem("B"), mediaItem("C"), mediaItem("D"))
+        stubQueue(queue)
+        every { mockPlayer.currentMediaItem } returns mediaItem("B")
+        every { mockPlayer.currentMediaItemIndex } returns 1
+        stubRadioFetch("B", "PL_880_d", listOf("r1", "r2"))
+
+        // Explicit start on the CURRENT song (no forcePlay -> the replace branch is exercised)
+        nZikRadio.startRadio(mediaItem("B"), isExplicit = true)
+
+        assertTrue(nZikRadio.isRadioActive)
+        assertEquals(3, queue.size)
+        assertEquals("B", queue[0].mediaId, "the current song must stay at the front")
+        assertEquals(setOf("B", "r1", "r2"), queue.map { it.mediaId }.toSet(), "only the current song + the radio songs survive")
+    }
+
+    @Test
     fun `empty fetch on explicit start keeps the queue intact, radio ON and shows the error toast`() = keepsTappedQueueAfterEmptySeed()
-
-    /** EMPTY_AFTER_FILTERS (explicit start on a NON-CURRENT song): a successful fetch whose list is emptied by the dislike filter must get the SAME treatment as an empty fetch — queue intact, nothing injected, radio ON, `state_radio_fetch_error` toast. */
-    @Test
+
+    @Test
     fun `list emptied by the dislike filter keeps the queue intact, nothing injected, same trace as an empty fetch`() = keepsTappedQueueAfterDislikeFiltering()
-
+
     @Test
     fun `autoFillQueue starts with ten tracks left and waits for the new batch on later skips`() = startsWithTenTracks()
 
@@ -404,68 +287,46 @@ class NZikRadioTest {
 
     @Test
     fun `after an empty fetch the next autoFillQueue with a successful fetch fills the queue`() = retriesAfterEmptyFetch()
-
+
     @Test
     fun `autoFillQueue with an empty fetch is silent (no toast, queue intact, radio ON)`() = silentEmptyFetch()
-
+
     @Test
     fun `after an empty fetch an empty autoFillQueue retry keeps the queue intact and stays silent`() =
         silentEmptyRetry()
-
-    /** FETCH_FAILED via the seed-success / playlist-null line: the seed call succeeds and returns a playlistId, but the playlist fetch comes back null — same pre-filter empty outcome as a fully null seed, reached through `if (!playlistId.isNullOrBlank())`. */
-    @Test
+
+    @Test
     fun `seed success with a null playlist fetch keeps the queue intact, radio ON and shows the error toast`() = keepsTappedQueueAfterMissingPlaylist()
-
+
     /** A song in a playlist or in favorites is enough for Discover to exclude it. */
-    @Test
+    @Test
     fun `list emptied by the discover filter keeps the queue intact, nothing injected, same trace as an empty fetch`() = keepsTappedQueueAfterDiscoverFiltering()
-
-    /** START_ON_OTHER — the most common production start flow: an explicit start on a song that differs from `currentMediaItem` runs `forcePlay` (= `setMediaItem(item, true)`), which replaces the WHOLE queue with [tapped song] in production — so a successful fetch simply appends the radio songs to a 1-item queue, and the replace-branch of `injectIntoPlayer` (`mediaItemCount > 1`) is skipped. */
-    @Test
+
+    @Test
     fun `successful explicit start on a non-current song replaces the queue then appends the radio songs`() = replacesQueueAndAppendsRecommendations()
-
-    /** Implicit start (quick picks, search — `isExplicit = false`) with an empty fetch: the silent contract — no "Radio ON" toast, no `state_radio_fetch_error` toast, the radio is OFF afterwards (the implicit branch stops the radio first), isLoading released, and the queue intact (forcePlay already replaced it with [tapped song]). */
-    @Test
-    fun `implicit start with an empty fetch is fully silent and leaves the radio OFF`() {
-        setupState(autoFillEnabled = true, discoverEnabled = false)
-        setupFetchHarness()
-        val queue = mutableListOf(mediaItem("A"))
-        stubQueue(queue)
-        every { mockPlayer.currentMediaItem } returns mediaItem("A")
-        every { mockPlayer.currentMediaItemIndex } returns 0
-        modelForcePlayReplacesQueue(queue)
-        stubEmptyFetch("Z")
-
-        nZikRadio.startRadio(mediaItem("Z"), isExplicit = false)
-
-        assertFalse(nZikRadio.isRadioActive, "an implicit start never activates the radio (it stops it first)")
-        assertFalse(nZikRadio.isLoading, "isLoading must be released after an implicit empty fetch")
-        assertEquals(listOf("Z"), queue.map { it.mediaId }, "the queue must stay exactly [tapped song]")
+
+    @Test
+    fun `implicit start with an empty fetch is fully silent and leaves the radio OFF`() {
+        setupState(autoFillEnabled = true, discoverEnabled = false)
+        setupFetchHarness()
+        val queue = mutableListOf(mediaItem("A"))
+        stubQueue(queue)
+        every { mockPlayer.currentMediaItem } returns mediaItem("A")
+        every { mockPlayer.currentMediaItemIndex } returns 0
+        modelForcePlayReplacesQueue(queue)
+        stubEmptyFetch("Z")
+
+        nZikRadio.startRadio(mediaItem("Z"), isExplicit = false)
+
+        assertFalse(nZikRadio.isRadioActive, "an implicit start never activates the radio (it stops it first)")
+        assertFalse(nZikRadio.isLoading, "isLoading must be released after an implicit empty fetch")
+        assertEquals(listOf("Z"), queue.map { it.mediaId }, "the queue must stay exactly [tapped song]")
         verify(exactly = 0) { Toaster.i(R.string.radio_classic_started_message) }
         verify(exactly = 0) { Toaster.i(R.string.radio_discover_started_message) }
         verify(exactly = 0) { Toaster.e(R.string.radio_fetch_empty_queue_preserved_message) }
-    }
-
-    /**
-     * LIVENESS GUARD (pre-filter branch): a stopRadio() cancel that lands while the fetch is in
-     * flight must not let the stale job trace, toast, or inject after the stop.
-     *
-     * The in-flight fetch is gated by a [CompletableDeferred] whose await is wrapped in
-     * `withContext(NonCancellable)`: a plain `gate.await()` does NOT work — the job's
-     * cancellation is then delivered at the suspending await itself (CancellationException
-     * thrown inside `nextPage`), the guard is never reached, and the test would be green even
-     * with the guard removed (a fake pin). With NonCancellable, the fetch survives
-     * stopRadio()'s cancel, resumes with the pending cancellation, and reaches the isActive
-     * check (false) with no suspension point in between — exactly the branch the guard covers.
-     *
-     * Discriminator: the stale toast itself cannot fire even without the guard — the pending
-     * cancellation is absorbed by the `withContext(UI)` hop inside `traceEmptyRadioFetch` before
-     * `Toaster.e` runs — so the test additionally records the Timber output: without the guard,
-     * the stale job reaches `traceEmptyRadioFetch` and logs the "Radio fetch is empty" trace, which
-     * the last assertion catches (acceptance check: removing the pre-filter guard makes this
-     * test red).
-     */
-    @Test
+    }
+
+    @Test
     fun `a fetch canceled by stopRadio is dropped at the liveness guard (no stale trace, toast or injection)`() =
         dropsCancelledFetch()
-}
+}
