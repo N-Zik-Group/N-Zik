@@ -47,6 +47,7 @@ internal abstract class CatalogueRequestFixture {
                             val request = chain.request()
                             requests += request
                             Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(responseCode).message("Fixture")
+                                .header("Content-Type", "application/json")
                                 .apply {
                                     if (request.header("X-Goog-Upload-Command") == "start") {
                                         header("X-Goog-Upload-URL", "https://upload.youtube.com/upload/fixture")

@@ -2,6 +2,8 @@ package app.n_zik.innertube.requests
 
 import io.ktor.http.Url
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.PlaylistBrowseRequest
+import app.n_zik.innertube.innerTubeX
 import app.n_zik.innertube.Innertube.Info
 import app.n_zik.innertube.Innertube.getBestQuality
 import app.n_zik.innertube.models.BrowseResponse
@@ -115,7 +117,13 @@ data class AlbumPage(
     }
 }
 
-suspend fun Innertube.albumPage(browseId: String, params: String? = null) = playlistPage(browseId = browseId, params = params)?.map { album ->
+suspend fun Innertube.albumPage(browseId: String, params: String? = null, guest: Boolean = false) = playlistPage(
+    browseId = browseId,
+    params = params,
+    browseRequest = if (guest) PlaylistBrowseRequest(
+        browseSessionGeneration.value, false, visitorData, true, innerTubeX.locale,
+    ) else null,
+)?.map { album ->
     album.url?.let { Url(it).parameters["list"] }?.let { playlistId ->
         playlistPage(browseId = "VL$playlistId", browseRequest = album.browseRequest)?.getOrNull()?.let { playlist ->
             album.copy(songsPage = playlist.songsPage)

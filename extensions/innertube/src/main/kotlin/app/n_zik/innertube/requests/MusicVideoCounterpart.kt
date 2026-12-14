@@ -1,5 +1,7 @@
 package app.n_zik.innertube.requests
 
+import com.metrolist.innertubex.models.YouTubeClient
+import app.n_zik.innertube.readCatalogueSession
 import io.ktor.client.call.body
 import io.ktor.http.isSuccess
 import kotlinx.serialization.json.JsonArray
@@ -63,14 +65,16 @@ suspend fun Innertube.musicVideoCounterpart(videoId: String, params: String? = n
 
 /** Reads the linked clip together with its own explicit badge. */
 suspend fun Innertube.musicVideoDestination(videoId: String, params: String? = null): MusicVideoDestination? {
-    val response = next(videoId = videoId, params = params)
+    val response = next(videoId = videoId, params = params, setLogin = false)
     if (!response.status.isSuccess()) return null
     return parseMusicVideoCounterpart(response.body<JsonObject>(), videoId)
 }
 
 /** Reads the direct album shelf, which can contain video releases missing from its playlist. */
 suspend fun Innertube.albumVideoItems(albumId: String): List<Innertube.SongItem> {
-    val response = browse(browseId = albumId)
+    val response = readCatalogueSession(login = { false }) { guest, _ ->
+        guest.browse(YouTubeClient.WEB_REMIX, browseId = albumId, setLogin = false)
+    }
     if (!response.status.isSuccess()) return emptyList()
     val sections = response.innertubeBody<BrowseResponse>().contents?.twoColumnBrowseResultsRenderer
         ?.secondaryContents?.sectionListRenderer?.contents.orEmpty()

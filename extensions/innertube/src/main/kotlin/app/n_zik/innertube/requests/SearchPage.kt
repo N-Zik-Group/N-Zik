@@ -11,6 +11,20 @@ import app.n_zik.innertube.models.MusicShelfRenderer
 import app.n_zik.innertube.models.SearchResponse
 import app.n_zik.innertube.utils.runCatchingNonCancellable
 
+/** Automatic lookups never return a continuation that could later be sent with login. */
+suspend fun <T : Innertube.Item> Innertube.guestSearchItems(
+    query: String,
+    params: String,
+    fromMusicShelfRendererContent: (MusicShelfRenderer.Content) -> T?,
+) = runCatchingNonCancellable {
+    val cursor = CatalogueCursor(search = true)
+    val response = directRequests.search(query, params, null, guest = true)
+    check(response.status.isSuccess()) { "Guest search request failed" }
+    val slice = response.innertubeBody<SearchResponse>().toSearchPage(fromMusicShelfRendererContent, params)
+    cursor.checkCurrent()
+    slice?.items.orEmpty()
+}
+
 /** Requests the matching shelves of the current search tab. */
 suspend fun <T : Innertube.Item> Innertube.searchPage(
     query: String,

@@ -5,8 +5,8 @@ import app.n_zik.innertube.innertubeBody
 import app.n_zik.innertube.models.GetQueueResponse
 import app.n_zik.innertube.utils.runCatchingNonCancellable
 
-suspend fun Innertube.queue(videoIds: List<String>, playlistId: String? = null) = runCatchingNonCancellable {
-    val response = getQueue(videoIds = videoIds, playlistId = playlistId).innertubeBody<GetQueueResponse>()
+suspend fun Innertube.queue(videoIds: List<String>, playlistId: String? = null, guest: Boolean = false) = runCatchingNonCancellable {
+    val response = directRequests.getQueue(videoIds, playlistId, guest).innertubeBody<GetQueueResponse>()
 
     response
         .queueDatas
@@ -18,5 +18,5 @@ suspend fun Innertube.queue(videoIds: List<String>, playlistId: String? = null) 
         }
 }
 
-suspend fun Innertube.song(videoId: String): Result<Innertube.SongItem?>? =
-    queue(videoIds = listOf(videoId))?.map { it?.firstOrNull() }
+suspend fun Innertube.song(videoId: String, guest: Boolean = false): Result<Innertube.SongItem?>? =
+    queue(videoIds = listOf(videoId), guest = guest)?.map { it?.firstOrNull() }

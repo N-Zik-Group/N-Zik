@@ -28,7 +28,7 @@ import app.n_zik.innertube.requests.MusicVideoPositionMap
 import app.n_zik.innertube.requests.albumPage
 import app.n_zik.innertube.requests.albumVideoItems
 import app.n_zik.innertube.requests.musicVideoDestination
-import app.n_zik.innertube.requests.searchPage
+import app.n_zik.innertube.requests.guestSearchItems
 import app.n_zik.innertube.requests.song
 import app.n_zik.innertube.utils.from
 
@@ -230,7 +230,7 @@ private suspend fun resolvePlayableVideo(
     if (title.isEmpty()) return null
     val albumId = metadata.extras?.getString("albumId")?.takeIf(String::isNotBlank)
         ?: currentVideoLookup(::isCurrent) {
-            tryVideoLookup("track album") { Innertube.song(sourceId)?.getOrNull()?.album?.endpoint?.browseId }
+            tryVideoLookup("track album") { Innertube.song(sourceId, guest = true)?.getOrNull()?.album?.endpoint?.browseId }
         }
     if (!albumId.isNullOrBlank()) {
         val direct = currentVideoLookup(::isCurrent) {
@@ -240,7 +240,7 @@ private suspend fun resolvePlayableVideo(
             ?.let { resolveCandidate(it) }?.let { return it }
 
         val playlist = currentVideoLookup(::isCurrent) {
-            tryVideoLookup("album playlist") { Innertube.albumPage(albumId)?.getOrNull()?.songsPage?.items }
+            tryVideoLookup("album playlist") { Innertube.albumPage(albumId, guest = true)?.getOrNull()?.songsPage?.items }
         }.orEmpty()
         selectAlbumVideoCounterpart(sourceId, title, playlist, attemptedIds)
             ?.let { resolveCandidate(it) }?.let { return it }
@@ -253,11 +253,11 @@ private suspend fun resolvePlayableVideo(
     val searchResults = mutableListOf<Innertube.VideoItem>()
     for (query in listOf("$title $artist official music video", "$title $artist")) {
         val results = currentVideoLookup(::isCurrent) {
-            Innertube.searchPage(
+            Innertube.guestSearchItems(
                 query = query,
                 params = Innertube.SearchFilter.Video.value,
                 fromMusicShelfRendererContent = Innertube.VideoItem::from,
-            )?.getOrNull()?.items.orEmpty()
+            )?.getOrNull().orEmpty()
         } ?: return null
         currentCoroutineContext().ensureActive()
         searchResults += results

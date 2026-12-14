@@ -24,7 +24,7 @@ object Innertube {
     const val DEFAULT_VISITOR_DATA = "CgtMN0FkbDFaWERfdyi8t4u7BjIKCgJWThIEGgAgWQ%3D%3D"
 
     internal val transport = InnertubeTransport(this)
-    private val directRequests = InnertubeDirectRequests(this)
+    internal val directRequests = InnertubeDirectRequests(this)
     internal val browseExecution = InnertubeBrowseExecution(this)
     internal val mutations = InnertubeMutationCommands(this)
 

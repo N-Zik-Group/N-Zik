@@ -10,7 +10,7 @@ import app.n_zik.android.utils.splitArtistNames
 import app.n_zik.android.utils.usableTrackArtistName
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.requests.searchPage
+import app.n_zik.innertube.requests.guestSearchItems
 import app.n_zik.innertube.utils.from
 import timber.log.Timber
 
@@ -20,12 +20,7 @@ private const val TAG = "StreamResolver"
 internal fun sameVideo(result: Innertube.VideoItem, videoId: String): Boolean =
     result.info?.endpoint?.videoId == videoId
 
-/**
- * The channel to copy: the FIRST author entry of the search result with a
- * non-null `browseId`. Authors without an endpoint are the
- * `VideoItem.from` fallbackAuthor (plain text run, no browseEndpoint) and
- * must be skipped — an artist row without a browseId is unusable.
- */
+/** Plain text fallback authors cannot identify an artist row. */
 internal fun channelWithBrowseId(
     result: Innertube.VideoItem
 ): Innertube.Info<NavigationEndpoint.Endpoint.Browse>? =
@@ -45,15 +40,12 @@ internal suspend fun resolveVideoArtistFallback(
         return
     }
 
-    Timber.tag(TAG).d("[Video Artist] $videoId: video search for '$query'")
-    // searchPage is built on runCatchingNonCancellable: it never throws — a
-    // failed or cancelled search comes back as a null page, so no try/catch.
-    val page = Innertube.searchPage(
+    val page = Innertube.guestSearchItems(
         query = query,
         params = Innertube.SearchFilter.Video.value,
         fromMusicShelfRendererContent = Innertube.VideoItem::from
     )
-    val results = page?.getOrNull()?.items
+    val results = page?.getOrNull()
     if (results == null) {
         Timber.tag(TAG).w("[Video Artist] $videoId: video search did not return a response, no write")
         return
@@ -68,10 +60,6 @@ internal suspend fun resolveVideoArtistFallback(
     val browseId = channel?.endpoint?.browseId?.takeIf(String::isNotBlank)
     val name = usableTrackArtistName(channel?.name)
     if (browseId == null || name == null) {
-        // The matched result has no author with a usable channel identity
-        // (only the fallback text author, or a blank name) — nothing to
-//
-        // copy, no write.
         Timber.tag(TAG).d("[Video Artist] $videoId: matched '${match.info?.name}' has no channel to copy, no write")
         return
     }

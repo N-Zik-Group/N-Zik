@@ -118,7 +118,7 @@ internal class InnertubeAccountPolicyTest : CatalogueRequestFixture() {
 
                 assertEquals(11, requests.size)
                 requests.forEachIndexed { index, request ->
-                    val login = session.cookie != null && (if (index < 8) browse else search)
+                    val login = session.cookie != null && (if (index < 8) browse else index < 10 && search)
                     val page = session.dataSyncId.takeIf { login && session.delegated }
                     assertEquals(login, request.header("Authorization") != null)
                     assertEquals(login, request.header("Cookie")?.contains("SAPISID=mock-cookie") == true)

@@ -87,7 +87,7 @@ internal class ManualYouTubeActionTest : CatalogueRequestFixture() {
             Innertube.next("12345678901", hl = "fr", setLogin = true)
             Innertube.next("12345678901", setLogin = false)
             Innertube.next("12345678901", hl = "fr", setLogin = false)
-            val expected = listOf(searchLogin, searchLogin, searchLogin, browseLogin, browseLogin, browseLogin, false, false)
+            val expected = listOf(searchLogin, searchLogin, false, browseLogin, browseLogin, browseLogin, false, false)
             assertEquals(expected.size, requests.size)
             requests.zip(expected).forEach { (request, loggedIn) ->
                 assertEquals(loggedIn, request.header("Authorization") != null)

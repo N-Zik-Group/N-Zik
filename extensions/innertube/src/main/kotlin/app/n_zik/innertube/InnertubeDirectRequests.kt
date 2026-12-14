@@ -7,11 +7,11 @@ import io.ktor.client.statement.HttpResponse
 import app.n_zik.innertube.models.PlayerResponse
 
 internal class InnertubeDirectRequests(private val innertube: Innertube) {
-    private suspend fun searchRequest(block: suspend (InnerTube, Boolean) -> HttpResponse): HttpResponse {
+    private suspend fun searchRequest(guest: Boolean, block: suspend (InnerTube, Boolean) -> HttpResponse): HttpResponse {
         val generation = innertube.searchSessionGeneration.value
         val login = innertube.useLoginForSearch
         return innertube.readCatalogueSession(
-            login = { login },
+            login = { login && !guest },
             permitted = { generation == innertube.searchSessionGeneration.value && login == innertube.useLoginForSearch },
             block = block,
         )
@@ -21,7 +21,8 @@ internal class InnertubeDirectRequests(private val innertube: Innertube) {
         query: String?,
         params: String?,
         continuation: String?,
-    ) = searchRequest { source, login ->
+        guest: Boolean = false,
+    ) = searchRequest(guest) { source, login ->
         source.search(
             client = YouTubeClient.WEB_REMIX,
             query = query,
@@ -34,7 +35,8 @@ internal class InnertubeDirectRequests(private val innertube: Innertube) {
     suspend fun getQueue(
         videoIds: List<String>?,
         playlistId: String?,
-    ) = innertube.readCatalogueSession { source, _ ->
+        guest: Boolean = false,
+    ) = innertube.readCatalogueSession(login = { !guest && it.useLoginForBrowse }) { source, _ ->
         source.getQueue(
             client = YouTubeClient.WEB_REMIX,
             videoIds = videoIds,
@@ -42,7 +44,7 @@ internal class InnertubeDirectRequests(private val innertube: Innertube) {
         )
     }
 
-    suspend fun getSearchSuggestions(input: String) = searchRequest { source, login ->
+    suspend fun getSearchSuggestions(input: String) = searchRequest(guest = input.isNotBlank()) { source, login ->
         source.getSearchSuggestions(YouTubeClient.WEB_REMIX, input, setLogin = login)
     }
 
