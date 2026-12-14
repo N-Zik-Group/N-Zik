@@ -37,7 +37,7 @@
     <string name="artist_songs_unavailable_message">Pas encore de titres</string>
     <string name="artist_title">Artiste</string>
     <!-- History -->
-    <string name="history_clear_listen_history_description">Supprimer les événements de lecture enregistrés de l\'historique d\'écoute.</string>
+    <string name="history_clear_listen_history_description">Effacez les morceaux enregistrés ainsi que l\'historique des ajouts aux favoris et aux playlists. Vos favoris et vos playlists resteront intacts.</string>
     <string name="history_clear_listen_history_failed">Impossible de terminer la suppression de l\'historique d\'écoute.</string>
     <string name="history_clear_search_history_description">Supprimez les recherches enregistrées de chaque page d’historique de recherche sans modifier les préférences de l’historique.</string>
     <!-- Home -->
@@ -306,7 +306,7 @@
     <string name="playlist_song_already_present">Le titre est présent dans une des playlists</string>
     <string name="playlist_top">Top de la playlist</string>
     <string name="playlist_top_maximum_items_description">Limite le nombre de chansons incluses dans votre liste de lecture préférée.</string>
-    <string name="home_top_playlist_description">Montrez votre playlist en haut de la page d\'accueil.</string>
+    <string name="home_top_playlist_description">Affichez votre playlist la plus écoutée sur la page d\'accueil.</string>
     <string name="playlist_youtube_song_limit_message">Les playlists YouTube sont limitées à 5000 titres.</string>
     <string name="playlist_youtube_title">Playlist YouTube</string>
     <!-- Podcast -->
@@ -334,32 +334,32 @@
     <string name="recognition_listening_duration">Analyse de %1$ds de données audio</string>
     <string name="recognition_ready_message">Approchez votre téléphone de la musique</string>
     <!-- Recommendations -->
-    <string name="home_feed_action_reset">Réinitialiser la maison</string>
+    <string name="home_feed_action_reset">Réinitialiser la page d\'accueil</string>
     <string name="recommendations_adaptive">Adaptatif</string>
     <string name="recommendations_adaptive_description">Adaptatif: S\'adapte avec la taille de la playlist (10 à 120 recommandations)</string>
     <string name="recommendations_albums_for_you_title">Des albums pour vous</string>
     <string name="recommendations_all_hits_title">Tous les Hits</string>
     <string name="recommendations_charts_title">Classements</string>
     <string name="recommendations_community_title">De la Communauté</string>
-    <string name="home_sections_title">Sections d\'accueil</string>
+    <string name="home_sections_title">Rubriques de la page d\'accueil</string>
     <string name="recommendations_content_description">Choisir les rubriques qui apparaissent sur la page d\'accueil</string>
     <string name="recommendations_covers_and_remixes_title">Reprises et Remixes</string>
     <string name="recommendations_daily_discover_title">Votre découverte du jour</string>
-    <string name="home_feed_description">Personnalisez les sections Accueil et les recommandations personnalisées.</string>
+    <string name="home_feed_description">Personnalisez les rubriques de la page d\'accueil et les recommandations personnalisées.</string>
     <string name="recommendations_featured_playlists_title">Playlists sélectionnées spécialement pour vous</string>
     <string name="recommendations_followed_artists_new_albums_title">Nouveaux albums de vos artistes</string>
     <string name="recommendations_followed_artists_no_new_releases">Il n\'y a pas de nouvelles versions pour vos artistes préférés</string>
-    <string name="recommendations_quick_access">Accès rapide</string>
+    <string name="recommendations_quick_access">Accès Rapide</string>
     <string name="recommendations_replace_shortcut">Remplacer le raccourci</string>
-    <string name="recommendations_quick_picks_title">Pioches rapides</string>
+    <string name="recommendations_quick_picks_title">Sélection Rapide</string>
     <string name="recommendations_forgotten_favorites_title">Coups de cœur oubliés</string>
     <string name="recommendations_fresh_finds_old_favorites_title">Nouvelles découvertes, grands classiques</string>
     <string name="recommendations_fresh_new_music_title">Musique Récente</string>
-    <string name="recommendations_history_source_description">Choisissez quels événements d\'écoute sont utilisés pour construire des recommandations de Quick Picks.</string>
+    <string name="recommendations_history_source_description">Choisissez les événements d\'écoute qui serviront à établir les recommandations « Sélection Rapide ».</string>
     <string name="recommendations_live_performances_title">Concerts</string>
     <string name="recommendations_load_failed_message">La page n\'a pas été chargée correctement, essayez de rafraîchir la page.</string>
-    <string name="recommendations_local_song_count_description">Définissez le nombre de chansons recommandées localement dans les sélections rapides.</string>
-    <string name="recommendations_minimum_listening_time_description">Durée minimale de lecture d\'un morceau pour qu\'il soit proposé dans la « Sélection Rapide »</string>
+    <string name="recommendations_local_song_count_description">Définissez le nombre de titres recommandés localement qui s\'affichent dans « Sélection Rapide ».</string>
+    <string name="recommendations_minimum_listening_time_description">Durée minimale de lecture d\'un morceau pour qu\'il soit proposé dans la section « Sélection rapide »</string>
     <string name="recommendations_minimum_playback_duration_label">Durée d\'écoute minimale</string>
     <string name="recommendations_mixed_for_you_title">Une sélection rien que pour vous</string>
     <string name="recommendations_moods_and_genres_title">Ambiances et Genres</string>
@@ -368,11 +368,11 @@
     <string name="recommendations_new_albums_title">Nouveaux Albums</string>
     <string name="recommendations_new_releases_title">Nouveautés</string>
     <string name="recommendations_number">Nombre de recommandations</string>
-    <string name="home_feed_enabled_description">Afficher l\'onglet Accueil avec des recommandations basées sur votre activité d\'écoute.</string>
+    <string name="home_feed_enabled_description">Affichez l\'onglet « Accueil » avec des recommandations basées sur votre historique d\'écoute.</string>
     <string name="recommendations_personal_top_title">Mon Top</string>
     <string name="recommendations_playlists_title">Playlists que vous pourriez aimer</string>
-    <string name="home_feed_reset_complete">Recommandations maison effacées</string>
-    <string name="recommendations_reset_content_description">Actualisez la section « Sélection Rapide » avec de nouvelles recommandations. Votre historique d\'écoute est conservé.</string>
+    <string name="home_feed_reset_complete">Recommandations de la page d\'accueil effacées</string>
+    <string name="recommendations_reset_content_description">Actualisez la page d\'accueil pour découvrir de nouvelles recommandations. Votre historique d\'écoute est conservé.</string>
     <string name="recommendations_section_other_youtube_title">Autres rubriques</string>
     <string name="recommendations_smart_shuffle_add_failed">Smart Shuffle n\'a pas pu ajouter de titres.</string>
     <string name="recommendations_section_visibility_description">Désactivez si vous ne souhaitez pas voir</string>
@@ -541,5 +541,5 @@
     <string name="library_yt_neutral">Supprimer l\'évaluation</string>
     <string name="library_yt_dislike">Je n\'aime pas</string>
     <string name="library_yt_updated">YouTube a confirmé ce changement.</string>
-    <string name="home_songs_tab_required">Activez l\'onglet Chansons pour ouvrir cette collection.</string>
+    <string name="home_songs_tab_required">Activez l\'onglet « Titres » pour ouvrir cette collection.</string>
 </resources>
