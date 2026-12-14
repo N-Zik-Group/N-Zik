@@ -1,87 +1,43 @@
 package app.n_zik.android.core.database
 
-import android.content.Context
-import androidx.room.Room
 import androidx.media3.common.util.UnstableApi
-import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.LOCAL_KEY_PREFIX
-import app.n_zik.android.enums.PlaylistSongSortBy
-import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.models.Album
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.models.Song
-import app.n_zik.android.utils.pauseListenHistoryKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.utils.writeProfileEntries
-import app.n_zik.android.appContext
-import app.n_zik.android.components.tab.ImportSongsFromCSV
-import app.n_zik.android.core.utils.csv.SongCSV
-import app.n_zik.android.renamedSongTitle
-import app.n_zik.android.components.menu.playlist.importOnlinePlaylist
-import app.n_zik.android.core.sync.FavoriteAction
-import app.n_zik.android.core.sync.YouTubeSync
-import app.n_zik.android.core.rewind.RewindPlaylists
-import app.n_zik.android.models.Event
-import app.n_zik.android.models.HistoryAddition
-import app.n_zik.android.ui.screens.history.historyActivities
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.playlist.PlaylistInsertionPosition
-import app.n_zik.android.utils.playlist.PlaylistInsertionPreferences
-import app.n_zik.android.utils.playlist.supportsInsertionPosition
-import app.n_zik.android.utils.playlist.importSongsToPlaylist
-import io.mockk.every
-import io.mockk.mockkObject
-import io.mockk.mockkStatic
-import io.mockk.unmockkObject
-import io.mockk.unmockkStatic
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.LOCAL_KEY_PREFIX
+import app.n_zik.android.components.menu.playlist.importOnlinePlaylist
+import app.n_zik.android.components.tab.ImportSongsFromCSV
+import app.n_zik.android.core.rewind.RewindPlaylists
+import app.n_zik.android.core.sync.FavoriteAction
+import app.n_zik.android.core.sync.YouTubeSync
+import app.n_zik.android.core.utils.csv.SongCSV
+import app.n_zik.android.enums.PlaylistSongSortBy
+import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.models.Album
+import app.n_zik.android.models.Event
+import app.n_zik.android.models.HistoryAddition
+import app.n_zik.android.models.Playlist
+import app.n_zik.android.models.Song
+import app.n_zik.android.renamedSongTitle
+import app.n_zik.android.ui.screens.history.historyActivities
+import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.pauseListenHistoryKey
+import app.n_zik.android.utils.playlist.PlaylistInsertionPosition
+import app.n_zik.android.utils.playlist.importSongsToPlaylist
+import app.n_zik.android.utils.playlist.supportsInsertionPosition
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.setActiveProfile
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
-class PlaylistInsertionTest {
-
-    private val scenarios
-        get() = PlaylistServiceImportScenarios(db, context, playlist, preferences)
-    private lateinit var db: DatabaseInitializer
-    private lateinit var context: Context
-    private lateinit var preferences: PlaylistInsertionPreferences
-    private val playlist = Playlist(id = 901, name = "Isolated playlist")
-
-    @Before
-    fun setup() {
-        context = ApplicationProvider.getApplicationContext()
-        assertTrue(context.writeProfileEntries(listOf("insertion-test" to "", "insertion-other" to "")))
-        setActiveProfile("insertion-test", context)
-        context.preferences.edit().clear().commit()
-        preferences = PlaylistInsertionPreferences(context)
-        db = Room.inMemoryDatabaseBuilder(context, DatabaseInitializer::class.java)
-            .allowMainThreadQueries().build()
-        mockkObject(DatabaseInitializer.Companion)
-        every { DatabaseInitializer.Instance } returns db
-        mockkStatic(::appContext)
-        every { appContext() } returns context
-    }
-
-    @After
-    fun cleanup() {
-        unmockkStatic(::appContext)
-        unmockkObject(DatabaseInitializer.Companion)
-        db.close()
-        setActiveProfile("default", context)
-    }
-
+internal class PlaylistInsertionTest : PlaylistInsertionTestBase() {
     @Test
     fun `paused history retains new memberships without logging additions`() {
         // JUnit awaits the complete transaction before checking the two independent tables.
@@ -132,11 +88,6 @@ class PlaylistInsertionTest {
         assertEquals(107, playlistRow.songs.size)
         assertEquals(listOf("track-106", "track-0"), rows.single { it.sourceType == "album" }.songs.map { it.id })
     }
-
-    private fun add(vararg ids: String) = scenarios.add(*ids)
-    private fun begin() = scenarios.begin()
-    private fun ids() = scenarios.ids()
-    private fun positions() = scenarios.positions()
 
     @Test fun `online import commits songs and playlist in source order`() = runBlocking<Unit> {
         val source = Playlist(name = "Online import", browseId = "VLPLfixture")
