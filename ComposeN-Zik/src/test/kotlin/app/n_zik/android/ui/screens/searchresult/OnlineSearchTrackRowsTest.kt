@@ -1,5 +1,6 @@
 package app.n_zik.android.ui.screens.searchresult
 
+import app.n_zik.android.ui.screens.player.components.mergeManualVideos
 import app.n_zik.android.enums.ContentType
 import app.n_zik.android.models.Song
 import app.n_zik.android.renamedSongTitle
@@ -80,6 +81,18 @@ class OnlineSearchTrackRowsTest {
         assertEquals(listOf(existing), pending.visibleItems)
         assertFalse(completed.waitingForTrackRows)
         assertEquals(listOf(existing, incoming), completed.visibleItems)
+    }
+
+    @Test
+    fun `manual video continuation cannot reveal a restricted duplicate or an unchecked local row`() {
+        val first = video("duplicate", false)
+        val local = video("local", false)
+        val page = mergeManualVideos(listOf(first), listOf(video("duplicate", true), local, first))
+        val pending = OnlineSearchTrackRows(setOf(first.key), emptyMap())
+        assertTrue(projectItemsPage(page, ContentType.All, true, pending).visibleItems.isEmpty())
+        val rows = OnlineSearchTrackRows(page.onlineSearchTrackIds(), mapOf(local.key to stored(local.key, true)))
+        assertTrue(projectItemsPage(page, ContentType.All, true, rows).visibleItems.isEmpty())
+        assertEquals(2, projectItemsPage(page, ContentType.All, false, rows).visibleItems.size)
     }
 
     private fun song(id: String, explicit: Boolean) = Innertube.SongItem(

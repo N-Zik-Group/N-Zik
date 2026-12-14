@@ -1,5 +1,16 @@
 package app.n_zik.android.ui.screens.player.components
 
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.enums.ContentType
+import app.n_zik.android.ui.screens.searchresult.OnlineSearchTrackRows
+import app.n_zik.android.ui.screens.searchresult.projectItemsPage
+import app.n_zik.android.ui.screens.searchresult.rememberOnlineSearchTrackRows
+import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.preferences
+import kotlinx.coroutines.launch
 import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.fromSurface
 import androidx.compose.foundation.combinedClickable
@@ -106,7 +117,7 @@ internal fun ManualVideoSearch(
     var submission by remember { mutableStateOf(0) }
     val context = LocalContext.current.applicationContext
     val requestScope = rememberItemsPageScope(isSearch = true)
-    var results by remember(query, submission, requestScope) { mutableStateOf(emptyList<Innertube.VideoItem>()) }
+    var rawResults by remember(query, submission, requestScope) { mutableStateOf(emptyList<Innertube.VideoItem>()) }
     var continuation by remember(query, submission, requestScope) { mutableStateOf<String?>(null) }
     var requestedPage by remember(query, submission, requestScope) { mutableStateOf<String?>(null) }
     val completedPages = remember(query, submission, requestScope) { mutableSetOf<String>() }
@@ -134,7 +145,7 @@ internal fun ManualVideoSearch(
             if (!requestScope.isCurrent(context)) return@LaunchedEffect
             if (result == null) error("Video search did not return a result")
             val page = result.getOrThrow()
-            results = (results + page?.items.orEmpty()).distinctBy { it.key }
+            rawResults = mergeManualVideos(rawResults, page?.items.orEmpty())
             pageToken?.let(completedPages::add)
             continuation = page?.continuation?.takeIf { it.isNotBlank() && it !in completedPages }
         } catch (cancelled: CancellationException) {
@@ -150,11 +161,42 @@ internal fun ManualVideoSearch(
 
     val glass = rememberGlassSettings()
     val forceShimmer = forceLoadingShimmerPreview()
+    val parental by rememberPreference(parentalControlEnabledKey, false)
+    val ids = remember(rawResults) { rawResults.mapTo(linkedSetOf(), Innertube.VideoItem::key) }
+    val tracks = key(requestScope, submission) { rememberOnlineSearchTrackRows(ids, query) }
+    val (results, pending) = remember(rawResults, tracks, parental) {
+        projectItemsPage(rawResults, ContentType.All, parental, tracks)
+    }
+    val latestResults by rememberUpdatedState(results)
+    val locked by rememberUpdatedState(guestLocked)
+    val actions = key(query, submission, requestScope, binder) { rememberCoroutineScope() }
+    fun withEligibleVideo(video: Innertube.VideoItem, action: () -> Unit) {
+        val submitted = submission
+        val term = query
+        actions.launch {
+            fun current() = submitted == submission && query == term && !locked &&
+                requestScope.isCurrent(context) && video in latestResults
+            if (!current()) return@launch
+            if (context.preferences.getBoolean(parentalControlEnabledKey, false)) {
+                val row = try {
+                    withContext(NzikDispatchers.DATA) { Database.songTable.findByIdDirect(video.key) }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    Timber.tag("ManualVideoSearch").w("Video eligibility unavailable (%s)", failure.javaClass.simpleName)
+                    return@launch
+                }
+                val checked = OnlineSearchTrackRows(setOf(video.key), row?.let { mapOf(video.key to it) }.orEmpty())
+                if (projectItemsPage(listOf(video), ContentType.All, true, checked).visibleItems.isEmpty()) return@launch
+            }
+            if (current()) action()
+        }
+    }
     val videoKeys = remember(results) { results.map(Innertube.VideoItem::key) }
     val videoLikeStates by remember(videoKeys) { LikeStateManager.getLikeStates(videoKeys) }
         .collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
     val menuLabel = stringResource(R.string.common_menu_label)
-    SearchEmptyFeedback(query, results.isEmpty() && !failed, loading = loading || continuation != null || forceShimmer)
+    SearchEmptyFeedback(query, results.isEmpty() && !failed, loading = loading || pending || continuation != null || forceShimmer)
     val navigationPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     GlassRippleProvider(glass) {
@@ -197,19 +239,23 @@ internal fun ManualVideoSearch(
                         modifier = Modifier.animateItem().clip(uiRoundnessShape()).combinedClickable(
                             enabled = !guestLocked && (binder != null || onVideoMenu != null),
                             onLongClickLabel = menuLabel,
-                            onLongClick = onVideoMenu?.let { open -> { open(result.asMediaItem.fromSurface(PlaybackSurface.Video)) } },
+                            onLongClick = onVideoMenu?.let { open ->
+                                { withEligibleVideo(result) { open(result.asMediaItem.fromSurface(PlaybackSurface.Video)) } }
+                            },
                             onClick = {
                                 val playerBinder = binder ?: return@combinedClickable
-                                playerBinder.stopRadio()
-                                playerBinder.player.forcePlay(result.asMediaItem.fromSurface(PlaybackSurface.Video))
-                                videoSession?.chooseMode(true)
-                                onDismiss()
+                                withEligibleVideo(result) {
+                                    playerBinder.stopRadio()
+                                    playerBinder.player.forcePlay(result.asMediaItem.fromSurface(PlaybackSurface.Video))
+                                    videoSession?.chooseMode(true)
+                                    onDismiss()
+                                }
                             },
                         ),
                         disableScrollingText = disableScrollingText,
                     )
                 }
-                if (loading) {
+                if (loading || pending) {
                     items(if (results.isEmpty()) 8 else 3, key = { "manual-video-loading-$it" }, contentType = { "placeholder" }) {
                         VideoItemPlaceholder(thumbnailHeightDp = 72.dp, thumbnailWidthDp = 128.dp)
                     }
@@ -223,7 +269,7 @@ internal fun ManualVideoSearch(
                 } else {
                     val nextPage = continuation
                     if (nextPage != null && !forceShimmer) {
-                        item(key = "manual-video-next-page") {
+                        item(key = "manual-video-next-page", contentType = "continuation") {
                             LaunchedEffect(nextPage) { requestedPage = nextPage }
                         }
                     }
@@ -231,6 +277,17 @@ internal fun ManualVideoSearch(
             }
         }
     }
+}
+
+internal fun mergeManualVideos(
+    current: List<Innertube.VideoItem>,
+    page: List<Innertube.VideoItem>,
+): List<Innertube.VideoItem> {
+    val merged = current.associateByTo(linkedMapOf()) { it.key }
+    for (video in page) {
+        if (video.explicit || video.key !in merged) merged[video.key] = video
+    }
+    return merged.values.toList()
 }
 
 private suspend fun loadManualVideoPage(query: String, token: String?): Result<Innertube.ItemsPage<Innertube.VideoItem>?>? =
