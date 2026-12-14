@@ -288,7 +288,7 @@
     <string name="player_notification_second_action_description">Choisissez la deuxième action configurable dans la notification de lecture.</string>
     <string name="player_pause_between_songs_description">Insérez la pause sélectionnée entre deux titres consécutifs.</string>
     <string name="player_pause_listen_history">Suspendre l\'historique d\'écoute</string>
-    <string name="player_pause_listen_history_info">Arrêter l\'enregistrement de l\'historique, des statistiques et de la maison. Les ajouts aux favoris et aux playlists resteront également en dehors de l\'historique.</string>
+    <string name="player_pause_listen_history_info">Ne consignez plus les lectures dans l\'historique, les statistiques et la page d\'accueil. Les ajouts aux favoris et aux playlists n\'apparaîtront pas non plus dans l\'historique.</string>
     <string name="player_pause_on_volume_zero">Mettre en pause quand le volume est à 0</string>
     <string name="player_picture_in_picture_content_description">Choisissez le contenu affiché dans la fenêtre flottante.</string>
     <string name="player_picture_in_picture_fixed_content_description">La fenêtre flottante affiche la pochette du morceau.</string>
@@ -426,8 +426,8 @@
     <string name="widget_music_player_description">Lecteur de musique N-Zik</string>
     <string name="widget_not_playing_status">Aucune lecture</string>
     <string name="widget_playlists_description">Playlists N-Zik</string>
-    <string name="widget_quick_access_description">Ouvrez vos raccourcis et recommandations sur la page d\'accueil.</string>
-    <string name="widget_quick_picks_description">Jouez des chansons depuis votre sélection rapide de la maison.</string>
+    <string name="widget_quick_access_description">Ouvrez vos raccourcis et recommandations de la page d\'accueil.</string>
+    <string name="widget_quick_picks_description">Écoutez les titres de votre Sélection Rapide de la page d\'accueil.</string>
     <string name="widget_turntable_description">Platine vinyle N-Zik</string>
     <string name="audio_device_battery_format">Batterie : %1$d%%</string>
     <string name="audio_output_bluetooth_device_label">Périphérique Bluetooth</string>
