@@ -1,7 +1,6 @@
 package app.n_zik.android.extensions.youtubelogin
 
 import android.content.SharedPreferences
-
 import androidx.core.content.edit
 
 import app.n_zik.android.MainApplication
@@ -13,21 +12,21 @@ import app.n_zik.android.utils.enableYouTubeLoginKey
 import app.n_zik.android.utils.enableYouTubeSyncKey
 import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
 import app.n_zik.android.utils.useLoginForBrowseKey
-import app.n_zik.android.utils.ytCookieExpiredKey
 import app.n_zik.android.utils.ytAccountChannelHandleKey
 import app.n_zik.android.utils.ytAccountEmailKey
 import app.n_zik.android.utils.ytAccountNameKey
 import app.n_zik.android.utils.ytAccountThumbnailKey
 import app.n_zik.android.utils.ytAuthUserKey
+import app.n_zik.android.utils.ytCookieExpiredKey
 import app.n_zik.android.utils.ytCookieKey
 import app.n_zik.android.utils.ytDataSyncIdKey
 import app.n_zik.android.utils.ytVisitorDataKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YouTubeSession
-import app.n_zik.innertube.models.AccountInfo
 import app.n_zik.innertube.isDelegatedYouTubeId
-import app.n_zik.innertube.normalizeYouTubeDataSyncId
+import app.n_zik.innertube.models.AccountInfo
 import app.n_zik.innertube.normalizeYouTubeAuthUser
+import app.n_zik.innertube.normalizeYouTubeDataSyncId
 
 internal fun SharedPreferences.readYouTubeSession(): YouTubeSession {
     val cookie = getString(ytCookieKey, null)?.takeIf(String::isNotBlank)
@@ -36,7 +35,7 @@ internal fun SharedPreferences.readYouTubeSession(): YouTubeSession {
         cookie = cookie,
         visitorData = getString(ytVisitorDataKey, null)?.takeIf(String::isNotBlank),
         dataSyncId = normalizeYouTubeDataSyncId(route),
-        delegated = isDelegatedYouTubeId(route),
+        delegated = isDelegatedYouTubeId(route) || route?.matches(Regex("[A-Za-z0-9_-]+[|]{2}")) == true,
         authUser = cookie?.let { normalizeYouTubeAuthUser(getString(ytAuthUserKey, null)) },
     )
 }

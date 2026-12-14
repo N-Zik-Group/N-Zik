@@ -1,9 +1,5 @@
 package app.n_zik.android.extensions.youtubelogin
 
-import app.n_zik.innertube.YouTubeSession
-import app.n_zik.innertube.fillYouTubeChannelEmails
-import app.n_zik.innertube.parseYouTubeAccountDetails
-import app.n_zik.innertube.parseYouTubeChannels
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
@@ -12,6 +8,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+
+import app.n_zik.innertube.YouTubeSession
+import app.n_zik.innertube.fillYouTubeChannelEmails
+import app.n_zik.innertube.parseYouTubeAccountDetails
+import app.n_zik.innertube.parseYouTubeChannels
 
 class YouTubeLoginSelectionTest {
     @Test
@@ -257,4 +258,25 @@ class YouTubeLoginSelectionTest {
 
     private fun config(url: String, index: String) =
         """{"url":"$url","loggedIn":true,"visitorData":"visitor2","dataSyncId":"||two","authUser":"$index"}"""
+
+    @Test
+    fun `a trailing separator in network responses needs explicit delegation`() {
+        val raw = config(MUSIC_HOME, "0").replace("||two", "brand||")
+        assertFalse(requireNotNull(parseYouTubePageSession(raw, MUSIC_HOME, initial.cookie)).delegated)
+        assertFalse(parseYouTubeChannels(accounts(channel("brand||", "@brand"))).single().delegated)
+        val explicit = raw.dropLast(1) + ""","delegatedSessionId":"brand"}"""
+        assertTrue(requireNotNull(parseYouTubePageSession(explicit, MUSIC_HOME, initial.cookie)).delegated)
+    }
+
+    @Test
+    fun `conflicting page and incomplete network pair cannot select a channel`() {
+        fun choice(page: String) = channel("A||", "@brand").replace(
+            """{"datasyncIdToken":{"datasyncIdToken":"A||"}}""",
+            """{"datasyncIdToken":{"datasyncIdToken":"A||"}},{"pageIdToken":{"pageId":"$page"}}""",
+        )
+        assertTrue(parseYouTubeChannels(accounts(choice("B"))).isEmpty())
+        assertTrue(parseYouTubeChannels(accounts(choice("A"))).single().delegated)
+        val raw = config(MUSIC_HOME, "0").replace("||two", "A||").dropLast(1) + ""","delegatedSessionId":"B"}"""
+        assertNull(parseYouTubePageSession(raw, MUSIC_HOME, initial.cookie))
+    }
 }

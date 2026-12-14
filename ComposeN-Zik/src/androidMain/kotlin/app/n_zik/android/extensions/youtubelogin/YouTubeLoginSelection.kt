@@ -1,5 +1,14 @@
 package app.n_zik.android.extensions.youtubelogin
 
+import java.net.URI
+
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+
 import app.n_zik.innertube.YouTubeAccountDetails
 import app.n_zik.innertube.YouTubeChannel
 import app.n_zik.innertube.YouTubeSession
@@ -8,13 +17,6 @@ import app.n_zik.innertube.isDelegatedYouTubeId
 import app.n_zik.innertube.normalizeYouTubeAuthUser
 import app.n_zik.innertube.normalizeYouTubeDataSyncId
 import app.n_zik.innertube.utils.parseCookieString
-import java.net.URI
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 
 internal const val MUSIC_HOME = "https://music.youtube.com/"
 private val musicUri = URI(MUSIC_HOME)
@@ -139,8 +141,9 @@ internal fun parseYouTubePageSession(
         (authUser == null && (requireRoutingFields || rawAuthUser != null))
     ) return null
     val pageId = value("delegatedSessionId")?.takeIf(String::isNotBlank)
-    if (pageId != null && pageId != dataSyncId) return null
-    return YouTubeSession(cookie, visitor, dataSyncId, authUser, pageId != null || isDelegatedYouTubeId(rawDataSyncId))
+    if (pageId != null && (pageId != dataSyncId || pageId != normalizeYouTubeDataSyncId(pageId))) return null
+    val delegated = pageId != null || isDelegatedYouTubeId(rawDataSyncId)
+    return YouTubeSession(cookie, visitor, dataSyncId, authUser, delegated)
 }
 
 internal class YouTubeLoginPageGate {

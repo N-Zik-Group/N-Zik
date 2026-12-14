@@ -1,15 +1,16 @@
 package app.n_zik.innertube
 
-import app.n_zik.innertube.models.AccountInfo
-import app.n_zik.innertube.models.ResponseContext
-import kotlinx.serialization.json.decodeFromJsonElement
-import app.n_zik.innertube.utils.parseCookieString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
+
+import app.n_zik.innertube.models.AccountInfo
+import app.n_zik.innertube.models.ResponseContext
+import app.n_zik.innertube.utils.parseCookieString
 
 data class YouTubeSession(
     val cookie: String?,
@@ -46,9 +47,11 @@ data class YouTubeAccountDetails internal constructor(
     override fun toString() = "YouTubeAccountDetails"
 }
 
-/** A composite ID with a non-empty first component selects a delegated channel. */
-fun isDelegatedYouTubeId(raw: String?): Boolean =
-    raw != null && "||" in raw && raw.substringBefore("||").isNotBlank()
+/** Only a complete network pair implies a delegated channel. */
+fun isDelegatedYouTubeId(raw: String?): Boolean {
+    val parts = raw?.trim()?.split("||") ?: return false
+    return parts.size == 2 && parts.all { it.isNotBlank() && it.none(Char::isWhitespace) && '|' !in it }
+}
 
 fun normalizeYouTubeDataSyncId(value: String?): String? = value?.trim()?.let {
     it.substringBefore("||").ifBlank { it.substringAfter("||", "").trim() }
@@ -71,6 +74,16 @@ fun parseYouTubeChannels(body: String): List<YouTubeChannel> {
         val tokens = (endpoint?.get("supportedTokens") as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
         fun token(key: String, value: String) = tokens.firstNotNullOfOrNull { it.obj(key)?.value(value) }
 
+        val rawIds = tokens.mapNotNull { it.obj("datasyncIdToken")?.value("datasyncIdToken") }.distinct()
+        if (rawIds.size > 1) return@mapNotNull null
+        val rawId = rawIds.singleOrNull()
+        val dataId = normalizeYouTubeDataSyncId(rawId)
+        val pages = tokens.mapNotNull { it.obj("pageIdToken")?.value("pageId") }.distinct()
+        if (pages.size > 1) return@mapNotNull null
+        val page = pages.singleOrNull()
+        if (page != null && (page != normalizeYouTubeDataSyncId(page) || rawId != null && page != dataId)) {
+            return@mapNotNull null
+        }
         val handle = account.text("channelHandle") ?: account.text("accountByline")?.takeIf { it.startsWith('@') }
         val name = account.text("accountName") ?: handle ?: return@mapNotNull null
         YouTubeChannel(
@@ -80,14 +93,12 @@ fun parseYouTubeChannels(body: String): List<YouTubeChannel> {
             thumbnailUrl = account.photo(),
             selected = account.value("isSelected") == "true",
             channelId = account.value("channelId") ?: endpoint?.value("channelId"),
-            dataSyncId = normalizeYouTubeDataSyncId(token("datasyncIdToken", "datasyncIdToken"))
-                ?: normalizeYouTubeDataSyncId(token("pageIdToken", "pageId")),
+            dataSyncId = dataId ?: page,
             authUser = normalizeYouTubeAuthUser(
                 endpoint?.value("sessionIndex") ?: endpoint?.value("authUser")
                     ?: account.value("sessionIndex") ?: token("accountIndexToken", "accountIndex")
             ),
-            delegated = isDelegatedYouTubeId(token("datasyncIdToken", "datasyncIdToken")) ||
-                token("pageIdToken", "pageId") != null,
+            delegated = isDelegatedYouTubeId(rawId) || page != null,
             signInUrl = token("accountSigninToken", "signinUrl") ?: endpoint?.value("signinUrl"),
         )
     }.toList()
