@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_youtube_remove">从 YouTube 监听历史中删除</string>
+    <string name="history_youtube_confirm">Remove this play of %1$s (%2$s) from the YouTube history of %3$s? Your local history will stay unchanged.</string>
+    <string name="history_youtube_incomplete">只加载了您的 YouTube 历史记录的一部分。刷新以查看其他记录。</string>
+    <string name="history_youtube_remove_failed">YouTube没有确认移除。请刷新历史，然后重试。</string>
+</resources>
