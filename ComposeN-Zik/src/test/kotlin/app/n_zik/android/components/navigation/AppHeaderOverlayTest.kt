@@ -16,16 +16,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsEqualTo
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
-import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.components.ui.screens.home.SharedHomeHeaderToolbar
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -34,46 +31,31 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
+import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
+import app.n_zik.android.components.ui.screens.home.SharedHomeHeaderToolbar
+
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h800dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class AppHeaderOverlayTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun `top tabs stay below status bar while only the app header leaves`() {
-        assertEquals(88, appHeaderContentTopPx(88, 0, 24, true))
-        assertEquals(56, appHeaderContentTopPx(88, -32, 24, true))
-        assertEquals(24, appHeaderContentTopPx(88, -64, 24, true))
-        assertEquals(24, appHeaderContentTopPx(88, -160, 24, true))
-        assertEquals(0, appHeaderContentTopPx(88, -160, 24, false))
+    @Test fun `the animated header clamps to the status bar while content keeps its original inset`() {
+        for ((offset, top) in listOf(0f to 88f, -32f to 56f, -64f to 24f, -160f to 24f)) {
+            assertEquals(top, appHeaderOverlayTopPx(64f, 24f, offset), 0f)
+            assertEquals(88f, appHeaderContentInsetPx(64f, 24f, false, 1f + offset / 64f), 0f)
+            assertEquals(top, appHeaderContentInsetPx(64f, 24f, true, 1f + offset / 64f), 0f)
+        }
     }
 
-    @Test fun `without top tabs hidden header releases the status bar reserve too`() {
-        assertEquals(88, appHeaderContentTopPx(88, 0, 24, false))
-        assertEquals(44, appHeaderContentTopPx(88, -32, 24, false))
-        assertEquals(0, appHeaderContentTopPx(88, -64, 24, false))
-        assertEquals(0, appHeaderContentTopPx(88, -160, 24, false))
-    }
-
-    @Test fun `scroll consumption includes released status padding and leaves the remainder to the list`() {
-        val partial = appHeaderScrollStep(0f, -44f, 64f, 24f, false)
-        assertEquals(-32f, partial.offsetPx, .001f)
-        assertEquals(-44f, partial.consumedY, .001f)
-        val hidden = appHeaderScrollStep(partial.offsetPx, -60f, 64f, 24f, false)
-        assertEquals(-64f, hidden.offsetPx, .001f)
-        assertEquals(-44f, hidden.consumedY, .001f)
-        val revealed = appHeaderScrollStep(hidden.offsetPx, 100f, 64f, 24f, false)
-        assertEquals(0f, revealed.offsetPx, .001f)
-        assertEquals(88f, revealed.consumedY, .001f)
-    }
-
-    @Test fun `retained status padding preserves one to one header consumption`() {
-        val partial = appHeaderScrollStep(0f, -32f, 64f, 24f, true)
-        assertEquals(-32f, partial.offsetPx, .001f)
-        assertEquals(-32f, partial.consumedY, .001f)
-        val hidden = appHeaderScrollStep(partial.offsetPx, -60f, 64f, 24f, true)
-        assertEquals(-64f, hidden.offsetPx, .001f)
-        assertEquals(-32f, hidden.consumedY, .001f)
+    @Test fun `header follows consumed travel and only reveals on unconsumed downward drag`() {
+        val travel = HeaderScrollTravel()
+        assertEquals(-32f, travel.delta(-32f, -60f, 0f, 64f, true), 0f)
+        assertEquals(0f, travel.delta(0f, -60f, -32f, 64f, true), 0f)
+        assertEquals(40f, travel.delta(0f, 40f, -32f, 64f, true), 0f)
+        assertEquals(0f, travel.delta(0f, 40f, 0f, 64f, true), 0f)
+        assertEquals(0f, travel.delta(-32f, 0f, 0f, 64f, false), 0f)
     }
 
     @Test fun `overlay header owns only its visible bounds and the page remains interactive`() {

@@ -3,57 +3,34 @@ package app.n_zik.android.components.player
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
+import app.n_zik.android.components.navigation.topOverlayContentClearancePx
+
 class TopMiniPlayerStackReserveTest {
-    @Test fun `attached top mini reserve folds into the fixed row and reverses without a gap`() {
-        for (navHeight in listOf(59f, 64f)) {
-            for (offset in listOf(0f, -32f, -64f)) {
-                for (progress in listOf(0f, .5f, 1f, .5f, 0f)) {
-                    assertEquals(81f * (1f - progress), topMiniPlayerStackReservePx(
-                        81f, 81f, navHeight, navHeight, offset, 64f,
-                        keepVisible = true, attachedMiniProgress = progress,
-                    ))
-                }
-            }
+    @Test fun `top navigation and mini each reserve space once as the mini appears`() {
+        for (height in listOf(0f, 59f, 64f)) {
+            assertEquals(height, topOverlayContentClearancePx(height, 0f))
+            assertEquals(height + 40.5f, topOverlayContentClearancePx(height, 40.5f))
+            assertEquals(height + 81f, topOverlayContentClearancePx(height, 81f))
         }
-        assertEquals(0f, topMiniPlayerStackReservePx(
-            0f, 81f, 64f, 64f, keepVisible = true, attachedMiniProgress = 1f,
-        ))
-        // A caller that has not reserved the row must still retain that row at full fold.
-        assertEquals(64f, topMiniPlayerStackReservePx(
-            81f, 81f, 64f, 0f, keepVisible = true, attachedMiniProgress = 1f,
-        ))
-    }
-    @Test fun `a measured top navigation bar is never reserved twice`() {
-        assertEquals(81f, topMiniPlayerStackReservePx(81f, 81f, 59f, 59f))
-        assertEquals(81f, topMiniPlayerStackReservePx(81f, 81f, 59f, 64f))
-        assertEquals(81f, topMiniPlayerStackReservePx(81f, 81f, 64f, 64f))
     }
 
-    @Test fun `a partially reserved visible navigation anchor adds only its missing height`() {
-        assertEquals(140f, topMiniPlayerStackReservePx(81f, 81f, 59f, 0f))
-        assertEquals(145f, topMiniPlayerStackReservePx(81f, 81f, 64f, 0f))
-        assertEquals(120f, topMiniPlayerStackReservePx(81f, 81f, 59f, 20f))
-    }
-
-    @Test fun `top mini under visible tabs keeps its reserve throughout header scroll`() {
-        for (navHeight in listOf(59f, 64f)) {
+    @Test fun `attached mini joins the row and reverses without changing initial scroll padding`() {
+        for (height in listOf(59f, 64f)) {
+            val inset = 24f + 64f + height + 8f
             for (offset in listOf(0f, -32f, -64f)) {
-                assertEquals(81f, topMiniPlayerStackReservePx(
-                    81f, 81f, navHeight, navHeight, offset, 64f, keepVisible = true,
-                ))
+                fun padding(fold: Float) = miniPlayerTopDockPaddingPx(inset, offset, 64f, height, 48f, 8f, fold)
+                assertEquals(inset + offset, padding(0f))
+                assertEquals(88f + offset + (height - 48f) / 2f, padding(1f))
+                assertEquals((padding(0f) + padding(1f)) / 2f, padding(.5f))
+                assertEquals(padding(1f), padding(2f))
+                assertEquals(padding(0f), padding(-1f))
             }
         }
     }
 
-    @Test fun `without visible top tabs mini reserve still leaves with the header`() {
-        assertEquals(40.5f, topMiniPlayerStackReservePx(81f, 81f, 0f, 0f, -32f, 64f))
-        assertEquals(0f, topMiniPlayerStackReservePx(81f, 81f, 0f, 0f, -64f, 64f))
-        assertEquals(0f, topMiniPlayerStackReservePx(0f, 81f, 64f, 64f, -64f, 64f, keepVisible = true))
-    }
-
-    @Test fun `missing navigation space follows mini appearance and disappears without media`() {
-        assertEquals(70f, topMiniPlayerStackReservePx(40.5f, 81f, 59f, 0f))
-        assertEquals(0f, topMiniPlayerStackReservePx(0f, 81f, 59f, 0f))
-        assertEquals(81f, topMiniPlayerStackReservePx(81f, 81f, 0f, 0f))
+    @Test fun `standalone mini leaves the viewport with its header`() {
+        assertEquals(96f, miniPlayerTopPaddingPx(96f, 0f, 64f, 64f))
+        assertEquals(16f, miniPlayerTopPaddingPx(96f, -32f, 64f, 64f))
+        assertEquals(-64f, miniPlayerTopPaddingPx(96f, -64f, 64f, 64f))
     }
 }

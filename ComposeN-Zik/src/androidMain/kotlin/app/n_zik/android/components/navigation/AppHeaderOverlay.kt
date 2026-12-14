@@ -14,38 +14,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 
-internal fun appHeaderContentTopPx(
-    headerHeightPx: Int,
-    scrollOffsetPx: Int,
-    statusBarTopPx: Int,
-    retainStatusInset: Boolean,
-): Int {
-    if (retainStatusInset) return (headerHeightPx + scrollOffsetPx).coerceAtLeast(statusBarTopPx)
-    // Scroll hides the header row, not its status-bar padding. Release that padding on
-    // the same clock so a hidden header cannot leave an empty strip above the page.
-    val rowHeightPx = (headerHeightPx - statusBarTopPx).coerceAtLeast(1)
-    val visibleFraction = (1f + scrollOffsetPx.toFloat() / rowHeightPx).coerceIn(0f, 1f)
-    return (headerHeightPx * visibleFraction).toInt()
-}
-
-internal data class AppHeaderScrollStep(val offsetPx: Float, val consumedY: Float)
-
-/** Match consumed input to page travel, including status padding released without Top tabs. */
-internal fun appHeaderScrollStep(
-    previousOffsetPx: Float,
-    availableY: Float,
-    headerRowHeightPx: Float,
-    statusBarTopPx: Float,
-    retainStatusInset: Boolean,
-): AppHeaderScrollStep {
-    if (headerRowHeightPx <= 0f) return AppHeaderScrollStep(previousOffsetPx, 0f)
-    val pageTravelPerHeaderPixel = if (retainStatusInset) 1f
-        else (headerRowHeightPx + statusBarTopPx.coerceAtLeast(0f)) / headerRowHeightPx
-    val offset = (previousOffsetPx + availableY / pageTravelPerHeaderPixel)
-        .coerceIn(-headerRowHeightPx, 0f)
-    return AppHeaderScrollStep(offset, (offset - previousOffsetPx) * pageTravelPerHeaderPixel)
-}
-
 /** Shared root viewport placement; inset is sampled in layout, never by the navigation graph. */
 internal fun Modifier.appHeaderViewport(topInsetPx: () -> Int): Modifier = layout { measurable, constraints ->
     val inset = topInsetPx().coerceAtLeast(0)

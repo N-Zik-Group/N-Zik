@@ -1,34 +1,37 @@
 package app.n_zik.android.components.navigation.header
 
 import android.app.Application
-import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.R
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = Application::class)
@@ -46,8 +49,8 @@ class HeaderSearchVisibilityTest {
                     key(generation.value) {
                         HorizontalHeaderSearchVisibility(progress) {
                             Box(Modifier.size(44.dp, 40.dp), contentAlignment = Alignment.Center) {
-                                androidx.compose.material3.Icon(
-                                    androidx.compose.ui.res.painterResource(app.n_zik.android.R.drawable.search),
+                                Icon(
+                                    painterResource(R.drawable.search),
                                     "search", Modifier.size(20.dp).onGloballyPositioned { glyphX = it.positionInRoot().x })
                             }
                         }
@@ -108,9 +111,9 @@ class HeaderSearchVisibilityTest {
         var profilesCreated = 0
         compose.mainClock.autoAdvance = false
         compose.setContent {
-            val visibility = rememberHeaderSearchVisibility(visible.value)
+            val visibility = headerSearchJoinProgress(visible.value, motionAllowed = true)
             Column(Modifier.testTag("vertical-actions")) {
-                HeaderSearchVisibility(visibility, motionAllowed = true, vertical = true) {
+                VerticalHeaderSearchVisibility(visibility) {
                     Box(Modifier.size(44.dp, 40.dp))
                 }
                 DisposableEffect(Unit) { profilesCreated++; onDispose { } }
@@ -145,15 +148,15 @@ class HeaderSearchVisibilityTest {
     @Test
     fun `search starts settled then changes width gradually without recreating the profile`() {
         val visible = mutableStateOf(true)
-        lateinit var visibility: MutableTransitionState<Boolean>
+        lateinit var visibility: State<Float>
         var profilesCreated = 0
         var profilesDisposed = 0
         compose.mainClock.autoAdvance = false
         compose.setContent {
-            visibility = rememberHeaderSearchVisibility(visible.value)
+            visibility = headerSearchJoinProgress(visible.value, motionAllowed = true)
             Box(Modifier.width(88.dp), contentAlignment = Alignment.CenterEnd) {
                 Row(Modifier.testTag("actions")) {
-                    HeaderSearchVisibility(visibility, motionAllowed = true) { Box(Modifier.size(44.dp, 40.dp)) }
+                    HorizontalHeaderSearchVisibility(visibility) { Box(Modifier.size(44.dp, 40.dp)) }
                     DisposableEffect(Unit) {
                         profilesCreated++
                         onDispose { profilesDisposed++ }
@@ -164,7 +167,7 @@ class HeaderSearchVisibilityTest {
         }
         val actions = compose.onNodeWithTag("actions")
         actions.assertWidthIsEqualTo(88.dp)
-        assertTrue(visibility.isIdle)
+        assertEquals(1f, visibility.value, 0f)
         val profile = compose.onNodeWithTag("profile")
         val profileBounds = profile.fetchSemanticsNode().boundsInRoot
         val fullWidth = actions.fetchSemanticsNode().boundsInRoot.width
@@ -174,10 +177,10 @@ class HeaderSearchVisibilityTest {
         assertTrue("shrinking width $shrinkingWidth must be between ${fullWidth / 2} and $fullWidth",
             shrinkingWidth > fullWidth / 2 && shrinkingWidth < fullWidth)
         assertEquals(profileBounds, profile.fetchSemanticsNode().boundsInRoot)
-        assertTrue("the exiting search still owns its cell", visibility.currentState || visibility.targetState)
+        assertTrue("the exiting search still owns its cell", visibility.value > 0f)
         advanceFrames(20)
         actions.assertWidthIsEqualTo(44.dp)
-        assertFalse(visibility.currentState || visibility.targetState)
+        assertEquals(0f, visibility.value, 0f)
         compose.runOnIdle { visible.value = true }
         advanceFrames(5)
         val expandingWidth = actions.fetchSemanticsNode().boundsInRoot.width
@@ -195,10 +198,10 @@ class HeaderSearchVisibilityTest {
         var searchX = Float.NaN
         compose.mainClock.autoAdvance = false
         compose.setContent {
-            val visibility = rememberHeaderSearchVisibility(visible.value)
+            val visibility = headerSearchJoinProgress(visible.value, motionAllowed = true)
             Box(Modifier.width(88.dp), contentAlignment = Alignment.CenterEnd) {
                 Row {
-                    HeaderSearchVisibility(visibility, motionAllowed = true, slideFromProfile = true) {
+                    HorizontalHeaderSearchVisibility(visibility) {
                         Box(Modifier.size(44.dp, 40.dp).onGloballyPositioned { searchX = it.positionInRoot().x })
                     }
                     Box(Modifier.size(44.dp, 40.dp).testTag("profile"))
@@ -225,9 +228,9 @@ class HeaderSearchVisibilityTest {
     fun `reduced motion settles directly and initially hidden search has no entrance`() {
         val visible = mutableStateOf(false)
         compose.setContent {
-            val visibility = rememberHeaderSearchVisibility(visible.value)
+            val visibility = headerSearchJoinProgress(visible.value, motionAllowed = false)
             Row(Modifier.testTag("actions")) {
-                HeaderSearchVisibility(visibility, motionAllowed = false, slideFromProfile = true) { Box(Modifier.size(44.dp, 40.dp)) }
+                HorizontalHeaderSearchVisibility(visibility) { Box(Modifier.size(44.dp, 40.dp)) }
                 Box(Modifier.size(44.dp, 40.dp))
             }
         }

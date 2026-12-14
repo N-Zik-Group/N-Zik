@@ -1,25 +1,29 @@
 package app.n_zik.android.components.navigation
 
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.components.player.miniPlayerTopInset
-import app.n_zik.android.components.player.miniPlayerTopPaddingPx
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
+import app.n_zik.android.components.player.miniPlayerTopInset
+import app.n_zik.android.components.player.miniPlayerTopPaddingPx
+import app.n_zik.android.enums.NavigationBarPosition
+
 class SideNavigationHeaderPolicyTest {
     @Test
-    fun `only target entry draws navigation during push pop and repeated route transitions`() {
-        assertTrue(pageOwnsNavigationOverlay("home-1", "home-1"))
-        assertFalse(pageOwnsNavigationOverlay("home-1", "search-2"))
-        assertTrue(pageOwnsNavigationOverlay("search-2", "search-2"))
-        assertFalse(pageOwnsNavigationOverlay("search-2", "home-1"))
-        assertTrue(pageOwnsNavigationOverlay("home-1", "home-1"))
-        assertFalse(pageOwnsNavigationOverlay("search-2", "search-3"))
-        assertFalse(pageOwnsNavigationOverlay(null, null))
-        assertFalse(pageOwnsNavigationOverlay("home-1", null))
+    fun `outgoing registration loses input until the target is committed`() {
+        val presentation = CommittedNavigationPresentation<String>()
+        val pages = mutableMapOf("home-1" to "home")
+        fun resolve(key: String) = presentation.resolve(key, expectsTabs = true) { key -> key?.let(pages::get) }
+        assertTrue(resolve("home-1").interactive)
+        assertFalse(resolve("search-2").interactive)
+        assertEquals("home", resolve("search-2").registration)
+        pages["search-2"] = "search"
+        assertTrue(resolve("search-2").interactive)
+        assertEquals("search", resolve("search-2").registration)
+        assertFalse(resolve("search-3").interactive)
+        assertTrue(resolve("home-1").interactive)
     }
 
     @Test
@@ -37,17 +41,6 @@ class SideNavigationHeaderPolicyTest {
         for (position in NavigationBarPosition.entries) {
             val side = position == NavigationBarPosition.Left || position == NavigationBarPosition.Right
             assertEquals(side, sideNavigationOwnsHeader(position))
-            assertEquals(side, needsStandaloneSideHeader(false, position))
-            assertFalse(needsStandaloneSideHeader(true, position))
-        }
-    }
-
-    @Test
-    fun `routes without a tab rail retain the side header without duplicating existing rails`() {
-        for (position in listOf(NavigationBarPosition.Left, NavigationBarPosition.Right)) {
-            assertTrue(sideNavigationOwnsHeader(position))
-            assertTrue(needsStandaloneSideHeader(false, position))
-            assertFalse(needsStandaloneSideHeader(true, position))
         }
     }
 

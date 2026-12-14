@@ -1,5 +1,7 @@
 package app.n_zik.android.components.navigation
 
+import kotlin.math.roundToInt
+
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -10,19 +12,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.enums.PlayerPosition
-import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.utils.currentMediaItemIdAsState
-import app.n_zik.android.utils.playerPositionKey
-import app.n_zik.android.utils.rememberPreference
+
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.usesGlassMaterial
@@ -30,9 +28,13 @@ import app.n_zik.android.components.navigation.nav.GlassNavigationBarHeight
 import app.n_zik.android.components.player.MINI_PLAYER_CONTENT_GAP
 import app.n_zik.android.components.player.MINI_PLAYER_TOP_GAP
 import app.n_zik.android.components.player.TOP_NAV_BAR_HEIGHT
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
-import kotlin.math.roundToInt
+import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.enums.NavigationBarPosition
+import app.n_zik.android.enums.PlayerPosition
+import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.utils.currentMediaItemIdAsState
+import app.n_zik.android.utils.playerPositionKey
+import app.n_zik.android.utils.rememberPreference
 
 /** Header clearance belongs inside migrated scroll owners, rather than their viewport. */
 internal val LocalAppHeaderContentInset = staticCompositionLocalOf<() -> Dp> { { 0.dp } }
@@ -54,10 +56,6 @@ internal fun appHeaderContentInsetPx(
 
 internal fun appHeaderOverlayTopPx(headerRowHeightPx: Float, statusBarTopPx: Float, headerOffsetPx: Float): Float =
     statusBarTopPx.coerceAtLeast(0f) + (headerRowHeightPx + headerOffsetPx).coerceIn(0f, headerRowHeightPx.coerceAtLeast(0f))
-
-/** At rest content clears the overlays; scrolling lets the actual page fill their backdrop. */
-internal fun topOverlayClearancePx(navHeightPx: Float, miniReservePx: Float, fold: Float): Float =
-    (navHeightPx.coerceAtLeast(0f) + miniReservePx.coerceAtLeast(0f)) * (1f - fold.coerceIn(0f, 1f))
 
 /** Initial clearance belongs to the scroll and never follows overlay hiding or squeezing. */
 internal fun topOverlayContentClearancePx(

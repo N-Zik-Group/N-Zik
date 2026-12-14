@@ -1,19 +1,17 @@
 package app.n_zik.android.components.navigation.nav
 
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.forArea
 import androidx.annotation.OptIn
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -24,32 +22,29 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import app.n_zik.android.enums.NavigationBarType
-import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.uiRoundnessShape
-import app.n_zik.android.components.glass.rememberGlassSettings
+
+import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.backdrop.backdrops.LayerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
+import app.n_zik.android.components.glass.forArea
+import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.navigation.header.SideAppHeaderControls
 import app.n_zik.android.components.navigation.sideRailScrollOrigin
+import app.n_zik.android.enums.NavigationBarPosition
+import app.n_zik.android.enums.NavigationBarType
+import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.uiRoundnessShape
 
-/** Keeps utility buttons reachable when the fixed-height glass tabs exceed the viewport. */
-internal fun glassRailNeedsScroll(
-    availableHeight: Dp,
-    tabCount: Int,
-    hasBack: Boolean,
-    hasUtilities: Boolean,
-    hasSearch: Boolean,
-    headerHeight: Dp = 0.dp,
-): Boolean {
-    val required = (tabCount * 64 + 8).dp +
-        (if (hasBack) 48.dp else 0.dp) +
-        (if (hasUtilities) Dimensions.navigationRailWidth * (if (hasSearch) 3 else 2) else 0.dp) + headerHeight
-    return required > availableHeight
+internal fun glassRailTabsHeight(tabCount: Int): Dp = (tabCount * 64 + 8).dp
+
+@Composable
+internal fun ScrollableNavigationRail(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.padding(vertical = 8.dp).verticalScroll(rememberScrollState()),
+    ) { content() }
 }
 
-// Shown when "Navigation bar position" is set to "left" or "right"
 class VerticalNavigationBar(
     override val tabIndex: Int,
     val onTabChanged: (Int) -> Unit,
@@ -134,11 +129,7 @@ class VerticalNavigationBar(
             val railSurfaceBackdrop = rememberLayerBackdrop()
             Box(Modifier.fillMaxSize()) {
                 SideNavigationSurface(glassSettings, Modifier.matchParentSize(), railSurfaceBackdrop)
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp, bottom = 8.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
+                ScrollableNavigationRail(Modifier.align(Alignment.TopCenter)) {
                     SideAppHeaderControls(navController)
 
                     DrawTabs(railSurfaceBackdrop)
@@ -161,7 +152,7 @@ class VerticalNavigationBar(
             vertical = true,
             drawContainer = false,
             externalSurfaceBackdrop = railSurfaceBackdrop,
-            modifier = Modifier.fillMaxWidth().height((buttonList.size * 64 + 8).dp),
+            modifier = Modifier.fillMaxWidth().height(glassRailTabsHeight(buttonList.size)),
         ) { DrawButtons() }
     }
 }

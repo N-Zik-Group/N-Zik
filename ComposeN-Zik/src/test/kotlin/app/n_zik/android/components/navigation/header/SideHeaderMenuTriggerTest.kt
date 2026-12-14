@@ -16,22 +16,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.components.glass.GlassActionGroupItem
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassMenuEntry
-import app.n_zik.android.components.glass.GlassMenuTriggerState
-import app.n_zik.android.components.glass.GlassQuality
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.GlassVerticalActionGroup
-import app.n_zik.android.components.glass.glassMenuReturnAnchor
-import app.n_zik.android.components.navigation.pageOwnsNavigationOverlay
-import app.n_zik.android.utils.FaceAvatar
-import app.n_zik.android.utils.ProfileFace
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertSame
@@ -41,6 +25,22 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
+import app.n_zik.android.components.glass.GlassActionGroupItem
+import app.n_zik.android.components.glass.GlassArea
+import app.n_zik.android.components.glass.GlassMenuEntry
+import app.n_zik.android.components.glass.GlassMenuTriggerState
+import app.n_zik.android.components.glass.GlassQuality
+import app.n_zik.android.components.glass.GlassSettings
+import app.n_zik.android.components.glass.GlassVerticalActionGroup
+import app.n_zik.android.components.glass.glassMenuReturnAnchor
+import app.n_zik.android.enums.FontType
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.typographyOf
+import app.n_zik.android.utils.FaceAvatar
+import app.n_zik.android.utils.ProfileFace
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)
@@ -66,7 +66,7 @@ class SideHeaderMenuTriggerTest {
                 ) {
                     // Keep an outgoing home composition alive just as NavHost transitions do.
                     for (page in listOf("home", "settings")) key(page) {
-                        if (pageOwnsNavigationOverlay(page, route.value)) {
+                        if (page == route.value) {
                             Column {
                                 if (sideHeaderShowsBack(page)) Box(Modifier.size(48.dp))
                                 val trigger = rememberHeaderMenuTrigger(vertical = true)

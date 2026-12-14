@@ -3,51 +3,40 @@ package app.n_zik.android.components.navigation
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.remember
-import androidx.compose.ui.test.performScrollToIndex
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.LocalGlassPreviewSettings
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewContext
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewScene
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewSession
-import app.n_zik.android.components.player.topMiniPlayerStackReservePx
-import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.utils.navigationBarPositionKey
-import app.n_zik.android.utils.playerPositionKey
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -59,6 +48,17 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
+import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.components.glass.GlassSettings
+import app.n_zik.android.components.glass.LocalGlassPreviewSettings
+import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.ThemePreviewContext
+import app.n_zik.android.components.settings.appearance.preview.ThemePreviewScene
+import app.n_zik.android.components.settings.appearance.preview.ThemePreviewSession
+import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.utils.navigationBarPositionKey
+import app.n_zik.android.utils.playerPositionKey
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)
@@ -116,15 +116,13 @@ class TopOverlayViewportTest {
     @Test fun glassHeightTopOverlayRevealsTheActualPage() = verifyOverlay(64f)
 
     private fun verifyOverlay(navHeight: Float) {
-        val fold = mutableFloatStateOf(0f)
+        val clearance = mutableFloatStateOf(topOverlayContentClearancePx(navHeight, 81f))
         var pageClicks = 0
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f)) {
                 Box(Modifier.size(300.dp).background(Color.Black).testTag("scene")) {
                     Box(Modifier.topOverlayViewport {
-                        val miniReserve = topMiniPlayerStackReservePx(81f, 81f, navHeight, navHeight,
-                            keepVisible = true, attachedMiniProgress = fold.floatValue)
-                        topOverlayClearancePx(navHeight, miniReserve, fold.floatValue)
+                        clearance.floatValue
                     }.fillMaxSize()) {
                         Box(Modifier.fillMaxSize().background(Color.Red)
                             .clickable { pageClicks++ }.testTag("page"))
@@ -138,10 +136,10 @@ class TopOverlayViewportTest {
         val page = compose.onNodeWithTag("page")
         val origin = scene.fetchSemanticsNode().boundsInRoot.top
         assertEquals(navHeight + 81f, page.fetchSemanticsNode().boundsInRoot.top - origin, 0f)
-        compose.runOnIdle { fold.floatValue = .5f }
-        assertEquals(kotlin.math.round((navHeight + 40.5f) * .5f),
+        compose.runOnIdle { clearance.floatValue = topOverlayContentClearancePx(navHeight, 41f) }
+        assertEquals(navHeight + 41f,
             page.fetchSemanticsNode().boundsInRoot.top - origin, 0f)
-        compose.runOnIdle { fold.floatValue = 1f }
+        compose.runOnIdle { clearance.floatValue = topOverlayContentClearancePx(0f, 0f) }
         assertEquals(origin, page.fetchSemanticsNode().boundsInRoot.top, 0f)
         assertEquals(300f, page.fetchSemanticsNode().boundsInRoot.height, 0f)
         val pixels = scene.captureToImage().toPixelMap()
@@ -149,14 +147,8 @@ class TopOverlayViewportTest {
         assertTrue(pixels[150, 20].green > .4f)
         scene.performTouchInput { click(Offset(1f, 1f)) }
         compose.runOnIdle { assertEquals(1, pageClicks) }
-        compose.runOnIdle { fold.floatValue = 0f }
+        compose.runOnIdle { clearance.floatValue = topOverlayContentClearancePx(navHeight, 81f) }
         assertEquals(navHeight + 81f, page.fetchSemanticsNode().boundsInRoot.top - origin, 0f)
-    }
-
-    @Test fun standaloneTopMiniAlsoReleasesItsViewportReserve() {
-        assertEquals(81f, topOverlayClearancePx(0f, 81f, 0f), 0f)
-        assertEquals(40.5f, topOverlayClearancePx(0f, 81f, .5f), 0f)
-        assertEquals(0f, topOverlayClearancePx(0f, 81f, 1f), 0f)
     }
 
     @Test fun fullTopTabsKeepTheirClearanceWhileTheBottomMiniCompresses() {
