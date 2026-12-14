@@ -1,9 +1,8 @@
 package app.n_zik.android.components.dialog.common
 
-import android.app.Application
-import android.content.Context
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
+import android.app.Application
 import androidx.annotation.OptIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.DisposableEffect
@@ -11,70 +10,44 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
-import androidx.test.core.app.ApplicationProvider
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.utils.activeProfileKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.profilePreferences
-import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.components.dialog.settings.SettingsInputDialog
-import app.n_zik.android.components.dialog.media.YouTubeLinkImportDialog
-import app.n_zik.android.components.playlist.PlaylistLinkImportResult
-import app.n_zik.android.ui.screens.player.components.ManualVideoSearch
-import app.n_zik.android.components.dialog.playlist.NewPlaylistDialog
-import app.n_zik.android.components.dialog.updater.CheckForUpdateDialog
-import app.n_zik.android.components.settings.common.SettingsResetCard
-import app.n_zik.android.components.settings.useLoginForSearchKey
-import app.n_zik.android.R
-import app.n_zik.innertube.Innertube
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Rule
-import org.junit.runner.RunWith
 import org.junit.Test
-import org.robolectric.annotation.Config
+import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.media.YouTubeLinkImportDialog
+import app.n_zik.android.components.dialog.playlist.NewPlaylistDialog
+import app.n_zik.android.components.dialog.settings.SettingsInputDialog
+import app.n_zik.android.components.dialog.updater.CheckForUpdateDialog
+import app.n_zik.android.components.playlist.PlaylistLinkImportResult
+import app.n_zik.android.components.settings.common.SettingsResetCard
+import app.n_zik.android.components.settings.useLoginForSearchKey
+import app.n_zik.android.ui.screens.player.components.ManualVideoSearch
+import app.n_zik.android.utils.preferences
+import app.n_zik.innertube.Innertube
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")
-class DialogPresenceTest {
-    private val dialogPresenceAnimationScenarios by lazy { DialogPresenceAnimationScenarios(compose) }
-
-    @get:Rule val compose = createComposeRule()
-    private val context: Context = ApplicationProvider.getApplicationContext()
-    private var previousProfile: String? = null
-
-    @Before fun isolate() {
-        previousProfile = context.profilePreferences.getString(activeProfileKey, null)
-        setActiveProfile("dialog_presence_test", context)
-        context.preferences.edit().clear().commit()
-        compose.mainClock.autoAdvance = false
-    }
-
-    @After fun restore() {
-        context.preferences.edit().clear().commit()
-        context.profilePreferences.edit().putString(activeProfileKey, previousProfile).commit()
-    }
-
+internal class DialogPresenceTest : DialogPresenceTestBase() {
     @Test fun `update prompt reopens after cancel on the next activation`() {
         CheckForUpdateDialog.isActive = false
         try {
