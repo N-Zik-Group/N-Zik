@@ -1,7 +1,5 @@
 package app.n_zik.android.components.player.lyrics
 
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -10,21 +8,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.MediaMetadata
+import kotlinx.coroutines.CoroutineScope
+
 import app.n_zik.android.R
+import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
 import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.models.Lyrics
 import app.n_zik.android.playback.services.isCanonicalLocalPlaybackKey
 import app.n_zik.android.utils.playerTrackName
-import kotlinx.coroutines.CoroutineScope
 
-// Dedup globals: last mediaId a fetch attempt was made for, per type. Written from the
-// DATA dispatcher by LyricsFetchWorker (issue #606); thread-safety is guaranteed by the
-//
-// structured per-song chain (one writer at a time, serialized by the Room flow).
+// The Room flow serializes attempts for the selected song.
 internal var globalLastKaraokeAttemptMediaId: String? = null
 internal var globalLastSyncedAttemptMediaId: String? = null
 internal var globalLastUnSyncedAttemptMediaId: String? = null
 
+/** Makes the selected providers eligible for a new attempt. */
 fun resetGlobalAttemptForType(type: LyricsType) {
     when (type) {
         LyricsType.Karaoke -> globalLastKaraokeAttemptMediaId = null
@@ -37,14 +36,6 @@ fun resetGlobalAttemptForType(type: LyricsType) {
         }
     }
 }
-
-/**
- * Type of the stored row "Fetch lyrics again" resets: the displayed row's type, else the mode's own
- * type. Null in Auto with nothing displayed: Auto is a display mode, not a stored row type, so there
- * is no row to reset.
- */
-internal fun fetchAgainRowType(displayedType: String?, mode: LyricsType): String? =
-    displayedType ?: mode.takeIf { it != LyricsType.Auto }?.name
 
 @Composable
 internal fun LyricsFetcher(
@@ -84,18 +75,13 @@ internal fun LyricsFetcher(
     LaunchedEffect(mediaId, lyricsType, checkLyrics, lookupTitle, artistName, mediaMetadata.albumTitle, enabledProviders) {
         val explicitlyRetried = checkLyrics != previousCheckLyrics
         if (explicitlyRetried) {
-            globalLastSyncedAttemptMediaId = null
-            globalLastKaraokeAttemptMediaId = null
-            globalLastUnSyncedAttemptMediaId = null
+            resetGlobalAttemptForType(LyricsType.Auto)
             previousCheckLyrics = checkLyrics
             onLyricsUpdated(null)
         }
 
-        // Mode switch
         if (lyricsType != previousLyricsType) {
-            globalLastSyncedAttemptMediaId = null
-            globalLastKaraokeAttemptMediaId = null
-            globalLastUnSyncedAttemptMediaId = null
+            resetGlobalAttemptForType(LyricsType.Auto)
             previousLyricsType = lyricsType
             onLyricsUpdated(null)
         }

@@ -5,6 +5,7 @@ import java.util.UUID
 import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.offline.Download
+import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -74,16 +75,16 @@ internal class DownloadSubmission(
             return false
         }
         val scheduled = ledger.withDownloadCommand(owner, mediaItem.mediaId) {
-            if (!canStartManualDownload(helper.downloads.value[mediaItem.mediaId]?.state)) return@withDownloadCommand false
+            if (!canStartManualDownload(helper.downloads.value[mediaItem.mediaId]?.state)) return@withDownloadCommand null
             if (!isNetworkConnected(context)) {
                 Toaster.noInternet()
-                return@withDownloadCommand false
+                return@withDownloadCommand null
             }
             insertDownloadSong(context, mediaItem, owner)
             prepareAndScheduleDownload(context, mediaItem, owner)
         }
-        if (scheduled) coroutineScope.launch { preloadDownloadMetadata(context, mediaItem, owner) }
-        return scheduled
+        if (scheduled != null) coroutineScope.launch { preloadDownloadMetadata(context, scheduled, owner) }
+        return scheduled != null
     }
 
     private fun submitDownload(
@@ -108,15 +109,15 @@ internal class DownloadSubmission(
     ) {
         if (owner == null) return
         val preload = ledger.withDownloadCommand(owner, mediaItem.mediaId) {
-            if (owner != ProfileDownloadCommands.capture(context)) return@withDownloadCommand false
+            if (owner != ProfileDownloadCommands.capture(context)) return@withDownloadCommand null
             if (submitted && !isNetworkConnected(context)) {
                 if (!skipExisting) offline.promoteOfflineDownload(context, mediaItem, owner)
-                return@withDownloadCommand false
+                return@withDownloadCommand null
             }
             if (submitted) insertDownloadSong(context, mediaItem, owner)
             prepareAndScheduleDownload(context, mediaItem, owner, skipExisting)
         }
-        if (preload) preloadDownloadMetadata(context, mediaItem, owner)
+        if (preload != null) preloadDownloadMetadata(context, preload, owner)
     }
 
     private suspend fun prepareAndScheduleDownload(
@@ -125,20 +126,21 @@ internal class DownloadSubmission(
         owner: ProfileDownloadCommands,
         skipExisting: Boolean = false,
         replacementQuality: DownloadQualityFormat? = null,
-    ): Boolean = downloadPreparationSemaphore.withPermit {
-        if (owner != ProfileDownloadCommands.capture(context)) return@withPermit false
-        if (skipExisting && ledger.isDownloadAlreadyRequested(owner, mediaItem.mediaId)) return@withPermit false
+    ): DownloadRequest? = downloadPreparationSemaphore.withPermit {
+        if (owner != ProfileDownloadCommands.capture(context)) return@withPermit null
+        if (skipExisting && ledger.isDownloadAlreadyRequested(owner, mediaItem.mediaId)) return@withPermit null
         val token = UUID.randomUUID().toString()
         val downloadRequest = createDownloadRequest(context, mediaItem, token, replacementQuality)
-        if (owner != ProfileDownloadCommands.capture(context)) return@withPermit false
+        if (owner != ProfileDownloadCommands.capture(context)) return@withPermit null
 
         val reserved = if (replacementQuality == null) {
             ledger.reserveDownloadAdd(owner, mediaItem.mediaId, token, skipExisting)
         } else {
             ledger.reserveQualityReplacement(owner, downloadRequest)
         }
-        if (!reserved) return@withPermit false
+        if (!reserved) return@withPermit null
         var accepted = false
+        registerDownloadMetadata(owner, mediaItem, downloadRequest)
         try {
             val submission = if (replacementQuality == null) {
                 helper.scheduleDownloadRequest(owner, context, downloadRequest)
@@ -150,10 +152,10 @@ internal class DownloadSubmission(
             if (error != null) {
                 Timber.tag("MyDownloadHelper").e(error, "Unable to schedule download")
                 if (replacementQuality == null) Toaster.e(R.string.downloads_failed)
-                return@withPermit false
+                return@withPermit null
             }
             accepted = true
-            true
+            downloadRequest
         } finally {
             if (!accepted) {
                 if (replacementQuality == null) ledger.releaseDownloadAdd(downloadRequest)
@@ -195,7 +197,7 @@ internal class DownloadSubmission(
                 if (owner != ProfileDownloadCommands.capture(context)) return@withDownloadCommand null
                 val item = qualityRefreshMediaItem(songId)
                 helper.songUrlCache.invalidate(songId)
-                item.takeIf { prepareAndScheduleDownload(context, item, owner, replacementQuality = quality) }
+                prepareAndScheduleDownload(context, item, owner, replacementQuality = quality)
             }
         }
 

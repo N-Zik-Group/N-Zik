@@ -139,19 +139,20 @@ internal class DownloadManagerBinding(
                             finalException: Exception?
                         ) = run {
                             val replacementId = download.request.replacementSongId()
-                            val songId = replacementId ?: download.request.id
                             val completed = download.state == Download.STATE_COMPLETED
-                            if (commandOwner != null && download.state == Download.STATE_FAILED) {
-                                forgetDownloadMetadata(commandOwner, songId)
+                            if (commandOwner != null &&
+                                (download.state == Download.STATE_FAILED || download.state == Download.STATE_REMOVING)
+                            ) {
+                                forgetDownloadMetadata(commandOwner, download.request)
                             }
                             if (commandOwner != null && (download.state == Download.STATE_DOWNLOADING || completed) &&
                                 isOwnerCurrent() && prepareDownloadMetadataResume(
-                                    commandOwner, songId, attemptIndex.claimRestoredMetadata(download.request),
+                                    commandOwner, download.request, attemptIndex.claimRestoredMetadata(download.request),
                                 )
                             ) {
                                 coroutineScope.launch(NzikDispatchers.DATA) {
                                     try {
-                                        resumeDownloadMetadata(context, commandOwner, songId, completed)
+                                        resumeDownloadMetadata(context, commandOwner, download.request)
                                     } catch (cancelled: CancellationException) {
                                         throw cancelled
                                     } catch (error: Exception) {
@@ -184,7 +185,7 @@ internal class DownloadManagerBinding(
                         ) = run {
                             resolvedDownloadFormats.remove(download.request)
                             val replacementId = download.request.replacementSongId()
-                            if (commandOwner != null) forgetDownloadMetadata(commandOwner, replacementId ?: download.request.id)
+                            if (commandOwner != null) forgetDownloadMetadata(commandOwner, download.request)
                             if (replacementId != null) {
                                 attemptIndex.finish(download.request.id)
                                 ledger.releaseDownloadAdd(download.request.copyWithId(replacementId))

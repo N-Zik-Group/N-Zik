@@ -3,12 +3,8 @@ package app.n_zik.android.download.utils
 import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.Dependencies
-import app.n_zik.android.MainApplication
-import app.n_zik.android.R
-import app.n_zik.android.utils.downloadSyncedLyrics
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.every
@@ -19,27 +15,24 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.After
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * A2 (offline audit, 2026-10-22) / P14 (review, 2026-10-23): a failed download SCHEDULING
- * (the `Context.download` call in [MyDownloadHelper.addDownloadInternal]) must toast the
- * download-domain `download_failed` string — delete the A2 failure handling in
- * [MyDownloadHelper.addDownloadInternal] and this test fails.
- *
- * The legacy `Context.download` wrapper is `inline reified` (not stubbable), so the test
- * drives the `scheduleDownloadRequest` seam with a failing lambda; `downloadSyncedLyrics`
- * is stubbed (it reads the Room `Database`, uninitialized here) and the media item carries
- * a null artwork, which makes the `preloadImage("null")` call a no-op.
- *
- * JUnit 4 + [RobolectricTestRunner] (executed through junit-vintage-engine on the JUnit 5
- * platform), mirroring [MyDownloadHelperInitS1OffMainTest].
- */
+import app.n_zik.android.Dependencies
+import app.n_zik.android.MainApplication
+import app.n_zik.android.R
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.download.services.ProfileDownloadCommands
+import app.n_zik.android.utils.downloadSyncedLyrics
+
+/** Scheduling failures must still surface the download error without a Room connection. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class MyDownloadHelperScheduleFailureToastTest {
@@ -62,14 +55,16 @@ class MyDownloadHelperScheduleFailureToastTest {
     fun `a failed download scheduling shows the download-domain toast`() {
         mockkObject(Toaster)
         mockkStatic("app.n_zik.android.utils.SyncedLyricsDownloadKt")
-        coEvery { downloadSyncedLyrics(any()) } just Runs
+        coEvery { downloadSyncedLyrics(any(), any()) } just Runs
 
+        lateinit var rejected: DownloadRequest
         val original = MyDownloadHelper.scheduleDownloadRequest
         try {
-            MyDownloadHelper.scheduleDownloadRequest = { _, _, _ ->
+            MyDownloadHelper.scheduleDownloadRequest = { _, _, request ->
+                rejected = request
                 Result.failure(IllegalStateException("schedule failed"))
             }
-            // runBlocking: JUnit 4 has no coroutine runner — drives the suspend core synchronously.
+            // runBlocking: JUnit 4 has no coroutine runner - drives the suspend core synchronously.
             runBlocking {
                 MyDownloadHelper.addDownloadInternal(
                     ApplicationProvider.getApplicationContext(),
@@ -85,6 +80,32 @@ class MyDownloadHelperScheduleFailureToastTest {
                 )
             }
             verify(exactly = 1) { Toaster.e(R.string.downloads_failed) }
+            val owner = checkNotNull(ProfileDownloadCommands.capture(ApplicationProvider.getApplicationContext<Context>()))
+            assertFalse(prepareDownloadMetadataResume(owner, rejected, restored = false))
+        } finally {
+            MyDownloadHelper.scheduleDownloadRequest = original
+        }
+    }
+
+    @Test
+    fun `throwing schedule cannot leave pending metadata for a reconnect`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val owner = checkNotNull(ProfileDownloadCommands.capture(context))
+        val item = MediaItem.Builder().setMediaId("throwing-id")
+            .setMediaMetadata(MediaMetadata.Builder().setArtist("Artist").setTitle("Track").build()).build()
+        val failure = IllegalStateException("schedule failed")
+        lateinit var rejected: DownloadRequest
+        val original = MyDownloadHelper.scheduleDownloadRequest
+        try {
+            MyDownloadHelper.scheduleDownloadRequest = { _, _, request ->
+                rejected = request
+                throw failure
+            }
+            val result = runCatching { MyDownloadHelper.addDownloadInternal(context, item) }
+            val error = result.exceptionOrNull()
+            // Coroutine stack-trace recovery may copy the exception with the original as its cause.
+            assertSame(failure, if (error is IllegalStateException) error.cause ?: error else error)
+            assertFalse(prepareDownloadMetadataResume(owner, rejected, restored = false))
         } finally {
             MyDownloadHelper.scheduleDownloadRequest = original
         }

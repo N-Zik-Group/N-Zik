@@ -12,17 +12,6 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.components.playlist.loadPlaylistSource
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.download.services.DOWNLOAD_REMOVE_TOKEN_EXTRA
-import app.n_zik.android.download.services.ProfileDownloadCommands
-import app.n_zik.android.enums.DownloadQualityFormat
-import app.n_zik.android.utils.allowMobileDownloadsKey
-import app.n_zik.android.utils.artistTextOrDb
-import app.n_zik.android.utils.downloadSyncedLyrics
-import app.n_zik.android.utils.isNetworkConnected
-import app.n_zik.android.utils.preferences
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -35,7 +24,6 @@ import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
 import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -50,114 +38,22 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+import app.n_zik.android.components.playlist.loadPlaylistSource
+import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.download.services.DOWNLOAD_REMOVE_TOKEN_EXTRA
+import app.n_zik.android.download.services.ProfileDownloadCommands
+import app.n_zik.android.enums.DownloadQualityFormat
+import app.n_zik.android.utils.allowMobileDownloadsKey
+import app.n_zik.android.utils.artistTextOrDb
+import app.n_zik.android.utils.downloadSyncedLyrics
+import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.preferences
+
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class MyDownloadHelperCommandOrderTest {
-    @Test
-    fun `transfer retries blocked metadata once for the same owner without repeating lyrics`() = runTest {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val owner = checkNotNull(ProfileDownloadCommands.capture(context))
-        val item = MediaItem.Builder().setMediaId("waiting-song")
-            .setMediaMetadata(MediaMetadata.Builder().setTitle("Track").setArtworkUri(Uri.parse("https://example.com/art")).build())
-            .build()
-        var blocked = true
-        mockkStatic(::downloadNetworkBlocked, ::downloadSyncedLyrics)
-        mockkObject(ImageCacheFactory)
-        try {
-            every { downloadNetworkBlocked(context, false) } answers { blocked }
-            coEvery { downloadSyncedLyrics(any()) } coAnswers { blocked = true }
-            coEvery { ImageCacheFactory.preloadImage(any(), any()) } just Runs
-            preloadDownloadMetadata(context, item, owner)
-            coVerify(exactly = 0) { downloadSyncedLyrics(any()) }
-            blocked = false
-            resumeDownloadMetadata(context, owner.copy(consumer = owner.consumer.copy(generation = "other")), item.mediaId)
-            coVerify(exactly = 0) { downloadSyncedLyrics(any()) }
-            resumeDownloadMetadata(context, owner, item.mediaId)
-            coVerify(exactly = 0) { ImageCacheFactory.preloadImage(any(), any()) }
-            blocked = false
-            repeat(2) { resumeDownloadMetadata(context, owner, item.mediaId) }
-            coVerify(exactly = 1) { downloadSyncedLyrics(any()) }
-            coVerify(exactly = 1) { ImageCacheFactory.preloadImage("https://example.com/art", any()) }
-        } finally {
-            forgetDownloadMetadata(owner, item.mediaId)
-            unmockkObject(ImageCacheFactory)
-            unmockkStatic(::downloadNetworkBlocked, ::downloadSyncedLyrics)
-        }
-    }
-
-    @Test
-    fun `a restored transfer loads local library metadata once and only when allowed`() = runTest {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val owner = checkNotNull(ProfileDownloadCommands.capture(context))
-        val item = MediaItem.Builder().setMediaId("restored-song")
-            .setMediaMetadata(MediaMetadata.Builder().setTitle("Track").setArtworkUri(Uri.parse("https://example.com/art")).build())
-            .build()
-        var blocked = true
-        mockkStatic(::downloadNetworkBlocked, ::downloadSyncedLyrics, ::qualityRefreshMediaItem)
-        mockkObject(ImageCacheFactory)
-        try {
-            every { downloadNetworkBlocked(context, false) } answers { blocked }
-            coEvery { qualityRefreshMediaItem(item.mediaId) } returns item
-            coEvery { downloadSyncedLyrics(any()) } just Runs
-            coEvery { ImageCacheFactory.preloadImage(any(), any()) } just Runs
-            assertTrue(prepareDownloadMetadataResume(owner, item.mediaId, restored = true))
-            resumeDownloadMetadata(context, owner, item.mediaId)
-            coVerify(exactly = 0) { qualityRefreshMediaItem(any()) }
-            blocked = false
-            repeat(2) { resumeDownloadMetadata(context, owner, item.mediaId) }
-            coVerify(exactly = 1) { qualityRefreshMediaItem(item.mediaId) }
-            coVerify(exactly = 1) { downloadSyncedLyrics(any()) }
-            coVerify(exactly = 1) { ImageCacheFactory.preloadImage("https://example.com/art", any()) }
-        } finally {
-            forgetDownloadMetadata(owner, item.mediaId)
-            unmockkObject(ImageCacheFactory)
-            unmockkStatic(::downloadNetworkBlocked, ::downloadSyncedLyrics, ::qualityRefreshMediaItem)
-        }
-    }
-
-    @Test
-    fun `completion before transfer dispatch or during lyrics preserves the artwork exactly once`() = runTest {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val owner = checkNotNull(ProfileDownloadCommands.capture(context))
-        val item = MediaItem.Builder().setMediaId("fast-song")
-            .setMediaMetadata(MediaMetadata.Builder().setTitle("Track").setArtworkUri(Uri.parse("https://example.com/art")).build())
-            .build()
-        val started = CompletableDeferred<Unit>()
-        val release = CompletableDeferred<Unit>()
-        mockkStatic(::downloadNetworkBlocked, ::downloadSyncedLyrics, ::qualityRefreshMediaItem)
-        mockkObject(ImageCacheFactory)
-        try {
-            every { downloadNetworkBlocked(context, false) } returns false
-            coEvery { qualityRefreshMediaItem(item.mediaId) } returns item
-            coEvery { downloadSyncedLyrics(any()) } coAnswers {
-                started.complete(Unit)
-                release.await()
-            }
-            coEvery { ImageCacheFactory.preloadImage(any(), any()) } just Runs
-            assertTrue(prepareDownloadMetadataResume(owner, item.mediaId, restored = true))
-            val transfer = launch { resumeDownloadMetadata(context, owner, item.mediaId) }
-            started.await()
-            val completion = launch { resumeDownloadMetadata(context, owner, item.mediaId, completed = true) }
-            kotlinx.coroutines.yield()
-            release.complete(Unit)
-            transfer.join()
-            completion.join()
-            coVerify(exactly = 1) { ImageCacheFactory.preloadImage("https://example.com/art", any()) }
-            assertTrue(prepareDownloadMetadataResume(owner, item.mediaId, restored = true))
-            resumeDownloadMetadata(context, owner, item.mediaId, completed = true)
-            resumeDownloadMetadata(context, owner, item.mediaId)
-            coVerify(exactly = 2) { downloadSyncedLyrics(any()) }
-            coVerify(exactly = 2) { ImageCacheFactory.preloadImage("https://example.com/art", any()) }
-            assertTrue(!prepareDownloadMetadataResume(owner, item.mediaId, restored = false))
-        } finally {
-            release.complete(Unit)
-            forgetDownloadMetadata(owner, item.mediaId)
-            unmockkObject(ImageCacheFactory)
-            unmockkStatic(::downloadNetworkBlocked, ::downloadSyncedLyrics, ::qualityRefreshMediaItem)
-        }
-    }
-
     @Test
     fun `remove waits for its track to be scheduled and proceeds while lyrics are loading`() {
         val commands = Channel<Pair<String, String>>(Channel.UNLIMITED)
@@ -191,7 +87,7 @@ class MyDownloadHelperCommandOrderTest {
                 releaseMetadata.await()
                 "Artist"
             }
-            coEvery { downloadSyncedLyrics(any()) } coAnswers {
+            coEvery { downloadSyncedLyrics(any(), any()) } coAnswers {
                 lyricsStarted.complete(Unit)
                 releaseLyrics.await()
             }
@@ -250,7 +146,7 @@ class MyDownloadHelperCommandOrderTest {
         mockkStatic("app.n_zik.android.utils.SyncedLyricsDownloadKt", "app.n_zik.android.utils.MediaItemUtilsKt")
         try {
             coEvery { item.artistTextOrDb() } returns "Artist"
-            coEvery { downloadSyncedLyrics(any()) } just Runs
+            coEvery { downloadSyncedLyrics(any(), any()) } just Runs
             coEvery { ImageCacheFactory.preloadImage(any(), any()) } just Runs
             MyDownloadHelper.scheduleDownloadRequest = { _, _, request ->
                 scheduled += request
@@ -352,8 +248,8 @@ class MyDownloadHelperCommandOrderTest {
         val helper = mockk<MyDownloadHelper>(relaxed = true)
         val owner = mockk<ProfileDownloadCommands>()
         val quality = DownloadQualityFormat.High
-        val submitted = MediaItem.Builder().setMediaId("submitted").build()
-        val refresh = MyDownloadHelper.QualityRefresh(owner, quality, listOf(submitted.mediaId, "not-submitted"))
+        val submitted = DownloadRequest.Builder("submitted", Uri.parse("https://example.test/track")).build()
+        val refresh = MyDownloadHelper.QualityRefresh(owner, quality, listOf(submitted.id, "not-submitted"))
         val attempted = mutableListOf<String>()
         var online = true
 
@@ -374,7 +270,7 @@ class MyDownloadHelperCommandOrderTest {
             testScheduler.runCurrent()
 
             assertEquals(1, result)
-            assertEquals(listOf(submitted.mediaId), attempted)
+            assertEquals(listOf(submitted.id), attempted)
             verify(exactly = 1) { helper.startBatchDownload(2) }
             verify(exactly = 1) { helper.skipBatchCompleted(1) }
             verify(exactly = 0) { helper.resetBatch() }

@@ -34,6 +34,8 @@ import app.n_zik.innertube.requests.timedLyrics
 import app.n_zik.kugou.KuGou
 import app.n_zik.lrclib.LrcLib
 
+internal class LyricsPreloadInterrupted : Exception()
+
 private const val TAG = "LyricsFetcher"
 private const val DURATION_WAIT_MILLIS = 5_000L
 
@@ -232,6 +234,7 @@ class LyricsFetchWorker(
         title: String,
         duration: Long,
         cached: Set<String> = emptySet(),
+        eligible: () -> Boolean = { true },
     ): Lyrics? {
         fun missing(type: LyricsType) = (mode == LyricsType.Auto || mode == type) && type.name !in cached
         val needs = FetchNeeds(
@@ -246,9 +249,11 @@ class LyricsFetchWorker(
             if (lookup == Lookup.YouTubeMusicSynced || lookup == Lookup.YouTubeUnsynced) {
                 if (!mediaId.isCanonicalRemotePlaybackKey()) continue
             } else if (title.isBlank()) continue
+            if (!eligible()) throw LyricsPreloadInterrupted()
             val result = lookupLyrics(lookup, mode, mediaId, artist, title, null, duration) {
                 variants ?: searchLrcLib(artist, title, null)?.getOrThrow()?.also { variants = it }
             }
+            if (!eligible()) throw LyricsPreloadInterrupted()
             if (result != null && result.type !in cached) return result
         }
         return null

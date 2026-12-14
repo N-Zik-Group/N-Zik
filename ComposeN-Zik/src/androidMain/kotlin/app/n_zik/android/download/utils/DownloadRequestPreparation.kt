@@ -7,12 +7,15 @@ import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.DownloadRequest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 import app.n_zik.android.R
 import app.n_zik.android.cleanPrefix
+import app.n_zik.android.components.player.lyrics.LyricsPreloadInterrupted
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.enums.DownloadQualityFormat
@@ -57,33 +60,66 @@ internal suspend fun createDownloadRequest(
         .build()
 }
 
-private class MetadataPreload(var item: MediaItem?) {
+private class MetadataPreload(val token: String?, var item: MediaItem?) {
     val mutex = Mutex()
     var lyricsLoaded = false
+    @Volatile var started = false
 }
 
 private val pendingMetadata = ConcurrentHashMap<Pair<ProfileDownloadCommands, String>, MetadataPreload>()
 
-internal fun forgetDownloadMetadata(owner: ProfileDownloadCommands, songId: String) {
-    pendingMetadata.remove(owner to songId)
+// A retry can already be registered when Media3 removes the previous request.
+// A legacy row without a token must only match another tokenless row.
+internal fun forgetDownloadMetadata(owner: ProfileDownloadCommands, request: DownloadRequest) {
+    val key = owner to (request.replacementSongId() ?: request.id)
+    val pending = pendingMetadata[key] ?: return
+    if (pending.token == downloadAddToken(request.data)) pendingMetadata.remove(key, pending)
 }
 
 /** Register on the manager looper so completion cannot overtake the restored transfer. */
-internal fun prepareDownloadMetadataResume(owner: ProfileDownloadCommands, songId: String, restored: Boolean): Boolean {
-    val key = owner to songId
-    if (restored) pendingMetadata.putIfAbsent(key, MetadataPreload(null))
-    return pendingMetadata.containsKey(key)
+internal fun prepareDownloadMetadataResume(
+    owner: ProfileDownloadCommands,
+    request: DownloadRequest,
+    restored: Boolean,
+): Boolean {
+    val key = owner to (request.replacementSongId() ?: request.id)
+    val token = downloadAddToken(request.data)
+    if (restored) pendingMetadata.putIfAbsent(key, MetadataPreload(token, null))
+    val pending = pendingMetadata[key] ?: return false
+    return pending.token == token
+}
+
+internal fun registerDownloadMetadata(owner: ProfileDownloadCommands, item: MediaItem, request: DownloadRequest) {
+    pendingMetadata[owner to item.mediaId] = MetadataPreload(downloadAddToken(request.data), item)
+}
+
+// Completed transfers no longer receive Media3 callbacks when connectivity returns.
+@UnstableApi
+internal suspend fun onMetadataPolicyChanged(context: Context, owner: ProfileDownloadCommands, current: Boolean) {
+    for ((key, pending) in pendingMetadata.entries) {
+        if (key.first != owner) continue
+        if (!current) {
+            pendingMetadata.remove(key, pending)
+            continue
+        }
+        if (!pending.started || downloadNetworkBlocked(context)) continue
+        try {
+            resumeDownloadMetadata(context, owner, key.second, pending)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Timber.tag("MyDownloadHelper").w(error, "Unable to retry download metadata")
+        }
+    }
 }
 
 @UnstableApi
 internal suspend fun preloadDownloadMetadata(
     context: Context,
-    mediaItem: MediaItem,
+    request: DownloadRequest,
     owner: ProfileDownloadCommands,
 ) = withContext(NzikDispatchers.DATA) {
-    if (owner != ProfileDownloadCommands.capture(context)) return@withContext
-    pendingMetadata.putIfAbsent(owner to mediaItem.mediaId, MetadataPreload(mediaItem))
-    resumeDownloadMetadata(context, owner, mediaItem.mediaId)
+    resumeDownloadMetadata(context, owner, request)
 }
 
 // The transfer callback can race submission or repeat after a pause. Only run unfinished steps.
@@ -91,11 +127,23 @@ internal suspend fun preloadDownloadMetadata(
 internal suspend fun resumeDownloadMetadata(
     context: Context,
     owner: ProfileDownloadCommands,
+    request: DownloadRequest,
+) {
+    val songId = request.replacementSongId() ?: request.id
+    val pending = pendingMetadata[owner to songId] ?: return
+    if (pending.token != downloadAddToken(request.data)) return
+    resumeDownloadMetadata(context, owner, songId, pending)
+}
+
+@UnstableApi
+private suspend fun resumeDownloadMetadata(
+    context: Context,
+    owner: ProfileDownloadCommands,
     songId: String,
-    completed: Boolean = false,
+    pending: MetadataPreload,
 ) {
     val key = owner to songId
-    val pending = pendingMetadata[key] ?: return
+    pending.started = true
     fun eligible(): Boolean {
         if (pendingMetadata[key] !== pending) return false
         if (owner != ProfileDownloadCommands.capture(context)) {
@@ -110,17 +158,16 @@ internal suspend fun resumeDownloadMetadata(
             val item = pending.item ?: qualityRefreshMediaItem(songId).also { pending.item = it }
             if (!pending.lyricsLoaded) {
                 if (!eligible()) return
-                downloadSyncedLyrics(item.asSong)
+                downloadSyncedLyrics(item.asSong, ::eligible)
                 pending.lyricsLoaded = true
             }
             if (!eligible()) return
             ImageCacheFactory.preloadImage(item.mediaMetadata.artworkUri.toString())
+        } catch (_: LyricsPreloadInterrupted) {
+            return
         } catch (failure: Exception) {
             pendingMetadata.remove(key, pending)
             throw failure
-        } finally {
-            // Completion waits behind ongoing lyrics/artwork before retiring any blocked work.
-            if (completed) pendingMetadata.remove(key, pending)
         }
         pendingMetadata.remove(key, pending)
     }

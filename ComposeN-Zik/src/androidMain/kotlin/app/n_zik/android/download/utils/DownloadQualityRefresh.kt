@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
+import androidx.media3.exoplayer.offline.DownloadRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -72,7 +73,7 @@ internal suspend fun MyDownloadHelper.submitQualityRefresh(
     context: Context,
     refresh: MyDownloadHelper.QualityRefresh,
     scope: CoroutineScope,
-    submitTitle: suspend (String) -> MediaItem?,
+    submitTitle: suspend (String) -> DownloadRequest?,
 ): Int? {
     if (!isNetworkConnected(context)) {
         Toaster.noInternet()
@@ -88,7 +89,7 @@ internal suspend fun MyDownloadHelper.submitQualityRefresh(
     Timber.tag("MyDownloadHelper").i("updateDownloads: re-downloading ${targets.size} downloads with $quality")
     startBatchDownload(targets.size)
 
-    val submitted = mutableListOf<MediaItem>()
+    val submitted = mutableListOf<DownloadRequest>()
     try {
         for (songId in targets) {
             if (!isNetworkConnected(context)) {
@@ -101,7 +102,7 @@ internal suspend fun MyDownloadHelper.submitQualityRefresh(
                 Toaster.e(R.string.downloads_failed)
                 return null
             }
-            val mediaItem = try {
+            val request = try {
                 submitTitle(songId)
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -109,8 +110,8 @@ internal suspend fun MyDownloadHelper.submitQualityRefresh(
                 Timber.tag("MyDownloadHelper").w(error, "Unable to submit a re-download request")
                 null
             }
-            if (mediaItem == null) continue
-            submitted += mediaItem
+            if (request == null) continue
+            submitted += request
         }
     } finally {
         if (submitted.isEmpty()) {
@@ -118,9 +119,9 @@ internal suspend fun MyDownloadHelper.submitQualityRefresh(
         } else {
             skipBatchCompleted(targets.size - submitted.size)
             scope.launch {
-                for (mediaItem in submitted) {
+                for (request in submitted) {
                     try {
-                        preloadDownloadMetadata(context, mediaItem, owner)
+                        preloadDownloadMetadata(context, request, owner)
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (error: Exception) {

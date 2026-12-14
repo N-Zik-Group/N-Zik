@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 import app.n_zik.android.download.services.ProfileDownloadCommands
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 /** Serialized on Media3's application looper, independent of the stored manual pause. */
 internal class OfflineDownloadPause(initiallyOffline: Boolean) {
@@ -39,7 +40,11 @@ internal class OfflineDownloadPause(initiallyOffline: Boolean) {
         scope.launch {
             downloadPolicyChanges(context) { observing = it }.collect {
                 handler.post {
-                    val blocked = !isOwnerCurrent() || downloadNetworkBlocked(context)
+                    val current = isOwnerCurrent()
+                    val blocked = !current || downloadNetworkBlocked(context)
+                    if (!current || !blocked) scope.launch(NzikDispatchers.DATA) {
+                        onMetadataPolicyChanged(context, owner, current)
+                    }
                     update(
                         offline = blocked,
                         canResume = { !owner.isPaused(context) },

@@ -11,7 +11,7 @@ import app.n_zik.android.models.Lyrics
 import app.n_zik.android.models.Song
 
 /** Preloads the active profile's preferred lyrics without replacing an existing edit. */
-suspend fun downloadSyncedLyrics(song: Song) {
+internal suspend fun downloadSyncedLyrics(song: Song, eligible: () -> Boolean) {
     val prefs = appContext().preferences
     val mode = prefs.getEnum(lyricsTypeKey, LyricsType.Auto)
     val providers = LyricsProvider.decode(mode, prefs.getString(LyricsProvider.preferenceKey(mode), "").orEmpty())
@@ -19,7 +19,7 @@ suspend fun downloadSyncedLyrics(song: Song) {
         .filter { it.isEdited || !it.data.isNullOrBlank() }.mapTo(mutableSetOf()) { it.type }
     val lyrics = LyricsFetchWorker().preload(
         mode, providers, song.id, song.cleanArtistsText(), song.cleanTitle(),
-        durationTextToMillis(song.durationText.orEmpty()), cached,
+        durationTextToMillis(song.durationText.orEmpty()), cached, eligible,
     ) ?: return
     Database.transaction {
         val current = lyricsTable.findBySongIdAndType(song.id, lyrics.type).first()

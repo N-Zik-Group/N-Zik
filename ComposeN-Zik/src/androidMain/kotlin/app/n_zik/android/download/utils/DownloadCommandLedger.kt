@@ -218,12 +218,16 @@ internal class DownloadCommandLedger(
             ?: return@synchronized false
         pendingQualityReplacements.remove(key)
         pendingDownloadAdds.remove(key, token)
+        forgetDownloadMetadata(key.first, request)
         true
     }
 
     fun releaseDownloadAdd(request: DownloadRequest): Unit = synchronized(helper) {
         val token = downloadAddToken(request.data) ?: return@synchronized
-        pendingDownloadAdds.entries.removeAll { it.key.second == request.id && it.value == token }
+        val key = pendingDownloadAdds.entries.firstOrNull { it.key.second == request.id && it.value == token }?.key
+            ?: return@synchronized
+        pendingDownloadAdds.remove(key)
+        forgetDownloadMetadata(key.first, request)
     }
 
     /** Orders independent service removal actions with helper commands for the same song. */
