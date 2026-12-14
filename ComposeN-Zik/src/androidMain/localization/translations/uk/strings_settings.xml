@@ -163,6 +163,7 @@
     <string name="settings_cache_private_location_description">Приватне розташування кешу не може бути очищене системою</string>
     <string name="settings_cache_song_size_limit_label">Максимальний розмір кешу пісень</string>
     <string name="settings_cache_title">Кеш</string>
+    <string name="settings_category_ai_home">Головна &amp; рекомендації</string>
     <string name="settings_category_audio">Аудіо</string>
     <string name="settings_category_behavior">Поведінка</string>
     <string name="settings_category_interface">Theme &amp; Interface</string>
@@ -253,8 +254,11 @@
     <string name="settings_group_background_style">Стиль і кольори тла</string>
     <string name="settings_group_fullscreen_elements">На екрані елементи</string>
     <string name="settings_group_notification_controls">Елементи керування сповіщеннями</string>
+    <string name="settings_group_home_availability">Доступність домашнього екрану</string>
+    <string name="settings_group_home_content">Домашній вміст</string>
     <string name="settings_group_suggestion_strategy">Рекомендації</string>
     <string name="settings_group_recommendation_data">Оновити пропозиції</string>
+    <string name="settings_section_home_visibility_title">Домашній видимість</string>
     <string name="settings_section_quick_picks_refresh_title">Оновлення рекомендацій</string>
     <string name="settings_group_listening_insights">Прослуховування свідомості</string>
     <string name="settings_group_playlist_rankings">Рейтинг плейлистів</string>
@@ -381,6 +385,19 @@
     <string name="settings_navigation_position_label">Позиція панелі навігації</string>
     <string name="settings_navigation_style_label">Стиль панелі навігації</string>
     <string name="settings_navigation_transition_effect_label">Ефект переходу</string>
+    <string name="settings_allow_mobile_downloads">Дозволити завантаження через мобільні дані</string>
+    <string name="settings_downloads_wifi_only">Wi-Fi, тільки Wi-Fi. Зачекайте на Wi-Fi та продовжуйте версію, коли він повернеться.</string>
+    <string name="settings_downloads_mobile_allowed">Завантаження може використовувати Wi-Fi та мобільні дані.</string>
+    <string name="settings_follow_data_saver">Слідкуйте за Заощадженням даних Android</string>
+    <string name="settings_follow_data_saver_description">Зменшити автоматичну якість, коли Android Data Saver обмежує цю програму.</string>
+    <string name="settings_save_while_roaming">Зберегти дані в роумінгу</string>
+    <string name="settings_save_while_roaming_description">Зменшити автоматичну якість, коли роумінг ваше підключення.</string>
+    <string name="settings_data_saving_forced_hint">Заощадження даних завжди увімкнуто. Вимкніть цей параметр для використання двох автоматичних параметрів нижче. Ваші вибір збережено.</string>
+    <string name="settings_data_saving_status">Заощадження даних в N-Zik</string>
+    <string name="settings_data_saving_none">Ніяких обмежень на автоматичну якість.</string>
+    <string name="settings_data_saving_manual">Активно, оскільки ввімкнено збереження даних вручну.</string>
+    <string name="settings_data_saving_android">Активно, тому що увімкнений режим економії даних Android.</string>
+    <string name="settings_data_saving_roaming">Активно, бо роумінг вашого підключення.</string>
     <string name="settings_network_data_saver_description">Економія даних знижує якість, використовуйте лише якщо у вас є з\'єднання з обмеженим обсягом даних</string>
     <string name="settings_network_data_saver_label">Використовувати лімітоване підключення для економії даних</string>
     <string name="settings_network_image_quality_label">Якість зображення</string>
@@ -389,6 +406,7 @@
     <string name="settings_network_quality_title">Якість</string>
     <string name="settings_network_title">Мережа</string>
     <string name="settings_page_about_description">Дізнайтесь про N-Zk, його учасники та способи підтримки проекту.</string>
+    <string name="settings_page_home_recommendations_description">Персоналізуйте рекомендації, дома й слухайте аналізи.</string>
     <string name="settings_page_audio_description">Налаштування обробки звуку та аудіо ефектів.</string>
     <string name="settings_page_behavior_description">Налаштувати жести та дії під час перегляду та слухання.</string>
     <string name="settings_page_data_description">Керування локальною музикою, кешем, резервними копіями і збереженими даними застосунків.</string>
@@ -522,6 +540,8 @@
     <string name="settings_proxy_port_label">Порт проксі</string>
     <string name="settings_proxy_username">Ім\'я користувача проксі-сервера</string>
     <string name="settings_queue_management_title">Керування чергою</string>
+    <string name="settings_home_tab_enabled_label">Увімкнути головну вкладку</string>
+    <string name="quick_picks_song_count_label">Кількість пісень у швидких точках</string>
     <string name="settings_recommendations_title">Рекомендації ШІ</string>
     <string name="settings_region_override">Перевизначення регіону</string>
     <string name="settings_reset">Скинути</string>
@@ -607,6 +627,7 @@
     <string name="settings_youtube_authenticated_browsing_description">Використовувати логін для перегляду запитів (додому, досліду і т.д.)</string>
     <string name="settings_youtube_authenticated_browsing_label">Вхід для перегляду</string>
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
+    <string name="settings_youtube_search_paused_description">Пошукові запити використовують гостьовий режим коли історія пошуку припинена. Ваш вибір буде відновлений при відновленні історії.</string>
     <string name="settings_youtube_authenticated_search_label">Використати обліковий запис для пошуку</string>
     <string name="settings_youtube_logout_confirmation">Вийти з YouTube Music в N-Zik? Ваша локальна бібліотека і завантаження залишаться на цьому пристрої.</string>
     <string name="settings_youtube_connection_required_description">Підключіться до YouTube, щоб увімкнути цей параметр</string>
@@ -624,4 +645,17 @@
     <string name="settings_local_music_summary_description">Перегляньте виявлену музику та теки для цього профілю.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
     <string name="settings_local_music_start_folder_path_example">Музика/жити</string>
+    <string name="video_quality">Якість відео</string>
+    <string name="video_quality_description">Автоматична адаптація до швидкості передачі та буферизації. При наявності опції тих підключень, до яких він відноситься 480p або нижче. Виберіть роздільну здатність для встановлення ліміту.</string>
+    <string name="video_quality_auto_restricted">Автоматично (призначатися до %1$dp)</string>
+    <string name="video_subtitles">Відео субтитри</string>
+    <string name="video_subtitles_enabled">Показати відео субтитри</string>
+    <string name="video_subtitles_enabled_description">Показувати субтитри автоматично, коли є в них кліп.</string>
+    <string name="video_subtitle_language">Бажана мова субтитрів</string>
+    <string name="video_subtitle_language_description">Використовуйте цю мову, коли у відео є відповідний рядок субтитрів.</string>
+    <string name="video_subtitle_auto">Автоматично</string>
+    <string name="video_subtitle_size">Розмір тексту субтитрів</string>
+    <string name="video_subtitle_size_description">Регулювання розміру субтитрів на відео музики.</string>
+    <string name="video_subtitle_background">Тло субтитрів</string>
+    <string name="video_subtitle_background_description">Додати темний фон за субтитрами для кращого контрасту.</string>
 </resources>
