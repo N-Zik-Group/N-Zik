@@ -163,6 +163,7 @@
     <string name="settings_cache_private_location_description">Privé cache locatie, kan niet worden opgeschoond door het systeem</string>
     <string name="settings_cache_song_size_limit_label">Nummercache max grootte</string>
     <string name="settings_cache_title">Cachegeheugen</string>
+    <string name="settings_category_ai_home">Thuis &amp; aanbevelingen</string>
     <string name="settings_category_audio">Geluid</string>
     <string name="settings_category_behavior">Gedrag</string>
     <string name="settings_category_interface">Thema &amp; interface</string>
@@ -253,8 +254,11 @@
     <string name="settings_group_background_style">Achtergrond stijl en kleuren</string>
     <string name="settings_group_fullscreen_elements">Onderdelen op het scherm</string>
     <string name="settings_group_notification_controls">Bediening van meldingen</string>
+    <string name="settings_group_home_availability">Thuis beschikbaar</string>
+    <string name="settings_group_home_content">Inhoud van huis</string>
     <string name="settings_group_suggestion_strategy">Suggestie strategie</string>
     <string name="settings_group_recommendation_data">Suggesties vernieuwen</string>
+    <string name="settings_section_home_visibility_title">Zichtbaarheid startpagina</string>
     <string name="settings_section_quick_picks_refresh_title">Aanbeveling vernieuwen</string>
     <string name="settings_group_listening_insights">Luistert inzichten</string>
     <string name="settings_group_playlist_rankings">Afspeellijst ranglijsten</string>
@@ -381,6 +385,19 @@
     <string name="settings_navigation_position_label">Navigatiebalkpositie</string>
     <string name="settings_navigation_style_label">Stijl navigatiebalk</string>
     <string name="settings_navigation_transition_effect_label">Transitie effect</string>
+    <string name="settings_allow_mobile_downloads">Downloads toestaan over mobiele data</string>
+    <string name="settings_downloads_wifi_only">Alleen Wi-Fi. Downloads wachten op Wi-Fi en hervatten wanneer het terugkeert.</string>
+    <string name="settings_downloads_mobile_allowed">Downloads kunnen Wi-Fi en mobiele data gebruiken.</string>
+    <string name="settings_follow_data_saver">Volg Android Data Saver</string>
+    <string name="settings_follow_data_saver_description">Verminder automatische kwaliteit wanneer Android Data Saver deze app beperkt.</string>
+    <string name="settings_save_while_roaming">Gegevens opslaan tijdens roaming</string>
+    <string name="settings_save_while_roaming_description">Verminder automatische kwaliteit wanneer uw verbinding roamt.</string>
+    <string name="settings_data_saving_forced_hint">Dataopslag is altijd ingeschakeld. Schakel dit uit om de twee onderstaande automatische opties te gebruiken. Uw keuzes worden opgeslagen.</string>
+    <string name="settings_data_saving_status">Gegevens opslaan in N-Zik</string>
+    <string name="settings_data_saving_none">Geen beperking op de automatische kwaliteit.</string>
+    <string name="settings_data_saving_manual">Actief omdat u gegevensopslag handmatig hebt ingeschakeld.</string>
+    <string name="settings_data_saving_android">Actief omdat Android databesparing is ingeschakeld.</string>
+    <string name="settings_data_saving_roaming">Actief omdat uw verbinding roamt.</string>
     <string name="settings_network_data_saver_description">Gegevens opslaan vermindert de kwaliteit, gebruik alleen als u een verbinding met beperkte gegevens hebt</string>
     <string name="settings_network_data_saver_label">Gebruik een gelimiteerde verbinding om gegevens op te slaan</string>
     <string name="settings_network_image_quality_label">Afbeelding kwaliteit</string>
@@ -389,6 +406,7 @@
     <string name="settings_network_quality_title">Kwaliteit</string>
     <string name="settings_network_title">Netwerk</string>
     <string name="settings_page_about_description">Leer meer over N-Zik, zijn bijdragers en manieren om het project te ondersteunen.</string>
+    <string name="settings_page_home_recommendations_description">Personaliseer aanbevelingen, thuis luisteren en inzichten.</string>
     <string name="settings_page_audio_description">Geluidsverwerking en audioeffecten aanpassen.</string>
     <string name="settings_page_behavior_description">Aanpassen van gebaren en acties tijdens browsen en luisteren.</string>
     <string name="settings_page_data_description">Lokale muziek, caches, back-ups en opgeslagen app-gegevens beheren.</string>
@@ -522,6 +540,8 @@
     <string name="settings_proxy_port_label">Proxypoort</string>
     <string name="settings_proxy_username">Proxy Gebruikersnaam</string>
     <string name="settings_queue_management_title">Wachtrij beheer</string>
+    <string name="settings_home_tab_enabled_label">Starttabblad inschakelen</string>
+    <string name="quick_picks_song_count_label">Aantal nummers in Snelle keuzes</string>
     <string name="settings_recommendations_title">AI aanbevelingen</string>
     <string name="settings_region_override">Regio overschrijven</string>
     <string name="settings_reset">Reset</string>
@@ -607,6 +627,7 @@
     <string name="settings_youtube_authenticated_browsing_description">Gebruik login om te bladeren (thuis, verkennen, etc.)</string>
     <string name="settings_youtube_authenticated_browsing_label">Login om te bladeren</string>
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
+    <string name="settings_youtube_search_paused_description">Zoekopdrachten gebruiken gastmodus terwijl de zoekgeschiedenis is onderbroken. Uw keuze zal worden hersteld wanneer de geschiedenis opnieuw wordt opgestart.</string>
     <string name="settings_youtube_authenticated_search_label">Account gebruiken voor zoekopdrachten</string>
     <string name="settings_youtube_logout_confirmation">Afmelden van YouTube muziek in N-Zik? Uw lokale bibliotheek en downloads blijven op dit apparaat staan.</string>
     <string name="settings_youtube_connection_required_description">Verbind eerst met YouTube om deze optie in te schakelen</string>
@@ -624,4 +645,17 @@
     <string name="settings_local_music_summary_description">Zie gedetecteerde muziek en mappen voor dit profiel.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
     <string name="settings_local_music_start_folder_path_example">Muziek/Live</string>
+    <string name="video_quality">Video kwaliteit</string>
+    <string name="video_quality_description">Automatisch aanpassen aan overdrachtsnelheid en buffering. Op beperkte verbindingen is het gericht op 480p of lager indien beschikbaar. Selecteer een resolutie om een limiet in te stellen.</string>
+    <string name="video_quality_auto_restricted">Automatisch (streefdoel tot %1$dp)</string>
+    <string name="video_subtitles">Video ondertitels</string>
+    <string name="video_subtitles_enabled">Toon video ondertitels</string>
+    <string name="video_subtitles_enabled_description">Toon ondertitels automatisch als een muziekvideo ze heeft.</string>
+    <string name="video_subtitle_language">Voorkeurstaal voor ondertiteling</string>
+    <string name="video_subtitle_language_description">Deze taal gebruiken als de video een overeenkomend ondertitelspoor heeft.</string>
+    <string name="video_subtitle_auto">Automatisch</string>
+    <string name="video_subtitle_size">Grootte ondertiteltekst</string>
+    <string name="video_subtitle_size_description">Pas de grootte van de ondertitels aan op muziek video\'s.</string>
+    <string name="video_subtitle_background">Achtergrond ondertiteling</string>
+    <string name="video_subtitle_background_description">Voeg een donkere achtergrond achter ondertitels toe voor beter contrast.</string>
 </resources>
