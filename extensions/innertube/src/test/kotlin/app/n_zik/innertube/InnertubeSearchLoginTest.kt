@@ -1,14 +1,16 @@
 package app.n_zik.innertube
 
-import app.n_zik.innertube.requests.albumPage
-import app.n_zik.innertube.requests.albumVideoItems
-import app.n_zik.innertube.requests.musicVideoDestination
-import app.n_zik.innertube.requests.song
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+
+import app.n_zik.innertube.requests.albumPage
+import app.n_zik.innertube.requests.albumVideoItems
+import app.n_zik.innertube.requests.guestSearchItems
+import app.n_zik.innertube.requests.musicVideoDestination
+import app.n_zik.innertube.requests.song
 
 internal class InnertubeSearchLoginTest : CatalogueRequestFixture() {
     @Test
@@ -20,17 +22,18 @@ internal class InnertubeSearchLoginTest : CatalogueRequestFixture() {
         Innertube.albumVideoItems("album")
         Innertube.albumPage("album", guest = true)
         Innertube.getSearchSuggestions("typing")
-        Innertube.directRequests.search("clip", null, null, guest = true)
+        Innertube.guestSearchItems<Innertube.ArtistItem>("artist", Innertube.SearchFilter.Artist.value) { null }
+        Innertube.guestSearchItems<Innertube.SongItem>("song", Innertube.SearchFilter.Song.value) { null }
         Innertube.getSearchSuggestions("")
         Innertube.search(query = "submitted")
-        assertEquals(8, requests.size)
-        requests.take(6).forEach {
+        assertEquals(9, requests.size)
+        requests.take(7).forEach {
             assertNull(it.header("Cookie"))
             assertNull(it.header("Authorization"))
             assertTrue(it.header("X-Goog-AuthUser") != selected.authUser)
             assertNull(it.header("X-Goog-PageId"))
         }
-        requests.drop(6).forEach { assertTrue(it.header("Authorization") != null) }
+        requests.drop(7).forEach { assertTrue(it.header("Authorization") != null) }
     }
 
     @Test

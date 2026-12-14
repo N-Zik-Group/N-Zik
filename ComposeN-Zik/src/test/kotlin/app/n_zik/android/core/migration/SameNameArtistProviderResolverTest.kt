@@ -1,12 +1,5 @@
 package app.n_zik.android.core.migration
 
-import app.n_zik.android.models.Artist
-import app.n_zik.android.models.Song
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.models.Thumbnail
-import app.n_zik.innertube.requests.artistPage
-import app.n_zik.innertube.requests.searchPage
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockkStatic
@@ -23,6 +16,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+import app.n_zik.android.models.Artist
+import app.n_zik.android.models.Song
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.models.NavigationEndpoint
+import app.n_zik.innertube.models.Thumbnail
+import app.n_zik.innertube.requests.artistPage
+import app.n_zik.innertube.requests.guestSearchItems
+
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class SameNameArtistProviderResolverTest {
@@ -30,8 +31,6 @@ class SameNameArtistProviderResolverTest {
     fun clearMocks() {
         unmockkAll()
     }
-
-    // ---- resolver selection (strict exact match only) ----
 
     private fun artistItem(name: String, browseId: String) = Innertube.ArtistItem(
         info = Innertube.Info(
@@ -69,19 +68,23 @@ class SameNameArtistProviderResolverTest {
     }
 
     @Test
+    fun `automatic artist resolution uses the guest search filter`() = runTest {
+        mockInnertubeStatics()
+        stubArtistSearch(Result.success(listOf(artistItem("Darby", "UC_EXACT"))))
+        assertEquals("UC_EXACT", InnertubeArtistSearchResolver().searchArtist("Darby")?.browseId)
+        coVerify(exactly = 1) {
+            Innertube.guestSearchItems<Innertube.ArtistItem>("Darby", Innertube.SearchFilter.Artist.value, any())
+        }
+    }
+
+    @Test
     fun primaryArtistSearchAnswersNullOnAFailedResult() = runTest {
         mockInnertubeStatics()
         stubArtistSearch(Result.failure(RuntimeException("network down")))
 
-        // A failed PRIMARY artist search answers null WITHOUT throwing: that
-        // is the contract that routes the group into the song fallback — a
-
-        // regression to propagation would silently disable the fallback on
-        // flaky networks, undetected
+        // A primary failure must leave the song fallback available.
         assertNull(InnertubeArtistSearchResolver().searchArtist("Darby"))
     }
-
-    // ---- resolver helpers (same-song confirmation, byline, page name) ----
 
     private fun songItem(
         videoId: String,
@@ -200,8 +203,6 @@ class SameNameArtistProviderResolverTest {
         assertFalse(artistPageMatchesGroup(null, "Darby"))
     }
 
-    // ---- the real InnertubeSongTruthResolver (throw-vs-null semantics) ----
-
     private val truthRow = Artist(id = "ROW_A", name = "Darby")
 
     private val truthSong = song("abc123", "Lost Hearts", "https://i.ytimg.com/vi/abc123/mqdefault.jpg")
@@ -231,9 +232,9 @@ class SameNameArtistProviderResolverTest {
         mockkStatic("app.n_zik.innertube.requests.ArtistInfoPageKt")
     }
 
-    private fun stubSongSearch(page: Result<Innertube.ItemsPage<Innertube.SongItem>?>) {
+    private fun stubSongSearch(page: Result<List<Innertube.SongItem>>) {
         coEvery {
-            Innertube.searchPage<Innertube.SongItem>(
+            Innertube.guestSearchItems<Innertube.SongItem>(
                 query = any(),
                 params = any(),
                 fromMusicShelfRendererContent = any(),
@@ -245,9 +246,9 @@ class SameNameArtistProviderResolverTest {
         coEvery { Innertube.artistPage(any()) } returns resultAnswerFor(result)
     }
 
-    private fun stubArtistSearch(page: Result<Innertube.ItemsPage<Innertube.ArtistItem>?>) {
+    private fun stubArtistSearch(page: Result<List<Innertube.ArtistItem>>) {
         coEvery {
-            Innertube.searchPage<Innertube.ArtistItem>(
+            Innertube.guestSearchItems<Innertube.ArtistItem>(
                 query = any(),
                 params = any(),
                 fromMusicShelfRendererContent = any(),
@@ -255,7 +256,7 @@ class SameNameArtistProviderResolverTest {
         } returns resultAnswerFor(page)
     }
 
-    /** MockK's suspend-mocking support unwraps one `Result` level from a `returns` value (sugar meant for `returns Result.failure(x)` == `throws x`); since `Innertube.searchPage` / `Innertube.artistPage` themselves declare a `Result<T>?` return type, the intended value must be wrapped in one extra `Result.success(...)` layer to survive that single unwrap (same trick as VideoOrSongInfoScreenLoadOffMainTest). */
+    /** MockK unwraps a single Result when stubbing a suspend function. */
     @Suppress("UNCHECKED_CAST")
     private fun <T> resultAnswerFor(value: Result<T>): Result<T> =
         Result.success(value) as Result<T>
@@ -282,7 +283,7 @@ class SameNameArtistProviderResolverTest {
     @Test
     fun realResolverAnswersNullForAnEmptySearchPage() = runTest {
         mockInnertubeStatics()
-        stubSongSearch(Result.success(Innertube.ItemsPage<Innertube.SongItem>(items = emptyList(), continuation = null)))
+        stubSongSearch(Result.success(emptyList<Innertube.SongItem>()))
 
         // A successful page with no items is a legitimate "no candidate"
         // answer for the song: no exception, no navigation
@@ -293,7 +294,7 @@ class SameNameArtistProviderResolverTest {
     @Test
     fun realResolverPropagatesAFailedArtistPageResult() = runTest {
         mockInnertubeStatics()
-        stubSongSearch(Result.success(Innertube.ItemsPage<Innertube.SongItem>(items = listOf(confirmedSongItem("Z")), continuation = null)))
+        stubSongSearch(Result.success(listOf(confirmedSongItem("Z"))))
         stubArtistPage(Result.failure(RuntimeException("page down")))
 
         var thrown: RuntimeException? = null
@@ -316,7 +317,7 @@ class SameNameArtistProviderResolverTest {
         // No song to try: the row is unprovable without a single network call
         assertNull(InnertubeSongTruthResolver().resolveSongs("Darby", truthRow, emptyList()))
         coVerify(exactly = 0) {
-            Innertube.searchPage<Innertube.SongItem>(query = any(), params = any(), fromMusicShelfRendererContent = any())
+            Innertube.guestSearchItems<Innertube.SongItem>(query = any(), params = any(), fromMusicShelfRendererContent = any())
         }
         coVerify(exactly = 0) { Innertube.artistPage(any()) }
     }
@@ -324,7 +325,7 @@ class SameNameArtistProviderResolverTest {
     @Test
     fun realResolverYieldsNoCandidateWhenTheArtistPageNameDiffers() = runTest {
         mockInnertubeStatics()
-        stubSongSearch(Result.success(Innertube.ItemsPage<Innertube.SongItem>(items = listOf(confirmedSongItem("Z")), continuation = null)))
+        stubSongSearch(Result.success(listOf(confirmedSongItem("Z"))))
         stubArtistPage(Result.success(artistInfoPage("Darby - Topic")))
 
         // The confirmed song's byline leads to a topic page, not the group:
@@ -336,7 +337,7 @@ class SameNameArtistProviderResolverTest {
     @Test
     fun realResolverYieldsTheArtistPageAsCandidate() = runTest {
         mockInnertubeStatics()
-        stubSongSearch(Result.success(Innertube.ItemsPage<Innertube.SongItem>(items = listOf(confirmedSongItem("Z")), continuation = null)))
+        stubSongSearch(Result.success(listOf(confirmedSongItem("Z"))))
         stubArtistPage(Result.success(artistInfoPage("darby", "PAGE_T")))
 
         // The candidate carries the artist page's truth (browse id + name + image)
@@ -346,7 +347,7 @@ class SameNameArtistProviderResolverTest {
         // Query = cleaned title + group name (the title does not carry the
         // group name); params = the Song filter
         coVerify(exactly = 1) {
-            Innertube.searchPage<Innertube.SongItem>(
+            Innertube.guestSearchItems<Innertube.SongItem>(
                 query = "Lost Hearts Darby",
                 params = Innertube.SearchFilter.Song.value,
                 fromMusicShelfRendererContent = any(),
@@ -361,24 +362,21 @@ class SameNameArtistProviderResolverTest {
         // The first song's page is successful but EMPTY: it yields no candidate
         // for the first song, and the proof continues with the second one
         coEvery {
-            Innertube.searchPage<Innertube.SongItem>(
+            Innertube.guestSearchItems<Innertube.SongItem>(
                 query = any(),
                 params = any(),
                 fromMusicShelfRendererContent = any(),
             )
         } returns resultAnswerFor(
-            Result.success(Innertube.ItemsPage<Innertube.SongItem>(items = emptyList(), continuation = null))
+            Result.success(emptyList<Innertube.SongItem>())
         ) andThen resultAnswerFor(
             Result.success(
-                Innertube.ItemsPage<Innertube.SongItem>(
-                    items = listOf(
-                        songItem(
-                            "def456", "Darby - Live",
-                            "https://i.ytimg.com/vi/def456/mqdefault.jpg",
-                            authors = listOf("Darby" to "W"),
-                        )
-                    ),
-                    continuation = null,
+                listOf(
+                    songItem(
+                        "def456", "Darby - Live",
+                        "https://i.ytimg.com/vi/def456/mqdefault.jpg",
+                        authors = listOf("Darby" to "W"),
+                    )
                 )
             )
         )
@@ -390,20 +388,16 @@ class SameNameArtistProviderResolverTest {
 
         assertEquals(resolved("W", "Darby", "PAGE_T"), candidate)
         coVerify(exactly = 1) { Innertube.artistPage("W") }
-        // Query: cleaned title + group name when the title does not carry the
-        // group name (first song); cleaned title alone when it does —
-
-        // "e:Darby - Live" cleans to "Darby - Live", which carries it.
-        // Params are always the Song filter.
+        // Append the group only when the cleaned title does not contain it.
         coVerify(exactly = 1) {
-            Innertube.searchPage<Innertube.SongItem>(
+            Innertube.guestSearchItems<Innertube.SongItem>(
                 query = "Lost Hearts Darby",
                 params = Innertube.SearchFilter.Song.value,
                 fromMusicShelfRendererContent = any(),
             )
         }
         coVerify(exactly = 1) {
-            Innertube.searchPage<Innertube.SongItem>(
+            Innertube.guestSearchItems<Innertube.SongItem>(
                 query = "Darby - Live",
                 params = Innertube.SearchFilter.Song.value,
                 fromMusicShelfRendererContent = any(),
@@ -416,7 +410,7 @@ class SameNameArtistProviderResolverTest {
         mockInnertubeStatics()
         val secondSong = song("def456", "Second Song", "https://i.ytimg.com/vi/def456/mqdefault.jpg")
         stubSongSearch(
-            Result.success(Innertube.ItemsPage<Innertube.SongItem>(items = listOf(confirmedSongItem("Z")), continuation = null))
+            Result.success(listOf(confirmedSongItem("Z")))
         )
         stubArtistPage(Result.success(artistInfoPage("Darby")))
 
@@ -426,7 +420,7 @@ class SameNameArtistProviderResolverTest {
         // searched, the artist page is navigated exactly once
         assertEquals(resolved("Z", "Darby"), candidate)
         coVerify(exactly = 1) {
-            Innertube.searchPage<Innertube.SongItem>(query = any(), params = any(), fromMusicShelfRendererContent = any())
+            Innertube.guestSearchItems<Innertube.SongItem>(query = any(), params = any(), fromMusicShelfRendererContent = any())
         }
         coVerify(exactly = 1) { Innertube.artistPage("Z") }
     }
@@ -441,7 +435,7 @@ class SameNameArtistProviderResolverTest {
             "https://i.ytimg.com/vi/def456/mqdefault.jpg",
             authors = listOf("Darby" to "Z"),
         )
-        stubSongSearch(Result.success(Innertube.ItemsPage<Innertube.SongItem>(items = listOf(remix), continuation = null)))
+        stubSongSearch(Result.success(listOf(remix)))
 
         assertNull(InnertubeSongTruthResolver().resolveSongs("Darby", truthRow, listOf(truthSong)))
         coVerify(exactly = 0) { Innertube.artistPage(any()) }
@@ -459,7 +453,7 @@ class SameNameArtistProviderResolverTest {
             "https://i.ytimg.com/vi/abc123/mqdefault.jpg",
             authors = listOf("Some Other Artist" to "W"),
         )
-        stubSongSearch(Result.success(Innertube.ItemsPage<Innertube.SongItem>(items = listOf(otherByline), continuation = null)))
+        stubSongSearch(Result.success(listOf(otherByline)))
 
         assertNull(InnertubeSongTruthResolver().resolveSongs("Darby", truthRow, listOf(truthSong)))
         coVerify(exactly = 0) { Innertube.artistPage(any()) }

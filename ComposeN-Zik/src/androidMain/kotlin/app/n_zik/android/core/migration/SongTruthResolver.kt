@@ -7,7 +7,7 @@ import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.artistPage
-import app.n_zik.innertube.requests.searchPage
+import app.n_zik.innertube.requests.guestSearchItems
 import app.n_zik.innertube.utils.from
 
 /** Resolves an artist from a confirmed song when the primary artist search yields no result. */
@@ -47,20 +47,12 @@ internal class InnertubeSongTruthResolver : SongTruthResolver {
             "group '%s' song %s ('%s'): searching '%s'",
             groupName, song.id, title, query,
         )
-        val page = Innertube.searchPage<Innertube.SongItem>(
+        val search = Innertube.guestSearchItems<Innertube.SongItem>(
             query = query,
             params = Innertube.SearchFilter.Song.value,
         ) { Innertube.SongItem.from(it) } ?: return null
-        if (!page.isSuccess) {
-            // A failed page (network error) propagates: the group is then
-            // skipped WITHOUT being remembered and retried on the next launch.
-            Timber.tag(SameNameArtistDedup.TAG).d(
-                "group '%s' song %s: search failed (network) — the group is aborted (retried next launch, not remembered)",
-                groupName, song.id,
-            )
-            page.getOrThrow() // throws the actual network exception
-        }
-        val items = page.getOrThrow()?.items.orEmpty()
+        // Propagate network failures so the sweep can retry this group on the next launch.
+        val items = search.getOrThrow()
         Timber.tag(SameNameArtistDedup.TAG).d(
             "group '%s' song %s: %d search result(s)",
             groupName, song.id, items.size,
@@ -83,7 +75,7 @@ internal class InnertubeSongTruthResolver : SongTruthResolver {
         val artistPageResult = Innertube.artistPage(browseId) ?: return null
         if (!artistPageResult.isSuccess) {
             Timber.tag(SameNameArtistDedup.TAG).d(
-                "group '%s' song %s: artist page '%s' fetch failed (network) — the group is aborted (retried next launch, not remembered)",
+                "group '%s' song %s: artist page '%s' fetch failed (network) - the group is aborted (retried next launch, not remembered)",
                 groupName, song.id, browseId,
             )
             artistPageResult.getOrThrow() // throws the actual network exception
