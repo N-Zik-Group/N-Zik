@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="player_queue_added_next_track_count">
+        <item quantity="one">%1$d kappale lisätty seuraavaan soittoon</item>
+        <item quantity="other">%1$d kappaletta lisätty seuraavaan soittoon</item>
+    </plurals>
+    <plurals name="player_queue_added_track_count">
+        <item quantity="one">%1$d kappale lisätty jonoon</item>
+        <item quantity="other">%1$d kappaletta lisätty jonoon</item>
+    </plurals>
     <plurals name="artist_play_songs_queued">
         <item quantity="one">Soitto aloitettiin jonossa olevan %1$d kappaleen avulla.</item>
         <item quantity="other">Soitto aloitettiin jonossa olevan %1$d kappaleen avulla.</item>
@@ -85,13 +93,21 @@
         <item quantity="one">%1$d kappaletta kuultu</item>
         <item quantity="other">%1$d songs heard</item>
     </plurals>
+    <plurals name="history_tracks_played">
+        <item quantity="one">%1$d kappaletta soitettu</item>
+        <item quantity="other">%1$d songs played</item>
+    </plurals>
+    <plurals name="history_tracks_added">
+        <item quantity="one">%1$d kappale lisätty</item>
+        <item quantity="other">%1$d kappaletta lisätty</item>
+    </plurals>
     <plurals name="history_delete_search_query_count">
         <item quantity="one">Poista %1$d hakuhaku</item>
         <item quantity="other">Poista %1$d hakuhaku</item>
     </plurals>
     <plurals name="history_delete_playback_event_count">
-        <item quantity="one">Poista %1$d toistotapahtuma</item>
-        <item quantity="other">Poista %1$d toistotapahtumaa</item>
+        <item quantity="one">Poista %1$d historian merkintä</item>
+        <item quantity="other">Poista %1$d historian merkinnät</item>
     </plurals>
     <plurals name="podcast_episode_count_with_duration">
         <item quantity="one">%1$d jakso · %2$s</item>
@@ -161,9 +177,25 @@
         <item quantity="one">Palautettu %1$d profiili: käynnistä sovellus uudelleen</item>
         <item quantity="other">Palautetut %1$d profiilit: käynnistä sovellus uudelleen</item>
     </plurals>
+    <plurals name="album_load_incomplete">
+        <item quantity="one">%1$d kappale saatavilla. Albumi ei voitu ladata kokonaisuudessaan.</item>
+        <item quantity="other">%1$d kappaletta saatavilla. Albumi ei voitu ladata kokonaan.</item>
+    </plurals>
     <plurals name="album_loading_song_count">
         <item quantity="one">Ladataan %1$d kappaletta…</item>
         <item quantity="other">Ladataan %1$d kappaletta…</item>
+    </plurals>
+    <plurals name="playlist_loading_alternative_count">
+        <item quantity="one">Checking second source… %1$d track read</item>
+        <item quantity="other">Checking second source… %1$d tracks read</item>
+    </plurals>
+    <plurals name="playlist_loading_count">
+        <item quantity="one">Ladataan… %1$d kappaletta vastaanotettu</item>
+        <item quantity="other">Loading… %1$d tracks received</item>
+    </plurals>
+    <plurals name="catalogue_loading_count">
+        <item quantity="one">Loading… %1$d item received</item>
+        <item quantity="other">Loading… %1$d items received</item>
     </plurals>
     <plurals name="artist_deduplication_result_count">
         <item quantity="one">Yhdistettiin %1$d artistia kaksoiskappaleeksi oikean artistin kanssa</item>
