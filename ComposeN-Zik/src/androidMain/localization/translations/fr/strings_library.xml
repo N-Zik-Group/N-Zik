@@ -37,9 +37,9 @@
     <string name="artist_songs_unavailable_message">Pas encore de titres</string>
     <string name="artist_title">Artiste</string>
     <!-- History -->
-    <string name="history_clear_listen_history_description">Supprimer les événements de lecture enregistrés de l\'historique d\'écoute.</string>
+    <string name="history_clear_listen_history_description">Effacez les morceaux enregistrés ainsi que l\'historique des ajouts aux favoris et aux playlists. Vos favoris et vos playlists resteront intacts.</string>
     <string name="history_clear_listen_history_failed">Impossible de terminer la suppression de l\'historique d\'écoute.</string>
-    <string name="history_clear_search_history_description">Supprimer les recherches enregistrées de chaque page d’historique de recherche sans modifier les préférences de l’historique.</string>
+    <string name="history_clear_search_history_description">Supprimez les recherches enregistrées de chaque page d’historique de recherche sans modifier les préférences de l’historique.</string>
     <!-- Home -->
     <string name="home_albums_settings">Accueil Albums</string>
     <string name="home_artists_settings">Accueil Artistes</string>
@@ -56,7 +56,7 @@
     <string name="home_sort_most_played_song_label">Par les titres les plus joués</string>
     <string name="home_sort_random_label">En mode aléatoire</string>
     <string name="home_tabs_settings">Page d\'accueil</string>
-    <string name="home_tabs_settings_description">Réorganiser et afficher/masquer les onglets</string>
+    <string name="home_tabs_settings_description">Réorganisez et affichez/masquez les onglets</string>
     <string name="home_title">Accueil</string>
     <string name="home_youtube_login_description">Connectez-vous à votre compte YTM pour voir plus de contenu</string>
     <!-- Home Easter Egg -->
@@ -79,6 +79,11 @@
     <string name="library_filter_nzik_origin_label">N-Zik seulement</string>
     <string name="library_filter_online_songs_label">Titres en ligne</string>
     <string name="library_filter_unmatched_songs_label">Titres incomparables</string>
+    <string name="history_activity">Activité</string>
+    <string name="history_activity_playlist">Playlist</string>
+    <string name="history_activity_album">Album</string>
+    <string name="history_activity_artist">Artiste</string>
+    <string name="history_activity_description">%1$s · %2$s</string>
     <string name="library_history_title">Historique</string>
     <string name="library_layout_grid_label">Grille</string>
     <string name="library_layout_list_label">Liste</string>
@@ -259,6 +264,10 @@
     <string name="playlist_delete_multiple_dialog_title">Supprimer des playlists</string>
     <string name="playlist_delete_selected_confirmation_count_format">Êtes-vous sûr de vouloir supprimer ces %d playlists ?</string>
     <string name="playlist_error_action_on_all_disliked_songs">Impossible d\'effectuer cette action lorsque tous les titres sont soit détestés, soit sans correspondance</string>
+    <string name="playlist_observed_count">%1$d chargés · %2$d affichés</string>
+    <string name="playlist_declared_and_observed_count">%1$d signalés · %2$d chargés · %3$d affichés</string>
+    <string name="playlist_source_incomplete">Seule une partie de cette playlist a pu être chargée.</string>
+    <string name="playlist_source_shortfall">Le fournisseur a renvoyé moins d\'entrées que prévu.</string>
     <string name="playlist_error_action_on_disliked_song">Impossible d\'effectuer cette action lorsque tous les titres ne sont pas appréciés</string>
     <string name="playlist_import_default_name">Playlist importée</string>
     <string name="playlist_import_youtube_incomplete">YouTube n\'a pas renvoyé la playlist complète. Veuillez réessayer.</string>
@@ -297,9 +306,11 @@
     <string name="playlist_song_already_present">Le titre est présent dans une des playlists</string>
     <string name="playlist_top">Top de la playlist</string>
     <string name="playlist_top_maximum_items_description">Limite le nombre de chansons incluses dans votre liste de lecture préférée.</string>
+    <string name="home_top_playlist_description">Affichez votre playlist la plus écoutée sur la page d\'accueil.</string>
     <string name="playlist_youtube_song_limit_message">Les playlists YouTube sont limitées à 5000 titres.</string>
     <string name="playlist_youtube_title">Playlist YouTube</string>
     <!-- Podcast -->
+    <string name="podcast_episodes_incomplete">Seule une partie de ce podcast a pu être chargée.</string>
     <string name="podcast_episodes_title">Épisodes</string>
     <string name="podcast_title">Podcasts</string>
     <!-- Radio -->
@@ -313,6 +324,7 @@
     <string name="radio_discovery_enabled_message">Mode « Découverte » activé (filtre les titres connus et ajoute de nouvelles découvertes)</string>
     <string name="radio_discovery_requires_radio_or_autofill_message">Activez la fonction « Radio » ou « Remplissage automatique » pour utiliser « Découverte »</string>
     <string name="radio_fetch_empty_queue_preserved_message">Radio : aucun morceau chargé (file d\'attente conservée)</string>
+    <string name="radio_queue_incomplete">La radio n\'a pas pu charger l\'intégralité de la file d\'attente.</string>
     <string name="radio_stopped_message">La radio s\'est arrêtée (Retour à la normale)</string>
     <!-- Recognition -->
     <string name="recognition_action_more_details">Plus d\'informations</string>
@@ -322,26 +334,32 @@
     <string name="recognition_listening_duration">Analyse de %1$ds de données audio</string>
     <string name="recognition_ready_message">Approchez votre téléphone de la musique</string>
     <!-- Recommendations -->
+    <string name="home_feed_action_reset">Réinitialiser la page d\'accueil</string>
     <string name="recommendations_adaptive">Adaptatif</string>
     <string name="recommendations_adaptive_description">Adaptatif: S\'adapte avec la taille de la playlist (10 à 120 recommandations)</string>
     <string name="recommendations_albums_for_you_title">Des albums pour vous</string>
     <string name="recommendations_all_hits_title">Tous les Hits</string>
     <string name="recommendations_charts_title">Classements</string>
     <string name="recommendations_community_title">De la Communauté</string>
+    <string name="home_sections_title">Rubriques de la page d\'accueil</string>
     <string name="recommendations_content_description">Choisir les rubriques qui apparaissent sur la page d\'accueil</string>
     <string name="recommendations_covers_and_remixes_title">Reprises et Remixes</string>
     <string name="recommendations_daily_discover_title">Votre découverte du jour</string>
+    <string name="home_feed_description">Personnalisez les rubriques de la page d\'accueil et les recommandations personnalisées.</string>
     <string name="recommendations_featured_playlists_title">Playlists sélectionnées spécialement pour vous</string>
     <string name="recommendations_followed_artists_new_albums_title">Nouveaux albums de vos artistes</string>
     <string name="recommendations_followed_artists_no_new_releases">Il n\'y a pas de nouvelles versions pour vos artistes préférés</string>
+    <string name="recommendations_quick_access">Accès Rapide</string>
+    <string name="recommendations_replace_shortcut">Remplacer le raccourci</string>
+    <string name="recommendations_quick_picks_title">Sélection Rapide</string>
     <string name="recommendations_forgotten_favorites_title">Coups de cœur oubliés</string>
     <string name="recommendations_fresh_finds_old_favorites_title">Nouvelles découvertes, grands classiques</string>
     <string name="recommendations_fresh_new_music_title">Musique Récente</string>
-    <string name="recommendations_history_source_description">Choisissez quels événements d\'écoute sont utilisés pour construire des recommandations de Quick Picks.</string>
+    <string name="recommendations_history_source_description">Choisissez les événements d\'écoute qui serviront à établir les recommandations « Sélection Rapide ».</string>
     <string name="recommendations_live_performances_title">Concerts</string>
     <string name="recommendations_load_failed_message">La page n\'a pas été chargée correctement, essayez de rafraîchir la page.</string>
-    <string name="recommendations_local_song_count_description">Définissez le nombre de chansons recommandées localement dans les sélections rapides.</string>
-    <string name="recommendations_minimum_listening_time_description">Durée minimale de lecture d\'un morceau pour qu\'il soit proposé dans la « Sélection Rapide »</string>
+    <string name="recommendations_local_song_count_description">Définissez le nombre de titres recommandés localement qui s\'affichent dans « Sélection Rapide ».</string>
+    <string name="recommendations_minimum_listening_time_description">Durée minimale de lecture d\'un morceau pour qu\'il soit proposé dans la section « Sélection rapide »</string>
     <string name="recommendations_minimum_playback_duration_label">Durée d\'écoute minimale</string>
     <string name="recommendations_mixed_for_you_title">Une sélection rien que pour vous</string>
     <string name="recommendations_moods_and_genres_title">Ambiances et Genres</string>
@@ -350,14 +368,17 @@
     <string name="recommendations_new_albums_title">Nouveaux Albums</string>
     <string name="recommendations_new_releases_title">Nouveautés</string>
     <string name="recommendations_number">Nombre de recommandations</string>
+    <string name="home_feed_enabled_description">Affichez l\'onglet « Accueil » avec des recommandations basées sur votre historique d\'écoute.</string>
     <string name="recommendations_personal_top_title">Mon Top</string>
     <string name="recommendations_playlists_title">Playlists que vous pourriez aimer</string>
-    <string name="recommendations_reset_content_description">Actualisez la section « Sélection Rapide » avec de nouvelles recommandations. Votre historique d\'écoute est conservé.</string>
+    <string name="home_feed_reset_complete">Recommandations de la page d\'accueil effacées</string>
+    <string name="recommendations_reset_content_description">Actualisez la page d\'accueil pour découvrir de nouvelles recommandations. Votre historique d\'écoute est conservé.</string>
     <string name="recommendations_section_other_youtube_title">Autres rubriques</string>
     <string name="recommendations_smart_shuffle_add_failed">Smart Shuffle n\'a pas pu ajouter de titres.</string>
-    <string name="recommendations_section_visibility_description">Désactiver si vous ne souhaitez pas voir</string>
+    <string name="recommendations_section_visibility_description">Désactivez si vous ne souhaitez pas voir</string>
     <string name="recommendations_show_section_label">Afficher</string>
     <string name="recommendations_smart_song_count_description">Définissez le nombre de recommandations intelligentes, ou laissez l\'application l\'ajuster automatiquement.</string>
+    <string name="home_feed_title">Domicile</string>
     <string name="recommendations_todays_biggest_hits_title">Les plus grands succès du moment</string>
     <string name="recommendations_top_music_videos_title">Meilleurs Clips Musicaux</string>
     <string name="recommendations_trending_community_playlists_title">Playlists Communautaires</string>
@@ -390,6 +411,11 @@
     <string name="search_queries">" requêtes de recherche"</string>
     <string name="search_results_for">Résultats de la recherche pour :</string>
     <string name="search_history_clear_all_button">Tout effacer</string>
+    <string name="search_youtube_history_title">Historique de recherche YouTube · %1$s</string>
+    <string name="search_youtube_history_clear">Effacer l\'historique de recherche YouTube</string>
+    <string name="search_youtube_history_remove_confirm">Souhaitez-vous supprimer « %1$s » de l\'historique de recherche YouTube de %2$s ? Les recherches locales resteront sur cet appareil.</string>
+    <string name="search_youtube_history_clear_confirm">Supprimer toutes les recherches YouTube concernant %1$s, y compris les anciennes ? Les recherches locales resteront sur cet appareil.</string>
+    <string name="search_youtube_history_uncertain">Il se peut que certaines recherches YouTube soient encore présentes. Actualisez l\'historique avant de réessayer.</string>
     <string name="search_saved_history_title">Recherches sauvegardées</string>
     <string name="search_suggestions_empty_message">Aucune suggestion</string>
     <string name="search_suggestions_title">Suggestions</string>
@@ -475,4 +501,45 @@
     <string name="search_home_library_action">Rechercher dans la bibliothèque</string>
     <string name="song_matching_result_title_and_artist">%1$s - %2$s</string>
     <string name="playlist_empty_no_songs">Aucun titre</string>
+    <string name="playlist_youtube_edit">Gérer sur YouTube</string>
+    <string name="playlist_youtube_description">Modifiez la description</string>
+    <string name="playlist_youtube_cover">Choisir une pochette (au format JPEG ou PNG, jusqu\'à 5 Mo)</string>
+    <string name="playlist_youtube_cover_apply">Définir l\'image sélectionnée comme image de pochette de %1$s sur YouTube en tant que %2$s ?</string>
+    <string name="playlist_youtube_cover_remove">Retirer la pochette</string>
+    <string name="playlist_youtube_cover_confirm">Retirer la pochette de %1$s sur YouTube pour %2$s ?</string>
+    <string name="playlist_youtube_description_confirm">Supprimer la description de %1$s sur YouTube en tant que %2$s ?</string>
+    <string name="playlist_youtube_select_tracks">Sélectionner des titres</string>
+    <string name="playlist_youtube_select">Titres sélectionnés · %1$d</string>
+    <string name="playlist_youtube_row">%1$d. %2$s</string>
+    <string name="playlist_youtube_move_group">Déplacer</string>
+    <string name="playlist_youtube_copy_group">Copier</string>
+    <string name="playlist_youtube_remove_group">Supprimer la sélection (%1$d) de %2$s sur YouTube en tant que %3$s ?</string>
+    <string name="playlist_youtube_copy_selection">Copier la sélection (%1$d) de %2$s vers %3$s sous le nom %4$s ?</string>
+    <string name="library_yt_upload_progress">%1$d. %2$s · %3$d%%</string>
+    <string name="library_yt_upload_unconfirmed">%1$d %2$s · Non confirmé</string>
+    <string name="library_yt_upload_skipped">%1$d. Non envoyé</string>
+    <string name="playlist_youtube_move">Déplacer un titre</string>
+    <string name="playlist_youtube_from">Position actuelle (1 à %1$d)</string>
+    <string name="playlist_youtube_to">Nouvelle position (1 à %1$d)</string>
+    <string name="playlist_youtube_copy">Ajouter à une autre playlist YouTube</string>
+    <string name="playlist_youtube_destination">Lien ou identifiant de la playlist de destination</string>
+    <string name="playlist_youtube_check">Vérifier la destination</string>
+    <string name="playlist_youtube_copy_confirm">Ajouter tous les titres de %1$s à %2$s (%3$d titres) sous le nom %4$s ?</string>
+    <string name="playlist_youtube_read_error">Impossible de charger la playlist. Vérifiez le lien, votre connexion et les autorisations de votre compte.</string>
+    <string name="playlist_youtube_edit_error">La modification n\'a pas pu être validée. Actualisez la page et vérifiez la playlist avant de réessayer.</string>
+    <string name="playlist_youtube_refresh">Rafraîchir la playlist</string>
+    <string name="playlist_youtube_changed">YouTube a confirmé cette modification. Actualisez la page pour voir la dernière version de la playlist.</string>
+    <string name="library_yt_uploads">Mises en ligne sur YouTube Music</string>
+    <string name="library_yt_upload">Importer un fichier audio</string>
+    <string name="library_yt_uploads_empty">Aucun morceau de musique n\'a été mis en ligne sur cette chaîne.</string>
+    <string name="library_yt_delete">Supprimer %1$s de %2$s sur YouTube Music ? Les fichiers locaux seront conservés.</string>
+    <string name="library_yt_failed">Impossible de valider la modification. Actualisez la page avant de réessayer.</string>
+    <string name="library_yt_read_failed">Impossible de charger les fichiers téléchargés. Vérifiez votre connexion et votre compte.</string>
+    <string name="library_yt_refresh">Actualiser depuis YouTube</string>
+    <string name="library_yt_rate">Noter sur YouTube</string>
+    <string name="library_yt_like">J\'aime</string>
+    <string name="library_yt_neutral">Supprimer l\'évaluation</string>
+    <string name="library_yt_dislike">Je n\'aime pas</string>
+    <string name="library_yt_updated">YouTube a confirmé ce changement.</string>
+    <string name="home_songs_tab_required">Activez l\'onglet « Titres » pour ouvrir cette collection.</string>
 </resources>
