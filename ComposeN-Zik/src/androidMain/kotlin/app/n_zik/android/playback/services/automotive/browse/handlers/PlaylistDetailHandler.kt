@@ -24,7 +24,6 @@ import app.n_zik.android.core.database.podcastEpisodeFallback
 import app.n_zik.android.core.database.podcastSourceBrowseId
 import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.MaxTopPlaylistItems
 import app.n_zik.android.enums.OnDeviceSongSortBy
 import app.n_zik.android.enums.SongSortBy
 import app.n_zik.android.enums.SortOrder
@@ -34,6 +33,7 @@ import app.n_zik.android.playback.services.automotive.browse.AutoCatalogueCheckp
 import app.n_zik.android.playback.services.automotive.browse.AutoCatalogueScope
 import app.n_zik.android.playback.services.automotive.browse.loadAutoFavorites
 import app.n_zik.android.playback.services.automotive.browse.loadAutoPlaylistSongs
+import app.n_zik.android.playback.services.automotive.browse.loadAutoTopPlaylist
 import app.n_zik.android.playback.services.automotive.browse.showAutoDevicePlaylists
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.browsableMediaItem
@@ -44,8 +44,6 @@ import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContrac
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
 import app.n_zik.android.playback.services.hasCompleteStreamingEntry
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
-import app.n_zik.android.utils.MaxTopPlaylistItemsKey
 import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.getEnum
@@ -123,8 +121,12 @@ class PlaylistDetailHandler internal constructor(
             AutoSessionConstants.ID_TOP -> {
                 val sortBy = context.preferences.getEnum(Preference.HOME_SONGS_TOP_SORT_BY.key, SongSortBy.Title)
                 val sortOrder = context.preferences.getEnum(Preference.HOME_SONGS_TOP_SORT_ORDER.key, SortOrder.Ascending)
-                val topIds = database.eventTable.findSongsMostPlayedBetween(from = 0, limit = context.preferences.getEnum(MaxTopPlaylistItemsKey, MaxTopPlaylistItems.`10`).toInt(context.preferences.getInt(MaxTopPlaylistItemsCustomValueKey, 10))).first().map { it.id }.toSet()
-                database.songTable.sortAll(sortBy, sortOrder, excludeHidden = true).map { songs -> songs.filter { it.id in topIds } }
+                val ordered = database.songTable.sortAll(sortBy, sortOrder, excludeHidden = true).first()
+                val topIds = loadAutoTopPlaylist(
+                    context, database, AutoAccessPolicy(context, database, downloadHelper, binder),
+                    ordered.mapTo(HashSet()) { it.id },
+                ).mapTo(HashSet()) { it.id }
+                flowOf(ordered.filter { it.id in topIds })
             }
             AutoSessionConstants.ID_ONDEVICE -> {
                 val sortBy = context.preferences.getEnum(Preference.HOME_ON_DEVICE_SONGS_SORT_BY.key, OnDeviceSongSortBy.Title)

@@ -8,17 +8,17 @@ import androidx.room.RewriteQueriesToDropUnusedColumns
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
+import app.n_zik.android.core.database.ext.AlbumListeningStat
+import app.n_zik.android.core.database.ext.ArtistListeningStat
+import app.n_zik.android.core.database.ext.EventWithSong
+import app.n_zik.android.core.database.ext.HistoryAdditionWithSong
+import app.n_zik.android.core.database.ext.PlaylistListeningStat
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Event
 import app.n_zik.android.models.HistoryAddition
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.models.Song
-import app.n_zik.android.core.database.ext.AlbumListeningStat
-import app.n_zik.android.core.database.ext.ArtistListeningStat
-import app.n_zik.android.core.database.ext.EventWithSong
-import app.n_zik.android.core.database.ext.HistoryAdditionWithSong
-import app.n_zik.android.core.database.ext.PlaylistListeningStat
 
 @Dao
 @RewriteQueriesToDropUnusedColumns
@@ -68,7 +68,7 @@ interface EventTable : RewindEventSource {
     """)
     fun songsByLastPlayed(): Flow<List<Song>>
 
-    /** Returns songs ranked by listening time in the selected window. */
+    /** Leave the ranking uncapped when device availability must be checked before taking the Top list. */
     @Query("""
         SELECT DISTINCT S.*
         FROM Song S

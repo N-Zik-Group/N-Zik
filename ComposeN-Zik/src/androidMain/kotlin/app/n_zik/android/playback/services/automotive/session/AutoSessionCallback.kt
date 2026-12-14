@@ -103,7 +103,7 @@ class AutoSessionCallback(
     private val autoBrowseTree = AutoBrowseTree(context, database, downloadHelper)
     private val autoSearchResults = AutoSearchResults(context, autoBrowseTree, selectionRequestLock) { accessPolicy().online }
     private val playlistPlaybackSource = AutoPlaylistPlaybackSource(
-        context, database, downloadHelper, autoBrowseTree.deviceGroupsHandler,
+        context, database, downloadHelper, autoBrowseTree.deviceGroupsHandler, ::accessPolicy,
     ) { songId ->
         ::binder.isInitialized && binder.cache.hasCompleteStreamingEntry(songId)
     }

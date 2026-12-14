@@ -37,14 +37,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import timber.log.Timber
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
@@ -144,15 +142,7 @@ fun HomeFeedContent(
     val forceShimmer = forceLoadingShimmerPreview()
 
     val home = state.homePageInit.value
-    if (preview == null && isOnline) {
-        val context = LocalContext.current
-        val pages = AutoHomePages(
-            home, state.discoverPageInit.value, state.chartsPageInit.value, state.relatedPageResult.value?.getOrNull(),
-        )
-        LaunchedEffect(state, pages) {
-            if (state.isCurrentAccount()) publishAutoHomePages(context, state.selectedCountryCode, pages)
-        }
-    }
+    HomeFeedOnlineEffects(state, isOnline, isPreview = preview != null, refresh = refresh)
     val homePending = preview == null && isOnline && home.homeShelvesPending(
         refreshing = state.refreshing.value,
         hasResult = state.homePageResult.value != null,
@@ -162,16 +152,6 @@ fun HomeFeedContent(
     val discoverPending = preview == null && isOnline && state.discoverPageInit.value == null &&
         state.discoverPageResult.value == null
     val relatedPending = preview == null && isOnline && state.relatedPageResult.value == null
-
-    // Recover online shelves without resetting the content already on screen.
-    var wasOnline by remember { mutableStateOf(true) }
-    LaunchedEffect(isOnline) {
-        if (isOnline && !wasOnline) {
-            Timber.tag("HomeFeed").d("Network restored, refreshing Quick Picks")
-            refresh()
-        }
-        wasOnline = isOnline
-    }
 
     val railPadding = LocalSideRailContentInsets.current.asPaddingValues()
     val endPaddingValues = windowInsets.only(WindowInsetsSides.End)

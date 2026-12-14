@@ -45,15 +45,23 @@ internal object LibraryMapping {
         includeLocal: Boolean,
         durationLimit: DurationInMinutes,
         parentalControl: Boolean,
+        deviceIds: Set<String> = emptySet(),
     ): List<Song> = shown
-        .filter { filter != SongFilter.ALL || includeLocal || !it.id.startsWith(LOCAL_KEY_PREFIX, true) }
+        .filter { song ->
+            if (song.id.startsWith(LOCAL_KEY_PREFIX, true)) {
+                song.id in deviceIds && (filter != SongFilter.ALL || includeLocal)
+            } else filter != SongFilter.LOCAL
+        }
         .filter { filter != SongFilter.TOP || durationLimit == DurationInMinutes.Disabled
             || it.durationText?.let { text -> durationTextToMillis(text) < durationLimit.asMillis } == true }
         .filter { !parentalControl || !it.title.isExplicitPlaybackTitle() }
 
     /** Applies parental visibility to album, artist and playlist rows. */
-    fun detailSongs(shown: List<Song>, parentalControl: Boolean): List<Song> =
-        shown.filter { !parentalControl || !it.title.isExplicitPlaybackTitle() }
+    fun detailSongs(shown: List<Song>, parentalControl: Boolean, deviceIds: Set<String> = emptySet()): List<Song> =
+        shown.filter { song ->
+            (!song.id.startsWith(LOCAL_KEY_PREFIX, true) || song.id in deviceIds) &&
+                (!parentalControl || !song.title.isExplicitPlaybackTitle())
+        }
 
     /** `Track` of a database song: cleaned title and artists, the like tri-state from `likedAt`, and the phone's row states from [support] (contract §1.1, since 1.7.1). */
     fun track(song: Song, support: TrackSupport): TrackDto =

@@ -6,9 +6,11 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -17,16 +19,24 @@ import timber.log.Timber
 import app.n_zik.android.PINNED_PREFIX
 import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
 import app.n_zik.android.components.settings.appearance.preview.ThemePreviewSession
+import app.n_zik.android.components.ui.screens.home.eligibleTopSongs
+import app.n_zik.android.components.ui.screens.home.projectHomeLibrarySongs
 import app.n_zik.android.compose.persist.persist
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.ondevice.deviceLibraryEnabled
+import app.n_zik.android.core.ondevice.observeDeviceLibrary
 import app.n_zik.android.core.rewind.RewindPlaylists
+import app.n_zik.android.enums.DurationInMinutes
 import app.n_zik.android.enums.MaxTopPlaylistItems
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
 import app.n_zik.android.utils.MaxTopPlaylistItemsKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.excludeSongsWithDurationLimitKey
+import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.rememberPreference
 
 @Composable
@@ -47,14 +57,20 @@ internal fun rememberQuickPicksTopSongs(preview: ThemePreviewSession?, manualRev
     val maxTopPlaylistItems by rememberPreference(MaxTopPlaylistItemsKey, MaxTopPlaylistItems.`10`)
     val maxTopPlaylistItemsCustomValue by rememberPreference(MaxTopPlaylistItemsCustomValueKey, 10)
     val myTopSongsState = persist<List<Song>?>("home/quickpicks/local/myTopSongs")
-    val myTopSongsFlow = remember(preview, maxTopPlaylistItems, maxTopPlaylistItemsCustomValue) {
+    val context = LocalContext.current
+    val enabled = preview == null && deviceLibraryEnabled()
+    val duration by rememberPreference(excludeSongsWithDurationLimitKey, DurationInMinutes.Disabled)
+    val parental by rememberPreference(parentalControlEnabledKey, false)
+    val limit = maxTopPlaylistItems.toInt(maxTopPlaylistItemsCustomValue)
+    val myTopSongsFlow = remember(context, preview, enabled, duration, parental, limit) {
         if (preview != null) flowOf(ThemePreviewDemo.songs.take(8))
-        else Database.eventTable.findSongsMostPlayedBetween(
-            from = 0L,
-            limit = maxTopPlaylistItems.toInt(maxTopPlaylistItemsCustomValue),
-        ).catch { error ->
+        else Database.eventTable.findSongsMostPlayedBetween(from = 0L).combine(
+            if (enabled) context.observeDeviceLibrary().map { it.songIds } else flowOf(emptySet<String>()),
+        ) { songs, ids ->
+            projectHomeLibrarySongs(songs, ids).eligibleTopSongs(limit, duration, parental)
+        }.catch { error ->
             Timber.tag("HomeFeed").w(error, "Could not read top songs")
-            emit(myTopSongsState.value.orEmpty())
+            emit(myTopSongsState.value.orEmpty().filterNot { it.isLocal }.eligibleTopSongs(limit, duration, parental))
         }
     }
     return collectHomeLocalShelf("myTopSongs", manualRevision, myTopSongsState, myTopSongsFlow)

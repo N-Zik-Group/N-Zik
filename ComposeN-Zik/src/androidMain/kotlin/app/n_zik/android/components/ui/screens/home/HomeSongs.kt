@@ -1,12 +1,5 @@
 package app.n_zik.android.components.ui.screens.home
 
-import app.n_zik.android.utils.player.playNextFromSwipe
-import app.n_zik.android.compose.persist.persist
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
-import app.n_zik.android.components.search.SearchEmptyFeedback
-import app.n_zik.android.components.search.SearchNoResults
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -15,118 +8,122 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import sh.calvin.reorderable.rememberReorderableLazyListState
+
+import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.R
+import app.n_zik.android.colorPalette
+import app.n_zik.android.components.LocalSongRowCachedIds
+import app.n_zik.android.components.LocalSongRowDownloads
+import app.n_zik.android.components.Sort
+import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.rememberSongRowArtistCredits
+import app.n_zik.android.components.rememberSongRowCache
+import app.n_zik.android.components.rememberSongRowDownloads
+import app.n_zik.android.components.rememberSongRowMetadata
+import app.n_zik.android.components.search.SearchEmptyFeedback
+import app.n_zik.android.components.search.SearchNoResults
+import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
+import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
+import app.n_zik.android.components.song.PeriodSelector
+import app.n_zik.android.components.song.resolveSongDisplayMetadata
+import app.n_zik.android.components.tab.HiddenSongs
+import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.Search
+import app.n_zik.android.compose.persist.persist
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.PlaylistStateManager
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.BuiltInPlaylist
+import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.enums.DurationInMinutes
 import app.n_zik.android.enums.FilterBy
 import app.n_zik.android.enums.MaxTopPlaylistItems
+import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.enums.SongSortBy
+import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
+import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.playback.services.isUnmatched
+import app.n_zik.android.playback.utils.smartShuffleRecommendationIds
+import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
+import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.tab.toolbar.Button
+import app.n_zik.android.ui.components.tab.toolbar.Descriptive
+import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.utils.Preference.HOME_SONGS_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_SONGS_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_SONGS_DISLIKED_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_SONGS_DISLIKED_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_SONGS_FAVORITES_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_SONGS_FAVORITES_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_SONGS_OFFLINE_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_SONGS_OFFLINE_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_SONGS_DOWNLOADED_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_SONGS_HISTORY_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_SONGS_DOWNLOADED_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_SONGS_HISTORY_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_SONGS_TOP_SORT_BY
-import app.n_zik.android.utils.Preference.HOME_SONGS_TOP_SORT_ORDER
-import app.n_zik.android.utils.Preference.HOME_SONGS_TOP_PLAYLIST_PERIOD
 import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
 import app.n_zik.android.utils.MaxTopPlaylistItemsKey
-import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
-import app.n_zik.android.playback.utils.smartShuffleRecommendationIds
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.withHistorySource
-import app.n_zik.android.utils.fromSurface
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.player.enqueueFromSwipe
+import app.n_zik.android.utils.Preference.HOME_SONGS_DISLIKED_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_SONGS_DISLIKED_SORT_ORDER
+import app.n_zik.android.utils.Preference.HOME_SONGS_DOWNLOADED_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_SONGS_DOWNLOADED_SORT_ORDER
+import app.n_zik.android.utils.Preference.HOME_SONGS_FAVORITES_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_SONGS_FAVORITES_SORT_ORDER
+import app.n_zik.android.utils.Preference.HOME_SONGS_HISTORY_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_SONGS_HISTORY_SORT_ORDER
+import app.n_zik.android.utils.Preference.HOME_SONGS_OFFLINE_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_SONGS_OFFLINE_SORT_ORDER
+import app.n_zik.android.utils.Preference.HOME_SONGS_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_SONGS_SORT_ORDER
+import app.n_zik.android.utils.Preference.HOME_SONGS_TOP_PLAYLIST_PERIOD
+import app.n_zik.android.utils.Preference.HOME_SONGS_TOP_SORT_BY
+import app.n_zik.android.utils.Preference.HOME_SONGS_TOP_SORT_ORDER
+import app.n_zik.android.utils.autosyncLikesKey
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.excludeDislikedSongsKey
 import app.n_zik.android.utils.excludeSongsWithDurationLimitKey
 import app.n_zik.android.utils.forcePlayAtIndex
 import app.n_zik.android.utils.homeSongsAllSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsCachedSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsDislikedSortMenuOrderKey
 import app.n_zik.android.utils.homeSongsDownloadedSortMenuOrderKey
-import app.n_zik.android.utils.homeSongsHistorySortMenuOrderKey
 import app.n_zik.android.utils.homeSongsFavoritesSortMenuOrderKey
+import app.n_zik.android.utils.homeSongsHistorySortMenuOrderKey
 import app.n_zik.android.utils.homeSongsTopSortMenuOrderKey
-import app.n_zik.android.utils.startPlaylistRowDownload
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.playlistindicatorKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
-import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.R
-import app.n_zik.android.colorPalette
-import app.n_zik.android.components.rememberSongRowArtistCredits
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.components.Sort
-import app.n_zik.android.components.song.PeriodSelector
-import app.n_zik.android.components.tab.HiddenSongs
-import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.components.tab.Search
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.PlaylistStateManager
-import app.n_zik.android.utils.autosyncLikesKey
 import app.n_zik.android.utils.importYTMLikedSongs
-import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.snapshots.SnapshotStateList
-import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
-import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.playback.services.isUnmatched
-import app.n_zik.android.enums.PlaylistSwipeAction
+import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.player.enqueueFromSwipe
+import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.utils.playlistSwipeLeftActionKey
 import app.n_zik.android.utils.playlistSwipeRightActionKey
+import app.n_zik.android.utils.playlistindicatorKey
+import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.startPlaylistRowDownload
 import app.n_zik.innertube.Innertube
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.flowOn
-import app.n_zik.android.components.LocalSongRowCachedIds
-import app.n_zik.android.components.LocalSongRowDownloads
-import app.n_zik.android.components.rememberSongRowCache
-import app.n_zik.android.components.rememberSongRowDownloads
-import app.n_zik.android.components.rememberSongRowMetadata
-import app.n_zik.android.components.song.resolveSongDisplayMetadata
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import sh.calvin.reorderable.rememberReorderableLazyListState
-import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.utils.excludeDislikedSongsKey
-import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.ui.components.tab.toolbar.Descriptive
-import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 
 @UnstableApi
 @ExperimentalFoundationApi
@@ -146,9 +143,9 @@ fun HomeSongs(
     onRecommendationLoadFinished: (Int) -> Unit = {},
     refreshKey: Int = 0,
     onMatchClick: (() -> Unit)? = null,
-    headerPadding: androidx.compose.ui.unit.Dp = 0.dp,
-    visibleHeaderPadding: () -> androidx.compose.ui.unit.Dp = { headerPadding },
-    topContentInsetProvider: () -> androidx.compose.ui.unit.Dp = { 0.dp },
+    headerPadding: Dp = 0.dp,
+    visibleHeaderPadding: () -> Dp = { headerPadding },
+    topContentInsetProvider: () -> Dp = { 0.dp },
     sourceFilter: FilterBy = FilterBy.All,
     includeDeviceSongs: Boolean = false,
 ) {
@@ -190,7 +187,6 @@ fun HomeSongs(
     val topPlaylists = PeriodSelector( HOME_SONGS_TOP_PLAYLIST_PERIOD, homeSongsTopSortMenuOrderKey, "top" )
     val hiddenSongs = HiddenSongs()
 
-    // Auto-sync YTM liked songs when Favorites tab is displayed
     val doAutoSync by rememberPreference(autosyncLikesKey, false)
     var justSynced by rememberSaveable { mutableStateOf(!doAutoSync) }
     LaunchedEffect(justSynced, doAutoSync, builtInPlaylist) {
@@ -214,7 +210,7 @@ fun HomeSongs(
 
 
     val topLimit = maxTopPlaylistItems.toInt(maxTopPlaylistItemsCustomValue)
-    LaunchedEffect( builtInPlaylist, topPlaylists.period, topLimit, excludeSongWithDurationLimit, songSort.sortBy, songSort.sortOrder, hiddenSongs.isFirstIcon, refreshKey, sourceFilter, includeDeviceSongs,
+    LaunchedEffect( builtInPlaylist, topPlaylists.period, topLimit, parentalControlEnabled, excludeSongWithDurationLimit, songSort.sortBy, songSort.sortOrder, hiddenSongs.isFirstIcon, refreshKey, sourceFilter, includeDeviceSongs,
         binder.takeIf { builtInPlaylist == BuiltInPlaylist.Offline },
         downloads.takeIf { builtInPlaylist == BuiltInPlaylist.Downloaded }, downloadedIds ) {
         if (preview != null) {
@@ -236,6 +232,7 @@ fun HomeSongs(
             completedDownloads = { downloads.completedIds() },
             topFrom = { topPlaylists.period.timeStampInMillis() },
             topLimit = topLimit,
+            parentalControl = parentalControlEnabled,
             excludeSongWithDurationLimit = excludeSongWithDurationLimit,
             sourceFilter = sourceFilter,
         )
@@ -373,7 +370,6 @@ fun HomeSongs(
         else PlaylistStateManager.getPlaylistStates(songIds)
     }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
-    // Hoisted swipe action preferences
     val playlistSwipeLeftAction by rememberPreference(playlistSwipeLeftActionKey, PlaylistSwipeAction.Favourite)
     val playlistSwipeRightAction by rememberPreference(playlistSwipeRightActionKey, PlaylistSwipeAction.PlayNext)
 
@@ -490,20 +486,3 @@ fun HomeSongs(
         }
     }
 }
-
-internal fun Song.homePlaybackItem(source: BuiltInPlaylist, recommendations: Set<String>) =
-    homePlaybackItem(source, id in recommendations)
-
-internal fun Song.homePlaybackItem(source: BuiltInPlaylist, recommended: Boolean) =
-    asMediaItem.asSmartShuffleRecommendation(recommended).let { item ->
-        when (source) {
-            BuiltInPlaylist.Favorites -> item.withHistorySource("favorites", null, null)
-            BuiltInPlaylist.All -> item.fromSurface(PlaybackSurface.Songs)
-            BuiltInPlaylist.Top -> item.fromSurface(PlaybackSurface.Top)
-            BuiltInPlaylist.Downloaded -> item.fromSurface(PlaybackSurface.Downloads)
-            BuiltInPlaylist.History -> item.fromSurface(PlaybackSurface.History)
-            BuiltInPlaylist.Offline -> item.fromSurface(PlaybackSurface.Cached)
-            BuiltInPlaylist.OnDevice -> item.fromSurface(PlaybackSurface.Device)
-            BuiltInPlaylist.Disliked -> item.fromSurface(PlaybackSurface.Disliked)
-        }
-    }

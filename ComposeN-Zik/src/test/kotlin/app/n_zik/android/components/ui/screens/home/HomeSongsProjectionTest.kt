@@ -1,9 +1,9 @@
 package app.n_zik.android.components.ui.screens.home
 
-import app.n_zik.android.EXPLICIT_PREFIX
-import app.n_zik.android.enums.BuiltInPlaylist
-import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.models.Song
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
+
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
@@ -17,9 +17,12 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicReference
+
+import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.enums.BuiltInPlaylist
+import app.n_zik.android.enums.DurationInMinutes
+import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.models.Song
 
 class HomeSongsProjectionTest {
     private fun song(id: String, title: String = id, artist: String? = null) =
@@ -187,5 +190,18 @@ class HomeSongsProjectionTest {
             old.cancelAndJoin()
         }
         assertEquals(listOf("new"), published)
+    }
+
+    @Test
+    fun `Top fills ten positions after a rescan removes two local leaders`() {
+        val remote = (1..10).map { song("remote$it") }
+        val candidates = listOf(
+            song("local:1"), song("local:2"), song("import").copy(totalPlayTimeMs = 1L), song("blank", " "),
+        ) + remote
+        fun top(ids: Set<String>) = projectHomeLibrarySongs(candidates, ids)
+            .eligibleTopSongs(10, DurationInMinutes.Disabled, false)
+        assertEquals(remote, top(emptySet()))
+        assertEquals(listOf(candidates.first()) + remote.take(9), top(setOf("local:1")))
+        assertEquals(remote.take(2), remote.take(2).eligibleTopSongs(10, DurationInMinutes.Disabled, false))
     }
 }

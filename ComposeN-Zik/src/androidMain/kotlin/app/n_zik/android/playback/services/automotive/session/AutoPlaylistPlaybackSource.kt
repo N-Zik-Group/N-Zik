@@ -12,19 +12,16 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.podcastEpisodeFallback
 import app.n_zik.android.core.database.podcastSourceBrowseId
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.MaxTopPlaylistItems
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.handlers.AutoDeviceGroupsBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.loadAutoFavorites
 import app.n_zik.android.playback.services.automotive.browse.loadAutoPlaylistSongs
+import app.n_zik.android.playback.services.automotive.browse.loadAutoTopPlaylist
+import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.models.AutoSearchState
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
-import app.n_zik.android.utils.MaxTopPlaylistItemsKey
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.withPodcastSourceFallback
 
 /** Resolves playlist membership and media metadata for Android Auto playback requests. */
@@ -34,6 +31,7 @@ internal class AutoPlaylistPlaybackSource(
     private val database: Database,
     private val downloadHelper: MyDownloadHelper,
     private val deviceGroupsHandler: AutoDeviceGroupsBrowseHandler,
+    private val accessPolicy: () -> AutoAccessPolicy,
     private val isCached: (songId: String) -> Boolean,
 ) {
     suspend fun episodeFallback(playlistId: String): String? =
@@ -57,11 +55,7 @@ internal class AutoPlaylistPlaybackSource(
         AutoSessionConstants.ID_CACHED -> database.songTable.all().first()
             .fastFilter { isCached(it.id) }
             .reversed()
-        AutoSessionConstants.ID_TOP -> database.eventTable.findSongsMostPlayedBetween(
-            from = 0,
-            limit = context.preferences.getEnum(MaxTopPlaylistItemsKey, MaxTopPlaylistItems.`10`)
-                .toInt(context.preferences.getInt(MaxTopPlaylistItemsCustomValueKey, 10)),
-        ).first()
+        AutoSessionConstants.ID_TOP -> loadAutoTopPlaylist(context, database, accessPolicy())
         AutoSessionConstants.ID_ONDEVICE -> database.songTable.allOnDevice().first()
         AutoSessionConstants.ID_DOWNLOADED -> {
             downloadHelper.getDownloadManager(context)

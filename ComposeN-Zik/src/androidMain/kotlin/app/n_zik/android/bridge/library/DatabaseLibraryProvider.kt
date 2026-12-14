@@ -28,11 +28,13 @@ import app.n_zik.android.bridge.state.TrackLike
 import app.n_zik.android.components.podcast.PodcastBookmarkOperation
 import app.n_zik.android.components.podcast.removeSavedPodcastBookmark
 import app.n_zik.android.components.ui.screens.home.YouTubeLibraryFilter
+import app.n_zik.android.components.ui.screens.home.eligibleTopSongs
 import app.n_zik.android.components.ui.screens.home.matchesYouTubeLibraryFilter
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.canBookmarkPlaylist
 import app.n_zik.android.core.database.isPodcastBrowseId
 import app.n_zik.android.core.network.client.NetworkClientFactory
+import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.core.profiles.LegacyMediaAccess
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.ProfileWorkOwner
@@ -88,12 +90,11 @@ internal class DatabaseLibraryProvider(
         val downloaded = support.downloaded
         val sortBy = sort.songSortBy()
         val prefs = appContext.preferences
-        // The phone's own home-tab display settings (`HomeSongs.kt` 130-134): the "All" chip's
-        // local-songs toggle, the Top chip's duration limit, and the parental control (456)
         val includeLocal = prefs.getBoolean(includeLocalSongsKey, true)
         val durationLimit = prefs.getString(excludeSongsWithDurationLimitKey, DurationInMinutes.Disabled.name)
             ?.let { runCatching { DurationInMinutes.valueOf(it) }.getOrNull() } ?: DurationInMinutes.Disabled
         val parentalControl = prefs.getBoolean(parentalControlEnabledKey, false)
+        val top = if (filter == SongFilter.TOP) topPlaylist(period) else null
         var filteredCache: Set<String>? = null
         val shown = when (filter) {
             SongFilter.ALL -> when (sortBy) {
@@ -109,8 +110,10 @@ internal class DatabaseLibraryProvider(
                 else -> Database.songTable.sortFavorites(sortBy, reverse.sortOrder()).first()
             }
 
-            // The phone's Disliked tab lists its songs as-is (no sort of its own)
-            SongFilter.DISLIKED -> Database.songTable.allDisliked().first()
+            SongFilter.DISLIKED -> if (sortBy == SongSortBy.Downloaded) {
+                Database.songTable.sortAll(SongSortBy.Title, SortOrder.Ascending, dislikedOnly = true).first()
+                    .downloadedOrdered(downloaded, reverse)
+            } else Database.songTable.sortAll(sortBy, reverse.sortOrder(), dislikedOnly = true).first()
 
             // The bridge's `local`: the phone's local songs, in the All tab's sort
             // (the phone's own "On device" tab is empty)
@@ -130,14 +133,12 @@ internal class DatabaseLibraryProvider(
                 candidates.filter { it.id in cached }
             }
 
-            SongFilter.TOP -> {
-                val (from, limit) = topPlaylist(period)
-                val top = Database.eventTable.findSongsMostPlayedBetween(from = from, limit = limit).first()
-                if (sortBy == SongSortBy.Downloaded) top.downloadedOrdered(downloaded, reverse) else top
-            }
+            SongFilter.TOP -> Database.eventTable.findSongsMostPlayedBetween(from = requireNotNull(top).first).first()
         }
-        // The phone's home-tab display filters on top of its raw lists (`HomeSongs.kt` 240, 456)
-        val tabSongs = LibraryMapping.homeTabSongs(shown, filter, includeLocal, durationLimit, parentalControl)
+        val deviceIds = availableDeviceIds(shown)
+        val visible = LibraryMapping.homeTabSongs(shown, filter, includeLocal, durationLimit, parentalControl, deviceIds)
+        val ranked = if (top == null) visible else visible.eligibleTopSongs(top.second, durationLimit, parentalControl)
+        val tabSongs = if (top != null && sortBy == SongSortBy.Downloaded) ranked.downloadedOrdered(downloaded, reverse) else ranked
         LibraryMapping.librarySongs(filter, tabSongs, support.withMembership(tabSongs, filteredCache))
     }
 
@@ -184,7 +185,7 @@ internal class DatabaseLibraryProvider(
         } else {
             Database.songPlaylistMapTable.sortSongs(playlistId, sort.playlistSongSortBy(), reverse.sortOrder()).first()
         }
-        val shown = LibraryMapping.detailSongs(songs, parentalControl())
+        val shown = visibleDetailSongs(songs)
         val shownSupport = support.withMembership(shown)
         shown.map { LibraryMapping.track(it, shownSupport) }
     }
@@ -209,10 +210,7 @@ internal class DatabaseLibraryProvider(
     /** As on the phone's own screen, the parental control hides the explicit `e:` rows (`AlbumScreen.kt` 453-455). */
     override suspend fun albumSongs(albumId: String): List<TrackDto>? = withContext(NzikDispatchers.DATA) {
         Database.albumTable.findByIdDirect(albumId) ?: return@withContext null
-        val shown = LibraryMapping.detailSongs(
-            Database.songAlbumMapTable.allSongsOfDirect(albumId),
-            parentalControl(),
-        )
+        val shown = visibleDetailSongs(Database.songAlbumMapTable.allSongsOfDirect(albumId))
         val support = trackSupport().withMembership(shown)
         shown.map { LibraryMapping.track(it, support) }
     }
@@ -238,13 +236,16 @@ internal class DatabaseLibraryProvider(
     /** As on the phone's own screen, the parental control hides the explicit `e:` rows (`ArtistScreen.kt` 345). */
     override suspend fun artistSongs(artistId: String): List<TrackDto>? = withContext(NzikDispatchers.DATA) {
         Database.artistTable.findByIdDirect(artistId) ?: return@withContext null
-        val shown = LibraryMapping.detailSongs(
-            Database.songArtistMapTable.allSongsByDirect(artistId),
-            parentalControl(),
-        )
+        val shown = visibleDetailSongs(Database.songArtistMapTable.allSongsByDirect(artistId))
         val support = trackSupport().withMembership(shown)
         shown.map { LibraryMapping.track(it, support) }
     }
+
+    private suspend fun availableDeviceIds(songs: List<Song>): Set<String> =
+        if (songs.any { it.id.startsWith(LOCAL_KEY_PREFIX, true) }) appContext.scanDeviceLibrary().songIds else emptySet()
+
+    private suspend fun visibleDetailSongs(songs: List<Song>): List<Song> =
+        LibraryMapping.detailSongs(songs, parentalControl(), availableDeviceIds(songs))
 
     /** The phone's parental-control display switch, off by default (its `parentalControlEnabledKey`). */
     private fun parentalControl(): Boolean = appContext.preferences.getBoolean(parentalControlEnabledKey, false)

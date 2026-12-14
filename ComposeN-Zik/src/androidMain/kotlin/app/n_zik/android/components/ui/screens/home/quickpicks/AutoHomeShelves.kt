@@ -21,18 +21,20 @@ import app.n_zik.android.PINNED_PREFIX
 import app.n_zik.android.awaitLibraryReady
 import app.n_zik.android.components.dialog.settings.buildSectionDefs
 import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn
+import app.n_zik.android.components.ui.screens.home.eligibleTopSongs
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.isPodcastBrowseId
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.RewindPlaylists.rewindDisplayName
 import app.n_zik.android.enums.Countries
+import app.n_zik.android.enums.DurationInMinutes
 import app.n_zik.android.enums.MaxTopPlaylistItems
-import app.n_zik.android.playback.services.isUnmatchedImport
 import app.n_zik.android.repository.QuickPicksRepository
 import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
 import app.n_zik.android.utils.MaxTopPlaylistItemsKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.excludeSongsWithDurationLimitKey
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.preferences
@@ -202,11 +204,14 @@ private val discoverIds = setOf("new_albums", "new_albums_artists", "moods_genre
 private val localIds = setOf("my_top", "rewind")
 private val separateIds = setOf("tips", "quick_access", "history")
 
-private suspend fun Context.topCards(): List<HomeShortcut> {
+private suspend fun Context.topCards(parental: Boolean): List<HomeShortcut> {
     val limit = preferences.getEnum(MaxTopPlaylistItemsKey, MaxTopPlaylistItems.`10`)
         .toInt(preferences.getInt(MaxTopPlaylistItemsCustomValueKey, 10))
-    val songs = Database.eventTable.findSongsMostPlayedBetween(from = 0L, limit = limit).first()
-    return QuickPicksRepository.availableSongs(this, songs).filterNot { it.isUnmatchedImport }.map { it.asShortcut() }
+    val songs = Database.eventTable.findSongsMostPlayedBetween(from = 0L).first()
+    val duration = preferences.getEnum(excludeSongsWithDurationLimitKey, DurationInMinutes.Disabled)
+    return QuickPicksRepository.availableSongs(this, songs)
+        .eligibleTopSongs(limit, duration, parental)
+        .map { it.asShortcut() }
 }
 
 private suspend fun Context.rewindCards(): List<HomeShortcut> {
@@ -235,7 +240,7 @@ internal suspend fun autoHomeShelves(context: Context): Map<String, List<AutoHom
         if (enabled.all { it in localIds }) AutoHomePages() else context.fetchPages(owner, enabled.toSet())
     }
     val top = async {
-        if ("my_top" in enabled) boundedShelf("top") { context.topCards() }.orEmpty() else emptyList()
+        if ("my_top" in enabled) boundedShelf("top") { context.topCards(owner.source.parentalControl) }.orEmpty() else emptyList()
     }
     val rewind = async {
         if ("rewind" in enabled) boundedShelf("rewind") { localized.rewindCards() }.orEmpty() else emptyList()

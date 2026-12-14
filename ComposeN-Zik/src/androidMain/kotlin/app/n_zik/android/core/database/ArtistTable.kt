@@ -25,16 +25,16 @@ data class ArtistBookmarkState(
 
 @Dao
 @RewriteQueriesToDropUnusedColumns
-interface ArtistTable {
+interface ArtistTable : ArtistHistoryQueries {
 
     /**
      * @return all artists from this table that are followed by user
      */
     @Query("""
-        SELECT DISTINCT * 
+        SELECT DISTINCT *
         FROM Artist
         WHERE bookmarkedAt IS NOT NULL
-        ORDER BY ROWID 
+        ORDER BY ROWID
         LIMIT :limit
     """)
     fun allFollowing( limit: Int = Int.MAX_VALUE ): Flow<List<Artist>>
@@ -103,28 +103,18 @@ interface ArtistTable {
     @Query("SELECT DISTINCT Artist.* FROM SongArtistMap JOIN Artist ON id = artistId WHERE songId = :songId")
     suspend fun findBySongIdDirect( songId: String ): List<Artist>
 
-    /**
-     * @param name artist name to search for (case-insensitive)
-     * @return first [Artist] that matches the name
-     */
+    /** Returns the first case-insensitive match. */
     @Query("SELECT DISTINCT * FROM Artist WHERE name = :name COLLATE NOCASE LIMIT 1")
     fun findByName( name: String ): Flow<Artist?>
 
     @Query("SELECT DISTINCT * FROM Artist WHERE name = :name COLLATE NOCASE LIMIT 1")
     suspend fun findByNameDirect( name: String ): Artist?
 
-    /**
-     * @param name artist name to search for (case-insensitive)
-     * @return all [Artist] rows that match the name
-     */
+    /** Returns all case-insensitive matches. */
     @Query("SELECT DISTINCT * FROM Artist WHERE name = :name COLLATE NOCASE")
     suspend fun allByNameIgnoreCase( name: String ): List<Artist>
 
-    /**
-     * @return one representative name per group of artists stored under the same
-     * name (case-insensitive) with more than one row — the candidate groups of
-     * the same-name artist dedup sweep
-     */
+    /** Returns a representative for each case-insensitive group of duplicate artist names. */
     @Query("""
         SELECT MAX( name )
         FROM Artist
@@ -172,10 +162,7 @@ interface ArtistTable {
     @Query(ALBUMS_BY_ARTIST)
     suspend fun getAlbumsByArtist( artistId: String ): List<Album>
 
-    /**
-     * @return the albums of the given artist ordered by total play time (desc),
-     * keeping only albums that have been listened to.
-     */
+    /** Lists played albums in descending order of total listening time. */
     @Query(TOP_ALBUMS_BY_ARTIST)
     suspend fun getTopAlbumsByArtist( artistId: String, limit: Int ): List<Album>
 
@@ -191,17 +178,14 @@ interface ArtistTable {
     @Query(TOP_SONGS_BY_ARTIST)
     suspend fun getTopSongsByArtist( artistId: String, limit: Int ): List<Song>
 
-    /**
-     * @return whether [Artist] with id [artistId] is followed by user,
-     * if artist doesn't exist, return default value - `false`
-     */
+    /** Missing artists count as unfollowed. */
     @Query("""
         SELECT COALESCE(
             (
-                SELECT 1 
-                FROM Artist 
-                WHERE id = :artistId 
-                AND bookmarkedAt IS NOT NULL 
+                SELECT 1
+                FROM Artist
+                WHERE id = :artistId
+                AND bookmarkedAt IS NOT NULL
             ),
             0
         )
@@ -270,12 +254,7 @@ interface ArtistTable {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun upsert( artists: List<Artist> )
 
-    /**
-     * Replaces the row with [artist]; a conflict throws [SQLException]
-     * (inside a transaction, the entire transaction rolls back).
-     *
-     * @throws SQLException when there's a conflict
-     */
+    /** Rolls back the transaction on a conflicting artist update. */
     @Transaction
     @Throws(SQLException::class)
     suspend fun update(artist: Artist) {
@@ -292,47 +271,19 @@ interface ArtistTable {
     @Query("UPDATE Artist SET thumbnailUrl = :url WHERE id = :id AND thumbnailUrl IS NULL")
     suspend fun fillMissingCover(id: String, url: String)
 
-    /**
-     * Toggles [Artist.bookmarkedAt]: not followed → current time (millis),
-     * followed → NULL. Returns the number of rows updated.
-     */
+    /** Toggles the follow timestamp and returns the affected row count. */
     @Query(TOGGLE_ARTIST_FOLLOW)
     suspend fun toggleFollow( artistId: String ): Int
 
-    /**
-     * Set the explicit follow state of an artist (PC bridge, contract §10.2, since 1.7):
-     * `true` = followed now, `false` = disliked now, `null` = neutral. Unlike
-     * [toggleFollow] / [rotateLikeState], the target state is given directly and the write
-     * is idempotent (setting the current state changes nothing).
-     *
-     * @param artistId artist identifier to update
-     * @param followState target state: true = followed, false = disliked, null = neutral
-     */
+    /** Sets follow state idempotently (Bridge 1.7). True follows, false dislikes, null clears both. */
     @Query(SET_ARTIST_FOLLOW_STATE)
     suspend fun followState( artistId: String, followState: Boolean? ): Int
 
-    /**
-     * Rotate like state for an artist: neutral → followed → disliked → neutral
-     * - neutral (NULL) → followed (bookmarkedAt = timestamp) = "follow"
-     * - followed (bookmarkedAt > 0) → disliked (dislikedAt = timestamp) = "dislike"
-     * - disliked (dislikedAt > 0) → neutral (NULL) = "remove dislike"
-     *
-     * @param artistId of artist to be updated
-     * @return number of rows affected
-     */
+    /** Cycles from neutral to followed to disliked and back to neutral. */
     @Query(ROTATE_ARTIST_LIKE_STATE)
     suspend fun rotateLikeState( artistId: String ): Int
 
-    /**
-     * Reset the artist-page fetch TTL ([Artist.lastFetch] → NULL) so the next
-     * playback re-fetches the artist page (name + thumbnail). Called by the
-     * song « Update » action: the song's metadata was just refreshed, so the
-     * cached artist page is stale.
-     *
-     * @param artistId artist to have its fetch TTL reset
-     *
-     * @return number of artists affected by this operation
-     */
+    /** Invalidates the cached page after a song update so playback refreshes it. */
     @Query("UPDATE Artist SET lastFetch = NULL WHERE id = :artistId")
     suspend fun resetFetchTtl( artistId: String ): Int
 
@@ -348,15 +299,7 @@ interface ArtistTable {
     @Query(ARTIST_BOOKMARK_STATES)
     fun getBookmarkStatesForArtists( artistIds: List<String> ): Flow<List<ArtistBookmarkState>>
 
-    /**
-     * Toggle dislike state for an artist.
-     *
-     * - If neutral (null) -> set to disliked (current timestamp)
-     * - If disliked -> set to neutral (null)
-     *
-     * @param artistId of artist to be updated
-     * @return number of rows affected
-     */
+    /** Toggles the dislike timestamp. */
     @Query("""
         UPDATE Artist
         SET dislikedAt =
@@ -403,23 +346,6 @@ interface ArtistTable {
     fun allDisliked( limit: Int = Int.MAX_VALUE ): Flow<List<Artist>>
 
     @Query("""
-        SELECT A.*, E.sourceId AS originId, E.sourceTitle AS originTitle,
-            E.sourceThumbnail AS originArtwork, MAX(E.timestamp) AS playedAt
-        FROM Event E LEFT JOIN Artist A ON A.id = E.sourceId
-        WHERE E.sourceType = 'artist' AND TRIM(E.sourceId) != ''
-        GROUP BY E.sourceId
-        ORDER BY playedAt, E.sourceId DESC
-    """)
-    fun historyArtists(): Flow<List<HistoryArtistRow>>
-
-    @Query("""
-        SELECT sourceId AS artistId, COUNT(*) AS playCount, SUM(playTime) AS totalPlayTimeMs
-        FROM Event WHERE sourceType = 'artist' AND TRIM(sourceId) != ''
-        GROUP BY sourceId
-    """)
-    fun historyListeningTotals(): Flow<List<ArtistListening>>
-
-    @Query("""
         SELECT A.* FROM Artist A
         LEFT JOIN SongArtistMap M ON M.artistId = A.id
         LEFT JOIN Event E ON E.songId = M.songId
@@ -432,14 +358,9 @@ interface ArtistTable {
     @Query("UPDATE Artist SET position = :position WHERE id = :artistId")
     suspend fun updatePosition( artistId: String, position: Int ): Int
 
-    /**
-     * Delete all artists that have no songs mapped to them
-     * (orphaned artists after songs were deleted)
-     *
-     * @return number of rows affected by this operation
-     */
+    /** Removes rows with no remaining song mappings. */
     @Query("""
-        DELETE FROM Artist 
+        DELETE FROM Artist
         WHERE id NOT IN (
             SELECT DISTINCT artistId
             FROM SongArtistMap
@@ -451,7 +372,6 @@ interface ArtistTable {
     @Query("DELETE FROM Artist WHERE id = :id")
     suspend fun deleteById(id: String): Int
 
-    //<editor-fold defaultstate="collapsed" desc="Sort all">
     @Query(ArtistOrderQueries.SORT_FOLLOWING_BY_POSITION)
     fun sortFollowingByPosition( limit: Int = Int.MAX_VALUE ): Flow<List<Artist>>
     fun sortFollowingByName( limit: Int = Int.MAX_VALUE ): Flow<List<Artist>> =
@@ -472,9 +392,7 @@ interface ArtistTable {
         limit: Int = Int.MAX_VALUE,
         includeDeviceGroups: Boolean = false,
     ): Flow<List<Artist>> = dispatchFollowedArtists(sortBy, sortOrder, limit, includeDeviceGroups)
-    //</editor-fold>
 
-    //<editor-fold defaultstate="collapsed" desc="Sort artists in library">
     @Query(ArtistOrderQueries.SORT_IN_LIBRARY_BY_POSITION)
     fun sortInLibraryByPosition(limit: Int = Int.MAX_VALUE, includeDeviceGroups: Boolean = false): Flow<List<Artist>>
 
@@ -489,19 +407,11 @@ interface ArtistTable {
     @Query(ArtistOrderQueries.SORT_IN_LIBRARY_BY_PLAY_COUNT)
     fun sortInLibraryByPlayCount(limit: Int = Int.MAX_VALUE, includeDeviceGroups: Boolean = false): Flow<List<Artist>>
 
-    /**
-     * All library artists, sorted by [sortBy] (an [ArtistSortBy] property)
-     * and [sortOrder] (alphabetical / numerical direction), trimmed to [limit].
-     *
-     * @param sortBy which artist property to sort by
-     * @param sortOrder the sort direction
-     * @param limit stop the query once the result count reaches this number
-     */
+    /** Sorts library entries before applying [limit]. */
     fun sortInLibrary(
         sortBy: ArtistSortBy,
         sortOrder: SortOrder,
         limit: Int = Int.MAX_VALUE,
         includeDeviceGroups: Boolean = false,
     ): Flow<List<Artist>> = dispatchLibraryArtists(sortBy, sortOrder, limit, includeDeviceGroups)
-    //</editor-fold>
 }

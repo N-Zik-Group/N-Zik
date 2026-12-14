@@ -1,5 +1,7 @@
 package app.n_zik.android.playback.services.automotive.session
 
+import java.util.concurrent.TimeUnit
+
 import android.app.Application
 import android.content.Context
 import android.net.ConnectivityManager
@@ -8,7 +10,29 @@ import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.utils.preferences
+import io.mockk.Called
+import io.mockk.clearMocks
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkAll
+import io.mockk.verify
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowNetworkCapabilities
+
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.core.database.Database
@@ -26,6 +50,7 @@ import app.n_zik.android.enums.SongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.automotive.browse.handlers.PlaylistDetailHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.QuickPicksBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.RootBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoEncryptedHomeBrowsePreference
@@ -33,6 +58,8 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoHome
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeAlbums
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeArtists
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeSongs
+import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.session.AutoOfflineNavigationTestFixtures.assertSearch
 import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.enableQuickPicksPageKey
 import app.n_zik.android.utils.enableYouTubeLoginKey
@@ -41,6 +68,7 @@ import app.n_zik.android.utils.excludeDislikedAlbumsKey
 import app.n_zik.android.utils.excludeDislikedSongsKey
 import app.n_zik.android.utils.homeTabsOrderKey
 import app.n_zik.android.utils.playEventsTypeKey
+import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.showFavoritesArtistKey
 import app.n_zik.android.utils.showHistoryAlbumsKey
 import app.n_zik.android.utils.showHistoryArtistsKey
@@ -48,30 +76,6 @@ import app.n_zik.android.utils.showHistoryPlaylistsKey
 import app.n_zik.android.utils.useLoginForBrowseKey
 import app.n_zik.android.utils.ytCookieExpiredKey
 import app.n_zik.android.utils.ytCookieKey
-import io.mockk.clearMocks
-import io.mockk.coEvery
-import io.mockk.Called
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.mockkStatic
-import io.mockk.unmockkAll
-import io.mockk.verify
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.runBlocking
-import java.util.concurrent.TimeUnit
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowNetworkCapabilities
-import app.n_zik.android.playback.services.automotive.session.AutoOfflineNavigationTestFixtures.assertSearch
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -226,20 +230,34 @@ class AutoOfflineNavigationTest {
         }
     }
 
-    @Test fun `Android Auto Top applies the mobile limit before dropping local history when device library is off`() {
+    @Test fun `offline Top skips unavailable leaders before taking the ten playable downloads`() = runBlocking<Unit> {
+        val events = mockk<EventTable>()
+        every { database.eventTable } returns events
+        val candidates = (1..21).map { Song("song-$it", "Track $it", null, null, null) }
+        every { events.findSongsMostPlayedBetween(any(), any(), any()) } answers {
+            flowOf(candidates.take(thirdArg()))
+        }
+        val completed = candidates.drop(10).associate { it.id to AutoPlaylistActionTestFixtures.download(it.id) }
+        every { downloads.downloads } returns MutableStateFlow(completed)
+        setPhysicalOnline(false)
+        val rows = loadAutoHomeSongs(app, database, downloads, null, AutoSessionConstants.ID_SONGS_TOP, emptySet())
+        assertEquals(candidates.subList(10, 20), rows)
+    }
+
+    @Test fun `Android Auto Top fills ten eligible slots after dropping two unavailable local leaders`() {
         val events = mockk<EventTable>()
         every { database.eventTable } returns events
         val local = Song("local:1", "Local track", null, null, null)
         val remote = (1..10).map { Song("online-$it", "Track $it", null, null, null) }
         every { events.findSongsMostPlayedBetween(any(), any(), any()) } answers {
-            flowOf((listOf(local) + remote).take(thirdArg()))
+            flowOf((listOf(local, local.copy(id = "local:2")) + remote).take(thirdArg()))
         }
         app.preferences.edit().putBoolean(DEVICE_LIBRARY_ENABLED_KEY, false).commit()
         try {
             val songs = runBlocking {
                 loadAutoHomeSongs(app, database, downloads, null, AutoSessionConstants.ID_SONGS_TOP, emptySet())
             }
-            assertEquals(remote.take(9).map(Song::id).toSet(), songs.map(Song::id).toSet())
+            assertEquals(remote.map(Song::id).toSet(), songs.map(Song::id).toSet())
         } finally {
             app.preferences.edit().remove(DEVICE_LIBRARY_ENABLED_KEY).commit()
         }
@@ -372,5 +390,29 @@ class AutoOfflineNavigationTest {
             app, database, downloads, null).isEmpty())
         verify { database wasNot Called }
         verify { downloads wasNot Called }
+    }
+
+    @Test
+    fun `legacy Top playback and sorted detail fill all slots after local and import exclusions`() = runBlocking<Unit> {
+        val events = mockk<EventTable>()
+        val table = mockk<SongTable>()
+        every { database.eventTable } returns events
+        every { database.songTable } returns table
+        val remote = (1..10).map { Song("abcdefghij$it".takeLast(11), "Track $it", null, null, null, totalPlayTimeMs = 20L) }
+        val candidates = listOf(
+            remote.first().copy(id = "local:1"), remote.first().copy(id = "local:2"),
+            remote.first().copy(id = "import", totalPlayTimeMs = 1L),
+        ) + remote
+        every { events.findSongsMostPlayedBetween(any(), any(), any()) } answers { flowOf(candidates.take(thirdArg())) }
+        every { table.sortAll(any(), any(), any(), true, false) } returns flowOf(candidates.reversed())
+        mockkStatic("app.n_zik.android.core.ondevice.DeviceLibraryKt")
+        coEvery { app.scanDeviceLibrary(false) } returns DeviceLibrarySnapshot()
+        val source = AutoPlaylistPlaybackSource(
+            app, database, downloads, mockk(), { AutoAccessPolicy(app, database, downloads, null) },
+        ) { false }
+        assertEquals(remote, source.songs(AutoSessionConstants.ID_TOP))
+        val parent = "${PlayerServiceModern.PLAYLIST}/${AutoSessionConstants.ID_TOP}"
+        val detail = PlaylistDetailHandler().getChildren(parent, app, database, downloads, null)
+        assertEquals(remote.asReversed().map(Song::id), detail.drop(1).map { AutoAccessPolicy.canonicalId(it) })
     }
 }

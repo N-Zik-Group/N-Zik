@@ -2,17 +2,10 @@ package app.n_zik.android.playback.services.automotive.browse
 
 import android.content.Context
 import androidx.media3.exoplayer.offline.Download
+import kotlinx.coroutines.flow.first
+
+import app.n_zik.android.components.ui.screens.home.eligibleTopSongs
 import app.n_zik.android.components.ui.screens.home.matchesOnDevicePlaylist
-import app.n_zik.android.hasExplicitPrefix
-import app.n_zik.android.enums.PlaylistSongSortBy
-import app.n_zik.android.utils.Preference
-import app.n_zik.android.enums.SongSortBy
-import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.models.Song
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.isYouTubePlaylistSource
 import app.n_zik.android.core.ondevice.groupByDeviceAvailability
@@ -20,9 +13,25 @@ import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.enums.DurationInMinutes
+import app.n_zik.android.enums.MaxTopPlaylistItems
+import app.n_zik.android.enums.PlaylistSongSortBy
+import app.n_zik.android.enums.SongSortBy
+import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.models.Playlist
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
+import app.n_zik.android.playback.services.automotive.session.retainScannedAutoSongs
 import app.n_zik.android.playback.services.isUnmatchedImport
 import app.n_zik.android.ui.screens.localplaylist.defaultPlaylistSongSort
-import kotlinx.coroutines.flow.first
+import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
+import app.n_zik.android.utils.MaxTopPlaylistItemsKey
+import app.n_zik.android.utils.Preference
+import app.n_zik.android.utils.excludeSongsWithDurationLimitKey
+import app.n_zik.android.utils.getEnum
+import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.preferences
 
 /** Importers tag unresolved provider rows before they have any listening history. */
 internal fun Song.isUnmatchedPlaylistImport(): Boolean = isUnmatchedImport
@@ -115,4 +124,23 @@ private suspend fun sortAutoPlaylistSongs(
         .sortSongs(playlistId, PlaylistSongSortBy.Title, SortOrder.Ascending).first()
     return if (sortOrder == SortOrder.Ascending) songs.sortedByDescending { it.id in downloadedIds }
         else songs.sortedBy { it.id in downloadedIds }
+}
+
+/** The legacy Top playlist is all-time. Its detail view applies the configured sort after ranking. */
+internal suspend fun loadAutoTopPlaylist(
+    context: Context,
+    database: Database,
+    access: AutoAccessPolicy,
+    visibleIds: Set<String>? = null,
+): List<Song> {
+    val prefs = context.preferences
+    val limit = prefs.getEnum(MaxTopPlaylistItemsKey, MaxTopPlaylistItems.`10`)
+        .toInt(prefs.getInt(MaxTopPlaylistItemsCustomValueKey, 10))
+    val candidates = database.eventTable.findSongsMostPlayedBetween(from = 0L).first()
+        .filter { visibleIds == null || it.id in visibleIds }
+    return access.availableSongs(retainScannedAutoSongs(context, candidates)).eligibleTopSongs(
+        limit,
+        prefs.getEnum(excludeSongsWithDurationLimitKey, DurationInMinutes.Disabled),
+        prefs.getBoolean(parentalControlEnabledKey, false),
+    )
 }

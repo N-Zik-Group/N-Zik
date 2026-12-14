@@ -9,17 +9,13 @@ import androidx.media3.datasource.cache.SimpleCache
 import androidx.room.Room
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.bridge.library.LibraryMapping
-import app.n_zik.android.bridge.library.SongFilter
-import app.n_zik.android.bridge.library.TrackSupport
-import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.core.database.PlaylistSongRef
-import app.n_zik.android.enums.DurationInMinutes
-import app.n_zik.android.enums.SongSortBy
-import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.models.Format
-import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.hasCompleteStreamingEntry
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.mockkStatic
+import io.mockk.unmockkObject
+import io.mockk.unmockkStatic
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -33,6 +29,29 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.bridge.library.DatabaseLibraryProvider
+import app.n_zik.android.bridge.library.LibraryMapping
+import app.n_zik.android.bridge.library.SongFilter
+import app.n_zik.android.bridge.library.SongSort
+import app.n_zik.android.bridge.library.TrackSupport
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.components.Sort
+import app.n_zik.android.components.ui.screens.home.homeSongsFlow
+import app.n_zik.android.core.database.DatabaseInitializer
+import app.n_zik.android.core.database.PlaylistSongRef
+import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
+import app.n_zik.android.core.ondevice.scanDeviceLibrary
+import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.enums.BuiltInPlaylist
+import app.n_zik.android.enums.DurationInMinutes
+import app.n_zik.android.enums.FilterBy
+import app.n_zik.android.enums.SongSortBy
+import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.models.Event
+import app.n_zik.android.models.Format
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.hasCompleteStreamingEntry
 
 /**
  * Read-only queries added for the PC bridge library routes (story 6b), run on an in-memory
@@ -209,5 +228,95 @@ class BridgeLibraryQueriesTest {
             listOf(PlaylistSongRef(1L, "t2"), PlaylistSongRef(1L, "t1"), PlaylistSongRef(2L, "t2"), PlaylistSongRef(2L, "t1")),
             rows,
         )
+    }
+
+    @Test
+    fun `disliked title ordering precedes paging and rescan removes stale local rows`() = runBlocking<Unit> {
+        for (id in listOf("B", "A", "C", "local:1", "local:2")) {
+            db.songTable.upsert(Song(id = id, title = id, durationText = null, thumbnailUrl = null, likedAt = -1L))
+        }
+        val rows = db.songTable.sortAll(SongSortBy.Title, SortOrder.Descending, dislikedOnly = true).first()
+        fun visible(filter: SongFilter, ids: Set<String>) = LibraryMapping.homeTabSongs(
+            rows, filter, true, DurationInMinutes.Disabled, false, ids,
+        ).map(Song::id)
+        assertEquals(listOf("C", "B"), visible(SongFilter.DISLIKED, emptySet()).take(2))
+        assertEquals(listOf("A"), visible(SongFilter.DISLIKED, emptySet()).drop(2))
+        assertEquals(listOf("local:1"), visible(SongFilter.LOCAL, setOf("local:1")))
+        assertTrue(visible(SongFilter.LOCAL, emptySet()).isEmpty())
+        assertEquals(listOf("C", "B", "A"), LibraryMapping.detailSongs(rows, false).map(Song::id))
+        assertEquals(listOf("C", "B", "A"), visible(SongFilter.LIKED, emptySet()))
+    }
+
+    @Test
+    fun `Bridge songs applies descending title and rescans before mapping the response`() = runBlocking<Unit> {
+        val context = ApplicationProvider.getApplicationContext<Context>().applicationContext
+        for (id in listOf("B", "A", "C", "local:1", "local:2")) {
+            db.songTable.upsert(Song(
+                id = id, title = id, durationText = null, thumbnailUrl = null,
+                likedAt = if (id.startsWith("local:")) null else -1L, totalPlayTimeMs = 100L,
+            ))
+        }
+        var snapshot = DeviceLibrarySnapshot(songIds = setOf("local:1"))
+        mockkObject(Database, MyDownloadHelper)
+        mockkStatic("app.n_zik.android.core.ondevice.DeviceLibraryKt")
+        try {
+            every { Database.songTable } returns db.songTable
+            every { Database.songPlaylistMapTable } returns db.songPlaylistMapTable
+            every { MyDownloadHelper.getDownloadManager(any()) } returns mockk(relaxed = true)
+            coEvery { context.scanDeviceLibrary(false) } answers { snapshot }
+            val provider = DatabaseLibraryProvider(context)
+            suspend fun rows(filter: SongFilter) = provider.songs(filter, SongSort.TITLE, true, null).map { it.id }
+            assertEquals(listOf("local:1"), rows(SongFilter.LOCAL))
+            snapshot = DeviceLibrarySnapshot()
+            assertTrue(rows(SongFilter.LOCAL).isEmpty())
+            assertEquals(listOf("C", "B", "A"), rows(SongFilter.DISLIKED))
+        } finally {
+            unmockkStatic("app.n_zik.android.core.ondevice.DeviceLibraryKt")
+            unmockkObject(Database, MyDownloadHelper)
+        }
+    }
+
+    @Test
+    fun `phone flow and Bridge fill Top after excluding local leaders and invalid imports`() = runBlocking<Unit> {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val sort = mockk<Sort<SongSortBy>>()
+        every { sort.sortBy } returns SongSortBy.Title
+        val remote = (1..11).map { Song("remote-$it", "Track $it", null, null, null, totalPlayTimeMs = 100L) }
+        val candidates = listOf(
+            remote.first().copy(id = "local:1"),
+            remote.first().copy(id = "local:2"),
+            remote.first().copy(id = "import", totalPlayTimeMs = 1L),
+            remote.first().copy(id = "blank", title = " "),
+        ) + remote
+        val timestamp = System.currentTimeMillis() - 1000L
+        candidates.forEachIndexed { index, song ->
+            db.songTable.upsert(song)
+            db.eventTable.insertIgnore(Event(
+                songId = song.id,
+                timestamp = timestamp,
+                playTime = (candidates.size - index) * 1000L,
+            ))
+        }
+        mockkObject(Database, MyDownloadHelper)
+        mockkStatic("app.n_zik.android.core.ondevice.DeviceLibraryKt")
+        try {
+            every { Database.eventTable } returns db.eventTable
+            every { Database.songPlaylistMapTable } returns db.songPlaylistMapTable
+            every { MyDownloadHelper.getDownloadManager(any()) } returns mockk(relaxed = true)
+            coEvery { context.scanDeviceLibrary(false) } returns DeviceLibrarySnapshot()
+            val phone = homeSongsFlow(
+                context, BuiltInPlaylist.Top, sort, SortOrder.Ascending,
+                excludeHidden = true, includeDeviceSongs = false, groupByDevice = false, binder = null,
+                downloadedIds = emptySet(), completedDownloads = { emptySet() },
+                topFrom = { 0L }, topLimit = 10, parentalControl = false,
+                excludeSongWithDurationLimit = DurationInMinutes.Disabled, sourceFilter = FilterBy.All,
+            ).first()
+            assertEquals(remote.take(10), phone)
+            val bridge = DatabaseLibraryProvider(context).songs(SongFilter.TOP, SongSort.TITLE, false, null)
+            assertEquals(phone.map(Song::id), bridge.map { it.id })
+        } finally {
+            unmockkStatic("app.n_zik.android.core.ondevice.DeviceLibraryKt")
+            unmockkObject(Database, MyDownloadHelper)
+        }
     }
 }

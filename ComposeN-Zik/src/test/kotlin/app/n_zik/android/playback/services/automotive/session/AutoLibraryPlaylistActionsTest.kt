@@ -1,39 +1,27 @@
 package app.n_zik.android.playback.services.automotive.session
 
 import java.util.concurrent.TimeUnit
-
 import android.app.Application
 import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
-import androidx.test.core.app.ApplicationProvider
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkObject
 import io.mockk.mockkStatic
-import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
-import kotlinx.coroutines.flow.MutableStateFlow
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-
-import app.n_zik.android.Dependencies
-import app.n_zik.android.MainApplication
 import app.n_zik.android.components.menu.playlist.OnlinePlaylistContent
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
@@ -53,7 +41,6 @@ import app.n_zik.android.playback.services.automotive.session.AutoPlaylistAction
 import app.n_zik.android.playback.services.automotive.session.AutoPlaylistActionTestFixtures.onDatabase
 import app.n_zik.android.playback.services.automotive.session.AutoPlaylistActionTestFixtures.seed
 import app.n_zik.android.playback.services.automotive.session.AutoPlaylistActionTestFixtures.song
-import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.historyEvent
@@ -64,42 +51,7 @@ import app.n_zik.android.utils.showPinnedPlaylistsKey
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
-class AutoLibraryPlaylistActionsTest {
-    internal lateinit var context: Context
-        private set
-    internal lateinit var callback: AutoSessionCallback
-    private lateinit var originalDownloads: MutableStateFlow<Map<String, Download>>
-    internal var online = true
-    private var rewindEnabled = true
-    private var monthlyEnabled = true
-    private var yearlyEnabled = true
-
-    @Before fun setUp() {
-        context = ApplicationProvider.getApplicationContext()
-        val application = mockk<MainApplication>()
-        every { application.applicationContext } returns context
-        Dependencies.init(application)
-        context.preferences.edit().clear().commit()
-        mockkObject(NetworkQualityHelper)
-        every { NetworkQualityHelper.isNetworkConnected(any()) } answers { online }
-        mockkObject(DataStoreUtils)
-        every { DataStoreUtils.getBoolean(any(), DataStoreUtils.KEY_REWIND_ENABLED, true) } answers { rewindEnabled }
-        every { DataStoreUtils.getBoolean(any(), DataStoreUtils.KEY_REWIND_MONTHLY_PLAYLIST_ENABLED, true) } answers { monthlyEnabled }
-        every { DataStoreUtils.getBoolean(any(), DataStoreUtils.KEY_REWIND_YEARLY_PLAYLIST_ENABLED, true) } answers { yearlyEnabled }
-        originalDownloads = MyDownloadHelper.downloads
-        MyDownloadHelper.downloads = MutableStateFlow(emptyMap())
-        onDatabase { DatabaseInitializer.Instance.clearAllTables() }
-        callback = AutoSessionCallback(context, Database, MyDownloadHelper)
-    }
-
-    @After fun tearDown() {
-        callback.release()
-        onDatabase { DatabaseInitializer.Instance.clearAllTables() }
-        MyDownloadHelper.downloads = originalDownloads
-        context.preferences.edit().clear().commit()
-        unmockkObject(DataStoreUtils, NetworkQualityHelper)
-    }
-
+internal class AutoLibraryPlaylistActionsTest : AutoLibraryPlaylistActionsTestBase() {
     @Test fun `collection history follows explicit sources and phone visibility for browsing and playback`() =
         collectionHistory()
 
@@ -493,12 +445,4 @@ class AutoLibraryPlaylistActionsTest {
 
     @Test fun `append skips tracks removed from a saved playlist after browsing`() = appendDropsRemovedTracks()
 
-    internal fun action(id: String): List<String> = actionItems(id).map { it.mediaId }
-
-    internal fun actionItems(id: String): List<MediaItem> = resolveAction(id).mediaItems
-
-    internal fun resolveAction(id: String) = callback.onSetMediaItems(
-        mockk<MediaSession>(), mockk<MediaSession.ControllerInfo>(),
-        mutableListOf(MediaItem.Builder().setMediaId(id).build()), 0, 0L,
-    ).get(15, TimeUnit.SECONDS)
 }

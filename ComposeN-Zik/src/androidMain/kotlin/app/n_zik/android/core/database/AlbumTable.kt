@@ -22,7 +22,7 @@ data class AlbumBookmarkState(
 
 @Dao
 @RewriteQueriesToDropUnusedColumns
-interface AlbumTable {
+interface AlbumTable : AlbumHistoryQueries {
 
     /**
      * @return all records from this table
@@ -72,7 +72,7 @@ interface AlbumTable {
      */
     @Query("""
         SELECT Album.*
-        FROM SongAlbumMap 
+        FROM SongAlbumMap
         JOIN Album ON id = albumId
         WHERE songId = :songId
         ORDER BY substr(albumId, 1, 19) = 'LOCAL_ALBUM_DEVICE_', SongAlbumMap.rowid
@@ -171,79 +171,31 @@ interface AlbumTable {
         lastFetch: Long?
     ): Long
 
-    /**
-     * Attempt to write the list of [Album] to database.
-     *
-     * If record exist (determined by its primary key),
-     * existing record's columns will be replaced
-     * by provided data.
-     *
-     * @param albums list of [Album] to insert to database
-     */
+    /** Replaces existing rows on primary key conflicts. */
     @Upsert
     suspend fun upsert( albums: List<Album> )
 
-    /**
-     * @return whether [Album] with id [albumId] is bookmarked,
-     * if album doesn't exist, return default value - `false`
-     */
+    /** Missing albums count as unbookmarked. */
     @Query(IS_ALBUM_BOOKMARKED)
     fun isBookmarked( albumId: String ): Flow<Boolean>
 
-    /**
-     * Toggles [Album.bookmarkedAt]: not bookmarked → current time (millis),
-     * bookmarked → NULL. Returns the number of rows updated.
-     */
+    /** Toggles the bookmark timestamp and returns the affected row count. */
     @Query(TOGGLE_ALBUM_BOOKMARK)
     suspend fun toggleBookmark( albumId: String ): Int
 
-    /**
-     * Set the explicit bookmark state of an album (PC bridge, contract §10.2, since 1.7):
-     * `true` = bookmarked now, `false` = not bookmarked. Unlike [toggleBookmark], the target
-     * state is given directly, a bookmark also removes any dislike, and the write is
-     * idempotent (setting the current state changes nothing).
-     *
-     * @param albumId album identifier to update its [Album.bookmarkedAt]
-     * @param bookmarked target bookmark state
-     */
+    /** Sets the bookmark idempotently and clears any dislike when bookmarking (Bridge 1.7). */
     @Query(SET_ALBUM_BOOKMARK_STATE)
     suspend fun bookmarkState( albumId: String, bookmarked: Boolean ): Int
 
-    /**
-     * Set the explicit like state of an album (PC bridge, contract §10.2, since 1.7.2):
-     * [bookmarked] and [disliked] are mutually exclusive target flags — both `false` is the
-     * neutral state. Same result as the phone's own writes ([rotateLikeState],
-     * [bookmarkState]); the write is idempotent.
-     *
-     * @param albumId album identifier to update its [Album.bookmarkedAt] / [Album.dislikedAt]
-     * @param bookmarked target bookmark state
-     * @param disliked target dislike state
-     */
+    /** Sets mutually exclusive bookmark and dislike flags, both false for neutral (Bridge 1.7.2). */
     @Query(SET_ALBUM_LIKE_STATE)
     suspend fun likeState( albumId: String, bookmarked: Boolean, disliked: Boolean ): Int
 
-    /**
-     * Rotate like state for an album: neutral → bookmarked → disliked → neutral
-     * - neutral (NULL) → bookmarked (bookmarkedAt = timestamp) = "bookmark"
-     * - bookmarked (bookmarkedAt > 0) → disliked (dislikedAt = timestamp) = "dislike"
-     * - disliked (dislikedAt > 0) → neutral (NULL) = "remove dislike"
-     *
-     * @param albumId of album to be updated
-     * @return number of rows affected
-     */
+    /** Cycles from neutral to bookmarked to disliked and back to neutral. */
     @Query(ROTATE_ALBUM_LIKE_STATE)
     suspend fun rotateLikeState( albumId: String ): Int
 
-    /**
-     * Reset the album-page fetch TTL ([Album.lastFetch] → NULL) so the next
-     * playback re-fetches the album page. Called by the song « Update »
-     * action: the song's metadata was just refreshed, so the cached album
-     * page is stale.
-     *
-     * @param albumId album to have its fetch TTL reset
-     *
-     * @return number of albums affected by this operation
-     */
+    /** Invalidates the cached page after a song update so playback refreshes it. */
     @Query("UPDATE Album SET lastFetch = NULL WHERE id = :albumId")
     suspend fun resetFetchTtl( albumId: String ): Int
 
@@ -256,15 +208,7 @@ interface AlbumTable {
     @Query(ALBUM_BOOKMARK_STATES)
     fun getBookmarkStatesForAlbums( albumIds: List<String> ): Flow<List<AlbumBookmarkState>>
 
-    /**
-     * Toggle dislike state for an album.
-     *
-     * - If neutral (null) -> set to disliked (current timestamp)
-     * - If disliked -> set to neutral (null)
-     *
-     * @param albumId of album to be updated
-     * @return number of rows affected
-     */
+    /** Toggles the dislike timestamp. */
     @Query("""
         UPDATE Album
         SET dislikedAt =
@@ -311,30 +255,6 @@ interface AlbumTable {
     fun allDisliked( limit: Int = Int.MAX_VALUE ): Flow<List<Album>>
 
     @Query("""
-        SELECT A.*, E.sourceId AS originId, E.sourceTitle AS originTitle,
-            E.sourceThumbnail AS originArtwork, MAX(E.timestamp) AS playedAt
-        FROM Event E LEFT JOIN Album A ON A.id = E.sourceId
-        WHERE E.sourceType = 'album' AND TRIM(E.sourceId) != ''
-        GROUP BY E.sourceId
-        ORDER BY playedAt, E.sourceId DESC
-    """)
-    fun historyAlbums(): Flow<List<HistoryAlbumRow>>
-
-    @Query("""
-        SELECT sourceId AS albumId, COUNT(*) AS playCount, SUM(playTime) AS totalPlayTimeMs
-        FROM Event WHERE sourceType = 'album' AND TRIM(sourceId) != ''
-        GROUP BY sourceId
-    """)
-    fun historyListeningTotals(): Flow<List<AlbumListening>>
-
-    @Query("""
-        SELECT M.albumId, S.durationText FROM SongAlbumMap M
-        JOIN Song S ON S.id = M.songId
-        WHERE M.albumId IN (SELECT sourceId FROM Event WHERE sourceType = 'album')
-    """)
-    fun historyAlbumTracks(): Flow<List<HistoryAlbumTrack>>
-
-    @Query("""
         SELECT A.* FROM Album A
         LEFT JOIN SongAlbumMap M ON M.albumId = A.id
         WHERE A.dislikedAt IS NOT NULL
@@ -361,12 +281,7 @@ interface AlbumTable {
     """)
     fun dislikedAlbumTrackDurations(): Flow<List<DislikedAlbumTrackDuration>>
 
-    /**
-     * @param albumId identifier of [Album]
-     * @param thumbnailUrl new url to thumbnail
-     *
-     * @return number of albums affected by this operation
-     */
+    /** Replaces the cover and returns the affected row count. */
     @Query("UPDATE Album SET thumbnailUrl = :thumbnailUrl WHERE id = :albumId")
     suspend fun updateCover( albumId: String, thumbnailUrl: String ): Int
 
@@ -374,35 +289,20 @@ interface AlbumTable {
     @Query("UPDATE Album SET thumbnailUrl = :url WHERE id = :id AND thumbnailUrl IS NULL")
     suspend fun fillMissingCover(id: String, url: String)
 
-    /**
-     * @param albumId identifier of [Album]
-     * @param authors name(s) of people who made this song
-     *
-     * @return number of albums affected by this operation
-     */
+    /** Replaces the authors and returns the affected row count. */
     @Query("UPDATE Album SET authorsText = :authors WHERE id = :albumId")
     suspend fun updateAuthors( albumId: String, authors: String ): Int
 
-    /**
-     * @param albumId identifier of [Album]
-     * @param title new name of this album
-     *
-     * @return number of albums affected by this operation
-     */
+    /** Replaces the title and returns the affected row count. */
     @Query("UPDATE Album SET title = :title WHERE id = :albumId")
     suspend fun updateTitle( albumId: String, title: String ): Int
 
     @Query("UPDATE Album SET position = :position WHERE id = :albumId")
     suspend fun updatePosition( albumId: String, position: Int ): Int
 
-    /**
-     * Delete all albums that have no songs mapped to them
-     * (orphaned albums after songs were deleted)
-     *
-     * @return number of rows affected by this operation
-     */
+    /** Removes rows with no remaining song mappings. */
     @Query("""
-        DELETE FROM Album 
+        DELETE FROM Album
         WHERE id NOT IN (
             SELECT DISTINCT albumId
             FROM SongAlbumMap
@@ -414,7 +314,6 @@ interface AlbumTable {
     @Query("DELETE FROM Album WHERE id = :id")
     suspend fun deleteById(id: String): Int
 
-    //<editor-fold defaultstate="collapsed" desc="Sort bookmarked">
     @Query(AlbumOrderQueries.SORT_BOOKMARKED_BY_POSITION)
     fun sortBookmarkedByPosition( limit: Int = Int.MAX_VALUE ): Flow<List<Album>>
     fun sortBookmarkedByTitle( limit: Int = Int.MAX_VALUE ): Flow<List<Album>> =
@@ -446,23 +345,14 @@ interface AlbumTable {
     // at the cost of unfriendly syntax, potentially makes it harder to maintain or reuse.
     fun sortBookmarkedByDuration( limit: Int = Int.MAX_VALUE ): Flow<List<Album>>
 
-    /**
-     * All bookmarked albums, sorted by [sortBy] (an [AlbumSortBy] property)
-     * and [sortOrder] (alphabetical / numerical direction), trimmed to [limit].
-     *
-     * @param sortBy which album property to sort by
-     * @param sortOrder the sort direction
-     * @param limit stop the query once the result count reaches this number
-     */
+    /** Sorts bookmarked albums before applying [limit]. */
     fun sortBookmarked(
         sortBy: AlbumSortBy,
         sortOrder: SortOrder,
         limit: Int = Int.MAX_VALUE,
         includeDeviceGroups: Boolean = false,
     ): Flow<List<Album>> = dispatchBookmarkedAlbums(sortBy, sortOrder, limit, includeDeviceGroups)
-    //</editor-fold>
 
-    //<editor-fold defaultstate="collapsed" desc="Sort albums in library">
     @Query(AlbumOrderQueries.SORT_IN_LIBRARY_BY_POSITION)
     fun sortInLibraryByPosition(limit: Int = Int.MAX_VALUE, includeDeviceGroups: Boolean = false): Flow<List<Album>>
 
@@ -493,20 +383,11 @@ interface AlbumTable {
     @Query(AlbumOrderQueries.SORT_IN_LIBRARY_BY_DURATION)
     fun sortInLibraryByDuration(limit: Int = Int.MAX_VALUE, includeDeviceGroups: Boolean = false): Flow<List<Album>>
 
-    /**
-     * All albums whose songs are mapped to at least one library playlist, sorted
-     * by [sortBy] (an [AlbumSortBy] property) and [sortOrder] (alphabetical /
-     * numerical direction), trimmed to [limit].
-     *
-     * @param sortBy which album property to sort by
-     * @param sortOrder the sort direction
-     * @param limit stop the query once the result count reaches this number
-     */
+    /** Sorts library entries before applying [limit]. */
     fun sortInLibrary(
         sortBy: AlbumSortBy,
         sortOrder: SortOrder,
         limit: Int = Int.MAX_VALUE,
         includeDeviceGroups: Boolean = false,
     ): Flow<List<Album>> = dispatchLibraryAlbums(sortBy, sortOrder, limit, includeDeviceGroups)
-    //</editor-fold>
 }

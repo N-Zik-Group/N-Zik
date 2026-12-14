@@ -1,21 +1,22 @@
 package app.n_zik.android.bridge.library
 
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+import app.n_zik.android.bridge.PlaylistOrigin
+import app.n_zik.android.bridge.state.TrackDownloadState
+import app.n_zik.android.bridge.state.TrackLike
+import app.n_zik.android.bridge.state.TrackSource
+import app.n_zik.android.core.database.PlaylistSongRef
 import app.n_zik.android.enums.DurationInMinutes
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.models.Song
-import app.n_zik.android.bridge.PlaylistOrigin
-import app.n_zik.android.bridge.state.TrackDownloadState
-import app.n_zik.android.bridge.state.TrackLike
-import app.n_zik.android.bridge.state.TrackSource
-import app.n_zik.android.core.database.PlaylistSongRef
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Test
 
 class LibraryMappingTest {
 
@@ -372,11 +373,11 @@ class LibraryMappingTest {
         // The "All" chip keeps its local rows only when its setting includes them
         assertEquals(
             listOf("local:1", "short", "long", "x", "y"),
-            LibraryMapping.homeTabSongs(listOf(local, short, long, explicit, plain), SongFilter.ALL, includeLocal = true, durationLimit = DurationInMinutes.Disabled, parentalControl = false).map { it.id },
+            LibraryMapping.homeTabSongs(listOf(local, short, long, explicit, plain), SongFilter.ALL, includeLocal = true, durationLimit = DurationInMinutes.Disabled, parentalControl = false, deviceIds = setOf(local.id)).map { it.id },
         )
         assertEquals(
             listOf("short", "long", "x", "y"),
-            LibraryMapping.homeTabSongs(listOf(local, short, long, explicit, plain), SongFilter.ALL, includeLocal = false, durationLimit = DurationInMinutes.Disabled, parentalControl = false).map { it.id },
+            LibraryMapping.homeTabSongs(listOf(local, short, long, explicit, plain), SongFilter.ALL, includeLocal = false, durationLimit = DurationInMinutes.Disabled, parentalControl = false, deviceIds = setOf(local.id)).map { it.id },
         )
 
         // The Top chip hides its rows over the duration limit (the other chips never do)

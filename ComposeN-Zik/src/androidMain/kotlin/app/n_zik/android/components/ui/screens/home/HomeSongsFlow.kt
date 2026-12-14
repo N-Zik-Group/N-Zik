@@ -23,7 +23,9 @@ import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.hasCompleteStreamingEntry
+import app.n_zik.android.playback.services.isExplicitPlaybackTitle
 import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.playback.services.isUnmatchedImport
 import app.n_zik.android.utils.durationTextToMillis
 
 @UnstableApi
@@ -40,6 +42,7 @@ internal fun homeSongsFlow(
     completedDownloads: () -> Set<String>,
     topFrom: () -> Long,
     topLimit: Int,
+    parentalControl: Boolean,
     excludeSongWithDurationLimit: DurationInMinutes,
     sourceFilter: FilterBy,
 ): Flow<List<Song>> {
@@ -101,7 +104,6 @@ internal fun homeSongsFlow(
 
         BuiltInPlaylist.Top -> Database.eventTable.findSongsMostPlayedBetween(
             from = topFrom(),
-            limit = if (includeDeviceSongs) Int.MAX_VALUE else topLimit,
         )
 
         BuiltInPlaylist.OnDevice -> flowOf( emptyList() )
@@ -119,25 +121,29 @@ internal fun homeSongsFlow(
     } else retrievedSongs.map { it.filterNot(Song::isLocal) }
 
     return librarySongs.map { songs ->
-        val tabSongs = if (selectedPlaylist == BuiltInPlaylist.Top) {
-            val rankedSongs = if (includeDeviceSongs) songs.take(topLimit) else songs
-            val durationFiltered = rankedSongs.fastFilter { song ->
-                excludeSongWithDurationLimit == DurationInMinutes.Disabled ||
-                    song.durationText?.let { durationTextToMillis(it) < excludeSongWithDurationLimit.asMillis } == true
+        val selected = when (sourceFilter) {
+            FilterBy.All -> songs
+            FilterBy.YoutubeLibrary -> songs.filter { it.isYoutubeSong }
+            FilterBy.Local -> songs.filterNot { it.isYoutubeSong }
+        }
+        when (selectedPlaylist) {
+            BuiltInPlaylist.Disliked -> selected
+            BuiltInPlaylist.Top -> {
+                val ranked = selected.eligibleTopSongs(topLimit, excludeSongWithDurationLimit, parentalControl)
+                if (songSort.sortBy == SongSortBy.Downloaded) ranked.sortByDownload() else ranked
             }
-            if (songSort.sortBy == SongSortBy.Downloaded) durationFiltered.sortByDownload() else durationFiltered
-        } else songs
-        when(sourceFilter) {
-            FilterBy.All -> tabSongs
-            FilterBy.YoutubeLibrary -> tabSongs.filter { song -> song.isYoutubeSong }
-            FilterBy.Local -> tabSongs.filterNot { song -> song.isYoutubeSong }
-        }.let { list ->
-            if (selectedPlaylist != BuiltInPlaylist.Disliked) {
-                list.filter { song -> song.likedAt != -1L }
-            } else list
+            else -> selected.filter { it.likedAt != -1L }
         }
     }
 }
+
+internal fun List<Song>.eligibleTopSongs(limit: Int, duration: DurationInMinutes, parentalControl: Boolean): List<Song> =
+    asSequence().filter { song ->
+        song.title.isNotBlank() && !song.isUnmatchedImport && song.likedAt != -1L &&
+            (!parentalControl || !song.title.isExplicitPlaybackTitle()) &&
+            (duration == DurationInMinutes.Disabled ||
+                song.durationText?.let { durationTextToMillis(it) < duration.asMillis } == true)
+    }.take(limit).toList()
 
 internal fun historySongsFlow(
     sortBy: SongSortBy,

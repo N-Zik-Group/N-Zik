@@ -1,35 +1,37 @@
 package app.n_zik.android.playback.services.automotive.browse.handlers
 
-import app.n_zik.android.utils.showHistoryPlaylistKey
 import android.content.Context
-import app.n_zik.android.components.dialog.settings.songsDefaultOrder
-import app.n_zik.android.components.ui.screens.home.historySongsFlow
 import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.exoplayer.offline.Download
-import app.n_zik.android.hasExplicitPrefix
-import app.n_zik.android.enums.DislikeMode
+import kotlinx.coroutines.flow.first
+
 import app.n_zik.android.R
+import app.n_zik.android.components.dialog.settings.songsDefaultOrder
+import app.n_zik.android.components.history.sortHistoryByText
+import app.n_zik.android.components.ui.screens.home.eligibleTopSongs
+import app.n_zik.android.components.ui.screens.home.historySongsFlow
 import app.n_zik.android.components.ui.screens.home.onDevice.getProfileLocalSongs
 import app.n_zik.android.components.ui.screens.home.projectHomeLibrarySongs
-import app.n_zik.android.components.history.sortHistoryByText
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.utils.PathUtils
+import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
-import app.n_zik.android.core.ondevice.groupByDeviceAvailability
+import app.n_zik.android.core.utils.PathUtils
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.enums.DislikeMode
+import app.n_zik.android.enums.DurationInMinutes
 import app.n_zik.android.enums.FilterBy
 import app.n_zik.android.enums.HistorySortOrder
-import app.n_zik.android.enums.DurationInMinutes
 import app.n_zik.android.enums.MaxTopPlaylistItems
 import app.n_zik.android.enums.SongSortBy
 import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.automotive.browse.isUnmatchedPlaylistImport
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.DislikedExclusion
+import app.n_zik.android.playback.services.automotive.browse.isUnmatchedPlaylistImport
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.browsableMediaItem
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
@@ -41,10 +43,9 @@ import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
 import app.n_zik.android.utils.MaxTopPlaylistItemsKey
 import app.n_zik.android.utils.Preference
-import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.defaultFolderKey
-import app.n_zik.android.utils.excludeSongsWithDurationLimitKey
 import app.n_zik.android.utils.excludeDislikedSongsKey
+import app.n_zik.android.utils.excludeSongsWithDurationLimitKey
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.homeSongsOrderKey
 import app.n_zik.android.utils.parentalControlEnabledKey
@@ -53,9 +54,9 @@ import app.n_zik.android.utils.showCachedPlaylistKey
 import app.n_zik.android.utils.showDownloadedPlaylistKey
 import app.n_zik.android.utils.showFavoritesPlaylistKey
 import app.n_zik.android.utils.showFoldersOnDeviceKey
+import app.n_zik.android.utils.showHistoryPlaylistKey
 import app.n_zik.android.utils.showMyTopPlaylistKey
 import app.n_zik.android.utils.showOnDevicePlaylistKey
-import kotlinx.coroutines.flow.first
 
 class SongsBrowseHandler : BrowseHandler {
     override fun handles(parentId: String): Boolean = parentId == PlayerServiceModern.SONG ||
@@ -249,7 +250,10 @@ internal suspend fun loadAutoHomeSongs(
             .first().filter { binder?.cache?.hasCompleteStreamingEntry(it.id) == true }
         AutoSessionConstants.ID_SONGS_DOWNLOADED -> database.songTable.sortAll(baseSort, baseOrder).first()
             .filter { it.id in downloadedIds }
-        AutoSessionConstants.ID_SONGS_TOP -> loadAutoTopSongs(context, database, localIds)
+        AutoSessionConstants.ID_SONGS_TOP -> database.eventTable.findSongsMostPlayedBetween(
+            from = prefs.getEnum(Preference.HOME_SONGS_TOP_PLAYLIST_PERIOD.key,
+                Preference.HOME_SONGS_TOP_PLAYLIST_PERIOD.default).timeStampInMillis(),
+        ).first()
         AutoSessionConstants.ID_SONGS_HISTORY -> if (historyFilter) {
             historySongsFlow(sort, order, downloadedIds).first()
         } else database.eventTable.findSongsLastPlayed().first()
@@ -262,7 +266,7 @@ internal suspend fun loadAutoHomeSongs(
             category == AutoSessionConstants.ID_SONGS_DOWNLOADED))
     val source = explicitOrigin ?: FilterBy.All
     val parentalControl = prefs.getBoolean(parentalControlEnabledKey, false)
-    val filtered = songs.filter {
+    val eligibleSongs = songs.filter {
         val eligible = when {
             disliked -> it.likedAt == -1L
             usePlaybackExclusions -> it.id !in excludedIds
@@ -272,6 +276,13 @@ internal suspend fun loadAutoHomeSongs(
         eligible && !it.isUnmatchedPlaylistImport() && localAllowed && source.matchesOrigin(it.isYoutubeSong) &&
             (!parentalControl || !it.title.hasExplicitPrefix())
     }
+    val filtered = if (category == AutoSessionConstants.ID_SONGS_TOP) {
+        val count = prefs.getEnum(MaxTopPlaylistItemsKey, MaxTopPlaylistItems.`10`)
+            .toInt(prefs.getInt(MaxTopPlaylistItemsCustomValueKey, 10))
+        AutoAccessPolicy(context, database, downloadHelper, binder)
+            .availableSongs(eligibleSongs)
+            .eligibleTopSongs(count, prefs.getEnum(excludeSongsWithDurationLimitKey, DurationInMinutes.Disabled), parentalControl)
+    } else eligibleSongs
     if (category == AutoSessionConstants.ID_SONGS_HISTORY) {
         if (historyFilter) return if (sort == SongSortBy.OnDevice && useDeviceTracks) {
             filtered.groupByDeviceAvailability(order) { it.id in localIds }
@@ -301,23 +312,4 @@ private suspend fun loadDeviceSongs(context: Context, database: Database): Map<S
     val storedById = database.songTable.allOnDevice().first().associateBy(Song::id)
     return context.getProfileLocalSongs(prefs.getEnum(sort.key, sort.default),
         prefs.getEnum(order.key, order.default)).first().mapKeys { (song, _) -> storedById[song.id] ?: song }
-}
-
-private suspend fun loadAutoTopSongs(context: Context, database: Database, localIds: Set<String>): List<Song> {
-    val prefs = context.preferences
-    val key = Preference.HOME_SONGS_TOP_PLAYLIST_PERIOD
-    val from = prefs.getEnum(key.key, key.default).timeStampInMillis()
-    val count = prefs.getEnum(MaxTopPlaylistItemsKey, MaxTopPlaylistItems.`10`)
-        .toInt(prefs.getInt(MaxTopPlaylistItemsCustomValueKey, 10))
-    val durationLimit = prefs.getEnum(excludeSongsWithDurationLimitKey, DurationInMinutes.Disabled)
-    val queryLimit = if (context.isDeviceLibraryEnabled()) Int.MAX_VALUE else count
-    return database.eventTable.findSongsMostPlayedBetween(from = from, limit = queryLimit).first()
-        .asSequence()
-        .filter { !it.isLocal || it.id in localIds }
-        .take(count)
-        .filter { song ->
-            durationLimit == DurationInMinutes.Disabled ||
-                song.durationText?.let { durationTextToMillis(it) < durationLimit.asMillis } == true
-        }
-        .toList()
 }
