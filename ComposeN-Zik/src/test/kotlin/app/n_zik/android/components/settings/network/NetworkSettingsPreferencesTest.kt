@@ -14,6 +14,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+import app.n_zik.android.components.settings.common.AllSettingsEntryTargets
+import app.n_zik.android.components.settings.common.SettingsCards
+import app.n_zik.android.R
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
@@ -131,11 +134,14 @@ class NetworkSettingsPreferencesTest {
         assertEquals(legacyFirst, store("preferences").all)
     }
 
-    @Test fun `stable targets preserve card order and focus aliases`() {
-        assertEquals(listOf("server", "status", "quality", "connection", "offline", "download", "reset"), NetworkSettingTargets.cards.map { it.id.removePrefix("network.card.") })
-        assertEquals(listOf("pcserver", "offline"), NetworkSettingTargets.cards.mapNotNull { it.focusId })
-        assertEquals(NetworkSettingTargets.ids.size, NetworkSettingTargets.ids.distinct().size)
-        assertTrue(NetworkSettingTargets.ids.contains("network.card.offline.setting.fullOfflineModeEnabled"))
-        assertTrue(NetworkSettingTargets.ids.contains("network.card.download.setting.autoDownloadSongWhenPlaylistBookmarked"))
+    @Test fun `network settings resolve registered cards and destinations`() {
+        val cards = SettingsCards.filter { it.tab == 6 }
+        assertEquals(R.string.bridge_server, cards.single { it.focusId == "pcserver" }.titleRes)
+        assertEquals(R.string.settings_network_offline_mode_label, cards.single { it.focusId == "offline" }.titleRes)
+        val entries = AllSettingsEntryTargets.filter { it.tab == 6 }
+        assertEquals(R.string.settings_network_offline_mode_label, entries.single { it.id == "embedded.offline.offline_mode" }.cardTitleRes)
+        assertEquals(R.string.downloads_title, entries.single {
+            it.id == "network.download.settings_enable_autodownload_song_when_playlist_bookmarked"
+        }.cardTitleRes)
     }
 }

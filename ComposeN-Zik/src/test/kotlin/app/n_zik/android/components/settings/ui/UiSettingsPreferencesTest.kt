@@ -5,6 +5,9 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.ui.graphics.Color
 import androidx.test.core.app.ApplicationProvider
+import app.n_zik.android.components.settings.common.AllSettingsEntryTargets
+import app.n_zik.android.components.settings.common.SettingsCards
+import app.n_zik.android.R
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.DefaultLightColorPalette
 import app.n_zik.android.utils.preferences
@@ -250,14 +253,12 @@ class UiSettingsPreferencesTest {
         assertTrue(SettingsEntryTargets.none { it.id in retiredIds })
     }
 
-    @Test fun `target inventory covers ten cards and stable unique setting and action identities`() {
-        assertEquals(listOf("interface", "floating-dock", "theme", "font", "swipe", "home-tabs", "burger", "toolbars", "sort-menus", "reset"), UiSettingTargets.cards.map { it.id.removePrefix("ui.card.") })
-        assertEquals(listOf(16, 1, 24, 3, 7, 0, 0, 0, 0, 0), UiSettingTargets.cards.map { it.preferenceKeys.size })
-        assertEquals(listOf(1, 1, 2, 0, 0, 5, 1, 10, 6, 1), UiSettingTargets.cards.map { it.actions.size })
-        assertEquals(UiSettingTargets.ids.size, UiSettingTargets.ids.toSet().size)
-        assertTrue(UiSettingTargets.ids.none { it.contains(' ') })
-        assertEquals(UiSettingTargets.ids.toSet(), UiSettingTargets.cards.reversed().flatMap { card ->
-            listOf(card.id) + card.preferenceKeys.map { "${card.id}.setting.$it" } + card.actions.map { "${card.id}.action.$it" }
-        }.toSet())
+    @Test fun `ui settings resolve registered cards and destinations`() {
+        val cards = SettingsCards.filter { it.tab == 1 }
+        assertEquals(10, cards.size)
+        assertEquals(R.string.settings_navigation_menu_title, cards.single { it.focusId == "burger" }.titleRes)
+        val ids = AllSettingsEntryTargets.filter { it.tab == 1 }.map { it.id }
+        assertEquals(ids.size, ids.toSet().size)
+        assertTrue(ids.isNotEmpty() && ids.none { it.contains(' ') })
     }
 }

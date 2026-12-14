@@ -6,6 +6,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.onNodeWithTag
+import app.n_zik.android.components.settings.common.SettingsCards
 import app.n_zik.android.components.settings.common.AboutSettingsEntryTargets
 import app.n_zik.android.components.settings.common.LocalSettingsTargets
 import app.n_zik.android.components.settings.common.SettingsTargetRegistry
@@ -63,6 +64,9 @@ class AboutCardsTest {
         assertEquals(listOf(UpdateEndpoints.REPO_URL,
             UpdateEndpoints.REPO_URL + "/issues/new?assignees=&labels=bug&template=bug_report.yaml",
             UpdateEndpoints.REPO_URL + "/issues/new?assignees=&labels=feature_request&template=feature_request.yaml"), opened)
-        assertEquals(listOf("about.app", "about.support", "about.contributors"), AboutSettingTargets.cards)
+        assertEquals(
+            listOf(R.string.about_title, R.string.settings_section_troubleshooting_title, R.string.settings_section_contributors_title),
+            SettingsCards.filter { it.tab == 8 }.map { it.titleRes },
+        )
     }
 }

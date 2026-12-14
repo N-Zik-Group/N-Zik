@@ -3,6 +3,9 @@ package app.n_zik.android.components.settings.appearance
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import app.n_zik.android.components.settings.common.AllSettingsEntryTargets
+import app.n_zik.android.components.settings.common.SettingsCards
+import app.n_zik.android.R
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.utils.m3eAlwaysShowShapesKey
@@ -174,14 +177,14 @@ class AppearanceSettingsPreferencesTest {
         assertEquals(afterFirstReset, context.preferences.all)
     }
 
-    @Test fun targetsRetainCardOrderAndUniqueStableIds() {
-        assertEquals(listOf("presets", "cover", "colors", "timeline", "actionBar", "behavior", "lyrics", "fullscreenLyrics", "notification", "reset"),
-            AppearanceSettingTargets.cards.map { it.id.removePrefix("appearance.card.") })
-        assertEquals(AppearanceSettingTargets.ids.size, AppearanceSettingTargets.ids.distinct().size)
-        assertTrue(AppearanceSettingTargets.ids.contains("appearance.card.cover.setting.cropVideoThumbnails"))
-        assertTrue(AppearanceSettingTargets.ids.contains("appearance.card.actionBar.setting.actionspacedevenly"))
-        assertTrue(AppearanceSettingTargets.ids.contains("appearance.card.actionBar.setting.playerActionBarWidth"))
-        assertTrue(AppearanceSettingTargets.ids.contains("appearance.card.reset.action.applyAppearanceDefaults"))
+    @Test fun `appearance settings resolve registered cards and destinations`() {
+        val cards = SettingsCards.filter { it.tab == 2 }
+        assertEquals(10, cards.size)
+        val entries = AllSettingsEntryTargets.filter { it.tab == 2 }
+        fun card(id: String) = entries.single { it.id == id }.cardTitleRes
+        assertEquals(R.string.settings_player_artwork_section_title, card("appearance.cover_and_thumbnail.crop_video_thumbnails"))
+        assertEquals(R.string.settings_section_player_action_bar_title, card("appearance.player_action_bar.actionspacedevenly"))
+        assertEquals(R.string.settings_section_player_action_bar_title, card("appearance.player_action_bar.width"))
     }
 
     @Test fun appearanceResetRestoresPlayerToolbarDefaultsAndPreservesOtherToolbarPreferences() {

@@ -2,25 +2,6 @@ package app.n_zik.android.components.settings.ui
 
 import android.app.Application
 import android.content.Context
-import app.n_zik.android.R
-import app.n_zik.android.components.dialog.settings.HomeArtistsToolbarSettingsDialog
-import app.n_zik.android.components.dialog.settings.playerTopThemeHiddenActions
-import app.n_zik.android.components.dialog.settings.resetInterfaceToolbarSettings
-import app.n_zik.android.components.dialog.settings.storeToolbarVisibility
-import app.n_zik.android.components.settings.appearance.preview.ThemeAppearanceV2
-import app.n_zik.android.components.settings.appearance.preview.ThemeCategory
-import app.n_zik.android.components.settings.appearance.preview.ThemeCustomToolbarsMinimumVersionCode
-import app.n_zik.android.components.settings.appearance.preview.ThemeSettings
-import app.n_zik.android.components.settings.appearance.preview.StoreGroup
-import app.n_zik.android.components.settings.appearance.preview.encodeThemeAppearance
-import app.n_zik.android.components.settings.appearance.preview.parseThemeAppearance
-import app.n_zik.android.components.settings.appearance.preview.themeAppearancePublicationMinimumVersionCode
-import app.n_zik.android.components.settings.appearance.preview.toStoreGroups
-import app.n_zik.android.components.settings.common.SettingsNestedEntryTargets
-import app.n_zik.android.components.settings.common.searchSettingsEntries
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewContext
-import app.n_zik.android.utils.discoverKey
-import app.n_zik.android.utils.showButtonPlayerDiscoverKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -30,6 +11,26 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.settings.HomeArtistsToolbarSettingsDialog
+import app.n_zik.android.components.dialog.settings.resetInterfaceToolbarSettings
+import app.n_zik.android.components.dialog.settings.storeToolbarVisibility
+import app.n_zik.android.components.settings.appearance.preview.StoreGroup
+import app.n_zik.android.components.settings.appearance.preview.ThemeAppearanceV2
+import app.n_zik.android.components.settings.appearance.preview.ThemeCategory
+import app.n_zik.android.components.settings.appearance.preview.ThemeCustomToolbarsMinimumVersionCode
+import app.n_zik.android.components.settings.appearance.preview.ThemePreviewContext
+import app.n_zik.android.components.settings.appearance.preview.ThemeSettings
+import app.n_zik.android.components.settings.appearance.preview.encodeThemeAppearance
+import app.n_zik.android.components.settings.appearance.preview.parseThemeAppearance
+import app.n_zik.android.components.settings.appearance.preview.themeAppearancePublicationMinimumVersionCode
+import app.n_zik.android.components.settings.appearance.preview.toStoreGroups
+import app.n_zik.android.components.settings.common.SettingsNestedEntryTargets
+import app.n_zik.android.components.settings.common.searchSettingsEntries
+import app.n_zik.android.ui.screens.player.visibleTopAction
+import app.n_zik.android.utils.discoverKey
+import app.n_zik.android.utils.showButtonPlayerDiscoverKey
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -232,12 +233,13 @@ class CustomToolbarSettingsTest {
         assertEquals(setOf(ToolbarAction.MENU, ToolbarAction.COLLAPSE_PLAYER), surface.locked)
         val appearance = encodeThemeAppearance(prefs.all, emptyMap<String, Any>(), schemaVersion = ThemeAppearanceV2)
         assertFalse(parseThemeAppearance(appearance).values.any { menu in it.plain || close in it.plain })
-        assertEquals(emptySet<ToolbarAction>(), playerTopThemeHiddenActions(true, false))
-        assertEquals(setOf(ToolbarAction.MENU), playerTopThemeHiddenActions(true, true))
-        assertEquals(
-            setOf(ToolbarAction.COLLAPSE_PLAYER, ToolbarAction.MENU),
-            playerTopThemeHiddenActions(false, false),
-        )
+        val collapse = ToolbarAction.COLLAPSE_PLAYER.id
+        val menuAction = ToolbarAction.MENU.id
+        assertEquals(collapse, visibleTopAction(collapse, showTopActionsBar = true, showMenu = false))
+        assertEquals(menuAction, visibleTopAction(menuAction, showTopActionsBar = true, showMenu = true))
+        assertEquals(null, visibleTopAction(menuAction, showTopActionsBar = true, showMenu = false))
+        assertEquals(null, visibleTopAction(menuAction, showTopActionsBar = false, showMenu = true))
+        assertEquals(null, visibleTopAction(collapse, showTopActionsBar = false, showMenu = true))
     }
 
     @Test fun `toolbar search routes labels to the right dialog and artist tab`() {

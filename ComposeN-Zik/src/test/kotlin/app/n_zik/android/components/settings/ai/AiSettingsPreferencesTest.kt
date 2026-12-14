@@ -14,6 +14,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+import app.n_zik.android.components.settings.common.AllSettingsEntryTargets
+import app.n_zik.android.components.settings.common.SettingsCards
+import app.n_zik.android.R
 import app.n_zik.android.components.dialog.settings.buildSectionDefs
 import app.n_zik.android.components.ui.screens.home.quickpicks.HOME_SHORTCUTS_KEY
 import app.n_zik.android.enums.LocalRecommandationsNumber
@@ -112,9 +115,12 @@ class AiSettingsPreferencesTest {
         assertTrue(!context.preferences.getBoolean(showTipsKey, true))
     }
 
-    @Test fun `target inventory preserves original group order and unique keys`() {
-        assertEquals(listOf("ai.general", "ai.quick-picks", "ai.rewind", "ai.recommendations", "ai.statistics", "ai.top-playlists", "ai.data", "ai.reset"), AiSettingTargets.cards)
-        assertEquals(20, AiSettingTargets.preferenceKeys.toSet().size)
-        assertEquals(AiSettingTargets.actions.size, AiSettingTargets.actions.toSet().size)
+    @Test fun `ai settings resolve registered cards and destinations`() {
+        val cards = SettingsCards.filter { it.tab == 3 }
+        assertEquals(8, cards.size)
+        assertEquals(R.string.rewind_settings_title, cards.single { it.focusId == "rewind" }.titleRes)
+        assertEquals(R.string.statistics_title, cards.single { it.focusId == "statistics" }.titleRes)
+        val refresh = AllSettingsEntryTargets.single { it.id == "ai.tab_data.reset_quick_picks" }
+        assertEquals(R.string.settings_section_quick_picks_refresh_title, refresh.cardTitleRes)
     }
 }

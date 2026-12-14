@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.ContentFramedDialog
 import app.n_zik.android.components.dialog.common.ToggleItem
@@ -172,13 +173,6 @@ internal fun storeToolbarVisibility(
     if (action in toolbar.locked || useDefault) editor.remove(key)
     else editor.putBoolean(key, visible)
 }
-
-internal fun playerTopThemeHiddenActions(showTopActionsBar: Boolean, menuInControls: Boolean): Set<ToolbarAction> =
-    when {
-        !showTopActionsBar -> setOf(ToolbarAction.COLLAPSE_PLAYER, ToolbarAction.MENU)
-        menuInControls -> setOf(ToolbarAction.MENU)
-        else -> emptySet()
-    }
 
 internal val customToolbarSettingsDialogs = listOf(
     AlbumDetailsToolbarSettingsDialog,

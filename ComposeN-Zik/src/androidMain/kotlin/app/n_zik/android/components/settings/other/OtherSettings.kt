@@ -49,6 +49,12 @@ import app.n_zik.android.components.tab.Search
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 
+internal fun otherSettingsFocus(focus: String): String? = when {
+    focus == "debug" || focus == "maintenance" -> "maintenance"
+    focus == "extensions" || focus == "rescue" -> focus
+    else -> null
+}
+
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun OtherSettings(
@@ -75,14 +81,11 @@ fun OtherSettings(
     var rescueCardTopY by remember { mutableFloatStateOf(-1f) }
 
     LaunchedEffect(focus) {
-        if (focus != "debug" && focus != "maintenance" && focus != "extensions" && focus != "rescue") return@LaunchedEffect
-
-        val focusedRescue = focus == "rescue"
-        val focusedExtensions = focus == "extensions"
+        val target = otherSettingsFocus(focus) ?: return@LaunchedEffect
         val offset = snapshotFlow {
-            val cardTopY = when {
-                focusedRescue -> rescueCardTopY
-                focusedExtensions -> extensionsCardTopY
+            val cardTopY = when (target) {
+                "rescue" -> rescueCardTopY
+                "extensions" -> extensionsCardTopY
                 else -> maintenanceCardTopY
             }
             if (cardTopY < 0f || containerTopY < 0f) -1f

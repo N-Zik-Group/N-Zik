@@ -3,6 +3,8 @@ package app.n_zik.android.components.settings.other
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import app.n_zik.android.components.settings.common.SettingsCards
+import app.n_zik.android.R
 import app.n_zik.android.utils.isKeepScreenOnEnabledKey
 import app.n_zik.android.utils.isProxyEnabledKey
 import app.n_zik.android.utils.logDebugEnabledKey
@@ -114,11 +116,13 @@ class OtherSettingsPreferencesTest {
         assertEquals(1080, context.preferences.readProxyPort())
     }
 
-    @Test fun `inventory keeps existing order and all focus aliases without accepting unknown focus`() {
-        assertEquals(listOf("other.on-device", "other.service-lifetime", "other.proxy", "other.parental-control", "other.maintenance", "other.extensions", "other.rescue", "other.reset"), OtherSettingTargets.cards)
-        assertEquals(OtherSettingTargets.preferenceKeys.size, OtherSettingTargets.preferenceKeys.toSet().size)
-        assertEquals(OtherSettingTargets.actions.size, OtherSettingTargets.actions.toSet().size)
-        assertEquals(mapOf("debug" to "other.maintenance", "maintenance" to "other.maintenance", "extensions" to "other.extensions", "rescue" to "other.rescue"), OtherSettingTargets.focusAliases)
-        assertNull(OtherSettingTargets.focusAliases["unknown"])
+    @Test fun `other settings resolve registered cards and destinations`() {
+        val cards = SettingsCards.filter { it.tab == 7 }
+        fun destination(focus: String) = cards.single { it.focusId == otherSettingsFocus(focus) }.titleRes
+        assertEquals(R.string.maintenance_title, destination("debug"))
+        assertEquals(R.string.maintenance_title, destination("maintenance"))
+        assertEquals(R.string.modules_title, destination("extensions"))
+        assertEquals(R.string.recovery_center, destination("rescue"))
+        assertNull(otherSettingsFocus("unknown"))
     }
 }
