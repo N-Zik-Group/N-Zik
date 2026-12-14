@@ -1,4 +1,4 @@
-Ein mehrsprachiges YouTube Music Frontend für Android, fokussiert auf Leistung, UI/UX, Erweiterungen und langfristigen Support.
+Ein mehrsprachiger YouTube Music Player für Android.
 
 <b>KI-Nutzung:</b> Ich nutze generative KI für Code (über die <a href="https://github.com/bmad-code-org/BMAD-METHOD">BMAD Method</a>), geprüft und getestet vor der Veröffentlichung.
 
@@ -9,14 +9,15 @@ Ein mehrsprachiges YouTube Music Frontend für Android, fokussiert auf Leistung,
 - Themes: AMOLED, Deep Dark, Crisp Light + eingefärbte Akzente
 - 3D-Karussell und Miniplayer
 - Widgets: Musik, Turntable, Playlist, Schnellzugriff, Schnellauswahl
-- Künstlerprofile, Discovery und Moods, einklappbare Home-Header
+- Interpretenprofile, Entdeckungen, Stimmungen und einklappbare Kopfzeilen
+- Verknüpfungen bei Schnellzugriff anheften und die letzten Spiele in der Geschichte erneut ansehen
 
 <b>N-Zik</b> ist ein Open-Source-Fork von <a href="https://github.com/knighthat/Kreate">Kreate</a>.
-- Durchsuchen und downloaden von Community-Themes, Vorschau in Normal und Glas, und wählen Sie aus, welche Einstellungen Sie anwenden sollen.
-- Erstellen Sie lokale Designs oder teilen Sie Ihre Designs mit der Community. Importieren und exportieren Sie Themes als ZIP-Dateien.
+- Vorschau von Community-Themes in Normal oder Glas, dann wählen Sie aus, welche Einstellungen angewendet werden sollen.
+- Erstellen, importieren, exportieren und teilen Sie Themes als ZIP-Dateien.
 
 <b>Optionales Glass (BETA)</b>
-Bei Neuinstallation aus; in Einstellungen aktivieren. Je Kategorie: nativ, nur Konturen oder Glass; Qualität einstellbar. Kann Rendering-Aufwand und Akkuverbrauch erhöhen; Qualität senken oder deaktivieren.
+Standardmäßig aus. Wählen Sie Eingeborene, Umrisse oder Glas nach Kategorie. Die Qualität senken oder ausschalten, um Batterie zu sparen.
 Danksagung: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / Backdrop (Apache-2.0).
 
 🎵 <b>Audioerlebnis</b>
@@ -27,15 +28,18 @@ Danksagung: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / Backdr
 - Audio Bar-Wellenform-Seekbar für präzise Navigation
 
 💾 <b>Offline, Metadaten & Privatsphäre</b>
-- Intelligentes Caching und Downloads für Titel und Playlists, mit wählbarer Download-Qualität
+- Intelligentes Caching und wählbare Downloadqualität für Lieder und Wiedergabelisten
+- Downloads warten standardmäßig auf WLAN. Mobile Daten in den Einstellungen → Download erlauben.
+- Einstellungen → Netzwerk können Sie Android Data Saver folgen und den Datenverbrauch beim Roaming separat begrenzen.
+- Wählen Sie eine Videoauflösung oder lassen Sie sich automatisch an Ihre Verbindung anpassen.
 - FFmpeg-gestützter Export mit vollständigen Metadaten (nur Standard-Builds)
-- Automatische Metadatenreparatur sucht fehlende Interpretencredits und Albumlinks während der Online-Wiedergabe. Startup-Tests entfernen veraltete Links, verschmelzen verifizierte Doppel-Interpreten und richten gespeicherte Interpretennamen aus.
+- Repariere fehlende Interpretenkredite und Albumlinks während der Wiedergabe. Startup prüft die Bereinigung von veralteten Links und verifizierten Doppel-Künstlern.
 - In-App-Metadaten-Editor (AAC/Opus, Cover)
 - Lokale Hörstatistiken und Verlauf
 - Automatische Backups mit eigenen Intervallen und Aufbewahrung
 
 🔗 <b>Integrationen</b>
-- Wechseln Sie zwischen Google-Konten und YouTube-Kanälen. Jedes N-Zik Profil verwendet einen aktiven YouTube-Musikkanal für Empfehlungen und Wiedergabe.
+- Wechseln Sie Google-Konten und YouTube-Kanäle. Jedes Profil verwendet einen aktiven Kanal.
 - YouTube-Anmeldung für Empfehlungen und Videowiedergabe, plus experimentelle Zwei-Wege-Sync
 - Last.fm-Scrobbling mit Now Playing und love/unlove
 - MusicBrainz-Künstler- und Album-Infos
@@ -43,10 +47,10 @@ erweitertem Modus mit Live-Vorschau
 - Playlist-Import/Export: RiPlay, Spotify, YouTube Music, N-Zik
 
 👥 <b>Gemeinsam hören</b>
-- Live-Hör-Sessions mit anderen Nutzern beitreten oder selbst hosten, per Code oder Einladungslink
+- Hosten oder betreten Sie eine Live-Sitzung mit einem Code oder Einladungslink
 
 🗓️ <b>Rewind</b>
-- Jahres- und Monatsbilanzen mit automatisch generierten Rewind-Playlists
+- Monatliche und jährliche Rewind-Wiedergabelisten
 
 📱 <b>Überall abspielen:</b> Android Auto, Automotive, TV und Tablets
 
@@ -54,7 +58,7 @@ erweitertem Modus mit Live-Vorschau
 - Multi-Profile: eigene Datenbank und Einstellungen pro Profil
 - Auto-Fortsetzen bei Bluetooth-Verbindung, persistente Queue, Auto-Fill-Queue
 - Smart Trash, ausgeblendete Songs, Dislike-System, Jugendschutz
-- Proxy-Support, Anpassung an Netzwerkqualität, Log-Export
+- Proxy-Unterstützung und Log-Export
 - Rescue Center, Wartungsbildschirm, Onboarding, App-Shortcuts
 - OTA-Updates von GitHub, Sleep-Timer, Hintergrundwiedergabe
 
