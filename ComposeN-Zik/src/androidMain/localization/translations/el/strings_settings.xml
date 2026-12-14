@@ -163,6 +163,7 @@
     <string name="settings_cache_private_location_description">Ιδιωτική τοποθεσία προσωρινής μνήμης, δεν μπορεί να καθαριστεί από το σύστημα</string>
     <string name="settings_cache_song_size_limit_label">Μέγιστο μέγεθος προσωρινής μνήμης τραγουδιού</string>
     <string name="settings_cache_title">Μνήμη Cache</string>
+    <string name="settings_category_ai_home">Αρχική Σελίδα &amp; συστάσεις</string>
     <string name="settings_category_audio">Ήχος</string>
     <string name="settings_category_behavior">Συμπεριφορά</string>
     <string name="settings_category_interface">Θέμα &amp; Διεπαφή</string>
@@ -253,8 +254,11 @@
     <string name="settings_group_background_style">Στυλ φόντου και χρώματα</string>
     <string name="settings_group_fullscreen_elements">Στοιχεία οθόνης</string>
     <string name="settings_group_notification_controls">Έλεγχοι ειδοποιήσεων</string>
+    <string name="settings_group_home_availability">Διαθεσιμότητα στο σπίτι</string>
+    <string name="settings_group_home_content">Περιεχόμενο οικίας</string>
     <string name="settings_group_suggestion_strategy">Στρατηγική υποβολής προτάσεων</string>
     <string name="settings_group_recommendation_data">Ανανέωση προτάσεων</string>
+    <string name="settings_section_home_visibility_title">Ορατότητα οικιακής χρήσης</string>
     <string name="settings_section_quick_picks_refresh_title">Σύσταση ανανέωσης</string>
     <string name="settings_group_listening_insights">Ακούγοντας ιδέες</string>
     <string name="settings_group_playlist_rankings">Κατάταξη λίστας αναπαραγωγής</string>
@@ -381,6 +385,19 @@
     <string name="settings_navigation_position_label">Θέση μπάρας πλοήγησης</string>
     <string name="settings_navigation_style_label">Navigation bar type</string>
     <string name="settings_navigation_transition_effect_label">Εφέ μετάβασης</string>
+    <string name="settings_allow_mobile_downloads">Να επιτρέπονται λήψεις μέσω δεδομένων κινητής τηλεφωνίας</string>
+    <string name="settings_downloads_wifi_only">Μόνο Wi-Fi. Οι λήψεις περιμένουν Wi-Fi και συνεχίζονται όταν επιστρέψει.</string>
+    <string name="settings_downloads_mobile_allowed">Οι λήψεις μπορούν να χρησιμοποιούν Wi-Fi και δεδομένα κινητής τηλεφωνίας.</string>
+    <string name="settings_follow_data_saver">Ακολουθήστε Την Εξοικονόμηση Δεδομένων Android</string>
+    <string name="settings_follow_data_saver_description">Μειώστε την αυτόματη ποιότητα όταν η Εξοικονόμηση Δεδομένων Android περιορίζει αυτή την εφαρμογή.</string>
+    <string name="settings_save_while_roaming">Αποθήκευση δεδομένων κατά την περιαγωγή</string>
+    <string name="settings_save_while_roaming_description">Μειώστε την αυτόματη ποιότητα κατά την περιαγωγή της σύνδεσής σας.</string>
+    <string name="settings_data_saving_forced_hint">Η αποθήκευση δεδομένων είναι πάντα ενεργή. Απενεργοποιήστε αυτήν την επιλογή για να χρησιμοποιήσετε τις δύο αυτόματες επιλογές παρακάτω. Οι επιλογές σας αποθηκεύονται.</string>
+    <string name="settings_data_saving_status">Αποθήκευση δεδομένων στο N-Zik</string>
+    <string name="settings_data_saving_none">Χωρίς περιορισμό στην αυτόματη ποιότητα.</string>
+    <string name="settings_data_saving_manual">Ενεργός επειδή ενεργοποιήσατε χειροκίνητα την αποθήκευση δεδομένων.</string>
+    <string name="settings_data_saving_android">Ενεργός επειδή η Εξοικονόμηση Δεδομένων Android είναι ενεργή.</string>
+    <string name="settings_data_saving_roaming">Ενεργό επειδή η σύνδεσή σας περιαγωγής.</string>
     <string name="settings_network_data_saver_description">Η αποθήκευση δεδομένων μειώνει την ποιότητα, χρησιμοποιεί μόνο εάν έχετε σύνδεση με περιορισμένα δεδομένα</string>
     <string name="settings_network_data_saver_label">Χρήση μετρημένης σύνδεσης για την αποθήκευση δεδομένων</string>
     <string name="settings_network_image_quality_label">Ποιότητα Εικόνας</string>
@@ -389,6 +406,7 @@
     <string name="settings_network_quality_title">Ποιότητα</string>
     <string name="settings_network_title">Δίκτυο</string>
     <string name="settings_page_about_description">Μάθετε για το N-Zik, τους συνεισφέροντες και τους τρόπους υποστήριξης του έργου.</string>
+    <string name="settings_page_home_recommendations_description">Εξατομικεύστε συστάσεις, Αρχική σελίδα και να ακούτε ιδέες.</string>
     <string name="settings_page_audio_description">Προσαρμογή εφέ επεξεργασίας ήχου και ήχου.</string>
     <string name="settings_page_behavior_description">Προσαρμόστε χειρονομίες και ενέργειες κατά την περιήγηση και την ακρόαση.</string>
     <string name="settings_page_data_description">Διαχείριση τοπικής μουσικής, προσωρινής μνήμης, αντιγράφων ασφαλείας και αποθηκευμένων δεδομένων εφαρμογών.</string>
@@ -522,6 +540,8 @@
     <string name="settings_proxy_port_label">Θύρα Διαμεσολαβητή</string>
     <string name="settings_proxy_username">Όνομα Χρήστη Διακομιστή Μεσολάβησης</string>
     <string name="settings_queue_management_title">Διαχείριση Ουράς</string>
+    <string name="settings_home_tab_enabled_label">Ενεργοποίηση καρτέλας Αρχικής σελίδας</string>
+    <string name="quick_picks_song_count_label">Αριθμός τραγουδιών στις γρήγορες επιλογές</string>
     <string name="settings_recommendations_title">AI Συστάσεις</string>
     <string name="settings_region_override">Παράκαμψη Περιοχής</string>
     <string name="settings_reset">Reset</string>
@@ -607,6 +627,7 @@
     <string name="settings_youtube_authenticated_browsing_description">Χρήση σύνδεσης για αιτήματα περιήγησης (σπίτι, εξερεύνηση, κλπ.)</string>
     <string name="settings_youtube_authenticated_browsing_label">Σύνδεση για περιήγηση</string>
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
+    <string name="settings_youtube_search_paused_description">Οι αναζητήσεις χρησιμοποιούν λειτουργία επισκέπτη ενώ το ιστορικό αναζήτησης είναι σε παύση. Η επιλογή σας θα επαναφερθεί όταν το ιστορικό συνεχίζεται.</string>
     <string name="settings_youtube_authenticated_search_label">Χρήση λογαριασμού για αναζητήσεις</string>
     <string name="settings_youtube_logout_confirmation">Αποσυνδεθείτε από το YouTube Music στο N-Zik? Η τοπική βιβλιοθήκη σας και οι λήψεις θα παραμείνουν σε αυτή τη συσκευή.</string>
     <string name="settings_youtube_connection_required_description">Συνδεθείτε στο YouTube πρώτα για να ενεργοποιήσετε αυτήν την επιλογή</string>
@@ -624,4 +645,17 @@
     <string name="settings_local_music_summary_description">Δείτε την ανίχνευση μουσικής και φακέλων για αυτό το προφίλ.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
     <string name="settings_local_music_start_folder_path_example">Μουσική/Ζωντανή</string>
+    <string name="video_quality">Ποιότητα βίντεο</string>
+    <string name="video_quality_description">Προσαρμόζεται αυτόματα στη μεταφορά ταχύτητας και buffering. Στις περιορισμένες συνδέσεις στοχεύει στο 480p ή στο χαμηλότερο όταν είναι διαθέσιμο. Επιλέξτε μια ανάλυση για να ορίσετε ένα όριο.</string>
+    <string name="video_quality_auto_restricted">Αυτόματο (στόχος μέχρι το %1$dp)</string>
+    <string name="video_subtitles">Υπότιτλοι βίντεο</string>
+    <string name="video_subtitles_enabled">Εμφάνιση υποτίτλων βίντεο</string>
+    <string name="video_subtitles_enabled_description">Αυτόματη εμφάνιση υποτίτλων όταν ένα μουσικό βίντεο τους έχει.</string>
+    <string name="video_subtitle_language">Προτιμώμενη γλώσσα υποτίτλων</string>
+    <string name="video_subtitle_language_description">Χρησιμοποιήστε αυτή τη γλώσσα όταν το βίντεο έχει ένα αντίστοιχο κομμάτι υπότιτλων.</string>
+    <string name="video_subtitle_auto">Αυτόματο</string>
+    <string name="video_subtitle_size">Μέγεθος κειμένου υποτίτλων</string>
+    <string name="video_subtitle_size_description">Προσαρμόστε το μέγεθος των υποτίτλων στα μουσικά βίντεο.</string>
+    <string name="video_subtitle_background">Υπότιτλος φόντου</string>
+    <string name="video_subtitle_background_description">Προσθέστε ένα σκοτεινό φόντο πίσω από υπότιτλους για καλύτερη αντίθεση.</string>
 </resources>
