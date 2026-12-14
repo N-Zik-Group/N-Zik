@@ -2525,3 +2525,30 @@ Improved:
 - improve(widget): show light and dark previews with Theme Store artwork
   - Render compact and expanded layouts with WidgetPreviewTest, using the fixed 2 x 2 layout for Turntable and the default automatic selection for Quick access.
   - Use the same opaque gray background in the Android picker, README and Fastlane screenshots 32 through 41.
+
+Fixed:
+- fix(innertube): protect history actions and private music pagination
+  - Keep history items and search suggestions readable when their removal tokens conflict. Withhold the ambiguous action before merging duplicates.
+  - Read private music append continuations in order and reject malformed or repeated continuations.
+- fix(account): keep personal and delegated YouTube sessions distinct
+  - Parse network account IDs separately from saved session keys in YouTubeSession and YouTubeLoginSelection.
+  - Preserve explicit brand routing without treating a trailing separator as a delegated identity.
+- fix(library): apply device visibility and sorting before limiting results
+  - Filter unavailable device tracks in the Bridge library and sort disliked tracks before paging.
+  - Apply the Top limit after eligibility checks so Home and Android Auto can fill the same number of slots.
+- fix(playback): scope retained stream information to the active profile
+  - Bound the entries kept by StreamResolver and PlaybackDataStore and check ownership on restore.
+  - Ignore legacy metadata without an owner when restoring the playback cache.
+- fix(downloads): respect offline mode and manual pauses during cleanup
+  - Check each network opening in DownloadDataSources and hold queued downloads while the app is offline.
+  - Defer Media3 attachment during cleanup. Keep the latest pause or resume choice and process validated removals without waking the queue.
+  - Wait for pending manager writes before stopping and handle newer commands delivered to the same service.
+- fix(widget): refresh fallback artwork when the accent changes
+  - Include the accent in HomeWidgetReceiver artwork keys for generated icons and preserve existing covers.
+- fix(preview): wait for the requested artist artwork before capture
+  - Track the rendered artist image in PreviewArtistArtwork and ArtistScreen. Stop on timeout instead of publishing a placeholder.
+
+Refactor:
+- refactor(android): split large Kotlin sources and test fixtures
+  - Extract Home shelf, history query and automotive playlist helpers. Share setup across the split Android test suites.
+  - Keep individual Kotlin files within the 500-line limit and retain the original regression scenarios.
