@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_youtube_remove">Usuń z historii słuchania YouTube</string>
+    <string name="history_youtube_confirm">Usunąć tę grę %1$s (%2$s) z historii YouTube %3$s? Twoja lokalna historia pozostanie niezmieniona.</string>
+    <string name="history_youtube_incomplete">Załadowano tylko część historii YouTube. Odśwież, aby zobaczyć resztę.</string>
+    <string name="history_youtube_remove_failed">YouTube nie potwierdził usunięcia. Odśwież historię przed ponowną próbą.</string>
+</resources>
