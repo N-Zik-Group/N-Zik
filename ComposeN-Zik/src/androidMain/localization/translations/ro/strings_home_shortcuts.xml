@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_shortcuts_all_songs">Toate melodiile</string>
+    <string name="home_shortcuts_youtube_playlists">Playlisturi YouTube</string>
+    <string name="home_shortcuts_mode">Mod acces rapid</string>
+    <string name="home_shortcuts_mode_value">Mod: %1$s</string>
+    <string name="home_shortcuts_auto">Automat</string>
+    <string name="home_shortcuts_manual">Manual</string>
+    <string name="home_shortcuts_mixed">Amestecat</string>
+    <string name="home_shortcuts_auto_hint">Arată sugestii din istoricul de ascultare și bibliotecă. Fixează o scurtătură pentru a trece la modul mixt.</string>
+    <string name="home_shortcuts_manual_hint">Arată doar pin-urile. Trage pentru a reordona sau debifa pentru a elimina pe Apply.</string>
+    <string name="home_shortcuts_mixed_hint">Arată mai întâi pinii și umple spațiile rămase cu sugestii. Trage pentru a reordona sau debifa pentru a elimina la Apply.</string>
+    <string name="home_shortcuts_pin">Fixează comanda rapidă</string>
+    <string name="home_shortcuts_edit">Editare comenzi rapide</string>
+    <string name="home_shortcuts_add">Adaugă scurtătură</string>
+    <string name="home_shortcuts_count">Adaugă scurtătură (%1$d/%2$d)</string>
+    <string name="home_shortcuts_settings">Alegeți și aranjați comenzile rapide pentru widget-ul Acasă și pentru accesul rapid.</string>
+</resources>
