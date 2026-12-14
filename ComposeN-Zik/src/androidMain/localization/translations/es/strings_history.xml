@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_youtube_remove">Eliminar del historial de escucha de YouTube</string>
+    <string name="history_youtube_confirm">¿Eliminar esta reproducción de %1$s (%2$s) del historial de YouTube de %3$s? Tu historial local permanecerá sin cambios.</string>
+    <string name="history_youtube_incomplete">Solo una parte de tu historial de YouTube cargado. Actualiza para ver el resto.</string>
+    <string name="history_youtube_remove_failed">YouTube no confirmó la eliminación. Actualiza el historial antes de volver a intentarlo.</string>
+</resources>
