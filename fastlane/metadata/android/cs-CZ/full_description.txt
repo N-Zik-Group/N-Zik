@@ -1,4 +1,4 @@
-Mnohojazyčné YouTube hudební rozhraní pro Android, zaměřené na výkon, UI/UX vylepšení, rozšíření funkcí a dlouhodobou podporu.
+Vícejazyčný YouTube hudební přehrávač pro Android.
 
 <b>Využití AI:</b> Používám generativní AI pro kód (prostřednictvím <a href="https://github.com/bmad-code-org/BMAD-METHOD">BMAD metoda</a>) zkontrolováno a testováno před odesláním.
 
@@ -9,14 +9,15 @@ Mnohojazyčné YouTube hudební rozhraní pro Android, zaměřené na výkon, UI
 - Motivy: AMOLED, hluboké tmavé, Crisp Light + tónované zvýraznění
 - kolotoč 3D a mini přehrávač
 - Widgety: Hudba, otočný, playlist, Rychlý přístup, Rychlý výběr
-- Profily umělce, objevování a nálady, sbalitelné hlavičky domů
+- Profily umělce, objevování, nálady a sbalitelné záhlaví domů
+- Připnout zkratky v rychlém přístupu a opakovat nedávné hry v historii
 
 🎨 <b>Obchod s šablonami (BETA)</b>
-- Procházejte a stahujte komunitní motivy, náhled je v Normální a Glasy a zvolte jaká nastavení vzhledu se mají použít.
-- Vytvořte místní šablony nebo sdílejte své návrhy s komunitou. Importovat a exportovat motivy jako ZIP soubory.
+- Náhled komunitní motivy v Normálním nebo Glasu a pak zvolte, která nastavení se mají použít.
+- Vytvořit, importovat, exportovat a sdílet témata jako ZIP soubory.
 
 :bubliny: <b>skleněný efekt (BETA, volitelné)</b>
-Zakázáno při čerstvých instalacích. Povolit v nastavení: nativní, pouze pro vzhled nebo sklo podle kategorií, s nastavitelnou kvalitou. Může zvýšit vykreslování a využití baterie; snížit kvalitu nebo v případě potřeby vypnout.
+Ve výchozím nastavení vypnuto. Zvolte podle kategorií, obrysy nebo sklo. Snížit kvalitu nebo vypnout pro úsporu baterie.
 Skleněné kredity: Square / Convx projekt (GPL-3.0); Kyant0 AndroidLiquidGlass / Backdrop (Apache-2.0).
 
 🎵 <b>Audio Experience</b>
@@ -27,15 +28,18 @@ Skleněné kredity: Square / Convx projekt (GPL-3.0); Kyant0 AndroidLiquidGlass 
 - Panel s vlnovým tvarem zvukového panelu pro přesnou navigaci
 
 💾 <b>Offline, Metadata & Privacy</b>
-- Chytré ukládání do mezipaměti a stahování pro skladby a skladby s volitelnou kvalitou stahování
+- Chytré ukládání do mezipaměti a výběrové kvality stahování pro písně a playlisty
+- Ve výchozím nastavení čekají na Wi-Fi stahování. Povolit mobilní data v Nastavení → Stahování.
+- Nastavení → Síť umožňuje sledovat Android Spořič dat a omezit využití dat při roamingu zvlášť.
+- Vyberte rozlišení videa nebo nechte automatické přizpůsobení Vašemu připojení.
 - export na FFmpeg-powered s úplnými metadaty (ke stažení při prvním použití; není dostupný na 32bitových x86 zařízeních)
-- Automatická metadata opravují chybějící kredity umělců a odkazy na album během online přehrávání. Startovací kontrola odebrání zastaralých odkazů, sloučení ověřených duplicitních umělců a zarovnání uložených jmen umělců.
+- Opravit chybějící kredit umělce a odkazy na album během přehrávání. Spouštěcí kontrola vyčistí zastaralé odkazy a ověří duplicitní umělce.
 - Editor metadat v aplikaci (AAC/Opus, obálka)
 - Místní statistiky poslech a historie
 - Automatická záloha s vlastními intervaly a uchováním
 
 🔗 <b>integrace</b>
-- Přepínání mezi Google účty a YouTube kanály. Každý N-Zik profil používá pro doporučení a přehrávání jeden aktivní YouTube Music kanál.
+- Přepínání Google účtů a YouTube kanálů. Každý profil používá jeden aktivní kanál.
 - Experimentální obousměrná synchronizace YouTube hudební knihovny v ladících a Dev sestavách.
 - Last.fm scrobbling s láskou/nemilovnou
 - Zhlédnutí umělce a alba MusicBrainz
@@ -43,10 +47,10 @@ Skleněné kredity: Square / Convx projekt (GPL-3.0); Kyant0 AndroidLiquidGlass 
 - import/export playlistu: RiPlay, Spotify, YouTube Music, N-Zik
 
 👥 <b>Poslechněte společně</b>
-- Připojte se nebo hostte živé poslech s ostatními uživateli prostřednictvím kódu nebo odkazu pozvánky
+- Hostitel nebo se připojte k živé relaci pomocí kódu nebo pozvánky
 
 🗓️ <b>Znovu</b>
-- Roční a měsíční poslech obnoví automaticky generované seznamy skladeb
+- Měsíční a roční reklam s automatickou reverzací seznamů skladeb
 
 📱 <b>Play Anywhere:</b> Android Auto, Automotive, TV a tablety
 
@@ -54,7 +58,7 @@ Skleněné kredity: Square / Convx projekt (GPL-3.0); Kyant0 AndroidLiquidGlass 
 - Vícenásobný profil: izolovaná databáze a nastavení podle profilu
 - Automatické obnovení při připojení Bluetooth, trvalé frontě, automatickém vyplňování fronty
 - Chytrý koš, skryté skladby, bez chutného systému, rodičovské ovládání
-- Proxy podpora, úprava kvality sítě, export protokolu
+- Proxy podpora a export logů
 - Záchranné centrum, obrazovka údržby, zapojení, zkratky aplikací
 - OTA aktualizace z GitHubu, časovače spánku, přehrávání na pozadí
 
