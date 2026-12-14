@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_youtube_remove">YouTubeの視聴履歴から削除</string>
+    <string name="history_youtube_confirm">この %1$s (%2$s) を %3$sの YouTube 履歴から削除しますか? あなたのローカル履歴は変更されません。</string>
+    <string name="history_youtube_incomplete">YouTubeの履歴の一部のみ読み込まれました。残りを見るには更新してください。</string>
+    <string name="history_youtube_remove_failed">YouTubeは削除を確認しませんでした。再試行する前に履歴を更新してください。</string>
+</resources>
