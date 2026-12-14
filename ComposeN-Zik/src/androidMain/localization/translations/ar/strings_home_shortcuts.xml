@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_shortcuts_all_songs">جميع الأغاني</string>
+    <string name="home_shortcuts_youtube_playlists">قوائم تشغيل اليوتيوب</string>
+    <string name="home_shortcuts_mode">وضع الوصول السريع</string>
+    <string name="home_shortcuts_mode_value">الوضع: %1$s</string>
+    <string name="home_shortcuts_auto">تلقائي</string>
+    <string name="home_shortcuts_manual">دليل</string>
+    <string name="home_shortcuts_mixed">مختلطة</string>
+    <string name="home_shortcuts_auto_hint">إظهار الاقتراحات من سجل الاستماع ومكتبتك. قم بتثبيت الاختصار للتبديل إلى الوضع المختلط.</string>
+    <string name="home_shortcuts_manual_hint">إظهار الدبوسات الخاصة بك فقط. اسحب لإعادة الترتيب أو إلغاء التحديد للحذف من التطبيق.</string>
+    <string name="home_shortcuts_mixed_hint">إظهار الدبوسات أولاً وملء المسافات المتبقية باقتراحات. اسحب لإعادة الترتيب أو إلغاء التحديد للحذف على Apply.</string>
+    <string name="home_shortcuts_pin">تثبيت الاختصار</string>
+    <string name="home_shortcuts_edit">تحرير الاختصارات</string>
+    <string name="home_shortcuts_add">إضافة اختصار</string>
+    <string name="home_shortcuts_count">إضافة اختصار (%1$d/%2$d)</string>
+    <string name="home_shortcuts_settings">اختر وترتيب الاختصارات للمنزل و أداة الوصول السريع.</string>
+</resources>
