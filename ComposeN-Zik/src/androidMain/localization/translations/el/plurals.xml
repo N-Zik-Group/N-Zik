@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="player_queue_added_next_track_count">
+        <item quantity="one">%1$d το κομμάτι προστέθηκε για να παίξει το επόμενο</item>
+        <item quantity="other">Τα κομμάτια %1$d προστέθηκαν για να παίξουν το επόμενο</item>
+    </plurals>
+    <plurals name="player_queue_added_track_count">
+        <item quantity="one">%1$d το κομμάτι προστέθηκε στην ουρά</item>
+        <item quantity="other">%1$d κομμάτια προστέθηκαν στην ουρά</item>
+    </plurals>
     <plurals name="artist_play_songs_queued">
         <item quantity="one">Ξεκίνησε η αναπαραγωγή με το τραγούδι %1$d στην ουρά.</item>
         <item quantity="other">Ξεκίνησε η αναπαραγωγή με %1$d τραγούδια στην ουρά.</item>
@@ -85,13 +93,21 @@
         <item quantity="one">%1$d song heard</item>
         <item quantity="other">%1$d τραγούδια που ακούστηκαν</item>
     </plurals>
+    <plurals name="history_tracks_played">
+        <item quantity="one">Το τραγούδι %1$d έπαιξε</item>
+        <item quantity="other">%1$d songs played</item>
+    </plurals>
+    <plurals name="history_tracks_added">
+        <item quantity="one">Προστέθηκε τραγούδι %1$d</item>
+        <item quantity="other">%1$d songs added</item>
+    </plurals>
     <plurals name="history_delete_search_query_count">
         <item quantity="one">Διαγραφή ερωτήματος %1$d αναζήτησης</item>
         <item quantity="other">Διαγραφή ερωτημάτων %1$d αναζήτησης</item>
     </plurals>
     <plurals name="history_delete_playback_event_count">
-        <item quantity="one">Διαγραφή συμβάντος %1$d αναπαραγωγής</item>
-        <item quantity="other">Διαγραφή συμβάντων %1$d αναπαραγωγής</item>
+        <item quantity="one">Διαγραφή καταχώρησης ιστορικού %1$d</item>
+        <item quantity="other">Διαγραφή καταχωρήσεων ιστορικού %1$d</item>
     </plurals>
     <plurals name="podcast_episode_count_with_duration">
         <item quantity="one">%1$d επεισόδιο · %2$s</item>
@@ -161,9 +177,25 @@
         <item quantity="one">Επαναφορά προφίλ %1$d : επανεκκίνηση της εφαρμογής</item>
         <item quantity="other">Επαναφορά προφίλ %1$d : επανεκκίνηση της εφαρμογής</item>
     </plurals>
+    <plurals name="album_load_incomplete">
+        <item quantity="one">%1$d διαθέσιμο κομμάτι. Το άλμπουμ δεν μπόρεσε να φορτωθεί πλήρως.</item>
+        <item quantity="other">%1$d διαθέσιμα κομμάτια. Το άλμπουμ δεν μπόρεσε να φορτωθεί πλήρως.</item>
+    </plurals>
     <plurals name="album_loading_song_count">
         <item quantity="one">Φόρτωση τραγουδιού %1$d…</item>
         <item quantity="other">Φόρτωση %1$d τραγουδιών…</item>
+    </plurals>
+    <plurals name="playlist_loading_alternative_count">
+        <item quantity="one">Έλεγχος δεύτερου πηγαίου κώδικα… %1$d κομμάτι διαβασμένο</item>
+        <item quantity="other">Έλεγχος δεύτερου πηγαίου κώδικα… %1$d κομμάτια αναγνωσμένα</item>
+    </plurals>
+    <plurals name="playlist_loading_count">
+        <item quantity="one">Λήψη κομματιού… %1$d</item>
+        <item quantity="other">Λήψη κομματιών… %1$d</item>
+    </plurals>
+    <plurals name="catalogue_loading_count">
+        <item quantity="one">Λήψη στοιχείου… %1$d</item>
+        <item quantity="other">Φόρτωση… %1$d ληφθέντων αντικειμένων</item>
     </plurals>
     <plurals name="artist_deduplication_result_count">
         <item quantity="one">Συγχωνευμένος %1$d διπλός καλλιτέχνης με τον σωστό καλλιτέχνη</item>
