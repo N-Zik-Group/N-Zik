@@ -124,7 +124,9 @@ Join the N-Zik Discord:
 - 🎨 **Modern and Intuitive UI**
 - 🫧 **[Glass Effect (BETA, optional)](#glass-effect-beta)**: Configurable glass and contour presentation, disabled on fresh installations.
 - 💾 **Smart Offline Caching**: Automatically cache songs for offline playback with customizable cache limits.
-- 📥 **Downloads**: Download individual tracks or entire playlists for permanent offline access, with a dedicated download quality (Auto/High/Low) and a batch "Update downloads" action.
+- 📥 **Downloads**: Download individual tracks or entire playlists for permanent offline access, with a dedicated download quality (Auto/High/Low) and a batch "Update downloads" action. Downloads wait for Wi-Fi by default, including on existing profiles. Enable **Settings → Download → Allow downloads over mobile data** to use mobile data. When Wi-Fi returns, waiting downloads resume and manually paused downloads stay paused.
+- 🏠 **Home**: Pin shortcuts in Quick access, start a mix from Quick picks, or revisit tracks in History.
+- 🎬 **Music videos**: Choose automatic or manual video quality. Open captions, the transcript or comments when available.
 - ▶️ **Background Playback**: Keep your music playing while using other apps.
 - 🎵 **NZik Radio**: Algorithmic radio mode that auto-queues related songs based on the current track.
 - 📊 **Listening Statistics**: Track your habits, favorite artists, and playback trends.
@@ -159,7 +161,7 @@ Join the N-Zik Discord:
 - 🔇 **Hidden Songs**: Hide or unhide songs from your library view.
 - 👨‍👩‍👧‍👦 **Parental Control**: Block explicit content based on your settings.
 - 🌐 **Proxy Support**: Configurable proxy for YouTube API requests.
-- 📶 **Network Quality Adaptation**: Adaptive streaming based on your connection quality.
+- 📶 **Network Quality Adaptation**: N-Zik saves data when Android Data Saver is on or you are roaming. You can turn either option off independently in Network settings. A manual restriction takes priority. These controls do not change download permission or override Android restrictions.
 - 📋 **Log Export**: Export app logs to a file, or copy them to the clipboard, for easy debugging and reporting.
 - 👤 **Multi-Profile**: Switch between multiple isolated profiles (per-profile database and preferences) from the settings or the main-menu switcher.
 - 👥 **Listen Together**: Join or host live listening sessions with other users via an 8-character code or invite link. Runs on Metrolist's [MetroServer](https://github.com/MetrolistGroup/metroserver) infrastructure (N-Zik is an officially supported host), and you can point it at your own custom server in the settings.
