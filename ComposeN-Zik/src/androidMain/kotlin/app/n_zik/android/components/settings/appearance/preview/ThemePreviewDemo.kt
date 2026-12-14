@@ -5,17 +5,18 @@ import android.content.ContextWrapper
 import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Bundle
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.core.content.edit
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+
 import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
+import app.n_zik.android.models.Lyrics
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview
-import app.n_zik.android.models.Lyrics
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.saveLyricsStateKey
@@ -147,6 +148,8 @@ internal class ThemePreviewSession(
 ) {
     val homeTab = mutableStateOf<String?>(null)
     val previewRowsPlaced = mutableStateOf(false)
+    val artistId = ThemePreviewDemo.artistId(ThemePreviewDemo.firstAlbumId)
+    val artistArtwork = if (scene == ThemePreviewScene.ARTIST) PreviewArtistArtwork(artistId) else null
 }
 
 internal val LocalThemePreview = staticCompositionLocalOf<ThemePreviewSession?> { null }

@@ -1,5 +1,7 @@
 package app.n_zik.android.components.settings.appearance.preview
 
+import java.io.File
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -14,68 +16,72 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.ExperimentalTextApi
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.navigation.NavController
-import androidx.navigation.compose.rememberNavController
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import timber.log.Timber
+
 import app.n_zik.android.LocalIsShowingLyrics
 import app.n_zik.android.LocalIsShowingVisualizer
 import app.n_zik.android.LocalPendingMiniPlayerAction
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.LocalPlayerSheetState
 import app.n_zik.android.R
-import app.n_zik.android.components.CustomBottomSheet
 import app.n_zik.android.colorPalette
+import app.n_zik.android.components.CustomBottomSheet
 import app.n_zik.android.components.dialog.common.ButtonRow
+import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.components.dialog.common.DialogButton
+import app.n_zik.android.components.glass.GlassArea
+import app.n_zik.android.components.glass.GlassDialogOverlayHost
 import app.n_zik.android.components.glass.GlassMenuHostState
 import app.n_zik.android.components.glass.GlassRippleProvider
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
-import app.n_zik.android.components.glass.GlassDialogOverlayHost
 import app.n_zik.android.components.glass.GlassSceneContent
-import app.n_zik.android.components.glass.SharedGlassMenuSheet
-import app.n_zik.android.components.menu.song.SongItemMenu
 import app.n_zik.android.components.glass.LocalGlassArtworkColor
 import app.n_zik.android.components.glass.LocalGlassMenuHost
 import app.n_zik.android.components.glass.LocalGlassPlayerOverlayActive
 import app.n_zik.android.components.glass.LocalGlassPreviewSettings
+import app.n_zik.android.components.glass.SharedGlassMenuSheet
+import app.n_zik.android.components.glass.rememberGlassArtworkDisplayColors
+import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.menu.song.SongItemMenu
 import app.n_zik.android.components.navigation.AppNavigation
-import app.n_zik.android.components.player.APP_HEADER_HEIGHT
-import app.n_zik.android.components.player.MINI_PLAYER_TOP_GAP
-import app.n_zik.android.components.player.TOP_NAV_BAR_HEIGHT
-import app.n_zik.android.components.player.miniPlayerSideInset
-import app.n_zik.android.components.player.miniPlayerTopInset
-import app.n_zik.android.enums.PlayerPosition
-import app.n_zik.android.utils.playerPositionKey
 import app.n_zik.android.components.navigation.dock.FloatingDockDimensions
 import app.n_zik.android.components.navigation.dock.FloatingDockEnvironment
 import app.n_zik.android.components.navigation.dock.FloatingDockState
@@ -84,20 +90,21 @@ import app.n_zik.android.components.navigation.dock.dockHasAttachedMini
 import app.n_zik.android.components.navigation.dock.floatingDockGeometry
 import app.n_zik.android.components.navigation.nav.GlassNavigationBarHeight
 import app.n_zik.android.components.navigation.nav.GlassNavigationPlayerGap
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.rememberGlassArtworkDisplayColors
-import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.player.APP_HEADER_HEIGHT
+import app.n_zik.android.components.player.MINI_PLAYER_TOP_GAP
+import app.n_zik.android.components.player.TOP_NAV_BAR_HEIGHT
+import app.n_zik.android.components.player.miniPlayerSideInset
+import app.n_zik.android.components.player.miniPlayerTopInset
+import app.n_zik.android.components.theme.ProvideAppearanceAnimationClock
+import app.n_zik.android.components.theme.appearanceBackground
 import app.n_zik.android.components.ui.screens.home.HomeTopMiniPlayerAnchorState
 import app.n_zik.android.components.ui.screens.home.LocalHomeTopMiniPlayerAnchor
-import app.n_zik.android.components.theme.appearanceBackground
-import app.n_zik.android.components.theme.ProvideAppearanceAnimationClock
-import app.n_zik.android.utils.LocalPlaybackPositionClock
-import app.n_zik.android.utils.rememberPlaybackPositionClock
 import app.n_zik.android.compose.persist.LocalPersistMap
 import app.n_zik.android.enums.HomeScreenTabs
-import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.enums.PendingMiniPlayerAction
+import app.n_zik.android.enums.PlayerPosition
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.screens.player.MiniPlayer
@@ -107,15 +114,10 @@ import app.n_zik.android.ui.screens.player.expandedAnchor
 import app.n_zik.android.ui.screens.player.rememberPlayerSheetState
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.utils.LocalPlaybackPositionClock
 import app.n_zik.android.utils.navigationBarPositionKey
-import java.io.File
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.job
-import kotlinx.coroutines.flow.first
-import timber.log.Timber
+import app.n_zik.android.utils.playerPositionKey
+import app.n_zik.android.utils.rememberPlaybackPositionClock
 
 open class ThemePreviewActivity : ComponentActivity() {
     private lateinit var player: ExoPlayer
@@ -371,7 +373,7 @@ internal fun PreviewPage(session: ThemePreviewSession, theme: ThemePreviewAppear
                                 when {
                                     session.scene.searchTab != null -> nav.navigate("${NavRoutes.searchResults.name}/${Uri.encode(ThemePreviewDemo.searchQuery)}")
                                     session.scene == ThemePreviewScene.ALBUM -> nav.navigate("${NavRoutes.album.name}/${ThemePreviewDemo.firstAlbumId}")
-                                    session.scene == ThemePreviewScene.ARTIST -> nav.navigate("${NavRoutes.artist.name}/${ThemePreviewDemo.artistId(ThemePreviewDemo.firstAlbumId)}")
+                                    session.scene == ThemePreviewScene.ARTIST -> nav.navigate("${NavRoutes.artist.name}/${session.artistId}")
                                     session.scene == ThemePreviewScene.PLAYLIST -> nav.navigate("${NavRoutes.playlist.name}/${ThemePreviewDemo.firstAlbumId}-collection-4")
                                     session.scene == ThemePreviewScene.LOCAL_PLAYLIST -> nav.navigate("${NavRoutes.localPlaylist.name}/1")
                                 }

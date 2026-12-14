@@ -266,27 +266,9 @@ internal fun CaptureGallery(
                         }
                         check(rowsPlaced == true) { "Preview list did not render" }
                     }
-                    delay(2200)
-                    if (frame.scene.playing) check(player.isPlaying) { "Preview playback did not start" }
-                    withFrameNanos { }
-                    val bitmap = window.captureFrame()
-                    try {
-                        val destination = File(working, "${frame.name}.webp")
-                        withContext(NzikDispatchers.DATA) {
-                            previewCaptureFiles.withLock {
-                                destination.outputStream().use { stream ->
-                                    @Suppress("DEPRECATION")
-                                    check(bitmap.compress(Bitmap.CompressFormat.WEBP, 92, stream))
-                                }
-                                staging[frame] = destination
-                                if (captureIndex == frames.lastIndex) {
-                                    File(working, "complete").writeText(completionKey)
-                                }
-                            }
-                        }
-                    } finally {
-                        bitmap.recycle()
-                    }
+                    stagePreviewFrame(
+                        session, frame, working, staging, completionKey.takeIf { captureIndex == frames.lastIndex },
+                    ) { window.captureFrame() }
                     completedImages = captureIndex + 1
                     progressNotification?.show(completedImages, frames.size)
                     if (captureIndex == frames.lastIndex) {
@@ -335,6 +317,42 @@ internal fun CaptureGallery(
             },
             onReplace = { target, file -> gallery = gallery + (target to file) },
         )
+    }
+}
+
+internal suspend fun stagePreviewFrame(
+    session: ThemePreviewSession,
+    frame: CaptureFrame,
+    working: File,
+    staging: MutableMap<CaptureFrame, File>,
+    completionKey: String?,
+    captureFrame: suspend () -> Bitmap,
+) {
+    if (session.artistArtwork != null) {
+        session.artistArtwork.awaitDraw()
+        withFrameNanos { }
+    } else {
+        delay(2200)
+    }
+    if (frame.scene.playing) check(session.player.isPlaying) { "Preview playback did not start" }
+    withFrameNanos { }
+    val bitmap = captureFrame()
+    try {
+        val destination = File(working, "${frame.name}.webp")
+        withContext(NzikDispatchers.DATA) {
+            previewCaptureFiles.withLock {
+                destination.outputStream().use { stream ->
+                    @Suppress("DEPRECATION")
+                    check(bitmap.compress(Bitmap.CompressFormat.WEBP, 92, stream))
+                }
+                staging[frame] = destination
+                if (completionKey != null) {
+                    File(working, "complete").writeText(completionKey)
+                }
+            }
+        }
+    } finally {
+        bitmap.recycle()
     }
 }
 

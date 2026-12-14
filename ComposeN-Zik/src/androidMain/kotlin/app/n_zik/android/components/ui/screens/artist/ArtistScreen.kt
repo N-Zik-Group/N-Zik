@@ -1,9 +1,6 @@
 // Adapted from RiPlay (GPL-3.0, license checked at upstream revision f69d6760bd09b29e18591cdc1339d3dd8b6bdf55).
 package app.n_zik.android.components.ui.screens.artist
 
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
-import app.n_zik.innertube.requests.completeInlineItems
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.PaddingValues
@@ -37,6 +34,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
@@ -54,15 +53,13 @@ import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.navigation.rememberTopContentInsetProvider
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.themePreviewArtistPage
-import app.n_zik.android.components.ui.CollectionButtonToolbar
 import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.settings.ui.visibleActions
+import app.n_zik.android.components.ui.CollectionButtonToolbar
 import app.n_zik.android.components.ui.screens.CollectionArtworkHeader
 import app.n_zik.android.components.ui.screens.CollectionArtworkShareButton
 import app.n_zik.android.components.ui.screens.CollectionPageStatus
-import app.n_zik.android.ui.screens.searchresult.ItemsPageScope
-import app.n_zik.android.ui.screens.searchresult.rememberItemsPageScope
 import app.n_zik.android.components.ui.screens.CollectionRetryStatus
 import app.n_zik.android.components.ui.screens.DynamicOrientationLayout
 import app.n_zik.android.compose.persist.PersistMapCleanup
@@ -77,10 +74,12 @@ import app.n_zik.android.extensions.musicbrainz.MBMetadataHelper
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.typography
-import app.n_zik.android.ui.screens.artist.artistLibraryToolbarAction
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.ui.screens.artist.ArtistLocalSongs
+import app.n_zik.android.ui.screens.artist.artistLibraryToolbarAction
+import app.n_zik.android.ui.screens.searchresult.ItemsPageScope
+import app.n_zik.android.ui.screens.searchresult.rememberItemsPageScope
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -90,6 +89,7 @@ import app.n_zik.android.utils.transitionEffectKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.ArtistPage
+import app.n_zik.innertube.requests.completeInlineItems
 import app.n_zik.innertube.requests.queue
 
 internal fun artistScreenTabIndex(offlineMode: Boolean, tabIndex: Int): Int =
@@ -267,8 +267,14 @@ fun ArtistScreen(
         }
     }
 
+    val thumbnail = if (preview != null) artistPage?.artist?.thumbnail?.url else localArtist?.thumbnailUrl
+    val capture = preview?.artistArtwork?.takeIf { it.matches(browseId) && !thumbnail.isNullOrBlank() }
     val thumbnailPainter = ImageCacheFactory.Painter(
-        if (preview != null) artistPage?.artist?.thumbnail?.url else localArtist?.thumbnailUrl,
+        thumbnail,
+        onLoading = capture?.let { gate -> { _ -> gate.loading() } },
+        onSuccess = capture?.let { gate -> { _ -> gate.success() } },
+        onError = capture?.let { gate -> { _ -> gate.loading() } },
+        onArtworkDrawn = capture?.let { gate -> gate::presented },
     )
 
     val topContentInset = rememberTopContentInsetProvider(hasNavBar = !offlineMode)
