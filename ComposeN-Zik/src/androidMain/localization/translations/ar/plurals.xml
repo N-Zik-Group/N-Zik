@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="player_queue_added_next_track_count">
+        <item quantity="zero">%1$d tracks added to play next</item>
+        <item quantity="one">%1$d تم إضافة المسار للعب التالي</item>
+        <item quantity="two">%1$d tracks added to play next</item>
+        <item quantity="few">%1$d tracks added to play next</item>
+        <item quantity="many">%1$d tracks added to play next</item>
+        <item quantity="other">%1$d tracks added to play next</item>
+    </plurals>
+    <plurals name="player_queue_added_track_count">
+        <item quantity="zero">%1$d مسارات تمت إضافتها إلى قائمة الانتظار</item>
+        <item quantity="one">تم إضافة المسار %1$d إلى قائمة الانتظار</item>
+        <item quantity="two">%1$d مسارات تمت إضافتها إلى قائمة الانتظار</item>
+        <item quantity="few">%1$d مسارات تمت إضافتها إلى قائمة الانتظار</item>
+        <item quantity="many">%1$d مسارات تمت إضافتها إلى قائمة الانتظار</item>
+        <item quantity="other">%1$d مسارات تمت إضافتها إلى قائمة الانتظار</item>
+    </plurals>
     <plurals name="artist_play_songs_queued">
         <item quantity="zero">بدأ التشغيل باستخدام أغاني %1$d في قائمة الانتظار.</item>
         <item quantity="one">بدأ التشغيل باستخدام أغنية %1$d في قائمة الانتظار.</item>
@@ -169,6 +185,22 @@
         <item quantity="many">أسمع %1$d أغنية</item>
         <item quantity="other">أسمع %1$d أغنية</item>
     </plurals>
+    <plurals name="history_tracks_played">
+        <item quantity="zero">تم تشغيل أغاني %1$d</item>
+        <item quantity="one">تم تشغيل أغنية %1$d</item>
+        <item quantity="two">تم تشغيل أغاني %1$d</item>
+        <item quantity="few">تم تشغيل أغاني %1$d</item>
+        <item quantity="many">تم تشغيل أغاني %1$d</item>
+        <item quantity="other">تم تشغيل أغاني %1$d</item>
+    </plurals>
+    <plurals name="history_tracks_added">
+        <item quantity="zero">أضيفت أغاني %1$d</item>
+        <item quantity="one">أضيفت أغنية %1$d</item>
+        <item quantity="two">أضيفت أغاني %1$d</item>
+        <item quantity="few">أضيفت أغاني %1$d</item>
+        <item quantity="many">أضيفت أغاني %1$d</item>
+        <item quantity="other">أضيفت أغاني %1$d</item>
+    </plurals>
     <plurals name="history_delete_search_query_count">
         <item quantity="zero">حذف استعلامات البحث %1$d</item>
         <item quantity="one">حذف استعلام البحث %1$d</item>
@@ -178,12 +210,12 @@
         <item quantity="other">حذف استعلامات البحث %1$d</item>
     </plurals>
     <plurals name="history_delete_playback_event_count">
-        <item quantity="zero">حذف أحداث تشغيل %1$d</item>
-        <item quantity="one">حذف حدث تشغيل %1$d</item>
-        <item quantity="two">حذف أحداث تشغيل %1$d</item>
-        <item quantity="few">حذف أحداث تشغيل %1$d</item>
-        <item quantity="many">حذف أحداث تشغيل %1$d</item>
-        <item quantity="other">حذف أحداث تشغيل %1$d</item>
+        <item quantity="zero">حذف إدخالات المحفوظات %1$d</item>
+        <item quantity="one">حذف إدخال محفوظات %1$d</item>
+        <item quantity="two">حذف إدخالات المحفوظات %1$d</item>
+        <item quantity="few">حذف إدخالات المحفوظات %1$d</item>
+        <item quantity="many">حذف إدخالات المحفوظات %1$d</item>
+        <item quantity="other">حذف إدخالات المحفوظات %1$d</item>
     </plurals>
     <plurals name="podcast_episode_count_with_duration">
         <item quantity="zero">%1$d حلقات · %2$s</item>
@@ -321,6 +353,14 @@
         <item quantity="many">استعادة ملفات %1$d الشخصية: إعادة تشغيل التطبيق</item>
         <item quantity="other">استعادة ملفات %1$d الشخصية: إعادة تشغيل التطبيق</item>
     </plurals>
+    <plurals name="album_load_incomplete">
+        <item quantity="zero">%1$d من المسارات المتاحة. لا يمكن تحميل الألبوم بالكامل.</item>
+        <item quantity="one">%1$d المسار المتاح. لا يمكن تحميل الألبوم بالكامل.</item>
+        <item quantity="two">%1$d من المسارات المتاحة. لا يمكن تحميل الألبوم بالكامل.</item>
+        <item quantity="few">%1$d من المسارات المتاحة. لا يمكن تحميل الألبوم بالكامل.</item>
+        <item quantity="many">%1$d من المسارات المتاحة. لا يمكن تحميل الألبوم بالكامل.</item>
+        <item quantity="other">%1$d من المسارات المتاحة. لا يمكن تحميل الألبوم بالكامل.</item>
+    </plurals>
     <plurals name="album_loading_song_count">
         <item quantity="zero">تحميل %1$d أغنية…</item>
         <item quantity="one">تحميل أغنية %1$d…</item>
@@ -328,6 +368,30 @@
         <item quantity="few">تحميل %1$d أغنية…</item>
         <item quantity="many">تحميل %1$d أغنية…</item>
         <item quantity="other">تحميل %1$d أغنية…</item>
+    </plurals>
+    <plurals name="playlist_loading_alternative_count">
+        <item quantity="zero">التحقق من المصدر الثاني… %1$d مقروء</item>
+        <item quantity="one">التحقق من المصدر الثاني… %1$d مقروء</item>
+        <item quantity="two">التحقق من المصدر الثاني… %1$d مقروء</item>
+        <item quantity="few">التحقق من المصدر الثاني… %1$d مقروء</item>
+        <item quantity="many">التحقق من المصدر الثاني… %1$d مقروء</item>
+        <item quantity="other">التحقق من المصدر الثاني… %1$d مقروء</item>
+    </plurals>
+    <plurals name="playlist_loading_count">
+        <item quantity="zero">جارٍ تحميل… %1$d المسارات المستلمة</item>
+        <item quantity="one">جارٍ تحميل… %1$d تم استلام المسار</item>
+        <item quantity="two">جارٍ تحميل… %1$d المسارات المستلمة</item>
+        <item quantity="few">جارٍ تحميل… %1$d المسارات المستلمة</item>
+        <item quantity="many">جارٍ تحميل… %1$d المسارات المستلمة</item>
+        <item quantity="other">جارٍ تحميل… %1$d المسارات المستلمة</item>
+    </plurals>
+    <plurals name="catalogue_loading_count">
+        <item quantity="zero">تحميل… %1$d عناصر مستلمة</item>
+        <item quantity="one">تحميل… %1$d عنصر تم تلقيه</item>
+        <item quantity="two">تحميل… %1$d عناصر مستلمة</item>
+        <item quantity="few">تحميل… %1$d عناصر مستلمة</item>
+        <item quantity="many">تحميل… %1$d عناصر مستلمة</item>
+        <item quantity="other">تحميل… %1$d عناصر مستلمة</item>
     </plurals>
     <plurals name="artist_deduplication_result_count">
         <item quantity="zero">دمج الفنانين المكررة %1$d مع الفنان المناسب</item>
