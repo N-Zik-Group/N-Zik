@@ -1,4 +1,4 @@
-A multilingual YouTube Music player for Android.
+Android için çok dilli bir YouTube Music oynatıcı.
 
 <b>AI Kullanımı:</b> Kod için üretken AI kullanıyorum (<a href="https://github.com/bmad-code-org/BMAD-METHOD">BMAD Method</a> aracılığıyla), her şey yayına alınmadan önce incelenir ve test edilir.
 
@@ -7,17 +7,17 @@ A multilingual YouTube Music player for Android.
 🎨 <b>Ayarlanabilir Arayüz</b>
 - Jetpack Compose kullanıcı arayüzü
 - Temalar: AMOLED, Derin Karanlık, Net Işık + renkli vurgular
-- 3D Carousel and mini-player
-- Widgets: Music, Turntable, Playlist, Quick access, Quick picks
-- Artist profiles, Discovery, moods and collapsible Home headers
-- Pin shortcuts in Quick access and revisit recent plays in History
+- 3D Karusel ve mini oynatıcı
+- Widget'lar: Müzik, Pikap, Çalma Listesi, Hızlı erişim, Hızlı seçimler
+- Sanatçı profilleri, Keşif, ruh halleri ve daraltılabilir Ana Sayfa başlıkları
+- Kısayolları Hızlı Erişim bölümüne sabitleyin ve Geçmiş bölümünden son oynatılanları tekrar dinleyin
 
 🎨 <b>Tema Mağazası (BETA)</b>
-- Preview community themes in Normal or Glass, then choose which settings to apply.
-- Create, import, export and share themes as ZIP files.
+- Topluluk temalarını Normal veya Cam modunda önizleyin, ardından hangi ayarları uygulamak istediğinizi seçin.
+- Temaları ZIP dosyaları olarak oluşturun, içe aktarın, dışa aktarın ve paylaşın.
 
 🫧 <b>Cam efekti (BETA, isteğe bağlı)</b>
-Off by default. Choose native, outline or Glass by category. Lower the quality or turn it off to save battery.
+Varsayılan olarak kapalıdır. Kategoriye göre yerel, ana hat veya Cam seçeneklerinden birini seçin. Pil tasarrufu yapmak için kaliteyi düşürün veya bu özelliği kapatın.
 Cam katkıları: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / Backdrop (Apache-2.0).
 
 🎵 <b>Ses Deneyimi</b>
@@ -28,18 +28,18 @@ Cam katkıları: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / B
 - Hassas gezinme için Ses Çubuğu waveform kaydırma çubuğu
 
 💾 <b>Çevrimdışı, Meta Veri ve Gizlilik</b>
-- Smart caching and selectable download quality for songs and playlists
-- Downloads wait for Wi-Fi by default. Allow mobile data in Settings → Download.
-- Settings → Network lets you follow Android Data Saver and limit data use while roaming separately.
-- Choose a video resolution or let Auto adapt to your connection.
+- Şarkılar ve çalma listeleri için akıllı önbellekleme ve seçilebilir indirme kalitesi
+- İndirmeler varsayılan olarak Wi-Fi bağlantısını bekler. Ayarlar → İndirme bölümünden mobil veriyi etkinleştirin.
+- Ayarlar → Ağ seçeneği Android Veri Tasarrufu özelliğini takip etmenizi ve dolaşımdayken veri kullanımını ayrı olarak sınırlamanızı sağlar.
+- Bir video çözünürlüğü seçin ya da Otomatik seçeneğiyle bağlantınıza göre ayarlanmasını sağlayın.
 - Tam meta verili FFmpeg dışa aktarımı, 32 bit x86 hariç
-- Repair missing artist credits and album links during playback. Startup checks clean up stale links and verified duplicate artists.
+- Oynatma sırasında eksik kalan sanatçı bilgileri ve albüm bağlantılarını düzeltin. Başlangıç kontrolleri geçersiz bağlantıları temizler ve yinelenen sanatçıları doğrular.
 - Uygulama içi meta veri düzenleyici (AAC/Opus, kapak resmi)
 - Yerel dinleme istatistikleri ve geçmişi
 - Özel aralıklı ve saklama süreli otomatik yedekleme
 
 🔗 <b>Entegrasyonlar</b>
-- Switch Google accounts and YouTube channels. Each profile uses one active channel.
+- Google hesapları ve YouTube kanalları arasında geçiş yapın. Her profil bir aktif kanal kullanır.
 - Hata Ayıklama ve Geliştirici sürümlerinde deneysel olarak sunulan iki yönlü YouTube Music kütüphane senkronizasyonu.
 - Şimdi Çalıyor ve beğenme/beğenme seçenekleriyle Last.fm'e kaydetme
 - MusicBrainz sanatçı ve albüm bilgileri
@@ -47,10 +47,10 @@ Cam katkıları: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / B
 - Çalma listesi içe/dışa aktarma: RiPlay, Spotify, YouTube Music, N-Zik
 
 👥 <b>Birlikte Dinleyin</b>
-- Host or join a live session with a code or invite link
+- Bir kod veya davet bağlantısı kullanarak canlı oturum düzenleyin veya bu oturuma katılın
 
 🗓️ <b>Geri Sarma</b>
-- Monthly and yearly recaps with automatic Rewind playlists
+- Otomatik Geri Sarma çalma listeleriyle aylık ve yıllık özetler
 
 📱 <b>Her Yerde Oynatın:</b> Android Auto, Araç Sistemi, TV ve Tabletler
 
@@ -58,7 +58,7 @@ Cam katkıları: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / B
 - Çoklu profil: profil başına izole veritabanı ve ayarlar
 - Bluetooth bağlantısında otomatik devam, kalıcı kuyruk, otomatik doldurma
 - Akıllı çöp kutusu, gizli şarkılar, beğenmeme sistemi, ebeveyn denetimi
-- Proxy support and log export
+- Proxy desteği ve günlük aktarma
 - Kurtarma Merkezi, bakım ekranı, ilk kullanım kılavuzu, uygulama kısayolları
 - GitHub'dan OTA güncellemeleri, uyku zamanlayıcısı, arka plan oynatma
 
