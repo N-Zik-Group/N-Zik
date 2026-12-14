@@ -1,4 +1,4 @@
-성능, UI/UX 개선, 기능 확장 및 장기 지원에 초점을 맞춥니다.
+A multilingual YouTube Music player for Android.
 
 <b>AI 사용:</b> 코드 작성을 위해 생성형 AI를 사용합니다(<a href="https://github.com/bmad-code-org/BMAD-METHOD">BMAD Method</a>).
 
@@ -7,15 +7,17 @@
 🎨 <b>맞춤 설정 가능한 UI</b>
 - Jetpack Compose interface
 - 테마: AMOLED, Deep Dark, Crisp Light + 색상 강조
-- 3D Carousel Player, 홈 위젯, 통합 플레이어와 미니 플레이어
-- 아티스트 프로필, Discovery와 무드, 접이식 홈 헤더
+- 3D Carousel and mini-player
+- Widgets: Music, Turntable, Playlist, Quick access, Quick picks
+- Artist profiles, Discovery, moods and collapsible Home headers
+- Pin shortcuts in Quick access and revisit recent plays in History
 
 🎨 <b>Theme Store (BETA)</b>
-- Browse and download community themes, preview them in Normal and Glass, and choose which appearance settings to apply.
-- Create local themes or share your designs with the community. Import and export themes as ZIP files.
+- Preview community themes in Normal or Glass, then choose which settings to apply.
+- Create, import, export and share themes as ZIP files.
 
 🫧 <b>Glass 효과 (BETA, 선택 사항)</b>
-새로 설치하면 꺼져 있습니다. 설정에서 켜고 범주별로 기본, 윤곽선만 또는 Glass를 선택하고 품질을 조절하세요. 렌더링 부하와 배터리 소모가 증가할 수 있으니 필요하면 품질을 낮추거나 끄세요.
+Off by default. Choose native, outline or Glass by category. Lower the quality or turn it off to save battery.
 Glass 크레딧: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / Backdrop (Apache-2.0).
 
 🎵 <b>오디오 경험</b>
@@ -26,15 +28,18 @@ Glass 크레딧: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / B
 - 정밀한 탐색용 Audio Bar 웨이브폼 시크바
 
 💾 <b>오프라인, 메타데이터 및 프라이버시</b>
-- 트랙 및 재생 목록용 스마트 캐싱 및 다운로드, 다운로드 품질 선택 가능
+- Smart caching and selectable download quality for songs and playlists
+- Downloads wait for Wi-Fi by default. Allow mobile data in Settings → Download.
+- Settings → Network lets you follow Android Data Saver and limit data use while roaming separately.
+- Choose a video resolution or let Auto adapt to your connection.
 - 전체 메타데이터가 포함된 FFmpeg 기반 내보내기 (표준 빌드 전용)
-- Automatic metadata repair looks up missing artist credits and album links during online playback. Startup checks remove stale links, merge verified duplicate artists, and align saved artist names.
+- Repair missing artist credits and album links during playback. Startup checks clean up stale links and verified duplicate artists.
 - 앱 내 메타데이터 편집기 (AAC/Opus, 커버 아트)
 - 로컬 청취 통계 및 기록
 - 맞춤 간격 및 보존 기간의 자동 백업
 
 🔗 <b>통합</b>
-- Switch between Google accounts and YouTube channels. Each N-Zik profile uses one active YouTube Music channel for recommendations and playback.
+- Switch Google accounts and YouTube channels. Each profile uses one active channel.
 - Experimental two-way YouTube Music library sync in Debug and Dev builds.
 - Now Playing과 love/unlove를 갖춘 Last.fm 스크로블링
 - MusicBrainz 아티스트 및 앨범 정보
@@ -42,10 +47,10 @@ Glass 크레딧: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / B
 - 재생 목록 가져오기/내보내기: RiPlay, Spotify, YouTube Music, N-Zik
 
 👥 <b>함께 듣기</b>
-- 다른 사용자와 코드 또는 초대 링크로 라이브 청취 세션에 참여하거나 호스트하세요
+- Host or join a live session with a code or invite link
 
 🗓️ <b>Rewind</b>
-- 자동 생성되는 Rewind 재생 목록이 있는 연간 및 월간 청취 요약
+- Monthly and yearly recaps with automatic Rewind playlists
 
 📱 <b>어디서나 재생:</b> Android Auto, Automotive, TV 및 Tablets
 
@@ -53,7 +58,7 @@ Glass 크레딧: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / B
 - 멀티 프로필: 프로필별 독립된 데이터베이스 및 설정
 - Bluetooth 연결 시 자동 재개, 지속 큐, 큐 자동 채우기
 - 스마트 휴지통, 숨겨진 노래, 싫음 시스템, 부모 제어
-- 프록시 지원, 네트워크 품질 적응, 로그 내보내기
+- Proxy support and log export
 - Rescue Center, 유지보수 화면, 온보딩, 앱 바로가기
 - GitHub에서의 OTA 업데이트, 수면 타이머, 백그라운드 재생
 
