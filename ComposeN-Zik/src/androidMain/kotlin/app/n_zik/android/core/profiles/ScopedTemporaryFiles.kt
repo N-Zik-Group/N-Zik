@@ -46,6 +46,16 @@ internal object ScopedTemporaryFiles {
         return SabrStage(file)
     }
 
+    @Synchronized
+    fun openDownloadStage(directory: File, id: String): SabrStage {
+        require(id.matches(Regex("[0-9a-f]{64}")))
+        val file = requireWritableDirectory(directory).resolve("resume_$id.part")
+        if (file.absoluteFile != file.canonicalFile || !activeSabrStages.add(file)) {
+            throw IOException("SABR download stage unavailable")
+        }
+        return SabrStage(file)
+    }
+
     fun sabrDirectory(context: Context, owner: ProfileStorageIdentity): File =
         directory(context, SABR_AUDIO, owner)
 
@@ -56,6 +66,10 @@ internal object ScopedTemporaryFiles {
         for (profile in root.sabrChildren()) {
             for (generation in profile.sabrChildren()) {
                 for (file in generation.sabrChildren()) {
+                    if (file.name.matches(Regex("resume_[0-9a-f]{64}[.]part([.]index)?")) &&
+                        file.isFile && file.lastModified() < System.currentTimeMillis() - maximumAge &&
+                        File(file.path.removeSuffix(".index")) !in activeSabrStages
+                    ) deleteSabrStage(file)
                     if (sabrStageName.matches(file.name) && file.isFile && file !in activeSabrStages) {
                         deleteSabrStage(file)
                     }
@@ -74,6 +88,10 @@ internal object ScopedTemporaryFiles {
     }
 
     internal class SabrStage(val file: File) : Closeable {
+        fun retainForResume() {
+            synchronized(ScopedTemporaryFiles) { activeSabrStages.remove(file) }
+        }
+
         override fun close() {
             synchronized(ScopedTemporaryFiles) {
                 if (activeSabrStages.remove(file)) deleteSabrStage(file)

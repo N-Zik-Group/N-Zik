@@ -199,12 +199,13 @@ private fun Throwable.canResumeSabr(): Boolean =
 internal fun SabrStreamAttempt.downloadChunks(
     checkCurrent: () -> Unit,
     renew: suspend () -> SabrStreamAttempt?,
+    initialTimeMs: Long = 0L,
     resume: suspend (Exception) -> SabrStreamAttempt?,
 ): Flow<SabrChunk> = flow {
     var initialization: SabrChunk? = null
     var lastMedia: SabrChunk? = null
     var interruption: Exception? = null
-    chunksWithRenewal(0L, renew, checkCurrent = checkCurrent)
+    chunksWithRenewal(initialTimeMs, renew, checkCurrent = checkCurrent)
         .catch { failure ->
             if (failure !is Exception || !failure.canResumeSabr()) throw failure
             interruption = failure
