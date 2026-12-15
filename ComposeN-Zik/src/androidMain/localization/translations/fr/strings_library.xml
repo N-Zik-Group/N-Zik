@@ -378,7 +378,7 @@
     <string name="recommendations_section_visibility_description">Désactivez si vous ne souhaitez pas voir</string>
     <string name="recommendations_show_section_label">Afficher</string>
     <string name="recommendations_smart_song_count_description">Définissez le nombre de recommandations intelligentes, ou laissez l\'application l\'ajuster automatiquement.</string>
-    <string name="home_feed_title">Domicile</string>
+    <string name="home_feed_title">Accueil</string>
     <string name="recommendations_todays_biggest_hits_title">Les plus grands succès du moment</string>
     <string name="recommendations_top_music_videos_title">Meilleurs Clips Musicaux</string>
     <string name="recommendations_trending_community_playlists_title">Playlists Communautaires</string>
