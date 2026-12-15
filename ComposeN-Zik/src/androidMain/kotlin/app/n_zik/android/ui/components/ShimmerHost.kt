@@ -21,11 +21,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.flow.collectLatest
+
 import app.n_zik.android.MainActivity
 import app.n_zik.android.compose.persist.findActivityNullable
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.utils.shimmerEffect
-import kotlinx.coroutines.flow.collectLatest
 
 private const val SHIMMER_PERIOD_NANOS = 1_600_000_000L
 
@@ -33,7 +34,7 @@ internal fun shimmerPhaseAt(frameNanos: Long): Float =
     (frameNanos % SHIMMER_PERIOD_NANOS).toFloat() / SHIMMER_PERIOD_NANOS
 
 @Stable
-internal class ShimmerClock {
+internal class ShimmerClock(val motion: Boolean = true) {
     var attached by mutableIntStateOf(0)
     var phase by mutableFloatStateOf(0f)
 }
@@ -43,12 +44,16 @@ internal val LocalShimmerPalette = staticCompositionLocalOf<ColorPalette?> { nul
 
 @Composable
 internal fun rememberShimmerClock(): ShimmerClock {
-    val clock = remember { ShimmerClock() }
-    LaunchedEffect(clock) {
+    val motion = shimmerMotionEnabled()
+    val clock = remember(motion) { ShimmerClock(motion) }
+    LaunchedEffect(clock, motion) {
+        if (!motion) return@LaunchedEffect
         snapshotFlow { clock.attached > 0 }.collectLatest { active ->
             if (active) {
                 while (true) {
-                    withInfiniteAnimationFrameNanos { clock.phase = shimmerPhaseAt(it) }
+                    withInfiniteAnimationFrameNanos {
+                        clock.phase = shimmerPhaseAt(it)
+                    }
                 }
             }
         }
@@ -78,5 +83,3 @@ fun ShimmerHost(
         Column(modifier, verticalArrangement, horizontalAlignment, content)
     }
 }
-
-

@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -27,7 +27,7 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.settings.libraryPlaylistChipOrder
 import app.n_zik.android.components.glass.GlassSectionAction
 import app.n_zik.android.components.glass.GlassSectionActions
-import app.n_zik.android.components.menu.AnimatedMenuGridContent
+import app.n_zik.android.components.glass.isGlassMotionAllowed
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.MenuHeaderTitle
@@ -50,6 +50,7 @@ import app.n_zik.android.components.ui.screens.home.YouTubeLibraryFilterChip
 import app.n_zik.android.components.ui.screens.home.matchesYouTubeLibraryFilter
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.models.PlaylistPreview
+import app.n_zik.android.ui.components.rememberShimmerRows
 import app.n_zik.android.utils.homePlaylistsOrderKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showPinnedPlaylistsKey
@@ -201,10 +202,13 @@ internal fun PlaylistPickerMenu(
             PlaylistPickerSearchRows(displayed, matchingIds, matchingEntry)
         }
     } else {
+        val rowFade = rememberShimmerRows(playlistRead.result == null, matches.size)
         GridMenu.Menu(headerContent = header, bodyHeader = searchAndFilters, emptyBody = emptyBody) {
-            playlistPickerGridFeedback(playlistRead, query, empty)
-            items(matches, key = { it.playlist.id }) { preview ->
-                AnimatedMenuGridContent { matchingEntry(preview) }
+            playlistPickerGridFeedback(rowFade, playlistRead, query, empty, rowFade.modifier(0))
+            itemsIndexed(matches, key = { _, preview -> preview.playlist.id }, contentType = { _, _ -> "playlist" }) { index, preview ->
+                val row = rowFade.modifier(index)
+                val modifier = if (isGlassMotionAllowed()) row.animateItem(fadeInSpec = null) else row
+                Box(modifier, propagateMinConstraints = true) { matchingEntry(preview) }
             }
         }
     }

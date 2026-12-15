@@ -1,6 +1,10 @@
 package app.n_zik.android.ui.components.themed
 
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -9,12 +13,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import app.n_zik.android.uiRoundnessShape
-import app.n_zik.android.utils.shimmerEffect
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -24,6 +26,10 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+
+import app.n_zik.android.ui.components.rememberShimmerTransition
+import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.utils.shimmerEffect
 
 /** From Innertune; https://stackoverflow.com/a/69780826. */
 @Composable
@@ -49,46 +55,49 @@ fun AutoResizeText(
     var fontSizeValue by remember(text, fontSizeRange, marquee) { mutableStateOf(fontSizeRange.max.value) }
     var readyToDraw by remember(text, fontSizeRange, marquee) { mutableStateOf(false) }
 
-    Text(
-        text = text,
-        color = color,
-        maxLines = maxLines,
-        fontStyle = fontStyle,
-        fontWeight = fontWeight,
-        fontFamily = fontFamily,
-        letterSpacing = letterSpacing,
-        textDecoration = textDecoration,
-        textAlign = textAlign,
-        lineHeight = lineHeight,
-        overflow = if (marquee) TextOverflow.Clip else overflow,
-        softWrap = softWrap,
-        style = style,
-        fontSize = fontSizeValue.sp,
-        onTextLayout = {
-            if (it.didOverflowHeight && !readyToDraw) {
-                // Did Overflow height, calculate next font size value
-                val nextFontSizeValue = fontSizeValue - fontSizeRange.step.value
-                if (nextFontSizeValue <= fontSizeRange.min.value) {
-                    // Reached minimum, set minimum font size and it's readToDraw
-                    fontSizeValue = fontSizeRange.min.value
-                    readyToDraw = true
+    val transition = rememberShimmerTransition(shimmer)
+    val bounds = if (shimmer && text.isBlank()) modifier.fillMaxWidth() else modifier
+    Box(bounds, propagateMinConstraints = true) {
+        Text(
+            text = text,
+            color = color,
+            maxLines = maxLines,
+            fontStyle = fontStyle,
+            fontWeight = fontWeight,
+            fontFamily = fontFamily,
+            letterSpacing = letterSpacing,
+            textDecoration = textDecoration,
+            textAlign = textAlign,
+            lineHeight = lineHeight,
+            overflow = if (marquee) TextOverflow.Clip else overflow,
+            softWrap = softWrap,
+            style = style,
+            fontSize = fontSizeValue.sp,
+            onTextLayout = {
+                if (it.didOverflowHeight && !readyToDraw) {
+                    val nextFontSizeValue = fontSizeValue - fontSizeRange.step.value
+                    if (nextFontSizeValue <= fontSizeRange.min.value) {
+                        fontSizeValue = fontSizeRange.min.value
+                        readyToDraw = true
+                    } else {
+                        fontSizeValue = nextFontSizeValue
+                    }
                 } else {
-                    // Text doesn't fit yet and haven't reached minimum text range, keep decreasing
-                    fontSizeValue = nextFontSizeValue
+                    readyToDraw = true
                 }
+            },
+            modifier = if (shimmer) {
+                Modifier.clearAndSetSemantics {}.drawWithContent {}
             } else {
-                // Text fits before reaching the minimum, it's readyToDraw
-                readyToDraw = true
+                val fitted = if (marquee && readyToDraw) Modifier.basicMarquee(iterations = Int.MAX_VALUE)
+                    else Modifier
+                fitted.then(transition.contentModifier()).drawWithContent { if (readyToDraw) drawContent() }
             }
-        },
-        modifier = if (shimmer) {
-            modifier.clearAndSetSemantics {}.clip(uiRoundnessShape()).shimmerEffect().drawWithContent {}
-        } else {
-            val fitted = if (marquee && readyToDraw) modifier.basicMarquee(iterations = Int.MAX_VALUE)
-                else modifier
-            fitted.drawWithContent { if (readyToDraw) drawContent() }
+        )
+        transition.Placeholder(Modifier.matchParentSize()) {
+            Spacer(Modifier.fillMaxSize().clip(uiRoundnessShape()).shimmerEffect())
         }
-    )
+    }
 }
 
 data class FontSizeRange(
@@ -105,5 +114,3 @@ data class FontSizeRange(
         private val DEFAULT_TEXT_STEP = 1.sp
     }
 }
-
-

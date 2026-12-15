@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+
 import app.n_zik.android.colorPalette
 import app.n_zik.android.ui.components.LocalShimmerClock
 import app.n_zik.android.ui.components.LocalShimmerPalette
@@ -72,5 +73,3 @@ fun Modifier.vertical( enabled: Boolean = true ) =
             }
         }
     else this
-
-

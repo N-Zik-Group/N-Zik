@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
+import app.n_zik.android.ui.components.ShimmerFade
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.isPlaylistBookmarked
 
@@ -50,9 +51,7 @@ fun Playlist(
                         .fillMaxSize(),
                     contentScale = ContentScale.Crop,
                 )
-            } else if (thumbnails == null) {
-                ItemArtworkPlaceholder(thumbnailSizeDp, alternative, thumbnailShape())
-            } else if (thumbnails.size in 1..3) {
+            } else if (thumbnails != null && thumbnails.size in 1..3) {
                 // Base ThumbnailRenderer contract: fewer than four covers render a
                 // single full-size cover instead of a partial two-by-two collage.
                 ImageCacheFactory.AsyncImage(
@@ -60,11 +59,10 @@ fun Playlist(
                     thumbnailUrl = thumbnails.first().thumbnail(thumbnailSizePx),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    //modifier = it KOTLIN 2
                 )
-            } else if (thumbnails.size >= 4) {
+            } else if (thumbnails != null && thumbnails.size >= 4) {
                 Box(
-                    modifier = Modifier // KOTLIN 2
+                    modifier = Modifier
                         .fillMaxSize()
                 ) {
                     listOf(
@@ -85,6 +83,9 @@ fun Playlist(
                     }
                 }
             }
+            ShimmerFade(thumbnailUrl == null && thumbnails == null) {
+                ItemArtworkPlaceholder(thumbnailSizeDp, alternative, thumbnailShape())
+            }
         },
         thumbnailOverlay = {
             Box(Modifier.fillMaxSize(), content = coverOverlay)
@@ -104,5 +105,3 @@ fun Playlist(
         isEditable = playlist.isEditable
     )
 }
-
-

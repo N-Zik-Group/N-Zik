@@ -1,7 +1,6 @@
 package app.n_zik.android.ui.components.themed
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 
+import app.n_zik.android.ui.components.ShimmerFade
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.glassImageShapeIntersection
 import app.n_zik.android.core.coil.ImageCacheFactory
@@ -41,11 +41,9 @@ fun adaptiveThumbnailContent(
             .padding(top = 16.dp)
             .clip(thumbnailShape())
             .clip(uiRoundnessShape())
-            .clickable {}
 
-        if (isLoading || forceLoadingShimmerPreview()) {
-            ArtworkShimmerPlaceholder(modifier)
-        } else {
+        val showShimmer = isLoading || forceLoadingShimmerPreview()
+        if (!showShimmer) {
             ImageCacheFactory.AsyncImage(
                 shape = glassImageShapeIntersection(thumbnailShape(), uiRoundnessShape()),
                 thumbnailUrl = url,
@@ -63,6 +61,9 @@ fun adaptiveThumbnailContent(
                 contentDescription = stringResource(R.string.accessibility_youtube_playlist),
                 contentScale = ContentScale.Fit
             )
+        }
+        ShimmerFade(showShimmer) {
+            ArtworkShimmerPlaceholder(modifier)
         }
     }
 }
