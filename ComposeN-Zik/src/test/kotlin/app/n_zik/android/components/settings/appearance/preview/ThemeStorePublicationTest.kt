@@ -44,6 +44,26 @@ class ThemeStorePublicationTest {
     }
 
     @Test
+    fun `closed submissions remain pending until a late decision is posted once`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.getSharedPreferences("github_account_profile_default", Context.MODE_PRIVATE).edit()
+            .putString("identity", """{"id":42,"login":"creator"}""").apply()
+        val preferences = context.getSharedPreferences("theme_creator_submissions", Context.MODE_PRIVATE)
+        preferences.edit().putString("42:1", "closed").putString("42:2", "open")
+            .putString("42:3", "accepted").putString("43:4", "closed").apply()
+        assertEquals(setOf(1, 2), pendingCreatorDecisions(context, 42))
+        val notifications = checkNotNull(context.getSystemService(NotificationManager::class.java))
+        val decision = CreatorSubmission(1, "Late label", "refused")
+        notifyCreatorDecisions(context, 42, listOf(decision))
+        assertEquals(1, notifications.activeNotifications.size)
+        notifications.cancelAll()
+        notifyCreatorDecisions(context, 42, listOf(decision.copy(state = "closed"), decision))
+        assertEquals(0, notifications.activeNotifications.size)
+        assertEquals(setOf(2), pendingCreatorDecisions(context, 42))
+        assertEquals("refused", preferences.getString("42:1", null))
+    }
+
+    @Test
     fun staleOpenSnapshotCannotRearmAnAcceptedSubmission() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         context.getSharedPreferences("github_account_profile_default", Context.MODE_PRIVATE).edit()

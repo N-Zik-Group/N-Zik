@@ -22,6 +22,27 @@ import org.robolectric.annotation.Config
 @Config(sdk = [32], application = Application::class)
 class CreatorGitHubPublisherTest {
     @Test
+    fun `automatic checks isolate failures and reject foreign decisions`() = runTest {
+        val calls = mutableListOf<Int>()
+        val http = OkHttpClient.Builder().addInterceptor { chain ->
+            val request = chain.request()
+            val number = request.url.pathSegments.last().toInt()
+            calls += number
+            val repo = if (number == 2) "other/repo" else upstream
+            val user = if (number == 3) 456 else 123
+            val body = """
+                {"number":$number,"user":{"id":$user},"base":{"ref":"main","repo":{"full_name":"$repo"}},
+                 "head":{"ref":"nzik/creator-profile-123"},"title":"Profile","state":"closed","merged":true}
+            """.trimIndent()
+            Response.Builder().code(if (number == 1) 503 else 200).request(request).protocol(Protocol.HTTP_1_1)
+                .message("Stub").body(body.toResponseBody("application/json".toMediaType())).build()
+        }.build()
+        val decisions = pendingCreatorSubmissions(123, setOf(1, 2, 3, 5), null, http)
+        assertEquals(listOf(1, 2, 3, 5), calls)
+        assertEquals(listOf(CreatorSubmission(5, "Profile", "accepted")), decisions)
+    }
+
+    @Test
     fun `setup and publication reject a wrong owner or parent before writing`() = runTest {
         val files = mapOf(
             "catalog/creators/123/profile.json" to """{"githubId":123,"displayName":"Creator","bio":""}""".encodeToByteArray(),

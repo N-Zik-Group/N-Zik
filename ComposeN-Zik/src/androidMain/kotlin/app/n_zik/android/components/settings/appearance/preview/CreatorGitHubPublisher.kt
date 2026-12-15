@@ -1,6 +1,7 @@
 package app.n_zik.android.components.settings.appearance.preview
 
 import android.util.Base64
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -15,6 +16,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import org.json.JSONArray
 import org.json.JSONObject
+import timber.log.Timber
 
 import app.n_zik.android.components.settings.accounts.githubContributionBlock
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -99,30 +101,69 @@ internal suspend fun creatorSubmissions(
             for (index in 0 until list.length()) {
                 val pull = list.getJSONObject(index)
                 if (!seenPulls.add(pull.getInt("number"))) continue
-                if (pull.optJSONObject("user")?.optLong("id") != id) continue
-                val labels = pull.optJSONArray("labels") ?: JSONArray()
-                val names = (0 until labels.length()).mapNotNull { labels.optJSONObject(it)?.optString("name") }
-                val branch = pull.optJSONObject("head")?.optString("ref")
-                if (branch != "nzik/creator-profile-$id" && branch?.startsWith("nzik/theme-") != true &&
-                    branch?.startsWith("nzik/review-") != true && branch?.startsWith("nzik/withdraw-") != true &&
-                    "new theme" !in names && "theme update" !in names) continue
-                val reason = names.singleOrNull { it.startsWith("reason: ") }?.removePrefix("reason: ")
-                val state = when {
-                    pull.optString("state") == "open" -> "open"
-                    "ban" in names -> "banned"
-                    "refused" in names -> "refused"
-                    "merged" in names -> "accepted"
-                    creatorPullMerged(http, pull.getInt("number"), publicationToken) -> "accepted"
-                    else -> "closed"
+                val submission = creatorSubmission(pull, id) {
+                    creatorPullMerged(http, pull.getInt("number"), publicationToken)
                 }
-                val timestamp = if (state == "open") pull.optString("updated_at") else pull.optString("closed_at")
-                add(CreatorSubmission(
-                    pull.getInt("number"), pull.getString("title"), state,
-                    reason.takeIf { state == "refused" || state == "banned" }, timestamp,
-                ))
+                if (submission != null) add(submission)
             }
             page++
         } while (hasNext)
+    }
+}
+
+private fun creatorSubmission(pull: JSONObject, id: Long, merged: () -> Boolean): CreatorSubmission? {
+    if (pull.optJSONObject("user")?.optLong("id") != id) return null
+    val labels = pull.optJSONArray("labels") ?: JSONArray()
+    val names = (0 until labels.length()).mapNotNull { labels.optJSONObject(it)?.optString("name") }
+    val branch = pull.optJSONObject("head")?.optString("ref")
+    if (branch != "nzik/creator-profile-$id" && branch?.startsWith("nzik/theme-") != true &&
+        branch?.startsWith("nzik/review-") != true && branch?.startsWith("nzik/withdraw-") != true &&
+        "new theme" !in names && "theme update" !in names) return null
+    val reason = names.singleOrNull { it.startsWith("reason: ") }?.removePrefix("reason: ")
+    val state = when {
+        pull.optString("state") == "open" -> "open"
+        "ban" in names -> "banned"
+        "refused" in names -> "refused"
+        "merged" in names -> "accepted"
+        merged() -> "accepted"
+        else -> "closed"
+    }
+    val timestamp = if (state == "open") pull.optString("updated_at") else pull.optString("closed_at")
+    return CreatorSubmission(
+        pull.getInt("number"), pull.getString("title"), state,
+        reason.takeIf { state == "refused" || state == "banned" }, timestamp,
+    )
+}
+
+internal suspend fun pendingCreatorSubmissions(
+    id: Long,
+    numbers: Set<Int>,
+    token: String?,
+    http: OkHttpClient = creatorThemeStoreHttp,
+    mayCheck: () -> Boolean = { true },
+): List<CreatorSubmission> = withContext(NzikDispatchers.DATA) {
+    buildList {
+        for (number in numbers) {
+            currentCoroutineContext().ensureActive()
+            if (!mayCheck()) break
+            try {
+                val url = "https://api.github.com/repos/$creatorThemeStoreRepo/pulls/$number"
+                val pull = creatorHistoryRequest(http, url, token).use {
+                    check(it.isSuccessful)
+                    JSONObject(checkNotNull(it.body).string())
+                }
+                currentCoroutineContext().ensureActive()
+                val base = pull.getJSONObject("base")
+                check(base.getString("ref") == "main")
+                check(base.getJSONObject("repo").getString("full_name").equals(creatorThemeStoreRepo, true))
+                check(pull.getInt("number") == number && pull.getString("state") in setOf("open", "closed"))
+                add(checkNotNull(creatorSubmission(pull, id) { pull.getBoolean("merged") }))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag("ThemeStore").w("Creator decision unavailable (%s)", error.javaClass.simpleName)
+            }
+        }
     }
 }
 

@@ -174,9 +174,10 @@ internal fun notifyCreatorSubmissionSent(context: Context, id: Long, number: Int
 
 private val creatorDecisionNotificationLock = Any()
 
-internal fun hasPendingCreatorDecisions(context: Context, id: Long): Boolean =
-    context.getSharedPreferences("theme_creator_submissions", Context.MODE_PRIVATE).all.any { (key, state) ->
-        key.startsWith("$id:") && state == "open"
+internal fun pendingCreatorDecisions(context: Context, id: Long): Set<Int> =
+    context.getSharedPreferences("theme_creator_submissions", Context.MODE_PRIVATE).all.mapNotNullTo(mutableSetOf()) { (key, state) ->
+        val number = key.substringAfter(':').toIntOrNull()
+        number?.takeIf { it > 0 && key == "$id:$it" && (state == "open" || state == "closed") }
     }
 
 internal fun notifyCreatorDecisions(
@@ -204,7 +205,7 @@ private fun postCreatorDecisions(context: Context, id: Long, submissions: List<C
         val timestampKey = "date:$key"
         val recordedDate = preferences.getString(timestampKey, null).orEmpty()
         if (submission.stateDate.isNotEmpty() && submission.stateDate < recordedDate) continue
-        if (old in terminalSubmissionStates && submission.state == "open") continue
+        if (old in terminalSubmissionStates) continue
         val terminalDecision = submission.state in terminalSubmissionStates
         if (old != submission.state && ((old == "open" && submission.state != "open") || (old == "closed" && terminalDecision))) {
             if (!available) continue

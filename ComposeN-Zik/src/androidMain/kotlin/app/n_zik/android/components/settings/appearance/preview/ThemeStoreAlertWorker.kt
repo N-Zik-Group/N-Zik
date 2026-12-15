@@ -43,11 +43,11 @@ internal class ThemeStoreAlertWorker internal constructor(
         val id = if (notificationsEnabled && mayCheckCreator()) GitHubAccount.userId(context) else null
         val library = ThemeStoreLibrary(preferences)
         val needsCatalog = library.hasAutomaticDownloads() || library.hasRestoredStoreUpdates(notificationsEnabled) ||
-            (notificationsEnabled && library.hasNotificationSubscriptions()) || id != null
-        val hasPending = id != null && hasPendingCreatorDecisions(context, id)
+            (notificationsEnabled && library.hasNotificationSubscriptions())
+        val pending = id?.let { pendingCreatorDecisions(context, it) }.orEmpty()
         val now = System.currentTimeMillis()
         val lastCheck = preferences.getLong(lastCheckKey, 0L)
-        if (!needsCatalog || now - lastCheck in 0 until minimumCheckSpacingMs) {
+        if ((!needsCatalog && pending.isEmpty()) || now - lastCheck in 0 until minimumCheckSpacingMs) {
             return@withLock Result.success()
         }
 
@@ -62,7 +62,7 @@ internal class ThemeStoreAlertWorker internal constructor(
                 failed = true
             }
         }
-        attempt("catalog") {
+        if (needsCatalog) attempt("catalog") {
             expireThemeStoreIndex()
             val themes = catalog.refresh()
             if (mayCheck()) {
@@ -71,9 +71,11 @@ internal class ThemeStoreAlertWorker internal constructor(
                 if (notificationsEnabled && mayCheck()) notifyThemeStoreAlerts(context, library, themes, owner.id)
             }
         }
-        if (id != null && hasPending && mayCheckCreator()) attempt("creator submissions") {
-            val login = GitHubAccount.accountLogin(context) ?: return@attempt
-            val submissions = creatorSubmissions(id, login, GitHubAccount.tokenFor(context, id))
+        if (id != null && pending.isNotEmpty() && mayCheckCreator()) attempt("creator submissions") {
+            val submissions = pendingCreatorSubmissions(id, pending, GitHubAccount.tokenFor(context, id)) {
+                mayCheckCreator() && GitHubAccount.userId(context) == id
+            }
+            if (submissions.size != pending.size) failed = true
             if (mayCheckCreator() && GitHubAccount.userId(context) == id) {
                 notifyCreatorDecisions(context, id, submissions, owner.id)
             }
