@@ -15,4 +15,10 @@
     <string name="home_shortcuts_add">إضافة اختصار</string>
     <string name="home_shortcuts_count">إضافة اختصار (%1$d/%2$d)</string>
     <string name="home_shortcuts_settings">اختر وترتيب الاختصارات للمنزل و أداة الوصول السريع.</string>
+    <string name="home_shortcuts_hide">إخفاء الاختصار</string>
+    <string name="home_shortcuts_hidden">الاختصارات المخفية (%1$d)</string>
+    <string name="home_shortcuts_restore">حدد الاختصارات لاستعادتها</string>
+    <string name="home_shortcuts_unavailable">%1$s (غير متوفر، #%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">هذا الدبوس غير متوفر حاليا.</string>
+    <string name="home_shortcuts_pin_full">قم بإلغاء تحديد دبوس آخر لتحرير مساحة.</string>
 </resources>
