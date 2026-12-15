@@ -266,10 +266,12 @@ internal fun ThemeSubmissionForm(
         scope.launch {
             try {
                 val (theme, files) = packageTheme()
-                withContext(NzikDispatchers.DATA) {
-                    cacheThemeArchivePreviews(context, theme) { files.getValue(it) }
+                withPreviewWrites {
+                    withContext(NzikDispatchers.DATA) {
+                        cacheThemeArchivePreviews(context, theme) { files.getValue(it) }
+                    }
+                    onLocalSaved(SavedTheme(theme.title, files.getValue(theme.appearance.path).decodeToString(), theme, imported = true, storeOrigin = localTheme?.storeOrigin))
                 }
-                onLocalSaved(SavedTheme(theme.title, files.getValue(theme.appearance.path).decodeToString(), theme, imported = true, storeOrigin = localTheme?.storeOrigin))
                 discardDraft(preview.currentPreviewUris())
                 Toaster.s(R.string.theme_store_local_saved)
                 dismiss()

@@ -115,9 +115,11 @@ internal fun restoreThemeCollection(
     library: ThemeStoreLibrary,
     selectedIds: Set<String>,
 ): ThemeCollectionResult {
-    val validated = prepareThemeCollectionRestore(context, source, library, selectedIds)
-    val imported = library.restoreImported(validated)
-    return ThemeCollectionResult(imported, selectedIds.size - imported)
+    return withPreviewWrites {
+        val validated = prepareThemeCollectionRestore(context, source, library, selectedIds)
+        val imported = library.restoreImported(validated)
+        ThemeCollectionResult(imported, selectedIds.size - imported)
+    }
 }
 
 internal fun prepareThemeCollectionRestore(
@@ -170,7 +172,7 @@ internal class PreparedThemeCollection internal constructor(
     private val archive: File,
     private val publish: (ZipFile) -> ThemeCollectionResult,
 ) : Closeable {
-    fun install(): ThemeCollectionResult = ZipFile(archive).use(publish)
+    fun install(): ThemeCollectionResult = withPreviewWrites { ZipFile(archive).use(publish) }
 
     override fun close() {
         archive.delete()

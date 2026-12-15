@@ -51,10 +51,12 @@ internal suspend fun ThemeStoreCatalog.downloadAutomaticUpdates(
     for (theme in library.downloadedThemeUpdates(themes, ThemeUpdateMode.AutoDownload)) {
         if (!mayDownload()) break
         try {
-            val appearance = downloadForOffline(theme)
-            if (mayDownload() && library.downloadedThemeUpdates(listOf(theme), ThemeUpdateMode.AutoDownload).isNotEmpty()) {
-                library.save(SavedTheme(theme.title, appearance.document, theme))
-                ThemeDownloadNotification(context.applicationContext, theme, profileId).show(result = true)
+            withPreviewWrites {
+                val appearance = downloadForOffline(theme)
+                if (mayDownload() && library.downloadedThemeUpdates(listOf(theme), ThemeUpdateMode.AutoDownload).isNotEmpty()) {
+                    library.save(SavedTheme(theme.title, appearance.document, theme))
+                    ThemeDownloadNotification(context.applicationContext, theme, profileId).show(result = true)
+                }
             }
         } catch (cancelled: CancellationException) {
             throw cancelled

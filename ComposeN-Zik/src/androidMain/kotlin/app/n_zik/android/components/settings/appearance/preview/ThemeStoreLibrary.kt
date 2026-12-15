@@ -259,6 +259,17 @@ internal class ThemeStoreLibrary(private val preferences: SharedPreferences) {
         fun isDownloadPreference(key: String): Boolean =
             key.startsWith(downloadPrefix) || key.startsWith(savedTimePrefix)
 
+        fun <T> withStableDownloads(action: () -> T): T = synchronized(downloadMutationLock, action)
+
+        fun previewHashes(preferences: SharedPreferences): Set<String> = buildSet {
+            for ((key, raw) in preferences.all) {
+                if (!key.startsWith(downloadPrefix)) continue
+                val saved = Json.decodeFromString<SavedTheme>(raw as String)
+                check(key == downloadPrefix + saved.id)
+                saved.theme?.previews?.mapTo(this) { it.sha256 }
+            }
+        }
+
         private val downloadMutationLock = Any()
         private const val savedTimePrefix = "themeStore.savedAt."
         private const val downloadPrefix = "themeStore.download."

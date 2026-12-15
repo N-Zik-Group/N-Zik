@@ -1,17 +1,13 @@
 package app.n_zik.android.components.settings.appearance.preview
 
+import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.InputStream
+import java.util.zip.ZipInputStream
+
 import android.app.Application
 import android.content.Context
-import android.graphics.Bitmap
 import android.net.Uri
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.components.glass.glassBlurKey
-import app.n_zik.android.utils.Preference
-import app.n_zik.android.utils.lyricsSizeKey
-import app.n_zik.android.utils.nowPlayingIndicatorKey
-import app.n_zik.android.core.profiles.profileDataPrefs
-import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertArrayEquals
@@ -24,25 +20,19 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.ByteArrayOutputStream
-import java.io.File
-import java.util.zip.ZipInputStream
+
+import app.n_zik.android.components.glass.glassBlurKey
+import app.n_zik.android.core.profiles.profileDataPrefs
+import app.n_zik.android.utils.Preference
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.lyricsSizeKey
+import app.n_zik.android.utils.nowPlayingIndicatorKey
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class ThemeCollectionArchiveTest {
-    private val context = ApplicationProvider.getApplicationContext<Context>()
+class ThemeCollectionArchiveTest : ThemeArchiveFixture() {
     private val library = ThemeStoreLibrary(context.getSharedPreferences("restored-themes", Context.MODE_PRIVATE))
-    private val preview = ByteArrayOutputStream().use { buffer ->
-        val bitmap = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888)
-        try {
-            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, buffer))
-        } finally {
-            bitmap.recycle()
-        }
-        buffer.toByteArray()
-    }
 
     @Test
     fun backupRestoresSelectedLocalAndStoreThemesWithoutOverwritingTheSameId() = runBlocking {
@@ -430,17 +420,6 @@ class ThemeCollectionArchiveTest {
 
     private fun rescueLibrary(name: String): ThemeStoreLibrary =
         ThemeStoreLibrary(context.getSharedPreferences("restored-themes-$name", Context.MODE_PRIVATE))
-
-    private fun theme(id: String, imported: Boolean = true): SavedTheme {
-        val document = encodeThemeAppearance(emptyMap<String, Any>(), emptyMap<String, Any>())
-        val theme = StoreTheme(
-            1, id, 1, "Same name", "A portable theme", StoreAuthor(12, "alice"), emptyList(),
-            StoreCompatibility(97), StoreFile("appearance.json", document.encodeToByteArray().sha256()),
-            requiredPreviews.map { slot -> StorePreview("previews/$slot.png", "other", preview.sha256()) },
-        )
-        cacheThemeArchivePreviews(context, theme) { preview }
-        return SavedTheme(theme.title, document, theme, imported)
-    }
 
     private suspend fun export(vararg themes: SavedTheme): ByteArray =
         ByteArrayOutputStream().also {

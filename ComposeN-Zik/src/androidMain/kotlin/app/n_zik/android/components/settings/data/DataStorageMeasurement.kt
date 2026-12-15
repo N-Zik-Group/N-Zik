@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.GlassProfilePreferences
 import app.n_zik.android.components.settings.appearance.preview.ThemeStoreCatalogDirectory
+import app.n_zik.android.components.settings.appearance.preview.reclaimableThemeFiles
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
@@ -259,6 +260,8 @@ internal suspend fun measureStorage(context: Context): StorageBreakdown? = withC
             }
         }
 
+        val reclaimableThemes = reclaimableThemeFiles(context)
+
         fun classify(file: File, parent: StorageAllocation, directory: Boolean): StorageAllocation {
             val name = file.name
             if (file in transferCopies) return StorageAllocation(StorageCategory.MIGRATION)
@@ -267,7 +270,7 @@ internal suspend fun measureStorage(context: Context): StorageBreakdown? = withC
             }
             val parentFile = file.parentFile
             if (!directory && parentFile == files.resolve(ThemeStoreCatalogDirectory) &&
-                isMeasuredCleanupPayload(StorageCategory.THEMES, file, 0L)
+                name in reclaimableThemes
             ) {
                 return StorageAllocation(StorageCategory.THEMES)
             }

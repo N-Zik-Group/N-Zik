@@ -18,6 +18,9 @@ import timber.log.Timber
 
 import app.n_zik.android.components.image.PickedImageEditor
 import app.n_zik.android.components.settings.appearance.preview.ThemeStoreCatalogDirectory
+import app.n_zik.android.components.settings.appearance.preview.ThemeStoreLibrary
+import app.n_zik.android.components.settings.appearance.preview.previewName
+import app.n_zik.android.components.settings.appearance.preview.reclaimableThemeFiles
 import app.n_zik.android.components.settings.appearance.preview.themeCatalogMetadataFiles
 import app.n_zik.android.components.settings.appearance.preview.withThemeCatalogMetadata
 import app.n_zik.android.components.ui.screens.rewind.isExpiredRewindCapture
@@ -145,7 +148,7 @@ internal fun isMeasuredCleanupPayload(category: StorageCategory, file: File, siz
         StorageCategory.DIAGNOSTICS -> size > 0L && file.parentFile?.let { file in debugLogFiles(it) } == true
         StorageCategory.DOWNLOADS, StorageCategory.STREAMING -> InactiveDownloadCleanup.isSpanName(file.name)
         StorageCategory.WAVEFORMS -> file.extension == "json"
-        StorageCategory.THEMES -> file.name in themeCatalogMetadataFiles
+        StorageCategory.THEMES -> file.name in themeCatalogMetadataFiles || previewName.matches(file.name)
         else -> true
     }
 
@@ -200,9 +203,10 @@ internal fun captureFiles(
                 }
             )
             CleanupAction.THEMES -> withThemeCatalogMetadata {
+                val candidates = reclaimableThemeFiles(context)
                 listOf(captureFileSet(
                     null, action, files, files.resolve(ThemeStoreCatalogDirectory), presenceOnly = presenceOnly,
-                ) { isMeasuredCleanupPayload(StorageCategory.THEMES, it, 0L) })
+                ) { it.name in candidates })
             }
             else -> null
         }
@@ -285,7 +289,9 @@ internal fun cleanConfirmedFiles(context: Context, confirmed: List<WaveformClean
             Timber.tag("DataStorageCleanup").w(error, "Could not clean the confirmed profile files")
             CleanupResult.FAILED
         }
-        if (confirmed.firstOrNull()?.action == CleanupAction.THEMES) withThemeCatalogMetadata(::clean) else clean()
+        if (confirmed.firstOrNull()?.action == CleanupAction.THEMES) {
+            withThemeCatalogMetadata { ThemeStoreLibrary.withStableDownloads(::clean) }
+        } else clean()
     }
 
 internal fun cleanLiveFiles(context: Context, confirmed: List<WaveformCleanupTarget>, imageRevision: Long?): CleanupResult =

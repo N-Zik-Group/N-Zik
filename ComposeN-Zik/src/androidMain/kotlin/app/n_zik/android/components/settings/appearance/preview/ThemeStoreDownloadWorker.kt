@@ -60,14 +60,16 @@ internal class ThemeStoreDownloadWorker internal constructor(
             if (!ProfileWorkOwner.isBound(context, owner)) return@withContext Result.retry()
             notification = ThemeDownloadNotification(context, theme, owner.id, ownerTag)
             notification.show()
-            val appearance = catalog.downloadForOffline(theme)
-            val result = DatabaseRestoreJournal.withProfileStorageMutation(context) {
-                when {
-                    !ProfileWorkOwner.exists(context, owner) -> Result.failure()
-                    !ProfileWorkOwner.isBound(context, owner) -> Result.retry()
-                    OfflineMode.enabled(context) -> Result.failure()
-                    library.saveQueuedDownload(SavedTheme(theme.title, appearance.document, theme)) -> Result.success()
-                    else -> Result.failure()
+            val result = withPreviewWrites {
+                val appearance = catalog.downloadForOffline(theme)
+                DatabaseRestoreJournal.withProfileStorageMutation(context) {
+                    when {
+                        !ProfileWorkOwner.exists(context, owner) -> Result.failure()
+                        !ProfileWorkOwner.isBound(context, owner) -> Result.retry()
+                        OfflineMode.enabled(context) -> Result.failure()
+                        library.saveQueuedDownload(SavedTheme(theme.title, appearance.document, theme)) -> Result.success()
+                        else -> Result.failure()
+                    }
                 }
             }
             if (result is Result.Retry || !ProfileWorkOwner.isBound(context, owner)) notification.cancel()

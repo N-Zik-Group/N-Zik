@@ -87,7 +87,7 @@ internal class ThemeStoreCreatorDirectory(
             val bytes = fetch("catalog/creators/${profile.githubId}/${asset.path}?sha=${asset.sha256}", ThemeStoreImageLimit)
             require(bytes.sha256() == asset.sha256)
             check(directory.isDirectory || directory.mkdirs() || directory.isDirectory)
-            writeThemeFile(AtomicFile(file), bytes)
+            withThemeCatalogMetadata { writeThemeFile(AtomicFile(file), bytes) }
             file
         }
     }

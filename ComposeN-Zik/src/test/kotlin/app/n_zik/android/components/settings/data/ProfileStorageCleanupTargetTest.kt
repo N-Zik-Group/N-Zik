@@ -33,9 +33,11 @@ class ProfileStorageCleanupTargetTest {
         val context = storageContext()
         val directory = context.filesDir.resolve("theme-store-catalog").apply { mkdirs() }
         val metadata = listOf(
-            "catalog-v1.json", "catalog-v2.json", "catalog-v3.json", "verified-creators.json", "stock-previews.json",
-            "catalog-v2.json.bak", "stock-previews.json.new",
+            "catalog-v1.json", "catalog-v2.json", "catalog-v3.json", "verified-creators.json",
+            "catalog-v2.json.bak",
         ).map { name -> directory.resolve(name).apply { writeText(name) } }
+        val stock = listOf("stock-previews.json", "stock-previews.json.new", "stock-previews.json.bak")
+            .map { name -> directory.resolve(name).apply { writeText(name) } }
         val otherMetadata = directory.resolve("other.json").apply { writeText("unrecognized") }
         val preview = directory.resolve("${"a".repeat(64)}.webp").apply { writeText("preview") }
         val draft = context.filesDir.resolve("theme-creator-drafts/1").apply { mkdirs() }
@@ -45,6 +47,7 @@ class ProfileStorageCleanupTargetTest {
         assertEquals(metadata.map { it.name }.toSet(), confirmed.single().files.map { it.name }.toSet())
         assertEquals(CleanupResult.COMPLETED, cleanConfirmedFiles(context, confirmed))
         assertTrue(metadata.none { it.exists() })
+        assertTrue(stock.all { it.isFile })
         assertTrue(otherMetadata.isFile)
         assertTrue(preview.isFile)
         assertTrue(draft.isFile)

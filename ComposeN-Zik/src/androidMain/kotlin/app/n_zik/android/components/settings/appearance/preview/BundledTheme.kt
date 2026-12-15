@@ -152,4 +152,4 @@ internal class BundledThemePreviewIndex(
 }
 
 @Serializable
-private data class StockPreviewIndex(val schemaVersion: Int, val previews: List<StorePreview>)
+internal data class StockPreviewIndex(val schemaVersion: Int, val previews: List<StorePreview>)

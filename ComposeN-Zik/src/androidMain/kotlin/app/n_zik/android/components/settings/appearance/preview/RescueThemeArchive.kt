@@ -82,27 +82,29 @@ internal fun restoreRescueThemeArchive(
     libraries: Map<String, ThemeStoreLibrary>,
     selected: Map<String, Set<String>>,
 ): ThemeCollectionResult = withThemeCollection(context, source, RescueThemeZipLimit) { zip ->
-    val selection = selected.filterValues { it.isNotEmpty() }
-    require(libraries.keys.containsAll(selection.keys)) { "Theme backup selection contains an unknown profile" }
+    withPreviewWrites {
+        val selection = selected.filterValues { it.isNotEmpty() }
+        require(libraries.keys.containsAll(selection.keys)) { "Theme backup selection contains an unknown profile" }
 
-    val prepared = if (zip.getEntry(RescueThemeIndexPath) == null) {
-        val target = requireNotNull(libraries.keys.singleOrNull()) { "Select one profile for an unscoped theme archive" }
-        val ids = selection[target].orEmpty()
-        mapOf(target to prepareThemeCollectionRestore(context, zip, libraries.getValue(target), ids))
-    } else {
-        val collections = readRescueThemeCollections(zip)
-        require(collections.keys.containsAll(selection.keys)) { "Theme backup selection contains an unknown profile" }
-        // Validate every chosen profile before saving anything to profile preferences.
-        selection.mapValues { (profile, ids) ->
-            zip.getInputStream(collections.getValue(profile)).use {
-                prepareThemeCollectionRestore(context, it, libraries.getValue(profile), ids)
+        val prepared = if (zip.getEntry(RescueThemeIndexPath) == null) {
+            val target = requireNotNull(libraries.keys.singleOrNull()) { "Select one profile for an unscoped theme archive" }
+            val ids = selection[target].orEmpty()
+            mapOf(target to prepareThemeCollectionRestore(context, zip, libraries.getValue(target), ids))
+        } else {
+            val collections = readRescueThemeCollections(zip)
+            require(collections.keys.containsAll(selection.keys)) { "Theme backup selection contains an unknown profile" }
+            // Validate every chosen profile before saving anything to profile preferences.
+            selection.mapValues { (profile, ids) ->
+                zip.getInputStream(collections.getValue(profile)).use {
+                    prepareThemeCollectionRestore(context, it, libraries.getValue(profile), ids)
+                }
             }
         }
+        val imported = prepared.entries.sumOf { (profile, themes) ->
+            libraries.getValue(profile).restoreImported(themes)
+        }
+        ThemeCollectionResult(imported, selection.values.sumOf { it.size } - imported)
     }
-    val imported = prepared.entries.sumOf { (profile, themes) ->
-        libraries.getValue(profile).restoreImported(themes)
-    }
-    ThemeCollectionResult(imported, selection.values.sumOf { it.size } - imported)
 }
 
 private fun readRescueThemeCollections(zip: ZipFile): Map<String, ZipEntry> {
