@@ -85,6 +85,8 @@ import app.n_zik.android.utils.useLoginForBrowseKey
 import app.n_zik.android.utils.ytCookieExpiredKey
 import app.n_zik.android.utils.ytCookieKey
 import app.n_zik.android.widget.WidgetAppearance
+import app.n_zik.android.widget.observeWidgetPlaylists
+import app.n_zik.android.widget.refreshHomeWidgets
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YouTubeSession
 import app.n_zik.innertube.hasYouTubeAuthCookie
@@ -157,7 +159,8 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
         libraryStartup.start()
         NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
             awaitLibraryReady()
-            app.n_zik.android.widget.refreshHomeWidgets(applicationContext)
+            refreshHomeWidgets(applicationContext)
+            observeWidgetPlaylists(applicationContext)
         }
     }
 

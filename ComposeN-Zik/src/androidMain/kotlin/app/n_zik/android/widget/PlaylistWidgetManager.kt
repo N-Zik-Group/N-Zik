@@ -24,6 +24,7 @@ import app.n_zik.android.R
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.components.player.ArtworkColorSnapshot
 import app.n_zik.android.components.ui.screens.home.quickpicks.HomeShortcut
+import app.n_zik.android.components.ui.screens.home.quickpicks.widgetContentRevision
 import app.n_zik.android.components.ui.screens.home.quickpicks.widgetShortcuts
 import app.n_zik.android.core.backup.LibraryStartupException
 import app.n_zik.android.ui.styling.ColorPalette
@@ -121,6 +122,7 @@ object PlaylistWidgetManager {
             }
             val albumArt = state.artworkBitmap
             val palette = widgetArtworkPalette(context, state.artworkColors)
+            val revision = widgetContentRevision
             val picks = getQuickPicks(context, palette.accent.toArgb())
             val views = WidgetAppearance.responsive(options) { sizedOptions -> createRemoteViews(
                 context = context,
@@ -138,7 +140,9 @@ object PlaylistWidgetManager {
                 preparedPicks = picks,
             ) }
             currentCoroutineContext().ensureActive()
-            if (state.profileId == getActiveProfile(context)) appWidgetManager.updateAppWidget(appWidgetId, views)
+            if (revision == widgetContentRevision && state.profileId == getActiveProfile(context)) {
+                appWidgetManager.updateAppWidget(appWidgetId, views)
+            }
         }
     }
 
@@ -186,12 +190,13 @@ object PlaylistWidgetManager {
 
         withContext(NzikDispatchers.MEDIA) {
             val resolvedPalette = palette ?: widgetArtworkPalette(context, snapshot)
+            val revision = widgetContentRevision
             val picks = getQuickPicks(context, resolvedPalette.accent.toArgb())
 
             widgetIds.forEach { widgetId ->
                 val options = appWidgetManager.getAppWidgetOptions(widgetId)
                 appWidgetManager.publishPlaybackWidget(
-                    widgetId, options, timingUpdates, stillCurrent = { profileId == getActiveProfile(app) },
+                    widgetId, options, timingUpdates, stillCurrent = { revision == widgetContentRevision && profileId == getActiveProfile(app) },
                 ) { sizedOptions -> createRemoteViews(
                     context = context,
                     options = sizedOptions,

@@ -1,12 +1,39 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.widget.collectWidgetPlaylistChanges
 
 class WidgetRecommendationsTest {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `playlist changes invalidate before expiry and coalesce while the profile stays bound`() = runTest {
+        val initial = widgetContentRevision
+        val refreshes = mutableListOf<Long>()
+        var bound = true
+        val changes = flow {
+            emit(setOf("Playlist"))
+            delay(10)
+            assertEquals(initial + 1, widgetContentRevision)
+            emit(setOf("Playlist", "SongPlaylistMap"))
+            delay(300)
+            emit(setOf("Playlist"))
+            delay(10)
+            bound = false
+            emit(setOf("Playlist"))
+        }
+        collectWidgetPlaylistChanges(changes, { bound }) { refreshes += currentTime }
+        assertEquals(listOf(160L), refreshes)
+        assertEquals(initial + 3, widgetContentRevision)
+    }
+
     private val artists = (1..5).map { HomeShortcut("artist", "$it", "Artist $it") }
 
     @Test

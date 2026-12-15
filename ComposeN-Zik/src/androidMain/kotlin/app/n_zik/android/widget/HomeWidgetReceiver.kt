@@ -9,6 +9,12 @@ import android.graphics.Bitmap
 import android.os.Bundle
 import androidx.compose.ui.graphics.toArgb
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -20,7 +26,11 @@ import app.n_zik.android.components.ui.screens.home.quickpicks.HomeAccountIdenti
 import app.n_zik.android.components.ui.screens.home.quickpicks.HomeShortcut
 import app.n_zik.android.components.ui.screens.home.quickpicks.currentHomeAccountIdentity
 import app.n_zik.android.components.ui.screens.home.quickpicks.QUICK_ACCESS_SIZE
+import app.n_zik.android.components.ui.screens.home.quickpicks.invalidateWidgetSelection
+import app.n_zik.android.components.ui.screens.home.quickpicks.widgetContentRevision
 import app.n_zik.android.components.ui.screens.home.quickpicks.widgetShortcuts
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.backup.LibraryStartupException
 import app.n_zik.android.core.backup.isLibraryReady
 import app.n_zik.android.playback.services.PlayerServiceModern
@@ -59,6 +69,41 @@ abstract class HomeWidgetReceiver : AppWidgetProvider() {
     ) {
         onUpdate(context, appWidgetManager, intArrayOf(appWidgetId))
     }
+}
+
+internal suspend fun observeWidgetPlaylists(context: Context) {
+    val owner = ProfileWorkOwner.capture(context) ?: return
+    collectWidgetPlaylistChanges(Database.observeSavedPlaylistChanges(), { ProfileWorkOwner.isBound(context, owner) }) {
+        val manager = AppWidgetManager.getInstance(context)
+        val playlists = manager.getAppWidgetIds(ComponentName(context, PlaylistWidgetReceiver::class.java))
+        if (playlists.isEmpty() && HomeWidget.ACCESS.installed(context, manager).isEmpty()) return@collectWidgetPlaylistChanges
+        if (!refreshInstalledHomeWidgets(context, manager, HomeWidget.ACCESS)) {
+            PlaylistWidgetRefreshWorker.schedule(context)
+        } else if (ProfileWorkOwner.isBound(context, owner)) {
+            PlaylistWidgetManager.refreshIdleWidgets(context, manager, playlists)
+        }
+    }
+}
+
+@OptIn(FlowPreview::class)
+internal suspend fun collectWidgetPlaylistChanges(
+    changes: Flow<Set<String>>,
+    current: () -> Boolean,
+    refresh: suspend () -> Unit,
+) {
+    changes.filter { current() }
+        .onEach { invalidateWidgetSelection() }
+        .debounce(150L)
+        .conflate()
+        .collect {
+            if (current()) try {
+                refresh()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag("HomeWidget").w("Playlist refresh failed (%s)", error.javaClass.simpleName)
+            }
+        }
 }
 
 /** Repopulates all Home-backed widgets after a profile or shortcut change. */
@@ -119,7 +164,9 @@ private suspend fun refreshInstalledHomeWidgets(
 ): Boolean {
     val profile = getActiveProfile(context)
     val scope = context.homeWidgetScope()
+    val revision = widgetContentRevision
     fun current() = profile == getActiveProfile(context) && scope == context.homeWidgetScope()
+    fun accessCurrent() = revision == widgetContentRevision && current()
 
     // A previous load may still own either mutex when the account changes.
     val pending = HomeWidget.entries.filter { widget ->
@@ -129,7 +176,8 @@ private suspend fun refreshInstalledHomeWidgets(
     var published = false
     for (widget in pending) {
         if (!current()) return false
-        if (widget.publish(context, manager, playbackUpdate, timingUpdates, profile, scope, ::current)) published = true
+        val valid = if (widget == HomeWidget.ACCESS) ::accessCurrent else ::current
+        if (widget.publish(context, manager, playbackUpdate, timingUpdates, profile, scope, valid)) published = true
     }
     if (published && !playbackUpdate) requestPlayerUpdate(context)
     return true
@@ -147,7 +195,7 @@ private fun Context.homeWidgetScope() = HomeWidgetScope(
     QuickPicksRepository.source(this), preferences.getBoolean(pauseListenHistoryKey, false),
 )
 
-internal data class HomeWidgetArtworkKey(val profile: String, val heart: Int, val accent: Int, val scope: HomeWidgetScope)
+internal data class HomeWidgetArtworkKey(val profile: String, val heart: Int, val accent: Int, val scope: HomeWidgetScope, val revision: Long = 0L)
 
 internal data class HomeWidgetShelf(
     val key: HomeWidgetArtworkKey,
@@ -214,7 +262,10 @@ private enum class HomeWidget(private val receiver: Class<out HomeWidgetReceiver
         try {
             val player = PlaylistWidgetManager.currentPlayer(context, profile)
             val palette = widgetArtworkPalette(context, player.artworkColors)
-            val key = HomeWidgetArtworkKey(profile, context.widgetLikedIcon(), palette.accent.toArgb(), scope)
+            val key = HomeWidgetArtworkKey(
+                profile, context.widgetLikedIcon(), palette.accent.toArgb(), scope,
+                if (this == ACCESS) widgetContentRevision else 0L,
+            )
             val content = shelf?.reuseFor(playbackUpdate, key) ?: run {
                 val songs = if (this == PICKS) QuickPicksRepository.widgetSongs(context).take(MAX_WIDGET_SONGS) else null
                 val shortcuts = songs?.map { HomeShortcut("quickPick", it.id, it.title, it.thumbnailUrl) }

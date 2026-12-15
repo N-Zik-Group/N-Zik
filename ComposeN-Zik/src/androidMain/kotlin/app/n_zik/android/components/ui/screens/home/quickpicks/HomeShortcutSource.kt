@@ -57,6 +57,12 @@ private data class Suggestions(
 @Volatile private var homeSuggestionsSnapshot: Suggestions? = null
 private val contentRevision = AtomicLong()
 
+internal val widgetContentRevision: Long get() = contentRevision.get()
+
+internal fun invalidateWidgetSelection() {
+    contentRevision.incrementAndGet()
+}
+
 internal fun publishHomeShortcuts(
     context: Context,
     profile: String,
@@ -68,7 +74,7 @@ internal fun publishHomeShortcuts(
 ) {
     if (profile != getActiveProfile(context) || account != currentHomeAccountIdentity()) return
     homeSuggestionsSnapshot = Suggestions(profile, account, suggestions, manualRevision, replaced, previous)
-    contentRevision.incrementAndGet()
+    invalidateWidgetSelection()
     refreshHomeWidgets(context)
 }
 
