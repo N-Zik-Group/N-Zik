@@ -182,6 +182,7 @@
     <string name="player_like_icon_striped">Çizgili</string>
     <string name="player_progress_both">Her ikisi</string>
     <string name="player_progress_mini_player">Küçültülmüş oynatıcı</string>
+    <string name="player_progress_mini_player_line">Minimized player (bottom line)</string>
     <string name="settings_action_bar_show_lyrics_button">Şarkı sözleri düğmesi</string>
     <!-- Player Background -->
     <string name="player_background_black_cherry_cosmos">Siyah Kiraz Kozmosu</string>
