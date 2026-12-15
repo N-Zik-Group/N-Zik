@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.n_zik.android.typography
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.utils.semiBold
 
 import android.app.NotificationManager
@@ -107,29 +108,35 @@ internal fun CreatorSubmissionsCard(refreshVersion: Int) {
             },
         ) {
             val entries = submissions?.filter { (it.state != "open") == history }
-            if (loading && entries == null) {
-                repeat(3) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(vertical = 4.dp).padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        StoreLoadingShape(Modifier.size(32.dp))
-                        Column(Modifier.weight(1f)) {
-                            StoreLoadingLine(null, typography().s.semiBold)
-                            Spacer(Modifier.height(2.dp))
-                            StoreLoadingLine(null, typography().xs, width = 0.42f)
+            ShimmerSlot(loading && entries == null, placeholder = {
+                Column {
+                    repeat(3) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(vertical = 4.dp).padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            StoreLoadingShape(Modifier.size(32.dp))
+                            Column(Modifier.weight(1f)) {
+                                StoreLoadingLine(null, typography().s.semiBold)
+                                Spacer(Modifier.height(2.dp))
+                                StoreLoadingLine(null, typography().xs, width = 0.42f)
+                            }
+                            StoreLoadingShape(Modifier.size(16.dp))
                         }
-                        StoreLoadingShape(Modifier.size(16.dp))
                     }
                 }
-            } else if (entries.isNullOrEmpty()) {
-                SettingsDescription(stringResource(if (entries == null) R.string.theme_store_creator_submissions_unavailable else R.string.theme_store_creator_submissions_empty))
-            } else {
-                entries.forEach { submission ->
-                    val status = stringResource(submissionStatus(submission))
-                    OtherSettingsEntry(submission.title, listOfNotNull(status, submission.reason).joinToString("\n"), R.drawable.github_icon,
-                        onClick = { runCatching { context.startActivity(openSubmission(submission.number)) } })
+            }) {
+                Column {
+                    if (entries.isNullOrEmpty()) {
+                        SettingsDescription(stringResource(if (entries == null) R.string.theme_store_creator_submissions_unavailable else R.string.theme_store_creator_submissions_empty))
+                    } else {
+                        entries.forEach { submission ->
+                            val status = stringResource(submissionStatus(submission))
+                            OtherSettingsEntry(submission.title, listOfNotNull(status, submission.reason).joinToString("\n"), R.drawable.github_icon,
+                                onClick = { runCatching { context.startActivity(openSubmission(submission.number)) } })
+                        }
+                    }
                 }
             }
         }

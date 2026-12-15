@@ -1,5 +1,8 @@
 package app.n_zik.android.components.settings.privacy
 
+import java.text.DateFormat
+import java.util.Date
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,44 +11,45 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.secondary
-import app.n_zik.android.components.dialog.common.DialogPresence
+
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.ButtonRow
+import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.components.dialog.common.Dialog
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.DialogButtonPlacement
 import app.n_zik.android.components.dialog.common.DialogFrame
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
+import app.n_zik.android.components.dialog.common.DialogPresence
+import app.n_zik.android.components.settings.common.LocalSettingsTargets
 import app.n_zik.android.components.settings.common.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.LocalSettingsTargets
 import app.n_zik.android.components.settings.common.SettingsDialogSearchScope
 import app.n_zik.android.components.settings.common.SettingsNestedOption
 import app.n_zik.android.components.settings.common.SettingsSectionCard
 import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.privacy.JournalPermission
 import app.n_zik.android.privacy.PermissionEventKind
 import app.n_zik.android.privacy.PermissionFeature
 import app.n_zik.android.privacy.PermissionUsageEvent
 import app.n_zik.android.privacy.PermissionUsageJournal
 import app.n_zik.android.typography
+import app.n_zik.android.ui.components.LazyShimmer
+import app.n_zik.android.ui.components.rememberShimmerRows
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
-import java.text.DateFormat
-import java.util.Date
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.secondary
 
 @Composable
 fun PermissionUsageSettingsCard(modifier: Modifier = Modifier) {
@@ -148,23 +152,26 @@ private fun PermissionUsageList(modifier: Modifier = Modifier) {
         PermissionUsageJournal.observe(prefs)
     }.collectAsStateWithLifecycle(initialValue = null)
     val dateFormat = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM) }
+    val rowFade = rememberShimmerRows(events == null, 0)
     LazyColumn(
         modifier = modifier.fillMaxWidth().testTag("permission_journal_list"),
         contentPadding = PaddingValues(vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (events == null) items(3) {
-            ItemTextPlaceholder(null, typography().xxs.secondary, width = 0.85f)
+        if (events == null) items(3, key = { "permissions-loading:$it" }, contentType = { "loading" }) {
+            LazyShimmer(rowFade) { ItemTextPlaceholder(null, typography().xxs.secondary, width = 0.85f) }
         }
         if (events?.isEmpty() == true) item {
             BasicText(
+                modifier = rowFade.modifier(0),
                 text = stringResource(R.string.permissions_journal_empty),
                 style = typography().xxs.secondary,
             )
         }
-        itemsIndexed(events.orEmpty(), key = { index, _ -> index }, contentType = { _, _ -> "permission_event" }) { _, event ->
+        itemsIndexed(events.orEmpty(), key = { index, _ -> index }, contentType = { _, _ -> "permission_event" }) { index, event ->
             val timestamp = dateFormat.format(Date(event.timestamp))
             BasicText(
+                modifier = rowFade.modifier(index),
                 text = stringResource(R.string.permissions_journal_event, timestamp,
                     stringResource(featureLabel(event.feature)), stringResource(permissionLabel(event.permission)), stringResource(eventLabel(event.kind))),
                 style = typography().xxs.secondary,

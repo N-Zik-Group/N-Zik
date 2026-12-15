@@ -1,5 +1,6 @@
 package app.n_zik.android.components.settings
 
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.utils.debug.profileDiagnosticsDir
 import app.n_zik.android.components.settings.common.SearchableSettingsSectionHeading
 import app.n_zik.android.components.settings.common.settingsSearchTarget
@@ -238,15 +239,17 @@ private fun MaintenanceHealthRow(
                     ),
                 )
                 Spacer(modifier = Modifier.height(2.dp))
-                if (status == null) {
+                ShimmerSlot(status == null, placeholder = {
                     ItemTextPlaceholder(null, typography().xs, width = 0.45f)
-                } else BasicText(
-                    text = status,
-                    style = typography().xs.copy(
-                        color = statusColor ?: palette.textSecondary,
-                    ),
-                    modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                )
+                }) {
+                    BasicText(
+                        text = requireNotNull(status),
+                        style = typography().xs.copy(
+                            color = statusColor ?: palette.textSecondary,
+                        ),
+                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                    )
+                }
             }
         }
     }

@@ -52,6 +52,7 @@ import app.n_zik.android.components.ui.UiTextButton
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.surfaceColor
 import app.n_zik.android.typography
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.shimmerEffect
@@ -110,28 +111,34 @@ internal fun ThemeStoreCard(
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     Box(Modifier.weight(1f)) {
                         val review = reviewRead.summary
-                        if (reviewRead.initialPending) {
+                        ShimmerSlot(reviewRead.initialPending, placeholder = {
                             StoreLoadingLine(null, typography().xxs, width = 0.5f)
-                        } else if (review != null) {
-                            val label = if (review.count == 0) stringResource(R.string.theme_store_no_reviews)
-                            else stringResource(R.string.theme_store_rating_count, review.average, review.count)
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                if (review.count > 0) Icon(painterResource(R.drawable.star_brilliant), null, Modifier.size(12.dp), tint = colorPalette().accent)
+                        }) {
+                            if (review != null) {
+                                val label = if (review.count == 0) stringResource(R.string.theme_store_no_reviews)
+                                else stringResource(R.string.theme_store_rating_count, review.average, review.count)
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    if (review.count > 0) Icon(painterResource(R.drawable.star_brilliant), null, Modifier.size(12.dp), tint = colorPalette().accent)
+                                    if (shimmer) StoreLoadingLine(label, typography().xxs)
+                                    else StoreText(label, secondary = true, style = typography().xxs)
+                                }
+                            } else if (!offline) {
+                                val label = stringResource(R.string.theme_store_reviews_unavailable)
                                 if (shimmer) StoreLoadingLine(label, typography().xxs)
                                 else StoreText(label, secondary = true, style = typography().xxs)
                             }
-                        } else if (!offline) {
-                            val label = stringResource(R.string.theme_store_reviews_unavailable)
+                        }
+                    }
+                    ShimmerSlot(sizeLoading && appearanceSize == null, placeholder = {
+                        Box(Modifier.width(32.dp)) {
+                            StoreLoadingLine(null, typography().xxs, width = 1f)
+                        }
+                    }) {
+                        appearanceSize?.let {
+                            val label = Formatter.formatShortFileSize(context, it.toLong())
                             if (shimmer) StoreLoadingLine(label, typography().xxs)
                             else StoreText(label, secondary = true, style = typography().xxs)
                         }
-                    }
-                    if (sizeLoading && appearanceSize == null) Box(Modifier.width(32.dp)) {
-                        StoreLoadingLine(null, typography().xxs, width = 1f)
-                    } else appearanceSize?.let {
-                        val label = Formatter.formatShortFileSize(context, it.toLong())
-                        if (shimmer) StoreLoadingLine(label, typography().xxs)
-                        else StoreText(label, secondary = true, style = typography().xxs)
                     }
                 }
             }

@@ -1,6 +1,6 @@
 package app.n_zik.android.components.settings.appearance.preview
 
-import app.n_zik.android.components.ui.UiRetryButton
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -23,9 +23,16 @@ import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchEmptySpace
 import app.n_zik.android.components.search.UnifiedSearchBar
 import app.n_zik.android.components.settings.common.SettingsDescription
+import app.n_zik.android.components.ui.UiRetryButton
+import app.n_zik.android.ui.components.LazyShimmer
+import app.n_zik.android.ui.components.ShimmerRows
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 
 internal fun LazyGridScope.creatorDetailItems(
+    authorFade: ShimmerRows,
+    themeFade: ShimmerRows,
+    profileModifier: Modifier,
+    statusModifier: Modifier,
     profile: CreatorProfile?,
     authored: List<StoreTheme>,
     catalog: ThemeStoreCatalog,
@@ -52,46 +59,54 @@ internal fun LazyGridScope.creatorDetailItems(
     val author = profile?.let { StoreAuthor(it.githubId, it.login) } ?: authored.firstOrNull()?.author
     if (author != null) {
         item(key = "creator-profile", span = { GridItemSpan(maxLineSpan) }) {
-            CreatorProfileHeader(
-                onEditProfile = onEditCreator.takeIf { author.githubId == ownCreatorId },
-                profile = profile,
-                author = author,
-                themeCount = authored.size.takeIf { hasThemes() },
-                catalog = catalog,
-                followed = isFollowing(),
-                themeCountPending = themesPending,
-                query = query(),
-                onQueryChanged = onQueryChange,
-                official = isOfficial,
-                publicationAlerts = publicationAlerts(),
-                canSetPublicationAlerts = hasThemes(),
-                onTogglePublicationAlerts = onTogglePublicationAlerts,
-            ) {
-                toggleFollow(author)
+            Box(profileModifier) {
+                CreatorProfileHeader(
+                    onEditProfile = onEditCreator.takeIf { author.githubId == ownCreatorId },
+                    profile = profile,
+                    author = author,
+                    themeCount = authored.size.takeIf { hasThemes() },
+                    catalog = catalog,
+                    followed = isFollowing(),
+                    themeCountPending = themesPending,
+                    query = query(),
+                    onQueryChanged = onQueryChange,
+                    official = isOfficial,
+                    publicationAlerts = publicationAlerts(),
+                    canSetPublicationAlerts = hasThemes(),
+                    onTogglePublicationAlerts = onTogglePublicationAlerts,
+                ) {
+                    toggleFollow(author)
+                }
             }
         }
         if (hasThemes() && matchingThemes.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                if (query().text.isNotBlank()) {
-                    SearchEmptyFeedback(query().text, empty = true, loading = loading() || forceLoadingShimmerPreview())
-                    SearchEmptySpace(Modifier.heightIn(min = emptyContentHeight()))
-                } else {
-                    StoreEmptyMessage(R.string.theme_store_no_published_themes, Modifier.heightIn(min = emptyContentHeight()))
+                Box(statusModifier) {
+                    if (query().text.isNotBlank()) {
+                        SearchEmptyFeedback(query().text, empty = true, loading = loading() || forceLoadingShimmerPreview())
+                        SearchEmptySpace(Modifier.heightIn(min = emptyContentHeight()))
+                    } else {
+                        StoreEmptyMessage(R.string.theme_store_no_published_themes, Modifier.heightIn(min = emptyContentHeight()))
+                    }
                 }
             }
         }
         if (!loading() && !hasThemes()) {
             item(key = "creator-theme-error", span = { GridItemSpan(maxLineSpan) }) {
-                StoreCatalogFailure(retryCatalog)
+                Box(statusModifier) { StoreCatalogFailure(retryCatalog) }
             }
         }
         items(matchingThemes, key = { it.themeId }, itemContent = themeCard)
     }
     if (author == null) {
+        if (themesPending || creatorsPending) {
+            item(key = "creator-profile-loading", span = { GridItemSpan(maxLineSpan) }) {
+                LazyShimmer(authorFade) { CreatorProfilePlaceholder() }
+            }
+        }
         item(key = "creator-profile-status", span = { GridItemSpan(maxLineSpan) }) {
             when {
                 themesPending || creatorsPending -> Column {
-                    CreatorProfilePlaceholder()
                     UnifiedSearchBar(
                         input = query(),
                         onInputChanged = onQueryChange,
@@ -100,17 +115,19 @@ internal fun LazyGridScope.creatorDetailItems(
                         onClear = { onQueryChange(TextFieldValue()) },
                     )
                 }
-                creatorsFailed() || !hasThemes() -> StoreCatalogFailure(retryCatalog)
-                else -> StoreEmptyMessage(
-                    R.string.theme_store_no_published_themes,
-                    Modifier.heightIn(min = emptyContentHeight()),
-                )
+                else -> Box(profileModifier) {
+                    if (creatorsFailed() || !hasThemes()) StoreCatalogFailure(retryCatalog)
+                    else StoreEmptyMessage(
+                        R.string.theme_store_no_published_themes,
+                        Modifier.heightIn(min = emptyContentHeight()),
+                    )
+                }
             }
         }
     }
     if (themesPending) {
         items(4, key = { "creator-theme-loading:$it" }, contentType = { "theme-placeholder" }) {
-            ThemeStoreCardPlaceholder()
+            LazyShimmer(themeFade) { ThemeStoreCardPlaceholder() }
         }
     }
 }

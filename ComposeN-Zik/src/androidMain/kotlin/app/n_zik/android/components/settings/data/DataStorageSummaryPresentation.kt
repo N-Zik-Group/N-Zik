@@ -43,6 +43,7 @@ import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.isProcessStorageProfile
 import app.n_zik.android.thumbnailShape
 import app.n_zik.android.typography
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.utils.DEFAULT_PROFILE_ID
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.shimmerEffect
@@ -105,16 +106,18 @@ internal fun StorageScopeSummary(volume: StorageBreakdown?, profile: ProfileStor
         StorageSectionBand(section, if (chart == null) Modifier else Modifier.testTag("data.storage.nzik-section"))
         if (chart == null || chart.totalBytes > 0) {
             Spacer(Modifier.height(16.dp))
-            if (chart == null) {
+            ShimmerSlot(chart == null, placeholder = {
                 Spacer(Modifier.fillMaxWidth().height(20.dp).clip(CircleShape).shimmerEffect())
-            } else if (chartScope != null) {
-                val barTotal = Formatter.formatShortFileSize(context, chart.totalBytes)
-                val description = if (profile == null) {
-                    stringResource(R.string.storage_breakdown_device_bar_accessibility, barTotal)
-                } else {
-                    stringResource(R.string.storage_breakdown_bar_accessibility, section, barTotal)
+            }) {
+                if (chartScope != null && chart != null) {
+                    val barTotal = Formatter.formatShortFileSize(context, chart.totalBytes)
+                    val description = if (profile == null) {
+                        stringResource(R.string.storage_breakdown_device_bar_accessibility, barTotal)
+                    } else {
+                        stringResource(R.string.storage_breakdown_bar_accessibility, section, barTotal)
+                    }
+                    chartScope.Bar(description)
                 }
-                chartScope.Bar(description)
             }
             Spacer(Modifier.height(7.dp))
         } else Spacer(Modifier.height(4.dp))
@@ -162,8 +165,7 @@ internal fun StorageScopeSummary(volume: StorageBreakdown?, profile: ProfileStor
             StorageUsagePercentage(if (volume != null && free != null) volume.totalBytes - free else null, volume?.totalBytes)
         }
     }
-    if (chart == null) Column { content(null) }
-    else StorageChart(chart) { content(this) }
+    StorageChart(chart ?: StorageBreakdown(0L, emptyMap())) { content(if (chart == null) null else this) }
 }
 
 @Composable
@@ -185,15 +187,15 @@ private fun StorageUsagePercentage(used: Long?, capacity: Long?) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BasicText(stringResource(R.string.storage_breakdown_usage), Modifier.weight(1f), style = style)
-        if (used != null && capacity != null) {
+        ShimmerSlot(used == null || capacity == null, placeholder = {
+            StorageAmountPlaceholder()
+        }) {
             BasicText(
-                text = storageUsagePercentageText(used, capacity),
+                text = storageUsagePercentageText(requireNotNull(used), requireNotNull(capacity)),
                 modifier = Modifier.testTag("data.storage.chart.percentage"),
                 style = style.copy(textAlign = TextAlign.End),
                 maxLines = 1,
             )
-        } else {
-            StorageAmountPlaceholder()
         }
     }
 }
@@ -239,13 +241,13 @@ internal fun StorageAmountRow(
             Box(Modifier.size(10.dp).then(dot).background(dotColor, CircleShape))
         }
         BasicText(text = label, modifier = Modifier.weight(1f), style = if (emphasizeLabel) style.semiBold else style)
-        if (bytes != null) {
+        ShimmerSlot(bytes == null, placeholder = {
+            StorageAmountPlaceholder()
+        }) {
             BasicText(
-                text = Formatter.formatShortFileSize(context, bytes),
+                text = Formatter.formatShortFileSize(context, requireNotNull(bytes)),
                 style = style.semiBold.copy(textAlign = TextAlign.End),
             )
-        } else {
-            StorageAmountPlaceholder()
         }
     }
 }

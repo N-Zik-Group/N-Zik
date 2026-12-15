@@ -53,7 +53,9 @@ import app.n_zik.android.components.settings.common.SettingsScrollToTop
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.enums.TransitionEffect
+import app.n_zik.android.ui.components.LazyShimmer
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
+import app.n_zik.android.ui.components.rememberShimmerRows
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.preferences
@@ -225,6 +227,12 @@ internal fun ThemeStoreLanding(
     val isPreviewSection = !hasExploreQuery && effectiveTag == null && selectedTags.isEmpty() && section == null
     val labels = availableTabs.map { stringResource(it.label) }
 
+    val creatorsPending = creatorsLoading && loadedCreators == null
+    val themesPending = loading && themes == null
+    val visibleAuthors = if (searchTerm.isBlank()) authorIds else matchingCreators
+    val authorPending = if (creatorId != null) creatorId !in authorIds else visibleAuthors.isEmpty()
+    val authorFade = rememberShimmerRows(authorPending && (themesPending || creatorsPending), 0)
+    val themeFade = rememberShimmerRows(themesPending, 0)
     val gridState = rememberLazyGridState()
     val floatingBackdrop = rememberGlassFloatingActionBackdrop()
     val density = LocalDensity.current
@@ -281,11 +289,12 @@ internal fun ThemeStoreLanding(
                 }
                 return@LazyVerticalGrid
             }
-            val creatorsPending = creatorsLoading && loadedCreators == null
-            val themesPending = loading && themes == null
             val retryCatalog = { expireThemeStoreReads(); retry++; Unit }
             if (creatorId != null) {
                 creatorDetailItems(
+                    authorFade, themeFade,
+                    profileModifier = authorFade.modifier(0),
+                    statusModifier = themeFade.modifier(0),
                     profile = creators.firstOrNull { it.githubId == creatorId },
                     authored = byAuthor[creatorId].orEmpty(),
                     catalog = catalog,
@@ -309,7 +318,7 @@ internal fun ThemeStoreLanding(
                     ThemeStoreCard(
                         theme, catalog, glass,
                         suspended = "${theme.themeId}:theme" in pendingReports,
-                        modifier = Modifier.animateItem(fadeInSpec = tween(200), fadeOutSpec = tween(150)),
+                        modifier = themeFade.modifier(0).animateItem(fadeInSpec = null, fadeOutSpec = tween(150)),
                         official = verifiedIds?.contains(theme.author.githubId) == true,
                         showCatalogInfo = true,
                         refreshVersion = retry,
@@ -331,27 +340,28 @@ internal fun ThemeStoreLanding(
                         textFieldTestTag = "themeStoreAuthorsSearch",
                     )
                 }
-                val visibleAuthors = if (searchTerm.isBlank()) authorIds else matchingCreators
                 if (visibleAuthors.isEmpty()) {
                     if (themesPending || creatorsPending) {
                         items(5, key = { "creator-loading:$it" }, span = { GridItemSpan(maxLineSpan) }, contentType = { "creator-placeholder" }) {
-                            CreatorCardPlaceholder()
+                            LazyShimmer(authorFade) { CreatorCardPlaceholder() }
                         }
                     } else {
                         item(key = "creator-list-status", span = { GridItemSpan(maxLineSpan) }) {
-                            when {
-                                creatorsFailed || themes == null -> StoreCatalogFailure(retryCatalog)
-                                searchTerm.isNotBlank() -> {
-                                    SearchEmptyFeedback(query.text, empty = true, loading = forceLoadingShimmerPreview())
-                                    SearchEmptySpace(Modifier.heightIn(min = emptyContentHeight))
+                            Box(authorFade.modifier(0)) {
+                                when {
+                                    creatorsFailed || themes == null -> StoreCatalogFailure(retryCatalog)
+                                    searchTerm.isNotBlank() -> {
+                                        SearchEmptyFeedback(query.text, empty = true, loading = forceLoadingShimmerPreview())
+                                        SearchEmptySpace(Modifier.heightIn(min = emptyContentHeight))
+                                    }
+                                    else -> StoreEmptyMessage(R.string.theme_store_no_results, Modifier.heightIn(min = emptyContentHeight))
                                 }
-                                else -> StoreEmptyMessage(R.string.theme_store_no_results, Modifier.heightIn(min = emptyContentHeight))
                             }
                         }
                     }
                 }
                 items(visibleAuthors, key = { "creator:$it" }, span = { GridItemSpan(maxLineSpan) }) { id ->
-                    Box(Modifier.animateItem()) {
+                    Box(authorFade.modifier(0).animateItem(fadeInSpec = null)) {
                         CreatorCard(
                             creators.firstOrNull { it.githubId == id }, byAuthor[id].orEmpty(), catalog,
                             followed = follows.any { it.githubId == id }, official = verifiedIds?.contains(id) == true, onFollow = toggleFollow,
@@ -398,6 +408,8 @@ internal fun ThemeStoreLanding(
                     val hasResults = filtered.isNotEmpty() || matchingCreators.isNotEmpty() ||
                         (isPreviewSection && authorIds.isNotEmpty())
                     exploreThemeStatus(
+                        themeFade,
+                        statusModifier = themeFade.modifier(0),
                         tabContentModifier = tabContentModifier,
                         hasThemes = { themes != null },
                         loading = { loading },
@@ -409,6 +421,7 @@ internal fun ThemeStoreLanding(
                         onRetry = retryCatalog,
                     )
                     if (hasResults) exploreThemeItems(
+                        themeModifier = tabContentModifier.then(themeFade.modifier(0)),
                         section = section,
                         isPreviewSection = isPreviewSection,
                         filtered = filtered,

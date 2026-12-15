@@ -52,6 +52,7 @@ import app.n_zik.android.components.ui.screens.profiles.ProfileFaceAvatar
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.typography
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
 import app.n_zik.android.uiRoundnessShape
@@ -327,8 +328,11 @@ internal fun CreatorProfileHeader(
             onClear = { onQueryChanged(TextFieldValue()) },
         )
         Box(Modifier.padding(top = 8.dp)) {
-            if (themeCountPending) StoreLoadingLine(null, typography().xs.copy(fontWeight = FontWeight.SemiBold))
-            else themeCount?.let { StoreSectionHeader(R.string.theme_store_published_theme_count, themeCount = it) }
+            ShimmerSlot(themeCountPending, placeholder = {
+                StoreLoadingLine(null, typography().xs.copy(fontWeight = FontWeight.SemiBold))
+            }) {
+                themeCount?.let { StoreSectionHeader(R.string.theme_store_published_theme_count, themeCount = it) }
+            }
         }
     }
 }

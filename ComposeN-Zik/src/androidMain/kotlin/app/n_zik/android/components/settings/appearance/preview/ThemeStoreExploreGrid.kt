@@ -1,6 +1,5 @@
 package app.n_zik.android.components.settings.appearance.preview
 
-import app.n_zik.android.components.ui.UiRetryButton
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +24,9 @@ import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchEmptySpace
 import app.n_zik.android.components.search.UnifiedSearchBar
 import app.n_zik.android.components.settings.common.SettingsDescription
+import app.n_zik.android.components.ui.UiRetryButton
+import app.n_zik.android.ui.components.LazyShimmer
+import app.n_zik.android.ui.components.ShimmerRows
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 
 internal fun LazyGridScope.exploreThemeSearch(
@@ -55,6 +57,8 @@ internal fun LazyGridScope.exploreThemeSearch(
 }
 
 internal fun LazyGridScope.exploreThemeStatus(
+    themeFade: ShimmerRows,
+    statusModifier: Modifier,
     tabContentModifier: Modifier,
     hasThemes: () -> Boolean,
     loading: () -> Boolean,
@@ -67,9 +71,9 @@ internal fun LazyGridScope.exploreThemeStatus(
 ) {
     if (!hasThemes()) {
         if (loading()) {
-            items(4, key = { "theme-loading:$it" }) { ThemeStoreCardPlaceholder(tabContentModifier) }
+            items(4, key = { "theme-loading:$it" }) { LazyShimmer(themeFade) { ThemeStoreCardPlaceholder(tabContentModifier) } }
         } else item(span = { GridItemSpan(maxLineSpan) }) {
-            Column(tabContentModifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(tabContentModifier.then(statusModifier).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 SettingsDescription(
                     stringResource(R.string.theme_store_catalog_unavailable),
                     Modifier.fillMaxWidth(),
@@ -80,7 +84,7 @@ internal fun LazyGridScope.exploreThemeStatus(
         }
     }
     if (!hasResults && hasThemes()) item(key = "store-search-empty", span = { GridItemSpan(maxLineSpan) }) {
-        Box(tabContentModifier.fillMaxWidth()) {
+        Box(tabContentModifier.then(statusModifier).fillMaxWidth()) {
             if (hasExploreQuery) {
                 SearchEmptyFeedback(
                     query(),
@@ -96,6 +100,7 @@ internal fun LazyGridScope.exploreThemeStatus(
 }
 
 internal fun LazyGridScope.exploreThemeItems(
+    themeModifier: Modifier,
     section: ThemeStoreSection?,
     isPreviewSection: Boolean,
     filtered: List<StoreTheme>,
@@ -113,14 +118,14 @@ internal fun LazyGridScope.exploreThemeItems(
             if (matches.isNotEmpty()) {
                 item(key = "section:${category.routeKey}", span = { GridItemSpan(maxLineSpan) }) {
                     Box(
-                        tabContentModifier.animateItem().fillMaxWidth()
+                        themeModifier.animateItem(fadeInSpec = null).fillMaxWidth()
                             .padding(top = if (category == ThemeStoreSection.New) 0.dp else 20.dp),
                     ) {
                         StoreSectionHeader(category.label) { onSeeAll(category) }
                     }
                 }
                 items(matches.take(4), key = { "${category.routeKey}:${it.themeId}" }) { theme ->
-                    themeCard(theme, tabContentModifier.animateItem())
+                    themeCard(theme, themeModifier.animateItem(fadeInSpec = null))
                 }
             }
         }
@@ -150,12 +155,12 @@ internal fun LazyGridScope.exploreThemeItems(
             }
         }
         if (section == null && filtered.isNotEmpty()) item(key = "theme-search-results", span = { GridItemSpan(maxLineSpan) }) {
-            Box(tabContentModifier.animateItem().fillMaxWidth()) {
+            Box(themeModifier.animateItem(fadeInSpec = null).fillMaxWidth()) {
                 StoreSectionHeader(R.string.theme_store_results)
             }
         }
         items(filtered, key = { it.themeId }) { theme ->
-            themeCard(theme, tabContentModifier.animateItem(fadeInSpec = tween(200), fadeOutSpec = tween(150)))
+            themeCard(theme, themeModifier.animateItem(fadeInSpec = null, fadeOutSpec = tween(150)))
         }
     }
 }

@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import androidx.compose.ui.res.pluralStringResource
 import app.n_zik.android.components.dialog.common.DialogFrame
@@ -314,10 +315,12 @@ private fun OnDeviceOptions(search: Search, target: ProfileStorageIdentity) {
                     ) {
                         Icon(painterResource(icon), null, Modifier.size(18.dp), tint = colorPalette().accent)
                         Text(stringResource(label), Modifier.weight(1f), color = colorPalette().text, style = typography().s)
-                        if (count == null) {
+                        ShimmerSlot(count == null, placeholder = {
                             ItemTextPlaceholder(null, typography().s.copy(fontWeight = FontWeight.SemiBold), Modifier.width(28.dp), width = 1f)
-                        } else Text("%d".format(count), color = colorPalette().text, style = typography().s,
-                            fontWeight = FontWeight.SemiBold)
+                        }) {
+                            Text("%d".format(requireNotNull(count)), color = colorPalette().text, style = typography().s,
+                                fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
                 result?.folders.orEmpty().sorted().forEach { folder ->

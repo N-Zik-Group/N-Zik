@@ -1,6 +1,5 @@
 package app.n_zik.android.components.settings.appearance.preview
 
-import app.n_zik.android.components.ui.UiRetryButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -65,6 +64,7 @@ import app.n_zik.android.components.settings.common.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.SettingsDescription
 import app.n_zik.android.components.settings.common.SettingsScrollToTop
 import app.n_zik.android.components.ui.NzikCheckbox
+import app.n_zik.android.components.ui.UiRetryButton
 import app.n_zik.android.components.ui.screens.home.GlassHomeChips
 import app.n_zik.android.core.navigation.currentPageNavigationEntry
 import app.n_zik.android.core.navigation.navigationChromeTween
@@ -73,6 +73,7 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.typography
+import app.n_zik.android.ui.components.rememberShimmerTransition
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.preferences
@@ -186,8 +187,57 @@ internal fun ThemeStoreDetailScreen(
             val bundledTheme = builtIn?.theme
             val selected = bundledTheme ?: theme
             val loadingBundledPreviews = bundledTheme?.previews?.isEmpty() == true
-            if (removedLocal != null || (selected == null && loading) || loadingBundledPreviews) {
-                val previewedTheme = selected ?: initialDownload?.theme
+            val pending = removedLocal != null || (selected == null && loading) || loadingBundledPreviews
+            val transition = rememberShimmerTransition(pending)
+            transition.Content {
+                if (!pending) {
+                    if (selected != null) {
+                        key(profileId, selected.themeId, selected.revision) {
+                            val scroll = rememberLazyListState()
+                            val floatingBackdrop = rememberGlassFloatingActionBackdrop()
+                            ThemeStoreDetailContent(
+                                theme = selected,
+                                catalog = catalog,
+                                library = library,
+                                downloads = downloads,
+                                retry = retry,
+                                padding = padding,
+                                profileId = profileId,
+                                lastSync = lastSync,
+                                localPackage = localPackage,
+                                builtIn = builtIn,
+                                scroll = scroll,
+                                modifier = Modifier.glassFloatingActionContent(floatingBackdrop),
+                                onRemoved = ::leaveDetail,
+                                onRevision = { target ->
+                                    navController.navigate("${NavRoutes.themeStoreDetail.name}/${selected.themeId}/$target")
+                                },
+                            ) {
+                                if (offline) Toaster.e(R.string.theme_store_offline_unavailable)
+                                else navController.navigate("${NavRoutes.themeStoreCreator.name}/${selected.author.githubId}")
+                            }
+                            GlassFloatingActions(floatingBackdrop) {
+                                SettingsScrollToTop(scroll, modifier = Modifier.testTag("themeStore.detail.scrollToTop"))
+                            }
+                        }
+                    } else {
+                        Column(Modifier.fillMaxSize().padding(padding), horizontalAlignment = Alignment.CenterHorizontally) {
+                            DetailHeader()
+                            val message = when {
+                                localPackage -> R.string.common_load_failed
+                                offline -> R.string.theme_store_offline_unavailable
+                                else -> R.string.theme_store_catalog_unavailable
+                            }
+                            SettingsDescription(stringResource(message), textAlign = TextAlign.Center)
+                            if (!offline && !localPackage) {
+                                UiRetryButton(onClick = { expireThemeStoreReads(); retry++ })
+                            }
+                        }
+                    }
+                }
+            }
+            transition.Placeholder {
+                val previewedTheme = initialDownload?.theme ?: selected
                 val ownsTheme = previewedTheme != null && signedInCreatorId() == previewedTheme.author.githubId
                 val showSettings = previewedTheme != null && downloads.any { it.id == "${previewedTheme.themeId}:${previewedTheme.revision}" }
                 ThemeDetailPlaceholder(
@@ -196,52 +246,10 @@ internal fun ThemeStoreDetailScreen(
                     showWithdraw = ownsTheme && !offline,
                     showSettings = showSettings,
                 ) {
-                    if (previewedTheme != null && removedLocal == null && !loadingBundledPreviews) {
+                    if (pending && previewedTheme != null && removedLocal == null && !loadingBundledPreviews) {
                         ThemePreviewGallery(previewedTheme, catalog, retry)
                     } else {
                         ThemeGalleryPlaceholder()
-                    }
-                }
-            } else if (selected != null) {
-                key(profileId, selected.themeId, selected.revision) {
-                    val scroll = rememberLazyListState()
-                    val floatingBackdrop = rememberGlassFloatingActionBackdrop()
-                    ThemeStoreDetailContent(
-                        theme = selected,
-                        catalog = catalog,
-                        library = library,
-                        downloads = downloads,
-                        retry = retry,
-                        padding = padding,
-                        profileId = profileId,
-                        lastSync = lastSync,
-                        localPackage = localPackage,
-                        builtIn = builtIn,
-                        scroll = scroll,
-                        modifier = Modifier.glassFloatingActionContent(floatingBackdrop),
-                        onRemoved = ::leaveDetail,
-                        onRevision = { target ->
-                            navController.navigate("${NavRoutes.themeStoreDetail.name}/${selected.themeId}/$target")
-                        },
-                    ) {
-                        if (offline) Toaster.e(R.string.theme_store_offline_unavailable)
-                        else navController.navigate("${NavRoutes.themeStoreCreator.name}/${selected.author.githubId}")
-                    }
-                    GlassFloatingActions(floatingBackdrop) {
-                        SettingsScrollToTop(scroll, modifier = Modifier.testTag("themeStore.detail.scrollToTop"))
-                    }
-                }
-            } else {
-                Column(Modifier.fillMaxSize().padding(padding), horizontalAlignment = Alignment.CenterHorizontally) {
-                    DetailHeader()
-                    val message = when {
-                        localPackage -> R.string.common_load_failed
-                        offline -> R.string.theme_store_offline_unavailable
-                        else -> R.string.theme_store_catalog_unavailable
-                    }
-                    SettingsDescription(stringResource(message), textAlign = TextAlign.Center)
-                    if (!offline && !localPackage) {
-                        UiRetryButton(onClick = { expireThemeStoreReads(); retry++ })
                     }
                 }
             }
@@ -260,7 +268,7 @@ private fun ThemeDetailPlaceholder(
     showSettings: Boolean,
     gallery: @Composable () -> Unit,
 ) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), userScrollEnabled = false, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { DetailHeader() }
         lastSync?.let { timestamp -> item { StoreLastSync(timestamp) } }
         item { gallery() }

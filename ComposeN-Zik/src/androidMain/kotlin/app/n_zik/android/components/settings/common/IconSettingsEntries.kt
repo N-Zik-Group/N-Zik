@@ -40,6 +40,7 @@ import app.n_zik.android.components.dialog.common.ValueSelectorDialog
 import app.n_zik.android.components.ui.horizontalLayoutOutset
 import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.typography
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.ui.components.themed.HeaderIconButton
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
@@ -121,24 +122,30 @@ fun OtherSettingsEntry(
                             BasicText(text = title, style = typography().s.semiBold.copy(color = colorPalette().text))
                         }
                     }
-                    if (descriptionLoading) {
-                        Spacer(Modifier.height(2.dp))
-                        ItemTextPlaceholder(null, typography().xs, width = 0.48f)
-                    } else if (text.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        if (shimmer || shimmerText) MeasuredMetadataPlaceholder(text, typography().xs)
-                        else BasicText(
-                            text = text,
-                            style = typography().xs.copy(
-                                color = colorPalette().textSecondary
+                    ShimmerSlot(descriptionLoading, placeholder = {
+                        Column {
+                            Spacer(Modifier.height(2.dp))
+                            ItemTextPlaceholder(null, typography().xs, width = 0.48f)
+                        }
+                    }) {
+                        if (text.isNotEmpty()) Column {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            if (shimmer || shimmerText) MeasuredMetadataPlaceholder(text, typography().xs)
+                            else BasicText(
+                                text = text,
+                                style = typography().xs.copy(
+                                    color = colorPalette().textSecondary
+                                )
                             )
-                        )
+                        }
                     }
-                    if (selectedValueLoading) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        ItemTextPlaceholder(null, typography().xs.copy(fontWeight = FontWeight.Bold), width = 0.48f)
-                    } else if (!shimmer) {
-                        SelectedSettingValue(selectedValueText)
+                    ShimmerSlot(selectedValueLoading, placeholder = {
+                        Column {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            ItemTextPlaceholder(null, typography().xs.copy(fontWeight = FontWeight.Bold), width = 0.48f)
+                        }
+                    }) {
+                        if (!shimmer) SelectedSettingValue(selectedValueText)
                     }
                 }
 

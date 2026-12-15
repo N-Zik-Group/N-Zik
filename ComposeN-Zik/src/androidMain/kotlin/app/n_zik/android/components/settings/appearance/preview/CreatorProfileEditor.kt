@@ -8,17 +8,18 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -28,24 +29,25 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.mapSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import timber.log.Timber
 
+import app.n_zik.android.R
 import app.n_zik.android.artistThumbnailShape
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.ButtonRow
@@ -67,9 +69,9 @@ import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.navigation.currentPageNavigationEntry
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.R
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
+import app.n_zik.android.ui.components.rememberShimmerTransition
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.shimmerEffect
@@ -117,41 +119,49 @@ internal fun CreatorProfileEditor(id: Long, login: String, target: ThemeStoreCre
             loading = false
         }
     }
-    if (loading) {
-        SettingsSectionCard(
-            title = stringResource(R.string.theme_store_creator_profile),
-            icon = R.drawable.person,
-            horizontalPadding = 0.dp,
-            bottomSpacing = 0.dp,
-            content = {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StoreLoadingShape(Modifier.fillMaxWidth().aspectRatio(2.2f))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Spacer(
-                            Modifier.size(56.dp).clip(artistThumbnailShape()).shimmerEffect(),
-                        )
-                        Column(Modifier.weight(1f)) {
-                            StoreLoadingLine(null, typography().m)
-                            StoreLoadingLine("@$login", typography().s, width = 0.45f)
+    val transition = rememberShimmerTransition(loading)
+    // Release the loading cards' height as soon as the editable cards mount.
+    val overlay = if (loading) Modifier else Modifier.layout { measurable, constraints ->
+        val cards = measurable.measure(constraints)
+        layout(cards.width, 0) { cards.place(0, 0) }
+    }
+    transition.Placeholder(overlay) {
+        Column {
+            SettingsSectionCard(
+                title = stringResource(R.string.theme_store_creator_profile),
+                icon = R.drawable.person,
+                horizontalPadding = 0.dp,
+                bottomSpacing = 0.dp,
+                content = {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        StoreLoadingShape(Modifier.fillMaxWidth().aspectRatio(2.2f))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Spacer(
+                                Modifier.size(56.dp).clip(artistThumbnailShape()).shimmerEffect(),
+                            )
+                            Column(Modifier.weight(1f)) {
+                                StoreLoadingLine(null, typography().m)
+                                StoreLoadingLine("@$login", typography().s, width = 0.45f)
+                            }
                         }
                     }
-                }
-            },
-        )
-        SettingsSectionCard(
-            title = stringResource(R.string.theme_store_creator_identity),
-            icon = R.drawable.person,
-            horizontalPadding = 0.dp,
-            bottomSpacing = 0.dp,
-            content = {
-                Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StoreLoadingShape(Modifier.fillMaxWidth().height(56.dp))
-                    StoreLoadingShape(Modifier.fillMaxWidth().height(76.dp))
-                }
-            },
-        )
-        return
+                },
+            )
+            SettingsSectionCard(
+                title = stringResource(R.string.theme_store_creator_identity),
+                icon = R.drawable.person,
+                horizontalPadding = 0.dp,
+                bottomSpacing = 0.dp,
+                content = {
+                    Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        StoreLoadingShape(Modifier.fillMaxWidth().height(56.dp))
+                        StoreLoadingShape(Modifier.fillMaxWidth().height(76.dp))
+                    }
+                },
+            )
+        }
     }
+    if (loading) return
     var name by rememberSaveable { mutableStateOf(saved?.optString("name")) }
     var bio by rememberSaveable { mutableStateOf(saved?.optString("bio")) }
     var avatar by rememberSaveable { mutableStateOf(saved?.optString("avatar")) }
@@ -222,6 +232,7 @@ internal fun CreatorProfileEditor(id: Long, login: String, target: ThemeStoreCre
         mutableStateOf<CreatorPublicationDraft?>(null)
     }
     SettingsSectionCard(
+        modifier = transition.contentModifier(),
         title = stringResource(R.string.theme_store_creator_profile),
         icon = R.drawable.person,
         horizontalPadding = 0.dp,
@@ -270,7 +281,7 @@ internal fun CreatorProfileEditor(id: Long, login: String, target: ThemeStoreCre
     )
     SettingsSectionCard(
         title = stringResource(R.string.theme_store_creator_identity),
-        modifier = creatorTargetModifier(target, ThemeStoreCreatorTarget.PublicInformation),
+        modifier = creatorTargetModifier(target, ThemeStoreCreatorTarget.PublicInformation).then(transition.contentModifier()),
         icon = R.drawable.person,
         horizontalPadding = 0.dp,
         bottomSpacing = 0.dp,

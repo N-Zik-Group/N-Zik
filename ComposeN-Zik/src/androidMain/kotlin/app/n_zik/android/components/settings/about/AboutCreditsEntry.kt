@@ -27,6 +27,7 @@ import app.n_zik.android.components.settings.common.ModernSettingsEntry
 import app.n_zik.android.components.settings.common.SettingsDescription
 import app.n_zik.android.components.settings.common.settingsSearchTarget
 import app.n_zik.android.typography
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.semiBold
@@ -68,18 +69,19 @@ internal fun AboutCreditsEntry() {
         exit = fadeOut(tween(200)) + scaleOut(tween(200), targetScale = 0.95f),
     ) {
         val contentModifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 8.dp)
-        when {
-            result == null -> Column(contentModifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ShimmerSlot(result == null, placeholder = {
+            Column(contentModifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ItemTextPlaceholder(null, typography().s.semiBold, width = 0.42f)
                 ItemTextPlaceholder(null, typography().s, width = 0.84f)
                 ItemTextPlaceholder(null, typography().s, width = 0.72f)
             }
-            credits != null -> MarkdownText(
+        }) {
+            if (credits != null) MarkdownText(
                 markdown = credits,
                 modifier = contentModifier,
                 style = TextStyle(color = colorPalette().text),
             )
-            else -> SettingsDescription(stringResource(R.string.common_load_failed), modifier = contentModifier)
+            else SettingsDescription(stringResource(R.string.common_load_failed), modifier = contentModifier)
         }
     }
 }

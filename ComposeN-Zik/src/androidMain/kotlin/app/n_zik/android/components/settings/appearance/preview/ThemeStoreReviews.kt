@@ -52,6 +52,7 @@ import app.n_zik.android.components.ui.UiTextButton
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.typography
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.shimmerEffect
@@ -242,48 +243,52 @@ internal fun ThemeReviewsDialog(
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (reviewRead.initialPending) {
-                StoreLoadingLine(null, typography().s)
-                repeat(2) {
-                    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Spacer(Modifier.size(30.dp).clip(artistThumbnailShape()).shimmerEffect())
-                            Box(Modifier.weight(1f)) { StoreLoadingLine(null, typography().s, width = 0.45f) }
-                            DetailIcon(R.drawable.star_brilliant, Modifier.size(14.dp))
-                            Box(Modifier.width(48.dp)) { StoreLoadingLine(null, typography().s, width = 1f) }
+            ShimmerSlot(reviewRead.initialPending, placeholder = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StoreLoadingLine(null, typography().s)
+                    repeat(2) {
+                        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Spacer(Modifier.size(30.dp).clip(artistThumbnailShape()).shimmerEffect())
+                                Box(Modifier.weight(1f)) { StoreLoadingLine(null, typography().s, width = 0.45f) }
+                                DetailIcon(R.drawable.star_brilliant, Modifier.size(14.dp))
+                                Box(Modifier.width(48.dp)) { StoreLoadingLine(null, typography().s, width = 1f) }
+                            }
+                            StoreLoadingLine(null, typography().xxs, width = 0.85f)
                         }
-                        StoreLoadingLine(null, typography().xxs, width = 0.85f)
                     }
                 }
-            } else {
-                if (shimmer) StoreLoadingLine(reviewLabel(reviews), typography().s)
-                else StoreText(reviewLabel(reviews))
-                if (reviews == null && !offline) {
-                    UiTextButton(onClick = onRetry) { StoreText(stringResource(R.string.common_action_retry)) }
-                }
-            }
-            reviews?.comments.orEmpty().forEach { review ->
-                Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (shimmer) Spacer(Modifier.size(30.dp).clip(artistThumbnailShape()).shimmerEffect())
-                        else CreatorAvatar(null, review.author, catalog, 30.dp)
-                        val handle = "@${review.author.login}"
-                        Box(Modifier.weight(1f, fill = false)) {
-                            if (shimmer) StoreLoadingLine(handle, typography().s)
-                            else StoreText(handle)
-                        }
-                        DetailIcon(R.drawable.star_brilliant, Modifier.size(14.dp))
-                        val label = stringResource(R.string.theme_store_review_rating, review.rating)
-                        if (shimmer) StoreLoadingLine(label, typography().s)
-                        else StoreText(label, secondary = true)
+            }) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (shimmer) StoreLoadingLine(reviewLabel(reviews), typography().s)
+                    else StoreText(reviewLabel(reviews))
+                    if (reviews == null && !offline) {
+                        UiTextButton(onClick = onRetry) { StoreText(stringResource(R.string.common_action_retry)) }
                     }
-                    val hidden = "${theme.themeId}:reviews:${theme.revision}" in pending ||
-                        "${theme.themeId}:review:${theme.revision}:${review.author.githubId}" in pending
-                    val comment = if (hidden) stringResource(R.string.theme_store_report_message_hidden) else review.comment
-                    if (shimmer) StoreLoadingLine(comment, typography().xxs, maxLines = Int.MAX_VALUE)
-                    else SettingsDescription(comment)
-                    if (!offline) UiTextButton(onClick = { reportedReviewer = review.author.githubId }) {
-                        StoreText(stringResource(R.string.theme_store_report_review))
+                    reviews?.comments.orEmpty().forEach { review ->
+                        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                if (shimmer) Spacer(Modifier.size(30.dp).clip(artistThumbnailShape()).shimmerEffect())
+                                else CreatorAvatar(null, review.author, catalog, 30.dp)
+                                val handle = "@${review.author.login}"
+                                Box(Modifier.weight(1f, fill = false)) {
+                                    if (shimmer) StoreLoadingLine(handle, typography().s)
+                                    else StoreText(handle)
+                                }
+                                DetailIcon(R.drawable.star_brilliant, Modifier.size(14.dp))
+                                val label = stringResource(R.string.theme_store_review_rating, review.rating)
+                                if (shimmer) StoreLoadingLine(label, typography().s)
+                                else StoreText(label, secondary = true)
+                            }
+                            val hidden = "${theme.themeId}:reviews:${theme.revision}" in pending ||
+                                "${theme.themeId}:review:${theme.revision}:${review.author.githubId}" in pending
+                            val comment = if (hidden) stringResource(R.string.theme_store_report_message_hidden) else review.comment
+                            if (shimmer) StoreLoadingLine(comment, typography().xxs, maxLines = Int.MAX_VALUE)
+                            else SettingsDescription(comment)
+                            if (!offline) UiTextButton(onClick = { reportedReviewer = review.author.githubId }) {
+                                StoreText(stringResource(R.string.theme_store_report_review))
+                            }
+                        }
                     }
                 }
             }
