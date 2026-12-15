@@ -4,40 +4,40 @@ import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.R
-import app.n_zik.android.appContext
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
-import app.n_zik.android.listentogether.listenTogetherGuestLock
-import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.utils.ToastRelay
-import app.n_zik.android.enums.MaxSongs
-import app.n_zik.android.models.Song
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.launchForcePlayAtIndex
-import app.n_zik.android.utils.getEnum
-import app.n_zik.android.utils.maxSongsInQueueKey
-import app.n_zik.android.utils.mediaItems
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.excludeDislikedSongsKey
-import app.n_zik.android.utils.excludeDislikedArtistsKey
-import app.n_zik.android.utils.excludeDislikedAlbumsKey
-import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+import app.n_zik.android.R
+import app.n_zik.android.appContext
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.enums.DislikeMode
+import app.n_zik.android.enums.MaxSongs
+import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
+import app.n_zik.android.listentogether.listenTogetherGuestLock
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.beginImmediateQueueSelection
+import app.n_zik.android.utils.ToastRelay
+import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.excludeDislikedAlbumsKey
+import app.n_zik.android.utils.excludeDislikedArtistsKey
+import app.n_zik.android.utils.excludeDislikedSongsKey
+import app.n_zik.android.utils.getEnum
+import app.n_zik.android.utils.launchForcePlayAtIndex
+import app.n_zik.android.utils.maxSongsInQueueKey
+import app.n_zik.android.utils.mediaItems
+import app.n_zik.android.utils.preferences
+
 @OptIn(UnstableApi::class)
 object Shuffler {
 
-    /** Test seam: overridden with `UnconfinedTestDispatcher()` in `ShufflerTest` so assertions
-     *  made right after [play] stay deterministic instead of racing a real background thread. */
     internal var backgroundDispatcher: CoroutineDispatcher = NzikDispatchers.DATA
     internal val scope = NzikDispatchers.fireAndForget(NzikDispatchers.DATA)
 
@@ -47,19 +47,19 @@ object Shuffler {
         return false
     }
 
-    /**
-     * [onComplete] is invoked once the real work for the given exit path is actually finished,
-     * never before -- on the caller's own thread for the immediate `mediaItems.isEmpty()` early
-     * return below (no coroutine involved yet), and on [NzikDispatchers.UI] for every other exit
-     * path (empty after filtering, a filtering failure, and success/failure of the final playback
-     * dispatch). `play()` itself stays non-suspend (~8 of its ~13 callers invoke it from a
-     * non-suspend `onClick`), so callers that need to react to completion (e.g. clearing a loading
-     * flag) must do so via this callback rather than by assuming `play()` blocks until done, as it
-     * used to via `runBlocking`.
-     */
+    /** Completion runs immediately for rejected requests and on UI after asynchronous work. */
     fun play(
         binder: PlayerServiceModern.Binder,
         mediaItems: List<MediaItem>,
+        onQueueApplied: () -> Unit = {},
+        onComplete: () -> Unit = {},
+    ) = playOwned(binder, mediaItems, null, { true }, onQueueApplied, onComplete)
+
+    internal fun playOwned(
+        binder: PlayerServiceModern.Binder,
+        mediaItems: List<MediaItem>,
+        pendingSelection: (() -> Boolean)?,
+        sameOwner: () -> Boolean,
         onQueueApplied: () -> Unit = {},
         onComplete: () -> Unit = {},
     ) {
@@ -73,11 +73,13 @@ object Shuffler {
             return
         }
 
+        val player = binder.player
+        val ownsSelection = pendingSelection ?: beginImmediateQueueSelection(player, awaitingTracks = true)
+        fun current() = ownsSelection() && binder.player === player && sameOwner()
         scope.launch(backgroundDispatcher) {
             try {
                 var filteredMediaItems = mediaItems
 
-                // Filter disliked songs if setting is enabled
                 val preferences = appContext().preferences
                 val excludeDislikedSongs = preferences.getString(excludeDislikedSongsKey, DislikeMode.Enabled.name)?.let { runCatching { DislikeMode.valueOf(it) }.getOrNull() } ?: DislikeMode.Enabled
                 if (excludeDislikedSongs.isEnabled) {
@@ -89,7 +91,6 @@ object Shuffler {
                     }
                 }
 
-                // Filter songs from disliked artists if setting is enabled
                 val excludeDislikedArtists = preferences.getString(excludeDislikedArtistsKey, DislikeMode.Enabled.name)?.let { runCatching { DislikeMode.valueOf(it) }.getOrNull() } ?: DislikeMode.Enabled
                 if (excludeDislikedArtists.isEnabled) {
                     val dislikedArtistSongIds = Database.songTable.getSongsByDislikedArtists()
@@ -100,7 +101,6 @@ object Shuffler {
                     }
                 }
 
-                // Filter songs from disliked albums if setting is enabled
                 val excludeDislikedAlbums = preferences.getString(excludeDislikedAlbumsKey, DislikeMode.Enabled.name)?.let { runCatching { DislikeMode.valueOf(it) }.getOrNull() } ?: DislikeMode.Enabled
                 if (excludeDislikedAlbums.isEnabled) {
                     val dislikedAlbumSongIds = Database.songTable.getSongsByDislikedAlbums()
@@ -113,7 +113,7 @@ object Shuffler {
 
                 if (filteredMediaItems.isEmpty()) {
                     withContext(NzikDispatchers.UI) {
-                        ToastRelay.i(R.string.player_shuffle_empty_message)
+                        if (current()) ToastRelay.i(R.string.player_shuffle_empty_message)
                         onComplete()
                     }
                     return@launch
@@ -125,13 +125,14 @@ object Shuffler {
                 val toPlay = spreadSmartShuffleRecommendations(filteredMediaItems.shuffled().take(max))
                 withContext(NzikDispatchers.UI) {
                     try {
+                        // The stored-duration selection takes over this claim when it launches.
+                        if (!current()) return@withContext
                         val ready = CompletableDeferred<Unit>()
-                        val player = binder.player
                         val selection = player.launchForcePlayAtIndex(
                             toPlay,
                             0,
                             canApplyQueue = {
-                                if (canStart()) {
+                                if (binder.player === player && sameOwner() && canStart()) {
                                     binder.stopRadio()
                                     true
                                 } else false
@@ -156,17 +157,8 @@ object Shuffler {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // Preference/DB lookups above (getAllDislikedIds/getSongsByDislikedArtists/
-                // getSongsByDislikedAlbums) run with no caller-side try/finally to fall back on
-//
-                // now that this whole block is dispatched off-main -- without this catch, a
-                // transient DB error would leave onComplete() (and therefore any caller's loading
-//
-                // flag) stuck forever instead of surfacing an error toast like the equivalent
-//
-                // failure a few lines below already does.
                 withContext(NzikDispatchers.UI) {
-                    ToastRelay.e(R.string.player_no_song_found)
+                    if (current()) ToastRelay.e(R.string.player_no_song_found)
                     onComplete()
                 }
             }

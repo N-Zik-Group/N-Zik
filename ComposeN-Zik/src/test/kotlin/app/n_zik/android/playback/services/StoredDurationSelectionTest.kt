@@ -105,6 +105,15 @@ class StoredDurationSelectionTest {
     }
 
     @Test
+    fun `a profile switch invalidates an immediate selection awaiting its tracks`() {
+        val owner = owner { items, _ -> items }
+        val claim = owner.beginImmediateSelection(source.player, awaitingTracks = true)
+        assertTrue(claim())
+        profile = "another"
+        assertFalse(claim())
+    }
+
+    @Test
     fun `a direct song tap invalidates a slow Home shelf before it can replace the queue`() {
         val owner = owner { items, _ -> items }
         val shelf = owner.beginImmediateSelection(source.player, awaitingTracks = true)

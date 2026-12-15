@@ -153,6 +153,7 @@ internal class StoredDurationSelectionOwner(
     fun beginImmediateSelection(player: Player, awaitingTracks: Boolean = false): () -> Boolean {
         checkUiThread()
         val initialGeneration = generation
+        val profile = currentProfile()
         val (revision, previous) = synchronized(requests) {
             if (closed || observedPlayer !== player) return { false }
             requestRevision++
@@ -160,7 +161,7 @@ internal class StoredDurationSelectionOwner(
         }
         previous?.cancel()
         return {
-            synchronized(requests) {
+            currentProfile() == profile && synchronized(requests) {
                 !closed && observedPlayer === player && requestRevision == revision &&
                     (!awaitingTracks || generation == initialGeneration)
             }

@@ -44,6 +44,7 @@ import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.forcePlayFromBeginning
 import app.n_zik.android.utils.fromSurface
+import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.isExplicit
 import app.n_zik.android.utils.maxSongsInQueueKey
@@ -77,9 +78,12 @@ internal fun HomeSectionTitle(
     fun start(shuffle: Boolean) {
         if (loading || binder == null || tracks == null) return
         val owner = currentHomeAccountIdentity()
+        val profile = getActiveProfile(appContext())
         val player = binder.player
         val ownsSelection = beginImmediateQueueSelection(player, awaitingTracks = true)
-        fun current() = ownsSelection() && binder.player === player && owner == currentHomeAccountIdentity()
+        fun sameOwner() = binder.player === player && owner == currentHomeAccountIdentity() &&
+            profile == getActiveProfile(appContext())
+        fun current() = ownsSelection() && sameOwner()
         loading = true
         scope.launch {
             try {
@@ -88,7 +92,7 @@ internal fun HomeSectionTitle(
                 val playable = songs.filterNot { parental?.value == true && it.isExplicit }
                     .map { it.fromSurface(PlaybackSurface.Home, historySection) }
                 if (playable.isEmpty()) Toaster.e(R.string.player_no_song_found)
-                else if (shuffle) Shuffler.play(binder, playable)
+                else if (shuffle) Shuffler.playOwned(binder, playable, ownsSelection, ::sameOwner)
                 else {
                     binder.stopRadio()
                     binder.player.forcePlayFromBeginning(playable.take(homeQueueLimit()))
