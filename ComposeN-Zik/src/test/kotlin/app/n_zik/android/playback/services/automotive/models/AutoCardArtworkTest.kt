@@ -10,7 +10,8 @@ import androidx.core.graphics.ColorUtils
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import io.mockk.every
-import io.mockk.mockkStatic
+import io.mockk.mockkObject
+import io.mockk.verify
 import io.mockk.spyk
 import io.mockk.unmockkAll
 import org.junit.After
@@ -33,7 +34,11 @@ import app.n_zik.android.playback.services.automotive.session.AutoSessionConstan
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.widget.PlaylistWidgetManager
-import app.n_zik.android.widget.widgetArtworkPalette
+import app.n_zik.android.enums.ColorPaletteName
+import app.n_zik.android.utils.colorPaletteNameKey
+import app.n_zik.android.utils.customThemeDark_accentKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.putEnum
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -55,7 +60,7 @@ class AutoCardArtworkTest {
                 AutoMediaItemMapper.drawableUri(app, R.drawable.heart), MediaMetadata.MEDIA_TYPE_PLAYLIST),
         )
         val decorated = decorate(rows)
-        val accent = widgetArtworkPalette(app, PlaylistWidgetManager.currentPlayer(app, profile).artworkColors).accent.toArgb()
+        val accent = DefaultDarkColorPalette.accent.toArgb()
         val provider = spyk(ArtworkContentProvider().also { it.attachInfo(app, null) })
         every { provider.callingPackage } returns app.packageName
         assertEquals(rows.map { it.mediaId }, decorated.map { it.mediaId })
@@ -98,16 +103,17 @@ class AutoCardArtworkTest {
     }
 
     @Test fun missingArtworkFollowsPaletteChangesAndReusesStableUris() {
-        mockkStatic(::widgetArtworkPalette)
-        every { widgetArtworkPalette(any(), any()) } returns DefaultDarkColorPalette
+        mockkObject(PlaylistWidgetManager)
         val row = MediaItem.Builder().setMediaId("blank").build()
         val initial = decorate(listOf(row))
         val first = requireNotNull(initial.single().mediaMetadata.artworkUri)
         assertTrue(AutoCardArtwork.handles(first))
         assertEquals(first, decorate(initial).single().mediaMetadata.artworkUri)
-        every { widgetArtworkPalette(any(), any()) } returns DefaultDarkColorPalette.copy(
-            accent = androidx.compose.ui.graphics.Color.White,
-        )
+        verify(exactly = 0) { PlaylistWidgetManager.currentPlayer(any(), any()) }
+        app.preferences.edit()
+            .putEnum(colorPaletteNameKey, ColorPaletteName.Customized)
+            .putInt(customThemeDark_accentKey, Color.WHITE)
+            .apply()
         val next = requireNotNull(decorate(initial).single().mediaMetadata.artworkUri)
         assertNotEquals(first, next)
         val bytes = requireNotNull(AutoCardArtwork.png(app, profile, next))

@@ -27,6 +27,10 @@ import app.n_zik.android.utils.audioReverbPresetKey
 import app.n_zik.android.utils.bassboostEnabledKey
 import app.n_zik.android.utils.bassboostLevelKey
 import app.n_zik.android.utils.colorPaletteModeKey
+import app.n_zik.android.utils.colorPaletteNameKey
+import app.n_zik.android.utils.customColorKey
+import app.n_zik.android.utils.customThemeDark_accentKey
+import app.n_zik.android.utils.customThemeLight_accentKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.coroutines.runPeriodically
 import app.n_zik.android.utils.cropVideoThumbnailsKey
@@ -99,6 +103,13 @@ internal class PlaybackServicePreferences(
     }
 
     fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
+        when (key) {
+            colorPaletteModeKey, colorPaletteNameKey, customColorKey, customThemeDark_accentKey, customThemeLight_accentKey ->
+                service.coroutineScope.launch(NzikDispatchers.UI) {
+                    val session = service.session
+                    if (session.hasSession) session.mediaLibrarySessionCallback.refreshChangedArtwork(session.mediaSession)
+                }
+        }
         if (isAutoHomeBrowsePreference(key)) service.session.refreshAutomotiveBrowse()
         if (key == useLoginForSearchKey || key == pauseSearchHistoryKey) service.session.refreshAutomotiveSearch()
         if (sharedPreferences != null &&
