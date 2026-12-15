@@ -22,29 +22,9 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 internal const val creatorThemeStoreRepo = "N-Zik-Group/N-Zik-Theme-Store"
 internal val creatorThemeStoreHttp = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).build()
 
-internal suspend fun creatorThemeStoreForkExists(
-    accountId: Long,
-    login: String,
-    token: String?,
-    http: OkHttpClient = creatorThemeStoreHttp,
-): Boolean = withContext(NzikDispatchers.DATA) {
-    require(login.matches(Regex("[A-Za-z0-9-]{1,39}")))
-    val request = Request.Builder()
-        .url("https://api.github.com/repos/$login/N-Zik-Theme-Store")
-        .header("Accept", "application/vnd.github+json")
-        .apply { if (token != null) header("Authorization", "Bearer $token") }
-        .build()
-    http.newCall(request).execute().use { response ->
-        if (response.code == 404) return@use false
-        check(response.isSuccessful) { "GitHub fork lookup HTTP ${response.code}" }
-        val fork = JSONObject(checkNotNull(response.body).string())
-        fork.optJSONObject("owner")?.optLong("id") == accountId &&
-            fork.optJSONObject("parent")?.optString("full_name").equals(creatorThemeStoreRepo, ignoreCase = true)
-    }
-}
-
 // The caller supplies the login and token already verified by the current OAuth attempt.
 internal suspend fun prepareCreatorThemeStoreFork(
+    accountId: Long,
     login: String,
     token: String,
     http: OkHttpClient = creatorThemeStoreHttp,
@@ -63,11 +43,12 @@ internal suspend fun prepareCreatorThemeStoreFork(
     }
     check(login.matches(Regex("[A-Za-z0-9-]{1,39}")))
     creatorPublicationMutex.withLock {
-        ensureCreatorThemeStoreFork(login, ::request)
+        ensureCreatorThemeStoreFork(accountId, login, ::request)
     }
 }
 
 private suspend fun ensureCreatorThemeStoreFork(
+    accountId: Long,
     login: String,
     request: (String, JSONObject?, Boolean) -> String?,
 ) {
@@ -89,7 +70,9 @@ private suspend fun ensureCreatorThemeStoreFork(
         delay(2000)
         forkInfo = request(fork, null, true)
     }
-    check(JSONObject(checkNotNull(forkInfo)).getJSONObject("parent").getString("full_name").equals(creatorThemeStoreRepo, true))
+    val repository = JSONObject(checkNotNull(forkInfo))
+    check(repository.optJSONObject("owner")?.optLong("id") == accountId && accountId > 0)
+    check(repository.optJSONObject("parent")?.optString("full_name").equals(creatorThemeStoreRepo, ignoreCase = true))
 }
 
 internal data class CreatorSubmission(val number: Int, val title: String, val state: String, val reason: String? = null, val stateDate: String = "")
@@ -243,7 +226,7 @@ internal suspend fun submitCreatorProfile(
         ))).optJSONObject(0)
         val existing = findOpen()
         val fork = "repos/$login/N-Zik-Theme-Store"
-        ensureCreatorThemeStoreFork(login) { path, body, missing -> api(path, body, missing) }
+        ensureCreatorThemeStoreFork(id, login) { path, body, missing -> api(path, body, missing) }
         val latest = obj("$upstream/branches/main").getJSONObject("commit")
         val baseSha = latest.getString("sha")
         // The fork network exposes upstream Git objects even when the fork's main has

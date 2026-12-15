@@ -2,7 +2,6 @@ package app.n_zik.android.components.settings.appearance.preview
 
 import android.app.Application
 import android.util.Base64
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -23,23 +22,30 @@ import org.robolectric.annotation.Config
 @Config(sdk = [32], application = Application::class)
 class CreatorGitHubPublisherTest {
     @Test
-    fun installationLookupRequiresTheCreatorsActualThemeStoreFork() = runBlocking {
-        fun http(status: Int, body: String) = OkHttpClient.Builder().addInterceptor { chain ->
-            val request = chain.request()
-            assertEquals("/repos/creator/N-Zik-Theme-Store", request.url.encodedPath)
-            Response.Builder().code(status).request(request).protocol(Protocol.HTTP_1_1).message("Stub")
-                .body(body.toResponseBody("application/json".toMediaType())).build()
-        }.build()
-
-        val fork = """{"owner":{"id":123},"parent":{"full_name":"N-Zik-Group/N-Zik-Theme-Store"}}"""
-        assertTrue(creatorThemeStoreForkExists(123, "creator", null, http(200, fork)))
-        assertFalse(creatorThemeStoreForkExists(456, "creator", null, http(200, fork)))
-        assertFalse(creatorThemeStoreForkExists(123, "creator", null, http(404, "{}")))
-        assertFalse(creatorThemeStoreForkExists(123, "creator", null, http(200, fork.replace(upstream, "other/catalog"))))
+    fun `setup and publication reject a wrong owner or parent before writing`() = runTest {
+        val files = mapOf(
+            "catalog/creators/123/profile.json" to """{"githubId":123,"displayName":"Creator","bio":""}""".encodeToByteArray(),
+        )
+        for (metadata in listOf(
+            """{"owner":{"id":456},"parent":{"full_name":"$upstream"}}""",
+            """{"parent":{"full_name":"$upstream"}}""",
+            """{"owner":{"id":123},"parent":{"full_name":"another/catalog"}}""",
+        )) {
+            val fork = OutdatedFork(metadata = metadata)
+            val setup = runCatching { prepareCreatorThemeStoreFork(123, "creator", "test-token", fork.client) }
+            assertTrue(setup.exceptionOrNull() is IllegalStateException)
+            val result = runCatching {
+                submitCreatorProfile("test-token", 123, files, requestClient = fork.client, contributionBlock = { null })
+            }
+            assertTrue(result.exceptionOrNull() is IllegalStateException)
+            assertEquals(listOf(
+                "/repos/creator/N-Zik-Theme-Store", "/user", "/repos/$upstream/pulls", "/repos/creator/N-Zik-Theme-Store",
+            ), fork.calls)
+        }
     }
 
     @Test
-    fun creatorSetupOnlyCreatesTheForkWhenItDoesNotExist() = runBlocking {
+    fun creatorSetupOnlyCreatesTheForkWhenItDoesNotExist() = runTest {
         for (exists in listOf(false, true)) {
             var forkReady = exists
             var creations = 0
@@ -47,7 +53,7 @@ class CreatorGitHubPublisherTest {
                 val request = chain.request()
                 val (status, body) = when (request.url.encodedPath) {
                     "/repos/creator/N-Zik-Theme-Store" -> if (forkReady) {
-                        200 to """{"parent":{"full_name":"N-Zik-Group/N-Zik-Theme-Store"}}"""
+                        200 to """{"owner":{"id":123},"parent":{"full_name":"N-Zik-Group/N-Zik-Theme-Store"}}"""
                     } else 404 to "{}"
                     "/repos/$upstream/forks" -> {
                         assertEquals("POST", request.method)
@@ -60,13 +66,13 @@ class CreatorGitHubPublisherTest {
                 Response.Builder().code(status).request(request).protocol(Protocol.HTTP_1_1).message("Stub")
                     .body(body.toResponseBody("application/json".toMediaType())).build()
             }.build()
-            prepareCreatorThemeStoreFork("creator", "test-token", http)
+            prepareCreatorThemeStoreFork(123, "creator", "test-token", http)
             assertEquals(if (exists) 0 else 1, creations)
         }
     }
 
     @Test
-    fun submissionHistoryReadsAllPagesAndDeduplicatesPulls() = runBlocking {
+    fun submissionHistoryReadsAllPagesAndDeduplicatesPulls() = runTest {
         fun pull(number: Int, account: Long = 123) = """
             {"number":$number,"user":{"id":$account},"head":{"ref":"nzik/creator-profile-123"},
              "title":"Profile $number","state":"closed","labels":[{"name":"merged"}]}
@@ -135,7 +141,7 @@ class CreatorGitHubPublisherTest {
     }
 
     @Test
-    fun allSubmissionKindsUseUpstreamBaseWithoutSynchronizingTheFork() = runBlocking {
+    fun allSubmissionKindsUseUpstreamBaseWithoutSynchronizingTheFork() = runTest {
         val author = StoreAuthor(123, "creator")
         val theme = StoreTheme(
             schemaVersion = 1,
@@ -174,7 +180,7 @@ class CreatorGitHubPublisherTest {
         )
         for (scenario in scenarios) {
             val fork = OutdatedFork(
-                scenario.alreadyPublished, hasV2Index = scenario.hasV2Index, v2Revision = scenario.v2Revision,
+                alreadyPublished = scenario.alreadyPublished, hasV2Index = scenario.hasV2Index, v2Revision = scenario.v2Revision,
                 hasV3Index = scenario.hasV3Index, v3Revision = scenario.v3Revision,
             )
             val actual = submitCreatorProfile(
@@ -217,7 +223,7 @@ class CreatorGitHubPublisherTest {
     }
 
     @Test
-    fun submissionOpensNewPullWhenExistingPullClosesDuringUpdate() = runBlocking {
+    fun submissionOpensNewPullWhenExistingPullClosesDuringUpdate() = runTest {
         val fork = OutdatedFork(alreadyPublished = false, closingPull = true)
         val files = mapOf(
             "catalog/creators/123/profile.json" to """{"githubId":123,"displayName":"Creator","bio":""}""".encodeToByteArray(),
@@ -231,7 +237,7 @@ class CreatorGitHubPublisherTest {
     }
 
     @Test
-    fun expiredHistoryTokenFallsBackToPublicRead() = runBlocking {
+    fun expiredHistoryTokenFallsBackToPublicRead() = runTest {
         val headers = mutableListOf<String?>()
         val http = OkHttpClient.Builder().addInterceptor { chain ->
             val request = chain.request()
@@ -247,7 +253,7 @@ class CreatorGitHubPublisherTest {
     }
 
     @Test
-    fun missingWorkflowScopeStopsBeforeOpeningAPullRequest() = runBlocking {
+    fun missingWorkflowScopeStopsBeforeOpeningAPullRequest() = runTest {
         val fork = OutdatedFork(alreadyPublished = false, refStatus = 404)
         val files = mapOf(
             "catalog/creators/123/profile.json" to """{"githubId":123,"displayName":"Creator","bio":""}""".encodeToByteArray(),
@@ -354,6 +360,7 @@ class CreatorGitHubPublisherTest {
     )
 
     private class OutdatedFork(
+        private val metadata: String = """{"owner":{"id":123},"parent":{"full_name":"$upstream"}}""",
         private val alreadyPublished: Boolean = false,
         private val creatorIndex: String = """{"schemaVersion":1,"creators":[{"githubId":123}]}""",
         private val creatorIndexStatus: Int = 200,
@@ -387,7 +394,7 @@ class CreatorGitHubPublisherTest {
                     if (closingPull) """[{"number":399}]""" else "[]"
                 path == "/repos/$upstream/pulls/399" && request.method == "PATCH" ->
                     200 to """{"number":399,"state":"closed"}"""
-                path == "/repos/creator/N-Zik-Theme-Store" -> 200 to """{"parent":{"full_name":"$upstream"}}"""
+                path == "/repos/creator/N-Zik-Theme-Store" -> 200 to metadata
                 path == "/repos/$upstream/branches/main" -> 200 to
                     """{"commit":{"sha":"$mainSha","commit":{"tree":{"sha":"$mainTree"}}}}"""
                 path == "/repos/creator/N-Zik-Theme-Store/git/commits/$mainSha" -> 200 to "{}"

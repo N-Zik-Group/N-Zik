@@ -144,7 +144,7 @@ internal object GitHubAccount {
     private var attempt: Job? = null
     val installation = GitHubInstallationSetup(
         scope,
-        prepareFork = { prepareCreatorThemeStoreFork(it.login, it.token) },
+        prepareFork = { prepareCreatorThemeStoreFork(it.id, it.login, it.token) },
         onFailure = {
             Timber.tag("GitHubAccount").w(it, "Could not prepare Theme Store fork")
             Toaster.e(R.string.github_app_installation_fork_lookup_failed)
