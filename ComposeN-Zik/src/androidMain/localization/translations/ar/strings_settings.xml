@@ -629,6 +629,9 @@
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
     <string name="settings_youtube_search_paused_description">البحث باستخدام وضع الضيف أثناء إيقاف تاريخ البحث. سيتم استعادة اختيارك عند استئناف التاريخ.</string>
     <string name="settings_youtube_authenticated_search_label">استخدام الحساب للبحث</string>
+    <string name="settings_youtube_logout_browser_retained">قد يبقى حسابك في جوجل مسجل الدخول إلى المتصفح المدمج. أي شخص يستخدم هذا الملف الشخصي قد يكون قادرا على تسجيل الدخول مرة أخرى بدون كلمة مرور.</string>
+    <string name="settings_youtube_logout_forget">انسى تسجيل الدخول لهذا المتصفح</string>
+    <string name="settings_youtube_logout_forget_description">مسح ملفات تعريف الارتباط وبيانات الموقع لهذا الملف الشخصي للمتصفح، بما في ذلك جميع قنوات اليوتيوب. ملفات تعريف المتصفح الأخرى سوف تبقى مسجلة.</string>
     <string name="settings_youtube_logout_confirmation">هل تريد إيقاف تشغيل موسيقى اليوتيوب في N-Zik؟ ستبقى مكتبتك المحلية والتنزيلات على هذا الجهاز.</string>
     <string name="settings_youtube_connection_required_description">الاتصال باليوتيوب أولاً لتفعيل هذا الخيار</string>
     <string name="settings_youtube_library_sync_content_description">المشغلين، الألبومات، الفنانين، التاريخ، مثل، إلخ.</string>
@@ -658,4 +661,11 @@
     <string name="video_subtitle_size_description">ضبط حجم الترجمة في مقاطع الفيديو الموسيقية.</string>
     <string name="video_subtitle_background">خلفية الترجمة</string>
     <string name="video_subtitle_background_description">أضف خلفية مظلمة خلف ترجمات لتباين أفضل.</string>
+    <string name="glass_top_bar">الشريط العلوي</string>
+    <string name="glass_top_bar_description">نمط رأس N-Zik الكامل، بما في ذلك شريط الحالة. يختفي التأثير عند انهيار الترويسة.</string>
+    <string name="glass_system_status_bar">شريط الحالة</string>
+    <string name="glass_system_status_bar_description">حافظ على التأثير خلف ساعة اندرويد وأيقونات الحالة عندما تنهار الترويسة.</string>
+    <string name="glass_system_status_bar_managed">مضمن في الشريط العلوي. قم بتعطيل الشريط العلوي لنمط شريط الحالة بشكل منفصل.</string>
+    <string name="glass_system_navigation_bar">شريط التنقل الأندرويد</string>
+    <string name="glass_system_navigation_bar_description">نمط المنطقة خلف أزرار التنقل أو إيماءات الأندرويد.</string>
 </resources>
