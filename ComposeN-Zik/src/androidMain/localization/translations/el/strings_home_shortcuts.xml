@@ -15,4 +15,10 @@
     <string name="home_shortcuts_add">Προσθήκη συντόμευσης</string>
     <string name="home_shortcuts_count">Προσθήκη συντόμευσης (%1$d/%2$d)</string>
     <string name="home_shortcuts_settings">Επιλέξτε και οργανώστε συντομεύσεις για την Αρχική σελίδα και το γραφικό συστατικό Γρήγορης πρόσβασης.</string>
+    <string name="home_shortcuts_hide">Απόκρυψη συντόμευσης</string>
+    <string name="home_shortcuts_hidden">Κρυφές συντομεύσεις (%1$d)</string>
+    <string name="home_shortcuts_restore">Επιλέξτε συντομεύσεις για επαναφορά</string>
+    <string name="home_shortcuts_unavailable">%1$s (μη διαθέσιμο, #%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">Αυτή η καρφίτσα δεν είναι διαθέσιμη αυτήν τη στιγμή.</string>
+    <string name="home_shortcuts_pin_full">Αποεπιλέξτε ένα άλλο pin για να ελευθερώσετε χώρο.</string>
 </resources>
