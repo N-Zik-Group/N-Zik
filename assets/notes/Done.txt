@@ -2642,3 +2642,43 @@ Fixed:
   - HomeShortcutEditor restores hidden shortcuts on Apply and leaves the saved selection unchanged on Cancel.
   - HomeWorkCoordinator hashes the channel identifier to isolate account-specific shortcuts without storing session credentials.
   - HomeActivityShelves shares the refreshed selection with widgets and Android Auto.
+
+Fixed:
+- fix(home): allow replacing saved Quick access shortcuts in automatic mode
+  - HomeShortcutEditor handles a full set of dormant pins without blocking replacement.
+  - HomeShortcutConfig preserves saved order when switching back to mixed mode.
+- fix(auto): recover missing Home sections without overwriting newer results
+  - AutoHomeShelves retries incomplete pages and merges valid sections from shorter responses.
+  - Prefer results published by the phone while a car request was running.
+- fix(widgets): prevent stale private content from appearing during refresh
+  - HomeWidgetReceiver clears both Quick access and Quick picks before either shelf reloads.
+  - WidgetAppearance accounts for profile, account, session, parental controls and history changes.
+- fix(search): prevent stale suggestions and restore pagination retries
+  - OnlineSearch drops obsolete actions and exit animations when a new query replaces the results.
+  - SearchSuggestions keeps supported rows in mixed responses. ItemsPageLoad consumes each retry once so reconnecting does not force the next page.
+- fix(lyrics): recover after reconnection and prefer close duration matches
+  - LyricsFetchWorker retries interrupted lookups when connectivity returns.
+  - LrcLib prefers the nearest known duration within two seconds before falling back to unknown durations.
+- fix(video): recover from stalled quality changes and expired clip URLs
+  - ClipSession restores the previous quality if no first frame arrives within twelve seconds.
+  - PlayerMusicVideo limits direct URL renewal to one attempt per clip.
+- fix(downloads): prevent URL reuse across network and proxy changes
+  - DownloadDataSources checks the live network scope before reusing or caching a resolved URL.
+  - StreamResolver shares the same scope check with playback so a stale attempt cannot evict a newer URL.
+- fix(sabr): bound repeated renewals during tokenless playback
+  - SabrTransfer stages a replacement with backoff and verifies the handoff before switching producers.
+  - SabrRenewalTest verifies two successive handoffs without replaying audio.
+- fix(cache): reject incomplete audio without removing replacement data
+  - StreamingEndCheck detects premature end of input through the Media3 extractor.
+  - StreamingCacheChanges limits rejection to the original spans, including legacy entries without a rendition.
+- fix(sync): guard dormant YouTube Music operations
+  - Validate playlist identifiers, cancel obsolete writes after account or direction changes and avoid logging private details.
+  - Keep synchronization disabled. YouTubeMusicPushTest exercises the safeguards with test doubles.
+
+Refactor:
+- refactor(themes): separate creator loading from ThemeStoreLanding
+  - rememberThemeStoreCreators tracks loading, retry and offline state separately from navigation.
+  - Keep the existing theme catalogue and preview assets unchanged.
+- refactor(tests): isolate download artwork recovery tests
+  - DownloadArtworkResumeTest covers artwork separately from DownloadMetadataResumeTest.
+  - Keep metadata and artwork retry scenarios independently runnable.
