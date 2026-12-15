@@ -629,6 +629,9 @@
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
     <string name="settings_youtube_search_paused_description">Поиск в гостевом режиме во время паузы в истории поиска. Ваш выбор будет восстановлен, когда история возобновится.</string>
     <string name="settings_youtube_authenticated_search_label">Использовать учетную запись для поиска</string>
+    <string name="settings_youtube_logout_browser_retained">Ваша учетная запись Google может оставаться авторизованной во встроенный браузер. Любой, кто использует этот профиль, может снова войти без пароля.</string>
+    <string name="settings_youtube_logout_forget">Забыли этот вход в браузер</string>
+    <string name="settings_youtube_logout_forget_description">Очистить файлы cookie и данные сайта для этого профиля браузера, включая все его каналы YouTube. Другие профили браузера останутся в системе.</string>
     <string name="settings_youtube_logout_confirmation">Выйти из YouTube Music в N-Zik? Ваша локальная библиотека и загрузки останутся на этом устройстве.</string>
     <string name="settings_youtube_connection_required_description">Подключитесь к YouTube для включения этой опции</string>
     <string name="settings_youtube_library_sync_content_description">Списки воспроизведения, альбомы, исполнители, история, подобные и т.д.</string>
@@ -658,4 +661,11 @@
     <string name="video_subtitle_size_description">Отрегулируйте размер субтитров на музыкальных видео.</string>
     <string name="video_subtitle_background">Фон субтитров</string>
     <string name="video_subtitle_background_description">Добавьте темный фон за субтитрами для лучшего контраста.</string>
+    <string name="glass_top_bar">Верхняя панель</string>
+    <string name="glass_top_bar_description">Стиль полного заголовка N-Zik, включая строку состояния. Эффект исчезает при сворачивании заголовка.</string>
+    <string name="glass_system_status_bar">Строка состояния</string>
+    <string name="glass_system_status_bar_description">Сохранять эффект за часами и значками статуса при сворачивании заголовка.</string>
+    <string name="glass_system_status_bar_managed">Включено в верхнюю панель. Отключите верхнюю панель для раздельного стиля строки состояния.</string>
+    <string name="glass_system_navigation_bar">Панель навигации Android</string>
+    <string name="glass_system_navigation_bar_description">Стилизуйте область навигации по кнопкам или жестам Android.</string>
 </resources>
