@@ -15,4 +15,10 @@
     <string name="home_shortcuts_add">Lägg till genväg</string>
     <string name="home_shortcuts_count">Lägg till genväg (%1$d/%2$d)</string>
     <string name="home_shortcuts_settings">Välj och ordna genvägar för Hem och Snabbåtkomst widget.</string>
+    <string name="home_shortcuts_hide">Dölj genväg</string>
+    <string name="home_shortcuts_hidden">Dolda genvägar (%1$d)</string>
+    <string name="home_shortcuts_restore">Välj genvägar att återställa</string>
+    <string name="home_shortcuts_unavailable">%1$s (otillgänglig, #%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">Denna pin är för närvarande inte tillgänglig.</string>
+    <string name="home_shortcuts_pin_full">Avmarkera en annan pin för att frigöra ett utrymme.</string>
 </resources>
