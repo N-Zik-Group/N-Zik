@@ -15,4 +15,10 @@
     <string name="home_shortcuts_add">Lisää pikakuvake</string>
     <string name="home_shortcuts_count">Lisää pikakuvake (%1$d/%2$d)</string>
     <string name="home_shortcuts_settings">Valitse ja järjestä pikakuvakkeita koti- ja pikakuvakkeelle.</string>
+    <string name="home_shortcuts_hide">Piilota pikakuvake</string>
+    <string name="home_shortcuts_hidden">Piilotetut pikakuvakkeet (%1$d)</string>
+    <string name="home_shortcuts_restore">Valitse palautettavat pikakuvakkeet</string>
+    <string name="home_shortcuts_unavailable">%1$s (ei käytettävissä, #%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">Tämä tappi ei ole tällä hetkellä käytettävissä.</string>
+    <string name="home_shortcuts_pin_full">Poista toinen nasta vapauttaaksesi välilyönti.</string>
 </resources>
