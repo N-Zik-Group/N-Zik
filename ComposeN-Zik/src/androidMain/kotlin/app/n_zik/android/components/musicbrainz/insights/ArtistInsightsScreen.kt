@@ -1,6 +1,7 @@
 // Adapted from RiPlay (GPL-3.0, license checked at upstream revision f69d6760bd09b29e18591cdc1339d3dd8b6bdf55).
 package app.n_zik.android.components.musicbrainz.insights
 
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.utils.player.playNextFromSwipe
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -104,14 +105,14 @@ fun ArtistInsightsScreen(
     }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
     val forceShimmer = forceLoadingShimmerPreview()
-    if (state.isLoading) {
+    ShimmerSlot(state.isLoading, placeholder = {
         Box(
-            Modifier.fillMaxSize().background(colorPalette().background0)
+            Modifier.fillMaxSize()
                 .padding(rememberPageChromeContentPadding()),
         ) {
             InsightsLoadingHeader(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600) 160.dp else 200.dp, artistThumbnailShape())
         }
-    } else {
+    }) {
         val artist = state.artist
         if (artist == null) {
             // Missing DB row (edge case): a centered message instead of a blank screen.
@@ -126,7 +127,7 @@ fun ArtistInsightsScreen(
                     style = typography().m.secondary.center
                 )
             }
-            return
+            return@ShimmerSlot
         }
         LazyColumn(
             modifier = Modifier

@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.SurfaceForegroundContent
@@ -125,14 +126,14 @@ internal fun PlayerQueueDurationInformation(totalPlayTimes: PlayerQueueDuration,
                 )
 
                 Box {
-                    if (totalPlayTimes == PlayerQueueDuration.Loading) {
+                    ShimmerSlot(totalPlayTimes == PlayerQueueDuration.Loading, placeholder = {
                         ItemTextPlaceholder(
                             text = null,
                             style = typography().xxs.semiBold,
                             modifier = Modifier.width(56.dp),
                             width = 1f,
                         )
-                    } else {
+                    }) {
                         val durationMs = when (totalPlayTimes) {
                             is PlayerQueueDuration.Known -> totalPlayTimes.milliseconds
                             is PlayerQueueDuration.AtLeast -> totalPlayTimes.milliseconds

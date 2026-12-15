@@ -8,6 +8,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import app.n_zik.android.ui.components.ShimmerFade
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.thumbnailSizeDpKey
 import app.n_zik.android.core.coil.ImageCacheFactory
@@ -24,7 +25,8 @@ fun PodcastBannerThumbnail(isLoading: Boolean, url: String?) {
     val modifier = Modifier.padding(horizontal = horizontalPadding.dp).padding(top = 16.dp)
         .clip(thumbnailShape()).clip(uiRoundnessShape())
     Box(contentAlignment = Alignment.Center) {
-        if (isLoading || forceLoadingShimmerPreview()) ArtworkShimmerPlaceholder(modifier)
-        else ImageCacheFactory.AsyncImage(thumbnailUrl = url, modifier = modifier, shape = null)
+        val showShimmer = isLoading || forceLoadingShimmerPreview()
+        if (!showShimmer) ImageCacheFactory.AsyncImage(thumbnailUrl = url, modifier = modifier, shape = null)
+        ShimmerFade(showShimmer) { ArtworkShimmerPlaceholder(modifier) }
     }
 }

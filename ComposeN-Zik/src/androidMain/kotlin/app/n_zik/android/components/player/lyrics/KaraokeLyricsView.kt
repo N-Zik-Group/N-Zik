@@ -1,16 +1,12 @@
 package app.n_zik.android.components.player.lyrics
 
 import kotlin.math.abs
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.withContext
 
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,6 +36,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.rebelonion.translator.Language
 import dev.rebelonion.translator.Translator
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 import app.n_zik.android.colorPalette
@@ -52,7 +51,6 @@ import app.n_zik.android.enums.lyrics.LyricsColor
 import app.n_zik.android.enums.lyrics.LyricsFontSize
 import app.n_zik.android.enums.lyrics.LyricsHighlight
 import app.n_zik.android.enums.lyrics.LyricsOutline
-import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.verticalFadingEdge
 
@@ -108,15 +106,13 @@ fun KaraokeLyricsView(
     var karaokeLines by remember { mutableStateOf<List<KaraokeLine>>(emptyList()) }
     var gapWindows by remember { mutableStateOf<Map<Int, Pair<Long, Long>>>(emptyMap()) }
     var initialGapWindow by remember { mutableStateOf<Pair<Long, Long>?>(null) }
-    var hasParsedLyrics by remember { mutableStateOf(false) }
     LaunchedEffect(text) {
         val parsed = withContext(NzikDispatchers.MEDIA) { parseKaraokeLrc(text) }
         val (initialGap, windows) = withContext(NzikDispatchers.MEDIA) { computeKaraokeGapWindows(parsed) }
         karaokeLines = parsed
         gapWindows = windows
         initialGapWindow = initialGap
-        hasParsedLyrics = true
-        if (parsed.isEmpty()) onInvalidLrc(true) else onInvalidLrc(false)
+        onInvalidLrc(parsed.isEmpty())
     }
 
     // The shared playback clock already interpolates at playback speed and caps at duration.
@@ -278,24 +274,23 @@ fun KaraokeLyricsView(
     var modifierBG = Modifier.verticalFadingEdge()
     if (showBackgroundLyrics && showlyricsthumbnail) modifierBG = modifierBG.background(if (lyricsColor == LyricsColor.Cover) forcedCoverBackground ?: colorPalette().accent else colorPalette().accent)
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(
-            state = lazyListState,
-            userScrollEnabled = true,
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = modifierBG
-                .fillMaxSize()
-                .background(
-                    if (isDisplayed && !showlyricsthumbnail)
-                        when (lyricsBackground) {
-                            LyricsBackground.Black -> Color.Black.copy(0.6f)
-                            LyricsBackground.White -> Color.White.copy(0.4f)
-                            else -> Color.Transparent
-                        }
-                    else Color.Transparent
-                )
-        ) {
+    LazyColumn(
+        state = lazyListState,
+        userScrollEnabled = true,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = modifierBG
+            .fillMaxSize()
+            .background(
+                if (isDisplayed && !showlyricsthumbnail)
+                    when (lyricsBackground) {
+                        LyricsBackground.Black -> Color.Black.copy(0.6f)
+                        LyricsBackground.White -> Color.White.copy(0.4f)
+                        else -> Color.Transparent
+                    }
+                else Color.Transparent
+            )
+    ) {
         item(key = "header", contentType = 0) {
             Spacer(modifier = Modifier.height(with(LocalConfiguration.current) { screenHeightDp.dp }))
         }
@@ -317,50 +312,46 @@ fun KaraokeLyricsView(
 
         // Separate interval slots allow scrolling to center on the loader during a gap.
         karaokeLines.forEachIndexed { index, line ->
-        item(key = index, contentType = "lyric_line") {
-            KaraokeLyricRow(
-                line = line,
-                index = index,
-                nextLineTimeMs = karaokeLines.getOrNull(index + 1)?.timeMs,
-                isActiveLine = index in activeLineIndices,
-                positionState = positionState,
-                density = density,
-                lyricsText = lyricsText,
-                textSize = textSize,
-                accentColor = accentColor,
-                inactiveColor = inactiveColor,
-                lyricsAlignment = lyricsAlignment,
-                lyricsHighlight = lyricsHighlight,
-                karaokeRespectAgentPosition = karaokeRespectAgentPosition,
-                clickLyricsText = clickLyricsText,
-                showShimmer = showShimmer,
-                showClipRectsDebug = showClipRectsDebug,
-                onSeekTo = onSeekTo,
-                onDismiss = onDismiss,
-            )
-        }
-        val gapWindow = gapWindows[index]
-        if (showIntervalIndicator && gapWindow != null) {
-            val (gapStart, gapEnd) = gapWindow
-            item(key = "gap_$index", contentType = 2) {
-                val isVisible = currentPositionMs in gapStart until gapEnd
-                LyricsIntervalIndicator(
-                    gapStartMs = gapStart,
-                    gapEndMs = gapEnd,
-                    currentPositionMs = currentPositionMs,
-                    visible = isVisible,
-                    color = accentColor,
-                    modifier = Modifier.fillMaxWidth()
+            item(key = index, contentType = "lyric_line") {
+                KaraokeLyricRow(
+                    line = line,
+                    index = index,
+                    nextLineTimeMs = karaokeLines.getOrNull(index + 1)?.timeMs,
+                    isActiveLine = index in activeLineIndices,
+                    positionState = positionState,
+                    density = density,
+                    lyricsText = lyricsText,
+                    textSize = textSize,
+                    accentColor = accentColor,
+                    inactiveColor = inactiveColor,
+                    lyricsAlignment = lyricsAlignment,
+                    lyricsHighlight = lyricsHighlight,
+                    karaokeRespectAgentPosition = karaokeRespectAgentPosition,
+                    clickLyricsText = clickLyricsText,
+                    showShimmer = showShimmer,
+                    showClipRectsDebug = showClipRectsDebug,
+                    onSeekTo = onSeekTo,
+                    onDismiss = onDismiss,
                 )
             }
-        }
+            val gapWindow = gapWindows[index]
+            if (showIntervalIndicator && gapWindow != null) {
+                val (gapStart, gapEnd) = gapWindow
+                item(key = "gap_$index", contentType = 2) {
+                    val isVisible = currentPositionMs in gapStart until gapEnd
+                    LyricsIntervalIndicator(
+                        gapStartMs = gapStart,
+                        gapEndMs = gapEnd,
+                        currentPositionMs = currentPositionMs,
+                        visible = isVisible,
+                        color = accentColor,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
         }
         item(key = "footer", contentType = 2) {
             Spacer(modifier = Modifier.height(with(LocalConfiguration.current) { screenHeightDp.dp }))
-        }
-    }
-        if (!hasParsedLyrics) {
-            LyricsLoadingShimmer(LyricsType.Karaoke, fontSize, customSize, lyricsAlignment, Modifier.align(Alignment.Center))
         }
     }
 }

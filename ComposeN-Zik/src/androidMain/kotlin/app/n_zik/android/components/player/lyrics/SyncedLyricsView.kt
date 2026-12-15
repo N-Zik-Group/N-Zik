@@ -1,5 +1,6 @@
 package app.n_zik.android.components.player.lyrics
 
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -20,8 +21,8 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.toLong
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,28 +33,26 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.enums.ColorPaletteMode
+import dev.rebelonion.translator.Language
+import dev.rebelonion.translator.Translator
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withContext
+
+import app.n_zik.android.colorPalette
+import app.n_zik.android.components.player.lyrics.utils.HtmlDecoder
+import app.n_zik.android.components.player.lyrics.utils.SynchronizedLyrics
 import app.n_zik.android.components.player.lyricsThemeColor
+import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.lyrics.LyricsAlignment
-import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.enums.lyrics.LyricsBackground
 import app.n_zik.android.enums.lyrics.LyricsColor
 import app.n_zik.android.enums.lyrics.LyricsFontSize
 import app.n_zik.android.enums.lyrics.LyricsHighlight
 import app.n_zik.android.enums.lyrics.LyricsOutline
-
-import app.n_zik.android.components.player.lyrics.utils.SynchronizedLyrics
-import app.n_zik.android.utils.verticalFadingEdge
-import app.n_zik.android.colorPalette
-import dev.rebelonion.translator.Language
-import dev.rebelonion.translator.Translator
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.withContext
-import app.n_zik.android.components.player.lyrics.utils.HtmlDecoder
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import androidx.compose.animation.core.tween
-import kotlinx.coroutines.CancellationException
+import app.n_zik.android.utils.verticalFadingEdge
 
 internal data class SyncedSentence(
     val timeMs: Long,
@@ -168,7 +167,6 @@ fun SyncedLyricsView(
     var syncedSentences by remember { mutableStateOf<List<SyncedSentence>>(emptyList()) }
     var gapWindows by remember { mutableStateOf<Map<Int, Pair<Long, Long>>>(emptyMap()) }
     var synchronizedLyrics by remember { mutableStateOf(SynchronizedLyrics(emptyList())) }
-    var hasParsedLyrics by remember { mutableStateOf(false) }
     LaunchedEffect(text) {
         val sentences = withContext(NzikDispatchers.MEDIA) {
             parseSyncedSentences(HtmlDecoder.decodeHtmlEntities(text))
@@ -177,8 +175,7 @@ fun SyncedLyricsView(
         syncedSentences = sentences
         gapWindows = windows
         synchronizedLyrics = SynchronizedLyrics(sentences.map { it.timeMs to it.text })
-        hasParsedLyrics = true
-        if (sentences.isEmpty()) onInvalidLrc(true) else onInvalidLrc(false)
+        onInvalidLrc(sentences.isEmpty())
     }
 
     val readPosition by rememberUpdatedState(currentPositionProvider)
@@ -207,7 +204,6 @@ fun SyncedLyricsView(
     LaunchedEffect(text) {
         lazyListState.scrollToItem(0)
     }
-
 
     val isDragged by lazyListState.interactionSource.collectIsDraggedAsState()
 
@@ -265,7 +261,7 @@ fun SyncedLyricsView(
             }
             val finalEffectiveVpH = if (reMeasuredVpH > 0) reMeasuredVpH else screenHeightPx
             val finalFixedCenter = (finalEffectiveVpH * multiplier).toInt()
-            
+
             try {
                 val targetIndex = synchronizedLyrics.index + 1
                 lazyListState.scrollToItem(targetIndex, -finalFixedCenter)
@@ -280,7 +276,7 @@ fun SyncedLyricsView(
                 var reMeasuredVpH = lazyListState.layoutInfo.viewportEndOffset - lazyListState.layoutInfo.viewportStartOffset
                 val finalEffectiveVpH = if (reMeasuredVpH > 0) reMeasuredVpH else screenHeightPx
                 val finalFixedCenter = (finalEffectiveVpH * multiplier).toInt()
-                
+
                 try {
                     val targetIndex = synchronizedLyrics.index + 1
                     val itemInfo = lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == targetIndex }
@@ -417,9 +413,6 @@ if (showBackgroundLyrics && showlyricsthumbnail) modifierBG =
                     Spacer(modifier = Modifier.height(thumbnailSize))
                 }
             }
-        }
-        if (!hasParsedLyrics) {
-            LyricsLoadingShimmer(LyricsType.Synced, fontSize, customSize, lyricsAlignment, Modifier.align(Alignment.Center))
         }
     }
 }

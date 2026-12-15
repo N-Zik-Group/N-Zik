@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -54,7 +54,9 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.enums.ContentType
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
+import app.n_zik.android.ui.components.LazyShimmer
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
+import app.n_zik.android.ui.components.rememberShimmerRows
 import app.n_zik.android.ui.items.VideoItem
 import app.n_zik.android.ui.items.VideoItemPlaceholder
 import app.n_zik.android.ui.screens.searchresult.OnlineSearchTrackRows
@@ -173,6 +175,7 @@ internal fun ManualVideoSearch(
     val (results, pending) = remember(rawResults, tracks, parental) {
         projectItemsPage(rawResults, ContentType.All, parental, tracks)
     }
+    val rowFade = rememberShimmerRows(forceShimmer || loading || pending, if (forceShimmer) 0 else results.size)
     val latestResults by rememberUpdatedState(results)
     val locked by rememberUpdatedState(guestLocked)
     val actions = key(query, submission, requestScope, binder) { rememberCoroutineScope() }
@@ -230,19 +233,21 @@ internal fun ManualVideoSearch(
                     start = 16.dp, end = 16.dp, bottom = navigationPadding + 24.dp,
                 ),
             ) {
-                items(results, key = { it.key }, contentType = { "video" }) { result ->
+                itemsIndexed(results, key = { _, video -> video.key }, contentType = { _, _ -> "video" }) { index, result ->
                     if (forceShimmer) {
-                        VideoItemPlaceholder(
-                            thumbnailWidthDp = 128.dp,
-                            thumbnailHeightDp = 72.dp,
-                            video = result,
-                        )
+                        LazyShimmer(rowFade) {
+                            VideoItemPlaceholder(
+                                thumbnailWidthDp = 128.dp,
+                                thumbnailHeightDp = 72.dp,
+                                video = result,
+                            )
+                        }
                     } else VideoItem(
                         video = result,
                         likeState = videoLikeStates[result.key],
                         thumbnailWidthDp = 128.dp,
                         thumbnailHeightDp = 72.dp,
-                        modifier = Modifier.animateItem().clip(uiRoundnessShape()).combinedClickable(
+                        modifier = Modifier.animateItem(fadeInSpec = null).then(rowFade.modifier(index)).clip(uiRoundnessShape()).combinedClickable(
                             enabled = !guestLocked && (binder != null || onVideoMenu != null),
                             onLongClickLabel = menuLabel,
                             onLongClick = onVideoMenu?.let { open ->
@@ -263,11 +268,11 @@ internal fun ManualVideoSearch(
                 }
                 if (loading || pending) {
                     items(if (results.isEmpty()) 8 else 3, key = { "manual-video-loading-$it" }, contentType = { "placeholder" }) {
-                        VideoItemPlaceholder(thumbnailHeightDp = 72.dp, thumbnailWidthDp = 128.dp)
+                        LazyShimmer(rowFade) { VideoItemPlaceholder(thumbnailHeightDp = 72.dp, thumbnailWidthDp = 128.dp) }
                     }
                 } else if (failed) {
                     item(key = "manual-video-error", contentType = "error") {
-                        UiTextButton(onClick = { retry++ }) {
+                        UiTextButton(onClick = { retry++ }, modifier = rowFade.modifier(results.size)) {
                             Text(stringResource(R.string.common_load_failed))
                             Text(stringResource(R.string.common_action_retry), Modifier.padding(start = 12.dp))
                         }

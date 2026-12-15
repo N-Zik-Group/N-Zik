@@ -1,46 +1,27 @@
 package app.n_zik.android.ui.screens.podcast
 
-import app.n_zik.android.utils.withHistorySource
-import app.n_zik.android.utils.player.playNextFromSwipe
-import timber.log.Timber
-import app.n_zik.android.components.podcast.PodcastBannerThumbnail
-import app.n_zik.android.components.podcast.PodcastBookmarkAction
-import app.n_zik.android.components.podcast.PodcastLoadError
-import app.n_zik.android.hasExplicitPrefix
-import app.n_zik.android.components.podcast.PodcastLoadingStatus
-import app.n_zik.android.components.podcast.PodcastPageLoader
-import app.n_zik.android.components.podcast.PodcastPageStatus
-import androidx.compose.foundation.layout.PaddingValues
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
-import app.n_zik.android.utils.asSong
-
-import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
-import app.n_zik.android.components.dialog.common.RenderAboveMenu
-import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
-import app.n_zik.android.components.tab.shuffleMenuQueueApplied
-import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
-
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -49,71 +30,88 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import app.n_zik.android.components.menu.isCurrentMenu
-import app.n_zik.android.R
-import app.n_zik.android.components.radioButtonIcon
-import app.n_zik.android.components.shuffleButtonIcon
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import timber.log.Timber
 
-import app.n_zik.android.colorPalette
-import app.n_zik.innertube.Innertube
-import app.n_zik.android.compose.persist.persist
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
-import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.components.tab.toggleCollectionRadio
-import app.n_zik.android.components.ui.collectionToolbarAction
+import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.R
+import app.n_zik.android.colorPalette
+import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
+import app.n_zik.android.components.dialog.common.ConfirmationDialog
+import app.n_zik.android.components.dialog.common.RenderAboveMenu
+import app.n_zik.android.components.dialog.playlist.ImportPlaylistDialog
+import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
+import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
+import app.n_zik.android.components.menu.isCurrentMenu
+import app.n_zik.android.components.menu.playlist.CollectionImportStatus
+import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
+import app.n_zik.android.components.menu.playlist.withSourcePlaylistOwner
+import app.n_zik.android.components.menu.song.SongItemMenu
+import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.playlist.launchLoadedPlaylistImport
+import app.n_zik.android.components.podcast.PodcastBannerThumbnail
+import app.n_zik.android.components.podcast.PodcastBookmarkAction
+import app.n_zik.android.components.podcast.PodcastLoadError
+import app.n_zik.android.components.podcast.PodcastLoadingStatus
+import app.n_zik.android.components.podcast.PodcastPageLoader
+import app.n_zik.android.components.podcast.PodcastPageStatus
+import app.n_zik.android.components.radioButtonIcon
+import app.n_zik.android.components.rememberSongRowArtistCredits
+import app.n_zik.android.components.rememberSongRowMetadata
+import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.settings.ui.visibleActions
-import app.n_zik.android.components.ui.CollectionFavoritesKind
-import app.n_zik.android.components.ui.rememberCollectionFavoritesButton
-import app.n_zik.android.ui.components.themed.PlayNext
-import app.n_zik.android.utils.player.addNextOffMain
-import app.n_zik.android.utils.player.queueMediaItemsOffMain
-import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
-import app.n_zik.android.core.database.collectionFavoriteSongId
-import app.n_zik.android.models.Song
-import app.n_zik.android.components.dialog.playlist.ImportPlaylistDialog
-import app.n_zik.android.components.menu.playlist.CollectionImportStatus
-import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
-import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.components.ui.screens.LayoutWithAdaptiveThumbnail
-import app.n_zik.android.ui.components.themed.PlaylistsMenu
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
+import app.n_zik.android.components.shuffleButtonIcon
+import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Search
-import app.n_zik.android.components.rememberSongRowArtistCredits
-import app.n_zik.android.components.menu.playlist.withSourcePlaylistOwner
-import app.n_zik.android.components.playlist.launchLoadedPlaylistImport
+import app.n_zik.android.components.tab.shuffleMenuQueueApplied
+import app.n_zik.android.components.tab.toggleCollectionRadio
+import app.n_zik.android.components.ui.CollectionFavoritesKind
+import app.n_zik.android.components.ui.collectionToolbarAction
+import app.n_zik.android.components.ui.rememberCollectionFavoritesButton
+import app.n_zik.android.components.ui.screens.LayoutWithAdaptiveThumbnail
+import app.n_zik.android.compose.persist.persist
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.collectionFavoriteSongId
 import app.n_zik.android.core.database.findMusicBookmarkByBrowseId
-import app.n_zik.android.components.rememberSongRowMetadata
-
-import app.n_zik.android.components.search.SearchEmptyFeedback
+import app.n_zik.android.core.network.OfflineMode
+import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
+import app.n_zik.android.models.Playlist
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.utils.Shuffler
+import app.n_zik.android.ui.components.LocalMenuState
+import app.n_zik.android.ui.components.forceLoadingShimmerPreview
+import app.n_zik.android.ui.components.rememberShimmerRows
+import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
+import app.n_zik.android.ui.components.themed.PlayNext
+import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.asPodcastMediaItem
+import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.player.launchMobileCollectionPlayback
-import app.n_zik.android.utils.startPlaylistRowDownload
-import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.utils.player.enqueueFromSwipe
+import app.n_zik.android.utils.player.launchMobileCollectionPlayback
+import app.n_zik.android.utils.player.playNextFromSwipe
+import app.n_zik.android.utils.player.queueMediaItemsOffMain
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showFloatingIconKey
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.isActive
-import app.n_zik.android.playback.utils.Shuffler
-import app.n_zik.android.components.menu.song.SongItemMenu
-import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.LocalDownloadStatesMap
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.n_zik.android.utils.startPlaylistRowDownload
+import app.n_zik.android.utils.withHistorySource
+import app.n_zik.innertube.Innertube
 
 
 @ExperimentalTextApi
@@ -185,6 +183,7 @@ fun Podcast(
     val forceShimmer = forceLoadingShimmerPreview()
     val initialLoading = podcastPage == null && podcastLoadState.status == PodcastPageStatus.Loading
     val showShimmer = initialLoading || forceShimmer
+    val episodeFade = rememberShimmerRows(showShimmer, 0)
     val itemSelector = key(browseId) { ItemSelector<Song>() }
     val detailScope = rememberCoroutineScope()
     val currentLoader by rememberUpdatedState(podcastLoader)
@@ -390,11 +389,13 @@ fun Podcast(
             contentAlignment = Alignment.Center
         ) {
             if (podcastMetadata == null && !initialLoading && collectionEpisodes.isEmpty()) {
-                PodcastLoadingStatus(
-                    status = podcastLoadState.status,
-                    isOnline = isOnline,
-                    onRetry = { retryAttempt++ },
-                )
+                Box(episodeFade.modifier(0)) {
+                    PodcastLoadingStatus(
+                        status = podcastLoadState.status,
+                        isOnline = isOnline,
+                        onRetry = { retryAttempt++ },
+                    )
+                }
             } else {
                 CompositionLocalProvider(LocalDownloadStatesMap provides downloadStatesMap) {
                 LazyColumn(
@@ -446,6 +447,8 @@ fun Podcast(
                     }
                 }
                 podcastEpisodeRows(
+                    episodeFade,
+                    rowModifier = episodeFade.modifier(0),
                     showEmptyEpisodes = podcastLoadState.status == PodcastPageStatus.Empty,
                     showLoadingEpisodes = initialLoading,
                     showShimmer = showShimmer,

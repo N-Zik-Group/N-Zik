@@ -369,6 +369,7 @@ fun LyricsScreen(
                     invalidSyncedLyrics = { invalidLrc && lyricsType != LyricsType.Unsynced },
                     isFetching = { isFetching },
                     statusType = actualLyricsType ?: requestedLyricsType,
+                    requiresParsing = actualLyricsType == LyricsType.Synced || actualLyricsType == LyricsType.Karaoke,
                     lyricsOnCover = showlyricsthumbnail,
                     fontSize = { lyricsFontSize },
                     customSize = customSize,
@@ -382,7 +383,7 @@ fun LyricsScreen(
                         checkLyrics = !checkLyrics
                     },
                     onEdit = { editLyricsDialog.onShortClick() },
-                ) { lyricsText ->
+                ) { lyricsText, onParsed ->
                     LyricsRenderer(
                         text = lyricsText,
                         actualLyricsType = actualLyricsType,
@@ -416,7 +417,10 @@ fun LyricsScreen(
                         karaokeRespectAgentPosition = karaokeRespectAgentPosition,
                         thumbnailSize = thumbnailSize,
                         onDismiss = tapBackground,
-                        onInvalidLrc = { invalidLrc = it },
+                        onInvalidLrc = {
+                            invalidLrc = it
+                            onParsed()
+                        },
                         showIntervalIndicator = showIntervalIndicator,
                         showClipRectsDebug = showClipRectsDebug,
                         forceShimmer = forceShimmer,

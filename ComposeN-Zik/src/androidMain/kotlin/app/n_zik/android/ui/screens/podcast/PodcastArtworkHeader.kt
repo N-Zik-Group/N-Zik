@@ -31,18 +31,18 @@ import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.coil.resize
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.ArtworkShimmerPlaceholder
+import app.n_zik.android.ui.components.ShimmerFade
 import app.n_zik.android.ui.components.themed.AutoResizeText
 import app.n_zik.android.ui.components.themed.FontSizeRange
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.ExternalUris
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.fadingEdge
-import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.formatAsTime
 import app.n_zik.android.utils.isLandscape
 import app.n_zik.android.utils.medium
+import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.semiBold
 
 @Composable
@@ -79,23 +79,20 @@ internal fun PodcastArtworkHeader(
                         top = WindowInsets.systemBars.asPaddingValues().calculateTopPadding() + Dimensions.fadeSpacingTop,
                         bottom = Dimensions.fadeSpacingBottom,
                     )
-                if (showShimmer) {
-                    ArtworkShimmerPlaceholder(imageModifier, aspectRatio = 4f / 3f)
-                } else {
+                if (!showShimmer) {
                     ImageCacheFactory.AsyncImage(
                         shape = null, thumbnailUrl = thumbnailUrl()?.resize(1000, 1000),
                         contentDescription = stringResource(R.string.accessibility_loading),
                         modifier = imageModifier,
                     )
                 }
+                ShimmerFade(showShimmer, Modifier.align(Alignment.Center)) {
+                    ArtworkShimmerPlaceholder(imageModifier, aspectRatio = 4f / 3f)
+                }
             }
             val titleModifier = Modifier.align(Alignment.BottomCenter)
                 .padding(horizontal = 30.dp).padding(bottom = 20.dp)
-            if (showShimmer && podcastTitle.isNullOrBlank()) ItemTextPlaceholder(
-                text = null,
-                style = titleStyle.copy(fontSize = 38.sp),
-                modifier = titleModifier,
-            ) else AutoResizeText(
+            AutoResizeText(
                 text = podcastTitle?.takeUnless(String::isBlank) ?: stringResource(R.string.podcast_title),
                 style = titleStyle,
                 fontSizeRange = FontSizeRange(32.sp, 38.sp),

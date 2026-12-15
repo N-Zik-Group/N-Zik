@@ -73,7 +73,9 @@ import app.n_zik.android.thumbnailShape
 import app.n_zik.android.topUiRoundnessShape
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.ArtworkShimmerPlaceholder
+import app.n_zik.android.ui.components.ArtworkShimmerSlot
 import app.n_zik.android.ui.components.LocalMenuState
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
@@ -240,14 +242,15 @@ fun VideoOrSongInfoScreen(
                     if (displayThumbnail != null) {
                         val artworkShape = thumbnailShape()
                         val artwork = Modifier.size(100.dp).clip(artworkShape)
-                        if (shimmer) ArtworkShimmerPlaceholder(artwork)
-                        else ImageCacheFactory.AsyncImage(
-                            shape = artworkShape,
-                            thumbnailUrl = displayThumbnail,
-                            contentDescription = displayTitle,
-                            contentScale = ContentScale.Crop,
-                            modifier = artwork,
-                        )
+                        ArtworkShimmerSlot(shimmer, placeholder = { ArtworkShimmerPlaceholder(artwork) }) {
+                            ImageCacheFactory.AsyncImage(
+                                shape = artworkShape,
+                                thumbnailUrl = displayThumbnail,
+                                contentDescription = displayTitle,
+                                contentScale = ContentScale.Crop,
+                                modifier = artwork,
+                            )
+                        }
                         Spacer(Modifier.width(16.dp))
                     }
 
@@ -377,28 +380,34 @@ fun VideoOrSongInfoScreen(
                     item(key = "description", contentType = "description") {
                         Column(modifier = Modifier.padding(bottom = 8.dp)) {
                             val heading = stringResource(R.string.metadata_description_title)
-                            if (shimmer) {
+                            ShimmerSlot(shimmer, placeholder = {
                                 MeasuredMetadataPlaceholder(heading, typography().m, Modifier.padding(bottom = 8.dp))
-                            } else Text(
-                                text = heading,
-                                style = typography().m,
-                                color = colorPalette().accent,
-                                modifier = Modifier.padding(bottom = 8.dp)
-                            )
+                            }) {
+                                Text(
+                                    text = heading,
+                                    style = typography().m,
+                                    color = colorPalette().accent,
+                                    modifier = Modifier.padding(bottom = 8.dp)
+                                )
+                            }
                             val description = desc?.takeIf(String::isNotBlank)
                                 ?: stringResource(R.string.common_description_unavailable)
-                            if (isLoading) {
-                                for (width in listOf(1f, 0.93f, 0.76f)) {
-                                    ItemTextPlaceholder(null, typography().xs, Modifier.padding(bottom = 3.dp), width)
-                                }
-                            } else if (shimmer) {
-                                MeasuredMetadataPlaceholder(description, typography().xs)
-                            } else Text(
-                                text = description,
-                                style = typography().xs,
-                                color = colorPalette().text,
-                                fontStyle = if (desc.isNullOrBlank()) FontStyle.Italic else null
-                            )
+                            ShimmerSlot(shimmer, placeholder = {
+                                if (isLoading && desc.isNullOrBlank()) {
+                                    Column {
+                                        for (width in listOf(1f, 0.93f, 0.76f)) {
+                                            ItemTextPlaceholder(null, typography().xs, Modifier.padding(bottom = 3.dp), width)
+                                        }
+                                    }
+                                } else MeasuredMetadataPlaceholder(description, typography().xs)
+                            }) {
+                                Text(
+                                    text = description,
+                                    style = typography().xs,
+                                    color = colorPalette().text,
+                                    fontStyle = if (desc.isNullOrBlank()) FontStyle.Italic else null
+                                )
+                            }
                         }
                     }
                 }

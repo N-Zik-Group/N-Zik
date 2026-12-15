@@ -1,12 +1,14 @@
 package app.n_zik.android.ui.screens.podcast
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.media3.common.MediaItem
 import androidx.navigation.NavController
+
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.podcast.PodcastEmptyEpisodes
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
@@ -14,6 +16,8 @@ import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.core.database.collectionFavoriteSongId
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
+import app.n_zik.android.ui.components.LazyShimmer
+import app.n_zik.android.ui.components.ShimmerRows
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
 import app.n_zik.android.ui.items.FullSongListPlaceholderCount
 import app.n_zik.android.ui.items.SongItemPlaceholder
@@ -23,6 +27,8 @@ import app.n_zik.innertube.Innertube
 
 @OptIn(ExperimentalFoundationApi::class)
 internal fun LazyListScope.podcastEpisodeRows(
+    rowFade: ShimmerRows,
+    rowModifier: Modifier,
     showEmptyEpisodes: Boolean,
     showLoadingEpisodes: Boolean,
     showShimmer: Boolean,
@@ -40,25 +46,28 @@ internal fun LazyListScope.podcastEpisodeRows(
 ) {
     if (showEmptyEpisodes) {
         item(key = "empty-episodes", contentType = "empty-episodes") {
-            PodcastEmptyEpisodes()
+            Box(rowModifier) { PodcastEmptyEpisodes() }
         }
     }
 
     if (showLoadingEpisodes) {
         items(FullSongListPlaceholderCount, key = { "episode-loading-$it" }) {
-            SongItemPlaceholder()
+            LazyShimmer(rowFade) { SongItemPlaceholder() }
         }
     }
-    itemsIndexed(items = visibleEpisodes, key = { _, (key, _, _) -> key }) { _, (_, sourceIndex, song) ->
+    itemsIndexed(
+        items = visibleEpisodes,
+        key = { _, (key, _, _) -> if (showShimmer) "episode-preview:$key" else key },
+    ) { _, (_, sourceIndex, song) ->
         if (showShimmer) {
-            SongItemPlaceholder(title = song.title, artist = song.author)
+            LazyShimmer(rowFade) { SongItemPlaceholder(title = song.title, artist = song.author) }
             return@itemsIndexed
         }
         val episodeMedia = remember(song, browseId) { song.asPodcastMediaItem(browseId) }
 
         SwipeablePlaylistItem(
             mediaItem = episodeMedia,
-            modifier = Modifier.animateItem(),
+            modifier = Modifier.animateItem(fadeInSpec = null).then(rowModifier),
             onPlayNext = {
                 onPlayNext(episodeMedia)
             },

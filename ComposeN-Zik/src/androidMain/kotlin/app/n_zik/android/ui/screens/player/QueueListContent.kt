@@ -54,7 +54,9 @@ import app.n_zik.android.enums.QueueSwipeAction
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
+import app.n_zik.android.ui.components.LazyShimmer
 import app.n_zik.android.ui.components.SwipeableQueueItem
+import app.n_zik.android.ui.components.rememberShimmerRows
 import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.isDownloadedSong
@@ -101,6 +103,9 @@ internal fun QueueListContent(
     navController: NavController,
     rowActions: QueueRowActions,
 ) {
+    val radioPending = isLoadingRadio()
+    val pending = forceShimmer || placeholderCount > 0
+    val rowFade = rememberShimmerRows(pending || radioPending, if (pending) 0 else rowsOnDisplay.size)
     LazyColumn(
         state = lazyListState,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -115,17 +120,19 @@ internal fun QueueListContent(
                 SearchEmptySpace(Modifier.fillParentMaxSize())
             }
         }
-        items(placeholderCount, key = { timelineWindows[it].uid.toString() }) { index ->
-            QueueGlassRowObjects(index, false) {
-                QueueSongShimmer(
-                    song = null,
-                    background = itemBackground,
-                    isCurrent = timelineWindows[index].mediaItem.mediaId == currentMediaId,
-                    hasReorderSlot = hasReorderSlot,
-                    showReorderHandle = showReorderHandle,
-                    showSelection = itemSelector.isActive,
-                    handleAlpha = guestLockAlpha,
-                )
+        items(placeholderCount, key = { "queue-loading:${timelineWindows[it].uid}" }, contentType = { "loading" }) { index ->
+            LazyShimmer(rowFade) {
+                QueueGlassRowObjects(index, false) {
+                    QueueSongShimmer(
+                        song = null,
+                        background = itemBackground,
+                        isCurrent = timelineWindows[index].mediaItem.mediaId == currentMediaId,
+                        hasReorderSlot = hasReorderSlot,
+                        showReorderHandle = showReorderHandle,
+                        showSelection = itemSelector.isActive,
+                        handleAlpha = guestLockAlpha,
+                    )
+                }
             }
         }
         itemsIndexed(
@@ -136,16 +143,18 @@ internal fun QueueListContent(
             val song = row.song
 
             if (forceShimmer) {
-                QueueGlassRowObjects(displayIndex, false) {
-                    QueueSongShimmer(
-                        song = row.displaySong,
-                        background = itemBackground,
-                        isCurrent = currentMediaId == song.id,
-                        hasReorderSlot = hasReorderSlot,
-                        showReorderHandle = showReorderHandle,
-                        showSelection = itemSelector.isActive,
-                        handleAlpha = guestLockAlpha,
-                    )
+                LazyShimmer(rowFade) {
+                    QueueGlassRowObjects(displayIndex, false) {
+                        QueueSongShimmer(
+                            song = row.displaySong,
+                            background = itemBackground,
+                            isCurrent = currentMediaId == song.id,
+                            hasReorderSlot = hasReorderSlot,
+                            showReorderHandle = showReorderHandle,
+                            showSelection = itemSelector.isActive,
+                            handleAlpha = guestLockAlpha,
+                        )
+                    }
                 }
                 return@itemsIndexed
             }
@@ -164,7 +173,8 @@ internal fun QueueListContent(
                 QueueGlassRowObjects(displayIndex, isDraggingItem) {
                     Box(
                         modifier = Modifier.fillMaxWidth()
-                                           .animateItem()
+                                           .animateItem(fadeInSpec = null)
+                                           .then(rowFade.modifier(displayIndex))
                                            .then(if (preview != null && displayIndex == 0) {
                                                Modifier.onGloballyPositioned { preview.previewRowsPlaced.value = it.size.height > 0 }
                                            } else Modifier)
@@ -240,17 +250,19 @@ internal fun QueueListContent(
             }
         }
 
-        if (isLoadingRadio()) {
+        if (radioPending) {
             items(3, key = { "loading_song_$it" }) {
-                QueueSongShimmer(
-                    song = null,
-                    background = itemBackground,
-                    isCurrent = false,
-                    hasReorderSlot = hasReorderSlot,
-                    showReorderHandle = showReorderHandle,
-                    showSelection = itemSelector.isActive,
-                    handleAlpha = guestLockAlpha,
-                )
+                LazyShimmer(rowFade) {
+                    QueueSongShimmer(
+                        song = null,
+                        background = itemBackground,
+                        isCurrent = false,
+                        hasReorderSlot = hasReorderSlot,
+                        showReorderHandle = showReorderHandle,
+                        showSelection = itemSelector.isActive,
+                        handleAlpha = guestLockAlpha,
+                    )
+                }
             }
         }
     }

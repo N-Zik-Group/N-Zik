@@ -2,13 +2,19 @@ package app.n_zik.android.components.player.lyrics
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 
 import app.n_zik.android.enums.lyrics.LyricsAlignment
 import app.n_zik.android.enums.lyrics.LyricsFontSize
 import app.n_zik.android.enums.lyrics.LyricsType
+import app.n_zik.android.ui.components.rememberShimmerTransition
 
 @Composable
 internal fun BoxScope.LyricsOverlayLoadState(
@@ -20,6 +26,7 @@ internal fun BoxScope.LyricsOverlayLoadState(
     invalidSyncedLyrics: () -> Boolean,
     isFetching: () -> Boolean,
     statusType: LyricsType,
+    requiresParsing: Boolean,
     lyricsOnCover: Boolean,
     fontSize: () -> LyricsFontSize,
     customSize: Float,
@@ -27,35 +34,43 @@ internal fun BoxScope.LyricsOverlayLoadState(
     onEmptyUnchecked: () -> Unit,
     onRetry: () -> Unit,
     onEdit: () -> Unit,
-    renderLyrics: @Composable BoxScope.(String) -> Unit,
+    renderLyrics: @Composable BoxScope.(String, () -> Unit) -> Unit,
 ) {
     val syncedSourcesChecked = allSyncedSourcesChecked()
     val noLyricsFound = text == null && syncedSourcesChecked
 
+    val fetching = isFetching()
+    val missing = !forceShimmer && noLyricsFound && !fetching
+    val hasText = !text.isNullOrEmpty()
+    // Keep previously parsed lines visible while the renderer refreshes its text.
+    var parsed by remember(hasText, requiresParsing) { mutableStateOf(false) }
+    val loading = if (hasText) {
+        requiresParsing && !parsed
+    } else {
+        forceShimmer || fetching || (text == null && !isError() && !noLyricsFound)
+    }
+    val transition = rememberShimmerTransition(loading)
+
+    if (text?.isEmpty() == true && noSyncedSourcesChecked()) {
+        onEmptyUnchecked()
+    }
+
     Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
-        LyricsFetchErrorBanner(
-            visible = ((!forceShimmer && isError() && text == null) || invalidSyncedLyrics()) &&
-                !noLyricsFound && !isFetching(),
-            showlyricsthumbnail = lyricsOnCover,
-        )
-
-        if (text?.isEmpty() == true && noSyncedSourcesChecked()) {
-            onEmptyUnchecked()
+        transition.Content {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                LyricsFetchErrorBanner(
+                    visible = ((!forceShimmer && isError() && text == null) || invalidSyncedLyrics()) &&
+                        !noLyricsFound && !fetching,
+                    showlyricsthumbnail = lyricsOnCover,
+                )
+                if (!text.isNullOrEmpty()) {
+                    renderLyrics(text) { parsed = true }
+                }
+                if (missing) LyricsStatusContent(onRetry, onEdit)
+            }
         }
-
-        if (text?.isNotEmpty() == true) {
-            renderLyrics(text)
+        transition.Placeholder {
+            LyricsLoadingShimmer(statusType, fontSize(), customSize, alignment())
         }
-
-        LyricsStatusContent(
-            showMissing = !forceShimmer && noLyricsFound && !isFetching(),
-            showLoading = text.isNullOrEmpty() && (forceShimmer || isFetching() || text == null && !isError() && !noLyricsFound),
-            type = statusType,
-            fontSize = fontSize(),
-            customSize = customSize,
-            alignment = alignment(),
-            onRetry = onRetry,
-            onEdit = onEdit,
-        )
     }
 }

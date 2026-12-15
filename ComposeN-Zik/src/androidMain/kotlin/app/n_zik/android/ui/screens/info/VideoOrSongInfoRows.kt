@@ -18,6 +18,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.R
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
@@ -43,43 +44,45 @@ internal fun InfoRow(
             .then(if (!shimmer && onClick != null && (showArrow || !enabled)) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
             .padding(vertical = 4.dp, horizontal = 4.dp)
     ) {
-        if (shimmer) {
-            MeasuredMetadataPlaceholder(label, typography().xs)
-            ItemTextPlaceholder(
-                text = displayValue,
-                style = typography().xs,
-                modifier = Modifier.padding(end = if (showArrow) 16.dp else 0.dp),
-                maxLines = 2,
-            )
-            return@Column
-        }
-        if (displayValue != null) {
-            Text(
-                text = label,
-                style = typography().xs,
-                color = colorPalette().accent
-            )
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                text = displayValue ?: label,
-                style = typography().xs,
-                color = if (displayValue == null) colorPalette().accent else colorPalette().text,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            if (showArrow) {
-                Icon(
-                    painter = painterResource(R.drawable.chevron_forward),
-                    contentDescription = null,
-                    tint = colorPalette().accent,
-                    modifier = Modifier.size(16.dp)
+        ShimmerSlot(shimmer, placeholder = {
+            Column {
+                MeasuredMetadataPlaceholder(label, typography().xs)
+                ItemTextPlaceholder(
+                    text = displayValue,
+                    style = typography().xs,
+                    modifier = Modifier.padding(end = if (showArrow) 16.dp else 0.dp),
+                    maxLines = 2,
                 )
+            }
+        }) {
+            if (displayValue != null) {
+                Text(
+                    text = label,
+                    style = typography().xs,
+                    color = colorPalette().accent
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = displayValue ?: label,
+                    style = typography().xs,
+                    color = if (displayValue == null) colorPalette().accent else colorPalette().text,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                if (showArrow) {
+                    Icon(
+                        painter = painterResource(R.drawable.chevron_forward),
+                        contentDescription = null,
+                        tint = colorPalette().accent,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
             }
         }
     }
@@ -95,20 +98,27 @@ internal fun StatItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.padding(horizontal = 4.dp)
     ) {
-        if (shimmer && value != null) MeasuredMetadataPlaceholder(value, typography().xxs, maxLines = 1)
-        else if (shimmer) ItemTextPlaceholder(null, typography().xxs, Modifier.width(28.dp), width = 1f)
-        else Text(
-            text = value ?: "-",
-            style = typography().xxs,
-            color = colorPalette().text,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (shimmer) MeasuredMetadataPlaceholder(label, typography().xxs)
-        else Text(
-            text = label,
-            style = typography().xxs,
-            color = colorPalette().text,
-        )
+        ShimmerSlot(shimmer, placeholder = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (value != null) MeasuredMetadataPlaceholder(value, typography().xxs, maxLines = 1)
+                else ItemTextPlaceholder(null, typography().xxs, Modifier.width(28.dp), width = 1f)
+                MeasuredMetadataPlaceholder(label, typography().xxs)
+            }
+        }) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = value ?: "-",
+                    style = typography().xxs,
+                    color = colorPalette().text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = label,
+                    style = typography().xxs,
+                    color = colorPalette().text,
+                )
+            }
+        }
     }
 }
