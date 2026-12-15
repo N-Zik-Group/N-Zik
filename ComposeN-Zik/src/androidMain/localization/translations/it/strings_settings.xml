@@ -629,6 +629,9 @@
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
     <string name="settings_youtube_search_paused_description">Le ricerche utilizzano la modalità ospite mentre la cronologia di ricerca è in pausa. La tua scelta verrà ripristinata quando la cronologia riprende.</string>
     <string name="settings_youtube_authenticated_search_label">Usa account per le ricerche</string>
+    <string name="settings_youtube_logout_browser_retained">Il tuo account Google potrebbe rimanere connesso al browser integrato. Chiunque utilizzi questo profilo potrebbe essere in grado di accedere senza password.</string>
+    <string name="settings_youtube_logout_forget">Dimentica questo login del browser</string>
+    <string name="settings_youtube_logout_forget_description">Cancella i cookie e i dati del sito per questo profilo del browser, inclusi tutti i suoi canali YouTube. Altri profili del browser rimarranno connessi.</string>
     <string name="settings_youtube_logout_confirmation">Esci da YouTube Music in N-Zik? La tua biblioteca locale e i download rimarranno su questo dispositivo.</string>
     <string name="settings_youtube_connection_required_description">Connettiti prima a YouTube per abilitare questa opzione</string>
     <string name="settings_youtube_library_sync_content_description">Playlist, album, artisti, storia, come, ecc.</string>
@@ -658,4 +661,11 @@
     <string name="video_subtitle_size_description">Regola la dimensione dei sottotitoli sui video musicali.</string>
     <string name="video_subtitle_background">Sfondo sottotitoli</string>
     <string name="video_subtitle_background_description">Aggiungi uno sfondo scuro dietro i sottotitoli per un migliore contrasto.</string>
+    <string name="glass_top_bar">Barra superiore</string>
+    <string name="glass_top_bar_description">Stile l\'intestazione completa N-Zik, inclusa la barra di stato. L\'effetto scompare quando l\'intestazione crolla.</string>
+    <string name="glass_system_status_bar">Barra di stato</string>
+    <string name="glass_system_status_bar_description">Mantenere l\'effetto dietro l\'orologio Android e le icone di stato quando l\'intestazione crolla.</string>
+    <string name="glass_system_status_bar_managed">Incluso nella barra superiore. Disabilita la barra superiore per lo stile della barra di stato separatamente.</string>
+    <string name="glass_system_navigation_bar">Barra di navigazione Android</string>
+    <string name="glass_system_navigation_bar_description">Stile l\'area dietro i pulsanti di navigazione Android o gesture gesto.</string>
 </resources>
