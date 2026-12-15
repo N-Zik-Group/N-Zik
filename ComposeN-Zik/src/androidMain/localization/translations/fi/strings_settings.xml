@@ -629,6 +629,9 @@
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
     <string name="settings_youtube_search_paused_description">Etsii käyttäjää kun hakuhistoria on pysäytetty. Valintasi palautetaan, kun historia jatkuu uudelleen.</string>
     <string name="settings_youtube_authenticated_search_label">Käytä tiliä hakuja varten</string>
+    <string name="settings_youtube_logout_browser_retained">Google-tilisi voi pysyä kirjautuneena sisäänrakennetulle selaimelle. Kuka tahansa tätä profiilia käyttävä voi kirjautua takaisin ilman salasanaa.</string>
+    <string name="settings_youtube_logout_forget">Unohda tämä selain sisäänkirjautuminen</string>
+    <string name="settings_youtube_logout_forget_description">Tyhjennä evästeet ja sivuston tiedot selaimen profiilille, mukaan lukien kaikki sen YouTube-kanavat. Muut selaimen profiilit pysyvät kirjatuina.</string>
     <string name="settings_youtube_logout_confirmation">Kirjaudu pois YouTube-musiikista N-Zikissä? Paikallinen kirjasto ja lataukset pysyvät tällä laitteella.</string>
     <string name="settings_youtube_connection_required_description">Yhdistä ensin YouTubeen, jotta voit ottaa tämän vaihtoehdon käyttöön</string>
     <string name="settings_youtube_library_sync_content_description">Soittolistat, albumit, artistit, historia, tykkää jne.</string>
@@ -658,4 +661,11 @@
     <string name="video_subtitle_size_description">Säädä tekstitysten kokoa musiikkivideoiden yhteydessä.</string>
     <string name="video_subtitle_background">Tekstityksen tausta</string>
     <string name="video_subtitle_background_description">Lisää tumma tausta tekstitysten taakse paremman kontrastin saavuttamiseksi.</string>
+    <string name="glass_top_bar">Yläpalkki</string>
+    <string name="glass_top_bar_description">Tyyli koko N-Zik otsikko, mukaan lukien tilapalkki. Efekti katoaa kun otsikko romahtaa.</string>
+    <string name="glass_system_status_bar">Tilapalkki</string>
+    <string name="glass_system_status_bar_description">Pidä efekti Android-kellon ja status -kuvakkeiden takana kun otsikko romahtaa.</string>
+    <string name="glass_system_status_bar_managed">Sisältyy yläpalkkiin. Poista yläpalkki käytöstä muotoillaksesi tilapalkin erikseen.</string>
+    <string name="glass_system_navigation_bar">Android navigointipalkki</string>
+    <string name="glass_system_navigation_bar_description">Tyylikäs alue Androidin navigointipainikkeiden tai eleenkahvan takana.</string>
 </resources>
