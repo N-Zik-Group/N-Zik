@@ -15,4 +15,10 @@
     <string name="home_shortcuts_add">添加快捷方式</string>
     <string name="home_shortcuts_count">Add shortcut (%1$d/%2$d)</string>
     <string name="home_shortcuts_settings">选择并安排主页和快速访问小部件的快捷方式。</string>
+    <string name="home_shortcuts_hide">隐藏快捷方式</string>
+    <string name="home_shortcuts_hidden">隐藏快捷键(%1$d)</string>
+    <string name="home_shortcuts_restore">选择要恢复的快捷方式</string>
+    <string name="home_shortcuts_unavailable">%1$s (不可用，#%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">此引脚目前不可用。</string>
+    <string name="home_shortcuts_pin_full">取消勾选另一个引脚以释放空间。</string>
 </resources>
