@@ -182,6 +182,7 @@
     <string name="player_like_icon_striped">Rayado</string>
     <string name="player_progress_both">Ambos</string>
     <string name="player_progress_mini_player">Reproductor minimizado</string>
+    <string name="player_progress_mini_player_line">Jugador minimizado (línea inferior)</string>
     <string name="settings_action_bar_show_lyrics_button">Mostrar botón letra</string>
     <!-- Player Background -->
     <string name="player_background_black_cherry_cosmos">Cosmos de cereza negra</string>
