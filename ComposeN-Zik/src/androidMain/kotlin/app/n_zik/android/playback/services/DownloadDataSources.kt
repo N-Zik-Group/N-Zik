@@ -235,16 +235,19 @@ private fun DataSpec.processForDownload(
             requireDownloadPlaybackAllowed(videoId)
             checkSession()
 
-            // Direct call to InnerTubeXPlayer - NO session change retry
             val connectivityManager = appContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 
-            // The download URL cache is only reusable at the same resolved quality
+            val scope = captureStreamNetworkScope(connectivityManager)
             val urlCache = MyDownloadHelper.songUrlCache
             val hasCachedSpans = downloadCache.getCachedSpans(cacheKey).isNotEmpty()
             val storedRepresentation = downloadCache.getContentMetadata(cacheKey)
                 .get(DOWNLOAD_REPRESENTATION_KEY, null as String?)
-            val cachedStream = urlCache[videoId, audioQuality]
-            if (cachedStream != null && retry.acceptsCached(cachedStream) && (!hasCachedSpans ||
+            val cachedStream = urlCache[videoId, audioQuality]?.takeIf { cached ->
+                retry.canReuse(cached, scope).also { reusable ->
+                    if (!reusable) urlCache.invalidateIfCurrent(videoId, cached)
+                }
+            }
+            if (cachedStream != null && (!hasCachedSpans ||
                     storedRepresentation != null && storedRepresentation == cachedStream.downloadFormat?.representation)
             ) {
                 onResolved(cachedStream, null, null) {
@@ -378,6 +381,7 @@ private fun DataSpec.processForDownload(
                             useRangeChunks = playbackData.useRangeChunks,
                             contentLength = format.contentLength,
                             downloadFormat = downloadFormat,
+                            downloadScope = scope,
                         )
                         if (urlGeneration != urlCache.generation(videoId)) {
                             throw IOException("Download URL was invalidated during resolution")
@@ -386,7 +390,7 @@ private fun DataSpec.processForDownload(
                         onResolved(stream, verified, if (verified == null) null else checkSession) {
                             checkSession()
                             storeDownloadRepresentation(downloadCache, cacheKey, representation)
-                            if (verified == null) urlCache.put(
+                            if (verified == null && retry.canReuse(stream, captureStreamNetworkScope(connectivityManager))) urlCache.put(
                                 mediaId = videoId,
                                 stream = stream,
                                 expiresInSeconds = playbackData.streamExpiresInSeconds,

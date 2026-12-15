@@ -23,6 +23,19 @@ import app.n_zik.android.playback.exceptions.ExplicitContentException
 
 class DownloadResolutionRetryTest {
     @Test
+    fun `download URLs require the same live network proxy and transport owner`() {
+        val retry = DownloadCdnRetry()
+        val scope = StreamNetworkScope(mockk(), null, 2L, 3L)
+        val cached = stream("url", "client").copy(downloadScope = scope)
+        assertTrue(retry.canReuse(cached, scope.copy()))
+        assertFalse(retry.canReuse(cached, scope.copy(network = mockk())))
+        assertFalse(retry.canReuse(cached, scope.copy(network = null)))
+        assertFalse(retry.canReuse(cached, scope.copy(proxy = mockk())))
+        assertFalse(retry.canReuse(cached, scope.copy(transportGeneration = 3L)))
+        assertFalse(retry.canReuse(cached, scope.copy(accountGeneration = 4L)))
+    }
+
+    @Test
     fun `a cold cache hit does not consume any of the three extractor resolutions`() {
         val retry = DownloadCdnRetry()
         val cached = stream("cached", "cold-client")

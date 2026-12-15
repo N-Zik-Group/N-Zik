@@ -310,7 +310,7 @@ internal fun resolvedTechnicalFormat(songId: String, representation: String): Fo
         streamUrlCache.matchingRendition(songId, representation)?.format
     }
 
-private data class StreamNetworkScope(
+internal data class StreamNetworkScope(
     val network: Network?,
     val proxy: ProxyInfo?,
     val transportGeneration: Long,
@@ -319,14 +319,18 @@ private data class StreamNetworkScope(
 private var streamNetworkScope: StreamNetworkScope? = null
 private var streamNetworkEpoch = 0L
 
+internal fun captureStreamNetworkScope(manager: ConnectivityManager?): StreamNetworkScope {
+    val network = manager?.activeNetwork
+    val proxy = manager?.defaultProxy
+    return synchronized(Innertube) {
+        StreamNetworkScope(network, proxy, Innertube.extractionTransport().generation, Innertube.browseSessionGeneration.value)
+    }
+}
+
 /** Call under [streamMetadataLock] before looking up or publishing a network URL. */
 private fun updateStreamNetworkScope(): StreamNetworkScope {
     val manager = appContext().getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-    val network = manager?.activeNetwork
-    val proxy = manager?.defaultProxy
-    val current = synchronized(Innertube) {
-        StreamNetworkScope(network, proxy, Innertube.extractionTransport().generation, Innertube.browseSessionGeneration.value)
-    }
+    val current = captureStreamNetworkScope(manager)
     if (streamNetworkScope != current) {
         if (streamNetworkScope != null) {
             streamUrlCache.clear()

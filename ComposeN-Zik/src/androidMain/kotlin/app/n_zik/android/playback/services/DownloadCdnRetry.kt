@@ -32,6 +32,9 @@ internal class DownloadCdnRetry(
     @Synchronized
     fun acceptsCached(stream: CachedStreamUrl): Boolean = stream.url !in rejectedUrls
 
+    fun canReuse(stream: CachedStreamUrl, current: StreamNetworkScope): Boolean =
+        current.network != null && stream.downloadScope == current && acceptsCached(stream)
+
     @Synchronized
     fun preferSabr(): Boolean = pendingSabrRefresh != null
 
