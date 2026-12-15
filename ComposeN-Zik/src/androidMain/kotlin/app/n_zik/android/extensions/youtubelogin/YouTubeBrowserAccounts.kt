@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 import android.webkit.WebView
+import java.util.UUID
 
 import androidx.core.content.edit
 import androidx.webkit.ProfileStore
@@ -19,7 +20,6 @@ import app.n_zik.android.utils.ytAccountNameKey
 import app.n_zik.android.utils.ytCookieKey
 import app.n_zik.innertube.YouTubeChannel
 import app.n_zik.innertube.models.AccountInfo
-import java.util.UUID
 
 private const val BROWSER_ACCOUNTS_KEY = "ytBrowserAccounts"
 private const val ACTIVE_BROWSER_PROFILE_KEY = "ytActiveBrowserProfile"
@@ -134,10 +134,11 @@ internal fun removeYouTubeBrowserAccount(prefs: SharedPreferences, profileName: 
     }
 }
 
-/** Removes the current N-Zik profile's local browser account references. */
-internal fun SharedPreferences.Editor.removeAllYouTubeBrowserAccounts() {
-    remove(BROWSER_ACCOUNTS_KEY)
-    remove(ACTIVE_BROWSER_PROFILE_KEY)
+/** Only the active named profile owned by this roster may be forgotten at logout. */
+internal fun SharedPreferences.removableYouTubeProfile(isolationSupported: Boolean): String? {
+    if (!isolationSupported) return null
+    val active = readActiveYouTubeBrowserAccount(this) ?: return null
+    return active.takeIf { readSavedBrowserAccounts(this).any { it.profileName == active } }
 }
 
 /** Reports whether the current Android System WebView can isolate browser accounts. */
@@ -165,14 +166,6 @@ internal fun clearYouTubeBrowserProfile(profileName: String) {
     if (!profilePattern.matches(profileName) || !supportsYouTubeBrowserProfiles()) return
     val profile = ProfileStore.getInstance().getProfile(profileName) ?: return
     clearBrowserData(profile.cookieManager, profile.webStorage)
-}
-
-/** Clears all YouTube browser profiles, including the legacy shared browser, after global logout. */
-internal fun clearAllYouTubeBrowserProfiles() {
-    if (supportsYouTubeBrowserProfiles()) {
-        ProfileStore.getInstance().allProfileNames.filter(profilePattern::matches).forEach(::clearYouTubeBrowserProfile)
-    }
-    clearBrowserData(CookieManager.getInstance(), WebStorage.getInstance())
 }
 
 private fun clearBrowserData(cookies: CookieManager, storage: WebStorage) {

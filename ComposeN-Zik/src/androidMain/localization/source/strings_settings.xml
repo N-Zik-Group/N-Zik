@@ -640,6 +640,9 @@
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest without your account, so they stay out of your YouTube search history and suggestions</string>
     <string name="settings_youtube_search_paused_description">Searches use guest mode while search history is paused. Your choice will be restored when history resumes.</string>
     <string name="settings_youtube_authenticated_search_label">Use account for searches</string>
+    <string name="settings_youtube_logout_browser_retained">Your Google account may stay signed in to the built-in browser. Anyone using this profile may be able to sign back in without a password.</string>
+    <string name="settings_youtube_logout_forget">Forget this browser sign-in</string>
+    <string name="settings_youtube_logout_forget_description">Clear cookies and site data for this browser profile, including all its YouTube channels. Other browser profiles will stay signed in.</string>
     <string name="settings_youtube_logout_confirmation">Log off from YouTube Music in N-Zik? Your local library and downloads will stay on this device.</string>
     <string name="settings_youtube_connection_required_description">Connect to YouTube first to enable this option</string>
     <string name="settings_youtube_library_sync_content_description">Playlists, albums, artists, history, like, etc.</string>

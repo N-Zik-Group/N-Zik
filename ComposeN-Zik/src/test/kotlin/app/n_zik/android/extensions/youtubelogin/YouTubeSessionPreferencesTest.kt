@@ -3,18 +3,6 @@ package app.n_zik.android.extensions.youtubelogin
 import android.app.Application
 import android.content.Context
 
-import app.n_zik.android.MainApplication
-import app.n_zik.android.components.settings.useLoginForSearchKey
-import app.n_zik.android.utils.enableYouTubeLoginKey
-import app.n_zik.android.utils.useLoginForBrowseKey
-import app.n_zik.android.utils.ytCookieExpiredKey
-import app.n_zik.android.utils.ytCookieKey
-import app.n_zik.android.utils.ytDataSyncIdKey
-import app.n_zik.android.core.network.client.Store
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.AccountInfo
-import app.n_zik.innertube.parseYouTubeChannels
-import app.n_zik.innertube.YouTubeSession
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -23,11 +11,78 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
+import app.n_zik.android.MainApplication
+import app.n_zik.android.components.settings.useLoginForSearchKey
+import app.n_zik.android.core.network.client.Store
+import app.n_zik.android.utils.autosyncLikesKey
+import app.n_zik.android.utils.enableYouTubeLoginKey
+import app.n_zik.android.utils.enableYouTubeSyncKey
+import app.n_zik.android.utils.syncImportEpisodesKey
+import app.n_zik.android.utils.syncPushSongLikeKey
+import app.n_zik.android.utils.useLoginForBrowseKey
+import app.n_zik.android.utils.ytCookieExpiredKey
+import app.n_zik.android.utils.ytCookieKey
+import app.n_zik.android.utils.ytDataSyncIdKey
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.YouTubeSession
+import app.n_zik.innertube.models.AccountInfo
+import app.n_zik.innertube.parseYouTubeChannels
+
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class YouTubeSessionPreferencesTest {
     private val context: Application
         get() = RuntimeEnvironment.getApplication()
+
+    @Test
+    fun `renewal preserves sync but switching profile and signing out clear opt ins`() {
+        val settings = context.getSharedPreferences("sync-policy", Context.MODE_PRIVATE)
+        val secure = context.getSharedPreferences("sync-session", Context.MODE_PRIVATE)
+        val first = newYouTubeBrowserProfileName()
+        val second = newYouTubeBrowserProfileName()
+        val session = YouTubeSession("SAPISID=fixture", "visitor", "channel", "0")
+        val info = AccountInfo("First", "first@example.org", null, null)
+        val flags = listOf(autosyncLikesKey, syncImportEpisodesKey, syncPushSongLikeKey)
+        fun seedOptIns() {
+            secure.edit().putBoolean(enableYouTubeSyncKey, true).apply()
+            flags.forEach { settings.edit().putBoolean(it, true).apply() }
+        }
+        fun checkOptIns(expected: Boolean) {
+            assertEquals(expected, secure.getBoolean(enableYouTubeSyncKey, !expected))
+            flags.forEach { assertEquals(expected, settings.getBoolean(it, !expected)) }
+        }
+
+        secure.persistYouTubeLogin(settings, session, info, first, emptyList())
+        seedOptIns()
+        val anonymousChannel = session.copy(dataSyncId = null)
+        secure.persistYouTubeLogin(settings, anonymousChannel, info, first, readYouTubeBrowserAccounts(secure))
+        checkOptIns(false)
+        seedOptIns()
+        val refreshed = anonymousChannel.copy(cookie = "SAPISID=refreshed")
+        secure.persistYouTubeLogin(settings, refreshed, info, first, readYouTubeBrowserAccounts(secure))
+        checkOptIns(true)
+        secure.persistYouTubeLogin(settings, session, info, first, readYouTubeBrowserAccounts(secure))
+        checkOptIns(false)
+        seedOptIns()
+        val renewal = session.copy(cookie = "SAPISID=renewed")
+        secure.persistYouTubeLogin(settings, renewal, info, first, readYouTubeBrowserAccounts(secure))
+        checkOptIns(true)
+        secure.persistYouTubeLogin(settings, renewal, info, second, readYouTubeBrowserAccounts(secure))
+        checkOptIns(false)
+        seedOptIns()
+        secure.persistYouTubeLogin(settings, renewal.copy(dataSyncId = "other"), info, second, readYouTubeBrowserAccounts(secure))
+        checkOptIns(false)
+        seedOptIns()
+        secure.removeYouTubeLogin(settings)
+        checkOptIns(false)
+        assertNull(secure.readYouTubeSession().cookie)
+        assertEquals(listOf(first, second), readYouTubeBrowserAccounts(secure).map { it.profileName })
+        assertNull(secure.removableYouTubeProfile(isolationSupported = false))
+        assertEquals(second, secure.removableYouTubeProfile(isolationSupported = true))
+        removeYouTubeBrowserAccount(secure, second)
+        assertEquals(first, readYouTubeBrowserAccounts(secure).single().profileName)
+        assertNull(secure.removableYouTubeProfile(isolationSupported = true))
+    }
 
     @Test
     fun `verified expiration and reconnect preserve each profile choice`() {
@@ -154,6 +209,7 @@ class YouTubeSessionPreferencesTest {
         val prefs = context.getSharedPreferences("legacy", Context.MODE_PRIVATE)
         prefs.edit().putString(ytCookieKey, "SAPISID=fixture").putString(ytDataSyncIdKey, "legacy-channel").apply()
 
+        assertNull(prefs.removableYouTubeProfile(isolationSupported = true))
         val restored = prefs.readYouTubeSession()
         assertEquals("SAPISID=fixture", restored.cookie)
         assertEquals("legacy-channel", restored.dataSyncId)

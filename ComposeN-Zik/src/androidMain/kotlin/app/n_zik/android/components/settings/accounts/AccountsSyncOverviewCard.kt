@@ -1,48 +1,19 @@
 package app.n_zik.android.components.settings.accounts
 
-import app.n_zik.android.components.settings.common.settingsSearchTarget
-import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
-import androidx.core.content.edit
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.n_zik.android.enums.SyncDirection
-import app.n_zik.android.utils.SyncOperation
-import app.n_zik.android.utils.SyncStatus
-import app.n_zik.android.utils.autosyncAlbumsKey
-import app.n_zik.android.utils.autosyncArtistsKey
-import app.n_zik.android.utils.autosyncLikesKey
-import app.n_zik.android.utils.autosyncPlaylistsKey
-import app.n_zik.android.utils.cancelAllSyncs
-import app.n_zik.android.utils.getLastSyncTime
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.queueSync
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.syncBackgroundGuardKey
-import app.n_zik.android.utils.syncCooldownKey
-import app.n_zik.android.utils.syncDirectionKey
-import app.n_zik.android.utils.syncImportEpisodesKey
-import app.n_zik.android.utils.syncImportHistoryKey
-import app.n_zik.android.utils.syncImportLibrarySongsKey
-import app.n_zik.android.utils.syncImportUploadedAlbumsKey
-import app.n_zik.android.utils.syncImportUploadedSongsKey
-import app.n_zik.android.utils.syncPushAlbumBookmarkKey
-import app.n_zik.android.utils.syncPushArtistFollowKey
-import app.n_zik.android.utils.syncPushEpisodeKey
-import app.n_zik.android.utils.syncPushHistoryKey
-import app.n_zik.android.utils.syncPushPlaylistKey
-import app.n_zik.android.utils.syncPushSongLikeKey
-import app.n_zik.android.utils.syncShowDetailsKey
-import app.n_zik.android.utils.syncStatus
+
 import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.components.dialog.settings.SyncStatusDialog
@@ -53,7 +24,22 @@ import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry
 import app.n_zik.android.components.settings.common.SettingsEntryVisibility
 import app.n_zik.android.components.settings.common.SettingsSectionCard
 import app.n_zik.android.components.settings.common.SliderSettingsEntry
+import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.enums.SyncDirection
+import app.n_zik.android.extensions.youtubelogin.resetYouTubeSyncChoices
+import app.n_zik.android.utils.SyncOperation
+import app.n_zik.android.utils.SyncStatus
+import app.n_zik.android.utils.cancelAllSyncs
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.getLastSyncTime
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.queueSync
+import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.syncBackgroundGuardKey
+import app.n_zik.android.utils.syncCooldownKey
+import app.n_zik.android.utils.syncDirectionKey
+import app.n_zik.android.utils.syncShowDetailsKey
+import app.n_zik.android.utils.syncStatus
 
 /** Owns the SyncOverviewCard controls. */
 @Composable
@@ -73,24 +59,7 @@ internal fun AccountsSyncOverviewCard(isSyncEnabled: Boolean, disabledReason: In
                 onCheckedChange = {
                     onEnabledChange(it)
                     if (!it) {
-                        // Reset all sub-toggles when sync is disabled
-                        appContext().preferences.edit {
-                            putBoolean(autosyncArtistsKey, false)
-                            putBoolean(autosyncAlbumsKey, false)
-                            putBoolean(autosyncPlaylistsKey, false)
-                            putBoolean(autosyncLikesKey, false)
-                            putBoolean(syncImportHistoryKey, false)
-                            putBoolean(syncImportLibrarySongsKey, false)
-                            putBoolean(syncImportUploadedSongsKey, false)
-                            putBoolean(syncImportUploadedAlbumsKey, false)
-                            putBoolean(syncImportEpisodesKey, false)
-                            putBoolean(syncPushHistoryKey, false)
-                            putBoolean(syncPushSongLikeKey, false)
-                            putBoolean(syncPushAlbumBookmarkKey, false)
-                            putBoolean(syncPushArtistFollowKey, false)
-                            putBoolean(syncPushPlaylistKey, false)
-                            putBoolean(syncPushEpisodeKey, false)
-                        }
+                        appContext().preferences.resetYouTubeSyncChoices()
                         cancelAllSyncs()
                     }
                 },

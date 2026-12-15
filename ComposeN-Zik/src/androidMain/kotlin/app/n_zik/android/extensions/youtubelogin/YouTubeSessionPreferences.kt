@@ -1,16 +1,34 @@
 package app.n_zik.android.extensions.youtubelogin
 
 import android.content.SharedPreferences
+
 import androidx.core.content.edit
 
 import app.n_zik.android.MainApplication
+import app.n_zik.android.appContext
 import app.n_zik.android.components.settings.allowsAccountSearch
 import app.n_zik.android.core.network.client.Store
 import app.n_zik.android.playback.services.clearStreamCaches
+import app.n_zik.android.utils.autosyncAlbumsKey
+import app.n_zik.android.utils.autosyncArtistsKey
+import app.n_zik.android.utils.autosyncLikesKey
+import app.n_zik.android.utils.autosyncPlaylistsKey
 import app.n_zik.android.utils.cancelAllSyncs
 import app.n_zik.android.utils.enableYouTubeLoginKey
 import app.n_zik.android.utils.enableYouTubeSyncKey
 import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.syncImportEpisodesKey
+import app.n_zik.android.utils.syncImportHistoryKey
+import app.n_zik.android.utils.syncImportLibrarySongsKey
+import app.n_zik.android.utils.syncImportUploadedAlbumsKey
+import app.n_zik.android.utils.syncImportUploadedSongsKey
+import app.n_zik.android.utils.syncPushAlbumBookmarkKey
+import app.n_zik.android.utils.syncPushArtistFollowKey
+import app.n_zik.android.utils.syncPushEpisodeKey
+import app.n_zik.android.utils.syncPushHistoryKey
+import app.n_zik.android.utils.syncPushPlaylistKey
+import app.n_zik.android.utils.syncPushSongLikeKey
 import app.n_zik.android.utils.useLoginForBrowseKey
 import app.n_zik.android.utils.ytAccountChannelHandleKey
 import app.n_zik.android.utils.ytAccountEmailKey
@@ -74,15 +92,56 @@ internal fun saveVerifiedYouTubeSession(
     webProfileName: String?,
     knownAccounts: List<YouTubeBrowserAccount>,
 ) {
-    val previous = prefs.readYouTubeSession()
-    val changedAccount = previous.cookie != null && (
+    cancelAllSyncs()
+    prefs.persistYouTubeLogin(appContext().preferences, session, account, webProfileName, knownAccounts)
+    Store.setSession(session)
+    clearStreamCaches()
+    encryptedPreferencesUpdateTrigger++
+}
+
+internal fun SharedPreferences.resetYouTubeSyncChoices() {
+    edit {
+        putBoolean(autosyncArtistsKey, false)
+        putBoolean(autosyncAlbumsKey, false)
+        putBoolean(autosyncPlaylistsKey, false)
+        putBoolean(autosyncLikesKey, false)
+        putBoolean(syncImportHistoryKey, false)
+        putBoolean(syncImportLibrarySongsKey, false)
+        putBoolean(syncImportUploadedSongsKey, false)
+        putBoolean(syncImportUploadedAlbumsKey, false)
+        putBoolean(syncImportEpisodesKey, false)
+        putBoolean(syncPushHistoryKey, false)
+        putBoolean(syncPushSongLikeKey, false)
+        putBoolean(syncPushAlbumBookmarkKey, false)
+        putBoolean(syncPushArtistFollowKey, false)
+        putBoolean(syncPushPlaylistKey, false)
+        putBoolean(syncPushEpisodeKey, false)
+    }
+}
+
+internal fun SharedPreferences.persistYouTubeLogin(
+    settings: SharedPreferences,
+    session: YouTubeSession,
+    account: AccountInfo,
+    webProfileName: String?,
+    knownAccounts: List<YouTubeBrowserAccount>,
+) {
+    val previous = readYouTubeSession()
+    val email = getString(ytAccountEmailKey, null)
+    val handle = getString(ytAccountChannelHandleKey, null)
+    val sameHandle = !handle.isNullOrBlank() && handle.equals(account.channelHandle, ignoreCase = true)
+    val sameEmailOnly = handle.isNullOrBlank() && account.channelHandle.isNullOrBlank() &&
+        !email.isNullOrBlank() && email.equals(account.email, ignoreCase = true)
+    val changedAccount = previous.cookie == null ||
+        readActiveYouTubeBrowserAccount(this) != webProfileName ||
         previous.dataSyncId != session.dataSyncId ||
         (previous.authUser ?: "0") != (session.authUser ?: "0") ||
         previous.delegated != session.delegated ||
-        previous.dataSyncId == null && previous.cookie != session.cookie
-    )
-    cancelAllSyncs()
-    prefs.edit {
+        (!email.isNullOrBlank() && !account.email.isNullOrBlank() && !email.equals(account.email, ignoreCase = true)) ||
+        (previous.dataSyncId == null && !sameHandle && !sameEmailOnly &&
+            (previous.cookie != session.cookie || !handle.isNullOrBlank() && !account.channelHandle.isNullOrBlank()))
+    if (changedAccount) settings.resetYouTubeSyncChoices()
+    edit {
         putYouTubeSession(session)
         putYouTubeBrowserAccount(webProfileName, account, knownAccounts)
         putString(ytAccountNameKey, account.name)
@@ -92,27 +151,30 @@ internal fun saveVerifiedYouTubeSession(
         putBoolean(enableYouTubeLoginKey, true)
         if (changedAccount) putBoolean(enableYouTubeSyncKey, false)
     }
-    Store.setSession(session)
-    clearStreamCaches()
-    encryptedPreferencesUpdateTrigger++
 }
 
-internal fun clearSavedYouTubeSession(prefs: SharedPreferences, clearWebSignIn: Boolean = false) {
-    val guest = YouTubeSession(null, null, null, null)
-    cancelAllSyncs()
-    prefs.edit {
-        putYouTubeSession(guest)
+internal fun SharedPreferences.removeYouTubeLogin(settings: SharedPreferences) {
+    settings.resetYouTubeSyncChoices()
+    edit {
+        putYouTubeSession(YouTubeSession(null, null, null, null))
         remove(ytAccountNameKey)
         remove(ytAccountEmailKey)
         remove(ytAccountChannelHandleKey)
         remove(ytAccountThumbnailKey)
         putBoolean(enableYouTubeSyncKey, false)
-        if (clearWebSignIn) removeAllYouTubeBrowserAccounts()
     }
-    Store.setSession(guest)
+}
+
+internal fun clearSavedYouTubeSession(prefs: SharedPreferences, forgetProfile: String? = null) {
+    cancelAllSyncs()
+    prefs.removeYouTubeLogin(appContext().preferences)
+    Store.setSession(YouTubeSession(null, null, null, null))
     Innertube.useLoginForBrowse = false
     Innertube.useLoginForSearch = false
     clearStreamCaches()
     encryptedPreferencesUpdateTrigger++
-    if (clearWebSignIn) clearAllYouTubeBrowserProfiles()
+    if (forgetProfile != null && forgetProfile == prefs.removableYouTubeProfile(supportsYouTubeBrowserProfiles())) {
+        clearYouTubeBrowserProfile(forgetProfile)
+        removeYouTubeBrowserAccount(prefs, forgetProfile)
+    }
 }

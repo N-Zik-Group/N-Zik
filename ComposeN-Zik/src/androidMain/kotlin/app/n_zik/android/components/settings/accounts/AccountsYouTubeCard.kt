@@ -30,51 +30,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.innertube.Innertube
 
-import app.n_zik.android.extensions.youtubelogin.YouTubeLogin
-import app.n_zik.android.extensions.youtubelogin.clearSavedYouTubeSession
-import app.n_zik.android.extensions.youtubelogin.restoreVerifiedYouTubeLogin
-import app.n_zik.android.core.network.client.Store
-import app.n_zik.android.utils.autosyncAlbumsKey
-import app.n_zik.android.utils.autosyncArtistsKey
-import app.n_zik.android.utils.autosyncLikesKey
-import app.n_zik.android.utils.autosyncPlaylistsKey
-import app.n_zik.android.utils.cancelAllSyncs
-import app.n_zik.android.utils.enableYouTubeLoginKey
-import app.n_zik.android.utils.enableYouTubeSyncKey
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.quickPicsDiscoverPageKey
-import app.n_zik.android.utils.quickPicsHomePageKey
-import app.n_zik.android.utils.quickPicsYtmQuickPicksKey
-import app.n_zik.android.utils.rememberEncryptedPreference
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.syncImportEpisodesKey
-import app.n_zik.android.utils.syncImportHistoryKey
-import app.n_zik.android.utils.syncImportLibrarySongsKey
-import app.n_zik.android.utils.syncImportUploadedAlbumsKey
-import app.n_zik.android.utils.syncImportUploadedSongsKey
-import app.n_zik.android.utils.syncPushAlbumBookmarkKey
-import app.n_zik.android.utils.syncPushArtistFollowKey
-import app.n_zik.android.utils.syncPushEpisodeKey
-import app.n_zik.android.utils.syncPushHistoryKey
-import app.n_zik.android.utils.syncPushPlaylistKey
-import app.n_zik.android.utils.syncPushSongLikeKey
-import app.n_zik.android.utils.useLoginForBrowseKey
-import app.n_zik.android.utils.ytAccountChannelHandleKey
-import app.n_zik.android.utils.ytAccountEmailKey
-import app.n_zik.android.utils.ytAccountNameKey
-import app.n_zik.android.utils.ytAccountThumbnailKey
-import app.n_zik.android.utils.ytCookieExpiredKey
-import app.n_zik.android.utils.ytCookieKey
-import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
-import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.MainApplication
 import app.n_zik.android.MainApplication.CookieStatus
 import app.n_zik.android.R
-import app.n_zik.android.appContext
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DefaultDialog
@@ -85,20 +45,47 @@ import app.n_zik.android.components.glass.CustomModalBottomSheet
 import app.n_zik.android.components.menu.MenuSheetDragHandle
 import app.n_zik.android.components.settings.YtSearchAccountToggle
 import app.n_zik.android.components.settings.applyUseLoginForSearch
-import app.n_zik.android.components.settings.common.settingsPlayerRestartRequest
 import app.n_zik.android.components.settings.common.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.SettingsSectionCard
 import app.n_zik.android.components.settings.common.SettingsEntryVisibility
+import app.n_zik.android.components.settings.common.SettingsSectionCard
 import app.n_zik.android.components.settings.common.settingsCardEnter
 import app.n_zik.android.components.settings.common.settingsCardExit
+import app.n_zik.android.components.settings.common.settingsPlayerRestartRequest
 import app.n_zik.android.components.settings.common.settingsSearchTarget
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.innertube.YouTubeSession
+import app.n_zik.android.core.network.client.Store
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.extensions.youtubelogin.YouTubeLogin
+import app.n_zik.android.extensions.youtubelogin.clearSavedYouTubeSession
+import app.n_zik.android.extensions.youtubelogin.removableYouTubeProfile
+import app.n_zik.android.extensions.youtubelogin.resetYouTubeSyncChoices
+import app.n_zik.android.extensions.youtubelogin.restoreVerifiedYouTubeLogin
+import app.n_zik.android.extensions.youtubelogin.supportsYouTubeBrowserProfiles
 import app.n_zik.android.thumbnailShape
 import app.n_zik.android.typography
 import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.utils.cancelAllSyncs
+import app.n_zik.android.utils.enableYouTubeLoginKey
+import app.n_zik.android.utils.enableYouTubeSyncKey
+import app.n_zik.android.utils.encryptedPreferences
+import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.quickPicsDiscoverPageKey
+import app.n_zik.android.utils.quickPicsHomePageKey
+import app.n_zik.android.utils.quickPicsYtmQuickPicksKey
+import app.n_zik.android.utils.rememberEncryptedPreference
+import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.useLoginForBrowseKey
+import app.n_zik.android.utils.ytAccountChannelHandleKey
+import app.n_zik.android.utils.ytAccountEmailKey
+import app.n_zik.android.utils.ytAccountNameKey
+import app.n_zik.android.utils.ytAccountThumbnailKey
+import app.n_zik.android.utils.ytCookieExpiredKey
+import app.n_zik.android.utils.ytCookieKey
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.YouTubeSession
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
@@ -117,7 +104,13 @@ internal fun AccountsYouTubeCard(search: Search) {
     val cookieExpired by rememberPreference(ytCookieExpiredKey, false)
     val isLoggedIn = isUsableYouTubeSession(cookie, cookieExpired)
 
-    // YouTube Music Section
+    fun disableYouTubeSync() {
+        accountPreferences.edit { putBoolean(enableYouTubeSyncKey, false) }
+        context.preferences.resetYouTubeSyncChoices()
+        cancelAllSyncs()
+        encryptedPreferencesUpdateTrigger++
+    }
+
     AnimatedVisibility(
         visible = true,
         enter = settingsCardEnter,
@@ -143,7 +136,6 @@ internal fun AccountsYouTubeCard(search: Search) {
                         isChecked = isYouTubeLoginEnabled,
                         onCheckedChange = {
                             isYouTubeLoginEnabled = it
-                            app.n_zik.android.utils.encryptedPreferencesUpdateTrigger++
                             if (!it) {
                                 // Only clear Innertube singleton (stop using account)
                                 // Keep account info so user doesn't have to reconnect
@@ -152,37 +144,16 @@ internal fun AccountsYouTubeCard(search: Search) {
                                 Innertube.useLoginForSearch = false
                                 MainApplication.cookieStatus = CookieStatus.NOT_LOGGED_IN
 
-                                // Disable sync and all sub-toggles
-                                appContext().encryptedPreferences.edit {
-                                    putBoolean(enableYouTubeSyncKey, false)
-                                }
-                                appContext().preferences.edit {
-                                    putBoolean(autosyncArtistsKey, false)
-                                    putBoolean(autosyncAlbumsKey, false)
-                                    putBoolean(autosyncPlaylistsKey, false)
-                                    putBoolean(autosyncLikesKey, false)
-                                    putBoolean(syncImportHistoryKey, false)
-                                    putBoolean(syncImportLibrarySongsKey, false)
-                                    putBoolean(syncImportUploadedSongsKey, false)
-                                    putBoolean(syncImportUploadedAlbumsKey, false)
-                                    putBoolean(syncImportEpisodesKey, false)
-                                    putBoolean(syncPushHistoryKey, false)
-                                    putBoolean(syncPushSongLikeKey, false)
-                                    putBoolean(syncPushAlbumBookmarkKey, false)
-                                    putBoolean(syncPushArtistFollowKey, false)
-                                    putBoolean(syncPushPlaylistKey, false)
-                                    putBoolean(syncPushEpisodeKey, false)
-                                }
-                                cancelAllSyncs()
+                                disableYouTubeSync()
 
                                 // Clear cached data
-                                appContext().preferences.edit {
+                                context.preferences.edit {
                                     remove(quickPicsHomePageKey)
                                     remove(quickPicsYtmQuickPicksKey)
                                     remove(quickPicsDiscoverPageKey)
                                 }
                             } else {
-                                // Re-enable: restore Innertube from saved preferences
+                                encryptedPreferencesUpdateTrigger++
                                 val savedCookie = context.encryptedPreferences.getString(ytCookieKey, null)
                                 val expired = context.preferences.getBoolean(ytCookieExpiredKey, false)
                                 val canUseSession = isUsableYouTubeSession(savedCookie, expired)
@@ -394,28 +365,7 @@ internal fun AccountsYouTubeCard(search: Search) {
                                     useLoginForBrowse = it
                                     Innertube.useLoginForBrowse = it
                                     if (!it) {
-                                        // Reset sync and all sub-toggles when Login for Browse is disabled
-                                        appContext().encryptedPreferences.edit {
-                                            putBoolean(enableYouTubeSyncKey, false)
-                                        }
-                                        appContext().preferences.edit {
-                                            putBoolean(autosyncArtistsKey, false)
-                                            putBoolean(autosyncAlbumsKey, false)
-                                            putBoolean(autosyncPlaylistsKey, false)
-                                            putBoolean(autosyncLikesKey, false)
-                                            putBoolean(syncImportHistoryKey, false)
-                                            putBoolean(syncImportLibrarySongsKey, false)
-                                            putBoolean(syncImportUploadedSongsKey, false)
-                                            putBoolean(syncImportUploadedAlbumsKey, false)
-                                            putBoolean(syncImportEpisodesKey, false)
-                                            putBoolean(syncPushHistoryKey, false)
-                                            putBoolean(syncPushSongLikeKey, false)
-                                            putBoolean(syncPushAlbumBookmarkKey, false)
-                                            putBoolean(syncPushArtistFollowKey, false)
-                                            putBoolean(syncPushPlaylistKey, false)
-                                            putBoolean(syncPushEpisodeKey, false)
-                                        }
-                                        cancelAllSyncs()
+                                        disableYouTubeSync()
                                     }
                                 },
                                 icon = R.drawable.person
@@ -432,6 +382,10 @@ internal fun AccountsYouTubeCard(search: Search) {
     }
 
     DialogPresence(visible = showLogoutDialog) {
+        val removableProfile = remember(accountPreferences, cookie) {
+            accountPreferences.removableYouTubeProfile(supportsYouTubeBrowserProfiles())
+        }
+        var forgetProfile by remember(showLogoutDialog, removableProfile) { mutableStateOf(false) }
         DefaultDialog(
             title = stringResource(R.string.account_action_logout),
             onDismiss = { showLogoutDialog = false },
@@ -441,7 +395,7 @@ internal fun AccountsYouTubeCard(search: Search) {
                     DialogButton(stringResource(R.string.account_action_logout), primary = true, onClick = {
                         if (showLogoutDialog) {
                             showLogoutDialog = false
-                            clearSavedYouTubeSession(accountPreferences)
+                            clearSavedYouTubeSession(accountPreferences, removableProfile.takeIf { forgetProfile })
                             MainApplication.cookieStatus = CookieStatus.NOT_LOGGED_IN
                             context.preferences.edit { remove(ytCookieExpiredKey) }
                             requestPlayerRestart()
@@ -455,7 +409,22 @@ internal fun AccountsYouTubeCard(search: Search) {
                 text = stringResource(R.string.settings_youtube_logout_confirmation),
                 style = typography().s.copy(color = colorPalette().text)
             )
-
+            if (removableProfile != null) {
+                OtherSwitchSettingEntry(
+                    title = stringResource(R.string.settings_youtube_logout_forget),
+                    text = stringResource(R.string.settings_youtube_logout_forget_description),
+                    isChecked = forgetProfile,
+                    onCheckedChange = { forgetProfile = it },
+                    icon = R.drawable.logout
+                )
+            }
+            if (!forgetProfile) {
+                BasicText(
+                    text = stringResource(R.string.settings_youtube_logout_browser_retained),
+                    style = typography().s.copy(color = colorPalette().text),
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
         }
     }
 }
