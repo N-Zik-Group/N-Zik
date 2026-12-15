@@ -629,6 +629,9 @@
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
     <string name="settings_youtube_search_paused_description">Wyszukiwania używają trybu gościa, gdy historia wyszukiwania jest wstrzymana. Twój wybór zostanie przywrócony po wznowieniu historii.</string>
     <string name="settings_youtube_authenticated_search_label">Użyj konta do wyszukiwania</string>
+    <string name="settings_youtube_logout_browser_retained">Twoje konto Google może pozostać zalogowane w wbudowanej przeglądarce. Każdy korzystający z tego profilu może zalogować się z powrotem bez hasła.</string>
+    <string name="settings_youtube_logout_forget">Zapomnij logowania do przeglądarki</string>
+    <string name="settings_youtube_logout_forget_description">Wyczyść pliki cookie i dane witryny dla tego profilu przeglądarki, w tym wszystkie jego kanały YouTube. Inne profile przeglądarki pozostaną zalogowane.</string>
     <string name="settings_youtube_logout_confirmation">Wyloguj się z muzyki YouTube w N-Zik? Twoja lokalna biblioteka i pobieranie pozostaną na tym urządzeniu.</string>
     <string name="settings_youtube_connection_required_description">Najpierw połącz z YouTube aby włączyć tę opcję</string>
     <string name="settings_youtube_library_sync_content_description">Listy odtwarzania, albumy, artyści, historia, podobieństwo itp.</string>
@@ -658,4 +661,11 @@
     <string name="video_subtitle_size_description">Dostosuj rozmiar napisów na filmach muzycznych.</string>
     <string name="video_subtitle_background">Tło napisów</string>
     <string name="video_subtitle_background_description">Dodaj ciemne tło za napisami dla lepszego kontrastu.</string>
+    <string name="glass_top_bar">Górny pasek</string>
+    <string name="glass_top_bar_description">Styl pełnego nagłówka N-Zik, włącznie z paskiem stanu. Efekt zniknie, gdy nagłówek się zwinie.</string>
+    <string name="glass_system_status_bar">Pasek stanu</string>
+    <string name="glass_system_status_bar_description">Zachowaj efekt za ikonami zegara Android i stanu po wyczerpaniu nagłówka.</string>
+    <string name="glass_system_status_bar_managed">Zawarte na górnym pasku. Wyłącz górny pasek, aby osobno stylizować pasek stanu.</string>
+    <string name="glass_system_navigation_bar">Pasek nawigacji Android</string>
+    <string name="glass_system_navigation_bar_description">Styl obszaru za przyciskami nawigacji Androida lub uchwytem gestów.</string>
 </resources>
