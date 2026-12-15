@@ -67,7 +67,7 @@ object MyDownloadHelper {
     /** The downloads shown in the library and queue. */
     var downloads = MutableStateFlow<Map<String, Download>>(emptyMap())
 
-    /** Shares one availability check across rows without changing the manager's index. */
+    /** Shares one availability scan across all subscribed rows. */
     internal val visibleDownloads by lazy {
         combine(flow { emitAll(downloads) }, SabrIntegrity.downloadRevision) { entries, _ ->
             val cache = boundDownloadCache() ?: return@combine entries
@@ -114,9 +114,7 @@ object MyDownloadHelper {
 
     /** Whether the library has a completed download for the track. */
     fun isSongDownloaded(songId: String): Boolean {
-        return downloads.value.values.any {
-            it.state == Download.STATE_COMPLETED && it.request.id == songId
-        }
+        return downloads.value[songId]?.state == Download.STATE_COMPLETED
     }
 
     @Synchronized

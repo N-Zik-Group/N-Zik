@@ -1,33 +1,38 @@
 package app.n_zik.android.download.utils
 
 import java.io.File
+import java.io.IOException
+import java.io.InterruptedIOException
 import java.security.MessageDigest
 
 import android.content.Context
 import android.net.Uri
+import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.ContentMetadataMutations
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
-import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.core.maintenance.MaintenanceStateStore
-import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
-import app.n_zik.android.utils.DataStoreUtils
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -36,23 +41,16 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * S1 (Phase 1 download fix, 2026-10-21/22): the startup re-validation of the completed
- * library — the OS/OEM wipe case. Completed entries whose span files are gone are
- * removed one by one (the index entry only — the files are already dead, a
- * re-download restores the data); completed entries with intact files are left
- * untouched, and non-terminal records are out of scope
- * ([MyDownloadHelper.wipeStuckDownloadsOnStart] handles them). The removed count is
- * parked in [MyDownloadHelper.pendingStaleStartupCount] — the re-validation runs before
- * the app window is visible, where the system silently drops toasts, so MainActivity
- * shows the toast (`download_stale_startup_removed`) once the window has focus.
- *
- * JUnit 4 + [RobolectricTestRunner] (executed through junit-vintage-engine on the JUnit
- * 5 platform), mirroring [MyDownloadHelperStartupWipeTest]: a real [SimpleCache] backs
- * the validator, the [DownloadManager] is the only mock (its `removeDownload` is what
- * is verified), and the real [Download] objects are required because `DownloadRequest.id`
- * is a public field in media3, never intercepted by a stub.
- */
+import app.n_zik.android.core.maintenance.MaintenanceStateStore
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.download.services.ProfileDownloadCommands
+import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.enums.DownloadedStateMedia
+import app.n_zik.android.playback.services.StreamingCacheReaders
+import app.n_zik.android.playback.services.downloadAvailable
+import app.n_zik.android.ui.components.toggleSwipeDownload
+import app.n_zik.android.utils.DataStoreUtils
+
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -67,13 +65,7 @@ class MyDownloadHelperStaleRevalidationTest {
     private val context: Context
         get() = ApplicationProvider.getApplicationContext()
 
-    /**
-     * The valid (never released) cache left behind by [resetHelperState]. Created lazily in
-     * the test that needs it — `MyDownloadHelper.downloadCache` is a process-wide lateinit
-     * that cannot be "unset", so it must never be left pointing at a released [SimpleCache]
-     * (a released instance would poison any later test class in the same JVM fork that
-     * reads it without reassigning first).
-     */
+    // Keep the process-wide helper bound to a live cache between tests.
     private var resetCache: SimpleCache? = null
 
     @After
@@ -118,17 +110,103 @@ class MyDownloadHelperStaleRevalidationTest {
         return commitSpan(id)
     }
 
-    /**
-     * Commits one complete span under [id] on the already-initialized [cache]; returns the
-     * span file. A test needing several spans must reuse this on the same cache — media3
-     * rejects a second [SimpleCache] instance on a folder already in use.
-     */
     private fun commitSpan(id: String): File {
         cache.startReadWriteNonBlocking(id, 0L, 1000L)
         val file = cache.startFile(id, 0L, 1000L)
         file.writeBytes(ByteArray(1000))
         cache.commitFile(file, 1000L)
         return file
+    }
+
+    @Test
+    fun `only the current corrupt attempt releases manual and batch admission during use`() = runTest {
+        val id = "ABXtWqmArUY"
+        val token = "d1f938de-801c-4c33-9bc5-50ec7f69a306"
+        val key = downloadAttemptCacheKey(id, token)
+        val file = setupCacheWithSpan(key)
+        val digest = MessageDigest.getInstance("SHA-256").digest(file.readBytes()).toHexString()
+        val identity = "251|audio/webm|1000|sabr:123:$digest"
+        cache.applyContentMetadataMutations(key, ContentMetadataMutations().set(DOWNLOAD_REPRESENTATION_KEY, identity))
+        val request = DownloadRequest.Builder(id, Uri.parse("https://music.example.com/stream/$id"))
+            .setCustomCacheKey(key).setData(encodeDownloadDisplayName("Track", token)).build()
+        val attempt = Download(request, Download.STATE_COMPLETED, 1L, 2L, 1000L, 0, 0)
+        val helper = MyDownloadHelper
+        helper.downloadCache = cache
+        helper.downloads.value = mapOf(id to attempt)
+        val manager = mockk<DownloadManager>(relaxed = true)
+        val replacement = download(id, Download.STATE_COMPLETED)
+        var indexed = replacement
+        every { manager.downloadIndex.getDownload(id) } answers { indexed }
+        val owner = checkNotNull(ProfileDownloadCommands.capture(context))
+        val other = owner.copy(owner = ProfileStorageIdentity("other", "1"))
+        val ledger = DownloadCommandLedger(helper, this)
+        val recovery = DownloadCorruptionRecovery(helper, ledger)
+        val startup = MutableStateFlow<DownloadManager?>(manager)
+        val job = SupervisorJob()
+        val scope = CoroutineScope(coroutineContext + job)
+        fun observe(profile: ProfileDownloadCommands, target: DownloadCorruptionRecovery = recovery) {
+            val current = DownloadNotificationCancellation.forOwner(context, profile, protected = false).isOwnerCurrent
+            target.observe(cache, scope, startup, current)
+        }
+        fun checkCorruption() {
+            assertFalse(cache.downloadAvailable(attempt))
+            testScheduler.runCurrent()
+        }
+        try {
+            file.writeBytes(ByteArray(1000) { 1 })
+            observe(owner)
+            checkCorruption()
+            indexed = attempt
+            observe(other)
+            checkCorruption()
+            val pending = DownloadCommandLedger(helper, this)
+            assertTrue(pending.reserveDownloadAdd(owner, id, "pending", skipExisting = false))
+            observe(owner, DownloadCorruptionRecovery(helper, pending))
+            checkCorruption()
+            observe(owner)
+            assertFalse(cache.downloadAvailable(attempt))
+            helper.downloads.value = mapOf(id to replacement)
+            testScheduler.runCurrent()
+            helper.downloads.value = mapOf(id to attempt)
+            assertFalse(cache.downloadAvailable(attempt))
+            file.writeBytes(ByteArray(1000))
+            testScheduler.runCurrent()
+            file.writeBytes(ByteArray(1000) { 1 })
+            Thread.currentThread().interrupt()
+            try {
+                assertThrows(InterruptedIOException::class.java) { cache.downloadAvailable(attempt) }
+            } finally {
+                Thread.interrupted()
+            }
+            StreamingCacheReaders.acquire(cache, key).use {
+                checkCorruption()
+                assertTrue(helper.isSongDownloaded(id))
+                assertTrue(id in helper.downloads.value.unavailableBatchDownloadIds())
+                verify(exactly = 0) { manager.removeDownload(any()) }
+            }
+            testScheduler.runCurrent()
+            verify(exactly = 1) { manager.removeDownload(id) }
+            assertFalse(helper.isSongDownloaded(id))
+            assertFalse(id in helper.downloads.value.unavailableBatchDownloadIds())
+            assertFalse(ledger.isDownloadAlreadyRequested(owner, id))
+            val next = checkNotNull(ledger.prepareManualDownload(owner, replacement.request, manager))
+            assertTrue(next.cacheKey != key)
+            var started = false
+            toggleSwipeDownload(context, MediaItem.Builder().setMediaId(id).build(), Download.STATE_STOPPED,
+                DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED) { started = true }
+            assertTrue(started)
+            ledger.releaseRestartReservation(replacement, removed = true)
+            assertThrows(IOException::class.java) { StreamingCacheReaders.acquire(cache, key).close() }
+            ledger.releaseRestartReservation(attempt, removed = true)
+            assertFalse(StreamingCacheReaders.isReserved(cache, key))
+            assertEquals(0, helper.pendingStaleStartupCount.value)
+            helper.downloads.value = mapOf(id to attempt)
+            checkCorruption()
+            assertTrue(StreamingCacheReaders.isReserved(cache, key))
+        } finally {
+            job.cancel()
+        }
+        assertFalse(StreamingCacheReaders.isReserved(cache, key))
     }
 
     @Test
@@ -149,12 +227,12 @@ class MyDownloadHelperStaleRevalidationTest {
         // S1 saves on EVERY run: the row answers "Nothing to clean" with its date
         val state = MaintenanceStateStore.readDownloadRevalidation(context)
         assertNotNull("the clean run must persist its state", state)
-        assertEquals(0, state!!.removed)
-        assertTrue(state.removedTracks.isEmpty())
+        assertEquals(0, requireNotNull(state).removed)
+        assertTrue(requireNotNull(state).removedTracks.isEmpty())
         // The S2 startup clean state is persisted too (empty mediaId = "nothing to heal")
         val selfHeal = MaintenanceStateStore.readDownloadSelfHeal(context)
         assertNotNull("the clean run must persist the self-heal state", selfHeal)
-        assertTrue(selfHeal!!.mediaId.isEmpty())
+        assertTrue(requireNotNull(selfHeal).mediaId.isEmpty())
     }
 
     @Test
@@ -239,14 +317,14 @@ class MyDownloadHelperStaleRevalidationTest {
         // The run is persisted with the removed track (title from request.data)
         val state = MaintenanceStateStore.readDownloadRevalidation(context)
         assertNotNull("the removing run must persist its state", state)
-        assertEquals(1, state!!.removed)
-        val track = state.removedTracks.single()
+        assertEquals(1, requireNotNull(state).removed)
+        val track = requireNotNull(state).removedTracks.single()
         assertEquals("ABXtWqmArUU", track.mediaId)
         assertEquals("Artist X - Song A", track.title)
         // The S2 startup clean state is persisted on a removing run too
         val selfHeal = MaintenanceStateStore.readDownloadSelfHeal(context)
         assertNotNull("the removing run must persist the self-heal state", selfHeal)
-        assertTrue(selfHeal!!.mediaId.isEmpty())
+        assertTrue(requireNotNull(selfHeal).mediaId.isEmpty())
     }
 
     @Test
@@ -294,7 +372,7 @@ class MyDownloadHelperStaleRevalidationTest {
         // The empty run still persists its state (removed = 0)
         val state = MaintenanceStateStore.readDownloadRevalidation(context)
         assertNotNull("the empty run must persist its state", state)
-        assertEquals(0, state!!.removed)
+        assertEquals(0, requireNotNull(state).removed)
     }
 
     @Test

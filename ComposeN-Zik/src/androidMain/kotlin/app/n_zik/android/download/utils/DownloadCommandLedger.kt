@@ -34,7 +34,7 @@ internal class DownloadCommandLedger(
     private val downloadCommandLocks = mutableMapOf<Pair<ProfileDownloadCommands, String>, DownloadCommandLock>()
     private val pendingDownloadAdds = mutableMapOf<Pair<ProfileDownloadCommands, String>, String>()
 
-    private data class RestartReservation(val token: String, val lease: Closeable)
+    private data class RestartReservation(val token: String, val lease: Closeable, val corrupt: Download? = null)
     private val restartReservations = mutableMapOf<String, RestartReservation>()
 
     private val pendingQualityReplacements = mutableMapOf<Pair<ProfileDownloadCommands, String>, String>()
@@ -59,7 +59,7 @@ internal class DownloadCommandLedger(
         val commandKey = owner to id
         if (commandKey in pendingDownloadAdds || commandKey in pendingDownloadRemovals) return@synchronized null
         val restart = restartReservations[id]
-        if (restart != null && restart.token == downloadAddToken(request.data).orEmpty()) {
+        if (restart != null && restart.corrupt == null && restart.token == downloadAddToken(request.data).orEmpty()) {
             // The restart's worker still holds these keys. Transfer its lease to the cancellation.
             restartReservations.remove(id)
             return@synchronized restart.lease
@@ -95,6 +95,11 @@ internal class DownloadCommandLedger(
     fun activeCommandIds(): Set<String> = synchronized(helper) {
         (pendingDownloadAdds.keys + pendingQualityReplacements.keys + pendingDownloadRemovals.keys)
             .mapTo(mutableSetOf()) { it.second }
+    }
+
+    fun hasActiveCommand(id: String): Boolean = synchronized(helper) {
+        pendingDownloadAdds.keys.any { it.second == id } || pendingDownloadRemovals.keys.any { it.second == id } ||
+            pendingQualityReplacements.keys.any { it.second == id } || id in restartReservations
     }
 
     fun acknowledgeDownload(owner: ProfileDownloadCommands, download: Download, removed: Boolean): Unit = synchronized(helper) {
@@ -185,10 +190,29 @@ internal class DownloadCommandLedger(
         next
     }
 
+    fun holdCorruptRemoval(attempt: Download, lease: Closeable) = synchronized(helper) {
+        val id = attempt.request.id
+        check(id !in restartReservations)
+        restartReservations[id] = RestartReservation(downloadAddToken(attempt.request.data).orEmpty(), lease, attempt)
+    }
+
+    fun releaseCorruptRemovals() = synchronized(helper) {
+        restartReservations.entries.removeAll { (_, reservation) ->
+            if (reservation.corrupt == null) false else {
+                reservation.lease.close()
+                true
+            }
+        }
+    }
+
     fun releaseRestartReservation(download: Download, removed: Boolean = false): Unit = synchronized(helper) {
         val id = download.request.id
         val reservation = restartReservations[id] ?: return@synchronized
         val token = downloadAddToken(download.request.data).orEmpty()
+        val corrupt = reservation.corrupt
+        if (corrupt != null && (!removed || download.request != corrupt.request ||
+                download.startTimeMs != corrupt.startTimeMs)
+        ) return@synchronized
         if (removed || token == reservation.token &&
             download.state != Download.STATE_RESTARTING && download.state != Download.STATE_REMOVING
         ) restartReservations.remove(id)?.lease?.close()

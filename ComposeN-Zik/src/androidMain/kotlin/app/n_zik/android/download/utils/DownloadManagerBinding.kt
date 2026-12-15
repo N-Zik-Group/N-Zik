@@ -218,6 +218,7 @@ internal class DownloadManagerBinding(
 
             val manager = downloadManager
             if (commandOwner != null && !protected) {
+                DownloadCorruptionRecovery(helper, ledger).observe(cache, coroutineScope, startupManager, isOwnerCurrent)
                 offlinePause.observe(context.applicationContext, manager, commandOwner, isOwnerCurrent, coroutineScope)
             }
             coroutineScope.launch {
@@ -288,9 +289,7 @@ internal class DownloadManagerBinding(
             ?: return allowUninitializedIndex && expected == null && helper.downloads.value[songId]?.state != Download.STATE_COMPLETED
         val current = index.getDownload(songId)
         if (expected == null) return current?.state != Download.STATE_COMPLETED
-        return current?.state == Download.STATE_COMPLETED && !current.hasNotificationCancellation() &&
-            current.request == expected.request && current.startTimeMs == expected.startTimeMs &&
-            current.updateTimeMs == expected.updateTimeMs && current.contentLength == expected.contentLength
+        return current.matchesCompletedAttempt(expected)
     }
 
     fun isNotificationCancellationPending(id: String): Boolean =

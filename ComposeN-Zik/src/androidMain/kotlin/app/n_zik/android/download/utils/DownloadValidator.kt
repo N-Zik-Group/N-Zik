@@ -10,6 +10,7 @@ import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.exoplayer.offline.Download
 import timber.log.Timber
 
+import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.verifySabrDigest
 
 /** Checks physical cache files when the download index may still advertise missing spans. */
@@ -38,6 +39,18 @@ object DownloadValidator {
         val length = expectedLength.takeIf { it > 0L }
             ?: ContentMetadata.getContentLength(downloadCache.getContentMetadata(mediaId))
         return end.takeIf { length == C.LENGTH_UNSET.toLong() || length == end }
+    }
+
+    internal fun confirmedCorruption(cache: Cache, attempt: Download, identity: String): Boolean {
+        val key = attempt.request.cacheKey
+        fun unchanged() = cache.getContentMetadata(key).get(DOWNLOAD_REPRESENTATION_KEY, null as String?) == identity
+        return try {
+            unchanged() && hasValidDownload(cache, key, attempt.contentLength) &&
+                !cache.verifySabrDigest(key, identity) && unchanged()
+        } catch (_: IOException) {
+            Timber.tag("DownloadValidator").w("Unable to confirm downloaded audio corruption")
+            false
+        }
     }
 
     internal data class CompletedVerification(
