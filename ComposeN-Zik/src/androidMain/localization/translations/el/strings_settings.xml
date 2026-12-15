@@ -629,6 +629,9 @@
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
     <string name="settings_youtube_search_paused_description">Οι αναζητήσεις χρησιμοποιούν λειτουργία επισκέπτη ενώ το ιστορικό αναζήτησης είναι σε παύση. Η επιλογή σας θα επαναφερθεί όταν το ιστορικό συνεχίζεται.</string>
     <string name="settings_youtube_authenticated_search_label">Χρήση λογαριασμού για αναζητήσεις</string>
+    <string name="settings_youtube_logout_browser_retained">Ο λογαριασμός σας Google μπορεί να παραμείνει συνδεδεμένος στο ενσωματωμένο πρόγραμμα περιήγησης. Οποιοσδήποτε χρησιμοποιεί αυτό το προφίλ μπορεί να μπορεί να εισέλθει ξανά χωρίς κωδικό πρόσβασης.</string>
+    <string name="settings_youtube_logout_forget">Ξεχάστε αυτήν την είσοδο του περιηγητή</string>
+    <string name="settings_youtube_logout_forget_description">Εκκαθάριση των cookies και των δεδομένων της ιστοσελίδας για αυτό το προφίλ περιηγητή, συμπεριλαμβανομένων όλων των καναλιών του YouTube. Άλλα προφίλ περιηγητή θα παραμείνουν συνδεδεμένα.</string>
     <string name="settings_youtube_logout_confirmation">Αποσυνδεθείτε από το YouTube Music στο N-Zik? Η τοπική βιβλιοθήκη σας και οι λήψεις θα παραμείνουν σε αυτή τη συσκευή.</string>
     <string name="settings_youtube_connection_required_description">Συνδεθείτε στο YouTube πρώτα για να ενεργοποιήσετε αυτήν την επιλογή</string>
     <string name="settings_youtube_library_sync_content_description">Playlists, άλμπουμ, καλλιτέχνες, ιστορία, όπως, κλπ.</string>
@@ -658,4 +661,11 @@
     <string name="video_subtitle_size_description">Προσαρμόστε το μέγεθος των υποτίτλων στα μουσικά βίντεο.</string>
     <string name="video_subtitle_background">Υπότιτλος φόντου</string>
     <string name="video_subtitle_background_description">Προσθέστε ένα σκοτεινό φόντο πίσω από υπότιτλους για καλύτερη αντίθεση.</string>
+    <string name="glass_top_bar">Πάνω μπάρα</string>
+    <string name="glass_top_bar_description">Στυλ πλήρους κεφαλίδας N-Zik, συμπεριλαμβανομένης της γραμμής κατάστασης. Το αποτέλεσμα εξαφανίζεται όταν η κεφαλίδα καταρρεύσει.</string>
+    <string name="glass_system_status_bar">Γραμμή κατάστασης</string>
+    <string name="glass_system_status_bar_description">Κρατήστε το εφέ πίσω από το ρολόι και τα εικονίδια κατάστασης του Android όταν η κεφαλίδα καταρρεύσει.</string>
+    <string name="glass_system_status_bar_managed">Περιλαμβάνεται στην επάνω γραμμή. Απενεργοποιήστε την επάνω γραμμή για να διαμορφώσετε τη γραμμή κατάστασης ξεχωριστά.</string>
+    <string name="glass_system_navigation_bar">Γραμμή πλοήγησης Android</string>
+    <string name="glass_system_navigation_bar_description">Στυλ την περιοχή πίσω από τα κουμπιά πλοήγησης Android ή χειρονομία λαβή.</string>
 </resources>
