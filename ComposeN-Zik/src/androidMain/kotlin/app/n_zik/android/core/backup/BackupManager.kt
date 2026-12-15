@@ -27,7 +27,6 @@ import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.isProfileIdSafe
 
 object BackupManager {
     const val PREF_INTERVAL = "autoBackupIntervalKey"
@@ -304,29 +303,6 @@ internal fun autoBackupFileName(
     extension: String = kind.extension,
 ): String =
     "${appName}_${profile}_${date}${kind.infix}_AutoBackup.$extension"
-
-private val databaseAutoBackupName = Regex(
-    """${Regex.escape(BuildConfig.APP_NAME)}_(?:(.+)_)?\d{4}-\d{2}-\d{2}_\d{6}_AutoBackup(?: \(\d+\))?\.((?i:sqlite|db|zip))""",
-)
-
-/** Classifies generated backups, including legacy database, settings and profile-face names. */
-internal fun autoBackupKindOf(displayName: String): AutoBackupKind? {
-    if (!displayName.contains("AutoBackup")) return null
-    return when {
-        isDatabaseAutoBackup(displayName) -> AutoBackupKind.DATABASE
-        displayName.endsWith("Settings_AutoBackup.csv") -> AutoBackupKind.SETTINGS
-        displayName.endsWith("Themes_AutoBackup.zip") -> AutoBackupKind.THEMES
-        displayName.endsWith("Profiles_AutoBackup.txt") -> AutoBackupKind.PROFILE_STATE
-        displayName.endsWith("Face_AutoBackup.jpg") -> AutoBackupKind.PROFILE_STATE
-        else -> null
-    }
-}
-
-private fun isDatabaseAutoBackup(displayName: String): Boolean {
-    val match = databaseAutoBackupName.matchEntire(displayName) ?: return false
-    val profile = match.groupValues[1]
-    return if (profile.isEmpty()) match.groupValues[2].equals("sqlite", ignoreCase = true) else isProfileIdSafe(profile)
-}
 
 /** Persist new checkbox selections above the range of the original radio values. */
 private const val BackupSelectionMarker = 16
