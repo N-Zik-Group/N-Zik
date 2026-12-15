@@ -131,7 +131,7 @@ internal suspend fun autoHomeGrid(context: Context, picks: List<MediaItem>): Lis
                     songs.filterNot { AutoMediaIdContract.isQueueAction(it.mediaId) }.forEach { add(it.inHomeGroup(id, title)) }
                     continue
                 }
-                "quick_access" -> listOf(AutoHomeRail(title, widgetShortcuts(context, false)))
+                "quick_access" -> listOf(AutoHomeRail(title, widgetShortcuts(context, recommendationsOnly = false, refresh = true)))
                 "history" -> {
                     if (prefs.getBoolean(pauseListenHistoryKey, false)) continue
                     val recent = homeActivityFlow(context, false, false, parental, ShortcutConfig()).first().recent

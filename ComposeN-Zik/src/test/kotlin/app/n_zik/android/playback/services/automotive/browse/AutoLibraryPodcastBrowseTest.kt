@@ -23,7 +23,12 @@ import app.n_zik.android.utils.showMonthlyPlaylistsKey
 import app.n_zik.android.utils.showPinnedPlaylistsKey
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
+import app.n_zik.android.components.dialog.settings.buildSectionDefs
 import app.n_zik.android.components.ui.screens.home.YOUTUBE_LIBRARY_FILTER_KEY
+import app.n_zik.android.components.ui.screens.home.quickpicks.HOME_SHORTCUTS_KEY
+import app.n_zik.android.components.ui.screens.home.quickpicks.widgetShortcuts
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
@@ -117,6 +122,29 @@ class AutoLibraryPodcastBrowseTest {
     private fun select(item: MediaItem): MediaSession.MediaItemsWithStartPosition = callback.onSetMediaItems(
         mockk<MediaSession>(), mockk<MediaSession.ControllerInfo>(), mutableListOf(item), 0, 1234L,
     ).get(15, TimeUnit.SECONDS)
+
+    @Test
+    fun `home reopens a pinned Room playlist before the widget cache expires`() {
+        mockkObject(ProfileWorkOwner)
+        val owner = ProfileStorageIdentity("default", "home-test")
+        every { ProfileWorkOwner.capture(any()) } returns owner
+        every { ProfileWorkOwner.isBound(any(), owner) } returns true
+        context.preferences.edit().apply {
+            buildSectionDefs().forEach { (id, def) -> putBoolean(def.preferenceKey, id == "quick_access") }
+            putString(HOME_SHORTCUTS_KEY, """{"mode":"Manual","pins":[{"type":"playlist","id":"42","title":"Old"}]}""")
+        }.commit()
+        seed(Playlist(42, "Old"))
+        onDatabase {
+            Database.songTable.upsert(Song.makePlaceholder("track"))
+            Database.songPlaylistMapTable.map("track", 42)
+            assertEquals("Old", widgetShortcuts(context, false).single().title)
+            Database.playlistTable.rename(42, "New")
+            assertEquals("Old", widgetShortcuts(context, false).single().title)
+            val row = autoHomeGrid(context, emptyList()).single()
+            assertEquals("playlist/42", row.mediaId)
+            assertEquals("New", row.mediaMetadata.title.toString())
+        }
+    }
 
     private fun seedMixedSources() = seed(
         Playlist(id = 1, name = "Saved podcast", browseId = "MPSPsaved", isYoutubePlaylist = false, isEditable = false),

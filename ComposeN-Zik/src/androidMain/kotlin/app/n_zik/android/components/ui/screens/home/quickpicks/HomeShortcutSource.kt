@@ -111,7 +111,11 @@ private fun Context.widgetOwner(): WidgetOwner? {
     )
 }
 
-internal suspend fun widgetShortcuts(context: Context, recommendationsOnly: Boolean): List<HomeShortcut> =
+internal suspend fun widgetShortcuts(
+    context: Context,
+    recommendationsOnly: Boolean,
+    refresh: Boolean = false,
+): List<HomeShortcut> =
     withContext(NzikDispatchers.DATA) {
         context.awaitLibraryReady()
         val localized = ContextCompat.getContextForLanguage(context)
@@ -119,7 +123,7 @@ internal suspend fun widgetShortcuts(context: Context, recommendationsOnly: Bool
             val owner = localized.widgetOwner() ?: return@withLock emptyList()
             val now = SystemClock.elapsedRealtime()
             val selection = widgetSelection?.takeIf {
-                it.owner == owner && now - it.timestamp in 0L until 60_000L
+                !refresh && it.owner == owner && now - it.timestamp in 0L until 60_000L
             } ?: localized.loadSelection(owner, now)
             if (owner != localized.widgetOwner()) return@withLock emptyList()
             widgetSelection = selection

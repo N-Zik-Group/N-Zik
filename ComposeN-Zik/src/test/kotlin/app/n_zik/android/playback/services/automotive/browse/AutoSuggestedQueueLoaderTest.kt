@@ -55,6 +55,7 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -108,7 +109,10 @@ class AutoSuggestedQueueLoaderTest {
         coEvery { songs.getSongsByDislikedArtists() } returns emptyList()
         coEvery { songs.getSongsByDislikedAlbums() } returns emptyList()
         every { playlists.sortPreviewsByPlayCount(8) } returns flowOf(emptyList())
-        every { playlists.findById(any()) } returns flowOf(null)
+        every { playlists.findById(any()) } answers {
+            val id = firstArg<Long>()
+            playlists.sortPreviewsByPlayCount(8).map { entries -> entries.find { it.playlist.id == id }?.playlist }
+        }
         every { artists.sortFollowingByPlayCount(8) } returns flowOf(emptyList())
         every { artists.sortInLibraryByPlayCount(8) } returns flowOf(emptyList())
         every { albums.sortBookmarkedByPlayCount(8) } returns flowOf(emptyList())
@@ -173,6 +177,25 @@ class AutoSuggestedQueueLoaderTest {
         assertEquals(listOf("downloaded"), result.first().items.map { it.mediaId })
         assertTrue(result.last().items.isEmpty())
         assertEquals("playlist/7", result.last().browseId)
+    }
+
+    // JUnit waits for consecutive reads of the same cached suggestion set.
+    @Test fun `cached suggestions follow renames and drop deleted playlists but keep favorites`() = runBlocking {
+        source = PlaylistQuickPickSource { 0L }
+        every { playlists.sortPreviewsByPlayCount(8) } returns flowOf(listOf(PlaylistPreview(Playlist(7, "Old"), 0)))
+        every { playlistSongs.sortSongsByPosition(7, any()) } returns flowOf(emptyList())
+        val cached = source.load(context)
+        every { playlists.findById(7) } returns flowOf(Playlist(7, PINNED_PREFIX + "New"))
+        val renamed = AutoSuggestedQueueLoader.load(context, Database, MyDownloadHelper, null)
+        assertEquals("New", renamed.single { it.browseId == "playlist/7" }.title)
+        context.preferences.edit().putBoolean(parentalControlEnabledKey, true).commit()
+        every { playlists.findById(7) } returns flowOf(Playlist(7, "$EXPLICIT_PREFIX New"))
+        val filtered = AutoSuggestedQueueLoader.load(context, Database, MyDownloadHelper, null)
+        assertEquals(AutoSessionConstants.ID_SONGS_FAVORITES, filtered.single().browseId)
+        every { playlists.findById(7) } returns flowOf(null)
+        val remaining = AutoSuggestedQueueLoader.load(context, Database, MyDownloadHelper, null)
+        assertEquals(AutoSessionConstants.ID_SONGS_FAVORITES, remaining.single().browseId)
+        assertSame(cached, source.load(context))
     }
 
     // JUnit is synchronous; the Android Auto dashboard accepts a small recommendation set.

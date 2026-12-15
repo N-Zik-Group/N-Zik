@@ -13,6 +13,7 @@ import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.R
+import app.n_zik.android.components.ui.screens.home.quickpicks.allowedTitle
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.podcastSourceBrowseId
 import app.n_zik.android.core.database.podcastEpisodeFallback
@@ -59,7 +60,9 @@ object AutoSuggestedQueueLoader {
         val limit = context.preferences.getEnum(maxSongsInQueueAndroidAutoKey, MaxSongs.Unlimited).toInt()
         PlaylistQuickPickSource.shared.load(context, database).mapNotNull { entry ->
             val playlist = (entry.target as? PlaylistQuickPickSource.Target.Playlist)?.let {
-                database.playlistTable.findById(it.id).first()
+                database.playlistTable.findById(it.id).first()?.takeIf { current ->
+                    allowedTitle(current.name, parental)
+                } ?: return@mapNotNull null
             }
             val playlistSource = podcastSourceBrowseId(playlist?.browseId)
             val (parentId, browseId, mediaType) = when (val target = entry.target) {
@@ -106,9 +109,9 @@ object AutoSuggestedQueueLoader {
             val items = eligible.map {
                 CancellableAutoMediaItemMapper.mapSongToMediaItem(it).withPodcastSourceFallback(episodeFallback)
             }
-            val title = when (entry.target) {
-                is PlaylistQuickPickSource.Target.Playlist -> context.rewindDisplayName(cleanPrefix(entry.title))
-                is PlaylistQuickPickSource.Target.Track -> items.single().mediaMetadata.title.toString()
+            val title = when {
+                playlist != null -> context.rewindDisplayName(cleanPrefix(playlist.name))
+                entry.target is PlaylistQuickPickSource.Target.Track -> items.single().mediaMetadata.title.toString()
                 else -> cleanPrefix(entry.title)
             }
             SuggestedQueue(parentId, title, uri, mediaType, items, browseId)
