@@ -15,4 +15,10 @@
     <string name="home_shortcuts_add">Ajouter un raccourci</string>
     <string name="home_shortcuts_count">Ajouter un raccourci (%1$d/%2$d)</string>
     <string name="home_shortcuts_settings">Sélectionnez et organisez les raccourcis pour l\'écran d\'accueil et le widget « Accès Rapide ».</string>
+    <string name="home_shortcuts_hide">Cacher le raccourci</string>
+    <string name="home_shortcuts_hidden">Raccourcis cachés (%1$d)</string>
+    <string name="home_shortcuts_restore">Sélectionner les raccourcis à restaurer</string>
+    <string name="home_shortcuts_unavailable">%1$s (unavailable, #%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">Cette broche est actuellement indisponible.</string>
+    <string name="home_shortcuts_pin_full">Décochez une autre broche pour libérer de l\'espace.</string>
 </resources>
