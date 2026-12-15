@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -37,10 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 
-import app.n_zik.android.utils.localHomeSection
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.SongText
 import app.n_zik.android.components.dialog.common.DialogActionList
@@ -58,6 +57,7 @@ import app.n_zik.android.ui.items.ArtistItemPlaceholder
 import app.n_zik.android.ui.screens.history.AdditionBadge
 import app.n_zik.android.ui.screens.history.HistoryActivity
 import app.n_zik.android.ui.screens.history.caption
+import app.n_zik.android.ui.screens.history.displaySourceTitle
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.favoritesOverlay
 import app.n_zik.android.ui.styling.px
@@ -68,6 +68,7 @@ import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.currentMediaItemIdAsState
 import app.n_zik.android.utils.fromSurface
+import app.n_zik.android.utils.localHomeSection
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.shimmerEffect
 
@@ -245,7 +246,7 @@ internal fun HomeHistorySection(
                 val song = activity.songs.first()
                 val source = if (activity.sourceType == "favorites") {
                     stringResource(R.string.library_favorites_title)
-                } else activity.sourceTitle?.let(::cleanPrefix)?.takeIf { it.isNotBlank() }
+                } else activity.displaySourceTitle(LocalContext.current)
                 val title = source ?: song.cleanTitle()
                 val caption = activity.caption()
                 val artist = activity.sourceType == "artist"

@@ -29,8 +29,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -170,7 +170,7 @@ fun HistoryList(
 
     val sort = Sort<HistorySortOrder>(Preference.HISTORY_SORT_BY, Preference.HISTORY_SORT_ORDER, historySortMenuOrderKey, "hist")
 
-    sort.onDeviceCriterionAvailable = deviceLibraryEnabled() && historyType == HistoryType.History
+    sort.onDeviceCriterionAvailable = deviceLibraryEnabled()
     val deviceSort = sort.sortBy == HistorySortOrder.OnDevice
     val showActivity = historyType == HistoryType.History && activityMode && sort.sortBy == HistorySortOrder.DATE
     var expanded by remember(showActivity) { mutableStateOf(emptySet<String>()) }
@@ -204,9 +204,9 @@ fun HistoryList(
     val activities = loadedEvents?.getOrNull()?.second.orEmpty()
 
     val query = search.filterQuery
-    val visibleActivity = remember(activities, query) {
+    val visibleActivity = remember(context, activities, query) {
         if (query.isBlank()) activities else activities.filter { row ->
-            row.sourceTitle?.contains(query, ignoreCase = true) == true || row.songs.any { it.matchesCollectionSearch(query) }
+            row.displaySourceTitle(context)?.contains(query, ignoreCase = true) == true || row.songs.any { it.matchesCollectionSearch(query) }
         }
     }
     val filteredEvents = remember(events, query, deviceSort) {
@@ -294,7 +294,7 @@ fun HistoryList(
                         },
                         modifier = Modifier.weight(1f)
                     )
-                    Row(
+                    if (historyType.showsHistorySort()) Row(
                         modifier = Modifier.padding(end = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -381,16 +381,21 @@ fun HistoryList(
                 )
             } else if (historyFailureWithoutCache) {
                 HistoryListFailure(lazyListState, savedSearchSection, showRetry, failureContent)
-            } else if (!loadFailed && (
-                (search.inputValue.isBlank() && historyMatches.isEmpty() && historyType == HistoryType.History && events.isEmpty() && activities.isEmpty()) ||
-                (search.inputValue.isBlank() && historyMatches.isEmpty() && historyType == HistoryType.YTMHistory && historyPage?.sections.isNullOrEmpty())
+            } else if (showEmptyHistory(
+                loading = isLoading,
+                failed = loadFailed,
+                searching = search.inputValue.isNotBlank() || (search.isFocused && historyMatches.isNotEmpty()),
+                noRows = when (historyType) {
+                    HistoryType.History -> events.isEmpty() && activities.isEmpty()
+                    HistoryType.YTMHistory -> filteredHistorySections.isEmpty()
+                },
             )) {
                 HistoryListEmpty { searchFocus.contentAlpha }
             } else {
-                val allHistorySongs = remember(events, activities) {
-                    (events.values.flatten().map { it.song } + activities.flatMap { it.songs }).distinctBy { it.id }
+                val allHistorySongIds = remember(historyType, events, activities, onlineHistoryIds) {
+                    if (historyType == HistoryType.YTMHistory) onlineHistoryIds
+                    else (events.values.flatten().map { it.song.id } + activities.flatMap { row -> row.songs.map { it.id } }).distinct()
                 }
-                val allHistorySongIds = remember(allHistorySongs) { allHistorySongs.map { it.id } }
                 val likeStatesMap by remember(allHistorySongIds) {
                     LikeStateManager.getLikeStates(allHistorySongIds)
                 }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
@@ -399,18 +404,9 @@ fun HistoryList(
                 }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
                 val downloadsMapState by MyDownloadHelper.downloads.collectAsStateWithLifecycle(initialValue = MyDownloadHelper.downloads.value, context = NzikDispatchers.DATA)
-                val downloadedIds by remember {
+                val downloadStatesMap by remember(allHistorySongIds) {
                     derivedStateOf {
-                        downloadsMapState.values
-                            .filter { it.state == Download.STATE_COMPLETED }
-                            .mapTo(HashSet()) { it.request.id }
-                    }
-                }
-                val downloadStatesMap by remember(allHistorySongs) {
-                    derivedStateOf {
-                        allHistorySongs.associate { song ->
-                            song.id to if (song.id in downloadedIds) DownloadedStateMedia.DOWNLOADED else DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED
-                        }
+                        allHistorySongIds.associateWith { historyDownloadState(downloadsMapState[it]?.state) }
                     }
                 }
 
@@ -467,7 +463,6 @@ fun HistoryList(
                             contentAlpha = { searchFocus.contentAlpha },
                             navController = navController,
                             downloadsMapState = { downloadsMapState },
-                            downloadStatesMap = { downloadStatesMap },
                             storedOnlineHistorySongs = { storedOnlineHistorySongs },
                             onlineHistoryCredits = { onlineHistoryCredits },
                             likeStatesMap = { likeStatesMap },

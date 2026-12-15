@@ -2,18 +2,15 @@ package app.n_zik.android.playback.services.automotive.browse
 
 import android.content.Context
 import android.content.SharedPreferences
-import androidx.compose.ui.graphics.Color
-import app.n_zik.android.components.ui.screens.home.quickpicks.moodTracks
-import app.n_zik.android.components.ui.screens.home.quickpicks.resolveShelf
-import app.n_zik.android.components.ui.screens.home.quickpicks.shortcutTracks
-import app.n_zik.android.models.Mood
-import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
 import android.net.Uri
 import android.os.Bundle
+import androidx.compose.ui.graphics.Color
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.session.MediaConstants
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
+
 import app.n_zik.android.components.dialog.settings.buildSectionDefs
 import app.n_zik.android.components.ui.screens.home.quickpicks.AutoHomeRail
 import app.n_zik.android.components.ui.screens.home.quickpicks.HomeShortcut
@@ -23,26 +20,31 @@ import app.n_zik.android.components.ui.screens.home.quickpicks.autoCard
 import app.n_zik.android.components.ui.screens.home.quickpicks.autoHomeShelves
 import app.n_zik.android.components.ui.screens.home.quickpicks.homeActivityFlow
 import app.n_zik.android.components.ui.screens.home.quickpicks.homeSectionOrder
+import app.n_zik.android.components.ui.screens.home.quickpicks.moodTracks
+import app.n_zik.android.components.ui.screens.home.quickpicks.resolveShelf
 import app.n_zik.android.components.ui.screens.home.quickpicks.shortcutIcon
 import app.n_zik.android.components.ui.screens.home.quickpicks.shortcutSongsParent
+import app.n_zik.android.components.ui.screens.home.quickpicks.shortcutTracks
 import app.n_zik.android.components.ui.screens.home.quickpicks.widgetShortcuts
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
-import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.repository.QuickPicksRepository
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.models.Mood
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
 import app.n_zik.android.playback.services.automotive.models.AutoPlaylistArtwork
+import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
+import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
+import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
+import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.repository.QuickPicksRepository
+import app.n_zik.android.ui.screens.history.displaySourceTitle
 import app.n_zik.android.utils.pauseListenHistoryKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.quickPicksSectionOrderKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.browseCategory
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.first
 
 internal const val HOME_GROUP = "app.n_zik.home.group"
 internal const val HOME_MOOD = "home-mood/"
@@ -137,7 +139,7 @@ internal suspend fun autoHomeGrid(context: Context, picks: List<MediaItem>): Lis
                         val song = activity.songs.firstOrNull()?.asShortcut() ?: return@mapNotNull null
                         val type = activity.sourceType ?: return@mapNotNull song
                         val source = HomeShortcut(type, activity.sourceId.orEmpty(),
-                            activity.sourceTitle ?: song.title, activity.sourceThumbnail ?: song.artwork)
+                            activity.displaySourceTitle(context) ?: song.title, activity.sourceThumbnail ?: song.artwork)
                         if (source.valid() && source.row(context) != null) source else song
                     }.distinctBy { it.key }.take(12)
                     listOf(AutoHomeRail(title, cards))

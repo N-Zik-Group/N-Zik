@@ -4,60 +4,60 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
+import app.n_zik.android.R
+import app.n_zik.android.artistThumbnailShape
+import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.settings.buildSectionDefs
+import app.n_zik.android.components.glass.isGlassMotionAllowed
 import app.n_zik.android.components.ui.screens.home.quickpicks.displayLabel
 import app.n_zik.android.enums.Countries
-import app.n_zik.android.utils.homeSectionId
-import app.n_zik.android.utils.remoteSectionTitle
-import app.n_zik.android.utils.getLikedIcon
-import app.n_zik.android.utils.shimmerEffect
-import app.n_zik.android.ui.items.ItemArtworkPlaceholder
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.R
-import app.n_zik.android.components.glass.isGlassMotionAllowed
-import app.n_zik.android.artistThumbnailShape
-import app.n_zik.android.cleanPrefix
-import app.n_zik.android.colorPalette
 import app.n_zik.android.models.Song
 import app.n_zik.android.thumbnailShape
 import app.n_zik.android.typography
+import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.ui.items.ItemArtworkPlaceholder
 import app.n_zik.android.ui.items.ItemContainer
 import app.n_zik.android.ui.items.RenderThumbnail
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.getLikedIcon
+import app.n_zik.android.utils.homeSectionId
+import app.n_zik.android.utils.remoteSectionTitle
 import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.shimmerEffect
 
 internal enum class HistoryView { Activity, Songs, YouTube }
 
@@ -144,10 +144,12 @@ private fun HistoryActivity.originLabel(songId: String): String? {
         }
         else -> surface.label
     }
-    val section = origin.section?.let { if (surface == PlaybackSurface.Home) homeSectionLabel(it) else it } ?: when {
+    val section = origin.section?.let {
+        displaySourceTitle(LocalContext.current, if (surface == PlaybackSurface.Home) homeSectionLabel(it) else it)
+    } ?: when {
         surface != null && page != surface.label -> stringResource(surface.label)
         sourceType == "favorites" -> stringResource(R.string.library_favorites_title)
-        else -> sourceTitle
+        else -> displaySourceTitle(LocalContext.current)
     }
     return listOfNotNull(stringResource(page), section?.takeIf { it.isNotBlank() }).distinct().joinToString(" › ")
 }
@@ -192,7 +194,7 @@ internal fun HistoryActivityPlaceholder(row: HistoryActivity? = null) {
         ItemArtworkPlaceholder(size, false, if (row?.sourceType == "artist") artistThumbnailShape() else thumbnailShape())
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                ItemTextPlaceholder(row?.sourceTitle ?: row?.songs?.firstOrNull()?.cleanTitle(), typography().m.semiBold)
+                ItemTextPlaceholder(row?.displaySourceTitle(LocalContext.current) ?: row?.songs?.firstOrNull()?.cleanTitle(), typography().m.semiBold)
                 ItemTextPlaceholder(row?.caption(), typography().s, width = 0.45f)
             }
             Box(Modifier.size(20.dp).clip(CircleShape).shimmerEffect())
@@ -208,7 +210,7 @@ private fun ActivitySummary(row: HistoryActivity, expanded: Boolean, motion: Boo
         label = "historyExpansion",
     )
     val title = if (row.sourceType == "favorites") stringResource(R.string.library_favorites_title)
-        else row.sourceTitle?.takeIf { it.isNotBlank() }?.let { cleanPrefix(it) } ?: row.songs.first().cleanTitle()
+        else row.displaySourceTitle(LocalContext.current) ?: row.songs.first().cleanTitle()
     val size = Dimensions.thumbnails.song
     val palette = colorPalette()
     ItemContainer(false, size, Modifier.clip(uiRoundnessShape()).clickable(onClick = toggle)) {

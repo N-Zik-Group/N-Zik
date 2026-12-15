@@ -4,8 +4,14 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
+import android.content.Context
+
+import app.n_zik.android.R
+import app.n_zik.android.cleanPrefix
 import app.n_zik.android.core.database.ext.EventWithSong
 import app.n_zik.android.core.database.ext.HistoryAdditionWithSong
+import app.n_zik.android.core.rewind.RewindPlaylists
+import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isExplicitPlaybackTitle
 import app.n_zik.android.utils.historySourceType
@@ -24,6 +30,18 @@ internal data class HistoryActivity(
     val songs: List<Song>,
     val origins: Map<String, PlayOrigin> = emptyMap(),
 )
+
+internal fun HistoryActivity.displaySourceTitle(context: Context, title: String? = sourceTitle): String? {
+    val name = title?.let(::cleanPrefix)?.takeIf(String::isNotBlank) ?: return null
+    if (sourceType != "playlist" || !RewindPlaylists.isReservedName(name)) return name
+    val normalized = name.trim().lowercase()
+    if (!RewindPlaylists.isAlltime(normalized)) {
+        val period = normalized.substringAfter(':')
+        val digits = if (RewindPlaylists.isMonthly(normalized)) 6 else 4
+        if (period.length != digits || period.any { it !in '0'..'9' }) return context.getString(R.string.rewind_title)
+    }
+    return context.portablePlaylistName(normalized)
+}
 
 /** Each context appears once per local day and action. Never infer a playlist from membership. */
 internal fun historyActivities(
