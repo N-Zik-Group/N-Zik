@@ -1,7 +1,6 @@
 package app.n_zik.android.playback.services.automotive.browse
 
 import android.content.Context
-import androidx.media3.exoplayer.offline.Download
 import kotlinx.coroutines.flow.first
 
 import app.n_zik.android.components.ui.screens.home.eligibleTopSongs
@@ -13,6 +12,7 @@ import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.playback.services.automotive.models.autoDownloads
 import app.n_zik.android.enums.DurationInMinutes
 import app.n_zik.android.enums.MaxTopPlaylistItems
 import app.n_zik.android.enums.PlaylistSongSortBy
@@ -45,7 +45,7 @@ internal suspend fun loadAutoFavorites(context: Context, database: Database, dow
         SongSortBy.OnDevice -> loadAutoDeviceSortedFavorites(context, database, order)
         SongSortBy.Downloaded -> {
             downloads.getDownloadManager(context)
-            val downloadedIds = downloads.downloads.value.filterValues { it.state == Download.STATE_COMPLETED }.keys
+            val downloadedIds = downloads.autoDownloads().keys
             val songs = database.songTable.sortFavorites(SongSortBy.Title, SortOrder.Ascending).first()
             if (order == SortOrder.Ascending) songs.sortedByDescending { it.id in downloadedIds }
             else songs.sortedBy { it.id in downloadedIds }
@@ -117,8 +117,7 @@ private suspend fun sortAutoPlaylistSongs(
     }
 
     // Downloaded reverses group priority only; titles stay ascending within both groups.
-    val downloadedIds = downloadHelper.downloads.value.values
-        .filter { it.state == Download.STATE_COMPLETED }
+    val downloadedIds = downloadHelper.autoDownloads().values
         .mapTo(hashSetOf()) { it.request.id }
     val songs = database.songPlaylistMapTable
         .sortSongs(playlistId, PlaylistSongSortBy.Title, SortOrder.Ascending).first()

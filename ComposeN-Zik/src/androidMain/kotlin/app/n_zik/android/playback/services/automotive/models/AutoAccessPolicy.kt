@@ -3,7 +3,7 @@ package app.n_zik.android.playback.services.automotive.models
 import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.offline.Download
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.runInterruptible
 
 import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.core.database.Database
@@ -11,13 +11,16 @@ import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.DigestUse
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.DislikedExclusion
 import app.n_zik.android.playback.services.automotive.browse.handlers.autoOriginParent
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
-import app.n_zik.android.playback.services.hasCompleteStreamingEntry
+import app.n_zik.android.playback.services.downloadAvailable
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.playback.services.playbackDownloadLength
+import app.n_zik.android.playback.services.probeCacheEntry
+import app.n_zik.android.playback.services.streamingRendition
+import app.n_zik.android.playback.services.verifiedCompleteStreamingLength
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.isExplicit
@@ -44,14 +47,15 @@ class AutoAccessPolicy(
     /** Local files, completed downloads and known-length complete cache spans need no network. */
     private suspend fun offlineIds(candidates: List<String>): Set<String> {
         val downloads = downloadHelper.downloads.value
-        if (binder == null) return downloads.filterValues { it.state == Download.STATE_COMPLETED }.keys
-        return withContext(NzikDispatchers.DATA) {
-            val streaming = binder.cache
+        return runInterruptible(NzikDispatchers.DATA) {
+            val streaming = binder?.cache
             candidates.asSequence().distinct().filter { id ->
                 val download = downloads[id]
                 (download?.state == Download.STATE_COMPLETED &&
-                    binder.downloadCache.playbackDownloadLength(download) != null) ||
-                    streaming.hasCompleteStreamingEntry(id)
+                    (binder?.downloadCache ?: downloadHelper.boundDownloadCache())?.downloadAvailable(download) != false) ||
+                    streaming != null && probeCacheEntry(streaming, id) {
+                        streaming.verifiedCompleteStreamingLength(id, streaming.streamingRendition(id), DigestUse.Availability)
+                    }
             }.toSet()
         }
     }

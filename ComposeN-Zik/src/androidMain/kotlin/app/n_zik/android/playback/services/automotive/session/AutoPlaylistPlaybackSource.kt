@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.ui.util.fastFilter
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.offline.Download
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
@@ -12,6 +11,7 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.podcastEpisodeFallback
 import app.n_zik.android.core.database.podcastSourceBrowseId
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.playback.services.automotive.models.autoDownloads
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.handlers.AutoDeviceGroupsBrowseHandler
@@ -32,7 +32,7 @@ internal class AutoPlaylistPlaybackSource(
     private val downloadHelper: MyDownloadHelper,
     private val deviceGroupsHandler: AutoDeviceGroupsBrowseHandler,
     private val accessPolicy: () -> AutoAccessPolicy,
-    private val isCached: (songId: String) -> Boolean,
+    private val isCached: suspend (songId: String) -> Boolean,
 ) {
     suspend fun episodeFallback(playlistId: String): String? =
         playlistId.toLongOrNull()?.let { database.playlistTable.findById(it).first().podcastEpisodeFallback() }
@@ -59,9 +59,9 @@ internal class AutoPlaylistPlaybackSource(
         AutoSessionConstants.ID_ONDEVICE -> database.songTable.allOnDevice().first()
         AutoSessionConstants.ID_DOWNLOADED -> {
             downloadHelper.getDownloadManager(context)
-            val downloads = downloadHelper.downloads.value
+            val downloads = downloadHelper.autoDownloads()
             database.songTable.all(excludeHidden = false).map { songs ->
-                songs.fastFilter { downloads[it.id]?.state == Download.STATE_COMPLETED }
+                songs.fastFilter { it.id in downloads }
                     .sortedByDescending { downloads[it.id]?.updateTimeMs ?: 0L }
             }.first()
         }

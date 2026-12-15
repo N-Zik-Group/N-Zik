@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.ui.util.fastFilter
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import androidx.media3.exoplayer.offline.Download
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
@@ -24,6 +23,7 @@ import app.n_zik.android.core.database.podcastEpisodeFallback
 import app.n_zik.android.core.database.podcastSourceBrowseId
 import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.playback.services.automotive.models.autoDownloads
 import app.n_zik.android.enums.OnDeviceSongSortBy
 import app.n_zik.android.enums.SongSortBy
 import app.n_zik.android.enums.SortOrder
@@ -42,7 +42,7 @@ import app.n_zik.android.playback.services.automotive.models.AutoSearchState
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
-import app.n_zik.android.playback.services.hasCompleteStreamingEntry
+import app.n_zik.android.playback.services.automotive.models.autoCached
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.getActiveProfile
@@ -115,7 +115,7 @@ class PlaylistDetailHandler internal constructor(
                 val sortBy = context.preferences.getEnum(Preference.HOME_SONGS_OFFLINE_SORT_BY.key, SongSortBy.Title)
                 val sortOrder = context.preferences.getEnum(Preference.HOME_SONGS_OFFLINE_SORT_ORDER.key, SortOrder.Ascending)
                 database.songTable.cachedCandidates(sortBy, sortOrder).map { songs ->
-                    songs.fastFilter { binder?.cache?.hasCompleteStreamingEntry(it.id) == true }
+                    songs.fastFilter { binder?.cache?.autoCached(it.id) == true }
                 }
             }
             AutoSessionConstants.ID_TOP -> {
@@ -136,9 +136,10 @@ class PlaylistDetailHandler internal constructor(
             AutoSessionConstants.ID_DOWNLOADED -> {
                 val sortBy = context.preferences.getEnum(Preference.HOME_SONGS_DOWNLOADED_SORT_BY.key, SongSortBy.Title)
                 val sortOrder = context.preferences.getEnum(Preference.HOME_SONGS_DOWNLOADED_SORT_ORDER.key, SortOrder.Ascending)
-                val downloads = downloadHelper.downloads.value
+                downloadHelper.getDownloadManager(context)
+                val downloads = downloadHelper.autoDownloads(binder?.downloadCache ?: downloadHelper.boundDownloadCache())
                 database.songTable.sortAll(sortBy, sortOrder, excludeHidden = false).map { songs ->
-                    songs.fastFilter { song -> downloads[song.id]?.state == Download.STATE_COMPLETED }
+                    songs.fastFilter { song -> song.id in downloads }
                 }
             }
             else -> return onlinePlaylistItems(parentId, playlistId, context, AutoAccessPolicy(context, database, downloadHelper, binder))

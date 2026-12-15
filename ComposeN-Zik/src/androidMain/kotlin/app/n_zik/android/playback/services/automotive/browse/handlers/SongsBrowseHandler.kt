@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import androidx.media3.exoplayer.offline.Download
 import kotlinx.coroutines.flow.first
 
 import app.n_zik.android.R
@@ -20,6 +19,7 @@ import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.core.utils.PathUtils
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.playback.services.automotive.models.autoDownloads
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.enums.DurationInMinutes
 import app.n_zik.android.enums.FilterBy
@@ -38,7 +38,7 @@ import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
-import app.n_zik.android.playback.services.hasCompleteStreamingEntry
+import app.n_zik.android.playback.services.automotive.models.autoCached
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.MaxTopPlaylistItemsCustomValueKey
 import app.n_zik.android.utils.MaxTopPlaylistItemsKey
@@ -228,7 +228,7 @@ internal suspend fun loadAutoHomeSongs(
     } else order
     val downloadedIds = if (sortByDownload || category == AutoSessionConstants.ID_SONGS_DOWNLOADED) {
         downloadHelper.getDownloadManager(context)
-        downloadHelper.downloads.value.filterValues { it.state == Download.STATE_COMPLETED }.keys
+        downloadHelper.autoDownloads(binder?.downloadCache ?: downloadHelper.boundDownloadCache()).keys
     } else emptySet()
     val useDeviceTracks = explicitOrigin != FilterBy.YoutubeLibrary && context.isDeviceLibraryEnabled() &&
         (category == AutoSessionConstants.ID_SONGS_ALL || category == AutoSessionConstants.ID_SONGS_FAVORITES ||
@@ -247,7 +247,7 @@ internal suspend fun loadAutoHomeSongs(
             baseSort, baseOrder, excludeHidden = !useDeviceTracks, dislikedOnly = true,
         ).first()
         AutoSessionConstants.ID_SONGS_CACHED -> database.songTable.cachedCandidates(baseSort, baseOrder)
-            .first().filter { binder?.cache?.hasCompleteStreamingEntry(it.id) == true }
+            .first().filter { binder?.cache?.autoCached(it.id) == true }
         AutoSessionConstants.ID_SONGS_DOWNLOADED -> database.songTable.sortAll(baseSort, baseOrder).first()
             .filter { it.id in downloadedIds }
         AutoSessionConstants.ID_SONGS_TOP -> database.eventTable.findSongsMostPlayedBetween(

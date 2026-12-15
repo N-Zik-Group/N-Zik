@@ -213,6 +213,7 @@ class AutoBrowseDetailHandlersMediaIdTest {
             DownloadRequest.Builder("saved", Uri.parse("https://example.com/saved")).build(),
             Download.STATE_COMPLETED, 0, 0, 0, Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE,
         )
+        every { downloadHelper.boundDownloadCache() } returns null
         every { downloadHelper.downloads } returns MutableStateFlow(mapOf("saved" to downloaded))
         onDatabase {
             listOf("saved", "remote-a", "remote-b").forEach { id ->

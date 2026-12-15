@@ -1,5 +1,7 @@
 package app.n_zik.android.playback.services.automotive.models
 
+import java.security.MessageDigest
+
 import android.app.Application
 import androidx.media3.common.MediaItem
 import android.net.Uri
@@ -9,10 +11,14 @@ import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.Download
+import app.n_zik.android.playback.services.PlaybackRendition
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.formatFromRepresentation
+import app.n_zik.android.playback.services.storeStreamingRendition
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.automotive.DislikedExclusion
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
 import io.mockk.coEvery
@@ -125,6 +131,38 @@ class AutoAccessPolicyTest {
             assertEquals(listOf(0, 4), policy.eligible(listOf(
                 item("context/full", "full"), item("partial"), item("unknown"), item("zero"), item("full")
             )).map { it.index })
+            val digest = MessageDigest.getInstance("SHA-256").digest(ByteArray(100)).toHexString()
+            val identity = "251|audio/webm|100|sabr:123:$digest"
+            cache.storeStreamingRendition("full", PlaybackRendition(
+                identity, "HIGH", checkNotNull(formatFromRepresentation("full", identity)),
+            ))
+            val completed = Download(
+                DownloadRequest.Builder("full", Uri.parse("https://example.com/full")).build(),
+                Download.STATE_COMPLETED, 0, 0, 100, Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE,
+            )
+            cache.applyContentMetadataMutations("full", ContentMetadataMutations().set(DOWNLOAD_REPRESENTATION_KEY, identity))
+            downloads.downloads.value = mapOf("full" to completed)
+            assertEquals(setOf("full"), downloads.autoDownloads(cache).keys)
+            val file = checkNotNull(cache.getCachedSpans("full").single().file)
+            val modified = file.lastModified()
+            file.writeBytes(ByteArray(100) { 1 })
+            assertTrue(file.setLastModified(modified))
+            assertTrue(downloads.autoDownloads(cache).isEmpty())
+            downloads.downloads.value = emptyMap()
+            assertTrue(policy.eligible(listOf(item("full"))).isEmpty())
+            cache.removeResource("full")
+            val replacement = checkNotNull(cache.startReadWriteNonBlocking("full", 0L, 100L))
+            try {
+                val repaired = cache.startFile("full", 0L, 100L)
+                repaired.writeBytes(ByteArray(100))
+                cache.storeStreamingRendition("full", PlaybackRendition(
+                    identity, "HIGH", checkNotNull(formatFromRepresentation("full", identity)),
+                ))
+                cache.commitFile(repaired, 100L)
+            } finally {
+                cache.releaseHoleSpan(replacement)
+            }
+            assertEquals(1, policy.eligible(listOf(item("full"))).size)
         } finally {
             downloads.downloads = original
             cache.release()

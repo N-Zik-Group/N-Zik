@@ -140,6 +140,7 @@ internal class AutoSelectionExclusionScenarios(
             upsertSongWithLikedAt("dl-pending", null)
         }
         val downloads = mockk<MyDownloadHelper>(relaxed = true)
+        every { downloads.boundDownloadCache() } returns null
         every { downloads.downloads } returns MutableStateFlow(
             mapOf(
                 "dl-ok" to fakeDownload("dl-ok", Download.STATE_COMPLETED),

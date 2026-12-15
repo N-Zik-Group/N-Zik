@@ -36,7 +36,7 @@ import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
 import app.n_zik.android.playback.services.diagnostics.SEEK_PLAYER_COMMANDS
 import app.n_zik.android.playback.services.diagnostics.seekCommandName
-import app.n_zik.android.playback.services.hasCompleteStreamingEntry
+import app.n_zik.android.playback.services.automotive.models.autoCached
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
 
@@ -105,7 +105,7 @@ class AutoSessionCallback(
     private val playlistPlaybackSource = AutoPlaylistPlaybackSource(
         context, database, downloadHelper, autoBrowseTree.deviceGroupsHandler, ::accessPolicy,
     ) { songId ->
-        ::binder.isInitialized && binder.cache.hasCompleteStreamingEntry(songId)
+        ::binder.isInitialized && binder.cache.autoCached(songId)
     }
     private val itemLookup = AutoSessionItemLookup(
         context = context,

@@ -239,6 +239,7 @@ class AutoOfflineNavigationTest {
         }
         val completed = candidates.drop(10).associate { it.id to AutoPlaylistActionTestFixtures.download(it.id) }
         every { downloads.downloads } returns MutableStateFlow(completed)
+        every { downloads.boundDownloadCache() } returns null
         setPhysicalOnline(false)
         val rows = loadAutoHomeSongs(app, database, downloads, null, AutoSessionConstants.ID_SONGS_TOP, emptySet())
         assertEquals(candidates.subList(10, 20), rows)
