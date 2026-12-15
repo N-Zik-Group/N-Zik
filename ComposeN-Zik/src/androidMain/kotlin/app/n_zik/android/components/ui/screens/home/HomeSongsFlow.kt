@@ -85,9 +85,7 @@ internal fun homeSongsFlow(
                     if (binder.streamingCacheTotals.value == null) emptySet() else cache.keys
                 }
                 val cachedSongs = list.fastFilter { song ->
-                    song.id in keys && synchronized(cache) {
-                        binder.streamingCacheTotals.value != null && cache.hasAvailableStreamingEntry(song.id)
-                    }
+                    song.id in keys && binder.streamingCacheTotals.value != null && cache.hasAvailableStreamingEntry(song.id)
                 }
                 if (songSort.sortBy == SongSortBy.Downloaded) cachedSongs.sortByDownload() else cachedSongs
             }

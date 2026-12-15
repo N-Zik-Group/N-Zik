@@ -102,6 +102,7 @@ internal class StreamingCacheChanges {
         cleanupScope?.launch {
             try {
                 StreamingCacheReaders.reserveIdleWhenAvailable(cache, key) { isActive }?.use {
+                    if (rejected.guard.confirm?.invoke(cache, key) == false) return@use
                     synchronized(cache) {
                         if (isActive && integrity(cache).rejected[key] === rejected &&
                             cache.streamingRendition(key)?.identity == rejected.identity &&
@@ -124,10 +125,10 @@ internal class StreamingCacheChanges {
         val rejected = mutableMapOf<String, Rejection>()
     }
 
-    private class Rejection(val identity: String?, val spans: List<CacheSpan>, val unchanged: (Cache, String) -> Boolean) {
+    private class Rejection(val identity: String?, val spans: List<CacheSpan>, val guard: SabrIntegrity.RejectionGuard) {
         fun matches(cache: Cache, key: String): Boolean {
             val current = originalSpans(cache, key)
-            return current.size == spans.size && current.indices.all { current[it] === spans[it] } && unchanged(cache, key)
+            return current.size == spans.size && current.indices.all { current[it] === spans[it] } && guard.matches(cache, key)
         }
     }
 
@@ -177,7 +178,7 @@ internal class StreamingCacheChanges {
         }
 
         fun reject(cache: Cache, key: String, identity: String?, spans: List<CacheSpan>): Unit = synchronized(cache) {
-            val rejected = Rejection(identity, spans, SabrIntegrity.rejectionGuard(cache, key))
+            val rejected = Rejection(identity, spans, SabrIntegrity.rejectionGuard(cache, key, identity))
             if (cache.streamingRendition(key)?.identity == identity && rejected.matches(cache, key)) {
                 val state = integrity(cache)
                 state.rejected[key] = rejected
@@ -185,9 +186,19 @@ internal class StreamingCacheChanges {
             }
         }
 
-        fun isRejected(cache: Cache, key: String, identity: String?): Boolean = synchronized(cache) {
-            val rejected = integrity(cache).rejected[key]
-            rejected != null && rejected.identity == identity && rejected.matches(cache, key)
+        fun isRejected(cache: Cache, key: String, identity: String?): Boolean {
+            val rejected = synchronized(cache) {
+                integrity(cache).rejected[key]?.takeIf { it.identity == identity && it.matches(cache, key) }
+            } ?: return false
+            val confirm = rejected.guard.confirm ?: return true
+            if (Thread.holdsLock(cache)) return false
+            return try {
+                probeCacheEntry(cache, key) {
+                    if (confirm(cache, key) && rejected.matches(cache, key)) 1L else null
+                }
+            } catch (_: IOException) {
+                false
+            }
         }
     }
 }

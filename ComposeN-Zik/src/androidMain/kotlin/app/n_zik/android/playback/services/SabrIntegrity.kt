@@ -1,5 +1,7 @@
 package app.n_zik.android.playback.services
 
+import java.io.Closeable
+import java.io.DataInputStream
 import java.io.IOException
 import java.io.InterruptedIOException
 import java.nio.file.Files
@@ -7,6 +9,7 @@ import java.nio.file.attribute.BasicFileAttributes
 import java.security.MessageDigest
 import java.util.WeakHashMap
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 import android.os.Build
 import android.system.ErrnoException
@@ -30,6 +33,22 @@ internal object SabrIntegrity {
     private val caches = WeakHashMap<Cache, MutableMap<String, Slot>>()
     val downloadRevision = MutableStateFlow(0L)
 
+    private val downloadFailure = AtomicReference<((Cache, String, String) -> Unit)?>()
+
+    fun observeDownloadFailures(cache: Cache, onFailure: (String, String) -> Unit): Closeable {
+        val listener: (Cache, String, String) -> Unit = { source, key, identity ->
+            if (source === cache) onFailure(key, identity)
+        }
+        downloadFailure.set(listener)
+        return Closeable { downloadFailure.compareAndSet(listener, null) }
+    }
+
+    fun reportDownloadFailure(cache: Cache, key: String, identity: String?) {
+        if (identity != null && cache.getContentMetadata(key).get(DOWNLOAD_REPRESENTATION_KEY, null as String?) == identity) {
+            downloadFailure.get()?.invoke(cache, key, identity)
+        }
+    }
+
     private class Slot {
         @Volatile var result: Result? = null
     }
@@ -43,7 +62,7 @@ internal object SabrIntegrity {
     private class Stamp(
         val span: CacheSpan, val modified: Long, val fileKey: Any?, val size: Long, val change: Any?,
     ) {
-        val reusable = change != null && (change !is Long || change < System.currentTimeMillis() / 1000L)
+        val reusable = change != null && change !is Long
     }
 
     private fun slot(cache: Cache, key: String) = synchronized(caches) {
@@ -67,12 +86,12 @@ internal object SabrIntegrity {
             val change = when {
                 file.length() <= 64L -> file.inputStream().use { input ->
                     val bytes = ByteArray(file.length().coerceIn(0L, 64L).toInt())
-                    java.io.DataInputStream(input).readFully(bytes)
+                    DataInputStream(input).readFully(bytes)
                     bytes.toList()
                 }
                 Build.VERSION.SDK_INT >= 27 && stat?.st_ctim != null && stat.st_ctim.tv_sec > 0 ->
                     stat.st_ctim.tv_sec to stat.st_ctim.tv_nsec
-                // Providers without precise change times cannot safely share same-second evidence.
+                // A coarse ctime can detect changes but cannot prove two reads saw the same bytes.
                 stat != null && stat.st_ctime > 0 -> stat.st_ctime
                 else -> null
             }
@@ -93,16 +112,34 @@ internal object SabrIntegrity {
 
     private fun List<Stamp>.reusable() = all { it.reusable }
 
-    /** Keep delayed eviction tied to the exact file that failed verification. */
-    fun rejectionGuard(cache: Cache, key: String): (Cache, String) -> Boolean {
-        val failed = slot(cache, key).result?.takeUnless { it.valid } ?: return { _, _ -> true }
-        return { current, id ->
+    private fun List<Stamp>.canReuse(current: List<Stamp>) =
+        reusable() && current.reusable() && matches(current)
+
+    class RejectionGuard(
+        val matches: (Cache, String) -> Boolean,
+        val confirm: ((Cache, String) -> Boolean)? = null,
+    )
+
+    /** Only the cheap stamp check may run under the cache monitor. */
+    fun rejectionGuard(cache: Cache, key: String, identity: String?): RejectionGuard {
+        val digest = expectedSabrDigest(identity) ?: return RejectionGuard({ _, _ -> true })
+        val failed = slot(cache, key).result?.takeIf { !it.valid && it.identity == identity }
+            ?: return RejectionGuard({ _, _ -> false })
+        val matches: (Cache, String) -> Boolean = { current, id ->
             try {
-                failed.spans.matches(stamps(current, id))
+                val now = stamps(current, id)
+                failed.spans.matches(now) && (!failed.spans.reusable() || now.reusable())
             } catch (_: IOException) {
                 false
             }
         }
+        return if (failed.spans.reusable()) RejectionGuard(matches)
+        else RejectionGuard(matches) { current, id -> !current.sabrPayloadMatches(id, digest) }
+    }
+
+    fun needsFreshDigest(cache: Cache, key: String, identity: String?): Boolean {
+        val result = slot(cache, key).result ?: return false
+        return result.identity == identity && !result.spans.reusable()
     }
 
     // The staged file was hashed during copy and atomically renamed under the cache monitor.
@@ -115,7 +152,8 @@ internal object SabrIntegrity {
     fun available(cache: Cache, key: String, identity: String?): Boolean? {
         if (expectedSabrDigest(identity) == null) return true
         val result = slot(cache, key).result ?: return null
-        return result.valid.takeIf { result.identity == identity && result.spans.reusable() && result.spans.matches(stamps(cache, key)) }
+        if (result.identity != identity) return null
+        return result.valid.takeIf { result.spans.canReuse(stamps(cache, key)) }
     }
 
     fun verify(
@@ -130,7 +168,7 @@ internal object SabrIntegrity {
         val before = stamps(cache, key)
         synchronized(entry) {
             val result = entry.result
-            if (result != null && result.identity == identity && before.reusable() && result.spans.matches(before)) {
+            if (result != null && result.identity == identity && result.spans.canReuse(before)) {
                 if (use == DigestUse.Availability) return result.valid
                 val probe = result.probeTime
                 if (use == DigestUse.Open && probe != null && System.nanoTime() - probe in 0L..OPEN_WINDOW_NS) {
@@ -171,7 +209,9 @@ internal fun Cache.downloadAvailable(download: Download): Boolean {
     val length = playbackDownloadLength(download) ?: return false
     val identity = getContentMetadata(key).get(DOWNLOAD_REPRESENTATION_KEY, null as String?)
     return try {
-        SabrIntegrity.available(this, key, identity) ?: probeCacheEntry(this, key) {
+        SabrIntegrity.available(this, key, identity)?.also { valid ->
+            if (!valid) SabrIntegrity.reportDownloadFailure(this, key, identity)
+        } ?: probeCacheEntry(this, key) {
             if (matchesSabrDigest(key, identity, DigestUse.Availability)) length else null
         }
     } catch (failure: InterruptedIOException) {
@@ -188,7 +228,9 @@ internal fun Cache.matchesSabrDigest(
     identity: String? = getContentMetadata(key).get(DOWNLOAD_REPRESENTATION_KEY, null as String?),
     use: DigestUse = DigestUse.Verify,
 ): Boolean = try {
-    verifySabrDigest(key, identity, use)
+    verifySabrDigest(key, identity, use).also { valid ->
+        if (!valid) SabrIntegrity.reportDownloadFailure(this, key, identity)
+    }
 } catch (failure: InterruptedIOException) {
     throw failure
 } catch (failure: IOException) {

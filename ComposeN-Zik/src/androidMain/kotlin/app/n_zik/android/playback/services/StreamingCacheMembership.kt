@@ -29,13 +29,21 @@ internal fun Cache.hasCompleteStreamingEntry(key: String): Boolean = completeStr
 /** Reads integrity evidence on the data dispatcher and requests missing checks from the service. */
 @UnstableApi
 internal fun Cache.hasAvailableStreamingEntry(key: String): Boolean {
-    val rendition = streamingRendition(key)
-    if (completeStreamingLength(key, rendition) == null) return false
     return try {
-        SabrIntegrity.available(this, key, rendition?.identity) ?: run {
-            StreamingCacheChanges.requestVerification(this, key)
-            false
+        val rendition = streamingRendition(key)
+        if (SabrIntegrity.needsFreshDigest(this, key, rendition?.identity)) {
+            return probeCacheEntry(this, key) {
+                verifiedCompleteStreamingLength(key, rendition, DigestUse.Availability)
+                    ?.takeIf { streamingRendition(key)?.identity == rendition?.identity }
+            }
         }
+        if (completeStreamingLength(key, rendition) == null) return false
+        if (SabrIntegrity.available(this, key, rendition?.identity) == true) return true
+        StreamingCacheChanges.requestVerification(this, key)
+        false
+    } catch (failure: IllegalStateException) {
+        Timber.tag("StreamingCacheMembership").d("Cache closed before inspection")
+        false
     } catch (failure: IOException) {
         Timber.tag("StreamingCacheMembership").w("Unable to inspect streaming spans")
         false

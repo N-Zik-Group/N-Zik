@@ -81,9 +81,7 @@ internal fun isStreamingCached(binder: PlayerServiceModern.Binder?, songId: Stri
                 if (snapshot == null) false
                 else {
                     val cache = binder.cache
-                    synchronized(cache) {
-                        binder.streamingCacheTotals.value != null && cache.hasAvailableStreamingEntry(songId)
-                    }
+                    binder.streamingCacheTotals.value != null && cache.hasAvailableStreamingEntry(songId)
                 }
             } ?: flowOf(false)
         }.collectAsStateWithLifecycle(initialValue = false, context = NzikDispatchers.DATA)

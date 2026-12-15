@@ -87,9 +87,7 @@ internal fun rememberSongRowCache(ids: List<String>, refreshKey: Int = 0): State
             else {
                 val cache = binder.cache
                 ids.filterTo(HashSet()) { id ->
-                    synchronized(cache) {
-                        binder.streamingCacheTotals.value != null && cache.hasAvailableStreamingEntry(id)
-                    }
+                    binder.streamingCacheTotals.value != null && cache.hasAvailableStreamingEntry(id)
                 }
             }
         }.distinctUntilChanged()
