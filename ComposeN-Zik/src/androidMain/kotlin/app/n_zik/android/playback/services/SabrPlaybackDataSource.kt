@@ -261,7 +261,8 @@ internal class SabrPlaybackDataSource(
                     }
                 }
             }
-            if (!chunk.isInitialization) {
+            // Replayed bytes can carry a later timestamp without advancing playback.
+            if (chunk.endRangeExclusive > frontier && !chunk.isInitialization) {
                 sawMedia = true
                 val startMs = chunk.startMs
                 if (startMs != null && startMs >= 0L) {
