@@ -7,15 +7,12 @@ import java.io.InterruptedIOException
 
 import android.content.Context
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.ByteArrayDataSource
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
-import androidx.media3.datasource.cache.CacheEvictor
 import androidx.media3.datasource.cache.ContentMetadataMutations
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.NoOpCacheEvictor
-import androidx.media3.datasource.cache.SimpleCache
 import androidx.test.core.app.ApplicationProvider
 import com.metrolist.innertubex.sabr.ExperimentalSabrApi
 import com.metrolist.innertubex.sabr.SabrBootstrap
@@ -38,9 +35,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -54,10 +49,7 @@ import app.n_zik.android.models.Format
 @OptIn(ExperimentalSabrApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
-class DurableAudioCacheTest {
-    @Rule @JvmField val folder = TemporaryFolder()
-    private val cacheDir by lazy { folder.newFolder() }
-
+class DurableAudioCacheTest : AudioCacheFixture() {
     @Test
     fun `verified capture publishes measured bytes and exact representation only`() {
         completeCapture().use { audio ->
@@ -451,31 +443,5 @@ class DurableAudioCacheTest {
             capture.append(SabrChunk(byteArrayOf(5, lastByte), 4L, false, 2, 5_000L, 5_000L))
             capture.finish { assertEquals(6L, it.length()) }
         }
-    }
-
-    private fun writeCacheSpan(cache: SimpleCache, key: String, bytes: ByteArray) {
-        val length = bytes.size.toLong()
-        val hole = cache.startReadWrite(key, 0L, length)
-        try {
-            val file = cache.startFile(key, 0L, length)
-            file.writeBytes(bytes)
-            cache.commitFile(file, length)
-        } finally {
-            cache.releaseHoleSpan(hole)
-        }
-    }
-
-    private inline fun withCache(evictor: CacheEvictor = NoOpCacheEvictor(), test: (SimpleCache) -> Unit) {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val cache = SimpleCache(cacheDir, evictor, StandaloneDatabaseProvider(context))
-        try {
-            test(cache)
-        } finally {
-            cache.release()
-        }
-    }
-
-    private companion object {
-        const val SONG_ID = "abcdefghijk"
     }
 }

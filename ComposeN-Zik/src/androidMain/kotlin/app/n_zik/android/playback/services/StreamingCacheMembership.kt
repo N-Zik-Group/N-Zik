@@ -16,10 +16,10 @@ import app.n_zik.android.download.utils.DownloadValidator
 /** Verifies coverage against the cache's rendition or legacy Media3 content length. */
 @UnstableApi
 internal fun Cache.completeStreamingLength(key: String, rendition: PlaybackRendition? = streamingRendition(key)): Long? {
-    if (rendition != null && "|sabr:" in rendition.identity &&
-        StreamingCacheChanges.isRejected(this, key, rendition.identity)
-    ) return null
-    val length = rendition?.format?.contentLength ?: ContentMetadata.getContentLength(getContentMetadata(key))
+    if (StreamingCacheChanges.isRejected(this, key, rendition?.identity)) return null
+    val recordedEnd = ContentMetadata.getContentLength(getContentMetadata(key))
+    val length = rendition?.format?.contentLength ?: recordedEnd
+    if (recordedEnd in 1L until length) return null
     return length.takeIf { it > 0L && DownloadValidator.hasValidDownload(this, key, it) }
 }
 

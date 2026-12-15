@@ -116,7 +116,7 @@ internal class StreamingCacheChanges {
         val rejected = mutableMapOf<String, Rejection>()
     }
 
-    private class Rejection(val identity: String, val spans: List<CacheSpan>) {
+    private class Rejection(val identity: String?, val spans: List<CacheSpan>) {
         fun matches(cache: Cache, key: String): Boolean {
             val current = originalSpans(cache, key)
             return current.size == spans.size && current.indices.all { current[it] === spans[it] }
@@ -137,7 +137,7 @@ internal class StreamingCacheChanges {
             cache.getCachedSpans(key).map { observer?.originOf(it) ?: it }
         }
 
-        fun reject(cache: Cache, key: String, identity: String, spans: List<CacheSpan>): Unit = synchronized(cache) {
+        fun reject(cache: Cache, key: String, identity: String?, spans: List<CacheSpan>): Unit = synchronized(cache) {
             val rejected = Rejection(identity, spans)
             if (cache.streamingRendition(key)?.identity == identity && rejected.matches(cache, key)) {
                 val state = integrity(cache)
@@ -146,9 +146,9 @@ internal class StreamingCacheChanges {
             }
         }
 
-        fun isRejected(cache: Cache, key: String, identity: String): Boolean = synchronized(cache) {
+        fun isRejected(cache: Cache, key: String, identity: String?): Boolean = synchronized(cache) {
             val rejected = integrity(cache).rejected[key]
-            rejected?.identity == identity && rejected.matches(cache, key)
+            rejected != null && rejected.identity == identity && rejected.matches(cache, key)
         }
     }
 }

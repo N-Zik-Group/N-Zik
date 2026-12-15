@@ -39,7 +39,8 @@ internal fun PlayerServiceModern.createDataSourceFactory(
     sourceSession: PlaybackSourceSession? = null,
     initial: InitialPlaybackResolution? = null,
     beforeRemotePlayback: (() -> Unit)? = null,
-): DataSource.Factory = createPlaybackDataSourceFactory(maintainMetadata = true, sourceSession, initial, beforeRemotePlayback)
+    endCheck: StreamingEndCheck? = null,
+): DataSource.Factory = createPlaybackDataSourceFactory(true, sourceSession, initial, beforeRemotePlayback, endCheck)
 
 /** Resolves the Rewind deck's audio without running library metadata maintenance. */
 @UnstableApi
@@ -52,6 +53,7 @@ private fun PlayerServiceModern.createPlaybackDataSourceFactory(
     sourceSession: PlaybackSourceSession? = null,
     initialResolution: InitialPlaybackResolution? = null,
     beforeRemotePlayback: (() -> Unit)? = null,
+    endCheck: StreamingEndCheck? = null,
 ): DataSource.Factory {
     val initial = AtomicReference(initialResolution)
     val upstreamFactory = DataSource.Factory { appContext().okHttpDataSourceFactory.createDataSource() }
@@ -63,6 +65,7 @@ private fun PlayerServiceModern.createPlaybackDataSourceFactory(
         val publishSource = sourceSession?.publisherForCreatingPeriod(cache)
         val publishMetadata = sourceSession?.metadataPublisherForCreatingPeriod()
         PlaybackAudioSource({ source ->
+            endCheck?.opened(source)
             publishSource?.invoke(source)
             if (publishMetadata != null) {
                 storedPlaybackMetadata?.request(source) { publishMetadata(source, it) }
@@ -277,7 +280,10 @@ private fun prepareStreamingSlot(cache: Cache, videoId: String, rendition: Playb
         }
     }
     return selectWithCacheReader(cache, videoId) { lease ->
-        lease.takeIf { cache.streamingRendition(videoId)?.identity == rendition.identity }
+        lease.takeIf {
+            cache.streamingRendition(videoId)?.identity == rendition.identity &&
+                !StreamingCacheChanges.isRejected(cache, videoId, rendition.identity)
+        }
     }
 }
 

@@ -97,7 +97,11 @@ internal fun PlayerServiceModern.createAudioTransportFactory(
                     val transport = stream?.playbackTransport
                     Timber.tag("TransportMediaSource").d("Audio route (%s)", transport?.javaClass?.simpleName ?: "shared")
                     if (stream == null || transport == PlaybackTransport.Progressive) {
-                        val sourceFactory = factory(createDataSourceFactory(sourceSession, initial, beforeRemotePlayback))
+                        val endCheck = StreamingEndCheck(cache)
+                        val sourceFactory = factory(
+                            createDataSourceFactory(sourceSession, initial, beforeRemotePlayback, endCheck),
+                            endCheck.wrap(DefaultExtractorsFactory()),
+                        )
                         TransportChild(sourceFactory.createMediaSource(item))
                     } else {
                         val resolution = checkNotNull(initial)
