@@ -28,6 +28,7 @@ internal data class HomeShortcut(
     val id: String,
     val title: String,
     val artwork: String? = null,
+    val owner: String? = null,
 ) {
     val key get() = "$type:$id"
 
@@ -38,6 +39,13 @@ internal data class HomeShortcut(
         else -> false
     }
 }
+
+private val remoteTypes = setOf("artist", "album", "youtubePlaylist", "podcast")
+
+internal fun HomeShortcut.forOwner(owner: String?) = if (type in remoteTypes) copy(owner = owner) else this
+
+internal fun HomeShortcut.currentPin(known: Map<String, HomeShortcut>, owner: String?): HomeShortcut? =
+    known[key] ?: takeIf { type in remoteTypes && owner != null && it.owner == owner }
 
 internal val shortcutDestinations = linkedMapOf(
     "favorites" to R.string.library_favorites_title,
@@ -80,7 +88,11 @@ internal data class ShortcutConfig(
     val mode: ShortcutMode = ShortcutMode.Automatic,
     val pins: List<HomeShortcut> = emptyList(),
     val hidden: List<String> = emptyList(),
+    val hiddenPinPositions: Map<String, Int> = emptyMap(),
 ) {
+    fun isDefaultPin(item: HomeShortcut) =
+        mode == ShortcutMode.Automatic && item.type == "favorites" && item.key !in hidden
+
     fun pin(item: HomeShortcut, replacing: String? = null): ShortcutConfig {
         if (!item.valid()) return this
         val ordered = pins.filterNot { it.key == item.key }.toMutableList()
@@ -92,6 +104,7 @@ internal data class ShortcutConfig(
             mode = if (mode == ShortcutMode.Automatic) ShortcutMode.Mixed else mode,
             pins = ordered,
             hidden = hidden - item.key,
+            hiddenPinPositions = hiddenPinPositions - item.key,
         )
     }
 
@@ -103,24 +116,89 @@ internal data class ShortcutConfig(
     fun applyRemovals(unchecked: Set<String>): ShortcutConfig =
         pins.filter { it.key in unchecked }.fold(this) { config, item -> config.remove(item.key) }
 
-    fun remove(key: String) = copy(
-        pins = pins.filterNot { it.key == key },
-        hidden = ((hidden - key) + key).takeLast(100),
-    )
+    fun remove(key: String): ShortcutConfig {
+        var position = pins.indexOfFirst { it.key == key }
+        // Count earlier hidden slots so pins can be restored in any order.
+        if (position >= 0) {
+            for (slot in hiddenPinPositions.values.sorted()) if (slot <= position) position++
+        }
+        return copy(
+            pins = pins.filterNot { it.key == key },
+            hidden = (hidden - key) + key,
+            hiddenPinPositions = if (position < 0) hiddenPinPositions else hiddenPinPositions + (key to position),
+        )
+    }
+
+    fun restore(
+        keys: Set<String>,
+        available: Map<String, HomeShortcut> = emptyMap(),
+        parental: Boolean = true,
+    ): ShortcutConfig {
+        val ordered = pins.toMutableList()
+        val remaining = hiddenPinPositions.toMutableMap()
+        for ((key, position) in hiddenPinPositions.entries.sortedBy { it.value }) {
+            if (key !in keys || key !in hidden) continue
+            val item = available[key] ?: continue
+            if (item.key != key || !item.valid() || !allowedTitle(item.title, parental)) continue
+            if (ordered.size >= QUICK_ACCESS_SIZE || ordered.any { it.key == key }) continue
+            remaining.remove(key)
+            val index = position - remaining.values.count { it < position }
+            ordered.add(index.coerceIn(0, ordered.size), item)
+        }
+        return copy(
+            pins = ordered,
+            hidden = hidden.filterNot { it in keys && it !in remaining },
+            hiddenPinPositions = remaining,
+        )
+    }
 
     fun resolve(
         recommendations: List<HomeShortcut>,
         available: List<HomeShortcut>,
         parental: Boolean,
+        manualRevision: Int = 0,
+        destinations: List<HomeShortcut> = emptyList(),
+        replaced: Set<String> = emptySet(),
+        previous: Set<String> = emptySet(),
+        owner: String? = null,
     ): List<HomeShortcut> {
-        val known = available.associateBy { it.key }
-        val selected = if (mode == ShortcutMode.Automatic) emptyList() else pins.mapNotNull { item ->
-            known[item.key] ?: item.takeIf { it.type in setOf("artist", "album", "youtubePlaylist", "podcast") }
+        val known = (recommendations + available).associateBy { it.key }
+        val selected = if (mode == ShortcutMode.Automatic) {
+            listOfNotNull(destinations.firstOrNull(::isDefaultPin))
+        } else pins.mapNotNull { item ->
+            item.currentPin(known, owner)
         }
         val candidates = if (mode == ShortcutMode.Manual) selected else selected + recommendations
         val safe = candidates.filter { it.valid() && allowedTitle(it.title, parental) }.distinctBy { it.key }
-        return hidden.fold(safe, ::replaceShortcut).filterNot { it.key in hidden }.take(QUICK_ACCESS_SIZE)
+        val eligible = safe.withoutShortcuts(hidden)
+        if (mode == ShortcutMode.Manual) return eligible.take(QUICK_ACCESS_SIZE)
+        val pinKeys = selected.mapTo(mutableSetOf()) { it.key }
+        val (fixed, pool) = eligible.partition { it.key in pinKeys }
+        val slots = QUICK_ACCESS_SIZE - fixed.size
+        if (slots <= 0 || pool.isEmpty()) return fixed.take(QUICK_ACCESS_SIZE)
+
+        // Rotate a full page when possible, otherwise change the order of the same entries.
+        val step = if (pool.size > slots) slots else 1
+        val start = Math.floorMod(manualRevision.toLong() * step, pool.size.toLong()).toInt()
+        val rotated = pool.drop(start) + pool.take(start)
+        val (fresh, seen) = rotated.partition { it.key !in previous }
+        return (fixed + fresh + seen)
+            .withoutShortcuts(replaced - pinKeys).take(QUICK_ACCESS_SIZE)
     }
+}
+
+// Keep the other visible slots in place and use each eligible spare only once.
+private fun List<HomeShortcut>.withoutShortcuts(keys: Collection<String>): List<HomeShortcut> {
+    if (keys.isEmpty()) return this
+    val excluded = mutableSetOf<String>()
+    val page = take(QUICK_ACCESS_SIZE).toMutableList()
+    val spare = asSequence().drop(QUICK_ACCESS_SIZE).filterNot { it.key in excluded }.iterator()
+    for (key in keys) {
+        excluded.add(key)
+        val index = page.indexOfFirst { it.key == key }
+        if (index >= 0 && spare.hasNext()) page[index] = spare.next()
+    }
+    return page.filterNot { it.key in excluded } + spare.asSequence().toList()
 }
 
 private val shortcutJson = Json { ignoreUnknownKeys = true }
@@ -131,7 +209,7 @@ internal fun decodeShortcuts(raw: String): ShortcutConfig {
         val config = shortcutJson.decodeFromString<ShortcutConfig>(raw)
         config.copy(
             pins = config.pins.filter { it.valid() }.distinctBy { it.key }.take(QUICK_ACCESS_SIZE),
-            hidden = config.hidden.distinct().takeLast(100),
+            hidden = config.hidden.distinct(),
         )
     } catch (error: IllegalArgumentException) {
         Timber.tag("HomeShortcuts").w("Invalid selection: %s", error.javaClass.simpleName)

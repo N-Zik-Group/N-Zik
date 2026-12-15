@@ -1,5 +1,7 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
+import java.time.LocalDate
+
 import androidx.media3.common.Player
 import io.mockk.every
 import io.mockk.mockk
@@ -21,11 +23,259 @@ import org.junit.jupiter.api.Test
 
 import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.models.Song
+import app.n_zik.android.ui.screens.history.HistoryActivity
 
 class HomeShortcutConfigTest {
     private val artists = (1..10).map { HomeShortcut("artist", "$it", "Artist $it") }
     private val downloads = HomeShortcut("downloaded", "", "Downloaded")
     private val manual = ShortcutConfig(mode = ShortcutMode.Manual)
+
+    @Test
+    fun `restore options include accessible history sources but never searches or offline remote items`() {
+        val album = HomeShortcut("album", "a", "Recent", "cover")
+        val activity = HistoryActivity("key", LocalDate.of(2026, 1, 1), album.type, album.id, album.title,
+            album.artwork, false, 1L, emptyList())
+        val data = HomeActivityData(recent = listOf(
+            activity, activity.copy(sourceType = "search", sourceTitle = "Query"),
+            activity.copy(sourceId = "unsafe", sourceTitle = EXPLICIT_PREFIX + "Explicit"),
+        ))
+        fun options(source: HomeActivityData, online: Boolean) =
+            source.shortcutOptions(emptyList(), emptyList(), emptyList(), true, online).items
+        assertEquals(listOf(album), options(data, true))
+        assertTrue(options(data, false).isEmpty())
+        assertTrue(options(HomeActivityData(), true).isEmpty())
+        val hidden = manual.pin(album).remove(album.key)
+        assertEquals(manual.pin(album), hidden.restore(setOf(album.key), options(data, true).associateBy { it.key }))
+    }
+
+    @Test
+    fun `YouTube history cannot supply a private playlist title or artwork to shortcuts`() {
+        val old = HomeShortcut("youtubePlaylist", "p", "Private", "private-cover")
+        val activity = HistoryActivity(
+            "key", LocalDate.of(2026, 1, 1), old.type, old.id, old.title, old.artwork, false, 1L, emptyList(),
+        )
+        val data = HomeActivityData(recent = listOf(activity))
+        val current = old.copy(title = "Current", artwork = null)
+        val suggestions = listOf(current)
+        assertTrue(data.selection(manual.pin(old), emptyList(), emptyList(), true, false).isEmpty())
+        assertTrue(data.shortcutOptions(emptyList(), emptyList(), emptyList(), false).items.isEmpty())
+        assertTrue(homeShortcuts(data, suggestions, false, false).isEmpty())
+        assertEquals(suggestions, homeShortcuts(data, suggestions, true, false))
+        val local = data.copy(library = suggestions)
+        assertEquals(suggestions, homeShortcuts(local, emptyList(), false, false))
+        assertEquals(suggestions, local.shortcutOptions(emptyList(), emptyList(), emptyList(), false).items)
+    }
+
+    @Test
+    fun `chained replacements preserve other slots and do not reuse an earlier exclusion`() {
+        val favorites = HomeShortcut("favorites", "", "Favorites")
+        fun page(vararg ids: Int) = ShortcutConfig().resolve(
+            artists, artists, false, destinations = listOf(favorites),
+            replaced = ids.mapTo(linkedSetOf()) { artists[it - 1].key },
+        )
+        val expected = listOf(favorites, artists[9], artists[8]) + artists.subList(2, 7)
+        assertEquals(expected, page(1, 2, 8))
+        assertEquals(expected, page(8, 2, 1))
+    }
+
+    @Test
+    fun `remote pin fallback requires verified ownership and current metadata takes precedence`() {
+        val first = HomeAccountIdentity("session-one", true, "channel-one", "0")
+        val owner = requireNotNull(first.shortcutOwner())
+        val other = HomeAccountIdentity("session-two", true, "channel-two", "0").shortcutOwner()
+        val remote = HomeShortcut("youtubePlaylist", "p", "Private", "old-cover")
+        val pin = remote.forOwner(owner)
+        val raw = Json.encodeToString(manual.pin(pin))
+        assertFalse(raw.contains("session-one") || raw.contains("channel-one"))
+        val config = decodeShortcuts(raw)
+        assertEquals(listOf(pin), config.resolve(artists, artists, false, owner = owner))
+        assertTrue(config.resolve(artists, artists, false, owner = other).isEmpty())
+        assertNull(pin.currentPin(emptyMap(), other))
+        assertTrue(manual.pin(remote).resolve(artists, artists, false, owner = owner).isEmpty())
+        val current = remote.copy(title = "Current", artwork = null)
+        assertEquals(listOf(current), config.resolve(emptyList(), listOf(current), false, owner = other))
+        assertEquals(current, pin.currentPin(mapOf(current.key to current), other))
+    }
+
+    @Test
+    fun `pull after replacing the first suggestion avoids all seven actual visible suggestions`() {
+        val favorites = HomeShortcut("favorites", "", "Favorites")
+        val pool = (1..14).map { HomeShortcut("artist", "$it", "Artist $it") }
+        val memory = HomeShelfMemory()
+        val config = ShortcutConfig()
+        fun page(revision: Int): List<HomeShortcut> {
+            memory.forRevision(revision)
+            return HomeActivityData().selection(
+                config, listOf(favorites), pool, true, false, revision,
+                memory.replacedShortcuts.value, memory.previousShortcuts,
+            ).also { memory.recordShortcuts(config, it) }
+        }
+        val initial = page(0)
+        memory.replacedShortcuts.value += initial[1].key
+        val visible = page(0)
+        assertEquals(pool[7], visible[1])
+        val next = page(1)
+        assertEquals(favorites, next.first())
+        assertEquals(8, next.size)
+        assertEquals(setOf(favorites), visible.intersect(next.toSet()))
+        assertEquals(next, page(1))
+    }
+
+    @Test
+    fun `only available pins consume restore capacity and legacy exclusions stay selectable`() {
+        val full = artists.take(8).fold(manual) { config, item -> config.pin(item) }
+        val a = artists[0].key
+        val b = artists[1].key
+        val legacy = "album:legacy"
+        val draft = full.remove(a).remove(b).remove(legacy).pin(downloads)
+        val known = artists.associateBy { it.key }
+        assertEquals(setOf(b), draft.blockedRestores(known - b, emptySet()))
+        assertTrue(draft.blockedRestores(known, setOf(legacy)).isEmpty())
+        assertEquals(setOf(b), draft.blockedRestores(known, setOf(a, legacy)))
+        val applied = draft.restore(setOf(a, legacy), known)
+        assertEquals(listOf(b), applied.hidden)
+        assertEquals(setOf(b), applied.blockedRestores(known, emptySet()))
+        val freed = applied.applyRemovals(setOf(downloads.key))
+        assertFalse(b in freed.blockedRestores(known, emptySet()))
+        assertEquals(listOf(a, b, legacy), draft.hidden)
+    }
+
+    @Test
+    fun `manual and mixed pins return to their slots with current safe labels in either order`() {
+        val old = artists[0].copy(title = "Private name", artwork = "private-cover")
+        val current = listOf(downloads, artists[0], artists[1], artists[2])
+        val available = current.associateBy { it.key }
+        for (mode in listOf(ShortcutMode.Manual, ShortcutMode.Mixed)) {
+            val original = ShortcutConfig(mode).pin(downloads).pin(old).pin(artists[1]).pin(artists[2])
+            val encoded = Json.encodeToString(original.remove(old.key).remove(artists[1].key))
+            assertFalse(encoded.contains("Private name") || encoded.contains("private-cover"))
+            val hidden = decodeShortcuts(encoded)
+            val partial = hidden.restore(setOf(artists[1].key), available)
+            assertEquals(current - artists[0], partial.pins)
+            assertEquals(current, partial.restore(setOf(old.key), available).pins)
+            val restored = hidden.restore(hidden.hidden.toSet(), available)
+            assertEquals(ShortcutConfig(mode, current), restored)
+            assertEquals(current, restored.resolve(artists, current, true).take(4))
+        }
+    }
+
+    @Test
+    fun `restoration never evicts a pin or restores unavailable and unsafe content from stale data`() {
+        val hidden = manual.pin(downloads).pin(artists.first()).remove(artists.first().key)
+        val unsafe = artists.first().copy(title = EXPLICIT_PREFIX + "Hidden")
+        val keys = hidden.hidden.toSet()
+        assertEquals(hidden, hidden.restore(keys))
+        assertEquals(hidden, hidden.restore(keys, mapOf(unsafe.key to unsafe), parental = true))
+        val full = artists.drop(1).fold(hidden) { config, item -> config.pin(item) }
+        assertEquals(full, full.restore(keys, artists.associateBy { it.key }))
+        assertTrue(hidden.pin(artists.first()).hiddenPinPositions.isEmpty())
+    }
+
+    @Test
+    fun `legacy hidden keys survive unlimited additions and individual restoration without losing pins`() {
+        val original = decodeShortcuts("""{"hidden":["favorites:","album:unknown","favorites:"]}""")
+        val edited = (1..150).fold(original.pin(downloads)) { config, id -> config.remove("artist:$id") }
+        val loaded = decodeShortcuts(Json.encodeToString(edited))
+        assertEquals(152, loaded.hidden.size)
+        assertEquals(listOf(downloads), loaded.resolve(artists, artists + downloads, false))
+        val draft = loaded.restore(setOf("artist:4"))
+        assertEquals(listOf(downloads, artists[3]), draft.resolve(artists, artists + downloads, false))
+        assertTrue("artist:4" in loaded.hidden)
+        assertTrue("album:unknown" in draft.hidden)
+        val favorites = HomeShortcut("favorites", "", "Favoris")
+        val automatic = draft.copy(mode = ShortcutMode.Automatic)
+        assertEquals(listOf(artists[3]), automatic.resolve(artists, artists, false, destinations = listOf(favorites)))
+        val restored = automatic.restore(setOf(favorites.key))
+        assertEquals(listOf(favorites, artists[3]), restored.resolve(artists, artists, false, destinations = listOf(favorites)))
+    }
+
+    @Test
+    fun `temporary replacements survive returns and expire with the manual revision`() {
+        val memory = HomeShelfMemory()
+        memory.forRevision(1)
+        val config = ShortcutConfig().remove(artists[2].key)
+        fun page() = config.resolve(artists, artists, false, 1, replaced = memory.replacedShortcuts.value)
+        val before = page()
+        memory.replacedShortcuts.value += before[3].key
+        memory.forRevision(1)
+        val after = page()
+        assertTrue(before[3] !in after)
+        assertEquals(before.filterIndexed { i, _ -> i != 3 }, after.filterIndexed { i, _ -> i != 3 })
+        memory.forRevision(2)
+        assertTrue(memory.replacedShortcuts.value.isEmpty())
+        assertEquals(before, page())
+        assertFalse(artists[2] in page())
+    }
+
+    @Test
+    fun `temporary exclusions never displace pins or reveal unsafe or offline suggestions`() {
+        val favorites = HomeShortcut("favorites", "", "Favoris")
+        val unsafe = artists.last().copy(title = EXPLICIT_PREFIX + "Hidden")
+        val data = HomeActivityData(library = listOf(artists.first(), unsafe))
+        val destinations = listOf(favorites, downloads)
+        val replaced = setOf(favorites.key, downloads.key, artists.first().key)
+        for (config in listOf(ShortcutConfig(), manual.pin(downloads), ShortcutConfig().pin(downloads))) {
+            val page = data.selection(config, destinations, artists.drop(1), false, true, replaced = replaced)
+            assertEquals(listOf(if (config.mode == ShortcutMode.Automatic) favorites else downloads), page)
+        }
+    }
+
+    @Test
+    fun `localized favorites lead automatic pages until removed and return on reset`() {
+        val favorites = HomeShortcut("favorites", "", "Favoris")
+        val destinations = listOf(downloads, favorites)
+        val data = HomeActivityData(library = artists + favorites.copy(title = "Favorites"))
+        fun page(config: ShortcutConfig, revision: Int) =
+            data.selection(config, destinations, emptyList(), false, false, revision)
+
+        assertEquals(listOf(favorites), HomeActivityData().selection(
+            ShortcutConfig(), destinations, emptyList(), false, false,
+        ))
+        val config = ShortcutConfig()
+        assertEquals(listOf(favorites) + artists.take(7), page(config, 0))
+        assertEquals(listOf(favorites) + artists.drop(7) + artists.take(4), page(config, 1))
+        val removed = config.remove(favorites.key)
+        assertFalse(page(removed, 1).any { it.key == favorites.key })
+        assertEquals(favorites, page(decodeShortcuts(""), 1).first())
+        assertEquals(listOf(downloads), page(manual.pin(downloads), 1))
+        val mixed = config.pin(downloads).pin(favorites)
+        assertEquals(mixed.pins, page(mixed, 1).take(2))
+        assertEquals(1, page(mixed, 1).count { it.key == favorites.key })
+    }
+
+    @Test
+    fun `manual refresh advances all automatic slots and the same revision stays stable`() {
+        val pool = (1..18).map { HomeShortcut("artist", "$it", "Artist $it") }
+        val data = HomeActivityData(library = pool)
+        fun page(revision: Int) = data.selection(ShortcutConfig(), emptyList(), emptyList(), false, false, revision)
+        assertEquals(pool.take(8), page(0))
+        assertEquals(pool.subList(8, 16), page(1))
+        assertEquals(pool.takeLast(2) + pool.take(6), page(2))
+        assertEquals(page(1), page(1))
+    }
+
+    @Test
+    fun `mixed refresh rotates only eligible alternatives and manual pins never move`() {
+        val config = ShortcutConfig().pin(downloads).pin(artists.first()).remove(artists[1].key)
+        val unsafe = artists.last().copy(id = "explicit", title = EXPLICIT_PREFIX + "Hidden")
+        val pool = artists + artists + unsafe
+        val available = artists + downloads
+        val before = config.resolve(pool, available, parental = true)
+        val after = config.resolve(pool, available, parental = true, manualRevision = 1)
+        assertEquals(config.pins, after.take(2))
+        assertEquals(8, after.distinctBy { it.key }.size)
+        assertEquals(2, after.count { it !in before })
+        assertFalse(unsafe in after || artists[1] in after)
+        assertEquals(config.pins, config.copy(mode = ShortcutMode.Manual).resolve(pool, available, true, 1))
+    }
+
+    @Test
+    fun `full and short pools rotate their order without padding or duplicates`() {
+        for (size in listOf(0, 1, 4, QUICK_ACCESS_SIZE)) {
+            val pool = artists.take(size)
+            assertEquals(pool.drop(1) + pool.take(1), ShortcutConfig().resolve(pool, pool, false, 1))
+        }
+    }
 
     @Test
     fun `Home and widget shortcuts apply the same parental markers to automatic and pinned tracks`() {

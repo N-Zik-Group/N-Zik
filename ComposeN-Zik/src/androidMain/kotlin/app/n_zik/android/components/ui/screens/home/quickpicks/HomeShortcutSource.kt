@@ -32,32 +32,51 @@ internal fun HomeActivityData.selection(
     suggestions: List<HomeShortcut>,
     online: Boolean,
     parental: Boolean,
+    manualRevision: Int = 0,
+    replaced: Set<String> = emptySet(),
+    previous: Set<String> = emptySet(),
+    owner: String? = null,
 ): List<HomeShortcut> {
     val automatic = homeShortcuts(this, suggestions, online, parental)
     val top = destinations.filter { it.type == "top" }
-    return config.resolve(automatic + top, destinations + automatic + library + pinnedSongs, parental)
+    return config.resolve(
+        automatic + top, automatic + library + pinnedSongs + destinations, parental, manualRevision,
+        destinations, replaced, previous, owner,
+    )
 }
 
 private data class Suggestions(
     val profile: String,
     val account: HomeAccountIdentity,
     val items: List<HomeShortcut>,
+    val manualRevision: Int,
+    val replaced: Set<String>,
+    val previous: Set<String>,
 )
 
 @Volatile private var homeSuggestionsSnapshot: Suggestions? = null
 private val contentRevision = AtomicLong()
 
-internal fun publishHomeShortcuts(context: Context, profile: String, suggestions: List<HomeShortcut>) {
-    if (profile != getActiveProfile(context)) return
-    homeSuggestionsSnapshot = Suggestions(profile, currentHomeAccountIdentity(), suggestions)
+internal fun publishHomeShortcuts(
+    context: Context,
+    profile: String,
+    suggestions: List<HomeShortcut>,
+    manualRevision: Int,
+    replaced: Set<String>,
+    previous: Set<String>,
+    account: HomeAccountIdentity,
+) {
+    if (profile != getActiveProfile(context) || account != currentHomeAccountIdentity()) return
+    homeSuggestionsSnapshot = Suggestions(profile, account, suggestions, manualRevision, replaced, previous)
     contentRevision.incrementAndGet()
     refreshHomeWidgets(context)
 }
 
+private fun snapshotFor(profile: String, account: HomeAccountIdentity): Suggestions? =
+    homeSuggestionsSnapshot?.takeIf { it.profile == profile && it.account == account }
+
 internal fun suggestionsFor(profile: String): List<HomeShortcut> =
-    homeSuggestionsSnapshot?.takeIf {
-        it.profile == profile && it.account == currentHomeAccountIdentity()
-    }?.items.orEmpty()
+    snapshotFor(profile, currentHomeAccountIdentity())?.items.orEmpty()
 
 private data class WidgetOwner(
     val profile: ProfileStorageIdentity,
@@ -112,16 +131,21 @@ private suspend fun Context.loadSelection(owner: WidgetOwner, now: Long): Widget
     val config = decodeShortcuts(owner.config)
     val activity = homeActivityFlow(this, true, owner.paused, owner.parental, config).first()
     val destinations = builtInShortcuts()
-    val suggestions = suggestionsFor(owner.profile.id)
-    val configured = activity.selection(config, destinations, suggestions, owner.online, owner.parental)
-    val automatic = buildList {
+    val snapshot = snapshotFor(owner.profile.id, owner.account)
+    val suggestions = snapshot?.items.orEmpty()
+    val configured = activity.selection(
+        config, destinations, suggestions, owner.online, owner.parental, snapshot?.manualRevision ?: 0,
+        snapshot?.replaced.orEmpty(), snapshot?.previous.orEmpty(), owner.account.shortcutOwner(),
+    )
+    val exclusions = config.hidden.toHashSet() + snapshot?.replaced.orEmpty()
+    val automatic = buildList<HomeShortcut> {
         addAll(destinations.filter { it.type == "favorites" })
         addAll(homeShortcuts(activity, suggestions, owner.online, owner.parental))
         addAll(destinations.filter { it.type == "top" })
-        if (size < QUICK_ACCESS_SIZE) {
+        if (count { it.key !in exclusions } < QUICK_ACCESS_SIZE) {
             addAll(Database.songTable.all(limit = 32).first().map { it.asShortcut() })
         }
-    }.filter { it.valid() && allowedTitle(it.title, owner.parental) }
+    }.filter { it.key !in exclusions && it.valid() && allowedTitle(it.title, owner.parental) }
         .distinctBy { it.key }.take(QUICK_ACCESS_SIZE)
     val covers = (configured + automatic).distinctBy { it.key }.filter {
         it.type in setOf("playlist", "rewindPlaylist") && it.artwork.isNullOrBlank()

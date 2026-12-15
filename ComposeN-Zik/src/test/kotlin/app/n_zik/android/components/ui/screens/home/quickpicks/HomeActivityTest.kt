@@ -157,9 +157,9 @@ class HomeActivityTest {
                 }
             }
         }
-        compose.onNodeWithTag("loading").assertWidthIsEqualTo(164.dp).assertHeightIsEqualTo(54.dp)
-        compose.mainClock.advanceTimeBy(100)
-        compose.onNodeWithTag("loading").assertDoesNotExist()
+        compose.onNodeWithTag("loading", useUnmergedTree = true).assertWidthIsEqualTo(164.dp).assertHeightIsEqualTo(54.dp)
+        compose.mainClock.advanceTimeBy(400)
+        compose.onNodeWithTag("loading", useUnmergedTree = true).assertDoesNotExist()
         compose.mainClock.autoAdvance = true
     }
 
@@ -219,6 +219,7 @@ class HomeActivityTest {
                     onOpen = {},
                     config = ShortcutConfig(),
                     onChange = {},
+                    onReplace = {},
                 )
             }
         }
@@ -237,9 +238,13 @@ class HomeActivityTest {
         var opened = ""
         compose.setContent {
             CompositionLocalProvider(LocalAppearance provides appearance) {
-                QuickAccessSection(pool.value, PaddingValues(), { opened = it.id }, ShortcutConfig(), {
-                    pool.value = it.hidden.fold(pool.value, ::replaceShortcut)
-                })
+                QuickAccessSection(
+                    pool.value, PaddingValues(), { opened = it.id }, ShortcutConfig(),
+                    onChange = { error("Replacement persisted") },
+                    onReplace = {
+                        pool.value = ShortcutConfig().resolve(pool.value, emptyList(), false, replaced = setOf(it))
+                    },
+                )
             }
         }
         compose.onNodeWithText("Artist 9").assertDoesNotExist()
@@ -254,7 +259,7 @@ class HomeActivityTest {
     }
 
     @Test
-    fun `long press can pin and remove a recommendation without opening it`() {
+    fun `long press can pin and hide a recommendation without opening it`() {
         val artist = HomeShortcut("artist", "id", "Artist")
         val config = mutableStateOf(ShortcutConfig())
         compose.setContent {
@@ -265,6 +270,7 @@ class HomeActivityTest {
                     onOpen = { error("Opened on long press") },
                     config = config.value,
                     onChange = { config.value = it },
+                    onReplace = { error("Hide was temporary") },
                 )
             }
         }
@@ -272,7 +278,7 @@ class HomeActivityTest {
         compose.onNodeWithText("Pin shortcut").performClick()
         compose.runOnIdle { assertEquals(listOf(artist), config.value.pins) }
         compose.onNodeWithText("Artist").performTouchInput { longClick() }
-        compose.onNodeWithText("Remove").performClick()
+        compose.onNodeWithText("Hide shortcut").performClick()
         compose.runOnIdle { assertEquals(listOf(artist.key), config.value.hidden) }
     }
 

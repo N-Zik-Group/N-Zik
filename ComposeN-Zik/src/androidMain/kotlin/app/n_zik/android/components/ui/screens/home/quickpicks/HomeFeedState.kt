@@ -424,11 +424,23 @@ internal class HomeAccountCache {
 internal class HomeShelfMemory {
     var recent: HomeActivityData? = null
     var scope: List<Any?>? = null
+    val replacedShortcuts = mutableStateOf<Set<String>>(emptySet())
+    private var visible = emptySet<String>()
+    var previousShortcuts = emptySet<String>()
+        private set
+
+    fun recordShortcuts(config: ShortcutConfig, page: List<HomeShortcut>) {
+        val pinned = if (config.mode == ShortcutMode.Automatic) emptySet() else config.pins.map { it.key }.toSet()
+        visible = page.filterNot { config.isDefaultPin(it) || it.key in pinned }.map { it.key }.toSet()
+    }
+
     var reveals = ShelfReveals()
     private var revision = -1
     fun forRevision(value: Int): ShelfReveals {
         if (revision != value) {
             revision = value
+            previousShortcuts = visible
+            replacedShortcuts.value = emptySet()
             reveals = ShelfReveals()
         }
         return reveals

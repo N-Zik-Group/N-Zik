@@ -1,6 +1,7 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
-import app.n_zik.innertube.utils.parseCookieString
+import java.security.MessageDigest
+
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -11,6 +12,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+import app.n_zik.innertube.utils.parseCookieString
+
 /** Session identity stays in memory and never appears in diagnostics. */
 internal data class HomeAccountIdentity(
     private val session: String?,
@@ -18,6 +21,13 @@ internal data class HomeAccountIdentity(
     private val channel: String?,
     private val authUser: String?,
 ) {
+    // Only the channel identifier is hashed. Session credentials never enter shortcut storage.
+    fun shortcutOwner(): String? {
+        if (session.isNullOrBlank()) return if (channel.isNullOrBlank()) "guest" else null
+        if (channel.isNullOrBlank()) return null
+        return MessageDigest.getInstance("SHA-256").digest(channel.toByteArray()).toHexString()
+    }
+
     override fun toString(): String = "HomeAccountIdentity(redacted)"
 }
 

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,54 +63,78 @@ internal fun homeActivityShelves(
         remember(favorites) { previewHomeActivity(favorites) }
     }
     val suggestions = remember(availableHome) { homeSuggestions(availableHome) }
+    val account = remember(memory) { currentHomeAccountIdentity() }
+    val replaced = if (preview == null) memory.replacedShortcuts.value else emptySet()
+    val previous = if (preview == null) memory.previousShortcuts else emptySet()
+    val owner = remember(account) { account.shortcutOwner() }
     val visibleConfig = activity?.resolvedConfig ?: config
-    val pool = remember(activity, suggestions, isOnline, parentalControlEnabled, showQuickAccess, visibleConfig, context) {
+    val pool = remember(
+        activity, suggestions, isOnline, parentalControlEnabled, showQuickAccess,
+        visibleConfig, context, manualRevision, replaced, previous, owner,
+    ) {
         if (activity == null || !showQuickAccess) emptyList()
-        else activity.selection(visibleConfig, context.builtInShortcuts(), suggestions, isOnline, parentalControlEnabled)
+        else activity.selection(
+            visibleConfig, context.builtInShortcuts(), suggestions, isOnline, parentalControlEnabled, manualRevision, replaced,
+            previous, owner,
+        )
     }
     if (preview == null && activity != null) {
-        LaunchedEffect(profile, suggestions, pool, activity.library, activity.recent.firstOrNull()?.key) {
-            publishHomeShortcuts(context, profile, suggestions)
+        if (showQuickAccess) SideEffect { memory.recordShortcuts(visibleConfig, pool) }
+        LaunchedEffect(
+            profile, account, suggestions, pool, activity.library, activity.recent.firstOrNull()?.key,
+            manualRevision, replaced, previous,
+        ) {
+            publishHomeShortcuts(context, profile, suggestions, manualRevision, replaced, previous, account)
         }
     }
-    var editing by remember(profile) { mutableStateOf(false) }
-    var replacing by remember(profile) { mutableStateOf<String?>(null) }
+    var editing by remember(profile, account) { mutableStateOf(false) }
+    var replacing by remember(profile, account) { mutableStateOf<String?>(null) }
     if (editing && preview == null) {
         ShortcutEditor(profile, config, replacing, onDismiss = { editing = false })
     }
+    val accessArrival = shelfResponseArrived(pool)
+    val historyArrival = shelfResponseArrived(activity?.recent)
     return { sectionId ->
         when (sectionId) {
-            "quick_access" -> if (pool.isNotEmpty() || (showQuickAccess && visibleConfig.mode == ShortcutMode.Manual)) {
+            "quick_access" -> if (showQuickAccess && activity != null) {
                 item(key = sectionId, contentType = sectionId) {
-                    QuickAccessSection(
-                        pool = pool,
-                        trendingIds = trendingIds,
-                        parental = parentalControlEnabled,
-                        padding = railPadding,
-                        disableScrollingText = disableScrollingText,
-                        onOpen = { if (preview == null) navController.openHomeShortcut(it) },
-                        config = visibleConfig,
-                        onEdit = if (preview == null) ({ key ->
-                            replacing = key
-                            editing = true
-                        }) else null,
-                        onChange = { if (preview == null) saveShortcuts(context, profile, it) },
-                    )
+                    ProgressiveShelfHost(memory.reveals, loading = accessArrival) {
+                        QuickAccessSection(
+                            pool = pool,
+                            owner = owner,
+                            trendingIds = trendingIds,
+                            parental = parentalControlEnabled,
+                            padding = railPadding,
+                            disableScrollingText = disableScrollingText,
+                            onOpen = { if (preview == null) navController.openHomeShortcut(it) },
+                            config = visibleConfig,
+                            onEdit = if (preview == null) ({ key ->
+                                replacing = key
+                                editing = true
+                            }) else null,
+                            onReplace = { key ->
+                                if (preview == null) memory.replacedShortcuts.value += key
+                            },
+                            onChange = { if (preview == null) saveShortcuts(context, profile, it) },
+                        )
+                    }
                 }
             }
             "history" -> if (showHistory && activity != null && activity.recent.isNotEmpty()) {
                 item(key = sectionId, contentType = sectionId) {
-                    HomeHistorySection(
-                        activities = activity.recent,
-                        padding = railPadding,
-                        disableScrollingText = disableScrollingText,
-                        onShowAll = { if (preview == null) navController.navigate(NavRoutes.history.name) },
-                        onPlay = play@{ song ->
-                            if (preview != null) return@play
-                            binder?.stopRadio()
-                            binder?.player?.forcePlay(song.asMediaItem.fromSurface(PlaybackSurface.History))
-                        },
-                    )
+                    ProgressiveShelfHost(memory.reveals, loading = historyArrival) {
+                        HomeHistorySection(
+                            activities = activity.recent,
+                            padding = railPadding,
+                            disableScrollingText = disableScrollingText,
+                            onShowAll = { if (preview == null) navController.navigate(NavRoutes.history.name) },
+                            onPlay = play@{ song ->
+                                if (preview != null) return@play
+                                binder?.stopRadio()
+                                binder?.player?.forcePlay(song.asMediaItem.fromSurface(PlaybackSurface.History))
+                            },
+                        )
+                    }
                 }
             }
         }

@@ -89,6 +89,8 @@ internal fun QuickAccessSection(
     onOpen: (HomeShortcut) -> Unit,
     config: ShortcutConfig,
     onChange: (ShortcutConfig) -> Unit,
+    onReplace: (String) -> Unit,
+    owner: String? = null,
     onEdit: ((String?) -> Unit)? = null,
     trendingIds: Set<String> = emptySet(),
     parental: Boolean = false,
@@ -104,28 +106,29 @@ internal fun QuickAccessSection(
     val pending = remember(pool) { mutableStateOf<String?>(null) }
     val shape = uiRoundnessShape()
     pool.take(QUICK_ACCESS_SIZE).firstOrNull { it.key == pending.value }?.let { shortcut ->
+        val defaultPin = config.isDefaultPin(shortcut)
         val pinned = config.mode != ShortcutMode.Automatic && config.pins.any { it.key == shortcut.key }
         val close = { pending.value = null }
         DialogActionList(
             title = shortcut.title,
             onDismiss = close,
             actions = buildList {
-                if (!pinned && config.pins.size < QUICK_ACCESS_SIZE) {
+                if (!pinned && !defaultPin && config.pins.size < QUICK_ACCESS_SIZE) {
                     add(DialogButton(stringResource(R.string.home_shortcuts_pin), {
-                        onChange(config.pin(shortcut))
+                        onChange(config.pin(shortcut.forOwner(owner)))
                         close()
                     }))
                 }
-                add(DialogButton(replace, {
-                    if (pinned) onEdit?.invoke(shortcut.key) else onChange(config.remove(shortcut.key))
-                    close()
-                }))
-                if (pinned) {
-                    add(DialogButton(stringResource(R.string.common_action_remove), {
-                        onChange(config.remove(shortcut.key))
+                if (!defaultPin) {
+                    add(DialogButton(replace, {
+                        if (pinned) onEdit?.invoke(shortcut.key) else onReplace(shortcut.key)
                         close()
-                    }, danger = true))
+                    }))
                 }
+                add(DialogButton(stringResource(R.string.home_shortcuts_hide), {
+                    onChange(config.remove(shortcut.key))
+                    close()
+                }, danger = true))
                 if (onEdit != null) {
                     add(DialogButton(stringResource(R.string.home_shortcuts_edit), {
                         onEdit(null)
@@ -253,7 +256,7 @@ internal fun HomeHistorySection(
                 val size = homeShelfCoverSize
                 ProgressiveShelfItem(
                     id = activity.key,
-                    modifier = Modifier.animateItem(),
+                    modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
                     placeholder = {
                         if (artist) ArtistItemPlaceholder(size, alternative = true, showSubscribers = true,
                             title = title, subscribers = caption)
