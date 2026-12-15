@@ -1,10 +1,5 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.Modifier
@@ -25,17 +20,14 @@ internal fun LazyListScope.myTopQuickPicksItem(
     itemInHorizontalGridWidth: Dp,
 ) {
     item(key = "my_top") {
-        AnimatedVisibility(
-            visible = showMyTop() && (myTopSongs.isNotEmpty() || forceShimmer || myTopPending),
-            modifier = Modifier.animateItem(),
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut(),
-        ) {
-            MyTopSection(
-                showMyTop(), myTopSongs, navController, endPaddingValues,
-                sectionTextModifier,
-                itemInHorizontalGridWidth, forcePlaceholder = forceShimmer || myTopPending,
-            )
+        if (showMyTop()) {
+            ShelfSlots(forceShimmer || myTopPending, empty = myTopSongs.isEmpty()) { slots ->
+                MyTopSection(
+                    showMyTop(), myTopSongs, navController, endPaddingValues,
+                    sectionTextModifier,
+                    itemInHorizontalGridWidth, forcePlaceholder = slots,
+                )
+            }
         }
     }
 }
@@ -53,17 +45,14 @@ internal fun LazyListScope.rewindQuickPicksItem(
     disableScrollingText: () -> Boolean,
 ) {
     item(key = "rewind") {
-        AnimatedVisibility(
-            visible = showRewind && (rewindPlaylists.isNotEmpty() || forceShimmer || rewindPending),
-            modifier = Modifier.animateItem(),
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut(),
-        ) {
-            RewindSection(
-                showRewind, rewindPlaylists, navController, endPaddingValues, sectionTextModifier,
-                playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText(),
-                forcePlaceholder = forceShimmer || rewindPending,
-            )
+        if (showRewind) {
+            ShelfSlots(forceShimmer || rewindPending, empty = rewindPlaylists.isEmpty()) { slots ->
+                RewindSection(
+                    showRewind, rewindPlaylists, navController, endPaddingValues, sectionTextModifier,
+                    playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText(),
+                    forcePlaceholder = slots,
+                )
+            }
         }
     }
 }

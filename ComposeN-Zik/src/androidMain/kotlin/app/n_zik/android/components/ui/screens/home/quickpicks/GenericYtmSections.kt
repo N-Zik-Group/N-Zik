@@ -145,8 +145,8 @@ fun GenericYtmSections(
                                 artist = song?.cleanArtistsText(),
                             )
                         }
-                        if (forcePlaceholder) placeholder() else ProgressiveShelfItem(
-                            item.key, modifier = Modifier.animateItem(), placeholder = placeholder,
+                        if (forcePlaceholder) ShelfPlaceholder(placeholder) else ProgressiveShelfItem(
+                            item.key, modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null), placeholder = placeholder,
                         ) {
                             SongItem(
                                 song = resolveSongDisplayMetadata(song ?: Song.makePlaceholder(""), storedRows[item.key]),
@@ -171,7 +171,7 @@ fun GenericYtmSections(
                         }
                     }
                     items(pendingShelfSlots(songItems.size, 9, pendingItems), contentType = { "placeholder" }) {
-                        ShimmerHost {
+                        ShelfPlaceholder {
                             SongItemPlaceholder(modifier = Modifier.width(itemInHorizontalGridWidth))
                         }
                     }
@@ -203,8 +203,8 @@ fun GenericYtmSections(
                                 item = item,
                             )
                         }
-                        if (forcePlaceholder) placeholder() else ProgressiveShelfItem(
-                            item.key, modifier = Modifier.animateItem(), placeholder = placeholder,
+                        if (forcePlaceholder) ShelfPlaceholder(placeholder) else ProgressiveShelfItem(
+                            item.key, modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null), placeholder = placeholder,
                         ) {
                             when (item) {
                                 is Innertube.SongItem -> {
@@ -322,7 +322,7 @@ fun GenericYtmSections(
                         }
                     }
                     items(pendingShelfSlots(entries.size, 4, pendingItems), contentType = { "placeholder" }) {
-                        ShimmerHost {
+                        ShelfPlaceholder {
                             YtmShelfCardPlaceholder(ytmShelfCards(entries.take(1), videosAsAlbums).first(), albumThumbnailSizeDp, playlistThumbnailSizeDp)
                         }
                     }

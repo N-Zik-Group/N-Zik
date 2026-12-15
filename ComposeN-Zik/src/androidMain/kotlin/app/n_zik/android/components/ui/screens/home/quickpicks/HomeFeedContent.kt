@@ -2,12 +2,7 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
 import android.annotation.SuppressLint
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -30,6 +25,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,6 +54,7 @@ import app.n_zik.android.enums.Countries
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
+import app.n_zik.android.ui.components.rememberShimmerAlpha
 import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.px
@@ -166,7 +163,7 @@ fun HomeFeedContent(
 
     ProgressiveShelfHost(
         reveals = state.shelfMemory.forRevision(state.manualRefreshRevision.value),
-        loading = homeRevealPending(state.refreshing.value || homePending),
+        loading = shelfResponseArrived(home),
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val itemInHorizontalGridWidth = maxWidth * (if (isLandscape && maxWidth * 0.475f >= 320.dp) 0.375f else 0.7f)
@@ -218,6 +215,12 @@ fun HomeFeedContent(
                 },
             )
             val genericHome = remember(availableHome) { availableHome?.genericShelves() }
+
+            val genericPending = homePending || forceShimmer && genericHome?.sections.isNullOrEmpty()
+            val genericOpacity = rememberShimmerAlpha(genericPending || forceShimmer)
+            val retainGenericSlots by remember(genericOpacity) {
+                derivedStateOf { genericOpacity.value > 0f }
+            }
 
             val artistsResult = rememberQuickPicksFollowedArtists(preview, manualRevision)
             val artists = artistsResult.orEmpty()
@@ -329,23 +332,23 @@ fun HomeFeedContent(
                 sectionOrder.filter { isOnline || it in localSectionIds }.forEach { sectionId ->
                     when (sectionId) {
                         "generic_ytm_sections" -> if (showGenericYtmSections) {
-                            if (genericHome != null) {
-                                genericYtmSectionItems(genericHome) { sectionPage ->
-                                    GenericYtmSections(
-                                        sectionPage, displayedSectionTitles, itemInHorizontalGridWidth,
-                                        albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp,
-                                        playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues,
-                                        navController, onAlbumClick, onArtistClick, onPlaylistClick, pendingItems = homePending, forcePlaceholder = forceShimmer,
-                                    )
-                                }
-                            }
-                            val received = genericHome?.sections?.size ?: 0
-                            items(
-                                count = pendingGenericShelfCount(received, homePending || (forceShimmer && received == 0)),
-                                key = { genericShelfSlot(received + it) },
-                                contentType = { "generic_ytm_section" },
-                            ) {
-                                GenericYtmShelfPlaceholder(endPaddingValues, albumThumbnailSizeDp, playlistThumbnailSizeDp)
+                            genericYtmSectionItems(
+                                homePage = genericHome,
+                                pending = genericPending,
+                                pendingOpacity = genericOpacity,
+                                retainPending = retainGenericSlots && !forceShimmer,
+                                forcePlaceholder = forceShimmer,
+                                placeholder = {
+                                    GenericYtmShelfPlaceholder(endPaddingValues, albumThumbnailSizeDp, playlistThumbnailSizeDp)
+                                },
+                            ) { sectionPage ->
+                                GenericYtmSections(
+                                    sectionPage, displayedSectionTitles, itemInHorizontalGridWidth,
+                                    albumThumbnailSizePx, albumThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp,
+                                    playlistThumbnailSizePx, playlistThumbnailSizeDp, disableScrollingText, endPaddingValues,
+                                    navController, onAlbumClick, onArtistClick, onPlaylistClick,
+                                    pendingItems = homePending, forcePlaceholder = forceShimmer,
+                                )
                             }
                         }
                         "quick_access", "history" -> activityShelves(sectionId)
@@ -384,24 +387,30 @@ fun HomeFeedContent(
                         }
                         "charts" -> {
                             item(key = "charts") {
-                                AnimatedVisibility(visible = showCharts, modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    ChartsSection(showCharts, state.chartsPageInit.value, selectedCountryCode, onSelectedCountryCodeChange, navController, onPlaylistClick, onArtistClick, endPaddingValues, playlistThumbnailSizePx, playlistThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp, disableScrollingText, parentalControlEnabled, displayedSectionTitles, itemInHorizontalGridWidth, forcePlaceholder = forceShimmer || chartsPending)
+                                if (showCharts) {
+                                    ShelfSlots(forceShimmer || chartsPending, empty = state.chartsPageInit.value == null) { slots ->
+                                        ChartsSection(showCharts, state.chartsPageInit.value, selectedCountryCode, onSelectedCountryCodeChange, navController, onPlaylistClick, onArtistClick, endPaddingValues, playlistThumbnailSizePx, playlistThumbnailSizeDp, songThumbnailSizePx, songThumbnailSizeDp, disableScrollingText, parentalControlEnabled, displayedSectionTitles, itemInHorizontalGridWidth, forcePlaceholder = slots)
+                                    }
                                 }
                             }
                         }
                         "related_albums" -> {
                             val hasRelatedAlbums = state.relatedPageResult.value?.getOrNull()?.albums?.isNotEmpty() == true
                             item(key = "related_albums") {
-                                AnimatedVisibility(visible = showRelatedAlbums && (hasRelatedAlbums || forceShimmer || relatedPending), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    RelatedAlbumsSection(state.relatedPageResult.value?.getOrNull(), showRelatedAlbums, onAlbumClick, navController, albumThumbnailSizePx, albumThumbnailSizeDp, disableScrollingText, endPaddingValues, sectionTextModifier, displayedSectionTitles, forcePlaceholder = forceShimmer || relatedPending)
+                                if (showRelatedAlbums) {
+                                    ShelfSlots(forceShimmer || relatedPending, empty = !hasRelatedAlbums) { slots ->
+                                        RelatedAlbumsSection(state.relatedPageResult.value?.getOrNull(), showRelatedAlbums, onAlbumClick, navController, albumThumbnailSizePx, albumThumbnailSizeDp, disableScrollingText, endPaddingValues, sectionTextModifier, displayedSectionTitles, forcePlaceholder = slots)
+                                    }
                                 }
                             }
                         }
                         "similar_artists" -> {
                             val hasSimilarArtists = state.relatedPageResult.value?.getOrNull()?.artists?.isNotEmpty() == true
                             item(key = "similar_artists") {
-                                AnimatedVisibility(visible = showSimilarArtists && (hasSimilarArtists || forceShimmer || relatedPending), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    SimilarArtistsSection(state.relatedPageResult.value?.getOrNull(), showSimilarArtists, onArtistClick, navController, artistThumbnailSizePx, artistThumbnailSizeDp, disableScrollingText, endPaddingValues, sectionTextModifier, displayedSectionTitles, forcePlaceholder = forceShimmer || relatedPending)
+                                if (showSimilarArtists) {
+                                    ShelfSlots(forceShimmer || relatedPending, empty = !hasSimilarArtists) { slots ->
+                                        SimilarArtistsSection(state.relatedPageResult.value?.getOrNull(), showSimilarArtists, onArtistClick, navController, artistThumbnailSizePx, artistThumbnailSizeDp, disableScrollingText, endPaddingValues, sectionTextModifier, displayedSectionTitles, forcePlaceholder = slots)
+                                    }
                                 }
                             }
                         }
@@ -410,23 +419,26 @@ fun HomeFeedContent(
                             val newAlbumsArtistsPending = artistsResult == null ||
                                 (artists.isNotEmpty() && discoverPending)
                             item(key = "new_albums_artists") {
-                                AnimatedVisibility(visible = showNewAlbumsArtists && (hasNewAlbumsArtists || forceShimmer || newAlbumsArtistsPending), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    NewAlbumsOfYourArtistsSection(state.discoverPageInit.value, artists, newReleaseAlbumsFiltered, showNewAlbumsArtists, onAlbumClick, navController, albumThumbnailSizePx, albumThumbnailSizeDp, disableScrollingText, endPaddingValues, sectionTextModifier, showTitle = true, forcePlaceholder = forceShimmer || newAlbumsArtistsPending)
+                                if (showNewAlbumsArtists) {
+                                    ShelfSlots(forceShimmer || newAlbumsArtistsPending, empty = !hasNewAlbumsArtists) { slots ->
+                                        NewAlbumsOfYourArtistsSection(state.discoverPageInit.value, artists, newReleaseAlbumsFiltered, showNewAlbumsArtists, onAlbumClick, navController, albumThumbnailSizePx, albumThumbnailSizeDp, disableScrollingText, endPaddingValues, sectionTextModifier, showTitle = true, forcePlaceholder = slots)
+                                    }
                                 }
                             }
                         }
                         "new_albums" -> {
                             val hasNewAlbums = state.discoverPageInit.value?.newReleaseAlbums?.isNotEmpty() == true
                             item(key = "new_albums") {
-                                AnimatedVisibility(visible = showNewAlbums && (hasNewAlbums || forceShimmer || discoverPending), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                    NewAlbumsSection(state.discoverPageInit.value, showNewAlbums, onAlbumClick, navController, albumThumbnailSizePx, albumThumbnailSizeDp, disableScrollingText, endPaddingValues, displayedSectionTitles, showTitle = true, forcePlaceholder = forceShimmer || discoverPending)
+                                if (showNewAlbums) {
+                                    ShelfSlots(forceShimmer || discoverPending, empty = !hasNewAlbums) { slots ->
+                                        NewAlbumsSection(state.discoverPageInit.value, showNewAlbums, onAlbumClick, navController, albumThumbnailSizePx, albumThumbnailSizeDp, disableScrollingText, endPaddingValues, displayedSectionTitles, showTitle = true, forcePlaceholder = slots)
+                                    }
                                 }
                             }
                         }
                         "moods_genres" -> {
-                            val hasMoodsGenres = state.discoverPageInit.value?.moods?.isNotEmpty() == true
                             item(key = "moods_genres") {
-                                AnimatedVisibility(visible = showMoodsAndGenres && (hasMoodsGenres || forceShimmer || discoverPending), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                                if (showMoodsAndGenres) {
                                     MoodsAndGenresSection(showMoodsAndGenres, state.discoverPageInit.value, onMoodClick, navController, gridsContentPadding, displayedSectionTitles, forcePlaceholder = forceShimmer || discoverPending)
                                 }
                             }
@@ -456,7 +468,7 @@ fun HomeFeedContent(
                         "moods" -> {
                             val hasMoods = !home?.chips.isNullOrEmpty()
                             item(key = "moods", contentType = "moods") {
-                                AnimatedVisibility(visible = showMoods && (hasMoods || forceShimmer || homePending), modifier = Modifier.animateItem(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                                if (showMoods) {
                                     MoodsSection(
                                         home, onChipClick, gridsContentPadding, displayedSectionTitles,
                                         pendingItems = homePending, forcePlaceholder = forceShimmer || (homePending && !hasMoods),

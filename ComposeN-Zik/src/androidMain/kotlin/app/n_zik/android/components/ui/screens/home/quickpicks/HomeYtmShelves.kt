@@ -1,13 +1,7 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.navigation.NavController
@@ -138,37 +132,34 @@ internal class HomeYtmShelves(
         val isEnabled = showShelf.getValue(sectionId)
         scope.item(key = sectionId, contentType = "ytm_shelf") {
             val available = sections.any { shelf.matchesTitle(it.title) }
-            AnimatedVisibility(
-                visible = isEnabled() && (forceShimmer || homePending || available),
-                modifier = Modifier.animateItem(),
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
-            ) {
-                YtmSectionByTitle(
-                    ytmSections = sections,
-                    titlePredicate = shelf::matchesTitle,
-                    titleOverride = stringResource(shelf.title),
-                    sectionId = sectionId,
-                    itemInHorizontalGridWidth = railWidth,
-                    albumThumbnailSizePx = albumThumbnailSizePx,
-                    albumThumbnailSizeDp = albumThumbnailSizeDp,
-                    songThumbnailSizePx = songThumbnailSizePx,
-                    songThumbnailSizeDp = songThumbnailSizeDp,
-                    playlistThumbnailSizePx = playlistThumbnailSizePx,
-                    playlistThumbnailSizeDp = playlistThumbnailSizeDp,
-                    disableScrollingText = disableScrollingText(),
-                    endPaddingValues = endPaddingValues,
-                    navController = navController,
-                    onAlbumClick = onAlbumClick,
-                    onArtistClick = onArtistClick,
-                    onPlaylistClick = onPlaylistClick,
-                    displayedSectionTitles = displayedSectionTitles,
-                    isLoading = homePending,
-                    showTitle = true,
-                    emptyPlaceholderKind = shelf.placeholder,
-                    emptyMetadataLines = shelf.metadataLines,
-                    forcePlaceholder = forceShimmer,
-                )
+            if (isEnabled()) {
+                ShelfSlots(homePending || forceShimmer, empty = !available) { slots ->
+                    YtmSectionByTitle(
+                        ytmSections = sections,
+                        titlePredicate = shelf::matchesTitle,
+                        titleOverride = stringResource(shelf.title),
+                        sectionId = sectionId,
+                        itemInHorizontalGridWidth = railWidth,
+                        albumThumbnailSizePx = albumThumbnailSizePx,
+                        albumThumbnailSizeDp = albumThumbnailSizeDp,
+                        songThumbnailSizePx = songThumbnailSizePx,
+                        songThumbnailSizeDp = songThumbnailSizeDp,
+                        playlistThumbnailSizePx = playlistThumbnailSizePx,
+                        playlistThumbnailSizeDp = playlistThumbnailSizeDp,
+                        disableScrollingText = disableScrollingText(),
+                        endPaddingValues = endPaddingValues,
+                        navController = navController,
+                        onAlbumClick = onAlbumClick,
+                        onArtistClick = onArtistClick,
+                        onPlaylistClick = onPlaylistClick,
+                        displayedSectionTitles = displayedSectionTitles,
+                        isLoading = slots,
+                        showTitle = true,
+                        emptyPlaceholderKind = shelf.placeholder,
+                        emptyMetadataLines = shelf.metadataLines,
+                        forcePlaceholder = forceShimmer,
+                    )
+                }
             }
         }
     }

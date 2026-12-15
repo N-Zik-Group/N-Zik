@@ -3,7 +3,9 @@ package app.n_zik.android.components.ui.screens.home.quickpicks
 import android.app.Application
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -46,6 +48,24 @@ class HomeProgressiveShelfTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
+    fun `mood grids retain only departing slots through short and empty responses`() {
+        val pending = mutableStateOf(true)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            val partial = rememberMoodSlots(3, pending.value, forced = false)
+            val empty = rememberMoodSlots(0, pending = false, forced = pending.value)
+            BasicText("slots ${partial.size} ${empty.size} ready ${partial.take(3).none { it.placeholderVisible }}")
+        }
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithText("slots 8 8 ready true").assertExists()
+        compose.runOnIdle { pending.value = false }
+        compose.mainClock.advanceTimeBy(64)
+        compose.onNodeWithText("slots 8 8 ready true").assertExists()
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithText("slots 3 0 ready true").assertExists()
+    }
+
+    @Test
     fun `first appearance below the fold after load skips the reveal queue`() {
         val loading = mutableStateOf(true)
         val imageLoading = mutableStateOf(true)
@@ -59,7 +79,7 @@ class HomeProgressiveShelfTest {
         }
         compose.runOnIdle { loading.value = false }
         compose.onNodeWithText("already loaded").assertIsDisplayed()
-        compose.onNodeWithText("pending").assertDoesNotExist()
+        compose.onNodeWithText("pending", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
@@ -84,10 +104,10 @@ class HomeProgressiveShelfTest {
         compose.runOnIdle { visible.value = false }
         compose.onNodeWithText("visible").assertDoesNotExist()
         compose.runOnIdle { loading.value = true; visible.value = true }
-        compose.onNodeWithText("pending").assertDoesNotExist()
+        compose.onNodeWithText("pending", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithText("visible").assertIsDisplayed()
         compose.runOnIdle { revision.value++ }
-        compose.onNodeWithText("pending").assertIsDisplayed()
+        compose.onNodeWithText("pending", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test
@@ -103,7 +123,7 @@ class HomeProgressiveShelfTest {
                     val visible = if (later.value) 2..2 else 0..1
                     for (index in visible) {
                         ProgressiveShelfItem(index, placeholder = {
-                            androidx.compose.runtime.SideEffect { placeholders.add(index) }
+                            SideEffect { placeholders.add(index) }
                             BasicText("pending")
                         }) {
                             BasicText("card$index")
@@ -117,10 +137,10 @@ class HomeProgressiveShelfTest {
         compose.runOnIdle { loading.value = false }
         // Check the sequence, independent of the frame on which composition starts.
         val remaining = mutableListOf<Int>()
-        repeat(30) {
+        repeat(40) {
             compose.mainClock.advanceTimeByFrame()
             if (compose.onAllNodesWithText("loading").fetchSemanticsNodes().isEmpty()) {
-                remaining.add(compose.onAllNodesWithText("pending").fetchSemanticsNodes().size)
+                remaining.add(compose.onAllNodesWithText("pending", useUnmergedTree = true).fetchSemanticsNodes().size)
             }
         }
         assertEquals(listOf(2, 1, 0), remaining.distinct())
@@ -130,7 +150,7 @@ class HomeProgressiveShelfTest {
         compose.runOnIdle { later.value = true }
         compose.waitForIdle()
         assertEquals(setOf(0, 1), placeholders)
-        compose.onNodeWithText("pending").assertDoesNotExist()
+        compose.onNodeWithText("pending", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithText("card2").assertIsDisplayed()
     }
 
@@ -149,11 +169,51 @@ class HomeProgressiveShelfTest {
             }
         }
         val remaining = mutableListOf<Int>()
-        repeat(30) {
-            remaining.add(compose.onAllNodesWithText("pending").fetchSemanticsNodes().size)
+        repeat(40) {
+            remaining.add(compose.onAllNodesWithText("pending", useUnmergedTree = true).fetchSemanticsNodes().size)
             compose.mainClock.advanceTimeByFrame()
         }
         assertEquals(listOf(4, 3, 2, 1, 0), remaining.distinct())
+        compose.mainClock.autoAdvance = true
+    }
+
+    @Test
+    fun `a late shelf reveals ready cards while a slow cover stays pending and scrolling skips the queue`() {
+        val page = mutableStateOf(0)
+        val scroll = mutableStateOf(false)
+        val slow = mutableStateOf(true)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            ProgressiveShelfHost(loading = shelfResponseArrived(page.value)) {
+                if (page.value > 0) Row {
+                    for (id in if (scroll.value) 2..2 else 0..1) {
+                        ProgressiveShelfItem(id, placeholder = { BasicText("pending$id") }) {
+                            if (id == 0) checkNotNull(LocalArtworkLoadingGroup.current).Track(slow)
+                            BasicText("ready$id")
+                        }
+                    }
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(300)
+        change { page.value = 1 }
+        compose.mainClock.advanceTimeBy(150)
+        compose.onNodeWithText("pending1", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("pending1").assertDoesNotExist()
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithText("pending1", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("ready1").assertIsDisplayed()
+        compose.onNodeWithText("pending0", useUnmergedTree = true).assertIsDisplayed()
+        change { slow.value = false }
+        compose.mainClock.advanceTimeBy(150)
+        compose.onNodeWithText("pending0", useUnmergedTree = true).assertExists()
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithText("pending0", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("ready0").assertIsDisplayed()
+        change { scroll.value = true }
+        compose.mainClock.advanceTimeByFrame()
+        compose.onNodeWithText("pending2", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("ready2").assertIsDisplayed()
         compose.mainClock.autoAdvance = true
     }
 
@@ -183,19 +243,28 @@ class HomeProgressiveShelfTest {
             }
         }
         compose.onNodeWithText("C3").assertIsDisplayed()
-        compose.onNodeWithText("P2").assertIsDisplayed()
+        compose.onNodeWithText("P2", useUnmergedTree = true).assertIsDisplayed()
         compose.runOnIdle { requests[2].value = false }
         compose.onNodeWithText("C2").assertIsDisplayed()
-        compose.onNodeWithText("P2").assertDoesNotExist()
-        compose.onNodeWithText("P1").assertIsDisplayed()
+        compose.onNodeWithText("P2", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("P1", useUnmergedTree = true).assertIsDisplayed()
         compose.runOnIdle {
             requests[0].value = false
             requests[1].value = false
         }
-        compose.onNodeWithText("P0").assertIsDisplayed()
+        compose.onNodeWithText("P0", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("C1").assertIsDisplayed()
         compose.runOnIdle { showTile.value = false }
         compose.onNodeWithText("C0").assertIsDisplayed()
-        compose.onNodeWithText("P0").assertDoesNotExist()
+        compose.onNodeWithText("P0", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    private fun change(update: () -> Unit) {
+        compose.runOnIdle {
+            update()
+            Snapshot.sendApplyNotifications()
+        }
+        compose.mainClock.advanceTimeByFrame()
+        compose.waitForIdle()
     }
 }

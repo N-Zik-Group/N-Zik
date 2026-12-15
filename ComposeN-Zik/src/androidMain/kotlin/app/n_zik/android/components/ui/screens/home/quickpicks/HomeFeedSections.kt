@@ -3,6 +3,7 @@ package app.n_zik.android.components.ui.screens.home.quickpicks
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.ScrollableDefaults
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,11 +13,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,7 +46,8 @@ import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.ShimmerHost
+import app.n_zik.android.ui.components.ShimmerTransition
+import app.n_zik.android.ui.components.rememberShimmerTransition
 import app.n_zik.android.ui.items.PlaylistItem
 import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.ui.styling.Dimensions
@@ -90,15 +91,19 @@ fun MyTopSection(
                 )
 
                 LazyRow(contentPadding = endPaddingValues) {
-                    if (forcePlaceholder) items(myTopSongs.size.coerceAtLeast(5)) {
-                        SongItemPlaceholders(count = 1, modifier = Modifier.width(itemInHorizontalGridWidth))
+                    if (forcePlaceholder) items(
+                        myTopSongs.size.coerceAtLeast(5),
+                        key = { "top_loading_$it" },
+                        contentType = { "placeholder" },
+                    ) {
+                        ShelfPlaceholder { SongItemPlaceholders(count = 1, modifier = Modifier.width(itemInHorizontalGridWidth)) }
                     } else items(
                         items = myTopSongs.distinctBy { it.id },
                         key = { it.id },
                         contentType = { "song" }
                     ) { song ->
                         ProgressiveShelfItem(
-                            song.id, modifier = Modifier.animateItem(),
+                            song.id, modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
                             placeholder = {
                                 SongItemPlaceholders(count = 1, modifier = Modifier.width(itemInHorizontalGridWidth))
                             },
@@ -117,7 +122,7 @@ fun MyTopSection(
                         }
                     }
                 }
-            } // Column
+            }
         }
     }
 }
@@ -161,7 +166,7 @@ fun RewindSection(
                         contentType = { "rewindPlaylist" }
                     ) { preview ->
                         ProgressiveShelfItem(
-                            preview.playlist.id, modifier = Modifier.animateItem(),
+                            preview.playlist.id, modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
                             placeholder = {
                                 YtmShelfCardPlaceholder(
                                     YtmShelfCard(YtmShelfPlaceholderKind.Playlist), playlistThumbnailSizeDp, playlistThumbnailSizeDp,
@@ -196,7 +201,42 @@ fun RewindSection(
                         }
                     }
                 }
-            } // Column
+            }
+        }
+    }
+}
+
+@Composable
+internal fun rememberMoodSlots(count: Int, pending: Boolean, forced: Boolean): List<ShimmerTransition> {
+    // Own each transition above lazy composition so returning cells never replay their entrance.
+    val slots = List(maxOf(count, 8)) { index ->
+        rememberShimmerTransition(forced || (pending && index >= count))
+    }
+    return slots.take(maxOf(count, slots.indexOfLast { it.placeholderVisible } + 1))
+}
+
+@Composable
+private fun MoodGrid(
+    slots: List<ShimmerTransition>,
+    padding: PaddingValues,
+    title: (Int) -> String?,
+    content: @Composable (Int) -> Unit,
+) {
+    LazyHorizontalGrid(
+        rows = GridCells.Fixed(4),
+        flingBehavior = ScrollableDefaults.flingBehavior(),
+        contentPadding = padding,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = Dimensions.itemsVerticalPadding - moodCardInset)
+            .height(Dimensions.itemsVerticalPadding * 4 * 8)
+    ) {
+        items(slots.size, key = { it }, contentType = { "mood" }) { index ->
+            val slot = slots[index]
+            Box {
+                slot.SlotContent(Modifier) { content(index) }
+                slot.Placeholder { MoodCardPlaceholder(title = title(index)) }
+            }
         }
     }
 }
@@ -211,36 +251,21 @@ fun MoodsSection(
     pendingItems: Boolean = false,
     forcePlaceholder: Boolean = false,
 ) {
-    if (forcePlaceholder || homePageInit?.chips != null) {
-        val chips = homePageInit?.chips.orEmpty()
-        if (forcePlaceholder || chips.isNotEmpty()) {
-            displayedSectionTitles.add("Moods")
-            Column {
-                HomeSectionTitle(
-                    title = stringResource(R.string.recommendations_moods_title),
-                    historySection = localHomeSection("moods"),
-                    tracks = if (forcePlaceholder) null else { -> moodTracks(chips.map { it.toUiMood() }) },
-                    verticalPadding = 12.dp,
-                )
-
-                LazyHorizontalGrid(
-                    rows = GridCells.Fixed(4),
-                    flingBehavior = ScrollableDefaults.flingBehavior(),
-                    contentPadding = gridsContentPadding,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = Dimensions.itemsVerticalPadding - moodCardInset)
-                        .height(Dimensions.itemsVerticalPadding * 4 * 8)
-                ) {
-                    if (forcePlaceholder) items(chips.size.takeIf { it > 0 } ?: 8) { index ->
-                        MoodCardPlaceholder(title = chips.getOrNull(index)?.title)
-                    } else items(chips, key = { it.hashCode() }, contentType = { "chip" }) { chip ->
-                        ChipItemColored(chip = chip, onClick = { onChipClick(chip) }, modifier = Modifier.animateItem())
-                    }
-                    if (!forcePlaceholder) items(pendingShelfSlots(chips.size, 8, pendingItems)) {
-                        MoodCardPlaceholder()
-                    }
-                }
+    val chips = homePageInit?.chips.orEmpty()
+    val slots = rememberMoodSlots(chips.size, pendingItems, forcePlaceholder)
+    if (slots.isEmpty()) return
+    displayedSectionTitles.add("Moods")
+    Column {
+        HomeSectionTitle(
+            title = stringResource(R.string.recommendations_moods_title),
+            historySection = localHomeSection("moods"),
+            tracks = if (forcePlaceholder) null else { -> moodTracks(chips.map { it.toUiMood() }) },
+            verticalPadding = 12.dp,
+        )
+        MoodGrid(slots, gridsContentPadding, { chips.getOrNull(it)?.title }) { index ->
+            val chip = chips.getOrNull(index)
+            if (chip != null) key(chip) {
+                ChipItemColored(chip = chip, onClick = { onChipClick(chip) })
             }
         }
     }
@@ -257,45 +282,27 @@ fun MoodsAndGenresSection(
     displayedSectionTitles: MutableSet<String>,
     forcePlaceholder: Boolean = false,
 ) {
-    if (showMoodsAndGenres) {
-        val moods = discoverPageInit?.moods.orEmpty()
-        if (forcePlaceholder || moods.isNotEmpty()) {
-            displayedSectionTitles.add("Moods and genres")
-            displayedSectionTitles.add("Moods & genres")
-            Column {
-                HomeSectionTitle(
-                    title = stringResource(R.string.recommendations_moods_and_genres_title),
-                    historySection = localHomeSection("moods_genres"),
-                    tracks = if (forcePlaceholder) null else { -> moodTracks(moods.map { it.toUiMood() }) },
-                    onClick = { navController.navigate(NavRoutes.moodsPage.name) },
-                    verticalPadding = 12.dp,
-                )
-
-                val moodAngGenresLazyGridState = rememberLazyGridState()
-                LazyHorizontalGrid(
-                    state = moodAngGenresLazyGridState,
-                    rows = GridCells.Fixed(4),
-                    flingBehavior = ScrollableDefaults.flingBehavior(),
-                    contentPadding = gridsContentPadding,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = Dimensions.itemsVerticalPadding - moodCardInset)
-                        .height(Dimensions.itemsVerticalPadding * 4 * 8)
-                ) {
-                    if (forcePlaceholder) items(moods.size.takeIf { it > 0 } ?: 8) { index ->
-                        MoodCardPlaceholder(title = moods.getOrNull(index)?.title)
-                    } else items(
-                        items = moods.sortedBy { it.title },
-                        key = { it.endpoint.params ?: it.title },
-                        contentType = { "mood" }
-                    ) {
-                        MoodItemColored(
-                            mood = it,
-                            onClick = { it.endpoint.browseId?.let { _ -> onMoodClick(it) } },
-                            modifier = Modifier.animateItem()
-                        )
-                    }
-                }
+    if (!showMoodsAndGenres) return
+    val moods = discoverPageInit?.moods.orEmpty()
+    val slots = rememberMoodSlots(moods.size, pending = false, forced = forcePlaceholder)
+    if (slots.isEmpty()) return
+    displayedSectionTitles.add("Moods and genres")
+    displayedSectionTitles.add("Moods & genres")
+    Column {
+        HomeSectionTitle(
+            title = stringResource(R.string.recommendations_moods_and_genres_title),
+            historySection = localHomeSection("moods_genres"),
+            tracks = if (forcePlaceholder) null else { -> moodTracks(moods.map { it.toUiMood() }) },
+            onClick = { navController.navigate(NavRoutes.moodsPage.name) },
+            verticalPadding = 12.dp,
+        )
+        val sorted = moods.sortedBy { it.title }
+        MoodGrid(slots, gridsContentPadding, { sorted.getOrNull(it)?.title }) { index ->
+            val mood = sorted.getOrNull(index)
+            if (mood != null) key(mood) {
+                MoodItemColored(mood = mood, onClick = {
+                    mood.endpoint.browseId?.let { onMoodClick(mood) }
+                })
             }
         }
     }
@@ -311,8 +318,12 @@ internal fun ShelfCardPlaceholders(
 ) {
     val cards = if (entries.isNotEmpty()) ytmShelfCards(entries) else listOf(YtmShelfCard(fallback))
     LazyRow(contentPadding = contentPadding) {
-        items(cardCount.takeIf { it > 0 } ?: 5, contentType = { "placeholder" }) { index ->
-            ShimmerHost {
+        items(
+            cardCount.takeIf { it > 0 } ?: 5,
+            key = { "shelf_loading_$it" },
+            contentType = { "placeholder" },
+        ) { index ->
+            ShelfPlaceholder {
                 YtmShelfCardPlaceholder(cards[index % cards.size], thumbnailSize, thumbnailSize, item = entries.getOrNull(index))
             }
         }

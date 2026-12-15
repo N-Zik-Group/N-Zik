@@ -32,7 +32,6 @@ import app.n_zik.android.core.database.BookmarkStateManager
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.Artist
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.ShimmerHost
 import app.n_zik.android.ui.items.AlbumItem
 import app.n_zik.android.ui.items.ArtistItem
 import app.n_zik.android.ui.items.SongItemPlaceholders
@@ -87,12 +86,12 @@ fun YtmSectionByTitle(
                     modifier = Modifier.fillMaxWidth().height(Dimensions.itemsVerticalPadding * 3 * 9),
                 ) {
                     items(9, key = { it }, contentType = { "placeholder" }) {
-                        SongItemPlaceholders(count = 1, modifier = Modifier.width(itemInHorizontalGridWidth))
+                        ShelfPlaceholder { SongItemPlaceholders(count = 1, modifier = Modifier.width(itemInHorizontalGridWidth)) }
                     }
                 }
             } else LazyRow(contentPadding = endPaddingValues) {
                 items(5, key = { it }, contentType = { "placeholder" }) {
-                    ShimmerHost {
+                    ShelfPlaceholder {
                         YtmShelfCardPlaceholder(
                             YtmShelfCard(emptyPlaceholderKind, emptyMetadataLines),
                             albumThumbnailSizeDp, playlistThumbnailSizeDp,
@@ -172,7 +171,7 @@ fun NewAlbumsOfYourArtistsSection(
                         key = { it.key },
                         contentType = { "album" }) {
                         ProgressiveShelfItem(
-                            it.key, modifier = Modifier.animateItem(),
+                            it.key, modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
                             placeholder = {
                                 YtmShelfCardPlaceholder(
                                     ytmShelfCards(listOf(it)).single(), albumThumbnailSizeDp, albumThumbnailSizeDp, item = it,
@@ -246,7 +245,7 @@ fun NewAlbumsSection(
                             key = { it.key },
                             contentType = { "album" }) {
                             ProgressiveShelfItem(
-                                it.key, modifier = Modifier.animateItem(),
+                                it.key, modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
                                 placeholder = {
                                     YtmShelfCardPlaceholder(
                                         ytmShelfCards(listOf(it)).single(), albumThumbnailSizeDp, albumThumbnailSizeDp, item = it,
@@ -318,7 +317,7 @@ fun RelatedAlbumsSection(
                         contentType = { "album" }
                     ) { album ->
                         ProgressiveShelfItem(
-                            album.key, modifier = Modifier.animateItem(),
+                            album.key, modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
                             placeholder = {
                                 YtmShelfCardPlaceholder(
                                     ytmShelfCards(listOf(album)).single(), albumThumbnailSizeDp, albumThumbnailSizeDp, item = album,
@@ -390,7 +389,7 @@ fun SimilarArtistsSection(
                         contentType = { "artist" }
                     ) { artist ->
                         ProgressiveShelfItem(
-                            artist.key, modifier = Modifier.animateItem(),
+                            artist.key, modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
                             placeholder = {
                                 YtmShelfCardPlaceholder(
                                     ytmShelfCards(listOf(artist)).single(), artistThumbnailSizeDp, artistThumbnailSizeDp, item = artist,

@@ -183,10 +183,10 @@ fun ChartsSection(
                                 )
                             }
                             if (forcePlaceholder || playlist == null) {
-                                placeholder()
+                                ShelfPlaceholder(placeholder)
                             } else ProgressiveShelfItem(
                                 playlist.key,
-                                modifier = Modifier.animateItem(),
+                                modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
                                 placeholder = placeholder,
                             ) {
                                 PlaylistItem(
@@ -252,7 +252,7 @@ fun ChartsSection(
                                     SongItemPlaceholder(title = metadata?.title, artist = metadata?.artistsText)
                                 }
                                 if (forcePlaceholder || song == null) {
-                                    placeholder()
+                                    ShelfPlaceholder(placeholder)
                                 } else ProgressiveShelfItem(song.key, placeholder = placeholder) {
                                     SongItem(
                                         song = resolveSongDisplayMetadata(song.asSong, storedRows[song.key]),
@@ -311,7 +311,7 @@ fun ChartsSection(
                             contentType = { "artist" },
                         ) { index ->
                             val artist = rankedArtists.getOrNull(index)
-                            RankedChartRow(index, rankWidth, 200.dp, Modifier.animateItem()) {
+                            RankedChartRow(index, rankWidth, 200.dp, Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)) {
                                 val placeholder: @Composable () -> Unit = {
                                     ArtistItemPlaceholder(
                                         songThumbnailSizeDp,
@@ -321,7 +321,7 @@ fun ChartsSection(
                                     )
                                 }
                                 if (forcePlaceholder || artist == null) {
-                                    placeholder()
+                                    ShelfPlaceholder(placeholder)
                                 } else ProgressiveShelfItem(artist.key, placeholder = placeholder) {
                                     ArtistItem(
                                         artist = artist,

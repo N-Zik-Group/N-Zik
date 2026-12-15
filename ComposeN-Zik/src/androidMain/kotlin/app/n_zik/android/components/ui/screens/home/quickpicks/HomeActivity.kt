@@ -114,7 +114,7 @@ private fun homeActivityFlow(
     configs: Flow<ShortcutConfig>,
     selecting: Boolean = false,
 ): Flow<HomeActivityData> = flow {
-    val activities = if (paused || selecting) flowOf(emptyList<HistoryActivity>()) else combine(
+    val activities = if (paused) flowOf(emptyList<HistoryActivity>()) else combine(
         Database.eventTable.recentWithSong(RECENT_LIMIT),
         Database.historyAdditions(RECENT_LIMIT),
     ) { plays, additions ->
@@ -202,8 +202,11 @@ internal fun homeShortcuts(
         val id = if (type == "favorites") "" else activity.sourceId.orEmpty()
         val local = library["$type:$id"] ?: if (type == "playlist") library["rewindPlaylist:$id"] else null
         when {
+            type == "youtubePlaylist" -> local ?: if (online) {
+                suggestions.firstOrNull { it.type == type && it.id == id }
+            } else null
             local != null -> local.copy(artwork = local.artwork ?: activity.sourceThumbnail)
-            online && type in setOf("album", "artist", "youtubePlaylist") ->
+            online && type in setOf("album", "artist") ->
                 HomeShortcut(type, id, activity.sourceTitle.orEmpty(), activity.sourceThumbnail)
             else -> null
         }
@@ -212,11 +215,4 @@ internal fun homeShortcuts(
     return (recent + data.library + tracks + if (online) suggestions else emptyList())
         .filter { (it.id.isNotBlank() || it.type == "favorites") && it.title.isNotBlank() && allowedTitle(it.title, parental) }
         .distinctBy { it.key }
-}
-
-internal fun replaceShortcut(pool: List<HomeShortcut>, key: String): List<HomeShortcut> {
-    val slot = pool.indexOfFirst { it.key == key }
-    if (slot !in 0 until QUICK_ACCESS_SIZE) return pool
-    if (pool.size <= QUICK_ACCESS_SIZE) return pool.filterNot { it.key == key }
-    return pool.toMutableList().apply { set(slot, removeAt(QUICK_ACCESS_SIZE)) }
 }

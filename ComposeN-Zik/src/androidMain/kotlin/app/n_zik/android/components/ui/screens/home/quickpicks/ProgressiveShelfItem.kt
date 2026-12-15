@@ -1,16 +1,16 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -20,10 +20,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-import app.n_zik.android.components.glass.isGlassMotionAllowed
 import app.n_zik.android.core.coil.ArtworkLoadingGroup
 import app.n_zik.android.core.coil.LocalArtworkLoadingGroup
 import app.n_zik.android.ui.components.ShimmerHost
+import app.n_zik.android.ui.components.rememberShimmerAlpha
+import app.n_zik.android.ui.components.shimmerMotionEnabled
 
 internal fun pendingShelfSlots(received: Int, expected: Int, pending: Boolean): Int =
     if (pending) (expected - received).coerceAtLeast(0) else 0
@@ -62,6 +63,48 @@ internal fun homeRevealPending(loading: Boolean): Boolean {
     return loading || waiting.value
 }
 
+/** Observe data changes above lazy composition so scrolling into cached rows never starts a reveal. */
+@Composable
+internal fun shelfResponseArrived(value: Any?): Boolean {
+    val previous = remember { mutableStateOf(value) }
+    LaunchedEffect(value) {
+        if (previous.value != value) {
+            withFrameNanos { }
+            previous.value = value
+        }
+    }
+    return previous.value != value
+}
+
+private val LocalShelfAlpha = compositionLocalOf<State<Float>?> { null }
+
+/** Transfer a visible slot to its card at the current opacity, even on a partial response. */
+@Composable
+internal fun ShelfSlots(
+    pending: Boolean,
+    empty: Boolean,
+    sharedAlpha: State<Float>? = null,
+    content: @Composable (showPlaceholder: Boolean) -> Unit,
+) {
+    val alpha = sharedAlpha ?: rememberShimmerAlpha(pending)
+    val visible = remember(alpha) { derivedStateOf { alpha.value > 0f } }
+    val replacing = homeRevealPending(pending)
+    CompositionLocalProvider(
+        LocalShelfAlpha provides alpha,
+        LocalShelfLoading provides (replacing && !pending || LocalShelfLoading.current),
+    ) {
+        if (pending || !empty || visible.value) content(pending || empty)
+    }
+}
+
+@Composable
+internal fun ShelfPlaceholder(content: @Composable () -> Unit) {
+    val opacity = LocalShelfAlpha.current
+    Box(Modifier.graphicsLayer { alpha = opacity?.value ?: 1f }.clearAndSetSemantics {}) {
+        ShimmerHost { content() }
+    }
+}
+
 /** Keep Coil composed so each card uses its own request and the normal error fallback. */
 @Composable
 internal fun ProgressiveShelfItem(
@@ -74,7 +117,7 @@ internal fun ProgressiveShelfItem(
     val cache = LocalRevealQueue.current
     val queue = cache?.queue
     // Lazy rows first composed after the load have nothing to wait for.
-    val motion = isGlassMotionAllowed()
+    val motion = shimmerMotionEnabled()
     val stagger = LocalShelfLoading.current
     val revealed = remember(cache) { mutableStateOf(!stagger || cache?.contains(id) == true) }
     val loading = group.pending
@@ -91,25 +134,32 @@ internal fun ProgressiveShelfItem(
         }
     }
     val pending = !revealed.value && (loading || queue != null)
-    val opacity = animateFloatAsState(
-        targetValue = if (pending) 0f else 1f,
-        animationSpec = tween(if (motion) 220 else 0),
-        label = "homeCardReveal",
-    )
+    val slot = LocalShelfAlpha.current
+    val initialAlpha = remember(cache) { if (pending) slot?.value ?: 0f else 0f }
+    val opacity = rememberShimmerAlpha(pending, initialAlpha)
+    val exitStart = remember(pending, opacity) { opacity.value }
+    val fading = remember(opacity) { derivedStateOf { opacity.value > 0f } }
     Box(modifier) {
         CompositionLocalProvider(LocalArtworkLoadingGroup provides group) {
             Box(
-                Modifier.graphicsLayer { alpha = if (!revealed.value && group.pending) 0f else opacity.value }
-                    .then(if (pending) Modifier.clearAndSetSemantics {} else Modifier)
+                Modifier.graphicsLayer {
+                    alpha = when {
+                        pending || !revealed.value && group.pending -> 0f
+                        exitStart <= 0f -> 1f
+                        else -> (1f - 2f * opacity.value / exitStart).coerceIn(0f, 1f)
+                    }
+                }.then(if (pending) Modifier.clearAndSetSemantics {} else Modifier)
             ) {
                 content()
             }
         }
-        if (pending || opacity.value < 1f) {
+        if (pending || fading.value) {
             val overlay = if (pending) Modifier.pointerInput(Unit) {
                 awaitPointerEventScope { while (true) awaitPointerEvent() }
-            } else Modifier.clearAndSetSemantics {}
-            Box(Modifier.matchParentSize().graphicsLayer { alpha = 1f - opacity.value }.then(overlay)) {
+            } else Modifier
+            Box(Modifier.matchParentSize().graphicsLayer {
+                alpha = if (pending) opacity.value else (2f * opacity.value - exitStart).coerceAtLeast(0f)
+            }.then(overlay).clearAndSetSemantics {}) {
                 ShimmerHost { placeholder() }
             }
         }

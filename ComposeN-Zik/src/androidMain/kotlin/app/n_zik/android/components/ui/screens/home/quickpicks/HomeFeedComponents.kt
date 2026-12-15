@@ -70,7 +70,6 @@ import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.items.AlbumItem
 import app.n_zik.android.ui.items.ArtistItem
 import app.n_zik.android.ui.items.PlaylistItem
-import app.n_zik.android.ui.components.ShimmerHost
 import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.ui.items.VideoItem
 import app.n_zik.android.ui.styling.Dimensions
@@ -175,8 +174,8 @@ fun YtmSectionItems(
                                     artist = song?.cleanArtistsText(),
                                 )
                             }
-                            if (forcePlaceholder) placeholder() else ProgressiveShelfItem(
-                                item.key, modifier = Modifier.animateItem(), placeholder = placeholder,
+                            if (forcePlaceholder) ShelfPlaceholder(placeholder) else ProgressiveShelfItem(
+                                item.key, modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null), placeholder = placeholder,
                             ) {
                                 val binder = LocalPlayerServiceBinder.current
                                 SongItem(
@@ -202,7 +201,7 @@ fun YtmSectionItems(
                             }
                         }
                         items(pendingShelfSlots(songItems.size, 9, pendingItems), contentType = { "placeholder" }) {
-                            ShimmerHost {
+                            ShelfPlaceholder {
                                 SongItemPlaceholder(modifier = Modifier.width(itemInHorizontalGridWidth))
                             }
                         }
@@ -235,8 +234,8 @@ fun YtmSectionItems(
                                 item = item,
                             )
                         }
-                        if (forcePlaceholder) placeholder() else ProgressiveShelfItem(
-                            item.key, modifier = Modifier.animateItem(), placeholder = placeholder,
+                        if (forcePlaceholder) ShelfPlaceholder(placeholder) else ProgressiveShelfItem(
+                            item.key, modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null), placeholder = placeholder,
                         ) {
                             when (item) {
                                 is Innertube.SongItem -> {
@@ -353,7 +352,7 @@ fun YtmSectionItems(
                         }
                     }
                     items(pendingShelfSlots(entries.size, 5, pendingItems), contentType = { "placeholder" }) {
-                        ShimmerHost {
+                        ShelfPlaceholder {
                             YtmShelfCardPlaceholder(ytmShelfCards(entries.take(1)).first(), albumThumbnailSizeDp, playlistThumbnailSizeDp)
                         }
                     }

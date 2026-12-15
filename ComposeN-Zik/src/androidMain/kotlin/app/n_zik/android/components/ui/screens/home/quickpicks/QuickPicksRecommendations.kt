@@ -1,9 +1,5 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.ScrollableDefaults
@@ -74,6 +70,7 @@ import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.models.Song
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.LocalMenuState
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -237,42 +234,41 @@ fun QuickPicksGrid(
                 },
                 contentType = { "quick-picks-slot" },
             ) { index ->
-                AnimatedContent(
-                    targetState = recommendations.getOrNull(index),
-                    contentKey = { it != null },
-                    modifier = Modifier.width(itemInHorizontalGridWidth).animateItem(),
-                    transitionSpec = { fadeIn() togetherWith fadeOut() },
-                    label = "Quick Picks loading slot",
-                ) { song ->
-                    if (song == null) {
-                        SongItemPlaceholders(count = 1)
-                    } else if (forcePlaceholder) {
-                        SongItemPlaceholder(title = song.title, artist = song.artistsText)
-                    } else key(song.id) {
-                        SongItem(
-                            sourceMediaItem = { song.asMediaItem.fromSurface(PlaybackSurface.QuickPicks) },
-                            song = resolveSongDisplayMetadata(song, storedRows[song.id]),
-                            observeStoredMetadata = false,
-                            artistCredits = linkedCredits[song.id].orEmpty(),
-                            isLiked = likeStatesMap[song.id],
-                            inPlaylist = playlistStatesMap[song.id],
-                            navController = navController,
-                            onClick = { onSongClick(song) },
-                            thumbnailOverlay = {
-                                if (playEventType != PlayEventsType.CasualPlayed &&
-                                    trendingList.any { it.id == song.id }) {
-                                    Image(
-                                        painter = painterResource(R.drawable.star_brilliant),
-                                        contentDescription = null,
-                                        colorFilter = ColorFilter.tint(colorPalette().accent),
-                                        modifier = Modifier
-                                            .size(23.dp)
-                                            .align(Alignment.TopEnd)
-                                            .padding(4.dp)
-                                    )
+                val song = recommendations.getOrNull(index)
+                Box(Modifier.width(itemInHorizontalGridWidth).animateItem(fadeInSpec = null, fadeOutSpec = null)) {
+                    ShimmerSlot(
+                        loading = song == null || forcePlaceholder,
+                        placeholder = {
+                            if (!forcePlaceholder || song == null) SongItemPlaceholders(count = 1)
+                            else SongItemPlaceholder(title = song.title, artist = song.artistsText)
+                        },
+                    ) {
+                        if (song != null) key(song.id) {
+                            SongItem(
+                                sourceMediaItem = { song.asMediaItem.fromSurface(PlaybackSurface.QuickPicks) },
+                                song = resolveSongDisplayMetadata(song, storedRows[song.id]),
+                                observeStoredMetadata = false,
+                                artistCredits = linkedCredits[song.id].orEmpty(),
+                                isLiked = likeStatesMap[song.id],
+                                inPlaylist = playlistStatesMap[song.id],
+                                navController = navController,
+                                onClick = { onSongClick(song) },
+                                thumbnailOverlay = {
+                                    if (playEventType != PlayEventsType.CasualPlayed &&
+                                        trendingList.any { it.id == song.id }) {
+                                        Image(
+                                            painter = painterResource(R.drawable.star_brilliant),
+                                            contentDescription = null,
+                                            colorFilter = ColorFilter.tint(colorPalette().accent),
+                                            modifier = Modifier
+                                                .size(23.dp)
+                                                .align(Alignment.TopEnd)
+                                                .padding(4.dp)
+                                        )
+                                    }
                                 }
-                            }
-                        )
+                            )
+                        }
                     }
                 }
             }
