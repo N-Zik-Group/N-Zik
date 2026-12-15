@@ -2727,3 +2727,20 @@ Fixed:
 Refactor:
 - refactor(tests): isolate legacy backup fixtures and exercise active cleanup paths
   - Keep filename-only retention examples in tests. Check Rewind export locking, capture expiry and crash log preservation through production helpers.
+
+Fixed:
+- fix(downloads): retry incomplete downloads without restarting the app
+  - DownloadCommandLedger waits for Media3 removal before retrying. DownloadValidator checks missing files, gaps and truncated spans while preserving unreadable data.
+  - SabrIntegrity shares concurrent availability scans on older Android versions and rechecks subsequent opens.
+- fix(themes): reclaim unused previews safely
+  - StorageFileCleanup protects Stock, other profiles and ongoing writes. Skip uncertain images when references cannot be read.
+- fix(backup): keep theme ZIP access temporary
+  - ImportBackupFlow preserves the selection during activity recreation and clears it after cancellation. Existing document grants remain untouched.
+- fix(creator): check only unresolved submissions in the background
+  - ThemeStoreAlertWorker handles delayed decisions and isolated request failures while keeping manual history available.
+- fix(widget): refresh playlist shortcuts after library edits
+  - HomeWidgetReceiver groups Room notifications and invalidates cached selections on rename or deletion.
+- fix(auto): refresh library suggestions after a merge
+  - PlaylistQuickPickSource checks current names and artwork and drops missing local targets.
+- fix(youtube): skip stale album bookmarks and artist follows
+  - YouTubeLibraryPush rechecks the target and current consent before sending. Sync defaults remain unchanged.
