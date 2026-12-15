@@ -2682,3 +2682,28 @@ Refactor:
 - refactor(tests): isolate download artwork recovery tests
   - DownloadArtworkResumeTest covers artwork separately from DownloadMetadataResumeTest.
   - Keep metadata and artwork retry scenarios independently runnable.
+
+Added:
+- feat(glass): style the header and Android system bars separately (issue https://github.com/N-Zik-Group/N-Zik/issues/1046)
+  - Choose one of four surface modes for each bar. The header includes the status area while active and preserves the separate status preference.
+  - GlassSystemBars follows Android insets and fades out for the expanded player and queue. Dialogs dim the full scene.
+- feat(player): show progress along the bottom of the mini player (issue https://github.com/N-Zik-Group/N-Zik/issues/1048)
+  - MiniPlayer draws a 2 dp line in the controls' accent color. Existing progress modes remain available.
+  - Store the line and bar settings in V3 themes. Debug builds can save local V3 themes before version code 101. Publishing still requires 101.
+
+Fixed:
+- fix(network): recover connectivity monitoring after registration fails
+  - NetworkQualityHelper retries transient failures and stops retrying when the observer closes.
+- fix(cache): check audio integrity before showing or playing downloaded and cached songs
+  - SabrIntegrity shares verification with one unchanged playback open. Recheck changed spans and protect repaired files from delayed removal.
+  - Android Auto waits for cold cache checks and checks the downloaded copy separately from streaming availability.
+- fix(auto): refresh shortcuts, suggestions and artwork when their source changes
+  - AutoHomeGrid refreshes local shortcuts on return without expiring the widget cache. AutoSuggestedQueueLoader follows playlist renames and deletions.
+  - Refresh card artwork after system theme changes while keeping the profile accent stable during playback.
+- fix(youtube): distinguish session renewal from account changes
+  - Preserve preferences on same-account renewal and clear sync choices when switching accounts or signing out.
+  - Explain browser sign-in retention and offer removal only for an isolated browser profile.
+
+Refactor:
+- refactor(tests): move podcast refresh and archive readers into test fixtures
+  - Keep the production playlist and theme archive entry points under regression coverage.
