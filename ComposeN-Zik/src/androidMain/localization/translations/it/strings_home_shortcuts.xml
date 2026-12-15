@@ -15,4 +15,10 @@
     <string name="home_shortcuts_add">Aggiungi scorciatoia</string>
     <string name="home_shortcuts_count">Aggiungi collegamento (%1$d/%2$d)</string>
     <string name="home_shortcuts_settings">Scegli e organizza le scorciatoie per Home e il widget di accesso rapido.</string>
+    <string name="home_shortcuts_hide">Nascondi scorciatoia</string>
+    <string name="home_shortcuts_hidden">Scorciatoie nascoste (%1$d)</string>
+    <string name="home_shortcuts_restore">Seleziona le scorciatoie da ripristinare</string>
+    <string name="home_shortcuts_unavailable">%1$s (non disponibile, #%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">Questo pin non è attualmente disponibile.</string>
+    <string name="home_shortcuts_pin_full">Deseleziona un altro pin per liberare uno spazio.</string>
 </resources>
