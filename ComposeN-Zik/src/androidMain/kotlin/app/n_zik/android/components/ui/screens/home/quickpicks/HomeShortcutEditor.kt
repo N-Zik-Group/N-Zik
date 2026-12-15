@@ -115,7 +115,7 @@ internal fun ShortcutEditor(
         return
     }
     val pins = if (draft.mode == ShortcutMode.Automatic) emptyList() else draft.pins
-    val count = draft.pins.count { it.key !in unchecked }
+    val count = pins.count { it.key !in unchecked }
     ToggleListDialog(
         frameTitle = stringResource(R.string.recommendations_quick_access),
         items = pins.map { item ->
@@ -160,10 +160,12 @@ internal fun ShortcutEditor(
             }
             BasicText(stringResource(hint), Modifier.padding(8.dp), style = typography().xs.copy(color = colorPalette().textSecondary))
             ButtonRow(listOf(DialogButton(
-                stringResource(R.string.home_shortcuts_count, count, QUICK_ACCESS_SIZE),
+                if (draft.dormantFull) stringResource(R.string.home_shortcuts_edit)
+                else stringResource(R.string.home_shortcuts_count, count, QUICK_ACCESS_SIZE),
                 {
                     replacing = null
-                    choosing = true
+                    if (draft.dormantFull) draft = draft.copy(mode = ShortcutMode.Mixed)
+                    else choosing = true
                 },
                 enabled = count < QUICK_ACCESS_SIZE,
             )))

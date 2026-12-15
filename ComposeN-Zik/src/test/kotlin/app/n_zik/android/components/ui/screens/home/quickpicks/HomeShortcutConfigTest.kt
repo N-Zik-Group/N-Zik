@@ -31,6 +31,21 @@ class HomeShortcutConfigTest {
     private val manual = ShortcutConfig(mode = ShortcutMode.Manual)
 
     @Test
+    fun `automatic keeps eight dormant pins until the user picks a slot or reactivates a pin`() {
+        val saved = manual.copy(pins = artists.take(8), hidden = listOf(downloads.key))
+        val automatic = saved.copy(mode = ShortcutMode.Automatic)
+        assertTrue(automatic.dormantFull)
+        assertSame(automatic, automatic.pin(artists[8]))
+        assertEquals(saved.copy(mode = ShortcutMode.Mixed), automatic.pin(artists[3]))
+        val replaced = automatic.pin(artists[8], artists[3].key)
+        assertEquals(ShortcutMode.Mixed, replaced.mode)
+        assertEquals(saved.pins.toMutableList().apply { set(3, artists[8]) }, replaced.pins)
+        assertEquals(saved.hidden, replaced.hidden)
+        assertFalse(replaced.dormantFull)
+        assertEquals(artists.take(8), automatic.pins)
+    }
+
+    @Test
     fun `restore options include accessible history sources but never searches or offline remote items`() {
         val album = HomeShortcut("album", "a", "Recent", "cover")
         val activity = HistoryActivity("key", LocalDate.of(2026, 1, 1), album.type, album.id, album.title,

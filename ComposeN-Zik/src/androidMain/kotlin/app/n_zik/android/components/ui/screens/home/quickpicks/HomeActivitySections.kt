@@ -104,19 +104,41 @@ internal fun QuickAccessSection(
     val badges = rememberShortcutBadges(pool.take(QUICK_ACCESS_SIZE))
     val replace = stringResource(R.string.recommendations_replace_shortcut)
     val pending = remember(pool) { mutableStateOf<String?>(null) }
+    val choosingSlot = remember(pool, config, owner) { mutableStateOf(false) }
     val shape = uiRoundnessShape()
     pool.take(QUICK_ACCESS_SIZE).firstOrNull { it.key == pending.value }?.let { shortcut ->
         val defaultPin = config.isDefaultPin(shortcut)
         val pinned = config.mode != ShortcutMode.Automatic && config.pins.any { it.key == shortcut.key }
-        val close = { pending.value = null }
-        DialogActionList(
+        val close = {
+            pending.value = null
+            choosingSlot.value = false
+        }
+        if (choosingSlot.value && config.dormantFull) {
+            val known = pool.associateBy { it.key }
+            DialogActionList(
+                title = replace,
+                onDismiss = close,
+                actions = config.pins.mapIndexed { index, item ->
+                    val label = item.currentPin(known, owner)?.title
+                        ?.takeIf { allowedTitle(it, parental) } ?: stringResource(R.string.common_unknown)
+                    DialogButton("${index + 1}. $label", {
+                        onChange(config.pin(shortcut.forOwner(owner), item.key))
+                        close()
+                    })
+                },
+            )
+        } else DialogActionList(
             title = shortcut.title,
             onDismiss = close,
             actions = buildList {
-                if (!pinned && !defaultPin && config.pins.size < QUICK_ACCESS_SIZE) {
+                if (!pinned && !defaultPin && (config.dormantFull || config.pins.size < QUICK_ACCESS_SIZE)) {
                     add(DialogButton(stringResource(R.string.home_shortcuts_pin), {
-                        onChange(config.pin(shortcut.forOwner(owner)))
-                        close()
+                        if (config.dormantFull && config.pins.none { it.key == shortcut.key }) {
+                            choosingSlot.value = true
+                        } else {
+                            onChange(config.pin(shortcut.forOwner(owner)))
+                            close()
+                        }
                     }))
                 }
                 if (!defaultPin) {

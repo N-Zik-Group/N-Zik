@@ -90,11 +90,16 @@ internal data class ShortcutConfig(
     val hidden: List<String> = emptyList(),
     val hiddenPinPositions: Map<String, Int> = emptyMap(),
 ) {
+    val dormantFull: Boolean get() = mode == ShortcutMode.Automatic && pins.size >= QUICK_ACCESS_SIZE
+
     fun isDefaultPin(item: HomeShortcut) =
         mode == ShortcutMode.Automatic && item.type == "favorites" && item.key !in hidden
 
     fun pin(item: HomeShortcut, replacing: String? = null): ShortcutConfig {
         if (!item.valid()) return this
+        if (mode == ShortcutMode.Automatic && replacing == null && pins.any { it.key == item.key }) {
+            return copy(mode = ShortcutMode.Mixed, pins = pins.map { if (it.key == item.key) item else it })
+        }
         val ordered = pins.filterNot { it.key == item.key }.toMutableList()
         val slot = ordered.indexOfFirst { it.key == replacing }
         if (slot >= 0) ordered[slot] = item
