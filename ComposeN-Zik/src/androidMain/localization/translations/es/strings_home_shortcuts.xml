@@ -15,4 +15,10 @@
     <string name="home_shortcuts_add">Añadir acceso directo</string>
     <string name="home_shortcuts_count">Añadir acceso directo (%1$d/%2$d)</string>
     <string name="home_shortcuts_settings">Elige y organiza accesos directos para el hogar y el widget de acceso rápido.</string>
+    <string name="home_shortcuts_hide">Ocultar acceso directo</string>
+    <string name="home_shortcuts_hidden">Accesos directos ocultos (%1$d)</string>
+    <string name="home_shortcuts_restore">Seleccionar accesos directos para restaurar</string>
+    <string name="home_shortcuts_unavailable">%1$s (no disponible, #%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">Este pin no está disponible actualmente.</string>
+    <string name="home_shortcuts_pin_full">Desmarca otro pin para liberar espacio.</string>
 </resources>
