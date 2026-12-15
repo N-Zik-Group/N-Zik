@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
+import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -128,13 +129,48 @@ private fun Context.pageOwner(): PageOwner {
     )
 }
 
-private class CachedPages(val owner: PageOwner, val pages: AutoHomePages) {
-    val timestamp = SystemClock.elapsedRealtime()
+private class Shelf<T : Any>(
+    private val value: T? = null,
+    private val timestamp: Long = 0,
+    private val phone: T? = null,
+) {
+    fun fresh(now: Long): T? = value?.takeIf { now - timestamp in 0L until 60_000L }
+
+    fun publish(update: T?, now: Long): Shelf<T> = when (update) {
+        null, phone -> this
+        value -> Shelf(value, timestamp, update)
+        else -> Shelf(update, now, update)
+    }
+
+    fun fetched(start: Shelf<T>, update: T?, now: Long): Shelf<T> =
+        if (update == null || start.timestamp != timestamp || start.value !== value) this
+        else Shelf(update, now, phone)
 }
 
-internal fun AutoHomePages.preferPublished(newer: AutoHomePages?) = if (newer == null) this else AutoHomePages(
-    newer.home ?: home, newer.discover ?: discover, newer.charts ?: charts, newer.related ?: related,
-)
+internal class AutoPageCache private constructor(
+    private val home: Shelf<HomePage>,
+    private val discover: Shelf<Innertube.DiscoverPage>,
+    private val charts: Shelf<Innertube.ChartsPage>,
+    private val related: Shelf<Innertube.RelatedPage>,
+) {
+    constructor() : this(Shelf(), Shelf(), Shelf(), Shelf())
+
+    fun fresh(now: Long) = AutoHomePages(
+        home.fresh(now), discover.fresh(now), charts.fresh(now), related.fresh(now),
+    )
+
+    fun publish(pages: AutoHomePages, now: Long) = AutoPageCache(
+        home.publish(pages.home, now), discover.publish(pages.discover, now),
+        charts.publish(pages.charts, now), related.publish(pages.related, now),
+    )
+
+    fun fetched(start: AutoPageCache, pages: AutoHomePages, now: Long) = AutoPageCache(
+        home.fetched(start.home, pages.home, now), discover.fetched(start.discover, pages.discover, now),
+        charts.fetched(start.charts, pages.charts, now), related.fetched(start.related, pages.related, now),
+    )
+}
+
+private class CachedPages(val owner: PageOwner, val cache: AutoPageCache)
 
 internal fun HomePage?.needsAutoRetry() = this?.isComplete != true
 
@@ -148,10 +184,13 @@ private val pageLock = Mutex()
 private val publicationLock = Any()
 @Volatile private var cachedPages: CachedPages? = null
 
-internal fun publishAutoHomePages(context: Context, country: Countries, pages: AutoHomePages) {
-    val owner = context.pageOwner()
+@UnstableApi
+internal fun publishAutoHomePages(context: Context, state: HomeFeedState, pages: AutoHomePages) {
     synchronized(publicationLock) {
-        if (owner.country == country) cachedPages = CachedPages(owner, pages)
+        val owner = context.pageOwner()
+        if (!state.isCurrentAccount() || owner.country != state.selectedCountryCode || owner.source != state.source) return
+        val cache = cachedPages?.takeIf { it.owner == owner }?.cache ?: AutoPageCache()
+        cachedPages = CachedPages(owner, cache.publish(pages, SystemClock.elapsedRealtime()))
     }
 }
 
@@ -170,13 +209,12 @@ private suspend fun Context.fetchPages(owner: PageOwner, enabled: Set<String>): 
     fun current() = NetworkQualityHelper.isNetworkConnected(this) && owner == pageOwner()
     if (!current()) return@withLock AutoHomePages()
     val previous = cachedPages
-    val old = previous?.takeIf {
-        it.owner == owner && SystemClock.elapsedRealtime() - it.timestamp in 0L until 60_000L
-    }?.pages ?: AutoHomePages()
+    val start = previous?.takeIf { it.owner == owner }?.cache ?: AutoPageCache()
+    val old = start.fresh(SystemClock.elapsedRealtime())
     val pages = coroutineScope {
         val home = async {
             if (!old.home.needsAutoRetry() || enabled.none { it in youtubeShelves || it == "moods" || it == "generic_ytm_sections" }) {
-                return@async old.home
+                return@async null
             }
             var partial: HomePage? = null
             val fetched = boundedShelf("Home") {
@@ -185,21 +223,21 @@ private suspend fun Context.fetchPages(owner: PageOwner, enabled: Set<String>): 
                     if (!current()) throw CancellationException("Home access changed")
                     partial = it
                 }).getOrThrow()
-            } ?: partial
+            } ?: partial ?: return@async null
             old.home.recoverAutoHome(fetched)
         }
         val charts = async {
-            old.charts ?: if ("charts" in enabled) boundedShelf("charts") {
+            if (old.charts == null && "charts" in enabled) boundedShelf("charts") {
                 Innertube.chartsPageComplete(owner.country.name).getOrThrow()
             } else null
         }
         val discover = async {
-            old.discover ?: if (enabled.any { it in discoverIds }) boundedShelf("discover") {
-                Innertube.discoverPage().getOrThrow()
+            if (old.discover == null && enabled.any { it in discoverIds }) boundedShelf("discover") {
+                Innertube.discoverPage(forceRefresh = true).getOrThrow()
             } else null
         }
         val related = async {
-            old.related ?: if ("similar_artists" in enabled || "related_albums" in enabled) boundedShelf("related") {
+            if (old.related == null && ("similar_artists" in enabled || "related_albums" in enabled)) boundedShelf("related") {
                 val source = owner.source
                 val history = QuickPicksRepository.previousHistory(source).ifEmpty {
                     source.select(source.history(Database).first(), emptyList())
@@ -211,15 +249,20 @@ private suspend fun Context.fetchPages(owner: PageOwner, enabled: Set<String>): 
         }
         AutoHomePages(home.await()?.availableShelves(), discover.await(), charts.await(), related.await())
     }
-    if (!current()) return@withLock AutoHomePages()
     synchronized(publicationLock) {
+        if (!current()) return@withLock AutoHomePages()
         val latest = cachedPages
-        if (latest !== previous) {
-            pages.preferPublished(latest?.takeIf { it.owner == owner }?.pages)
-        } else {
-            if (pages != old) cachedPages = CachedPages(owner, pages)
-            pages
-        }
+        if (latest !== previous && latest?.owner != owner) return@withLock AutoHomePages()
+        val now = SystemClock.elapsedRealtime()
+        val cache = latest?.takeIf { it.owner == owner }?.cache ?: start
+        val updated = cache.fetched(start, pages, now)
+        cachedPages = CachedPages(owner, updated)
+        // Keep shelves admitted at request start if they expired while another shelf loaded.
+        val fresh = updated.fresh(now)
+        AutoHomePages(
+            fresh.home ?: old.home, fresh.discover ?: old.discover,
+            fresh.charts ?: old.charts, fresh.related ?: old.related,
+        )
     }
 }
 

@@ -1,27 +1,29 @@
 package app.n_zik.android.components.ui.screens.home.quickpicks
 
 import android.app.Application
-import app.n_zik.android.playback.services.automotive.browse.visibleHomeSections
-import app.n_zik.android.components.dialog.settings.buildSectionDefs
-import app.n_zik.android.utils.quickPicksSectionOrderKey
-import org.robolectric.RuntimeEnvironment
-import app.n_zik.android.playback.services.automotive.browse.homeRailActions
-import app.n_zik.android.playback.services.automotive.browse.PaginationHelper
-import app.n_zik.android.playback.services.automotive.models.AutoSelectionStore
-import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
-import androidx.media3.common.MediaItem
-import androidx.media3.session.MediaConstants
-import app.n_zik.android.playback.services.automotive.browse.inHomeGroup
-import app.n_zik.android.playback.services.automotive.browse.HOME_GROUP
 import android.net.Uri
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.session.MediaConstants
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
+import app.n_zik.android.components.dialog.settings.buildSectionDefs
+import app.n_zik.android.playback.services.automotive.browse.HOME_GROUP
+import app.n_zik.android.playback.services.automotive.browse.PaginationHelper
+import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoHomeBrowsePreference
+import app.n_zik.android.playback.services.automotive.browse.homeRailActions
+import app.n_zik.android.playback.services.automotive.browse.inHomeGroup
+import app.n_zik.android.playback.services.automotive.browse.visibleHomeSections
+import app.n_zik.android.playback.services.automotive.models.AutoSelectionStore
+import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
+import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
+import app.n_zik.android.utils.quickPicksSectionOrderKey
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 import app.n_zik.innertube.requests.HomePage
@@ -34,7 +36,7 @@ class AutoHomeShelvesTest {
         val prefs = RuntimeEnvironment.getApplication().getSharedPreferences("auto-home-test", 0)
         val access = buildSectionDefs().getValue("quick_access")
         assertTrue(buildSectionDefs().values.all {
-            app.n_zik.android.playback.services.automotive.browse.handlers.isAutoHomeBrowsePreference(it.preferenceKey)
+            isAutoHomeBrowsePreference(it.preferenceKey)
         })
         prefs.edit().putString(quickPicksSectionOrderKey, """["history","quick_access","tips"]""")
             .putBoolean(access.preferenceKey, false).commit()
@@ -52,7 +54,7 @@ class AutoHomeShelvesTest {
         val rows = listOf("access", "history").flatMap { key ->
             val rail = List(124) { index ->
                 MediaItem.Builder().setMediaId("$key-$index").setMediaMetadata(
-                    androidx.media3.common.MediaMetadata.Builder().setIsBrowsable(true).setIsPlayable(false).build()
+                    MediaMetadata.Builder().setIsBrowsable(true).setIsPlayable(false).build()
                 ).build().inHomeGroup(key, key)
             }
             store.capture(parent, homeRailActions(context, rail))
@@ -68,7 +70,6 @@ class AutoHomeShelvesTest {
             assertEquals(124, store.resolveAction(shuffle)?.items?.size)
         }
     }
-
 
     @Test
     fun `grid headings preserve identity and keep similarly named queues separate`() {
@@ -113,12 +114,45 @@ class AutoHomeShelvesTest {
     }
 
     @Test
-    fun `newer phone publication wins over Auto response and missing fields keep the response`() {
+    fun `newer phone publication wins only its shelf while Auto is fetching`() {
+        val old = HomePage(listOf(section("Old", song)), emptyList())
+        val fresh = HomePage(listOf(section("Fresh", album)), emptyList())
+        val charts = Innertube.ChartsPage(songs = listOf(song))
+        val start = AutoPageCache()
+        val published = start.publish(AutoHomePages(home = fresh), 10L)
+        val cache = published.fetched(start, AutoHomePages(home = old, charts = charts), 20L)
+        assertEquals(AutoHomePages(home = fresh, charts = charts), cache.fresh(20L))
+        assertEquals(AutoHomePages(charts = charts), cache.fresh(60_010L))
+        assertEquals(AutoHomePages(), cache.fresh(60_020L))
+    }
+
+    @Test
+    fun `first phone snapshot equal to expired Auto content cannot block a pending refresh`() {
         val old = AutoHomePages(home = HomePage(listOf(section("Old", song)), emptyList()))
         val fresh = AutoHomePages(home = HomePage(listOf(section("Fresh", album)), emptyList()))
-        assertEquals(fresh, old.preferPublished(fresh))
-        assertEquals(old, old.preferPublished(AutoHomePages()))
-        assertEquals(old, old.preferPublished(null))
+        val empty = AutoPageCache()
+        val start = empty.fetched(empty, old, 0L)
+        val published = start.publish(old, 60_001L)
+        assertEquals(AutoHomePages(), published.fresh(60_001L))
+        assertEquals(fresh, published.fetched(start, fresh, 60_002L).fresh(60_002L))
+    }
+
+    @Test
+    fun `partial and identical phone snapshots never renew unrelated deadlines or restore stale data`() {
+        val old = HomePage(listOf(section("Old", song)), emptyList())
+        val fresh = HomePage(listOf(section("Fresh", album)), emptyList())
+        val discover = Innertube.DiscoverPage(listOf(album), emptyList())
+        val related = Innertube.RelatedPage(albums = listOf(album))
+        val initial = AutoHomePages(home = old, discover = discover)
+        val start = AutoPageCache().publish(initial, 0L)
+            .publish(initial, 30_000L)
+            .publish(AutoHomePages(related = related), 50_000L)
+        assertEquals(initial.copy(related = related), start.fresh(59_999L))
+        assertEquals(AutoHomePages(related = related), start.fresh(60_000L))
+        val updated = start.fetched(start, AutoHomePages(home = fresh), 60_100L)
+            .publish(initial.copy(related = related), 90_000L)
+        assertEquals(AutoHomePages(home = fresh), updated.fresh(110_000L))
+        assertEquals(AutoHomePages(), updated.fresh(120_100L))
     }
 
     @Test

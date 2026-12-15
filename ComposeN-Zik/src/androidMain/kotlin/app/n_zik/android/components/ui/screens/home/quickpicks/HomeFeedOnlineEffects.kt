@@ -27,7 +27,7 @@ internal fun HomeFeedOnlineEffects(
             state.relatedPageResult.value?.getOrNull(),
         )
         LaunchedEffect(state, pages) {
-            if (state.isCurrentAccount()) publishAutoHomePages(context, state.selectedCountryCode, pages)
+            publishAutoHomePages(context, state, pages)
         }
     }
 
