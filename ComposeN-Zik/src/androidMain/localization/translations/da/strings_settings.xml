@@ -629,6 +629,9 @@
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
     <string name="settings_youtube_search_paused_description">Søgninger bruger gæstetilstand, mens søgehistorikken er sat på pause. Dit valg vil blive genoprettet, når historikken genoptages.</string>
     <string name="settings_youtube_authenticated_search_label">Brug konto til søgninger</string>
+    <string name="settings_youtube_logout_browser_retained">Din Google-konto kan forblive logget ind på den indbyggede browser. Enhver, der bruger denne profil, kan muligvis logge ind igen uden adgangskode.</string>
+    <string name="settings_youtube_logout_forget">Glem dette browser-login</string>
+    <string name="settings_youtube_logout_forget_description">Ryd cookies og webstedsdata for denne browserprofil, herunder alle dens YouTube-kanaler. Andre browserprofiler forbliver logget på.</string>
     <string name="settings_youtube_logout_confirmation">Log af fra YouTube Music i N-Zik? Dit lokale bibliotek og downloads vil forblive på denne enhed.</string>
     <string name="settings_youtube_connection_required_description">Opret forbindelse til YouTube først for at aktivere denne indstilling</string>
     <string name="settings_youtube_library_sync_content_description">Spillelister, album, kunstnere, historie, lignende osv.</string>
@@ -658,4 +661,11 @@
     <string name="video_subtitle_size_description">Juster størrelsen af undertekster på musikvideoer.</string>
     <string name="video_subtitle_background">Undertekst baggrund</string>
     <string name="video_subtitle_background_description">Tilføj en mørk baggrund bag undertekster for bedre kontrast.</string>
+    <string name="glass_top_bar">Top bjælke</string>
+    <string name="glass_top_bar_description">Stil den fulde N-Zik-header, inklusive statuslinjen. Effekten forsvinder, når headeren kollapser.</string>
+    <string name="glass_system_status_bar">Statuslinje</string>
+    <string name="glass_system_status_bar_description">Holde effekten bag Android ur og status ikoner, når overskriften kollapser.</string>
+    <string name="glass_system_status_bar_managed">Inkluderet i topbjælken. Deaktivér topbjælken for at style statusbjælken separat.</string>
+    <string name="glass_system_navigation_bar">Android-navigationsbjælke</string>
+    <string name="glass_system_navigation_bar_description">Stil området bag Android navigationsknapper eller gestus håndtag.</string>
 </resources>
