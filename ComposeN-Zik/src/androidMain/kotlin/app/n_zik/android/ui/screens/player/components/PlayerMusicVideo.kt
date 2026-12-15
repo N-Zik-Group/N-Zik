@@ -26,7 +26,6 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
@@ -36,6 +35,7 @@ import timber.log.Timber
 import app.n_zik.android.enums.PlayerOpeningMode
 import app.n_zik.android.playback.services.SabrBootstrapExpiredException
 import app.n_zik.android.playback.services.canResolvePlayerVideo
+import app.n_zik.android.playback.services.isExpiredUrlError
 import app.n_zik.android.playback.services.resolvePlayerVideo
 import app.n_zik.android.playback.services.videoQualityForNetwork
 import app.n_zik.android.utils.DEFAULT_VIDEO_QUALITY
@@ -257,9 +257,7 @@ internal fun rememberPlayerMusicVideo(
                     .filterIsInstance<SabrBootstrapExpiredException>().firstOrNull()
                 session.ready = false
                 launch(start = CoroutineStart.UNDISPATCHED) {
-                    val forbidden = generateSequence<Throwable>(error) { it.cause }.take(16)
-                        .any { it is HttpDataSource.InvalidResponseCodeException && it.responseCode == 403 }
-                    clip.recoverVideo(expired, ::currentClip, session::unavailable, directForbidden = forbidden) { replacement ->
+                    clip.recoverVideo(expired, ::currentClip, session::unavailable, directExpired = error.isExpiredUrlError()) { replacement ->
                         session.videoSize = VideoSize.UNKNOWN
                         video.prepareClip(clip.mediaSource(), replacement, audio)
                     }
@@ -327,6 +325,13 @@ internal fun rememberPlayerMusicVideo(
                 delay(if (clip.stream.hasMappedSegments && audio.isPlaying) 100L else 750L)
                 if (!currentClip()) break
                 val now = SystemClock.elapsedRealtime()
+                if (clip.firstFrameTimedOut(now, session.ready)) {
+                    clip.recoverVideo(null, ::currentClip, session::unavailable) { replacement ->
+                        session.videoSize = VideoSize.UNKNOWN
+                        video.prepareClip(clip.mediaSource(), replacement, audio)
+                    }
+                    if (!currentClip()) break
+                }
                 if (now - lastCheck >= 750L) {
                     lastCheck = now
                     val valid = clip.stream.ownsSession()

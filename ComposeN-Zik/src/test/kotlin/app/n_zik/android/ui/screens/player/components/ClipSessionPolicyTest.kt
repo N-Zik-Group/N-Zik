@@ -19,10 +19,37 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.playback.services.PlayerVideoSource
 import app.n_zik.android.playback.services.PlayerVideoStream
 
 @RunWith(RobolectricTestRunner::class)
 class ClipSessionPolicyTest {
+    @Test
+    fun `fixed quality timeout restores the old stream and direct expiry renews only once`() = runTest {
+        val original = mockk<PlayerVideoStream> {
+            coEvery { ownsSession() } returns true
+            every { source } returns mockk<PlayerVideoSource.Direct>()
+        }
+        val renewed = mockk<PlayerVideoStream> { coEvery { ownsSession() } returns true }
+        coEvery { original.renew(null, 720, any()) } returns renewed
+        val clip = ClipSession("audio", original, 720)
+        val target = ClipQuality(1080, 1080)
+        assertTrue(clip.beginChange(target))
+        clip.finishChange(mockk(), target)
+        val now = SystemClock.elapsedRealtime()
+        assertFalse(clip.firstFrameTimedOut(now, true))
+        assertTrue(clip.firstFrameTimedOut(now + 15_000, true))
+        clip.recoverVideo(null, { true }, { error("Unexpected stop") }) { assertEquals(original, it) }
+        clip.confirmFrame()
+        assertFalse(clip.changing)
+        assertFalse(clip.firstFrameTimedOut(now + 15_000, true))
+        clip.recoverVideo(null, { true }, { error("Unexpected stop") }, true) { assertEquals(renewed, it) }
+        clip.confirmFrame()
+        var stopped = false
+        clip.recoverVideo(null, { true }, { stopped = true }, true) { error("Repeated renewal") }
+        assertTrue(stopped)
+    }
+
     @Test
     fun `video selection waits for a preparing timeline but never waits indefinitely`() = runTest {
         var reads = 0

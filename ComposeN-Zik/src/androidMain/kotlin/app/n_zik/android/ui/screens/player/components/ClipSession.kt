@@ -65,6 +65,7 @@ internal fun ExoPlayer.prepareClip(source: MediaSource, stream: PlayerVideoStrea
     prepare()
 }
 
+private const val FIRST_FRAME_TIMEOUT_MS = 12_000L
 private const val AUTO_RETRY_DELAY_MS = 12_000L
 
 internal data class ClipQuality(val setting: Int, val limit: Int)
@@ -84,9 +85,16 @@ internal class ClipSession(
     @OptIn(UnstableApi::class)
     fun mediaSource(): MediaSource {
         meter = VideoThroughput()
-        adaptation.reset(SystemClock.elapsedRealtime())
+        val now = SystemClock.elapsedRealtime()
+        adaptation.reset(now)
+        frameRequestedAt = now
         return createPlayerVideoMediaSource(stream.source, meter)
     }
+
+    private var frameRequestedAt = SystemClock.elapsedRealtime()
+
+    fun firstFrameTimedOut(nowMs: Long, ready: Boolean): Boolean =
+        !renewing && (awaitingFrame || !ready) && nowMs - frameRequestedAt >= FIRST_FRAME_TIMEOUT_MS
 
     fun onSeek(nowMs: Long) {
         adaptation.reset(nowMs, graceMs = 2_000L)
@@ -243,7 +251,7 @@ internal class ClipSession(
         failure: SabrBootstrapExpiredException?,
         current: () -> Boolean,
         unavailable: () -> Unit,
-        directForbidden: Boolean = false,
+        directExpired: Boolean = false,
         prepare: (PlayerVideoStream) -> Unit,
     ) {
         if (renewing || !current()) return
@@ -251,7 +259,7 @@ internal class ClipSession(
         renewing = true
         changing = true
         // One renewal per clip, including quality changes and their rollback.
-        val direct = !renewalUsed && directForbidden && failed.source is PlayerVideoSource.Direct
+        val direct = !renewalUsed && directExpired && failed.source is PlayerVideoSource.Direct
         val sabr = !renewalUsed && failure != null && failed.source is PlayerVideoSource.Sabr
         val renewed = if (direct || sabr) {
             renewalUsed = true
@@ -263,7 +271,7 @@ internal class ClipSession(
         val owned = candidate?.ownsSession() == true
         if (!current() || stream !== failed) return
         renewing = false
-        if (!owned || candidate == null) {
+        if (!owned) {
             unavailable()
             return
         }
