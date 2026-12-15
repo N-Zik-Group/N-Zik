@@ -36,8 +36,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.CancellationException
-import timber.log.Timber
 
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
@@ -177,28 +175,7 @@ internal fun ThemeStoreLanding(
     val publicationAlertsFor: (Long) -> Boolean = remember(library, publicationSettingVersion) {
         { id -> library.publicationsEnabled(id) }
     }
-    var loadedCreators by remember(catalog) { mutableStateOf<List<CreatorProfile>?>(null) }
-    var creatorsLoading by remember(catalog) { mutableStateOf(!offline) }
-    var creatorsFailed by remember(catalog) { mutableStateOf(false) }
-    val creators = loadedCreators.orEmpty()
-    LaunchedEffect(catalog, retry, offline) {
-        if (offline) {
-            creatorsLoading = false
-            return@LaunchedEffect
-        }
-        creatorsLoading = true
-        creatorsFailed = false
-        try {
-            loadedCreators = catalog.creators()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            creatorsFailed = true
-            Timber.tag("ThemeStore").w(error, "Could not load creators")
-        } finally {
-            creatorsLoading = false
-        }
-    }
+    val (creators, creatorsPending, creatorsFailed) = rememberThemeStoreCreators(catalog, retry, offline)
     val glass = rememberGlassSettings().enabled
     ObserveThemeStoreCatalogRefresh(catalogRefresh, context, profileId, owner, library, catalog, retry, offline)
 
@@ -227,7 +204,6 @@ internal fun ThemeStoreLanding(
     val isPreviewSection = !hasExploreQuery && effectiveTag == null && selectedTags.isEmpty() && section == null
     val labels = availableTabs.map { stringResource(it.label) }
 
-    val creatorsPending = creatorsLoading && loadedCreators == null
     val themesPending = loading && themes == null
     val visibleAuthors = if (searchTerm.isBlank()) authorIds else matchingCreators
     val authorPending = if (creatorId != null) creatorId !in authorIds else visibleAuthors.isEmpty()
