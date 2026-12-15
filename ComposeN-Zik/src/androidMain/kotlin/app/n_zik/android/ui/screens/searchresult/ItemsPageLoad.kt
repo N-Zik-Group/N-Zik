@@ -90,6 +90,14 @@ internal class ItemsPageLoadState(
     var loadingMore by mutableStateOf(false)
     var initialRetry by mutableIntStateOf(0)
     var continuationRetry by mutableIntStateOf(0)
+    private var consumedRetry = 0
+
+    fun consumeContinuationRetry(): Boolean {
+        if (continuationRetry == consumedRetry) return false
+        consumedRetry = continuationRetry
+        return true
+    }
+
     var continuationFailed: Boolean
         get() = continuationState.failedToken?.let { it == pageState.value?.continuation } == true
         set(failed) { continuationState.failedToken = pageState.value?.continuation?.takeIf { failed } }
@@ -152,7 +160,7 @@ internal fun <T : Innertube.Item> rememberItemsPageLoad(
     LaunchedEffect(state, hasProvider, isOnline, forceShimmer, state.continuationRetry) {
         val load = updatedProvider ?: return@LaunchedEffect
         if (!isOnline || forceShimmer || state.continuationFailed) return@LaunchedEffect
-        var retry = state.continuationRetry > 0
+        var retry = state.consumeContinuationRetry()
         while (true) {
             val page = snapshotFlow {
                 pageState.value?.takeIf {

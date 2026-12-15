@@ -74,6 +74,18 @@ internal class DiscoveryCatalogueTest : CatalogueRequestFixture() {
     }
 
     @Test
+    fun `typed suggestions tolerate unknown peers but reject unknown only responses`() = runTest {
+        respond = { """{"contents":[{"futureRenderer":{}},{"sectionListRenderer":{"contents":[
+            {"otherRenderer":{}},{"musicShelfRenderer":{"contents":[
+                {"searchSuggestionRenderer":{"suggestion":{"runs":[{"text":"jazz"}]},"navigationEndpoint":{}}}
+            ]}}
+        ]}}]}""" }
+        assertEquals(listOf("jazz"), checkNotNull(Innertube.searchSuggestionsWithItems("ja")).getOrThrow().queries)
+        respond = { """{"contents":[{"futureRenderer":{}}]}""" }
+        assertTrue(checkNotNull(Innertube.searchSuggestionsWithItems("ja")).isFailure)
+    }
+
+    @Test
     fun `mixed suggestions keep queries and media from one section`() {
         val response = innertubeResponseJson.decodeFromString<GetSearchSuggestionsResponse>(
             """{"contents":[{"searchSuggestionsSectionRenderer":{"contents":[

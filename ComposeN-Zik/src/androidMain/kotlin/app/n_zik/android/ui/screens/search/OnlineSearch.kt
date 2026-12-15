@@ -2,22 +2,16 @@ package app.n_zik.android.ui.screens.search
 
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,17 +19,15 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextRange
@@ -56,7 +48,6 @@ import app.n_zik.android.components.menu.album.OnlineAlbumItemMenu
 import app.n_zik.android.components.menu.artist.OnlineArtistItemMenu
 import app.n_zik.android.components.menu.playlist.OnlinePlaylistItemMenu
 import app.n_zik.android.components.menu.video.VideoItemMenu
-import app.n_zik.android.components.navigation.header.HeaderNativeActionIconSize
 import app.n_zik.android.components.navigation.onlinePlaylistRoute
 import app.n_zik.android.components.search.SearchBarBubble
 import app.n_zik.android.components.search.SearchEmptyFeedback
@@ -65,7 +56,6 @@ import app.n_zik.android.components.search.SearchHistorySection
 import app.n_zik.android.components.search.SearchHistoryStore
 import app.n_zik.android.components.search.SearchNoResults
 import app.n_zik.android.components.search.SearchResultsViewport
-import app.n_zik.android.components.search.SearchSuggestionEditAction
 import app.n_zik.android.components.search.UnifiedSearchBar
 import app.n_zik.android.components.search.filterSearchHistory
 import app.n_zik.android.components.search.hasContent
@@ -73,7 +63,6 @@ import app.n_zik.android.components.search.rememberSearchHistory
 import app.n_zik.android.components.settings.common.SettingsSearchBarPadding
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.SearchDisplayOrder
-import app.n_zik.android.typography
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.rememberShimmerRows
@@ -101,9 +90,11 @@ import app.n_zik.android.utils.pauseSearchHistoryKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.searchDisplayOrderKey
-import app.n_zik.android.utils.secondary
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.searchSuggestionsWithItems
+
+internal fun isCurrentSuggestion(query: String, current: String): Boolean =
+    query.isNotBlank() && query == current
 
 /** Online search with independent local and YouTube histories. */
 @UnstableApi
@@ -134,8 +125,10 @@ fun OnlineSearch(
     }
 
     val suggestionQuery = textFieldValue.text
+    val currentQuery by rememberUpdatedState(suggestionQuery)
     val suggestionScope = rememberItemsPageScope(isSearch = true)
-    var suggestionResponse by remember(suggestionScope) {
+    fun canUseSuggestion() = isCurrentSuggestion(suggestionQuery, currentQuery) && suggestionScope.isCurrent(context)
+    var suggestionResponse by remember(suggestionScope, suggestionQuery) {
         mutableStateOf<Pair<String, Result<Innertube.SearchSuggestions>?>?>(null)
     }
     LaunchedEffect(suggestionQuery, suggestionScope) {
@@ -152,7 +145,7 @@ fun OnlineSearch(
     }
     val queryPending = suggestionQuery.isNotBlank() && suggestionResponse?.first != suggestionQuery
     val response = suggestionResponse?.second?.takeIf {
-        suggestionQuery.isNotBlank() && (!queryPending || it.isSuccess)
+        suggestionQuery.isNotBlank() && !queryPending
     }
     val parental by rememberPreference(parentalControlEnabledKey, false)
     val recommendations = response?.getOrNull()
@@ -290,7 +283,7 @@ fun OnlineSearch(
             suggestionsResult?.getOrNull()?.takeIf { it.hasContent() }?.let { suggestions ->
                 item(key = "search_suggestions_title", contentType = "section_title") {
                     TitleMiniSection(title = stringResource(R.string.search_suggestions_title),
-                        modifier = Modifier.animateItem(fadeInSpec = null).then(rowFade.modifier(0)).padding(start = 24.dp)
+                        modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).then(rowFade.modifier(0)).padding(start = 24.dp)
                     )
                 }
 
@@ -300,10 +293,10 @@ fun OnlineSearch(
                             song = mediaItem.asSong,
                             sourceMediaItem = { mediaItem.fromSurface(PlaybackSurface.OnlineSearch) },
                             navController = navController,
-                            modifier = Modifier.animateItem(fadeInSpec = null).then(rowFade.modifier(0))
+                            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).then(rowFade.modifier(0))
                                 .clip(uiRoundnessShape()),
                             onClick = {
-                                if (!queryPending) {
+                                if (canUseSuggestion()) {
                                     recordOnlineQuery()
                                     binder?.player?.forcePlay(mediaItem.fromSurface(PlaybackSurface.OnlineSearch))
                                 }
@@ -318,10 +311,11 @@ fun OnlineSearch(
                             album = album,
                             thumbnailSizePx = songThumbnailSizePx,
                             thumbnailSizeDp = songThumbnailSizeDp,
-                            modifier = Modifier.animateItem(fadeInSpec = null).then(rowFade.modifier(0))
+                            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).then(rowFade.modifier(0))
                                 .clip(uiRoundnessShape()).combinedClickable(
                                     enabled = !queryPending,
-                                    onLongClick = {
+                                    onLongClick = menu@{
+                                        if (!canUseSuggestion()) return@menu
                                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                                         menuState.display {
                                             OnlineAlbumItemMenu(
@@ -330,7 +324,8 @@ fun OnlineSearch(
                                             ).MenuComponent()
                                         }
                                     },
-                                    onClick = {
+                                    onClick = click@{
+                                        if (!canUseSuggestion()) return@click
                                         recordOnlineQuery()
                                         navController.navigate(route = "${NavRoutes.album.name}/${album.key}")
                                     }
@@ -345,10 +340,11 @@ fun OnlineSearch(
                             artist = artist,
                             thumbnailSizePx = songThumbnailSizePx,
                             thumbnailSizeDp = songThumbnailSizeDp,
-                            modifier = Modifier.animateItem(fadeInSpec = null).then(rowFade.modifier(0))
+                            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).then(rowFade.modifier(0))
                                 .clip(uiRoundnessShape()).combinedClickable(
                                     enabled = !queryPending,
-                                    onLongClick = {
+                                    onLongClick = menu@{
+                                        if (!canUseSuggestion()) return@menu
                                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                                         menuState.display {
                                             OnlineArtistItemMenu(
@@ -357,7 +353,8 @@ fun OnlineSearch(
                                             ).MenuComponent()
                                         }
                                     },
-                                    onClick = {
+                                    onClick = click@{
+                                        if (!canUseSuggestion()) return@click
                                         recordOnlineQuery()
                                         navController.navigate(route = "${NavRoutes.artist.name}/${artist.key}")
                                     }
@@ -372,10 +369,11 @@ fun OnlineSearch(
                             playlist = playlist,
                             thumbnailSizePx = songThumbnailSizePx,
                             thumbnailSizeDp = songThumbnailSizeDp,
-                            modifier = Modifier.animateItem(fadeInSpec = null).then(rowFade.modifier(0))
+                            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).then(rowFade.modifier(0))
                                 .clip(uiRoundnessShape()).combinedClickable(
                                     enabled = !queryPending,
-                                    onLongClick = {
+                                    onLongClick = menu@{
+                                        if (!canUseSuggestion()) return@menu
                                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                                         menuState.display {
                                             OnlinePlaylistItemMenu(
@@ -384,7 +382,8 @@ fun OnlineSearch(
                                             ).MenuComponent()
                                         }
                                     },
-                                    onClick = {
+                                    onClick = click@{
+                                        if (!canUseSuggestion()) return@click
                                         recordOnlineQuery()
                                         navController.navigate(route = onlinePlaylistRoute(playlist.key))
                                     }
@@ -399,10 +398,11 @@ fun OnlineSearch(
                             video = video,
                             thumbnailHeightDp = songThumbnailSizeDp,
                             thumbnailWidthDp = songThumbnailSizeDp,
-                            modifier = Modifier.animateItem(fadeInSpec = null).then(rowFade.modifier(0))
+                            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).then(rowFade.modifier(0))
                                 .clip(uiRoundnessShape()).combinedClickable(
                                     enabled = !queryPending,
-                                    onLongClick = {
+                                    onLongClick = menu@{
+                                        if (!canUseSuggestion()) return@menu
                                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                                         menuState.display {
                                             VideoItemMenu(
@@ -411,7 +411,8 @@ fun OnlineSearch(
                                             ).MenuComponent()
                                         }
                                     },
-                                    onClick = {
+                                    onClick = click@{
+                                        if (!canUseSuggestion()) return@click
                                         recordOnlineQuery()
                                         binder?.player?.forcePlay(video.asMediaItem.fromSurface(PlaybackSurface.OnlineSearch))
                                     }
@@ -426,7 +427,8 @@ fun OnlineSearch(
                     key = { "search_query:$it" },
                     contentType = { "search_query" },
                 ) { query ->
-                    val editQuery: () -> Unit = {
+                    val editQuery: () -> Unit = edit@{
+                        if (!canUseSuggestion()) return@edit
                         onTextFieldValueChanged(
                             TextFieldValue(
                                 text = query,
@@ -437,41 +439,14 @@ fun OnlineSearch(
                             lazyListState.animateScrollToItem(0)
                         }
                     }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.animateItem(fadeInSpec = null).then(rowFade.modifier(0))
-                            .clip(uiRoundnessShape()).clickable (
-                                onClick = {
-                                    recordOnlineQuery(query)
-                                    onSearch(query)
-                                }
-                            )
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp)
-                            .padding(all = 16.dp)
+                    OnlineSuggestionRow(
+                        query,
+                        Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).then(rowFade.modifier(0)),
+                        editQuery,
                     ) {
-                        Spacer(
-                            modifier = Modifier
-                                .padding(horizontal = 8.dp)
-                                .size(20.dp)
-                        )
-
-                        BasicText(
-                            text = query,
-                            style = typography().s.secondary,
-                            modifier = Modifier
-                                .padding(horizontal = 8.dp)
-                                .weight(1f)
-                        )
-
-                        SearchSuggestionEditAction(onClick = editQuery) {
-                            Image(
-                                painter = painterResource(R.drawable.pencil),
-                                contentDescription = null,
-                                colorFilter = ColorFilter.tint(colorPalette().textDisabled),
-                                modifier = Modifier
-                                    .size(HeaderNativeActionIconSize)
-                            )
+                        if (canUseSuggestion()) {
+                            recordOnlineQuery(query)
+                            onSearch(query)
                         }
                     }
                 }

@@ -21,21 +21,25 @@ import app.n_zik.innertube.utils.runCatchingNonCancellable
 suspend fun Innertube.searchSuggestionsWithItems(input: String) = runCatchingNonCancellable {
     require(input.isNotBlank())
     val response = getSearchSuggestions(input = input).innertubeBody<JsonObject>()
-    parseTypedSuggestions(GetSearchSuggestionsResponse(suggestionSections(response).map {
+    parseTypedSuggestions(GetSearchSuggestionsResponse(suggestionSections(response, allowUnknownPeers = true).map {
         GetSearchSuggestionsResponse.Content(innertubeResponseJson.decodeFromJsonElement<SearchSuggestionsSectionRenderer>(it))
     }))
 }
 
 /** WEB_REMIX also returns suggestions inside a section list of music shelves. */
-private fun suggestionSections(response: JsonObject): List<JsonObject> =
-    checkNotNull(response["contents"] as? JsonArray).flatMap { section ->
+private fun suggestionSections(response: JsonObject, allowUnknownPeers: Boolean = false): List<JsonObject> {
+    val contents = checkNotNull(response["contents"] as? JsonArray)
+    val sections = contents.flatMap { section ->
         val shelves = section.field("sectionListRenderer", "contents") as? JsonArray ?: listOf(section)
-        shelves.map { shelf ->
-            checkNotNull(
-                (shelf.field("searchSuggestionsSectionRenderer") ?: shelf.field("musicShelfRenderer")) as? JsonObject
-            ) { "Unknown suggestion section" }
+        shelves.mapNotNull { shelf ->
+            val renderer = shelf.field("searchSuggestionsSectionRenderer") ?: shelf.field("musicShelfRenderer")
+            if (renderer == null && allowUnknownPeers) null
+            else checkNotNull(renderer as? JsonObject) { "Unknown suggestion section" }
         }
     }
+    check(!allowUnknownPeers || contents.isEmpty() || sections.isNotEmpty()) { "No recognized suggestion section" }
+    return sections
+}
 
 internal fun parseTypedSuggestions(response: GetSearchSuggestionsResponse): Innertube.SearchSuggestions {
     val rows = response.contents.orEmpty().flatMap { it.searchSuggestionsSectionRenderer.contents }
