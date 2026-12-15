@@ -132,12 +132,27 @@ private class CachedPages(val owner: PageOwner, val pages: AutoHomePages) {
     val timestamp = SystemClock.elapsedRealtime()
 }
 
+internal fun AutoHomePages.preferPublished(newer: AutoHomePages?) = if (newer == null) this else AutoHomePages(
+    newer.home ?: home, newer.discover ?: discover, newer.charts ?: charts, newer.related ?: related,
+)
+
+internal fun HomePage?.needsAutoRetry() = this?.isComplete != true
+
+internal fun HomePage?.recoverAutoHome(update: HomePage?): HomePage? = when {
+    update == null -> this
+    this == null || isComplete -> update
+    else -> mergeHomeFeed(this, update)
+}
+
 private val pageLock = Mutex()
+private val publicationLock = Any()
 @Volatile private var cachedPages: CachedPages? = null
 
 internal fun publishAutoHomePages(context: Context, country: Countries, pages: AutoHomePages) {
     val owner = context.pageOwner()
-    if (owner.country == country) cachedPages = CachedPages(owner, pages)
+    synchronized(publicationLock) {
+        if (owner.country == country) cachedPages = CachedPages(owner, pages)
+    }
 }
 
 private suspend fun <T> boundedShelf(name: String, request: suspend () -> T?): T? =
@@ -160,17 +175,18 @@ private suspend fun Context.fetchPages(owner: PageOwner, enabled: Set<String>): 
     }?.pages ?: AutoHomePages()
     val pages = coroutineScope {
         val home = async {
-            if (old.home != null || enabled.none { it in youtubeShelves || it == "moods" || it == "generic_ytm_sections" }) {
+            if (!old.home.needsAutoRetry() || enabled.none { it in youtubeShelves || it == "moods" || it == "generic_ytm_sections" }) {
                 return@async old.home
             }
             var partial: HomePage? = null
-            boundedShelf("Home") {
+            val fetched = boundedShelf("Home") {
                 val login = owner.account.useLoginForBrowse && isYouTubeLoggedIn()
                 YtMusic.getHomePage(setLogin = login, onProgress = {
                     if (!current()) throw CancellationException("Home access changed")
                     partial = it
                 }).getOrThrow()
             } ?: partial
+            old.home.recoverAutoHome(fetched)
         }
         val charts = async {
             old.charts ?: if ("charts" in enabled) boundedShelf("charts") {
@@ -196,8 +212,15 @@ private suspend fun Context.fetchPages(owner: PageOwner, enabled: Set<String>): 
         AutoHomePages(home.await()?.availableShelves(), discover.await(), charts.await(), related.await())
     }
     if (!current()) return@withLock AutoHomePages()
-    if (cachedPages === previous && pages != old) cachedPages = CachedPages(owner, pages)
-    pages
+    synchronized(publicationLock) {
+        val latest = cachedPages
+        if (latest !== previous) {
+            pages.preferPublished(latest?.takeIf { it.owner == owner }?.pages)
+        } else {
+            if (pages != old) cachedPages = CachedPages(owner, pages)
+            pages
+        }
+    }
 }
 
 private val discoverIds = setOf("new_albums", "new_albums_artists", "moods_genres")

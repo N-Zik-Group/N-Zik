@@ -97,6 +97,31 @@ class AutoHomeShelvesTest {
         HomePage.Section(name, null, null, null, items.toList())
 
     @Test
+    fun `partial home retries without losing already usable rails on another failed request`() {
+        val partial = HomePage(listOf(section("First", song)), emptyList(), isComplete = false)
+        val next = HomePage(listOf(section("Second", album)), emptyList(), isComplete = false)
+        assertTrue(partial.needsAutoRetry())
+        assertEquals(partial, partial.recoverAutoHome(null))
+        val accumulated = partial.recoverAutoHome(next)
+        assertEquals(listOf("First", "Second"), accumulated?.sections?.map { it.title })
+        val complete = next.copy(isComplete = true)
+        val recovered = requireNotNull(accumulated.recoverAutoHome(complete))
+        assertEquals(listOf("First", "Second"), recovered.sections.map { it.title })
+        assertEquals(listOf(song, album), recovered.sections.flatMap { it.items })
+        assertTrue(recovered.isComplete)
+        assertTrue(!recovered.needsAutoRetry())
+    }
+
+    @Test
+    fun `newer phone publication wins over Auto response and missing fields keep the response`() {
+        val old = AutoHomePages(home = HomePage(listOf(section("Old", song)), emptyList()))
+        val fresh = AutoHomePages(home = HomePage(listOf(section("Fresh", album)), emptyList()))
+        assertEquals(fresh, old.preferPublished(fresh))
+        assertEquals(old, old.preferPublished(AutoHomePages()))
+        assertEquals(old, old.preferPublished(null))
+    }
+
+    @Test
     fun `matching sections merge in display order and generic rails retain their own titles`() {
         val explicit = song.copy(
             info = Innertube.Info("Restricted", NavigationEndpoint.Endpoint.Watch(videoId = "other")),
