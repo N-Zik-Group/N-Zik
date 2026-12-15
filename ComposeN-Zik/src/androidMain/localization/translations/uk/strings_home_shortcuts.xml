@@ -15,4 +15,10 @@
     <string name="home_shortcuts_add">Додати ярлик</string>
     <string name="home_shortcuts_count">Додати ярлик (%1$d/%2$d)</string>
     <string name="home_shortcuts_settings">Вибрати й організувати ярлики для головного екрану і віджету швидкого доступу.</string>
+    <string name="home_shortcuts_hide">Приховати ярлик</string>
+    <string name="home_shortcuts_hidden">Hidden shortcuts (%1$d)</string>
+    <string name="home_shortcuts_restore">Виберіть комбінації клавіш для відновлення</string>
+    <string name="home_shortcuts_unavailable">%1$s (недоступно, #%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">Цей контакт в даний час недоступний.</string>
+    <string name="home_shortcuts_pin_full">Зніміть прапорець з іншого позначки, щоб звільнити місце.</string>
 </resources>
