@@ -1,6 +1,5 @@
 package app.n_zik.android.ui.screens.localplaylist
 
-import app.n_zik.android.utils.player.enqueueFromSwipe
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -21,12 +21,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.R
 import app.n_zik.android.cleanPrefix
@@ -34,6 +38,9 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.glassGlobalIndication
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.playlist.PlaylistSongsSort
+import app.n_zik.android.components.playlist.rememberPlaylistDownloadStates
+import app.n_zik.android.components.playlist.removeStoredPlaylistSongs
+import app.n_zik.android.components.settings.appearance.preview.ThemePreviewSession
 import app.n_zik.android.components.shuffleButtonIcon
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Search
@@ -42,47 +49,42 @@ import app.n_zik.android.components.ui.rememberCollectionFavoritesButton
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistLinkKind
 import app.n_zik.android.core.database.PlaylistStateManager
-import app.n_zik.android.components.playlist.removeStoredPlaylistSongs
 import app.n_zik.android.core.database.playlistLinkKind
-import app.n_zik.android.utils.excludeMediaItems
-import app.n_zik.android.listentogether.listenTogetherGuestLock
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.components.playlist.rememberPlaylistDownloadStates
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.MaxSongs
 import app.n_zik.android.enums.PlaylistSongSortBy
 import app.n_zik.android.enums.QueueSwipeAction
 import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.isUnmatched
 import app.n_zik.android.playback.utils.Shuffler
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
+import app.n_zik.android.ui.components.rememberShimmerRows
+import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.Playlist
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.excludeMediaItems
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.maxSongsInQueueKey
+import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.player.playCollectionSelection
-import app.n_zik.android.utils.startPlaylistRowDownload
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.queueSwipeLeftActionKey
 import app.n_zik.android.utils.queueSwipeRightActionKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showFloatingIconKey
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewSession
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import androidx.media3.common.MediaItem
-import app.n_zik.android.playback.services.PlayerServiceModern
-import androidx.compose.foundation.lazy.LazyListState
-import app.n_zik.android.ui.components.tab.toolbar.Button
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
+import app.n_zik.android.utils.startPlaylistRowDownload
 
 @UnstableApi
 @ExperimentalFoundationApi
@@ -184,6 +186,8 @@ internal fun LocalPlaylistTrackList(
                 .fillMaxWidth()
     ) {
         CompositionLocalProvider(LocalDownloadStatesMap provides downloadStatesMap) {
+        val displayedSongs = if (onDeviceOnly) itemsOnDisplay().filter { it.isLocal } else itemsOnDisplay()
+        val rowFade = rememberShimmerRows(forceShimmer || displayedSongs.needsLoadingPlaceholders(songProjectionReady), 0)
         LazyColumn(
                 contentPadding = rememberPageChromeContentPadding(PaddingValues(bottom = Dimensions.bottomSpacer)),
             state = lazyListState,
@@ -192,8 +196,9 @@ internal fun LocalPlaylistTrackList(
                 .fillMaxSize()
         ) {
             item(key = "header", contentType = 0) { header(collectionFavorites) }
-            val displayedSongs = if (onDeviceOnly) itemsOnDisplay().filter { it.isLocal } else itemsOnDisplay()
             localPlaylistSongRows(
+                rowFade,
+                rowModifier = rowFade.modifier(0),
                 displayedSongs = displayedSongs,
                 showSearchEmpty = query.isNotBlank() && songProjectionReady && itemsOnDisplay().isEmpty(),
                 showPlaylistEmpty = !forceShimmer && songProjectionReady && query.isBlank() && displayedSongs.isEmpty(),

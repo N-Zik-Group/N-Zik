@@ -1,8 +1,5 @@
 package app.n_zik.android.ui.screens.localplaylist
 
-import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.layout.Box
@@ -11,6 +8,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -18,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.media3.common.MediaItem
@@ -26,31 +26,34 @@ import androidx.navigation.NavController
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
 
-import app.n_zik.android.ui.items.SongItemPlaceholders
-import app.n_zik.android.ui.items.SongItemPlaceholder
-import app.n_zik.android.ui.items.FullSongListPlaceholderCount
-import app.n_zik.android.playback.services.isUnmatched
-import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewSession
-import app.n_zik.android.components.search.SearchNoResults
-import app.n_zik.android.components.search.SearchEmptySpace
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.playlist.playlistMembershipSwipeAction
+import app.n_zik.android.components.search.SearchEmptySpace
+import app.n_zik.android.components.search.SearchNoResults
+import app.n_zik.android.components.settings.appearance.preview.ThemePreviewSession
 import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.PlaylistSongSortBy
 import app.n_zik.android.enums.QueueSwipeAction
 import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.playback.services.isUnmatched
+import app.n_zik.android.ui.components.LazyShimmer
+import app.n_zik.android.ui.components.ShimmerRows
 import app.n_zik.android.ui.components.SwipeableQueueItem
 import app.n_zik.android.ui.components.themed.IconButton
+import app.n_zik.android.ui.items.FullSongListPlaceholderCount
+import app.n_zik.android.ui.items.SongItemPlaceholder
+import app.n_zik.android.ui.items.SongItemPlaceholders
 
 @ExperimentalFoundationApi
 @UnstableApi
 @Composable
 internal fun LazyItemScope.LocalPlaylistSongRow(
+    rowModifier: Modifier,
     song: Song,
     reorderingState: ReorderableLazyListState,
     canReorder: () -> Boolean,
@@ -82,7 +85,7 @@ internal fun LazyItemScope.LocalPlaylistSongRow(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .animateItem()
+                .animateItem(fadeInSpec = null).then(rowModifier)
                 .zIndex(2f)
                 .then(if (previewPlacement != null) {
                     Modifier.onGloballyPositioned { previewPlacement(it.size.height > 0) }
@@ -148,6 +151,8 @@ internal fun LazyItemScope.LocalPlaylistSongRow(
 @ExperimentalFoundationApi
 @UnstableApi
 internal fun LazyListScope.localPlaylistSongRows(
+    rowFade: ShimmerRows,
+    rowModifier: Modifier,
     displayedSongs: List<Song>,
     showSearchEmpty: Boolean,
     showPlaylistEmpty: Boolean,
@@ -185,11 +190,11 @@ internal fun LazyListScope.localPlaylistSongRows(
     }
     if (showPlaylistEmpty) {
         item(key = "empty_playlist") {
-            SearchNoResults(fillRemainingViewport = true, text = stringResource(R.string.playlist_empty_no_songs))
+            SearchNoResults(modifier = rowModifier, fillRemainingViewport = true, text = stringResource(R.string.playlist_empty_no_songs))
         }
     }
     if (displayedSongs.needsLoadingPlaceholders(songProjectionReady)) {
-        item(key = "loading_songs") { SongItemPlaceholders(count = FullSongListPlaceholderCount) }
+        item(key = "loading_songs") { LazyShimmer(rowFade) { SongItemPlaceholders(count = FullSongListPlaceholderCount) } }
     }
     itemsIndexed(
         items = displayedSongs,
@@ -197,11 +202,12 @@ internal fun LazyListScope.localPlaylistSongRows(
         contentType = { _, song -> song },
     ) { index, song ->
         if (forceShimmer) {
-            SongItemPlaceholder(title = song.title, artist = song.artistsText, onDevice = song.isLocal)
+            LazyShimmer(rowFade) { SongItemPlaceholder(title = song.title, artist = song.artistsText, onDevice = song.isLocal) }
             return@itemsIndexed
         }
         val isRecommended = song.id in recommendationIds
         LocalPlaylistSongRow(
+            rowModifier = rowModifier,
             song = song,
             reorderingState = reorderingState,
             canReorder = canReorder,

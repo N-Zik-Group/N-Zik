@@ -38,6 +38,8 @@ import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.coil.resize
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.ArtworkShimmerPlaceholder
+import app.n_zik.android.ui.components.ShimmerFade
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.ui.components.themed.AutoResizeText
 import app.n_zik.android.ui.components.themed.FontSizeRange
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
@@ -45,10 +47,10 @@ import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.ExternalUris
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.fadingEdge
-import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.formatAsTime
 import app.n_zik.android.utils.isLandscape
 import app.n_zik.android.utils.medium
+import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.semiBold
 
 @Composable
@@ -80,9 +82,7 @@ internal fun OnlinePlaylistHeader(
                     top = WindowInsets.systemBars.asPaddingValues().calculateTopPadding() + Dimensions.fadeSpacingTop,
                     bottom = Dimensions.fadeSpacingBottom,
                 )
-                if (!isLandscape && showSongPlaceholders) {
-                    ArtworkShimmerPlaceholder(artworkFade)
-                } else if (!isLandscape)
+                if (!isLandscape && !showSongPlaceholders)
                     Box {
                         ImageCacheFactory.AsyncImage(
                             shape = null,
@@ -97,6 +97,7 @@ internal fun OnlinePlaylistHeader(
                                 .then(artworkFade)
                         )
                     }
+                ShimmerFade(!isLandscape && showSongPlaceholders) { ArtworkShimmerPlaceholder(artworkFade) }
                 Image(
                     painter = when {
                         browseId.startsWith("SPOTIFY_IMPORT") -> painterResource(R.drawable.spotify)
@@ -115,16 +116,8 @@ internal fun OnlinePlaylistHeader(
                 )
 
                 val headerTitle = title()
-                if (showSongPlaceholders) {
-                    ItemTextPlaceholder(
-                        text = null,
-                        style = typography().l.semiBold.copy(fontSize = 38.sp),
-                        width = 1f,
-                        modifier = Modifier.align(Alignment.BottomCenter)
-                            .padding(horizontal = 30.dp)
-                            .padding(bottom = 20.dp),
-                    )
-                } else AutoResizeText(
+                AutoResizeText(
+                    shimmer = showSongPlaceholders,
                     text = headerTitle.orEmpty(),
                     style = typography().l.semiBold,
                     fontSizeRange = FontSizeRange(32.sp, 38.sp),
@@ -156,32 +149,35 @@ internal fun OnlinePlaylistHeader(
                         formatAsTime(visibleDuration),
                     )
                 }
-                if (!isInitialLoading && showSongPlaceholders) {
-                    ItemTextPlaceholder(
-                        text = playlistSummary,
-                        style = typography().xs.medium,
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                        width = 0.32f,
-                    )
-                } else Row(
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    BasicText(
-                        text = playlistSummary,
-                        style = if (isInitialLoading) typography().xs.medium.copy(color = colorPalette().textSecondary)
-                            else typography().xs.medium,
-                        maxLines = 1,
-                        overflow = if (disableScrollingText) TextOverflow.Ellipsis else TextOverflow.Clip,
-                        modifier = if (disableScrollingText || isInitialLoading) Modifier
-                            else Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                    )
-                    CollectionSmartShuffleCount(
-                        active = smartShuffleActive,
-                        loading = smartShuffleLoading,
-                        count = visibleRecommendationCount,
-                        startPadding = 10.dp,
-                    )
+                Box(Modifier.align(Alignment.BottomCenter)) {
+                    ShimmerSlot(
+                        loading = !isInitialLoading && showSongPlaceholders,
+                        placeholder = {
+                            ItemTextPlaceholder(
+                                text = playlistSummary,
+                                style = typography().xs.medium,
+                                width = 0.32f,
+                            )
+                        },
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            BasicText(
+                                text = playlistSummary,
+                                style = if (isInitialLoading) typography().xs.medium.copy(color = colorPalette().textSecondary)
+                                    else typography().xs.medium,
+                                maxLines = 1,
+                                overflow = if (disableScrollingText) TextOverflow.Ellipsis else TextOverflow.Clip,
+                                modifier = if (disableScrollingText || isInitialLoading) Modifier
+                                    else Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                            )
+                            CollectionSmartShuffleCount(
+                                active = smartShuffleActive,
+                                loading = smartShuffleLoading,
+                                count = visibleRecommendationCount,
+                                startPadding = 10.dp,
+                            )
+                        }
+                    }
                 }
 
                 CollectionArtworkTopAction {

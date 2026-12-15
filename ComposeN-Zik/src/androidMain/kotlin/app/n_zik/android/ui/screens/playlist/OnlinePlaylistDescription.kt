@@ -2,6 +2,7 @@ package app.n_zik.android.ui.screens.playlist
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,6 +38,7 @@ import app.n_zik.android.components.glass.GlassDescriptionExpansion
 import app.n_zik.android.components.glass.GlassDescriptionTranslate
 import app.n_zik.android.enums.Languages
 import app.n_zik.android.typography
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
 import app.n_zik.android.uiRoundnessShape
@@ -133,40 +135,54 @@ internal fun OnlinePlaylistDescription(
                 )
             }
 
-            BasicText(
-                text = "“",
-                style = typography().xxl.semiBold,
-                modifier = Modifier.offset(y = (-8).dp)
-            )
-
-            if (showSongPlaceholders) {
-                MeasuredMetadataPlaceholder(
-                    text = translatedText ?: nonTranslatedText,
-                    style = typography().xs.secondary.align(TextAlign.Justify),
-                    maxLines = if (isDescriptionExpanded) Int.MAX_VALUE else 3,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 8.dp).weight(1f),
+            ShimmerSlot(showSongPlaceholders, placeholder = {
+                MeasuredMetadataPlaceholder("“", typography().xxl.semiBold, Modifier.offset(y = (-8).dp))
+            }) {
+                BasicText(
+                    text = "“",
+                    style = typography().xxl.semiBold,
+                    modifier = Modifier.offset(y = (-8).dp)
                 )
-            } else BasicText(
-                text = translatedText ?: nonTranslatedText,
-                style = typography().xs.secondary.align(TextAlign.Justify),
-                maxLines = if (isDescriptionExpanded) Int.MAX_VALUE else 3,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 8.dp).weight(1f),
-                onTextLayout = { textLayoutResult ->
-                    if (textLayoutResult.hasVisualOverflow) {
-                        showMoreButton = true
-                    } else if (!isDescriptionExpanded) {
-                        showMoreButton = false
-                    }
-                }
-            )
+            }
 
-            BasicText(
-                text = "”",
-                style = typography().xxl.semiBold,
-                modifier = Modifier.offset(y = 4.dp).align(Alignment.Bottom)
-            )
+            Box(Modifier.weight(1f)) {
+                ShimmerSlot(showSongPlaceholders, placeholder = {
+                    MeasuredMetadataPlaceholder(
+                        text = translatedText ?: nonTranslatedText,
+                        style = typography().xs.secondary.align(TextAlign.Justify),
+                        maxLines = if (isDescriptionExpanded) Int.MAX_VALUE else 3,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                }) {
+                    BasicText(
+                        text = translatedText ?: nonTranslatedText,
+                        style = typography().xs.secondary.align(TextAlign.Justify),
+                        maxLines = if (isDescriptionExpanded) Int.MAX_VALUE else 3,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        onTextLayout = { textLayoutResult ->
+                            if (textLayoutResult.hasVisualOverflow) {
+                                showMoreButton = true
+                            } else if (!isDescriptionExpanded) {
+                                showMoreButton = false
+                            }
+                        }
+                    )
+                }
+            }
+
+            Box(Modifier.align(Alignment.Bottom)) {
+                ShimmerSlot(showSongPlaceholders, placeholder = {
+                    MeasuredMetadataPlaceholder("”", typography().xxl.semiBold, Modifier.offset(y = 4.dp))
+                }) {
+                    BasicText(
+                        text = "”",
+                        style = typography().xxl.semiBold,
+                        modifier = Modifier.offset(y = 4.dp)
+                    )
+                }
+            }
         }
 
         if (showMoreButton || isDescriptionExpanded) {
@@ -177,7 +193,7 @@ internal fun OnlinePlaylistDescription(
             )
         }
 
-        if (isDescriptionExpanded && attributionsIndex != -1) {
+        if (!showSongPlaceholders && isDescriptionExpanded && attributionsIndex != -1) {
             BasicText(
                 text = stringResource(R.string.metadata_wikipedia_attribution),
                 style = typography().xxs

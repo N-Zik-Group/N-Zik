@@ -24,6 +24,13 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import timber.log.Timber
+
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.menu.GridMenu
@@ -31,26 +38,23 @@ import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchEmptySpace
 import app.n_zik.android.components.search.SearchNoResults
+import app.n_zik.android.components.ui.screens.home.rememberAvailableDevicePlaylistSongCounts
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.PlaylistLinkKind
 import app.n_zik.android.core.database.playlistLinkKind
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.enums.PlaylistSortBy
-import app.n_zik.android.components.ui.screens.home.rememberAvailableDevicePlaylistSongCounts
 import app.n_zik.android.core.ondevice.deviceLibraryEnabled
 import app.n_zik.android.core.ondevice.groupByDeviceAvailability
+import app.n_zik.android.enums.PlaylistSortBy
 import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview
+import app.n_zik.android.ui.components.LazyShimmer
+import app.n_zik.android.ui.components.ShimmerRows
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.shimmerEffect
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
-import timber.log.Timber
 
 internal fun Playlist.matchesPickerQuery(query: String): Boolean =
     cleanName().contains(query, ignoreCase = true)
@@ -167,45 +171,54 @@ internal fun playlistPickerEmptyBody(
 @Composable
 internal fun PlaylistPickerFeedback(read: PlaylistPickerRead, query: String, empty: Boolean) {
     val result = read.result
-    when {
-        result == null -> repeat(3) {
-            ListMenu.Entry(
-                text = "",
-                subtitle = "",
-                loading = true,
-                icon = { Spacer(Modifier.size(32.dp).clip(uiRoundnessShape()).shimmerEffect()) },
-                trailingContent = { Spacer(Modifier.size(24.dp).clip(uiRoundnessShape()).shimmerEffect()) },
-            )
+    ShimmerSlot(result == null, placeholder = {
+        Column {
+            repeat(3) {
+                ListMenu.Entry(
+                    text = "",
+                    subtitle = "",
+                    loading = true,
+                    icon = { Spacer(Modifier.size(32.dp).clip(uiRoundnessShape()).shimmerEffect()) },
+                    trailingContent = { Spacer(Modifier.size(24.dp).clip(uiRoundnessShape()).shimmerEffect()) },
+                )
+            }
         }
-        result.isFailure -> ListMenu.Entry(
+    }) {
+        if (result?.isFailure == true) ListMenu.Entry(
             text = stringResource(R.string.common_load_failed),
             subtitle = stringResource(R.string.common_action_retry),
             icon = { PlaylistPickerRetryIcon() },
             onClick = read.retry,
-        )
-        else -> {
-            PlaylistPickerEmptyFeedback(query, empty)
-        }
+        ) else PlaylistPickerEmptyFeedback(query, empty)
     }
 }
 
-internal fun LazyGridScope.playlistPickerGridFeedback(read: PlaylistPickerRead, query: String, empty: Boolean) {
+internal fun LazyGridScope.playlistPickerGridFeedback(
+    rowFade: ShimmerRows,
+    read: PlaylistPickerRead,
+    query: String,
+    empty: Boolean,
+    modifier: Modifier,
+) {
     val result = read.result
     when {
-        result == null -> items(3) {
-            Column(
-                modifier = Modifier.padding(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Spacer(Modifier.size(32.dp).clip(uiRoundnessShape()).shimmerEffect())
-                Spacer(Modifier.height(4.dp))
-                Spacer(Modifier.fillMaxWidth(.65f).height(12.dp).clip(uiRoundnessShape()).shimmerEffect())
-                Spacer(Modifier.height(2.dp))
-                Spacer(Modifier.fillMaxWidth(.4f).height(10.dp).clip(uiRoundnessShape()).shimmerEffect())
+        result == null -> items(3, key = { "picker-loading-$it" }, contentType = { "loading" }) {
+            LazyShimmer(rowFade) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Spacer(Modifier.size(32.dp).clip(uiRoundnessShape()).shimmerEffect())
+                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.fillMaxWidth(.65f).height(12.dp).clip(uiRoundnessShape()).shimmerEffect())
+                    Spacer(Modifier.height(2.dp))
+                    Spacer(Modifier.fillMaxWidth(.4f).height(10.dp).clip(uiRoundnessShape()).shimmerEffect())
+                }
             }
         }
         result.isFailure -> item {
             GridMenu.Entry(
+                modifier = modifier,
                 text = stringResource(R.string.common_load_failed),
                 subtitle = stringResource(R.string.common_action_retry),
                 icon = { PlaylistPickerRetryIcon() },
@@ -213,7 +226,7 @@ internal fun LazyGridScope.playlistPickerGridFeedback(read: PlaylistPickerRead, 
             )
         }
         empty -> item(span = { GridItemSpan(maxLineSpan) }) {
-            Column { PlaylistPickerEmptyFeedback(query, empty) }
+            Column(modifier) { PlaylistPickerEmptyFeedback(query, empty) }
         }
     }
 }

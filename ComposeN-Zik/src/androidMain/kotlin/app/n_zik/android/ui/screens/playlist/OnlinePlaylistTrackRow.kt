@@ -1,20 +1,22 @@
 package app.n_zik.android.ui.screens.playlist
 
-import androidx.media3.common.MediaItem
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import app.n_zik.android.components.ui.CollectionSmartShuffle
-import app.n_zik.android.components.ui.CollectionRecommendationSong
+
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.ui.CollectionRecommendationSong
+import app.n_zik.android.components.ui.CollectionSmartShuffle
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.models.Song
+import app.n_zik.android.ui.components.ShimmerRows
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
 import app.n_zik.innertube.Innertube
 
@@ -66,6 +68,7 @@ internal fun OnlinePlaylistTrackRow(
 @OptIn(ExperimentalFoundationApi::class)
 internal fun LazyListScope.onlinePlaylistTrackRows(
     trackRows: List<PlaylistDisplayRow>,
+    rowFade: ShimmerRows,
     smartShuffle: CollectionSmartShuffle,
     navController: NavController,
     itemSelector: ItemSelector<Song>,
@@ -82,18 +85,18 @@ internal fun LazyListScope.onlinePlaylistTrackRows(
     inPlaylist: (String) -> Boolean?,
     onClick: (Song, Innertube.SongItem, Int) -> Unit,
 ) {
-    items(
+    itemsIndexed(
         items = trackRows,
-        key = PlaylistDisplayRow::key,
-        contentType = { "song" },
-    ) { row ->
+        key = { _, row -> row.key },
+        contentType = { _, _ -> "song" },
+    ) { index, row ->
         row.source.recommendation?.let { recommendation ->
             CollectionRecommendationSong(
-                recommendation, smartShuffle, navController, itemSelector.isActive, Modifier.animateItem(),
+                recommendation, smartShuffle, navController, itemSelector.isActive, Modifier.animateItem(fadeInSpec = null).then(rowFade.modifier(index)),
                 displaySong = row.song,
                 playbackTracks = recommendationPlayback,
             )
-            return@items
+            return@itemsIndexed
         }
         val ytSong = requireNotNull(row.source.original).value
         val song = row.song
@@ -101,7 +104,7 @@ internal fun LazyListScope.onlinePlaylistTrackRows(
         OnlinePlaylistTrackRow(
             song = song,
             sourceItem = playbackItem(ytSong),
-            modifier = Modifier.animateItem(),
+            modifier = Modifier.animateItem(fadeInSpec = null).then(rowFade.modifier(index)),
             onPlayNext = { queueRow(ytSong, true) },
             onDownload = { onDownload(ytSong) },
             onEnqueue = { queueRow(ytSong, false) },

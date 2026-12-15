@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.rebelonion.translator.Language
 import dev.rebelonion.translator.Translator
+
 import app.n_zik.android.R
 import app.n_zik.android.components.search.SearchNoResults
 import app.n_zik.android.enums.Languages
@@ -16,6 +17,7 @@ internal fun LazyListScope.onlinePlaylistStatusItems(
     description: String?,
     showSongPlaceholders: Boolean,
     showEmptyTracks: Boolean,
+    emptyModifier: Modifier,
     translator: Translator,
     languageDestination: Language?,
     translateEnabledState: MutableState<Boolean>,
@@ -43,7 +45,7 @@ internal fun LazyListScope.onlinePlaylistStatusItems(
     if (showEmptyTracks) {
         item(key = "empty_playlist") {
             SearchNoResults(
-                modifier = Modifier.padding(vertical = 16.dp),
+                modifier = emptyModifier.padding(vertical = 16.dp),
                 text = stringResource(R.string.playlist_empty_no_songs),
             )
         }

@@ -14,25 +14,20 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.components.ui.screens.CollectionRetryStatus
 import app.n_zik.android.typography
-import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.utils.secondary
 
 @Composable
 internal fun OnlinePlaylistContinuationFooter(
-    loading: Boolean,
     isMix: Boolean,
     stop: PlaylistContinuationStop?,
     loaded: Int,
     declared: Int?,
     visible: Int,
     onRetry: (() -> Unit)?,
+    modifier: Modifier,
 ) {
-    if (loading) {
-        SongItemPlaceholders(count = 1)
-        return
-    }
     Column(
-        Modifier.fillMaxWidth().padding(vertical = 16.dp),
+        modifier.fillMaxWidth().padding(vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (!isMix && (declared != null || visible != loaded)) {

@@ -40,7 +40,10 @@ import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.Languages
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.models.Song
+import app.n_zik.android.ui.components.LazyShimmer
+import app.n_zik.android.ui.components.rememberShimmerRows
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
+import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.playlistSwipeLeftActionKey
 import app.n_zik.android.utils.playlistSwipeRightActionKey
@@ -93,6 +96,10 @@ internal fun OnlinePlaylistTrackList(
     val playlistPage = trackLoad.page
     val initialPlaylistDetails by trackLoad.initialPlaylistDetails
     val continuationLoading by trackLoad.continuationLoading
+    val rowFade = rememberShimmerRows(
+        showSongPlaceholders || continuationLoading,
+        if (showSongPlaceholders) 0 else trackRows.size,
+    )
     val continuationStop = trackLoad.continuationStop
 
     LayoutWithAdaptiveThumbnail(
@@ -106,94 +113,103 @@ internal fun OnlinePlaylistTrackList(
                 .fillMaxWidth(),
             contentAlignment = Alignment.Center
         ) {
-            if (showLoadFailure) {
-                CollectionPageStatus {
-                    val isOnline by NetworkQualityHelper.isNetworkAvailableComposable(context)
-                    CollectionRetryStatus(
-                        message = stringResource(
-                            if (offlineMode || !isOnline) R.string.common_load_failed_no_connection
-                            else R.string.common_load_failed,
-                        ),
-                        onRetry = trackLoad.retry.takeUnless { offlineMode },
+            val playlistSwipeLeftAction by rememberPreference(playlistSwipeLeftActionKey, PlaylistSwipeAction.Favourite)
+            val playlistSwipeRightAction by rememberPreference(playlistSwipeRightActionKey, PlaylistSwipeAction.PlayNext)
+
+            CompositionLocalProvider(LocalDownloadStatesMap provides downloadStatesMap) {
+                LazyColumn(
+                    state = lazyListState,
+                    contentPadding = rememberPageChromeContentPadding(PaddingValues(bottom = Dimensions.bottomSpacer)),
+                    modifier = Modifier.background(colorPalette().background0).fillMaxSize()
+                ) {
+                    if (showLoadFailure) return@LazyColumn
+                    item(key = "header", contentType = "header") { header() }
+                    item(key = "actions", contentType = 0) { actions() }
+
+                    onlinePlaylistStatusItems(
+                        description = (playlistPage ?: initialPlaylistDetails)?.description,
+                        showSongPlaceholders = showSongPlaceholders,
+                        showEmptyTracks = showEmptyTracks && filter.isBlank(),
+                        emptyModifier = rowFade.modifier(0),
+                        translator = translator,
+                        languageDestination = languageDestination,
+                        translateEnabledState = translateEnabledState,
+                        showTranslateLanguageDialogState = showTranslateLanguageDialogState,
+                        otherLanguageAppState = otherLanguageAppState,
                     )
-                }
-            } else {
-                val playlistSwipeLeftAction by rememberPreference(playlistSwipeLeftActionKey, PlaylistSwipeAction.Favourite)
-                val playlistSwipeRightAction by rememberPreference(playlistSwipeRightActionKey, PlaylistSwipeAction.PlayNext)
+                    if (showSongPlaceholders) {
+                        playlistSongPlaceholders(
+                            rowFade,
+                            isInitialLoading, initialPlaylistDetails?.songs.takeIf { isMix }, parentalControlEnabled,
+                            filter, filteredPageSongs,
+                        )
+                    } else onlinePlaylistTrackRows(
+                        trackRows = trackRows,
+                        rowFade = rowFade,
+                        smartShuffle = smartShuffle,
+                        navController = navController,
+                        itemSelector = itemSelector,
+                        playbackItem = playbackItem,
+                        recommendationPlayback = recommendationPlayback,
+                        canQueueRow = canQueueRow,
+                        queueRow = queueRow,
+                        onDownload = onDownload,
+                        downloadState = { downloadsMapState[it]?.state ?: Download.STATE_STOPPED },
+                        downloadedState = { downloadStatesMap[it] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED },
+                        swipeLeftAction = { playlistSwipeLeftAction },
+                        swipeRightAction = { playlistSwipeRightAction },
+                        isLiked = isLiked,
+                        inPlaylist = inPlaylist,
+                        onClick = onTrackClick,
+                    )
 
-                CompositionLocalProvider(LocalDownloadStatesMap provides downloadStatesMap) {
-                    LazyColumn(
-                        state = lazyListState,
-                        contentPadding = rememberPageChromeContentPadding(PaddingValues(bottom = Dimensions.bottomSpacer)),
-                        modifier = Modifier.background(colorPalette().background0).fillMaxSize()
+                    val visibleCount = filteredPageSongs.orEmpty().size
+                    if (!forceSongPlaceholders && playlistPage != null &&
+                        (continuationLoading || continuationStop != null ||
+                            !isMix && (playlistPage.declaredSongCount != null || playlistPage.loadedEntries != visibleCount))
                     ) {
-                        item(key = "header") { header() }
-                        item(key = "actions", contentType = 0) { actions() }
-
-                        onlinePlaylistStatusItems(
-                            description = (playlistPage ?: initialPlaylistDetails)?.description,
-                            showSongPlaceholders = showSongPlaceholders,
-                            showEmptyTracks = showEmptyTracks && filter.isBlank(),
-                            translator = translator,
-                            languageDestination = languageDestination,
-                            translateEnabledState = translateEnabledState,
-                            showTranslateLanguageDialogState = showTranslateLanguageDialogState,
-                            otherLanguageAppState = otherLanguageAppState,
-                        )
-                        if (showSongPlaceholders) {
-                            playlistSongPlaceholders(
-                                isInitialLoading, initialPlaylistDetails?.songs.takeIf { isMix }, parentalControlEnabled,
-                                filter, filteredPageSongs,
-                            )
-                        } else onlinePlaylistTrackRows(
-                            trackRows = trackRows,
-                            smartShuffle = smartShuffle,
-                            navController = navController,
-                            itemSelector = itemSelector,
-                            playbackItem = playbackItem,
-                            recommendationPlayback = recommendationPlayback,
-                            canQueueRow = canQueueRow,
-                            queueRow = queueRow,
-                            onDownload = onDownload,
-                            downloadState = { downloadsMapState[it]?.state ?: Download.STATE_STOPPED },
-                            downloadedState = { downloadStatesMap[it] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED },
-                            swipeLeftAction = { playlistSwipeLeftAction },
-                            swipeRightAction = { playlistSwipeRightAction },
-                            isLiked = isLiked,
-                            inPlaylist = inPlaylist,
-                            onClick = onTrackClick,
-                        )
-
-                        val visibleCount = filteredPageSongs.orEmpty().size
-                        if (!forceSongPlaceholders && playlistPage != null &&
-                            (continuationLoading || continuationStop != null ||
-                                !isMix && (playlistPage.declaredSongCount != null || playlistPage.loadedEntries != visibleCount))
-                        ) {
-                            item("playlist-continuation") {
-                                OnlinePlaylistContinuationFooter(
-                                    loading = continuationLoading,
-                                    isMix = isMix,
-                                    stop = continuationStop,
-                                    loaded = playlistPage.loadedEntries,
-                                    declared = playlistPage.declaredSongCount,
-                                    visible = visibleCount,
-                                    onRetry = if (offlineMode) null else {
-                                        { if (!OfflineMode.enabled(context)) trackLoad.retry() }
-                                    },
-                                )
+                        if (continuationLoading) {
+                            item("playlist-continuation-loading", contentType = "loading") {
+                                LazyShimmer(rowFade) { SongItemPlaceholders(count = 1) }
                             }
+                        } else item("playlist-continuation", contentType = "status") {
+                            OnlinePlaylistContinuationFooter(
+                                modifier = if (showSongPlaceholders) Modifier else rowFade.modifier(trackRows.size),
+                                isMix = isMix,
+                                stop = continuationStop,
+                                loaded = playlistPage.loadedEntries,
+                                declared = playlistPage.declaredSongCount,
+                                visible = visibleCount,
+                                onRetry = if (offlineMode) null else {
+                                    { if (!OfflineMode.enabled(context)) trackLoad.retry() }
+                                },
+                            )
                         }
                     }
                 }
+            }
 
-                val showFloatingIcon by rememberPreference(showFloatingIconKey, false)
-                if (showFloatingIcon) FloatingActionsContainerWithScrollToTop(
-                    lazyListState = lazyListState,
-                    // Issue #866 (gh-866): app-wide shuffle confirmation flash.
-                    iconId = shuffleButtonIcon(),
-                    actionEnabled = shuffleEnabled,
-                    onClick = shuffleSelection
-                )
+            val showFloatingIcon by rememberPreference(showFloatingIconKey, false)
+            if (!showLoadFailure && showFloatingIcon) FloatingActionsContainerWithScrollToTop(
+                lazyListState = lazyListState,
+                // Issue #866 (gh-866): app-wide shuffle confirmation flash.
+                iconId = shuffleButtonIcon(),
+                actionEnabled = shuffleEnabled,
+                onClick = shuffleSelection
+            )
+            if (showLoadFailure) {
+                Box(rowFade.modifier(0)) {
+                    CollectionPageStatus {
+                        val isOnline by NetworkQualityHelper.isNetworkAvailableComposable(context)
+                        CollectionRetryStatus(
+                            message = stringResource(
+                                if (offlineMode || !isOnline) R.string.common_load_failed_no_connection
+                                else R.string.common_load_failed,
+                            ),
+                            onRetry = trackLoad.retry.takeUnless { offlineMode },
+                        )
+                    }
+                }
             }
         }
     }

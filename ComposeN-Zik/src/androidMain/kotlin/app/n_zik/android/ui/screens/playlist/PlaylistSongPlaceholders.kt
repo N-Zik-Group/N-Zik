@@ -1,6 +1,8 @@
 package app.n_zik.android.ui.screens.playlist
 
 import androidx.compose.ui.util.fastFilter
+import app.n_zik.android.ui.components.LazyShimmer
+import app.n_zik.android.ui.components.ShimmerRows
 import app.n_zik.android.ui.items.FullSongListPlaceholderCount
 import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.utils.asSong
@@ -8,6 +10,7 @@ import app.n_zik.innertube.Innertube
 import androidx.compose.foundation.lazy.LazyListScope
 
 internal fun LazyListScope.playlistSongPlaceholders(
+    rowFade: ShimmerRows,
     isInitialLoading: Boolean,
     initialSongs: List<Innertube.SongItem>?,
     parentalControlEnabled: Boolean,
@@ -26,6 +29,6 @@ internal fun LazyListScope.playlistSongPlaceholders(
         contentType = { "song-placeholder" },
     ) { index ->
         val song = knownSongs?.getOrNull(index)?.asSong
-        SongItemPlaceholder(title = song?.cleanTitle(), artist = song?.cleanArtistsText())
+        LazyShimmer(rowFade) { SongItemPlaceholder(title = song?.cleanTitle(), artist = song?.cleanArtistsText()) }
     }
 }
