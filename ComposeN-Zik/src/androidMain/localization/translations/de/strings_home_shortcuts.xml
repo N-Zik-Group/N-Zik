@@ -15,4 +15,10 @@
     <string name="home_shortcuts_add">Verknüpfung hinzufügen</string>
     <string name="home_shortcuts_count">Verknüpfung hinzufügen (%1$d/%2$d)</string>
     <string name="home_shortcuts_settings">Wählen und ordnen Sie Verknüpfungen für Home und das Schnellzugriff-Widget an.</string>
+    <string name="home_shortcuts_hide">Verknüpfung ausblenden</string>
+    <string name="home_shortcuts_hidden">Versteckte Verknüpfungen (%1$d)</string>
+    <string name="home_shortcuts_restore">Verknüpfungen zum Wiederherstellen auswählen</string>
+    <string name="home_shortcuts_unavailable">%1$s (nicht verfügbar, #%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">Dieser Pin ist derzeit nicht verfügbar.</string>
+    <string name="home_shortcuts_pin_full">Deaktivieren Sie einen anderen Pin, um ein Leerzeichen freizugeben.</string>
 </resources>
