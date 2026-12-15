@@ -15,10 +15,10 @@
     <string name="home_shortcuts_add">Kısayol ekle</string>
     <string name="home_shortcuts_count">Kısayol ekle (%1$d/%2$d)</string>
     <string name="home_shortcuts_settings">Ana Sayfa ve Hızlı erişim widget’ı için kısayolları seçin ve düzenleyin.</string>
-    <string name="home_shortcuts_hide">Hide shortcut</string>
-    <string name="home_shortcuts_hidden">Hidden shortcuts (%1$d)</string>
-    <string name="home_shortcuts_restore">Select shortcuts to restore</string>
-    <string name="home_shortcuts_unavailable">%1$s (unavailable, #%2$d)</string>
-    <string name="home_shortcuts_pin_unavailable">This pin is currently unavailable.</string>
-    <string name="home_shortcuts_pin_full">Uncheck another pin to free a space.</string>
+    <string name="home_shortcuts_hide">Kısayolu gizle</string>
+    <string name="home_shortcuts_hidden">Gizli kısayollar (%1$d)</string>
+    <string name="home_shortcuts_restore">Geri yüklemek istediğiniz kısayolları seçin</string>
+    <string name="home_shortcuts_unavailable">%1$s (mevcut değil, #%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">Bu kısayol şu anda stokta yok.</string>
+    <string name="home_shortcuts_pin_full">Yer açmak için başka bir kısayol işaretini kaldırın.</string>
 </resources>
