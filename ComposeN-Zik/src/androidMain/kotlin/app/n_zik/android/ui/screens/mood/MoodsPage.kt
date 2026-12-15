@@ -1,12 +1,10 @@
 package app.n_zik.android.ui.screens.mood
 
-import app.n_zik.android.components.ui.screens.CollectionPageStatus
-import androidx.compose.foundation.layout.PaddingValues
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,30 +17,35 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import kotlinx.coroutines.withContext
+
 import app.n_zik.android.R
-import app.n_zik.android.compose.persist.persist
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.moodCatalogue
 import app.n_zik.android.colorPalette
+import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.ui.screens.CollectionPageStatus
+import app.n_zik.android.components.ui.screens.home.MoodGridItemColored
+import app.n_zik.android.compose.persist.persist
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.toUiMood
 import app.n_zik.android.typography
-import app.n_zik.android.ui.components.themed.HeaderWithIcon
-import app.n_zik.android.components.ui.screens.home.MoodGridItemColored
+import app.n_zik.android.ui.components.LazyShimmer
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
+import app.n_zik.android.ui.components.rememberShimmerRows
+import app.n_zik.android.ui.components.themed.HeaderWithIcon
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.center
-import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import kotlinx.coroutines.withContext
+import app.n_zik.android.utils.secondary
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.requests.moodCatalogue
 
 @ExperimentalFoundationApi
 @ExperimentalAnimationApi
@@ -66,67 +69,71 @@ fun MoodsPage(
 
 
 
-    Column (
+    Box(
         modifier = Modifier
             .background(colorPalette().background0)
-            //.fillMaxSize()
             .fillMaxHeight()
             .fillMaxWidth()
     ) {
         val showShimmer = forceLoadingShimmerPreview() || discoverPage == null
-        if (!showShimmer && discoverPage?.isFailure == true) {
-            CollectionPageStatus {
-                BasicText(
-                    text = stringResource(R.string.recommendations_load_failed_message),
-                    style = typography().s.secondary.center,
-                    modifier = Modifier.padding(16.dp),
+        val rowFade = rememberShimmerRows(showShimmer, 0)
+        val rowModifier = rowFade.modifier(0)
+        val failed = !showShimmer && discoverPage?.isFailure == true
+        LazyVerticalGrid(
+            contentPadding = rememberPageChromeContentPadding(PaddingValues(bottom = Dimensions.bottomSpacer)),
+            state = moodAngGenresLazyGridState,
+            columns = GridCells.Adaptive(thumbnailSizeDp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            if (failed) return@LazyVerticalGrid
+            item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
+                HeaderWithIcon(
+                    title = stringResource(R.string.recommendations_moods_and_genres_title),
+                    iconId = R.drawable.search,
+                    enabled = true,
+                    showIcon = false,
+                    modifier = Modifier,
+                    onClick = {},
                 )
             }
-        } else {
-            LazyVerticalGrid(
-                contentPadding = rememberPageChromeContentPadding(PaddingValues(bottom = Dimensions.bottomSpacer)),
-                state = moodAngGenresLazyGridState,
-                columns = GridCells.Adaptive(thumbnailSizeDp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
-                    HeaderWithIcon(
-                        title = stringResource(R.string.recommendations_moods_and_genres_title),
-                        iconId = R.drawable.search,
-                        enabled = true,
-                        showIcon = false,
-                        modifier = Modifier,
-                        onClick = {},
-                    )
-                }
-                val moods = discoverPage?.getOrNull()?.moods.orEmpty().sortedBy { it.title }
-                if (showShimmer && moods.isEmpty()) {
-                    items(8, key = { "mood_loading_$it" }) {
+            val moods = discoverPage?.getOrNull()?.moods.orEmpty().sortedBy { it.title }
+            if (showShimmer && moods.isEmpty()) {
+                items(8, key = { "mood_loading_$it" }) {
+                    LazyShimmer(rowFade) {
                         MoodGridItemColored(null, onClick = {}, thumbnailSizeDp = thumbnailSizeDp, shimmer = true)
                     }
-                } else {
-                    items(moods, key = { it.endpoint.params ?: it.title }) { mood ->
-                        MoodGridItemColored(
-                            mood = mood,
-                            onClick = {
-                                if (mood.endpoint.browseId != null) {
-                                    navController.currentBackStackEntry?.savedStateHandle?.set("mood", mood.toUiMood())
-                                    navController.navigate(NavRoutes.mood.name)
-                                }
-                            },
-                            thumbnailSizeDp = thumbnailSizeDp,
-                            modifier = Modifier.animateItem(),
-                            shimmer = showShimmer,
-                        )
+                }
+            } else {
+                items(moods, key = { if (showShimmer) "preview:${it.endpoint.params ?: it.title}" else it.endpoint.params ?: it.title }) { mood ->
+                    if (showShimmer) {
+                        LazyShimmer(rowFade) {
+                            MoodGridItemColored(mood, onClick = {}, thumbnailSizeDp = thumbnailSizeDp, shimmer = true)
+                        }
+                        return@items
                     }
+                    MoodGridItemColored(
+                        mood = mood,
+                        onClick = {
+                            if (mood.endpoint.browseId != null) {
+                                navController.currentBackStackEntry?.savedStateHandle?.set("mood", mood.toUiMood())
+                                navController.navigate(NavRoutes.mood.name)
+                            }
+                        },
+                        thumbnailSizeDp = thumbnailSizeDp,
+                        modifier = Modifier.animateItem(fadeInSpec = null).then(rowModifier),
+                    )
                 }
             }
+        }
+        if (failed) CollectionPageStatus {
+            BasicText(
+                text = stringResource(R.string.recommendations_load_failed_message),
+                style = typography().s.secondary.center,
+                modifier = rowModifier.padding(16.dp),
+            )
         }
     }
 }
 
 internal fun <T> retainLastDiscoveryResult(current: Result<T>?, incoming: Result<T>): Result<T> =
     if (incoming.isFailure && current?.isSuccess == true) current else incoming
-
-
-

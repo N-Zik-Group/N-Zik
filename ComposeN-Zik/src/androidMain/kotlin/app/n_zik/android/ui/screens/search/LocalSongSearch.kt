@@ -1,17 +1,5 @@
 package app.n_zik.android.ui.screens.search
 
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.fromSurface
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
-import androidx.compose.ui.unit.Dp
-
-import androidx.compose.ui.draw.clip
-
-import app.n_zik.android.uiRoundnessShape
-
-
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -25,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -32,52 +21,62 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.colorPalette
-import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
-import app.n_zik.android.components.SongItem
-import app.n_zik.android.components.search.SearchBarBubble
-import app.n_zik.android.components.search.filterSearchHistory
-import app.n_zik.android.components.search.SearchEmptyFeedback
-import app.n_zik.android.components.search.SearchEmptySpace
-import app.n_zik.android.components.search.SearchResultsViewport
-import app.n_zik.android.components.search.SearchHistorySection
-import app.n_zik.android.components.search.SearchHistoryStore
-import app.n_zik.android.components.search.UnifiedSearchBar
-import app.n_zik.android.components.settings.common.SettingsSearchBarPadding
-import app.n_zik.android.components.search.rememberSearchHistory
-import app.n_zik.android.components.settings.common.rememberSettingsSearchFocus
-import app.n_zik.android.components.settings.common.settingsSearchContentVisibility
-import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.ui.items.SongItemPlaceholders
-import app.n_zik.android.ui.items.SongItemPlaceholder
-import app.n_zik.android.ui.styling.px
-import app.n_zik.android.utils.pauseSearchHistoryKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import timber.log.Timber
+
+import app.n_zik.android.LocalDownloadStatesMap
+import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
+import app.n_zik.android.colorPalette
+import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.menu.song.SongItemMenu
+import app.n_zik.android.components.search.SearchBarBubble
+import app.n_zik.android.components.search.SearchEmptyFeedback
+import app.n_zik.android.components.search.SearchEmptySpace
+import app.n_zik.android.components.search.SearchHistorySection
+import app.n_zik.android.components.search.SearchHistoryStore
+import app.n_zik.android.components.search.SearchResultsViewport
+import app.n_zik.android.components.search.UnifiedSearchBar
+import app.n_zik.android.components.search.filterSearchHistory
+import app.n_zik.android.components.search.rememberSearchHistory
+import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
+import app.n_zik.android.components.settings.common.SettingsSearchBarPadding
+import app.n_zik.android.components.settings.common.rememberSettingsSearchFocus
+import app.n_zik.android.components.settings.common.settingsSearchContentVisibility
+import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.enums.DownloadedStateMedia
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import timber.log.Timber
+import app.n_zik.android.models.Song
+import app.n_zik.android.ui.components.LazyShimmer
+import app.n_zik.android.ui.components.LocalMenuState
+import app.n_zik.android.ui.components.forceLoadingShimmerPreview
+import app.n_zik.android.ui.components.rememberShimmerRows
+import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
+import app.n_zik.android.ui.items.SongItemPlaceholder
+import app.n_zik.android.ui.items.SongItemPlaceholders
+import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.ui.styling.px
+import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.fromSurface
+import app.n_zik.android.utils.pauseSearchHistoryKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.rememberPreference
 
 @ExperimentalTextApi
 @SuppressLint("SuspiciousIndentation")
@@ -115,6 +114,7 @@ fun LocalSongSearch(
     val forceShimmer = forceLoadingShimmerPreview()
     val queryPending = queryResults?.first != textFieldValue.text
     val items = queryResults?.second.orEmpty()
+    val rowFade = rememberShimmerRows(forceShimmer || queryPending && items.isEmpty() && textFieldValue.text.isNotBlank(), 0)
     val noSearchResults = textFieldValue.text.isNotBlank() && !queryPending && !forceShimmer && items.isEmpty()
     SearchEmptyFeedback(textFieldValue.text, noSearchResults, queryPending || forceShimmer)
 
@@ -237,7 +237,7 @@ fun LocalSongSearch(
 
 
                 if ((forceShimmer && items.isEmpty()) || (queryPending && items.isEmpty() && textFieldValue.text.isNotBlank())) {
-                    item(key = "search_song_loading") { SongItemPlaceholders(count = 4) }
+                    item(key = "search_song_loading") { LazyShimmer(rowFade) { SongItemPlaceholders(count = 4) } }
                 } else if (noSearchResults) {
                     item(key = "search_no_results") {
                         SearchEmptySpace(fillRemainingViewport = true)
@@ -248,10 +248,10 @@ fun LocalSongSearch(
                     key = Song::id,
                 ) { song ->
                     if (forceShimmer) {
-                        SongItemPlaceholder(title = song.cleanTitle(), artist = song.cleanArtistsText())
+                        LazyShimmer(rowFade) { SongItemPlaceholder(title = song.cleanTitle(), artist = song.cleanArtistsText()) }
                         return@items
                     }
-                    Column(Modifier.settingsSearchContentVisibility(searchFocus.contentAlpha, retainSpace = true).animateItem()) {
+                    Column(Modifier.settingsSearchContentVisibility(searchFocus.contentAlpha, retainSpace = true).animateItem(fadeInSpec = null).then(rowFade.modifier(0))) {
                         SongItem(
                             song = song,
                             isLiked = likeStatesMap[song.id],

@@ -1,15 +1,5 @@
 package app.n_zik.android.ui.screens.statistics
 
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.fromSurface
-import app.n_zik.android.utils.player.playNextFromSwipe
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
-import androidx.compose.ui.unit.Dp
-
-import androidx.compose.ui.draw.clip
-
-import app.n_zik.android.uiRoundnessShape
-
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -29,49 +19,61 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import app.n_zik.android.R
+import kotlinx.coroutines.flow.map
 
+import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.R
+import app.n_zik.android.artistThumbnailShape
 import app.n_zik.android.colorPalette
+import app.n_zik.android.components.SongItem
+import app.n_zik.android.components.menu.album.AlbumItemMenu
+import app.n_zik.android.components.menu.artist.LocalArtistItemMenu
+import app.n_zik.android.components.musicbrainz.insights.RankedInsightsSongPlaceholder
+import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.enums.MaxStatisticsItems
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.StatisticsCategory
 import app.n_zik.android.enums.StatisticsType
+import app.n_zik.android.thumbnailShape
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.ButtonsRow
+import app.n_zik.android.ui.components.LazyShimmer
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
-import app.n_zik.android.ui.components.playlistSwipeDownload
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
+import app.n_zik.android.ui.components.playlistSwipeDownload
+import app.n_zik.android.ui.components.rememberShimmerRows
 import app.n_zik.android.ui.components.themed.HeaderWithIcon
 import app.n_zik.android.ui.items.AlbumItem
 import app.n_zik.android.ui.items.AlbumItemPlaceholder
-import app.n_zik.android.components.menu.album.AlbumItemMenu
 import app.n_zik.android.ui.items.ArtistItem
 import app.n_zik.android.ui.items.ArtistItemPlaceholder
-import app.n_zik.android.components.menu.artist.LocalArtistItemMenu
 import app.n_zik.android.ui.items.PlaylistItemPlaceholder
-import app.n_zik.android.components.musicbrainz.insights.RankedInsightsSongPlaceholder
-import app.n_zik.android.components.SongItem
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.ui.styling.px
-import app.n_zik.android.ui.styling.overlay
 import app.n_zik.android.ui.styling.onOverlay
+import app.n_zik.android.ui.styling.overlay
+import app.n_zik.android.ui.styling.px
+import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.UpdateYoutubeAlbum
 import app.n_zik.android.utils.UpdateYoutubeArtist
 import app.n_zik.android.utils.asMediaItem
@@ -80,19 +82,16 @@ import app.n_zik.android.utils.color
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.forcePlayAtIndex
 import app.n_zik.android.utils.formatAsTime
-import app.n_zik.android.utils.maxStatisticsItemsKey
+import app.n_zik.android.utils.fromSurface
 import app.n_zik.android.utils.maxStatisticsItemsCustomValueKey
+import app.n_zik.android.utils.maxStatisticsItemsKey
+import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.player.enqueueFromSwipe
+import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.showStatsListeningTimeKey
 import app.n_zik.android.utils.statisticsCategoryKey
-import kotlinx.coroutines.flow.map
-import app.n_zik.android.utils.player.enqueueFromSwipe
-import app.n_zik.android.thumbnailShape
-import app.n_zik.android.artistThumbnailShape
-import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.LocalDownloadStatesMap
-import androidx.compose.runtime.CompositionLocalProvider
 
 
 @ExperimentalTextApi
@@ -158,10 +157,12 @@ fun StatisticsPage(
         StatisticsCategory.Playlists -> data.playlistResults == null
     }
 
+    val rowFade = rememberShimmerRows(categoryLoading || forceShimmer, 0)
+    val rowModifier = rowFade.modifier(0)
+
     Box(
         modifier = Modifier
             .background(colorPalette().background0)
-            //.fillMaxSize()
             .fillMaxHeight()
             .fillMaxWidth()
     ) {
@@ -237,14 +238,17 @@ fun StatisticsPage(
 
                     items(
                         count = songs.count(),
-                        key = { index -> songs[index].id }
+                        key = { index -> if (forceShimmer) "stats-songs-preview:$index" else songs[index].id }
                     ) {
                         if (forceShimmer) {
-                            RankedInsightsSongPlaceholder(songs[it], it + 1)
+                            LazyShimmer(rowFade) {
+                                RankedInsightsSongPlaceholder(songs[it], it + 1)
+                            }
                             return@items
                         }
                         val mediaItem = songs[it].asMediaItem
                         SwipeablePlaylistItem(
+                            modifier = rowModifier,
                             mediaItem = mediaItem,
                             onDownload = playlistSwipeDownload(mediaItem),
                             onPlayNext = { binder?.player.playNextFromSwipe(mediaItem.fromSurface(PlaybackSurface.Statistics)) },
@@ -288,12 +292,14 @@ fun StatisticsPage(
                 if (statisticsCategory == StatisticsCategory.Artists)
                     items(
                         count = artists.count(),
-                        key = { index -> artists[index].id },
+                        key = { index -> if (forceShimmer) "stats-artists-preview:$index" else artists[index].id },
                     ) {
                         if (forceShimmer) {
-                            val artist = artists[it]
-                            RankedStatisticsCard(artistThumbnailSizeDp, artistThumbnailShape(), it + 1) {
-                                ArtistItemPlaceholder(artistThumbnailSizeDp, alternative = true, title = artist.name)
+                            LazyShimmer(rowFade) {
+                                val artist = artists[it]
+                                RankedStatisticsCard(artistThumbnailSizeDp, artistThumbnailShape(), it + 1) {
+                                    ArtistItemPlaceholder(artistThumbnailSizeDp, alternative = true, title = artist.name)
+                                }
                             }
                             return@items
                         }
@@ -308,7 +314,7 @@ fun StatisticsPage(
                             alternative = true,
                             bookmarkState = data.artistBookmarkStatesMap[artists[it].id],
                             observeBookmarkState = false,
-                            modifier = Modifier
+                            modifier = rowModifier
                                 .clip(uiRoundnessShape()).combinedClickable(
                                     onClick = {
                                         if (artists[it].id != "") {
@@ -345,17 +351,19 @@ fun StatisticsPage(
                 if (statisticsCategory == StatisticsCategory.Albums)
                     items(
                         count = albums.count(),
-                        key = { index -> albums[index].id },
+                        key = { index -> if (forceShimmer) "stats-albums-preview:$index" else albums[index].id },
                     ) {
                         if (forceShimmer) {
-                            val album = albums[it]
-                            val authors = album.authorsText
-                            RankedStatisticsCard(albumThumbnailSizeDp, thumbnailShape(), it + 1) {
-                                AlbumItemPlaceholder(
-                                    albumThumbnailSizeDp, alternative = true, title = album.title,
-                                    metadataLines = if (authors == null) 1 else 2,
-                                    metadata = if (authors == null) listOf(album.year.orEmpty()) else listOf(authors, album.year.orEmpty()),
-                                )
+                            LazyShimmer(rowFade) {
+                                val album = albums[it]
+                                val authors = album.authorsText
+                                RankedStatisticsCard(albumThumbnailSizeDp, thumbnailShape(), it + 1) {
+                                    AlbumItemPlaceholder(
+                                        albumThumbnailSizeDp, alternative = true, title = album.title,
+                                        metadataLines = if (authors == null) 1 else 2,
+                                        metadata = if (authors == null) listOf(album.year.orEmpty()) else listOf(authors, album.year.orEmpty()),
+                                    )
+                                }
                             }
                             return@items
                         }
@@ -371,7 +379,7 @@ fun StatisticsPage(
                             showAuthors = true,
                             bookmarkState = data.albumBookmarkStatesMap[albums[it].id],
                             observeBookmarkState = false,
-                            modifier = Modifier
+                            modifier = rowModifier
                                 .clip(uiRoundnessShape()).combinedClickable(
                                     onClick = {
                                         if (albums[it].id != "")
@@ -410,6 +418,8 @@ fun StatisticsPage(
 
                 if (statisticsCategory == StatisticsCategory.Playlists) {
                     statisticsPlaylistRows(
+                        rowFade,
+                        rowModifier = rowModifier,
                         playlists = playlists,
                         playlistThumbnailSizeDp = playlistThumbnailSizeDp,
                         playlistThumbnailSizePx = playlistThumbnailSizePx,
@@ -421,20 +431,22 @@ fun StatisticsPage(
                 }
                 if (categoryLoading) {
                     items(limit.coerceIn(1, 8), key = { "stats-loading-${statisticsCategory.name}-$it" }) {
-                        when (statisticsCategory) {
-                            StatisticsCategory.Songs -> RankedInsightsSongPlaceholder(null, it + 1)
-                            StatisticsCategory.Artists ->
-                                RankedStatisticsCard(artistThumbnailSizeDp, artistThumbnailShape(), it + 1) {
-                                    ArtistItemPlaceholder(artistThumbnailSizeDp, alternative = true)
-                                }
-                            StatisticsCategory.Albums ->
-                                RankedStatisticsCard(albumThumbnailSizeDp, thumbnailShape(), it + 1) {
-                                    AlbumItemPlaceholder(albumThumbnailSizeDp, alternative = true, metadataLines = 2)
-                                }
-                            StatisticsCategory.Playlists ->
-                                RankedStatisticsCard(playlistThumbnailSizeDp, thumbnailShape(), it + 1) {
-                                    PlaylistItemPlaceholder(playlistThumbnailSizeDp, alternative = true, showChannel = false)
-                                }
+                        LazyShimmer(rowFade) {
+                            when (statisticsCategory) {
+                                StatisticsCategory.Songs -> RankedInsightsSongPlaceholder(null, it + 1)
+                                StatisticsCategory.Artists ->
+                                    RankedStatisticsCard(artistThumbnailSizeDp, artistThumbnailShape(), it + 1) {
+                                        ArtistItemPlaceholder(artistThumbnailSizeDp, alternative = true)
+                                    }
+                                StatisticsCategory.Albums ->
+                                    RankedStatisticsCard(albumThumbnailSizeDp, thumbnailShape(), it + 1) {
+                                        AlbumItemPlaceholder(albumThumbnailSizeDp, alternative = true, metadataLines = 2)
+                                    }
+                                StatisticsCategory.Playlists ->
+                                    RankedStatisticsCard(playlistThumbnailSizeDp, thumbnailShape(), it + 1) {
+                                        PlaylistItemPlaceholder(playlistThumbnailSizeDp, alternative = true, showChannel = false)
+                                    }
+                            }
                         }
                     }
                 } else if (isCurrentListEmpty) {
@@ -443,7 +455,7 @@ fun StatisticsPage(
                         span = { GridItemSpan(maxLineSpan) }
                     ) {
                         Box(
-                            modifier = Modifier.fillMaxWidth().padding(top = 64.dp),
+                            modifier = rowModifier.fillMaxWidth().padding(top = 64.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             BasicText(

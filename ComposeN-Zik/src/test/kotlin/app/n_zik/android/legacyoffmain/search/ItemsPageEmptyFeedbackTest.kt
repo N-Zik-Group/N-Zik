@@ -189,7 +189,7 @@ class ItemsPageEmptyFeedbackTest {
         val provider: suspend (String?) -> Result<Innertube.ItemsPage<Innertube.VideoItem>?> = { result.await() }
         composeRule.setContent { content(grid = true, query = null, provider = provider) }
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag("pending-page").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithTag("pending-page", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Collection is empty").assertDoesNotExist()
         result.complete(Result.success(Innertube.ItemsPage(emptyList(), null)))
@@ -224,7 +224,7 @@ class ItemsPageEmptyFeedbackTest {
             every { NetworkQualityHelper.observeConnection(any()) } returns flowOf(true)
             composeRule.setContent { content(grid = false, provider = provider) }
             composeRule.waitUntil("Continuation requested", timeoutMillis = 5_000) {
-                calls.get() == 1 && composeRule.onAllNodesWithTag("pending-page").fetchSemanticsNodes().isNotEmpty()
+                calls.get() == 1 && composeRule.onAllNodesWithTag("pending-page", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
             }
             firstResult.complete(Result.failure(IllegalStateException("Page unavailable")))
             composeRule.waitUntil("Localized retry button", timeoutMillis = 5_000) {
@@ -234,7 +234,7 @@ class ItemsPageEmptyFeedbackTest {
                 assertEquals(1, calls.get())
                 assertEquals(listOf(item), page.value?.items)
             }
-            composeRule.onAllNodesWithTag("pending-page").assertCountEquals(0)
+            composeRule.onAllNodesWithTag("pending-page", useUnmergedTree = true).assertCountEquals(0)
             composeRule.onNodeWithText(retry).performClick()
             composeRule.waitUntil("Unrecognized page remains retryable", timeoutMillis = 5_000) {
                 calls.get() == 2 && composeRule.onAllNodesWithText(retry).fetchSemanticsNodes().isNotEmpty()
@@ -281,7 +281,7 @@ class ItemsPageEmptyFeedbackTest {
             every { NetworkQualityHelper.observeConnection(any()) } returns flowOf(true)
             composeRule.setContent { content(grid = false, query = null, provider = provider, collectAllPages = true) }
             composeRule.waitUntil(timeoutMillis = 5_000) {
-                composeRule.onAllNodesWithTag("pending-page").fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithTag("pending-page", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onAllNodesWithTag("loaded-row").assertCountEquals(0)
 
@@ -298,7 +298,7 @@ class ItemsPageEmptyFeedbackTest {
                 composeRule.onAllNodesWithTag("loaded-row").fetchSemanticsNodes().size == 2
             }
             composeRule.runOnIdle { assertEquals("Artist videos", page.value?.title) }
-            composeRule.onAllNodesWithTag("pending-page").assertCountEquals(0)
+            composeRule.onAllNodesWithTag("pending-page", useUnmergedTree = true).assertCountEquals(0)
         } finally {
             unmockkObject(NetworkQualityHelper)
         }
@@ -321,7 +321,7 @@ class ItemsPageEmptyFeedbackTest {
             assertEquals(1, calls.get())
             assertEquals(0, messages.size)
         }
-        composeRule.onAllNodesWithTag("pending-page").assertCountEquals(0)
+        composeRule.onAllNodesWithTag("pending-page", useUnmergedTree = true).assertCountEquals(0)
     }
 
     @Test

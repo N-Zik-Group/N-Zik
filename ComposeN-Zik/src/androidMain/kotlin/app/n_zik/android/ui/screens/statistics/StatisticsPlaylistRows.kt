@@ -26,7 +26,10 @@ import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.thumbnailShape
 import app.n_zik.android.typography
+import app.n_zik.android.ui.components.LazyShimmer
+import app.n_zik.android.ui.components.ShimmerRows
 import app.n_zik.android.ui.components.MenuState
+import app.n_zik.android.ui.components.ShimmerFade
 import app.n_zik.android.ui.items.ItemArtworkPlaceholder
 import app.n_zik.android.ui.items.PlaylistItem
 import app.n_zik.android.ui.items.PlaylistItemPlaceholder
@@ -39,6 +42,8 @@ import app.n_zik.android.utils.semiBold
 
 @OptIn(ExperimentalFoundationApi::class)
 internal fun LazyGridScope.statisticsPlaylistRows(
+    rowFade: ShimmerRows,
+    rowModifier: Modifier,
     playlists: List<PlaylistPreview>,
     playlistThumbnailSizeDp: Dp,
     playlistThumbnailSizePx: Int,
@@ -49,14 +54,16 @@ internal fun LazyGridScope.statisticsPlaylistRows(
 ) {
     items(
         count = playlists.count(),
-        key = { index -> playlists[index].playlist.id },
+        key = { index -> if (forceShimmer) "stats-playlist-preview:$index" else playlists[index].playlist.id },
     ) {
         if (forceShimmer) {
-            RankedStatisticsCard(playlistThumbnailSizeDp, thumbnailShape(), it + 1) {
-                PlaylistItemPlaceholder(
-                    playlistThumbnailSizeDp, alternative = true, showChannel = false,
-                    title = playlists[it].playlist.name,
-                )
+            LazyShimmer(rowFade) {
+                RankedStatisticsCard(playlistThumbnailSizeDp, thumbnailShape(), it + 1) {
+                    PlaylistItemPlaceholder(
+                        playlistThumbnailSizeDp, alternative = true, showChannel = false,
+                        title = playlists[it].playlist.name,
+                    )
+                }
             }
             return@items
         }
@@ -68,12 +75,7 @@ internal fun LazyGridScope.statisticsPlaylistRows(
         PlaylistItem(
             thumbnailContent = {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    // Base ThumbnailRenderer contract: four covers render
-                    // the two-by-two collage, one to three a single
-                    // full-size cover, zero nothing.
-                    if (thumbnails == null) {
-                        ItemArtworkPlaceholder(playlistThumbnailSizeDp, card = true, shape = thumbnailShape())
-                    } else if (thumbnails.size in 1..3) {
+                    if (thumbnails != null && thumbnails.size in 1..3) {
                         ImageCacheFactory.AsyncImage(
                             shape = null,
                             thumbnailUrl = thumbnails.first(),
@@ -83,11 +85,8 @@ internal fun LazyGridScope.statisticsPlaylistRows(
                                 Timber.tag("StatisticsPage").e("Failed AsyncImage in PlaylistItem ${error.result.throwable.javaClass.simpleName}")
                             }
                         )
-                    } else if (thumbnails.size >= 4) {
-                        // The quadrants are sized from the actual container
-                        // (like the base ThumbnailRenderer): the card can be
-                        // wider than playlistThumbnailSizeDp, a fixed Dp
-                        // left visible gaps around the four covers.
+                    } else if (thumbnails != null && thumbnails.size >= 4) {
+                        // Size quadrants from the measured card width to avoid seams.
                         BoxWithConstraints(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -117,11 +116,11 @@ internal fun LazyGridScope.statisticsPlaylistRows(
                             }
                         }
                     }
+                    ShimmerFade(thumbnails == null) {
+                        ItemArtworkPlaceholder(playlistThumbnailSizeDp, card = true, shape = thumbnailShape())
+                    }
                 }
             },
-                // Rank number as caller overlay: sits on top of the
-                // base composable's dark scrim instead of carrying
-                // its own (avoids a double scrim).
                 thumbnailOverlay = {
                     Box(
                         modifier = Modifier.fillMaxSize(),
@@ -141,7 +140,7 @@ internal fun LazyGridScope.statisticsPlaylistRows(
                 thumbnailSizeDp = playlistThumbnailSizeDp,
                 alternative = true,
                 isYoutubePlaylist = playlists[it].playlist.isYoutubePlaylist,
-                modifier = Modifier
+            modifier = rowModifier
                 .clip(uiRoundnessShape()).combinedClickable(
                     onClick = {
                         val playlistId: String = playlists[it].playlist.id.toString()

@@ -1,5 +1,6 @@
 ﻿package app.n_zik.android.ui.screens.newreleases
 
+import app.n_zik.android.ui.components.rememberShimmerRows
 import app.n_zik.android.components.ui.screens.CollectionPageStatus
 import androidx.compose.foundation.layout.PaddingValues
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
@@ -135,6 +136,8 @@ fun NewAlbumsFromArtists(
                 BookmarkStateManager.getAlbumBookmarkStates(newAlbumsFilteredKeys)
             }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
+            val loadingGrid = forceShimmer || page == null || resolvedArtists == null
+            val rowFade = rememberShimmerRows(loadingGrid, count = 0)
             LazyVerticalGrid(
                 contentPadding = rememberPageChromeContentPadding(PaddingValues(bottom = Dimensions.bottomSpacer)),
                 state = lazyGridState,
@@ -158,8 +161,9 @@ fun NewAlbumsFromArtists(
 
                 }
 
-                if (forceShimmer || page == null || resolvedArtists == null) {
+                if (loadingGrid) {
                     albumGridPlaceholders(
+                        rowFade,
                         newReleaseAlbumsFiltered.takeIf { page != null && resolvedArtists != null },
                         thumbnailSizeDp,
                     )
@@ -174,7 +178,7 @@ fun NewAlbumsFromArtists(
                             alternative = true,
                             bookmarkState = bookmarkStatesMap[it.key],
                             observeBookmarkState = false,
-                            modifier = Modifier.clip(uiRoundnessShape()).clickable(onClick = {
+                            modifier = rowFade.modifier(0).clip(uiRoundnessShape()).clickable(onClick = {
                                 navController.navigate(route = "${NavRoutes.album.name}/${it.key}")
                             }),
                             disableScrollingText = disableScrollingText
@@ -189,8 +193,7 @@ fun NewAlbumsFromArtists(
                         BasicText(
                             text = stringResource(R.string.recommendations_followed_artists_no_new_releases),
                             style = typography().s.secondary.center,
-                            modifier = Modifier
-                                .padding(all = 16.dp)
+                            modifier = rowFade.modifier(0).padding(all = 16.dp)
                         )
                     }
                 }
@@ -198,9 +201,3 @@ fun NewAlbumsFromArtists(
         }
     }
 }
-
-
-
-
-
-

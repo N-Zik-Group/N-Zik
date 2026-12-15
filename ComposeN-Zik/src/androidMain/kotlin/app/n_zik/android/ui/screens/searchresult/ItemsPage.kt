@@ -15,9 +15,9 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,14 +41,14 @@ import app.n_zik.android.components.OfflineContent
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchEmptySpace
 import app.n_zik.android.components.search.SearchNoResults
-import app.n_zik.android.components.search.SearchResultContent
-import app.n_zik.android.components.search.rememberSearchResultOpacity
 import app.n_zik.android.components.ui.screens.CollectionRetryStatus
 import app.n_zik.android.compose.persist.persist
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.ContentType
+import app.n_zik.android.ui.components.LazyShimmer
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
+import app.n_zik.android.ui.components.rememberShimmerRows
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.parentalControlEnabledKey
@@ -73,11 +73,13 @@ private fun <T : Innertube.Item> rememberItemsPageProjection(
 }
 
 @Composable
-private fun ItemsPageRetry(onRetry: () -> Unit) {
-    CollectionRetryStatus(
-        message = stringResource(R.string.common_load_failed),
-        onRetry = onRetry,
-    )
+private fun ItemsPageRetry(modifier: Modifier, onRetry: () -> Unit) {
+    Box(modifier) {
+        CollectionRetryStatus(
+            message = stringResource(R.string.common_load_failed),
+            onRetry = onRetry,
+        )
+    }
 }
 
 /** Chrome clearance is supplied by the page host and shared by loading and loaded content. */
@@ -137,7 +139,15 @@ internal fun <T : Innertube.Item> ItemsPage(
         loadedItemsState?.value = rawItems.takeUnless { awaitingCatalogue }.orEmpty()
     }
 
-    val resultOpacity = rememberSearchResultOpacity(searchQuery == null || (itemsPage != null && !forceShimmer))
+    val pendingRows = forceShimmer || when {
+        itemsPage == null -> isOnline && loadState.initialPending
+        awaitingCatalogue -> isOnline && !loadState.continuationFailed
+        else -> waitingForTrackRows && visibleItems.isEmpty() || itemsPage?.continuation != null && loadState.loadingMore
+    }
+    val rowFade = rememberShimmerRows(
+        pendingRows,
+        if (forceShimmer || awaitingCatalogue) 0 else visibleItems.size,
+    )
     SearchEmptyFeedback(
         query = searchQuery.orEmpty(),
         empty = itemsPage != null && itemsPage?.continuation == null && visibleItems.isEmpty(),
@@ -167,20 +177,21 @@ internal fun <T : Innertube.Item> ItemsPage(
 
             if (itemsPage == null) {
                 if (forceShimmer || (isOnline && loadState.initialPending)) {
-                    items(initialPlaceholderCount, key = { "loading_$it" }) {
-                        itemPlaceholderContent(null)
+                    items(initialPlaceholderCount, key = { "loading_$it" }, contentType = { "placeholder" }) {
+                        LazyShimmer(rowFade) { itemPlaceholderContent(null) }
                     }
                 } else {
-                    item(key = "loading_status") {
+                    item(key = "loading_status", contentType = "loading_status") {
                         if (isOnline && itemsPageProvider != null) {
-                            ItemsPageRetry { loadState.initialRetry++ }
+                            ItemsPageRetry(rowFade.modifier(visibleItems.size)) { loadState.initialRetry++ }
                         } else if (isOnline) {
                             SearchNoResults(
+                                modifier = rowFade.modifier(0),
                                 text = stringResource(R.string.common_load_failed),
                                 fillRemainingViewport = true,
                             )
                         } else {
-                            OfflineContent(Modifier.fillMaxWidth())
+                            OfflineContent(rowFade.modifier(0).fillMaxWidth())
                         }
                     }
                 }
@@ -190,21 +201,21 @@ internal fun <T : Innertube.Item> ItemsPage(
             if (awaitingCatalogue) {
                 when {
                     forceShimmer || isOnline && !loadState.continuationFailed -> {
-                        item(key = "catalogue_loading_count") {
+                        item(key = "catalogue_loading_count", contentType = "catalogue_loading_count") {
                             Text(
                                 pluralStringResource(R.plurals.catalogue_loading_count, rawItems.size, rawItems.size),
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                             )
                         }
-                        items(initialPlaceholderCount, key = { "loading_catalogue_$it" }) {
-                            itemPlaceholderContent(null)
+                        items(initialPlaceholderCount, key = { "loading_$it" }, contentType = { "placeholder" }) {
+                            LazyShimmer(rowFade) { itemPlaceholderContent(null) }
                         }
                     }
-                    !isOnline -> item(key = "catalogue_offline") {
-                        OfflineContent(Modifier.fillMaxWidth())
+                    !isOnline -> item(key = "catalogue_offline", contentType = "catalogue_offline") {
+                        OfflineContent(rowFade.modifier(0).fillMaxWidth())
                     }
-                    else -> item(key = "catalogue_retry") {
-                        ItemsPageRetry {
+                    else -> item(key = "catalogue_retry", contentType = "catalogue_retry") {
+                        ItemsPageRetry(rowFade.modifier(visibleItems.size)) {
                             loadState.continuationFailed = false
                             loadState.continuationRetry++
                         }
@@ -213,22 +224,30 @@ internal fun <T : Innertube.Item> ItemsPage(
                 return@LazyColumn
             }
 
-            items(
+            itemsIndexed(
                 visibleItems,
-                key = { item -> "${item::class.simpleName}_${item.key.ifEmpty { System.identityHashCode(item) }}" },
-            ) { item ->
-                if (forceShimmer) itemPlaceholderContent(item)
-                else SearchResultContent(resultOpacity, if (searchQuery == null) Modifier else Modifier.animateItem(fadeInSpec = null)) { itemContent(item) }
+                key = { index, item ->
+                    if (forceShimmer) "preview:$index"
+                    else "${item::class.simpleName}_${item.key.ifEmpty { System.identityHashCode(item) }}"
+                },
+                contentType = { _, item -> item::class },
+            ) { index, item ->
+                if (forceShimmer) LazyShimmer(rowFade) { itemPlaceholderContent(item) }
+                else {
+                    val placement = if (searchQuery == null) Modifier else Modifier.animateItem(fadeInSpec = null)
+                    Box(placement.then(rowFade.modifier(index))) { this@itemsIndexed.itemContent(item) }
+                }
             }
 
             if (waitingForTrackRows && visibleItems.isEmpty()) {
-                items(initialPlaceholderCount, key = { "loading_tracks_$it" }, contentType = { "placeholder" }) {
-                    itemPlaceholderContent(null)
+                items(initialPlaceholderCount, key = { "loading_$it" }, contentType = { "placeholder" }) {
+                    LazyShimmer(rowFade) { itemPlaceholderContent(null) }
                 }
             } else if (itemsPage != null && visibleItems.isEmpty() && itemsPage?.continuation == null) {
-                item {
+                item(key = "empty", contentType = "empty") {
                     if (searchQuery == null) {
                         SearchNoResults(
+                            modifier = rowFade.modifier(0),
                             text = emptyItemsText.ifEmpty { stringResource(R.string.search_items_empty_message) },
                             fillRemainingViewport = true,
                         )
@@ -238,12 +257,14 @@ internal fun <T : Innertube.Item> ItemsPage(
                 }
             }
 
-            if (itemsPage?.continuation != null && (forceShimmer || loadState.loadingMore)) {
+            if (!(waitingForTrackRows && visibleItems.isEmpty()) &&
+                itemsPage?.continuation != null && (forceShimmer || loadState.loadingMore)
+            ) {
                 val count = if (visibleItems.isEmpty()) initialPlaceholderCount else continuationPlaceholderCount
-                items(count, key = { "loading_more_$it" }, contentType = { "placeholder" }) { itemPlaceholderContent(null) }
+                items(count, key = { "loading_more_$it" }, contentType = { "placeholder" }) { LazyShimmer(rowFade) { itemPlaceholderContent(null) } }
             } else if (itemsPage?.continuation != null && loadState.continuationFailed && isOnline) {
-                item(key = "continuation_retry") {
-                    ItemsPageRetry {
+                item(key = "continuation_retry", contentType = "continuation_retry") {
+                    ItemsPageRetry(rowFade.modifier(visibleItems.size)) {
                         loadState.continuationFailed = false
                         loadState.continuationRetry++
                     }
@@ -311,7 +332,14 @@ internal fun <T : Innertube.Item> ItemsGridPage(
         loadedItemsState?.value = rawItems
     }
 
-    val resultOpacity = rememberSearchResultOpacity(searchQuery == null || (itemsPage != null && !forceShimmer))
+    val pendingRows = forceShimmer || when {
+        itemsPage == null -> isOnline && loadState.initialPending
+        else -> waitingForTrackRows && visibleItems.isEmpty() || itemsPage?.continuation != null && loadState.loadingMore
+    }
+    val rowFade = rememberShimmerRows(
+        pendingRows,
+        if (forceShimmer) 0 else visibleItems.size,
+    )
     SearchEmptyFeedback(
         query = searchQuery.orEmpty(),
         empty = itemsPage != null && itemsPage?.continuation == null && visibleItems.isEmpty(),
@@ -344,44 +372,55 @@ internal fun <T : Innertube.Item> ItemsGridPage(
 
             if (itemsPage == null) {
                 if (forceShimmer || (isOnline && loadState.initialPending)) {
-                    items(initialPlaceholderCount, key = { "loading_$it" }) {
-                        itemPlaceholderContent(null)
+                    items(initialPlaceholderCount, key = { "loading_$it" }, contentType = { "placeholder" }) {
+                        LazyShimmer(rowFade) { itemPlaceholderContent(null) }
                     }
                 } else {
-                    item(key = "loading_status", span = { GridItemSpan(maxLineSpan) }) {
+                    item(key = "loading_status", contentType = "loading_status", span = { GridItemSpan(maxLineSpan) }) {
                         if (isOnline && itemsPageProvider != null) {
-                            ItemsPageRetry { loadState.initialRetry++ }
+                            ItemsPageRetry(rowFade.modifier(visibleItems.size)) { loadState.initialRetry++ }
                         } else if (isOnline) {
                             SearchNoResults(
+                                modifier = rowFade.modifier(0),
                                 text = stringResource(R.string.common_load_failed),
                                 fillRemainingViewport = true,
                             )
                         } else {
-                            OfflineContent(Modifier.fillMaxWidth())
+                            OfflineContent(rowFade.modifier(0).fillMaxWidth())
                         }
                     }
                 }
                 return@LazyVerticalGrid
             }
 
-            items(
+            itemsIndexed(
                 visibleItems,
-                key = { item -> "${item::class.simpleName}_${item.key.ifEmpty { System.identityHashCode(item) }}" },
-            ) { item ->
-                if (forceShimmer) itemPlaceholderContent(item)
-                else SearchResultContent(resultOpacity, if (searchQuery == null) Modifier else Modifier.animateItem(fadeInSpec = null)) { itemContent(item) }
+                key = { index, item ->
+                    if (forceShimmer) "preview:$index"
+                    else "${item::class.simpleName}_${item.key.ifEmpty { System.identityHashCode(item) }}"
+                },
+                contentType = { _, item -> item::class },
+            ) { index, item ->
+                if (forceShimmer) LazyShimmer(rowFade) { itemPlaceholderContent(item) }
+                else {
+                    val placement = if (searchQuery == null) Modifier else Modifier.animateItem(fadeInSpec = null)
+                    Box(placement.then(rowFade.modifier(index))) { this@itemsIndexed.itemContent(item) }
+                }
             }
 
             if (waitingForTrackRows && visibleItems.isEmpty()) {
-                items(initialPlaceholderCount, key = { "loading_tracks_$it" }, contentType = { "placeholder" }) {
-                    itemPlaceholderContent(null)
+                items(initialPlaceholderCount, key = { "loading_$it" }, contentType = { "placeholder" }) {
+                    LazyShimmer(rowFade) { itemPlaceholderContent(null) }
                 }
             } else if (itemsPage != null && visibleItems.isEmpty() && itemsPage?.continuation == null) {
                 item(
+                    key = "empty",
+                    contentType = "empty",
                     span = { GridItemSpan(maxLineSpan) }
                 ) {
                     if (searchQuery == null) {
                         SearchNoResults(
+                            modifier = rowFade.modifier(0),
                             text = emptyItemsText.ifEmpty { stringResource(R.string.search_items_empty_message) },
                             fillRemainingViewport = true,
                         )
@@ -391,12 +430,14 @@ internal fun <T : Innertube.Item> ItemsGridPage(
                 }
             }
 
-            if (itemsPage?.continuation != null && (forceShimmer || loadState.loadingMore)) {
+            if (!(waitingForTrackRows && visibleItems.isEmpty()) &&
+                itemsPage?.continuation != null && (forceShimmer || loadState.loadingMore)
+            ) {
                 val count = if (visibleItems.isEmpty()) initialPlaceholderCount else continuationPlaceholderCount
-                items(count, key = { "loading_more_$it" }, contentType = { "placeholder" }) { itemPlaceholderContent(null) }
+                items(count, key = { "loading_more_$it" }, contentType = { "placeholder" }) { LazyShimmer(rowFade) { itemPlaceholderContent(null) } }
             } else if (itemsPage?.continuation != null && loadState.continuationFailed && isOnline) {
-                item(key = "continuation_retry", span = { GridItemSpan(maxLineSpan) }) {
-                    ItemsPageRetry {
+                item(key = "continuation_retry", contentType = "continuation_retry", span = { GridItemSpan(maxLineSpan) }) {
+                    ItemsPageRetry(rowFade.modifier(visibleItems.size)) {
                         loadState.continuationFailed = false
                         loadState.continuationRetry++
                     }

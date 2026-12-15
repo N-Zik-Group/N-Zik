@@ -1,5 +1,6 @@
 ﻿package app.n_zik.android.ui.screens.newreleases
 
+import app.n_zik.android.ui.components.rememberShimmerRows
 import app.n_zik.android.components.ui.screens.CollectionPageStatus
 import androidx.compose.foundation.layout.PaddingValues
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
@@ -117,6 +118,8 @@ fun NewAlbums(
                 BookmarkStateManager.getAlbumBookmarkStates(albumKeys)
             }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
+            val loadingGrid = forceShimmer || page == null
+            val rowFade = rememberShimmerRows(loadingGrid, count = 0)
             LazyVerticalGrid(
                 contentPadding = rememberPageChromeContentPadding(PaddingValues(bottom = Dimensions.bottomSpacer)),
                 state = lazyGridState,
@@ -140,11 +143,11 @@ fun NewAlbums(
 
                 }
 
-                if (forceShimmer || page == null) {
-                    albumGridPlaceholders(albums.takeIf { page != null }, thumbnailSizeDp)
+                if (loadingGrid) {
+                    albumGridPlaceholders(rowFade, albums.takeIf { page != null }, thumbnailSizeDp)
                 } else if (albums.isEmpty()) {
                     item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                        BasicText(stringResource(R.string.common_empty_items), style = typography().s.secondary)
+                        BasicText(stringResource(R.string.common_empty_items), style = typography().s.secondary, modifier = rowFade.modifier(0))
                     }
                 } else items(
                     items = albums,
@@ -156,7 +159,7 @@ fun NewAlbums(
                         alternative = true,
                         bookmarkState = bookmarkStatesMap[it.key],
                         observeBookmarkState = false,
-                        modifier = Modifier.clip(uiRoundnessShape()).clickable(onClick = {
+                        modifier = rowFade.modifier(0).clip(uiRoundnessShape()).clickable(onClick = {
                             navController.navigate(route = "${NavRoutes.album.name}/${it.key}")
                         }),
                         disableScrollingText = disableScrollingText
@@ -166,9 +169,3 @@ fun NewAlbums(
         }
     }
 }
-
-
-
-
-
-

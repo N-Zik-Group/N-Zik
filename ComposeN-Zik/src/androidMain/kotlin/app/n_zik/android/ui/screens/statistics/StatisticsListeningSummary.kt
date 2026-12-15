@@ -1,5 +1,6 @@
 package app.n_zik.android.ui.screens.statistics
 
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.components.glass.glassChipBackground
 
 import androidx.compose.ui.draw.clip
@@ -56,13 +57,19 @@ internal fun StatisticsListeningSummary(title: String?, summary: String?, forceS
             ) {
                 Column(Modifier.weight(1f)) {
                     val titleModifier = Modifier.padding(bottom = 4.dp)
-                    if (title == null) ItemTextPlaceholder(null, style, titleModifier, width = 0.55f)
-                    else if (forceShimmer) MeasuredMetadataPlaceholder(title, style, titleModifier)
-                    else BasicText(title, titleModifier, style = style.copy(color = palette.text))
+                    ShimmerSlot(title == null || forceShimmer, placeholder = {
+                        if (title == null) ItemTextPlaceholder(null, style, titleModifier, width = 0.55f)
+                        else MeasuredMetadataPlaceholder(title, style, titleModifier)
+                    }) {
+                        if (title != null) BasicText(title, titleModifier, style = style.copy(color = palette.text))
+                    }
 
-                    if (summary == null) ItemTextPlaceholder(null, style, width = 0.7f)
-                    else if (forceShimmer) MeasuredMetadataPlaceholder(summary, style)
-                    else BasicText(summary, style = style.copy(color = palette.textSecondary))
+                    ShimmerSlot(summary == null || forceShimmer, placeholder = {
+                        if (summary == null) ItemTextPlaceholder(null, style, width = 0.7f)
+                        else MeasuredMetadataPlaceholder(summary, style)
+                    }) {
+                        if (summary != null) BasicText(summary, style = style.copy(color = palette.textSecondary))
+                    }
                 }
                 icon()
             }

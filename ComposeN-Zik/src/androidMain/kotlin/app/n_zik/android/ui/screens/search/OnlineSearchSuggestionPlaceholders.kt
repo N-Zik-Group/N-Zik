@@ -17,6 +17,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+import app.n_zik.android.ui.components.LazyShimmer
+import app.n_zik.android.ui.components.ShimmerRows
 import app.n_zik.android.R
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
@@ -38,6 +40,7 @@ import app.n_zik.android.utils.secondary
 import app.n_zik.innertube.Innertube
 
 internal fun LazyListScope.onlineSuggestionPlaceholders(
+    rowFade: ShimmerRows,
     suggestions: Innertube.SearchSuggestions?,
     suggestionsPending: Boolean,
     songThumbnailSizeDp: Dp,
@@ -97,7 +100,7 @@ internal fun LazyListScope.onlineSuggestionPlaceholders(
             key = { index -> queries.getOrNull(index)?.let { "search_query:$it" } ?: "suggestion-loading-$index" },
             contentType = { "search_query" },
         ) { index ->
-            SearchQuerySuggestionPlaceholder(queries.getOrNull(index))
+            LazyShimmer(rowFade) { SearchQuerySuggestionPlaceholder(queries.getOrNull(index)) }
         }
     }
 }

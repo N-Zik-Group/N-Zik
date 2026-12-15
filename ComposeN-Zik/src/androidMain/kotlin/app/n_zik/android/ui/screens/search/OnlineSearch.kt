@@ -76,6 +76,7 @@ import app.n_zik.android.enums.SearchDisplayOrder
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
+import app.n_zik.android.ui.components.rememberShimmerRows
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.components.themed.TitleMiniSection
 import app.n_zik.android.ui.items.AlbumItem
@@ -227,6 +228,7 @@ fun OnlineSearch(
             .fillMaxHeight()
             .fillMaxWidth()
     ) {
+        val rowFade = rememberShimmerRows(forceShimmer || showSuggestionPlaceholders, 0)
         LazyColumn(
             state = lazyListState,
             contentPadding = rememberSearchTabContentPadding(topContentInsetProvider),
@@ -258,6 +260,7 @@ fun OnlineSearch(
                     item(key = "search_history", contentType = "history") { searchHistoryContent() }
                 }
                 onlineSuggestionPlaceholders(
+                    rowFade,
                     suggestions = suggestionsResult?.getOrNull(),
                     suggestionsPending = suggestionsPending,
                     songThumbnailSizeDp = songThumbnailSizeDp,
@@ -287,7 +290,7 @@ fun OnlineSearch(
             suggestionsResult?.getOrNull()?.takeIf { it.hasContent() }?.let { suggestions ->
                 item(key = "search_suggestions_title", contentType = "section_title") {
                     TitleMiniSection(title = stringResource(R.string.search_suggestions_title),
-                        modifier = Modifier.animateItem().padding(start = 24.dp)
+                        modifier = Modifier.animateItem(fadeInSpec = null).then(rowFade.modifier(0)).padding(start = 24.dp)
                     )
                 }
 
@@ -297,7 +300,7 @@ fun OnlineSearch(
                             song = mediaItem.asSong,
                             sourceMediaItem = { mediaItem.fromSurface(PlaybackSurface.OnlineSearch) },
                             navController = navController,
-                            modifier = Modifier.animateItem()
+                            modifier = Modifier.animateItem(fadeInSpec = null).then(rowFade.modifier(0))
                                 .clip(uiRoundnessShape()),
                             onClick = {
                                 if (!queryPending) {
@@ -315,7 +318,7 @@ fun OnlineSearch(
                             album = album,
                             thumbnailSizePx = songThumbnailSizePx,
                             thumbnailSizeDp = songThumbnailSizeDp,
-                            modifier = Modifier.animateItem()
+                            modifier = Modifier.animateItem(fadeInSpec = null).then(rowFade.modifier(0))
                                 .clip(uiRoundnessShape()).combinedClickable(
                                     enabled = !queryPending,
                                     onLongClick = {
@@ -342,7 +345,7 @@ fun OnlineSearch(
                             artist = artist,
                             thumbnailSizePx = songThumbnailSizePx,
                             thumbnailSizeDp = songThumbnailSizeDp,
-                            modifier = Modifier.animateItem()
+                            modifier = Modifier.animateItem(fadeInSpec = null).then(rowFade.modifier(0))
                                 .clip(uiRoundnessShape()).combinedClickable(
                                     enabled = !queryPending,
                                     onLongClick = {
@@ -369,7 +372,7 @@ fun OnlineSearch(
                             playlist = playlist,
                             thumbnailSizePx = songThumbnailSizePx,
                             thumbnailSizeDp = songThumbnailSizeDp,
-                            modifier = Modifier.animateItem()
+                            modifier = Modifier.animateItem(fadeInSpec = null).then(rowFade.modifier(0))
                                 .clip(uiRoundnessShape()).combinedClickable(
                                     enabled = !queryPending,
                                     onLongClick = {
@@ -396,7 +399,7 @@ fun OnlineSearch(
                             video = video,
                             thumbnailHeightDp = songThumbnailSizeDp,
                             thumbnailWidthDp = songThumbnailSizeDp,
-                            modifier = Modifier.animateItem()
+                            modifier = Modifier.animateItem(fadeInSpec = null).then(rowFade.modifier(0))
                                 .clip(uiRoundnessShape()).combinedClickable(
                                     enabled = !queryPending,
                                     onLongClick = {
@@ -436,7 +439,7 @@ fun OnlineSearch(
                     }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.animateItem()
+                        modifier = Modifier.animateItem(fadeInSpec = null).then(rowFade.modifier(0))
                             .clip(uiRoundnessShape()).clickable (
                                 onClick = {
                                     recordOnlineQuery(query)
