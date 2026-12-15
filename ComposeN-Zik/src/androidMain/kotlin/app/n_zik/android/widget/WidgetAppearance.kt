@@ -33,7 +33,12 @@ import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.utils.artistThumbnailRoundnessDpKey
 import app.n_zik.android.utils.cropVideoThumbnailsKey
 import app.n_zik.android.utils.iconLikeTypeKey
+import app.n_zik.android.utils.parentalControlEnabledKey
+import app.n_zik.android.utils.pauseListenHistoryKey
 import app.n_zik.android.utils.playEventsTypeKey
+import app.n_zik.android.utils.useLoginForBrowseKey
+import app.n_zik.android.utils.ytCookieExpiredKey
+import app.n_zik.innertube.Innertube
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.thumbnailRoundnessDpKey
 import app.n_zik.android.utils.uiRoundnessDpKey
@@ -104,9 +109,23 @@ internal object WidgetAppearance {
         val app = context.applicationContext
         val preferences = app.preferences
         if (observedPreferences === preferences) return
+        if (observedPreferences == null) {
+            var generation = Innertube.browseSessionGeneration.value
+            NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
+                Innertube.browseSessionGeneration.collect { next ->
+                    if (generation != next) {
+                        generation = next
+                        refreshHomeWidgets(app)
+                    }
+                }
+            }
+        }
         preferenceListener?.let { observedPreferences?.unregisterOnSharedPreferenceChangeListener(it) }
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == iconLikeTypeKey || key == playEventsTypeKey) refreshHomeWidgets(app)
+            when (key) {
+                null, iconLikeTypeKey, playEventsTypeKey, pauseListenHistoryKey, parentalControlEnabledKey,
+                useLoginForBrowseKey, ytCookieExpiredKey, "LocalRecommandationsNumber" -> refreshHomeWidgets(app)
+            }
             if ((key == null || key in setOf(uiRoundnessDpKey, thumbnailRoundnessDpKey, artistThumbnailRoundnessDpKey, cropVideoThumbnailsKey)) &&
                 !PlayerServiceModern.isRunning && hasWidgets(app)) {
                 NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch {

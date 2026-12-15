@@ -61,13 +61,17 @@ import app.n_zik.android.utils.thumbnailRoundnessDpKey
 import app.n_zik.android.utils.uiRoundnessDpKey
 import app.n_zik.android.utils.volumeBoostLevelKey
 import app.n_zik.android.utils.volumeNormalizationKey
+import app.n_zik.android.widget.refreshHomeWidgets
 
 @UnstableApi
 internal class PlaybackServicePreferences(
     private val service: PlayerServiceModern,
 ) {
     private val encryptedPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (isAutoEncryptedHomeBrowsePreference(key)) service.session.refreshAutomotiveBrowse()
+        if (isAutoEncryptedHomeBrowsePreference(key)) {
+            service.session.refreshAutomotiveBrowse()
+            refreshHomeWidgets(service)
+        }
         service.events.discordPresence.onEncryptedPreferenceChanged(key)
         service.events.lastFmScrobbling.onEncryptedPreferenceChanged(key)
     }
