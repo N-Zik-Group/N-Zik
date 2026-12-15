@@ -390,7 +390,7 @@ fun HistoryList(
                         PlaylistStateManager.getPlaylistStates(allHistorySongIds)
                     }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
-                    val downloadsMapState by MyDownloadHelper.downloads.collectAsStateWithLifecycle(initialValue = MyDownloadHelper.downloads.value, context = NzikDispatchers.DATA)
+                    val downloadsMapState by MyDownloadHelper.visibleDownloads.collectAsStateWithLifecycle(initialValue = MyDownloadHelper.visibleDownloads.value, context = NzikDispatchers.DATA)
                     val downloadStatesMap by remember(allHistorySongIds) {
                         derivedStateOf {
                             allHistorySongIds.associateWith { historyDownloadState(downloadsMapState[it]?.state) }

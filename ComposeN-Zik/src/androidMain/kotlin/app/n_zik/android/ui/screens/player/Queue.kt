@@ -251,8 +251,8 @@ fun Queue(
         val isAutoFillEnabled by rememberPreference(autoLoadSongsInQueueKey, true)
         val isDiscoverClickable = binder?.service?.nzikRadio?.isRadioActive == true || isAutoFillEnabled
         val smartShuffle = LocalQueueSmartShuffle.current.takeIf { preview == null }
-        val downloadsMapState by MyDownloadHelper.downloads.collectAsStateWithLifecycle(
-            initialValue = MyDownloadHelper.downloads.value,
+        val downloadsMapState by MyDownloadHelper.visibleDownloads.collectAsStateWithLifecycle(
+            initialValue = MyDownloadHelper.visibleDownloads.value,
             context = NzikDispatchers.DATA,
         )
         val downloadedIds by remember {

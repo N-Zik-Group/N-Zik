@@ -13,7 +13,7 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 internal fun rememberPlaylistDownloadStates(
     mediaIds: List<String>,
 ): Pair<Map<String, Download>, Map<String, DownloadedStateMedia>> {
-    val downloads by MyDownloadHelper.downloads.collectAsStateWithLifecycle(context = NzikDispatchers.DATA)
+    val downloads by MyDownloadHelper.visibleDownloads.collectAsStateWithLifecycle(context = NzikDispatchers.DATA)
     val completedIds = remember(downloads) {
         downloads.values.asSequence()
             .filter { it.state == Download.STATE_COMPLETED }

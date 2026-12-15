@@ -18,8 +18,8 @@ internal fun rememberPodcastEpisodeDownloadStates(
     browseId: String,
     episodes: List<Innertube.Podcast.EpisodeItem>,
 ): State<Map<String, DownloadedStateMedia>> {
-    val downloadsMapState by MyDownloadHelper.downloads.collectAsStateWithLifecycle(
-        initialValue = MyDownloadHelper.downloads.value,
+    val downloadsMapState by MyDownloadHelper.visibleDownloads.collectAsStateWithLifecycle(
+        initialValue = MyDownloadHelper.visibleDownloads.value,
         context = NzikDispatchers.DATA,
     )
     val downloadedIds by remember {

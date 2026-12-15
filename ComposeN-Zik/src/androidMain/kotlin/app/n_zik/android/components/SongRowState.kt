@@ -16,7 +16,7 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.hasCompleteStreamingEntry
+import app.n_zik.android.playback.services.hasAvailableStreamingEntry
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.isNetworkAvailableComposable
 import kotlinx.coroutines.flow.Flow
@@ -71,7 +71,7 @@ internal fun rememberSongRowDownloads(): SongRowDownloads {
     }
     val downloader = LocalDownloadHelper.current
     val online = isNetworkAvailableComposable()
-    val downloads = downloader.downloads.collectAsStateWithLifecycle(context = NzikDispatchers.DATA)
+    val downloads = downloader.visibleDownloads.collectAsStateWithLifecycle(context = NzikDispatchers.DATA)
     val progress = downloader.progresses.collectAsStateWithLifecycle(context = NzikDispatchers.DATA)
     return remember(downloads, progress, online) { SongRowDownloads(downloads, progress, online, preview = false) }
 }
@@ -88,7 +88,7 @@ internal fun rememberSongRowCache(ids: List<String>, refreshKey: Int = 0): State
                 val cache = binder.cache
                 ids.filterTo(HashSet()) { id ->
                     synchronized(cache) {
-                        binder.streamingCacheTotals.value != null && cache.hasCompleteStreamingEntry(id)
+                        binder.streamingCacheTotals.value != null && cache.hasAvailableStreamingEntry(id)
                     }
                 }
             }

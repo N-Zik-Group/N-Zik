@@ -22,7 +22,7 @@ import app.n_zik.android.enums.SongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.hasCompleteStreamingEntry
+import app.n_zik.android.playback.services.hasAvailableStreamingEntry
 import app.n_zik.android.playback.services.isExplicitPlaybackTitle
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.isUnmatchedImport
@@ -86,7 +86,7 @@ internal fun homeSongsFlow(
                 }
                 val cachedSongs = list.fastFilter { song ->
                     song.id in keys && synchronized(cache) {
-                        binder.streamingCacheTotals.value != null && cache.hasCompleteStreamingEntry(song.id)
+                        binder.streamingCacheTotals.value != null && cache.hasAvailableStreamingEntry(song.id)
                     }
                 }
                 if (songSort.sortBy == SongSortBy.Downloaded) cachedSongs.sortByDownload() else cachedSongs

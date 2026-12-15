@@ -153,7 +153,7 @@ fun OnlineSearchList(
 
     // Hoisted download states
     val downloads by if (preview) remember { androidx.compose.runtime.mutableStateOf(emptyMap<String, OfflineDownload>()) }
-    else MyDownloadHelper.downloads.collectAsStateWithLifecycle(context = NzikDispatchers.DATA)
+    else MyDownloadHelper.visibleDownloads.collectAsStateWithLifecycle(context = NzikDispatchers.DATA)
     val downloadsMapState = downloads
     val downloadStatesMap = remember(downloadsMapState) {
         downloadsMapState.mapValues { (_, download) ->

@@ -26,7 +26,7 @@ import app.n_zik.android.download.utils.initDownloadManagerOffMain
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.hasCompleteStreamingEntry
+import app.n_zik.android.playback.services.hasAvailableStreamingEntry
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
@@ -58,8 +58,8 @@ fun downloadedStateMedia(mediaId: String): DownloadedStateMedia {
     val binder = LocalPlayerServiceBinder.current
 
     val isDownloaded by remember(mediaId) {
-        MyDownloadHelper.getDownload(mediaId).map { download ->
-            download?.state == Download.STATE_COMPLETED
+        MyDownloadHelper.visibleDownloads.map { downloads ->
+            downloads[mediaId]?.state == Download.STATE_COMPLETED
         }
     }.collectAsStateWithLifecycle(initialValue = false, context = NzikDispatchers.DATA)
     val isCached = isStreamingCached(binder, mediaId)
@@ -82,7 +82,7 @@ internal fun isStreamingCached(binder: PlayerServiceModern.Binder?, songId: Stri
                 else {
                     val cache = binder.cache
                     synchronized(cache) {
-                        binder.streamingCacheTotals.value != null && cache.hasCompleteStreamingEntry(songId)
+                        binder.streamingCacheTotals.value != null && cache.hasAvailableStreamingEntry(songId)
                     }
                 }
             } ?: flowOf(false)
@@ -100,8 +100,7 @@ fun getDownloadStateMedia(
         return DownloadedStateMedia.DOWNLOADED
 
     val isDownloaded by remember(songId) {
-        MyDownloadHelper.getDownload(songId)
-            .map { download -> download?.state == Download.STATE_COMPLETED }
+        MyDownloadHelper.visibleDownloads.map { downloads -> downloads[songId]?.state == Download.STATE_COMPLETED }
     }.collectAsStateWithLifecycle(initialValue = false, context = NzikDispatchers.DATA)
     val isCached = isStreamingCached(binder, songId)
 
@@ -140,9 +139,9 @@ fun getDownloadState(mediaId: String): Int {
     if (LocalThemePreview.current != null) return DOWNLOAD_STATE_ABSENT
     val downloader = LocalDownloadHelper.current
     return key(downloader, mediaId) {
-        val downloadFlow = remember { downloader.getDownload(mediaId) }
+        val downloadFlow = remember(downloader, mediaId) { downloader.visibleDownloads.map { it[mediaId] } }
         val download by downloadFlow.collectAsStateWithLifecycle(
-            initialValue = downloader.downloads.value[mediaId],
+            initialValue = downloader.visibleDownloads.value[mediaId],
             context = NzikDispatchers.DATA,
         )
         download?.state ?: DOWNLOAD_STATE_ABSENT
@@ -166,5 +165,3 @@ fun isDownloadedSong(mediaId: String): Boolean {
         else -> false
     }
 }
-
-

@@ -81,7 +81,7 @@ internal fun observeLocalPlaylistTracks(
         if (preview != null) flowOf(ThemePreviewDemo.queue)
         else if (sort.sortBy == PlaylistSongSortBy.Downloaded) {
             val sortOrder = sort.sortOrder
-            val completedIds = MyDownloadHelper.downloads
+            val completedIds = MyDownloadHelper.visibleDownloads
                 .map { it.completedDownloadRequestIds() }
                 .distinctUntilChanged()
             Database.songPlaylistMapTable
