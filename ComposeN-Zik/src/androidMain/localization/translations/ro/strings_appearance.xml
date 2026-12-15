@@ -182,6 +182,7 @@
     <string name="player_like_icon_striped">Dungat</string>
     <string name="player_progress_both">Ambele</string>
     <string name="player_progress_mini_player">Player minimizat</string>
+    <string name="player_progress_mini_player_line">Minimizat jucător (sfârșit)</string>
     <string name="settings_action_bar_show_lyrics_button">Butonul „Versuri”</string>
     <!-- Player Background -->
     <string name="player_background_black_cherry_cosmos">Cosmos de cireșe negre</string>
