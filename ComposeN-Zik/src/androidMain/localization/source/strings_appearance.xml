@@ -187,6 +187,7 @@
     <string name="player_like_icon_striped">Striped</string>
     <string name="player_progress_both">Both</string>
     <string name="player_progress_mini_player">Minimized player</string>
+    <string name="player_progress_mini_player_line">Minimized player (bottom line)</string>
     <string name="settings_action_bar_show_lyrics_button">Lyrics button</string>
 
     <!-- Player Background -->

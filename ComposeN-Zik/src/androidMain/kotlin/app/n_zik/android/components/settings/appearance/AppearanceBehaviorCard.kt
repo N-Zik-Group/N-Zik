@@ -63,6 +63,7 @@ import app.n_zik.android.components.settings.common.VideoSubtitlesTarget
 import app.n_zik.android.components.settings.common.settingsEntrySearchIndex
 
 private const val PlayerBehaviorTarget = "appearance.player_behavior_and_visuals"
+private const val BackgroundProgressTarget = "$PlayerBehaviorTarget.background_progress_bar"
 
 internal enum class PlayerSongSwipeSetting(val target: String, val labelRes: Int, val descriptionRes: Int) {
     Horizontal(
@@ -147,7 +148,7 @@ internal fun AppearanceBehaviorCard(search: Search) {
             .map { it.id }
             .filter {
                 it.startsWith(VideoSubtitlesTarget) || it == VideoSubtitlesHeading ||
-                    it == AutoHideVideoButtonsTarget || it == AutoHideLyricsButtonsTarget
+                    it == AutoHideVideoButtonsTarget || it == AutoHideLyricsButtonsTarget || it == BackgroundProgressTarget
             }
             .toSet()
     }
@@ -222,26 +223,19 @@ internal fun AppearanceBehaviorCard(search: Search) {
                     )
                 }
 
-
-
-            if (search.inputValue.isBlank() || stringResource(R.string.settings_player_background_progress_label).contains(
-                    search.inputValue,
-                    true
+            if (controlMatches == null || BackgroundProgressTarget in controlMatches) {
+                OtherEnumValueSelectorSettingsEntry(
+                    text = stringResource(R.string.settings_description_with_value, stringResource(R.string.player_background_progress_description), backgroundProgress.text),
+                    modifier = Modifier.settingsSearchTarget(BackgroundProgressTarget),
+                    icon = R.drawable.horizontal_straight_line,
+                    title = stringResource(R.string.settings_player_background_progress_label),
+                    selectedValue = backgroundProgress,
+                    onValueSelected = {
+                        backgroundProgress = it
+                    },
+                    valueText = { it.text },
                 )
-            )
-                if (search.inputValue.isBlank() || stringResource(R.string.settings_player_background_progress_label).contains(search.inputValue, true)) {
-                    OtherEnumValueSelectorSettingsEntry(
-                        text = stringResource(R.string.settings_description_with_value, stringResource(R.string.player_background_progress_description), backgroundProgress.text),
-                        modifier = Modifier.settingsSearchTarget("appearance.player_behavior_and_visuals.background_progress_bar"),
-                        icon = R.drawable.horizontal_straight_line,
-                        title = stringResource(R.string.settings_player_background_progress_label),
-                        selectedValue = backgroundProgress,
-                        onValueSelected = {
-                            backgroundProgress = it
-                        },
-                        valueText = { it.text },
-                    )
-                }
+            }
 
             if (showDimmingToggle || showDimmingSlider || search.inputValue.isBlank() || stringResource(R.string.visualizer_title).contains(
                     search.inputValue,

@@ -1,11 +1,8 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 package app.n_zik.android.ui.screens.player
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -15,9 +12,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -35,7 +30,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -182,7 +180,7 @@ fun MiniPlayer(
                 .distinctUntilChanged()
     }.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA)
 
-    var miniPlayerType by rememberPreference(
+    val miniPlayerType by rememberPreference(
         miniPlayerTypeKey,
         MiniPlayerType.Essential
     )
@@ -227,7 +225,6 @@ fun MiniPlayer(
         }
     }
 
-    // Get player sheet state for gesture handling
     val playerSheetState = LocalPlayerSheetState.current
 
     val swipeState = rememberMiniPlayerSwipeState(
@@ -239,16 +236,13 @@ fun MiniPlayer(
     )
     val dismissState = swipeState.dismissState
     val backgroundProgress by rememberPreference(backgroundProgressKey, BackgroundProgress.MiniPlayer)
-    val showProgress = backgroundProgress == BackgroundProgress.Both || backgroundProgress == BackgroundProgress.MiniPlayer
-    val progressFraction = if (showProgress) rememberMiniPlayerProgress(player, playerUpdateTrigger) else ({ 0f })
+    val progressFraction: () -> Float = when (backgroundProgress) {
+        BackgroundProgress.Both, BackgroundProgress.MiniPlayer, BackgroundProgress.MiniPlayerLine ->
+            rememberMiniPlayerProgress(player, playerUpdateTrigger)
+        BackgroundProgress.Player, BackgroundProgress.Disabled -> ({ 0f })
+    }
+    val showLine = backgroundProgress == BackgroundProgress.MiniPlayerLine
     val effectRotationEnabled by rememberPreference(effectRotationKey, false)
-    val shouldBePlayingTransition = updateTransition(shouldBePlaying, label = stringResource(R.string.player_debug_should_be_playing))
-    val playPauseRoundness by shouldBePlayingTransition.animateDp(
-        transitionSpec = { tween(durationMillis = 100, easing = LinearEasing) },
-        label = stringResource(R.string.player_debug_play_pause_roundness),
-        targetValueByState = { if (it) 24.dp else 12.dp }
-    )
-
     // Issue #881 (gh-881): tolerant saver (spec M5).
     var isRotated by rememberSaveable(saver = TolerantBoolStateSaver("miniPlayer.isRotated")) { mutableStateOf(false) }
 
@@ -340,10 +334,7 @@ fun MiniPlayer(
             .shadow(elevation = if (isFloating && !useGlass) 8.dp else 0.dp, shape = shape),
         enableDismissFromStartToEnd = sheetGestureState.isAtRest,
         enableDismissFromEndToStart = sheetGestureState.isAtRest,
-        // Switched off once the action ran: that ends a drag the finger keeps alive, so the box
-        // goes back to its position without waiting for the release.
-
-        // Also off as soon as the sheet leaves its original position (being opened).
+        // Release the drag immediately when the action fires or the sheet opens.
         gesturesEnabled = !swipeState.latch.isFired && sheetGestureState.isAtRest,
         state = dismissState,
         icon = { direction -> MiniPlayerSwipeIcon(direction, miniPlayerType, likeState) },
@@ -365,11 +356,7 @@ fun MiniPlayer(
                         requestQueue?.invoke() ?: navController?.navigate(NavRoutes.queue.name)
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                     },
-                    onClick = {
-                        showPlayer()
-                        //else
-                        //    navController?.navigate("player")
-                    }
+                    onClick = showPlayer
                 )
                 .fillMaxWidth()
                 .onSizeChanged { measuredWidth = it.width }
@@ -384,7 +371,7 @@ fun MiniPlayer(
                     exportedBackdrop = controlsBackdrop,
                     foldInProgress = folding.takeIf { isFloating || NavigationBarPosition.Bottom.isCurrent() },
                     progressColor = colorPalette.favoritesOverlay,
-                    progressFraction = progressFraction,
+                    progressFraction = if (showLine) ({ 0f }) else progressFraction,
                 )
             )
             Row(
@@ -466,7 +453,23 @@ fun MiniPlayer(
                 modifier = Modifier.miniFoldSize(width = { 2.dp * (1f - foldProgress()) })
             )
             }
+            }
+            if (showLine) {
+                Spacer(
+                    Modifier.matchParentSize()
+                        .clip(shape)
+                        .glassMiniPlayerBodyVisibility(glass, miniBodyProgress)
+                        .miniPlayerProgressLine(progressFraction) { controlsColorTextState.value }
+                )
+            }
         }
-        }
+    }
+}
+
+internal fun Modifier.miniPlayerProgressLine(progress: () -> Float, color: () -> Color): Modifier = drawBehind {
+    val fraction = progress().coerceIn(0f, 1f)
+    if (fraction > 0f) {
+        val thickness = 2.dp.toPx()
+        drawRect(color(), Offset(0f, size.height - thickness), Size(size.width * fraction, thickness))
     }
 }
