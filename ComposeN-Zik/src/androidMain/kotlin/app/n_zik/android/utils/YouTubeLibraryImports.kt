@@ -70,7 +70,6 @@ internal suspend fun importYTMLibrarySongsWork(force: Boolean, showDetails: Bool
 
     ytmSongs.forEach { song ->
         Database.insertIgnore( song.asMediaItem )
-        Timber.tag("SyncYTMusicUtils").d("Library song: ${song.title}")
     }
 
     coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Count(R.plurals.sync_detail_songs_imported, ytmSongs.size)
@@ -104,7 +103,6 @@ internal suspend fun importYTMUploadedSongsWork(force: Boolean, showDetails: Boo
 
     ytmSongs.forEach { song ->
         Database.insertIgnore( song.asMediaItem )
-        Timber.tag("SyncYTMusicUtils").d("Uploaded song: ${song.title}")
     }
 
     coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Count(R.plurals.sync_detail_songs_imported, ytmSongs.size)
@@ -198,7 +196,6 @@ internal suspend fun importYTMEpisodesForLaterWork(force: Boolean, showDetails: 
 
     episodes.forEach { episode ->
         Database.insertIgnore( episode.asMediaItem )
-        Timber.tag("SyncYTMusicUtils").d("Episode: ${episode.title}")
     }
 
     coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.Count(R.plurals.sync_detail_episodes, episodes.size)

@@ -144,12 +144,10 @@ suspend fun importYTMLikedAlbums(force: Boolean = false, showDetails: Boolean = 
         val ytmAlbums = page.items.filterIsInstance<Innertube.AlbumItem>()
         val remoteKeys = ytmAlbums.map { it.key }.toSet()
 
-        Timber.tag("SyncYTMusicUtils").d("YTM albums: $ytmAlbums")
+        Timber.tag("SyncYTMusicUtils").d("YTM albums: ${ytmAlbums.size}")
 
         ytmAlbums.forEach { remoteAlbum ->
             var localAlbum = Database.albumTable.findById( remoteAlbum.key ).first()
-            Timber.tag("SyncYTMusicUtils").d("Local album: $localAlbum")
-            Timber.tag("SyncYTMusicUtils").d("Remote album: $remoteAlbum")
 
             if (localAlbum == null) {
                 localAlbum = Album(
@@ -285,7 +283,7 @@ suspend fun importYTMPlaylists(force: Boolean = false, showDetails: Boolean = tr
             throw cancelled
         } catch (error: Exception) {
             failed++
-            Timber.tag("SyncYTMusicUtils").w(error, "Could not sync playlist contents")
+            Timber.tag("SyncYTMusicUtils").w("Could not sync playlist contents (%s)", error.javaClass.simpleName)
         }
     }
 
@@ -419,11 +417,15 @@ internal suspend fun pushYTMLikedSongs(
 ): Boolean =
     pushYTMLikedSongsWork(force, owner, session, isAccountCurrent)
 
-suspend fun pushYTMAlbumBookmarks(force: Boolean = false): Boolean =
-    pushYTMAlbumBookmarksWork(force)
+suspend fun pushYTMAlbumBookmarks(
+    force: Boolean = false,
+    requestAllowed: () -> Boolean = { true },
+): Boolean = pushYTMAlbumBookmarksWork(force, requestAllowed)
 
-suspend fun pushYTMArtistFollows(force: Boolean = false): Boolean =
-    pushYTMArtistFollowsWork(force)
+suspend fun pushYTMArtistFollows(
+    force: Boolean = false,
+    requestAllowed: () -> Boolean = { true },
+): Boolean = pushYTMArtistFollowsWork(force, requestAllowed)
 
 suspend fun pushYTMSavedEpisodes(
     force: Boolean = false,

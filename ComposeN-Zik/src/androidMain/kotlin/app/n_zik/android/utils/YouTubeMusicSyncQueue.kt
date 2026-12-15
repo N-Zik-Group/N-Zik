@@ -119,7 +119,7 @@ internal suspend fun <T> withSyncRetry(
             return block()
         } catch (e: Exception) {
             if (e is CancellationException || !shouldRetry(e)) throw e
-            Timber.tag("SyncYTMusicUtils").w("Retry ${attempt + 1}/$maxRetries after ${currentDelay}ms: ${e.message}")
+            Timber.tag("SyncYTMusicUtils").w("Retry ${attempt + 1}/$maxRetries after ${currentDelay}ms: ${e.javaClass.simpleName}")
             kotlinx.coroutines.delay(currentDelay)
             currentDelay *= 2
         }
@@ -136,7 +136,7 @@ private fun startSyncQueue() {
                 queuedOperationKeys.remove(request.key)
 
                 if (operation is SyncOperation.SinglePlaylist && ("full" to account) in queuedOperationKeys) {
-                    Timber.tag("SyncYTMusicUtils").d("Skipping $operation because a full sync is queued")
+                    Timber.tag("SyncYTMusicUtils").d("Skipping ${operation.javaClass.simpleName} because a full sync is queued")
                     continue
                 }
 
@@ -148,7 +148,7 @@ private fun startSyncQueue() {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Timber.tag("SyncYTMusicUtils").e(e, "Sync operation failed: $operation")
+                    Timber.tag("SyncYTMusicUtils").e("Sync operation failed (%s, %s)", operation.javaClass.simpleName, e.javaClass.simpleName)
                 } finally {
                     _syncStatus.update { it.copy(isRunning = false, currentOperationLabel = null) }
                     syncMutex.unlock()
@@ -163,14 +163,14 @@ fun queueSync(operation: SyncOperation) {
     val account = SyncAccount(owner, playlistYouTubeAccount(), encryptedPreferencesUpdateTrigger)
     val request = QueuedSync(operation, account)
     if (!queuedOperationKeys.add(request.key)) {
-        Timber.tag("SyncYTMusicUtils").d("Skipping duplicate sync operation: $operation")
+        Timber.tag("SyncYTMusicUtils").d("Skipping duplicate sync operation: ${operation.javaClass.simpleName}")
         return // Already queued
     }
     startSyncQueue()
     val result = syncChannel.trySend(request)
     if (result.isFailure) {
         queuedOperationKeys.remove(request.key)
-        Timber.tag("SyncYTMusicUtils").w("Failed to enqueue sync operation: $operation")
+        Timber.tag("SyncYTMusicUtils").w("Failed to enqueue sync operation: ${operation.javaClass.simpleName}")
     }
 }
 
@@ -240,10 +240,10 @@ private suspend fun executeOperation(operation: SyncOperation, account: SyncAcco
             pushYTMLikedSongs(operation.force, account.owner, account.session, account::isCurrent)
         }
         is SyncOperation.PushAlbumBookmarks -> if (canPushToYTM()) trackSyncItem({ item -> copy(pushAlbumBookmarks = item) }) {
-            pushYTMAlbumBookmarks(force = operation.force)
+            pushYTMAlbumBookmarks(operation.force, account::isCurrent)
         }
         is SyncOperation.PushArtistFollows -> if (canPushToYTM()) trackSyncItem({ item -> copy(pushArtistFollows = item) }) {
-            pushYTMArtistFollows(force = operation.force)
+            pushYTMArtistFollows(operation.force, account::isCurrent)
         }
         is SyncOperation.PushPlaylists -> if (canPushToYTM()) trackSyncItem({ item -> copy(pushPlaylists = item) }) {
             account.isCurrent() && pushQueuedYouTubePlaylists(operation.force, account.owner, account.session)

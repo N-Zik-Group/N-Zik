@@ -1,16 +1,21 @@
 package app.n_zik.android.utils
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import timber.log.Timber
+
 import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.components.playlist.verifiedPlaylistMirrorAccountKey
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.PlaylistLinkKind
 import app.n_zik.android.core.database.findMusicBookmarkRows
+import app.n_zik.android.core.database.playlistLinkKind
 import app.n_zik.android.core.ondevice.isDeviceAlbumId
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
@@ -46,7 +51,7 @@ internal suspend fun pushYTMLikedSongsWork(
             }.onFailure { error ->
                 if (error is CancellationException) throw error
                 failed++
-                Timber.tag("SyncYTMusicUtils").e(error, "Could not push a song favorite")
+                Timber.tag("SyncYTMusicUtils").e("Could not push a song favorite (%s)", error.javaClass.simpleName)
             }
             delay(50L)
         }
@@ -58,74 +63,75 @@ internal suspend fun pushYTMLikedSongsWork(
     finished && failed == 0
 }
 
-internal suspend fun pushYTMAlbumBookmarksWork(force: Boolean): Boolean = withContext(NzikDispatchers.DATA) {
-    Timber.tag("SyncYTMusicUtils").d("pushYTMAlbumBookmarks isYouTubeSyncEnabled() = ${isYouTubeSyncEnabled()}")
-    if (!isYouTubeSyncEnabled()) return@withContext false
-    if (!canPushToYTM()) return@withContext false
-    val pushAlbumBookmark = appContext().preferences.getBoolean(syncPushAlbumBookmarkKey, false)
-    if (!pushAlbumBookmark && !force) return@withContext false
-    if (!isNetworkConnected(appContext())) return@withContext false
-
-    val bookmarkedAlbums = Database.albumTable.all().first().filter {
-        it.bookmarkedAt != null && !isDeviceAlbumId(it.id)
-    }
-    Timber.tag("SyncYTMusicUtils").d("pushYTMAlbumBookmarks: ${bookmarkedAlbums.size} bookmarked albums to push")
-
-    var success = 0
-    var failed = 0
-    bookmarkedAlbums.forEach { album ->
-        val playlistId = album.shareUrl
-            ?.substringAfter("list=")
-            ?.takeIf { it.isNotBlank() }
-            ?: album.id
-        runCatching {
-            YtMusic.likePlaylistOrAlbum(playlistId).getOrThrow()
-        }.onSuccess {
-            success++
-        }.onFailure { e ->
-            if (e is CancellationException) throw e
-            failed++
-            Timber.tag("SyncYTMusicUtils").e(e, "pushYTMAlbumBookmarks failed for album: ${album.id}")
-        }
-        delay(50L)
-    }
-    coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.PushResult(success, failed)
-
-    Timber.tag("SyncYTMusicUtils").d("pushYTMAlbumBookmarks completed: $success success, $failed failed")
-    failed == 0
+internal fun albumBookmarkPlaylistId(shareUrl: String?): String? {
+    val url = shareUrl?.toHttpUrlOrNull() ?: return null
+    if (!url.isHttps || url.host !in setOf("music.youtube.com", "www.youtube.com", "youtube.com")) return null
+    val id = url.queryParameterValues("list").singleOrNull()?.removePrefix("VL") ?: return null
+    return id.takeIf { it.startsWith("OLAK5uy_") && playlistLinkKind(it) == PlaylistLinkKind.YouTubePlaylist }
 }
 
-internal suspend fun pushYTMArtistFollowsWork(force: Boolean): Boolean = withContext(NzikDispatchers.DATA) {
-    Timber.tag("SyncYTMusicUtils").d("pushYTMArtistFollows isYouTubeSyncEnabled() = ${isYouTubeSyncEnabled()}")
-    if (!isYouTubeSyncEnabled()) return@withContext false
-    if (!canPushToYTM()) return@withContext false
-    val pushArtistFollow = appContext().preferences.getBoolean(syncPushArtistFollowKey, false)
-    if (!pushArtistFollow && !force) return@withContext false
-    if (!isNetworkConnected(appContext())) return@withContext false
-
-    if (!YouTubeArtistProvenance.canShowOrigin()) return@withContext false
-    val followedArtists = Database.artistTable.allFollowing().first().filter { it.isYoutubeArtist }
-    Timber.tag("SyncYTMusicUtils").d("pushYTMArtistFollows: ${followedArtists.size} YouTube followed artists to push")
-
+internal suspend fun pushLibraryEntries(
+    ids: List<String?>,
+    allowed: () -> Boolean,
+    send: suspend (String) -> Unit,
+): Boolean {
     var success = 0
     var failed = 0
-    followedArtists.forEach { artist ->
-        if (!YouTubeArtistProvenance.canShowOrigin()) return@withContext false
-        runCatching {
-            YtMusic.subscribeChannel(artist.id).getOrThrow()
-        }.onSuccess {
-            success++
-        }.onFailure { e ->
-            if (e is CancellationException) throw e
+    for (id in ids) {
+        if (id.isNullOrBlank()) {
             failed++
-            Timber.tag("SyncYTMusicUtils").e(e, "pushYTMArtistFollows failed for artist: ${artist.id}")
+            continue
+        }
+        if (!allowed()) return false
+        try {
+            send(id)
+            success++
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            failed++
+            Timber.tag("SyncYTMusicUtils").e("Library push failed (%s)", error.javaClass.simpleName)
         }
         delay(50L)
     }
-    coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.PushResult(success, failed)
+    currentCoroutineContext()[SyncDetailCapture]?.detail = SyncStatusDetail.PushResult(success, failed)
+    return failed == 0
+}
 
-    Timber.tag("SyncYTMusicUtils").d("pushYTMArtistFollows completed: $success success, $failed failed")
-    failed == 0
+internal suspend fun pushYTMAlbumBookmarksWork(
+    force: Boolean,
+    requestAllowed: () -> Boolean,
+): Boolean = withContext(NzikDispatchers.DATA) {
+    val context = appContext()
+    val owner = ProfileWorkOwner.capture(context) ?: return@withContext false
+    val session = playlistYouTubeAccount()
+    fun canSend() = requestAllowed() && ProfileWorkOwner.isBound(context, owner) && playlistYouTubeAccount() == session &&
+        isYouTubeSyncEnabled() && canPushToYTM() && (force || context.preferences.getBoolean(syncPushAlbumBookmarkKey, false))
+    if (!canSend() || !isNetworkConnected(context)) return@withContext false
+
+    val ids = Database.albumTable.all().first()
+        .filter { it.bookmarkedAt != null && !isDeviceAlbumId(it.id) }
+        .map { albumBookmarkPlaylistId(it.shareUrl) }
+    if (!canSend()) return@withContext false
+    YtMusic.withFavoriteSession(session) {
+        pushLibraryEntries(ids, ::canSend) { changePlaylist(it, true).getOrThrow() }
+    }
+}
+
+internal suspend fun pushYTMArtistFollowsWork(
+    force: Boolean,
+    requestAllowed: () -> Boolean,
+): Boolean = withContext(NzikDispatchers.DATA) {
+    val context = appContext()
+    val owner = ProfileWorkOwner.capture(context) ?: return@withContext false
+    val session = playlistYouTubeAccount()
+    fun canSend() = requestAllowed() && ProfileWorkOwner.isBound(context, owner) && playlistYouTubeAccount() == session &&
+        isYouTubeSyncEnabled() && canPushToYTM() && YouTubeArtistProvenance.canShowOrigin() &&
+        (force || context.preferences.getBoolean(syncPushArtistFollowKey, false))
+    if (!canSend() || !isNetworkConnected(context)) return@withContext false
+
+    val ids = Database.artistTable.allFollowing().first().filter { it.isYoutubeArtist }.map { it.id }
+    pushLibraryEntries(ids, ::canSend) { YtMusic.subscribeChannel(it).getOrThrow() }
 }
 
 internal suspend fun pushYTMSavedEpisodesWork(
@@ -161,7 +167,7 @@ internal suspend fun pushYTMSavedEpisodesWork(
             }.onFailure { e ->
                 if (e is CancellationException) throw e
                 failed++
-                Timber.tag("SyncYTMusicUtils").e(e, "pushYTMSavedEpisodes failed for episode: ${episode.title}")
+                Timber.tag("SyncYTMusicUtils").e("Could not push a saved episode (%s)", e.javaClass.simpleName)
             }
         }
         true
