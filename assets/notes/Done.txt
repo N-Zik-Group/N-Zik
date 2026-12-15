@@ -2597,3 +2597,30 @@ Refactor:
 Other:
 - chore(roadmap): allow pull request assignment during reconciliation
   - Grant the Android caller pull request write access and check the workflow permissions in CI.
+
+Fixed:
+- fix(history): match swipe actions to the current download state
+  - OnlineHistoryRows and SwipeableContent check that the displayed action is still valid when the gesture ends.
+  - Ignore stale actions so a download that finishes during a swipe cannot be deleted by mistake.
+- fix(history): show accurate controls, empty states and Rewind names
+  - HistoryList hides sorting for online history and distinguishes loading, errors and filtered results.
+  - HistoryActivity resolves Rewind names for history, search, Home and Android Auto while keeping ordinary playlist names.
+- fix(artist): apply parental filters to videos and section playback
+  - ArtistOverview and ItemsPage apply remote explicit flags and local overrides before exposing video rows.
+  - Build artist playback selections from visible videos so hidden clips cannot reappear through section actions.
+- fix(home): keep delayed shuffle requests from replacing newer selections
+  - HomeSectionTitle and Shuffler verify the current player, account and selection before replacing the queue.
+  - StoredDurationSelection invalidates pending requests when the active profile changes.
+- fix(sabr): require new media bytes before advancing playback time
+  - SabrPlaybackDataSource ignores later timestamps on replayed bytes when tracking playback progress.
+  - Keep early end detection for unknown lengths while allowing verified overlap followed by new data.
+- fix(downloads): resume unfinished metadata work after reconnects and restarts
+  - DownloadMetadataJournal tracks the pending stage by profile and download attempt so artwork retries can skip completed lyrics.
+  - DownloadRequestPreparation backs off after transient errors and handles a reconnect during the first fetch without spending retries on duplicate transfer callbacks.
+  - Discard stale work after removal or replacement and check network policy before resuming.
+- fix(innertube): keep artist and search pagination on the requested shelf
+  - ArtistBrowse and SearchPage match continuation targets, preserve unambiguous section cursors and exclude unrelated shelves.
+  - Surface unrecognized responses as retryable failures while preserving valid empty results.
+- fix(auto): keep browse icons on the profile theme across track changes
+  - AutoCardArtwork uses the configured palette independently of the current cover and preserves real artwork and root icons.
+  - PlaybackServicePreferences requests updated artwork when theme settings change and only notifies affected lists.
