@@ -629,6 +629,9 @@
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
     <string name="settings_youtube_search_paused_description">Căutările folosesc modul vizitator în timp ce istoricul căutărilor este pauzat. Alegerea dvs. va fi restaurată atunci când istoricul va fi reluat.</string>
     <string name="settings_youtube_authenticated_search_label">Utilizați contul pentru căutări</string>
+    <string name="settings_youtube_logout_browser_retained">Contul dvs. Google poate rămâne conectat la browser-ul încorporat. Oricine utilizează acest profil poate să se autentifice fără parolă.</string>
+    <string name="settings_youtube_logout_forget">Uită de acest browser de conectare</string>
+    <string name="settings_youtube_logout_forget_description">Ştergeţi cookie-urile şi datele site-ului pentru acest profil, inclusiv toate canalele sale de YouTube. Alte profiluri de browser vor rămâne conectate.</string>
     <string name="settings_youtube_logout_confirmation">Deconectează-te de pe YouTube Music în N-Zik? Biblioteca și descărcările tale locale vor rămâne pe acest dispozitiv.</string>
     <string name="settings_youtube_connection_required_description">Conectați-vă mai întâi la YouTube pentru a activa această opțiune</string>
     <string name="settings_youtube_library_sync_content_description">Liste de redare, albume, artiști, istorie, lucruri similare etc.</string>
@@ -658,4 +661,11 @@
     <string name="video_subtitle_size_description">Reglaţi dimensiunea subtitrărilor pe videoclipuri.</string>
     <string name="video_subtitle_background">Fundal subtitrare</string>
     <string name="video_subtitle_background_description">Adaugă un fundal întunecat în spatele subtitrărilor pentru un contrast mai bun.</string>
+    <string name="glass_top_bar">Bara de sus</string>
+    <string name="glass_top_bar_description">Stil întregul antet N-Zik, inclusiv bara de stare. Efectul dispare atunci când antetul se prăbuşeşte.</string>
+    <string name="glass_system_status_bar">Bară de stare</string>
+    <string name="glass_system_status_bar_description">Mențineți efectul în spatele ceasului și pictogramelor de stare Android atunci când antetul se prăbușește.</string>
+    <string name="glass_system_status_bar_managed">Inclus în bara de sus. Dezactivează bara de sus pentru a stiliza bara de stare separat.</string>
+    <string name="glass_system_navigation_bar">Bara de navigare Android</string>
+    <string name="glass_system_navigation_bar_description">Stilul zonei din spatele butoanelor Android de navigare sau a gesturilor.</string>
 </resources>
