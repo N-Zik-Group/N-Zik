@@ -2624,3 +2624,21 @@ Fixed:
 - fix(auto): keep browse icons on the profile theme across track changes
   - AutoCardArtwork uses the configured palette independently of the current cover and preserves real artwork and root icons.
   - PlaybackServicePreferences requests updated artwork when theme settings change and only notifies affected lists.
+- feat(ui): share motion-aware shimmer transitions across the app
+  - ShimmerFade keeps a crossfade for matching artwork and fades out variable placeholders before revealing text or lists.
+  - ShimmerHost respects disabled motion and stops advancing the shared animation when no placeholders are attached.
+- fix(history): align activity placeholders and keep the first row clear of date headers
+  - HistoryActivityRows spaces the title and subtitle to match the loaded row.
+  - HistoryList aligns the first group on tab changes and preserves partial scroll during refresh.
+- fix(ui): keep loading feedback consistent across screens
+  - Apply shared transitions to library grids, playlists, podcasts, lyrics, search, settings and media details.
+  - Keep pagination feedback separate from loaded tracks and preserve stable rows when notifications change.
+- fix(home): reveal each available item without flashing placeholders on scroll
+  - ProgressiveShelfItem handles late responses and removes surplus slots when a shelf returns fewer items than expected.
+  - HomeProgressiveShelfTest covers slow artwork, short or empty mood grids and scrolling back to ready cards.
+- feat(home): refresh automatic shortcuts and manage hidden suggestions
+  - HomeFeedState rotates eligible suggestions on manual refresh while preserving custom pins and keeping Favorites first by default.
+  - HomeShortcutConfig distinguishes temporary replacements from persistent hides and retains previously hidden entries.
+  - HomeShortcutEditor restores hidden shortcuts on Apply and leaves the saved selection unchanged on Cancel.
+  - HomeWorkCoordinator hashes the channel identifier to isolate account-specific shortcuts without storing session credentials.
+  - HomeActivityShelves shares the refreshed selection with widgets and Android Auto.
