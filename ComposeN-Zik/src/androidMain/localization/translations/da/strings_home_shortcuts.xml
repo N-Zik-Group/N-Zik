@@ -15,4 +15,10 @@
     <string name="home_shortcuts_add">Tilføj genvej</string>
     <string name="home_shortcuts_count">Tilføj genvej (%1$d/%2$d)</string>
     <string name="home_shortcuts_settings">Vælg og arrangér genveje til start- og hurtigadgangswidget.</string>
+    <string name="home_shortcuts_hide">Skjul genvej</string>
+    <string name="home_shortcuts_hidden">Skjulte genveje (%1$d)</string>
+    <string name="home_shortcuts_restore">Vælg genveje for at gendanne</string>
+    <string name="home_shortcuts_unavailable">%1$s (utilgængelig, #%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">Denne pin er ikke tilgængelig i øjeblikket.</string>
+    <string name="home_shortcuts_pin_full">Fjern markeringen af en anden nål for at frigøre plads.</string>
 </resources>
