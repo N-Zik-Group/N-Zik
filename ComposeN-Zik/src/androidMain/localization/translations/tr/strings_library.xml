@@ -79,7 +79,7 @@
     <string name="library_filter_nzik_origin_label">Sadece N-Zik</string>
     <string name="library_filter_online_songs_label">Çevrimiçi Şarkılar</string>
     <string name="library_filter_unmatched_songs_label">Eşleşmeyen Şarkılar</string>
-    <string name="history_activity">Activity</string>
+    <string name="history_activity">Aktivite</string>
     <string name="history_activity_playlist">Çalma listesi</string>
     <string name="history_activity_album">Albüm</string>
     <string name="history_activity_artist">Sanatçı</string>
