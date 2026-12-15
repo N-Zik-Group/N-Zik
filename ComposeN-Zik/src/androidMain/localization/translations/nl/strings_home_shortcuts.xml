@@ -15,4 +15,10 @@
     <string name="home_shortcuts_add">Snelkoppeling toevoegen</string>
     <string name="home_shortcuts_count">Snelkoppeling toevoegen (%1$d/%2$d)</string>
     <string name="home_shortcuts_settings">Kies en configureer snelkoppelingen voor de Home en de Quick access widget.</string>
+    <string name="home_shortcuts_hide">Verberg snelkoppeling</string>
+    <string name="home_shortcuts_hidden">Verborgen snelkoppelingen (%1$d)</string>
+    <string name="home_shortcuts_restore">Selecteer snelkoppelingen om te herstellen</string>
+    <string name="home_shortcuts_unavailable">%1$s (niet beschikbaar, #%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">Deze pin is momenteel niet beschikbaar.</string>
+    <string name="home_shortcuts_pin_full">Vink een andere pin uit om een ruimte vrij te maken.</string>
 </resources>
