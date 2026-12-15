@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -80,17 +81,21 @@ internal fun LazyListScope.historyActivityRows(
         }
         activities.forEach { activity ->
             val open = activity.key in expanded
-            item(key = activity.key) {
-                val motion = isGlassMotionAllowed()
+            item(key = activity.key, contentType = "activity") {
+                val motion = !shimmer && isGlassMotionAllowed()
                 Box(if (motion) Modifier.animateItem() else Modifier) {
                     if (shimmer) HistoryActivityPlaceholder(activity)
                     else ActivitySummary(activity, open, motion) { toggle(activity.key) }
                 }
             }
             if (open) {
-                itemsIndexed(activity.songs, key = { _, song -> "detail:${activity.key}:${song.id}" }) { _, song ->
+                itemsIndexed(
+                    activity.songs,
+                    key = { _, song -> "detail:${activity.key}:${song.id}" },
+                    contentType = { _, _ -> "detail" },
+                ) { _, song ->
                     val itemScope = this
-                    val animation = if (isGlassMotionAllowed()) Modifier.animateItem() else Modifier
+                    val animation = if (!shimmer && isGlassMotionAllowed()) Modifier.animateItem() else Modifier
                     Column(animation.padding(start = 24.dp)) {
                         itemScope.songRow(song)
                         activity.originLabel(song.id)?.let { label ->
@@ -193,7 +198,7 @@ internal fun HistoryActivityPlaceholder(row: HistoryActivity? = null) {
     ItemContainer(false, size, Modifier) {
         ItemArtworkPlaceholder(size, false, if (row?.sourceType == "artist") artistThumbnailShape() else thumbnailShape())
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 ItemTextPlaceholder(row?.displaySourceTitle(LocalContext.current) ?: row?.songs?.firstOrNull()?.cleanTitle(), typography().m.semiBold)
                 ItemTextPlaceholder(row?.caption(), typography().s, width = 0.45f)
             }

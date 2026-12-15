@@ -1,15 +1,21 @@
 package app.n_zik.android.ui.screens.history
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -18,49 +24,57 @@ import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.OfflineContent
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.ui.UiRetryButton
 import app.n_zik.android.typography
+import app.n_zik.android.ui.components.ShimmerHost
+import app.n_zik.android.ui.components.ShimmerTransition
 import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.utils.semiBold
 
+@Composable
+internal fun rememberHistoryListState(view: HistoryView, forceShimmer: Boolean): LazyListState =
+    remember(view, forceShimmer) { LazyListState() }
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun ColumnScope.HistoryListLoading(
-    activity: Boolean,
-    showOffline: Boolean,
+internal fun HistoryListLoading(
+    transition: ShimmerTransition,
+    loading: Boolean,
+    view: HistoryView,
     forceShimmer: Boolean,
-    lazyListState: LazyListState,
     contentAlpha: () -> Float,
+    knownRows: (LazyListScope.() -> Unit)?,
 ) {
-    if (showOffline) {
-        OfflineContent(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(rememberPageChromeContentPadding(topInsetProvider = { 0.dp }))
-                .graphicsLayer { alpha = contentAlpha() }
-        )
-    } else {
-        LazyColumn(
-            state = lazyListState,
-            contentPadding = rememberPageChromeContentPadding(topInsetProvider = { 0.dp }),
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .graphicsLayer { if (!forceShimmer) alpha = contentAlpha() },
-        ) {
-            stickyHeader {
-                HistorySectionTitle(
-                    title = stringResource(R.string.calendar_today),
-                    shimmer = true,
-                )
+    transition.Placeholder(Modifier.fillMaxSize()) {
+        // Preserve the measured preview through its exit without retaining an old data snapshot.
+        var lastPreview by remember(view) { mutableStateOf(forceShimmer) }
+        if (loading) SideEffect { lastPreview = forceShimmer }
+        val preview = if (loading) forceShimmer else lastPreview
+        ShimmerHost {
+            LazyColumn(
+                state = rememberHistoryListState(view, preview),
+                userScrollEnabled = false,
+                contentPadding = rememberPageChromeContentPadding(topInsetProvider = { 0.dp }),
+                modifier = Modifier.fillMaxSize().graphicsLayer { if (!preview) alpha = contentAlpha() },
+            ) {
+                if (preview && knownRows != null) {
+                    knownRows()
+                } else {
+                    stickyHeader(key = "today") {
+                        HistorySectionTitle(stringResource(R.string.calendar_today), shimmer = true)
+                    }
+                    if (view == HistoryView.Activity) {
+                        items(4, key = { "today:$it" }, contentType = { "activity" }) { HistoryActivityPlaceholder() }
+                        stickyHeader(key = "yesterday") {
+                            HistorySectionTitle(stringResource(R.string.calendar_yesterday), shimmer = true)
+                        }
+                        items(3, key = { "yesterday:$it" }, contentType = { "activity" }) { HistoryActivityPlaceholder() }
+                    } else {
+                        item(key = "songs", contentType = "songs") { SongItemPlaceholders(count = 4) }
+                    }
+                }
             }
-            if (activity) {
-                items(4) { HistoryActivityPlaceholder() }
-                stickyHeader { HistorySectionTitle(stringResource(R.string.calendar_yesterday), shimmer = true) }
-                items(3) { HistoryActivityPlaceholder() }
-            } else item { SongItemPlaceholders(count = 4) }
         }
     }
 }
@@ -85,11 +99,10 @@ internal fun HistoryListFailure(
 }
 
 @Composable
-internal fun ColumnScope.HistoryListEmpty(contentAlpha: () -> Float) {
+internal fun HistoryListEmpty(contentAlpha: () -> Float) {
     Box(
         modifier = Modifier
-            .weight(1f)
-            .fillMaxWidth()
+            .fillMaxSize()
             .padding(rememberPageChromeContentPadding(topInsetProvider = { 0.dp }))
             .graphicsLayer { alpha = contentAlpha() },
         contentAlignment = Alignment.Center
@@ -100,5 +113,30 @@ internal fun ColumnScope.HistoryListEmpty(contentAlpha: () -> Float) {
                 color = colorPalette().textSecondary
             )
         )
+    }
+}
+
+@Composable
+internal fun HistoryRetryStatus(
+    modifier: Modifier,
+    youtube: Boolean,
+    online: Boolean,
+    removalFailed: Boolean,
+    incomplete: Boolean,
+    retry: () -> Unit,
+) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        BasicText(
+            text = stringResource(when {
+                !youtube -> R.string.common_load_failed
+                !online -> R.string.common_load_failed_no_connection
+                removalFailed -> R.string.history_youtube_remove_failed
+                incomplete -> R.string.history_youtube_incomplete
+                else -> R.string.common_load_failed
+            }),
+            style = typography().m.semiBold.copy(color = colorPalette().textSecondary),
+            modifier = Modifier.padding(bottom = 12.dp),
+        )
+        UiRetryButton(onClick = retry)
     }
 }

@@ -11,7 +11,9 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -19,8 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -56,6 +58,7 @@ import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
+import app.n_zik.android.components.OfflineContent
 import app.n_zik.android.components.Sort
 import app.n_zik.android.components.glass.GlassToolbarRow
 import app.n_zik.android.components.menu.song.SongItemMenu
@@ -76,7 +79,6 @@ import app.n_zik.android.components.settings.common.rememberSettingsSearchFocus
 import app.n_zik.android.components.settings.common.settingsSearchDescription
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
 import app.n_zik.android.components.tab.Search
-import app.n_zik.android.components.ui.UiRetryButton
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager
@@ -90,10 +92,10 @@ import app.n_zik.android.enums.HistoryType
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Song
-import app.n_zik.android.typography
 import app.n_zik.android.ui.components.ButtonsRow
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
+import app.n_zik.android.ui.components.rememberShimmerTransition
 import app.n_zik.android.ui.components.themed.HeaderWithIcon
 import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.Preference
@@ -112,7 +114,6 @@ import app.n_zik.android.utils.playlistSwipeLeftActionKey
 import app.n_zik.android.utils.playlistSwipeRightActionKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.semiBold
 
 @kotlin.OptIn(ExperimentalTextApi::class)
 @OptIn(UnstableApi::class)
@@ -127,7 +128,31 @@ fun HistoryList(
     val binder = LocalPlayerServiceBinder.current
     val menuState = LocalMenuState.current
     val isOnline by NetworkQualityHelper.isNetworkAvailableComposable(context)
-    val lazyListState = rememberLazyListState()
+    var selectedHistoryType by rememberPreference(historyTypeKey, HistoryType.History)
+    val youtubeHistory = rememberYouTubeHistory(selectedHistoryType)
+    val historyPage = youtubeHistory.page
+    var activityMode by rememberSaveable { mutableStateOf(true) }
+    val buttonsList = mutableListOf(
+        HistoryView.Activity to stringResource(R.string.history_activity),
+        HistoryView.Songs to stringResource(R.string.library_songs_title),
+    )
+    if (youtubeHistory.isAvailable) {
+        buttonsList += HistoryView.YouTube to stringResource(R.string.sync_youtube_history_title)
+    }
+    val historyType = if (youtubeHistory.isAvailable) selectedHistoryType else HistoryType.History
+
+    val sort = Sort<HistorySortOrder>(Preference.HISTORY_SORT_BY, Preference.HISTORY_SORT_ORDER, historySortMenuOrderKey, "hist")
+
+    sort.onDeviceCriterionAvailable = deviceLibraryEnabled()
+    val deviceSort = sort.sortBy == HistorySortOrder.OnDevice
+    val showActivity = historyType == HistoryType.History && activityMode && sort.sortBy == HistorySortOrder.DATE
+    val view = when {
+        historyType == HistoryType.YTMHistory -> HistoryView.YouTube
+        showActivity -> HistoryView.Activity
+        else -> HistoryView.Songs
+    }
+    val forceShimmer = forceLoadingShimmerPreview()
+    val lazyListState = rememberHistoryListState(view, forceShimmer)
 
     val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
 
@@ -155,24 +180,6 @@ fun HistoryList(
         if (!search.isVisible) search.isVisible = true
     }
 
-    var selectedHistoryType by rememberPreference(historyTypeKey, HistoryType.History)
-    val youtubeHistory = rememberYouTubeHistory(selectedHistoryType)
-    val historyPage = youtubeHistory.page
-    var activityMode by rememberSaveable { mutableStateOf(true) }
-    val buttonsList = mutableListOf(
-        HistoryView.Activity to stringResource(R.string.history_activity),
-        HistoryView.Songs to stringResource(R.string.library_songs_title),
-    )
-    if (youtubeHistory.isAvailable) {
-        buttonsList += HistoryView.YouTube to stringResource(R.string.sync_youtube_history_title)
-    }
-    val historyType = if (youtubeHistory.isAvailable) selectedHistoryType else HistoryType.History
-
-    val sort = Sort<HistorySortOrder>(Preference.HISTORY_SORT_BY, Preference.HISTORY_SORT_ORDER, historySortMenuOrderKey, "hist")
-
-    sort.onDeviceCriterionAvailable = deviceLibraryEnabled()
-    val deviceSort = sort.sortBy == HistorySortOrder.OnDevice
-    val showActivity = historyType == HistoryType.History && activityMode && sort.sortBy == HistorySortOrder.DATE
     var expanded by remember(showActivity) { mutableStateOf(emptySet<String>()) }
     var localHistoryRetry by remember { mutableIntStateOf(0) }
     val eventResults = remember(sort.sortBy, sort.sortOrder, parentalControlEnabled, showActivity) {
@@ -281,12 +288,8 @@ fun HistoryList(
                 ) {
                     ButtonsRow(
                         chips = buttonsList,
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp),
-                        currentValue = when {
-                            historyType == HistoryType.YTMHistory -> HistoryView.YouTube
-                            showActivity -> HistoryView.Activity
-                            else -> HistoryView.Songs
-                        },
+                        contentPadding = PaddingValues(start = 16.dp),
+                        currentValue = view,
                         onValueUpdate = {
                             selectedHistoryType = if (it == HistoryView.YouTube) HistoryType.YTMHistory else HistoryType.History
                             activityMode = it == HistoryView.Activity
@@ -308,7 +311,6 @@ fun HistoryList(
             search.SearchBar(this@Column, onSearch = { recordHistoryQuery() })
         }
 
-        val forceShimmer = forceLoadingShimmerPreview()
         val isLoading = forceShimmer || when (historyType) {
             HistoryType.History -> loadedEvents == null
             HistoryType.YTMHistory -> waitingForMarkers || (historyPage == null && (youtubeHistory.isLoading || !youtubeHistory.didRefreshFail))
@@ -339,25 +341,11 @@ fun HistoryList(
             )
         }
         val failureContent: @Composable (Modifier) -> Unit = { modifier ->
-            Column(
-                modifier = modifier,
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+            HistoryRetryStatus(
+                modifier, historyType == HistoryType.YTMHistory, isOnline,
+                youtubeHistory.removalFailed, historyPage?.complete == false,
             ) {
-                BasicText(
-                    text = stringResource(when {
-                        historyType != HistoryType.YTMHistory -> R.string.common_load_failed
-                        !isOnline -> R.string.common_load_failed_no_connection
-                        youtubeHistory.removalFailed -> R.string.history_youtube_remove_failed
-                        historyPage?.complete == false -> R.string.history_youtube_incomplete
-                        else -> R.string.common_load_failed
-                    }),
-                    style = typography().m.semiBold.copy(color = colorPalette().textSecondary),
-                    modifier = Modifier.padding(bottom = 12.dp),
-                )
-                UiRetryButton(onClick = {
-                    if (historyType == HistoryType.History) localHistoryRetry++ else youtubeHistory.retry()
-                })
+                if (historyType == HistoryType.History) localHistoryRetry++ else youtubeHistory.retry()
             }
         }
 
@@ -367,126 +355,138 @@ fun HistoryList(
             loading = isLoading || loadFailed
         )
 
-        Column(
-            modifier = Modifier
-                .weight(1f)
-        ) {
-            if (isLoading && !showKnownHistoryShimmer) {
-                HistoryListLoading(
-                    activity = showActivity,
-                    showOffline = historyType == HistoryType.YTMHistory && !isOnline && !forceShimmer,
-                    forceShimmer = forceShimmer,
-                    lazyListState = lazyListState,
-                    contentAlpha = { searchFocus.contentAlpha },
-                )
-            } else if (historyFailureWithoutCache) {
-                HistoryListFailure(lazyListState, savedSearchSection, showRetry, failureContent)
-            } else if (showEmptyHistory(
-                loading = isLoading,
-                failed = loadFailed,
-                searching = search.inputValue.isNotBlank() || (search.isFocused && historyMatches.isNotEmpty()),
-                noRows = when (historyType) {
-                    HistoryType.History -> events.isEmpty() && activities.isEmpty()
-                    HistoryType.YTMHistory -> filteredHistorySections.isEmpty()
-                },
-            )) {
-                HistoryListEmpty { searchFocus.contentAlpha }
-            } else {
-                val allHistorySongIds = remember(historyType, events, activities, onlineHistoryIds) {
-                    if (historyType == HistoryType.YTMHistory) onlineHistoryIds
-                    else (events.values.flatten().map { it.song.id } + activities.flatMap { row -> row.songs.map { it.id } }).distinct()
-                }
-                val likeStatesMap by remember(allHistorySongIds) {
-                    LikeStateManager.getLikeStates(allHistorySongIds)
-                }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
-                val playlistStatesMap by remember(allHistorySongIds) {
-                    PlaylistStateManager.getPlaylistStates(allHistorySongIds)
-                }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
-
-                val downloadsMapState by MyDownloadHelper.downloads.collectAsStateWithLifecycle(initialValue = MyDownloadHelper.downloads.value, context = NzikDispatchers.DATA)
-                val downloadStatesMap by remember(allHistorySongIds) {
-                    derivedStateOf {
-                        allHistorySongIds.associateWith { historyDownloadState(downloadsMapState[it]?.state) }
+        val offline = isLoading && historyType == HistoryType.YTMHistory && !isOnline && !forceShimmer
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            var knownRows: (LazyListScope.() -> Unit)? = null
+            val transition = rememberShimmerTransition(isLoading && !offline)
+            transition.Content {
+                if (offline) {
+                    OfflineContent(
+                        modifier = Modifier.fillMaxSize()
+                            .padding(rememberPageChromeContentPadding(topInsetProvider = { 0.dp }))
+                            .graphicsLayer { alpha = searchFocus.contentAlpha }
+                    )
+                } else if (historyFailureWithoutCache && !isLoading) {
+                    HistoryListFailure(lazyListState, savedSearchSection, showRetry, failureContent)
+                } else if (showEmptyHistory(
+                    loading = isLoading,
+                    failed = loadFailed,
+                    searching = search.inputValue.isNotBlank() || (search.isFocused && historyMatches.isNotEmpty()),
+                    noRows = when (historyType) {
+                        HistoryType.History -> events.isEmpty() && activities.isEmpty()
+                        HistoryType.YTMHistory -> filteredHistorySections.isEmpty()
+                    },
+                )) {
+                    HistoryListEmpty { searchFocus.contentAlpha }
+                } else if (!isLoading || showKnownHistoryShimmer) {
+                    val allHistorySongIds = remember(historyType, events, activities, onlineHistoryIds) {
+                        if (historyType == HistoryType.YTMHistory) onlineHistoryIds
+                        else (events.values.flatten().map { it.song.id } + activities.flatMap { row -> row.songs.map { it.id } }).distinct()
                     }
-                }
+                    val likeStatesMap by remember(allHistorySongIds) {
+                        LikeStateManager.getLikeStates(allHistorySongIds)
+                    }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
+                    val playlistStatesMap by remember(allHistorySongIds) {
+                        PlaylistStateManager.getPlaylistStates(allHistorySongIds)
+                    }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
 
-                val playlistSwipeLeftAction by rememberPreference(playlistSwipeLeftActionKey, PlaylistSwipeAction.Favourite)
-                val playlistSwipeRightAction by rememberPreference(playlistSwipeRightActionKey, PlaylistSwipeAction.PlayNext)
-
-                CompositionLocalProvider(LocalDownloadStatesMap provides downloadStatesMap) {
-                LazyColumn(
-                    state = lazyListState,
-                    contentPadding = rememberPageChromeContentPadding(topInsetProvider = { 0.dp }),
-                    modifier = Modifier
-                        .background(colorPalette().background0)
-                        .fillMaxSize()
-                ) {
-                    item(key = "search_history") { savedSearchSection() }
-                    if (showRetry) item(key = "history_error") {
-                        failureContent(Modifier.fillMaxWidth().padding(vertical = 12.dp))
-                    }
-
-                    if (noSearchResults && !loadFailed) {
-                        item(key = "search_no_results") {
-                            SearchEmptySpace(fillRemainingViewport = true)
+                    val downloadsMapState by MyDownloadHelper.downloads.collectAsStateWithLifecycle(initialValue = MyDownloadHelper.downloads.value, context = NzikDispatchers.DATA)
+                    val downloadStatesMap by remember(allHistorySongIds) {
+                        derivedStateOf {
+                            allHistorySongIds.associateWith { historyDownloadState(downloadsMapState[it]?.state) }
                         }
                     }
-                    if (historyType == HistoryType.History) {
-                        localHistoryRows(
-                            events = filteredEvents,
-                            activity = visibleActivity.takeIf { showActivity },
-                            expanded = expanded,
-                            toggle = { id -> expanded = if (id in expanded) expanded - id else expanded + id },
-                            forceShimmer = forceShimmer,
-                            contentAlpha = { searchFocus.contentAlpha },
-                            navController = navController,
-                            isLiked = { likeStatesMap[it] },
-                            inPlaylist = { playlistStatesMap[it] },
-                            downloadState = { downloadsMapState[it]?.state ?: Download.STATE_STOPPED },
-                            downloadedState = { downloadStatesMap[it] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED },
-                            swipeLeftAction = { playlistSwipeLeftAction },
-                            swipeRightAction = { playlistSwipeRightAction },
-                            onPlayNext = { binder?.player.playNextFromSwipe(it.fromSurface(PlaybackSurface.History)) },
-                            onEnqueue = { binder?.player?.enqueueFromSwipe(it.fromSurface(PlaybackSurface.History)) },
-                            onPlay = { song ->
-                                recordHistoryQuery()
-                                binder?.player?.forcePlay(song.asMediaItem.fromSurface(PlaybackSurface.History))
-                            },
-                        )
-                    }
 
-                    if (historyType == HistoryType.YTMHistory) {
-                        onlineHistoryRows(
-                            sections = filteredHistorySections,
-                            history = youtubeHistory,
-                            forceShimmer = forceShimmer,
-                            contentAlpha = { searchFocus.contentAlpha },
-                            navController = navController,
-                            downloadsMapState = { downloadsMapState },
-                            storedOnlineHistorySongs = { storedOnlineHistorySongs },
-                            onlineHistoryCredits = { onlineHistoryCredits },
-                            likeStatesMap = { likeStatesMap },
-                            playlistStatesMap = { playlistStatesMap },
-                            swipeLeftAction = { playlistSwipeLeftAction },
-                            swipeRightAction = { playlistSwipeRightAction },
-                            onPlayNext = { binder?.player.playNextFromSwipe(it.fromSurface(PlaybackSurface.History)) },
-                            onEnqueue = { binder?.player?.enqueueFromSwipe(it.fromSurface(PlaybackSurface.History)) },
-                            onPlay = { binder?.player?.forcePlay(it.fromSurface(PlaybackSurface.History)) },
-                            recordQuery = { recordHistoryQuery() },
-                            showSongMenu = { song, mediaItem ->
-                                menuState.display {
-                                    SongItemMenu(
-                                        navController = navController,
-                                        song = song,
-                                        sourceMediaItem = { mediaItem },
-                                    ).MenuComponent()
-                                }
-                            },
-                        )
+                    val playlistSwipeLeftAction by rememberPreference(playlistSwipeLeftActionKey, PlaylistSwipeAction.Favourite)
+                    val playlistSwipeRightAction by rememberPreference(playlistSwipeRightActionKey, PlaylistSwipeAction.PlayNext)
+
+                    val rows: LazyListScope.(Boolean) -> Unit = { preview ->
+                        if (historyType == HistoryType.History) {
+                            localHistoryRows(
+                                events = filteredEvents,
+                                activity = visibleActivity.takeIf { showActivity },
+                                expanded = expanded,
+                                toggle = { id -> expanded = if (id in expanded) expanded - id else expanded + id },
+                                forceShimmer = preview,
+                                contentAlpha = { searchFocus.contentAlpha },
+                                navController = navController,
+                                isLiked = { likeStatesMap[it] },
+                                inPlaylist = { playlistStatesMap[it] },
+                                downloadState = { downloadsMapState[it]?.state ?: Download.STATE_STOPPED },
+                                downloadedState = { downloadStatesMap[it] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED },
+                                swipeLeftAction = { playlistSwipeLeftAction },
+                                swipeRightAction = { playlistSwipeRightAction },
+                                onPlayNext = { binder?.player.playNextFromSwipe(it.fromSurface(PlaybackSurface.History)) },
+                                onEnqueue = { binder?.player?.enqueueFromSwipe(it.fromSurface(PlaybackSurface.History)) },
+                                onPlay = { song ->
+                                    recordHistoryQuery()
+                                    binder?.player?.forcePlay(song.asMediaItem.fromSurface(PlaybackSurface.History))
+                                },
+                            )
+                        }
+
+                        if (historyType == HistoryType.YTMHistory) {
+                            onlineHistoryRows(
+                                sections = filteredHistorySections,
+                                history = youtubeHistory,
+                                forceShimmer = preview,
+                                contentAlpha = { searchFocus.contentAlpha },
+                                navController = navController,
+                                downloadsMapState = { downloadsMapState },
+                                storedOnlineHistorySongs = { storedOnlineHistorySongs },
+                                onlineHistoryCredits = { onlineHistoryCredits },
+                                likeStatesMap = { likeStatesMap },
+                                playlistStatesMap = { playlistStatesMap },
+                                swipeLeftAction = { playlistSwipeLeftAction },
+                                swipeRightAction = { playlistSwipeRightAction },
+                                onPlayNext = { binder?.player.playNextFromSwipe(it.fromSurface(PlaybackSurface.History)) },
+                                onEnqueue = { binder?.player?.enqueueFromSwipe(it.fromSurface(PlaybackSurface.History)) },
+                                onPlay = { binder?.player?.forcePlay(it.fromSurface(PlaybackSurface.History)) },
+                                recordQuery = { recordHistoryQuery() },
+                                showSongMenu = { song, mediaItem ->
+                                    menuState.display {
+                                        SongItemMenu(
+                                            navController = navController,
+                                            song = song,
+                                            sourceMediaItem = { mediaItem },
+                                        ).MenuComponent()
+                                    }
+                                },
+                            )
+                        }
                     }
-                }
+                    knownRows = { rows(true) }
+                    if (!isLoading) {
+                        CompositionLocalProvider(LocalDownloadStatesMap provides downloadStatesMap) {
+                            LazyColumn(
+                                state = lazyListState,
+                                contentPadding = rememberPageChromeContentPadding(topInsetProvider = { 0.dp }),
+                                modifier = Modifier.background(colorPalette().background0).fillMaxSize(),
+                            ) {
+                                item(key = "search_history") { savedSearchSection() }
+                                if (showRetry) item(key = "history_error") {
+                                    failureContent(Modifier.fillMaxWidth().padding(vertical = 12.dp))
+                                }
+
+                                if (noSearchResults && !loadFailed) {
+                                    item(key = "search_no_results") {
+                                        SearchEmptySpace(fillRemainingViewport = true)
+                                    }
+                                }
+                                rows(false)
+                            }
+                        }
+                    }
                 }
             }
+            HistoryListLoading(
+                transition = transition,
+                loading = isLoading && !offline,
+                view = view,
+                forceShimmer = forceShimmer,
+                contentAlpha = { searchFocus.contentAlpha },
+                knownRows = knownRows,
+            )
         }
     }
 }
