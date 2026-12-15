@@ -142,15 +142,14 @@ private suspend fun Context.loadSelection(owner: WidgetOwner, now: Long): Widget
         snapshot?.replaced.orEmpty(), snapshot?.previous.orEmpty(), owner.account.shortcutOwner(),
     )
     val exclusions = config.hidden.toHashSet() + snapshot?.replaced.orEmpty()
-    val automatic = buildList<HomeShortcut> {
+    val candidates = buildList {
         addAll(destinations.filter { it.type == "favorites" })
         addAll(homeShortcuts(activity, suggestions, owner.online, owner.parental))
         addAll(destinations.filter { it.type == "top" })
-        if (count { it.key !in exclusions } < QUICK_ACCESS_SIZE) {
-            addAll(Database.songTable.all(limit = 32).first().map { it.asShortcut() })
-        }
-    }.filter { it.key !in exclusions && it.valid() && allowedTitle(it.title, owner.parental) }
-        .distinctBy { it.key }.take(QUICK_ACCESS_SIZE)
+    }
+    val automatic = widgetRecommendations(candidates, exclusions, owner.parental) { limit ->
+        Database.songTable.all(limit = limit).first().map { it.asShortcut() }
+    }
     val covers = (configured + automatic).distinctBy { it.key }.filter {
         it.type in setOf("playlist", "rewindPlaylist") && it.artwork.isNullOrBlank()
     }.associate { item ->
@@ -159,4 +158,31 @@ private suspend fun Context.loadSelection(owner: WidgetOwner, now: Long): Widget
     }
     fun withCover(item: HomeShortcut) = item.copy(artwork = item.artwork ?: covers[item.key])
     return WidgetSelection(owner, now, automatic.map(::withCover), configured.map(::withCover))
+}
+
+internal suspend fun widgetRecommendations(
+    candidates: List<HomeShortcut>,
+    exclusions: Set<String>,
+    parental: Boolean,
+    library: suspend (Int) -> List<HomeShortcut>,
+): List<HomeShortcut> {
+    val selected = linkedMapOf<String, HomeShortcut>()
+    fun include(items: List<HomeShortcut>) {
+        for (item in items) {
+            if (item.key !in exclusions && item.valid() && allowedTitle(item.title, parental)) {
+                selected.putIfAbsent(item.key, item)
+                if (selected.size == QUICK_ACCESS_SIZE) break
+            }
+        }
+    }
+
+    include(candidates)
+    var limit = 32
+    while (selected.size < QUICK_ACCESS_SIZE) {
+        val songs = library(limit)
+        include(songs)
+        if (songs.size < limit || limit == Int.MAX_VALUE) break
+        limit = (limit * 2L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    }
+    return selected.values.toList()
 }
