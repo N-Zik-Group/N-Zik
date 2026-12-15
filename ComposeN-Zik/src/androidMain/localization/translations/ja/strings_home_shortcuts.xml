@@ -15,4 +15,10 @@
     <string name="home_shortcuts_add">ショートカットを追加</string>
     <string name="home_shortcuts_count">ショートカットを追加 (%1$d/%2$d)</string>
     <string name="home_shortcuts_settings">HomeおよびQuick access ウィジェットのショートカットを選択して配置します。</string>
+    <string name="home_shortcuts_hide">ショートカットを隠す</string>
+    <string name="home_shortcuts_hidden">非表示のショートカット (%1$d)</string>
+    <string name="home_shortcuts_restore">復元するショートカットを選択</string>
+    <string name="home_shortcuts_unavailable">%1$s (未利用、#%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">このピンは現在利用できません。</string>
+    <string name="home_shortcuts_pin_full">スペースを解放するには、別のピンのチェックを外してください。</string>
 </resources>
