@@ -147,6 +147,7 @@ data class BrowseResponse(
         data class SectionListContinuation(
             val contents: List<SectionListRenderer.Content>?,
             val continuations: List<Continuation>?,
+            val targetId: String? = null,
         )
 
         @Serializable
@@ -154,6 +155,7 @@ data class BrowseResponse(
             val contents: List<MusicShelfRenderer.Content>?,
             val continuations: List<Continuation>?,
             val playlistId: String? = null,
+            val targetId: String? = null,
         )
     }
 

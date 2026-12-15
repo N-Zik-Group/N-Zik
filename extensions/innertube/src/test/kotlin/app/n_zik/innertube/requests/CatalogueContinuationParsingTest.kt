@@ -224,6 +224,97 @@ class CatalogueContinuationParsingTest {
         assertEquals("legacy", shelf.continuations.orEmpty().getContinuation())
     }
 
+    @Test
+    fun `unknown search renderers fail but explicit empty results stay terminal`() {
+        fun parse(contents: String) = innertubeResponseJson.decodeFromString<SearchResponse>(
+            """{"contents":$contents}""",
+        ).toSearchPage(Innertube.SongItem::from)
+
+        assertThrows(IllegalStateException::class.java) { parse("""{"futureSearchRenderer":{}}""") }
+        val nested = """{"itemSectionRenderer":{"contents":[{"messageRenderer":{"text":{"simpleText":"Empty"}}}]}}"""
+        for (tabbed in listOf(false, true)) {
+            fun results(rows: String): String {
+                val section = """{"sectionListRenderer":{"contents":[$rows]}}"""
+                return if (!tabbed) section else
+                    """{"tabbedSearchResultsRenderer":{"tabs":[{"tabRenderer":{"content":$section}}]}}"""
+            }
+            for (rows in listOf("", nested, """{"musicShelfRenderer":{"contents":[]}}""")) {
+                val page = parse(results(rows))
+                assertEquals(emptyList<Innertube.SongItem>(), page.items)
+                assertEquals(emptyList<String>(), page.tokens)
+            }
+            assertThrows(IllegalStateException::class.java) { parse(results("""{"futureRenderer":{}}""")) }
+        }
+        val terminal = searchContinuation("""{"continuationContents":{"sectionListContinuation":{"contents":[$nested]}}}""")
+        assertEquals(emptyList<String>(), terminal.tokens)
+    }
+
+    @Test
+    fun `unknown search sections fail even with a usable cursor`() {
+        val section = """{"contents":[{"futureRenderer":{}}],
+            "continuations":[{"nextContinuationData":{"continuation":"unexpected"}}]}"""
+        assertThrows(IllegalStateException::class.java) {
+            innertubeResponseJson.decodeFromString<SearchResponse>(
+                """{"contents":{"sectionListRenderer":$section}}""",
+            ).toSearchPage(Innertube.SongItem::from)
+        }
+        assertThrows(IllegalStateException::class.java) {
+            searchContinuation("""{"continuationContents":{"sectionListContinuation":$section}}""")
+        }
+    }
+
+    @Test
+    fun `search filters section cursors and checks each append against its own shelf`() {
+        fun shelf(id: String, category: String) = """{"musicShelfRenderer":{"targetId":"$id",
+            "contents":[${token(id)}],"bottomEndpoint":{"searchEndpoint":{"query":"q","params":"$category"}}}}"""
+        fun page(rows: String, outer: String) = innertubeResponseJson.decodeFromString<SearchResponse>(
+            """{"contents":{"sectionListRenderer":{"contents":[$rows],"targetId":"$outer",
+                "continuations":[{"nextContinuationData":{"continuation":"section"}}]}}}""",
+        ).toSearchPage(Innertube.SongItem::from, "songs")
+        val unrelated = shelf("other", "videos")
+        assertEquals(emptyList<String>(), page(unrelated, "other").tokens)
+        val rows = """${shelf("a", "songs")},$unrelated,${shelf("b", "songs")}"""
+        assertEquals(listOf("a", "b"), page(rows, "").tokens)
+        val slice = page(rows, "a")
+        assertEquals(listOf("a", "b", "section"), slice.tokens)
+        val cursor = CatalogueCursor(search = true)
+        val first = cursor.decode(requireNotNull(cursor.page(slice).continuation))
+        fun append(id: String, pending: CataloguePosition) =
+            innertubeResponseJson.decodeFromString<SearchContinuationResponse>(
+                """{"onResponseReceivedActions":[{"appendContinuationItemsAction":{
+                    "targetId":"$id","continuationItems":[${searchSong(id)}]}}]}""",
+            ).toSearchPage(Innertube.SongItem::from, pending.flow, pending.targets[pending.tokens.first()])
+        assertThrows(IllegalStateException::class.java) { append("other", first) }
+        val next = cursor.decode(requireNotNull(cursor.page(append("a", first), first).continuation))
+        assertEquals(listOf("b"), append("b", next).items.map { it.key })
+        assertThrows(IllegalStateException::class.java) { append("a", next) }
+    }
+
+    @Test
+    fun `targeted search rejects unrelated sections but accepts explicit matches and empty pages`() {
+        fun more(rows: String) = innertubeResponseJson.decodeFromString<SearchContinuationResponse>(
+            """{"continuationContents":{"sectionListContinuation":{"targetId":"other","contents":[$rows]}}}""",
+        ).toSearchPage(Innertube.SongItem::from, target = "songs")
+        val unlabelled = """{"musicShelfRenderer":{"contents":[${searchSong("wrong")}]}}"""
+        val unrelated = """{"musicShelfRenderer":{"targetId":"other","contents":[${searchSong("wrong")}]}}"""
+        val matching = """{"musicShelfRenderer":{"targetId":"songs","contents":[${searchSong("right")}]}}"""
+        assertThrows(IllegalStateException::class.java) { more(unlabelled) }
+        assertThrows(IllegalStateException::class.java) { more(unrelated) }
+        assertEquals(listOf("right"), more("$unlabelled,$matching").items.map { it.key })
+        assertEquals(emptyList<String>(), more("").tokens)
+    }
+
+    @Test
+    fun `sole section cursor inherits the only search shelf target`() {
+        val slice = innertubeResponseJson.decodeFromString<SearchResponse>(
+            """{"contents":{"sectionListRenderer":{"contents":[{"musicShelfRenderer":{
+                "targetId":"songs","contents":[${searchSong("song")}]}}],
+                "continuations":[{"nextContinuationData":{"continuation":"more"}}]}}}""",
+        ).toSearchPage(Innertube.SongItem::from)
+        assertEquals(listOf("more"), slice.tokens)
+        assertEquals(mapOf("more" to "songs"), slice.targets)
+    }
+
     private fun searchContinuation(response: String) =
         innertubeResponseJson.decodeFromString<SearchContinuationResponse>(response)
             .toSearchPage(Innertube.SongItem::from)

@@ -3,6 +3,7 @@ package app.n_zik.innertube.models
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNames
+import kotlinx.serialization.json.JsonObject
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -29,7 +30,6 @@ data class SectionListRenderer(
                     val isSelected: Boolean = false,
                     val navigationEndpoint: NavigationEndpoint? = null,
                     val onDeselectedCommand: NavigationEndpoint? = null,
-                    // The close button doesn't have the following two fields
                     val text: Runs?,
                     val uniqueId: String?,
                 )
@@ -48,12 +48,16 @@ data class SectionListRenderer(
         val musicEditablePlaylistDetailHeaderRenderer: MusicEditablePlaylistDetailHeaderRenderer?,
         val musicResponsiveHeaderRenderer: MusicResponsiveHeaderRenderer?,
         val itemSectionRenderer: ItemSection? = null,
+        val messageRenderer: JsonObject? = null,
     ) {
 
         @Serializable
         data class ItemSection(val contents: List<Shelf>? = null) {
             @Serializable
-            data class Shelf(val musicShelfRenderer: MusicShelfRenderer? = null)
+            data class Shelf(
+                val musicShelfRenderer: MusicShelfRenderer? = null,
+                val messageRenderer: JsonObject? = null,
+            )
         }
 
         @Serializable

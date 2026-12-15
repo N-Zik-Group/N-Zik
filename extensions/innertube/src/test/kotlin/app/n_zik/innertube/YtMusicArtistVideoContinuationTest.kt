@@ -1,10 +1,11 @@
 package app.n_zik.innertube
 
-import app.n_zik.innertube.models.BrowseResponse
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
+
+import app.n_zik.innertube.models.BrowseResponse
 
 class YtMusicArtistVideoContinuationTest {
     @Test
@@ -13,18 +14,22 @@ class YtMusicArtistVideoContinuationTest {
         val rows = """[
             {"musicTwoRowItemRenderer":{"navigationEndpoint":{"watchEndpoint":{"videoId":"clip",
                 "watchEndpointMusicSupportedConfigs":{"watchEndpointMusicConfig":{"musicVideoType":"MUSIC_VIDEO_TYPE_OMV"}}
-            }},"title":{"runs":[{"text":"Clip"}]}}},
+            }},"title":{"runs":[{"text":"Clip"}]},
+                "subtitleBadges":[{"musicInlineBadgeRenderer":{"icon":{"iconType":"MUSIC_EXPLICIT_BADGE"}}}]}},
             {"continuationItemRenderer":{"continuationEndpoint":{"continuationCommand":{"token":"next-page"}}}}
         ]"""
         val responses = listOf(
             """{"onResponseReceivedActions":[{"appendContinuationItemsAction":{"continuationItems":$rows}}]}""",
             """{"onResponseReceivedCommands":[{"appendContinuationItemsAction":{"continuationItems":$rows}}]}""",
             """{"continuationContents":{"gridContinuation":{"items":$rows}}}""",
+            """{"continuationContents":{"gridContinuation":{"items":$rows}}}"""
+                .replace("\"navigationEndpoint\"", """ "aspectRatio":"SQUARE","navigationEndpoint" """),
         )
         for (response in responses) {
             val page = requireNotNull(YtMusic.parseArtistItemsContinuation(json.decodeFromString<BrowseResponse>(response)))
-            assertInstanceOf(Innertube.VideoItem::class.java, page.items.single())
-            assertEquals("clip", page.items.single().key)
+            val item = assertInstanceOf(Innertube.VideoItem::class.java, page.items.single())
+            assertEquals(true, item.explicit)
+            assertEquals("clip", item.key)
             assertEquals("next-page", page.continuation)
         }
     }

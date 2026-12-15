@@ -1,8 +1,8 @@
 package app.n_zik.innertube.requests
 
 import kotlinx.coroutines.CancellationException
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.innerTubeX
@@ -45,8 +45,9 @@ internal class CatalogueCursor(private val search: Boolean) {
         val recent = previous?.let { (it.recent + fingerprint(it.tokens.first())).takeLast(RECENT_TOKEN_LIMIT) }.orEmpty()
         val pending = (previous?.tokens.orEmpty().drop(1) + slice.tokens).distinct()
             .filterNot { fingerprint(it) in recent }
+        val targets = (slice.targets + previous?.targets.orEmpty()).filterKeys { it in pending }
         val cursor = when {
-            pending.isNotEmpty() -> prefix + Json.encodeToString(CataloguePosition(pending, flow, recent))
+            pending.isNotEmpty() -> prefix + Json.encodeToString(CataloguePosition(pending, flow, recent, targets))
             // Both callers keep the failed cursor for retry when it is returned unchanged.
             previous != null && slice.tokens.isNotEmpty() -> prefix + Json.encodeToString(previous)
             else -> null
@@ -56,10 +57,16 @@ internal class CatalogueCursor(private val search: Boolean) {
 }
 
 @Serializable
-internal data class CataloguePosition(val tokens: List<String>, val flow: String?, val recent: List<String> = emptyList())
+internal data class CataloguePosition(
+    val tokens: List<String>,
+    val flow: String?,
+    val recent: List<String> = emptyList(),
+    val targets: Map<String, String> = emptyMap(),
+)
 
 internal data class CatalogueSlice<T : Innertube.Item>(
     val items: List<T>,
     val tokens: List<String>,
     val flow: String? = null,
+    val targets: Map<String, String> = emptyMap(),
 )

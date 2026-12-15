@@ -84,6 +84,100 @@ internal class ArtistBrowseTabTest : CatalogueRequestFixture() {
         }
     }
 
+    @Test
+    fun `artist shelf only combines distinct cursors when both targets match`() = runTest {
+        val terminal = """{"continuationContents":{"musicShelfContinuation":{"contents":[]}}}"""
+        for (renderer in listOf("musicShelfRenderer", "musicPlaylistShelfRenderer")) {
+            for (target in listOf("videos", "recommendations", "")) {
+                val firstPage = """{"contents":{"sectionListRenderer":{"targetId":"$target","contents":[
+                    {"$renderer":{"targetId":"videos","contents":[],
+                        "continuations":[{"nextContinuationData":{"continuation":"inner"}}]}}
+                ],"continuations":[{"nextContinuationData":{"continuation":"outer"}}]}}}"""
+                withArtistCatalogue(false, listOf(firstPage, terminal, terminal)) { observed ->
+                    val first = YtMusic.getArtistItemsPage(BrowseEndpoint("UCartist", null)).getOrThrow()
+                    val second = YtMusic.getArtistItemsContinuation(requireNotNull(first.continuation)).getOrThrow()
+                    if (target == "videos") {
+                        val last = YtMusic.getArtistItemsContinuation(requireNotNull(second?.continuation)).getOrThrow()
+                        assertNull(last?.continuation)
+                        assertEquals(listOf(null, "inner", "outer"), observed.map { it.cursor })
+                    } else {
+                        assertNull(second?.continuation)
+                        assertEquals(listOf(null, "inner"), observed.map { it.cursor })
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `artist nested continuation skips another target and deduplicates equal cursors`() = runTest {
+        val firstPage = """{"contents":{"sectionListRenderer":{"contents":[
+            {"musicShelfRenderer":{"targetId":"videos","contents":[],
+                "continuations":[{"nextContinuationData":{"continuation":"first"}}]}}
+        ]}}}"""
+        val continuation = """{"continuationContents":{"sectionListContinuation":{"targetId":"videos","contents":[
+            {"musicShelfRenderer":{"targetId":"videos","contents":[],
+                "continuations":[{"nextContinuationData":{"continuation":"next"}}]}},
+            {"musicShelfRenderer":{"targetId":"related","contents":[],
+                "continuations":[{"nextContinuationData":{"continuation":"unrelated"}}]}}
+        ],"continuations":[{"nextContinuationData":{"continuation":"next"}}]}}}"""
+        val end = """{"onResponseReceivedActions":[{"appendContinuationItemsAction":{
+            "targetId":"videos","continuationItems":[]}}]}"""
+        withArtistCatalogue(false, listOf(firstPage, continuation, end)) { observed ->
+            val first = YtMusic.getArtistItemsPage(BrowseEndpoint("UCartist", null)).getOrThrow()
+            val next = YtMusic.getArtistItemsContinuation(requireNotNull(first.continuation)).getOrThrow()
+            val last = YtMusic.getArtistItemsContinuation(requireNotNull(next?.continuation)).getOrThrow()
+            assertNull(last?.continuation)
+            assertEquals(listOf(null, "first", "next"), observed.map { it.cursor })
+        }
+    }
+
+    @Test
+    fun `late artist target keeps matching siblings and drops an unscoped outer cursor`() = runTest {
+        fun shelf(target: String, token: String) = """{"musicShelfRenderer":{"targetId":"$target","contents":[],
+            "continuations":[{"nextContinuationData":{"continuation":"$token"}}]}}"""
+        val first = """{"contents":{"sectionListRenderer":{"contents":[${shelf("", "first")}]}}}"""
+        val discovery = """{"continuationContents":{"sectionListContinuation":{
+            "contents":[${shelf("videos", "mixed")}]}}}"""
+        val mixed = """{"continuationContents":{"sectionListContinuation":{"contents":[
+            ${shelf("videos", "a")},${shelf("related", "wrong")},${shelf("videos", "b")}],
+            "continuations":[{"nextContinuationData":{"continuation":"unscoped"}}]}}}"""
+        val end = """{"continuationContents":{"musicShelfContinuation":{"contents":[]}}}"""
+        val direct = mixed.replace("continuationContents", "contents").replace("sectionListContinuation", "sectionListRenderer")
+        withArtistCatalogue(false, listOf(direct, end, end)) { observed ->
+            val start = YtMusic.getArtistItemsPage(BrowseEndpoint("UCartist", null)).getOrThrow()
+            val next = YtMusic.getArtistItemsContinuation(requireNotNull(start.continuation)).getOrThrow()
+            val last = YtMusic.getArtistItemsContinuation(requireNotNull(next?.continuation)).getOrThrow()
+            assertNull(last?.continuation)
+            assertEquals(listOf(null, "a", "b"), observed.map { it.cursor })
+        }
+        withArtistCatalogue(false, listOf(first, discovery, mixed, end, end)) { observed ->
+            var cursor = YtMusic.getArtistItemsPage(BrowseEndpoint("UCartist", null)).getOrThrow().continuation
+            repeat(4) {
+                cursor = YtMusic.getArtistItemsContinuation(requireNotNull(cursor)).getOrThrow()?.continuation
+            }
+            assertNull(cursor)
+            assertEquals(listOf(null, "first", "mixed", "a", "b"), observed.map { it.cursor })
+        }
+    }
+
+    @Test
+    fun `artist prefers the section target even when a related shelf comes first`() = runTest {
+        val first = """{"contents":{"sectionListRenderer":{"targetId":"videos","contents":[
+            {"musicShelfRenderer":{"targetId":"related","contents":[],
+                "continuations":[{"nextContinuationData":{"continuation":"wrong"}}]}},
+            {"musicShelfRenderer":{"targetId":"videos","contents":[],
+                "continuations":[{"nextContinuationData":{"continuation":"right"}}]}}
+        ]}}}"""
+        val end = """{"continuationContents":{"musicShelfContinuation":{"contents":[]}}}"""
+        withArtistCatalogue(false, listOf(first, end)) { observed ->
+            val start = YtMusic.getArtistItemsPage(BrowseEndpoint("UCartist", null)).getOrThrow()
+            val last = YtMusic.getArtistItemsContinuation(requireNotNull(start.continuation)).getOrThrow()
+            assertNull(last?.continuation)
+            assertEquals(listOf(null, "right"), observed.map { it.cursor })
+        }
+    }
+
     private suspend fun withArtistCatalogue(
         login: Boolean,
         responses: List<String>,

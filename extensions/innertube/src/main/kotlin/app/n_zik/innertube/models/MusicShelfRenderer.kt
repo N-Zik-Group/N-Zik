@@ -7,7 +7,8 @@ data class MusicShelfRenderer(
     val bottomEndpoint: NavigationEndpoint?,
     val contents: List<Content>?,
     val continuations: List<Continuation>?,
-    val title: Runs?
+    val title: Runs?,
+    val targetId: String? = null,
 ) {
     @Serializable
     data class Content(

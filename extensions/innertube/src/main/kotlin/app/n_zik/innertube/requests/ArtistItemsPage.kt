@@ -48,6 +48,9 @@ data class ArtistItemsPage(
         }
 
         fun fromMusicTwoRowItemRenderer(renderer: MusicTwoRowItemRenderer): Innertube.Item? {
+            val explicit = renderer.subtitleBadges.orEmpty().any {
+                it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
+            }
             return when {
                 renderer.isAlbum || renderer.navigationEndpoint?.browseEndpoint?.browseId?.startsWith("MPRE") == true ->
                     Innertube.AlbumItem(
@@ -59,10 +62,10 @@ data class ArtistItemsPage(
                         year = renderer.subtitle?.runs?.lastOrNull()?.text,
                         thumbnail = renderer.thumbnailRenderer?.musicThumbnailRenderer?.thumbnail?.thumbnails?.lastOrNull(),
                     )
-                // Video
                 renderer.isSong -> {
                     val subtitleParts = renderer.subtitle?.splitBySeparator() ?: emptyList()
                     Innertube.VideoItem(
+                        explicit = explicit,
                         info = Innertube.Info(
                             renderer.title?.runs?.firstOrNull()?.text,
                             renderer.navigationEndpoint?.watchEndpoint
@@ -87,6 +90,7 @@ data class ArtistItemsPage(
                 renderer.isVideo -> {
                     val subtitleParts = renderer.subtitle?.splitBySeparator() ?: emptyList()
                     Innertube.VideoItem(
+                        explicit = explicit,
                         info = Innertube.Info(
                             renderer.title?.runs?.firstOrNull()?.text,
                             renderer.navigationEndpoint?.watchEndpoint
@@ -98,7 +102,7 @@ data class ArtistItemsPage(
                         ),
                         viewsText = subtitleParts.getOrNull(1)?.firstOrNull()?.text,
                         thumbnail = renderer.thumbnailRenderer?.musicThumbnailRenderer?.thumbnail?.thumbnails?.lastOrNull(),
-                        durationText = null // duration is not typically in TwoRowItemRenderer subtitle for videos
+                        durationText = null,
                     )
                 }
                 renderer.isArtist -> Innertube.ArtistItem(

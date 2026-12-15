@@ -5,6 +5,7 @@ import java.util.UUID
 import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.models.YouTubeClient
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 import app.n_zik.innertube.models.BrowseEndpoint
@@ -20,14 +21,16 @@ import app.n_zik.innertube.requests.ArtistPage
 import app.n_zik.innertube.utils.InnertubeLogger
 
 internal object ArtistBrowse {
+    @Serializable
+    private data class Position(val tokens: List<String>, val target: String?)
+
     private class CatalogueScope(val source: InnerTube, val generation: Long, val login: Boolean) {
         val id: String = UUID.randomUUID().toString()
 
-        fun cursor(token: String?): String? = cursor(listOfNotNull(token))
-
-        fun cursor(tokens: List<String>): String? = tokens.distinct().takeIf { it.isNotEmpty() }?.let {
-            "$id:${Json.encodeToString(it)}"
-        }
+        fun cursor(tokens: List<String>, target: String? = null): String? =
+            tokens.distinct().takeIf { it.isNotEmpty() }?.let {
+                "$id:${Json.encodeToString(Position(it, target))}"
+            }
 
         fun isCurrent(): Boolean = Innertube.innerTubeX === source &&
             Innertube.browseSessionGeneration.value == generation
@@ -116,10 +119,12 @@ internal object ArtistBrowse {
             )
         }
 
-        val outerToken = if (contents.count {
-                it.gridRenderer != null || it.musicShelfRenderer != null || it.musicPlaylistShelfRenderer != null
-            } == 1
-        ) PlaylistBrowseParsing.playlistContinuationToken(section?.continuations) else null
+        val singleShelf = contents.count {
+            it.gridRenderer != null || it.musicShelfRenderer != null || it.musicPlaylistShelfRenderer != null ||
+                it.musicCarouselShelfRenderer != null
+        } == 1
+        val outerToken = if (singleShelf) PlaylistBrowseParsing.playlistContinuationToken(section?.continuations) else null
+
         when {
             gridRenderer != null -> {
                 ArtistItemsPage(
@@ -132,19 +137,21 @@ internal object ArtistBrowse {
                     continuation = scope.cursor(gridRenderer.nextPageTokens() + listOfNotNull(outerToken)),
                 )
             }
-            musicShelfRenderer != null -> {
+            musicShelfRenderer != null || musicPlaylistShelfRenderer != null -> {
                 val headerTitle = response.header?.musicHeaderRenderer?.title?.runs?.firstOrNull()?.text
-                val page = ArtistItemsPage.fromMusicShelfRenderer(musicShelfRenderer, headerTitle)
-                page.copy(continuation = scope.cursor(page.continuation ?: outerToken))
-            }
-            musicPlaylistShelfRenderer != null -> {
-                ArtistItemsPage(
-                    title = response.header?.musicHeaderRenderer?.title?.runs?.firstOrNull()?.text.orEmpty(),
-                    items = requireNotNull(musicPlaylistShelfRenderer.contents).artistItems(),
-                    continuation = scope.cursor(PlaylistBrowseParsing.playlistContinuationToken(
-                        musicPlaylistShelfRenderer.continuations,
-                        musicPlaylistShelfRenderer.contents,
-                    ) ?: outerToken),
+                val outerTarget = section?.targetId?.takeIf(String::isNotBlank)
+                val primary = contents.firstOrNull { outerTarget != null && it.shelfTarget() == outerTarget } ?: contents.first {
+                    if (musicShelfRenderer != null) it.musicShelfRenderer != null else it.musicPlaylistShelfRenderer != null
+                }
+                val target = primary.shelfTarget()
+                val matching = if (target == null) listOf(primary) else contents.filter { it.shelfTarget() == target }
+                val pages = matching.map { it.shelfPage(headerTitle) }
+                val inner = pages.mapNotNull { it.continuation }
+                val outer = PlaylistBrowseParsing.playlistContinuationToken(section?.continuations)
+                val tokens = artistShelfTokens(inner, target, outer, outerTarget, singleShelf)
+                pages.first().copy(
+                    items = pages.flatMap { it.items },
+                    continuation = scope.cursor(tokens, target ?: outerTarget?.takeIf { inner.isEmpty() }),
                 )
             }
             else -> {
@@ -153,7 +160,10 @@ internal object ArtistBrowse {
                 ArtistItemsPage(
                     title = response.header?.musicHeaderRenderer?.title?.runs?.firstOrNull()?.text.orEmpty(),
                     items = emptyList(),
-                    continuation = scope.cursor(PlaylistBrowseParsing.playlistContinuationToken(emptySection.continuations)),
+                    continuation = scope.cursor(
+                        listOfNotNull(PlaylistBrowseParsing.playlistContinuationToken(emptySection.continuations)),
+                        emptySection.targetId?.takeIf(String::isNotBlank),
+                    ),
                 )
             }
         }
@@ -164,11 +174,12 @@ internal object ArtistBrowse {
     suspend fun getArtistItemsContinuation(continuation: String): Result<ArtistItemsContinuationPage?> = runCatching {
         val scope = cursorScope(continuation)
             ?: throw CancellationException("Artist catalogue browse scope changed")
-        val pending = Json.decodeFromString<List<String>>(continuation.substringAfter(':'))
-        val response = browseCatalogue(scope, continuation = pending.first())
-        parseArtistItemsContinuation(response)?.let { page ->
-            val tokens = pending.drop(1) + listOfNotNull(page.continuation) + page.siblings
-            page.copy(continuation = scope.cursor(tokens), siblings = emptyList())
+        val pending = Json.decodeFromString<Position>(continuation.substringAfter(':'))
+        val response = browseCatalogue(scope, continuation = pending.tokens.first())
+        val target = pending.target ?: response.continuationTarget()
+        parseContinuation(response, target)?.let { page ->
+            val tokens = pending.tokens.drop(1) + listOfNotNull(page.continuation) + page.siblings
+            page.copy(continuation = scope.cursor(tokens, target), siblings = emptyList())
         }
     }.onFailure {
         InnertubeLogger.e("YtMusic", "getArtistItemsContinuation error", it)
@@ -184,7 +195,53 @@ internal object ArtistBrowse {
 
     fun isCursorCurrent(continuation: String): Boolean = cursorScope(continuation) != null
 
-    fun parseArtistItemsContinuation(response: BrowseResponse): ArtistItemsContinuationPage? {
+    private fun artistShelfTokens(
+        inner: Collection<String>,
+        target: String?,
+        outer: String?,
+        outerTarget: String?,
+        singleShelf: Boolean,
+    ): List<String> {
+        val sameTarget = target != null && target == outerTarget
+        val fallback = singleShelf && inner.isEmpty() && (target == null || outerTarget == null)
+        return (inner + listOfNotNull(outer?.takeIf { sameTarget || fallback })).distinct()
+    }
+
+    private fun SectionListRenderer.Content.shelfPage(headerTitle: String? = null): ArtistItemsPage {
+        musicShelfRenderer?.let { return ArtistItemsPage.fromMusicShelfRenderer(it, headerTitle) }
+        val playlist = requireNotNull(musicPlaylistShelfRenderer)
+        val entries = requireNotNull(playlist.contents)
+        return ArtistItemsPage(
+            title = headerTitle.orEmpty(),
+            items = entries.artistItems(),
+            continuation = PlaylistBrowseParsing.playlistContinuationToken(playlist.continuations, entries),
+        )
+    }
+
+    private fun SectionListRenderer.Content.shelfTarget() =
+        (musicPlaylistShelfRenderer?.targetId ?: musicShelfRenderer?.targetId)?.takeIf(String::isNotBlank)
+
+    private fun BrowseResponse.continuationTarget(): String? {
+        val continuation = continuationContents
+        continuation?.musicPlaylistShelfContinuation?.targetId?.takeIf(String::isNotBlank)?.let { return it }
+        continuation?.musicShelfContinuation?.targetId?.takeIf(String::isNotBlank)?.let { return it }
+        val section = continuation?.sectionListContinuation
+        section?.targetId?.takeIf(String::isNotBlank)?.let { return it }
+        val targets = if (section != null) {
+            section.contents.orEmpty().mapNotNull { it.shelfTarget() }
+        } else {
+            (onResponseReceivedActions.orEmpty() + onResponseReceivedCommands.orEmpty())
+                .mapNotNull { it.appendContinuationItemsAction?.targetId?.takeIf(String::isNotBlank) }
+        }.distinct()
+        check(targets.size <= 1) { "Ambiguous artist continuation target" }
+        return targets.singleOrNull()
+    }
+
+    fun parseArtistItemsContinuation(response: BrowseResponse, target: String? = null): ArtistItemsContinuationPage? =
+        parseContinuation(response, target ?: response.continuationTarget())
+
+    private fun parseContinuation(response: BrowseResponse, target: String?): ArtistItemsContinuationPage? {
+        fun matches(id: String?) = target == null || id.isNullOrBlank() || id == target
         val continuation = response.continuationContents
         continuation?.musicCarouselShelfContinuation?.let { carousel ->
             val tokens = carousel.nextPageTokens()
@@ -205,6 +262,7 @@ internal object ArtistBrowse {
         val playlistShelf = continuation?.musicPlaylistShelfContinuation
         val shelf = continuation?.musicShelfContinuation
         if (playlistShelf != null) {
+            check(matches(playlistShelf.targetId)) { "Artist playlist target changed" }
             val rows = requireNotNull(playlistShelf.contents)
             return ArtistItemsContinuationPage(
                 rows.artistItems(),
@@ -212,6 +270,7 @@ internal object ArtistBrowse {
             )
         }
         if (shelf != null) {
+            check(matches(shelf.targetId)) { "Artist shelf target changed" }
             requireNotNull(shelf.contents)
             val page = ArtistItemsPage.fromMusicShelfRenderer(shelf)
             return ArtistItemsContinuationPage(page.items, page.continuation)
@@ -219,32 +278,55 @@ internal object ArtistBrowse {
 
         val section = continuation?.sectionListContinuation
         if (section != null) {
-            val rows = requireNotNull(section.contents)
-            require(rows.isEmpty() || rows.any {
-                it.gridRenderer != null || it.musicCarouselShelfRenderer != null ||
-                    it.musicPlaylistShelfRenderer?.contents != null || it.musicShelfRenderer?.contents != null
-            }) { "Unknown artist continuation section" }
-            val items = rows.flatMap { row ->
-                row.musicCarouselShelfRenderer?.artistItems().orEmpty() + row.gridRenderer?.items.orEmpty().mapNotNull { item ->
-                    item.musicTwoRowItemRenderer?.let(ArtistItemsPage.Companion::fromMusicTwoRowItemRenderer)
-                } + (row.musicPlaylistShelfRenderer?.contents ?: row.musicShelfRenderer?.contents).orEmpty().artistItems()
+            check(matches(section.targetId)) { "Artist section target changed" }
+            val contents = requireNotNull(section.contents)
+            val rows = if (target == null || contents.size <= 1) contents else contents.filter {
+                it.shelfTarget() == target
             }
-            val tokens = (
-                listOfNotNull(PlaylistBrowseParsing.playlistContinuationToken(section.continuations)) +
-                    rows.flatMap { row ->
-                        row.musicCarouselShelfRenderer?.nextPageTokens()
-                            ?: row.gridRenderer?.nextPageTokens()
-                            ?: listOfNotNull(PlaylistBrowseParsing.playlistContinuationToken(
-                                row.musicPlaylistShelfRenderer?.continuations ?: row.musicShelfRenderer?.continuations,
-                                row.musicPlaylistShelfRenderer?.contents ?: row.musicShelfRenderer?.contents,
-                            ))
+            check(contents.isEmpty() || rows.isNotEmpty()) { "Missing artist shelf target" }
+            val items = mutableListOf<Innertube.Item>()
+            val tokens = linkedSetOf<String>()
+            for (row in rows) {
+                check(matches(row.shelfTarget())) { "Artist section shelf target changed" }
+                val carousel = row.musicCarouselShelfRenderer
+                val grid = row.gridRenderer
+                val playlist = row.musicPlaylistShelfRenderer
+                val shelf = row.musicShelfRenderer
+                when {
+                    carousel != null -> {
+                        items += carousel.artistItems()
+                        tokens += carousel.nextPageTokens()
                     }
-            ).distinct()
-            return ArtistItemsContinuationPage(items, tokens.firstOrNull(), tokens.drop(1))
+                    grid != null -> {
+                        items += requireNotNull(grid.items).mapNotNull {
+                            it.musicTwoRowItemRenderer?.let(ArtistItemsPage.Companion::fromMusicTwoRowItemRenderer)
+                        }
+                        tokens += grid.nextPageTokens()
+                    }
+                    playlist != null || shelf != null -> {
+                        requireNotNull(playlist?.contents ?: shelf?.contents)
+                        val page = row.shelfPage()
+                        items += page.items
+                        page.continuation?.let(tokens::add)
+                    }
+                    else -> error("Unknown artist continuation section")
+                }
+            }
+            val outer = PlaylistBrowseParsing.playlistContinuationToken(section.continuations)
+            val outerTarget = section.targetId?.takeIf(String::isNotBlank)
+            val single = rows.singleOrNull()
+            val cursors = if (single?.gridRenderer != null || single?.musicCarouselShelfRenderer != null || rows.isEmpty()) {
+                (tokens + listOfNotNull(outer)).toList()
+            } else {
+                artistShelfTokens(tokens, rows.first().shelfTarget(), outer, outerTarget, contents.size == 1)
+            }
+            return ArtistItemsContinuationPage(items, cursors.firstOrNull(), cursors.drop(1))
         }
 
         val appended = (response.onResponseReceivedActions.orEmpty() + response.onResponseReceivedCommands.orEmpty())
-            .mapNotNull { it.appendContinuationItemsAction?.continuationItems }
+            .mapNotNull { it.appendContinuationItemsAction }
+            .filter { matches(it.targetId) }
+            .map { requireNotNull(it.continuationItems) }
             .distinct()
         if (appended.isEmpty()) return null
         val rows = appended.flatten()
