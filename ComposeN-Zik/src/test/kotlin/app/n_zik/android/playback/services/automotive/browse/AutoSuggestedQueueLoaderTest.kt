@@ -179,6 +179,26 @@ class AutoSuggestedQueueLoaderTest {
         assertEquals("playlist/7", result.last().browseId)
     }
 
+    // JUnit waits for consecutive reads of a cached selection.
+    @Test fun `cached targets resolve current labels and disappear after a merge`() = runBlocking {
+        source = PlaylistQuickPickSource { 0L }
+        every { artists.sortFollowingByPlayCount(8) } returns flowOf(listOf(Artist("a", name = "Old")))
+        every { albums.sortBookmarkedByPlayCount(8) } returns flowOf(listOf(Album("b", title = "Old")))
+        every { songs.all(any(), any()) } returns flowOf(listOf(song("track")))
+        source.load(context)
+        coEvery { artists.findByIdDirect("a") } returns Artist("a", name = "New artist")
+        coEvery { albums.findByIdDirect("b") } returns Album("b", title = "New album")
+        coEvery { songs.findByIdDirect("track") } returns null
+        every { artistSongs.allSongsBy("a") } returns flowOf(emptyList())
+        every { albumSongs.allSongsOf("b") } returns flowOf(emptyList())
+        val renamed = AutoSuggestedQueueLoader.load(context, Database, MyDownloadHelper, null)
+        assertEquals(setOf("New artist", "New album"), renamed.drop(1).map { it.title }.toSet())
+        coEvery { artists.findByIdDirect("a") } returns null
+        coEvery { albums.findByIdDirect("b") } returns null
+        val remaining = AutoSuggestedQueueLoader.load(context, Database, MyDownloadHelper, null)
+        assertEquals(AutoSessionConstants.ID_SONGS_FAVORITES, remaining.single().browseId)
+    }
+
     // JUnit waits for consecutive reads of the same cached suggestion set.
     @Test fun `cached suggestions follow renames and drop deleted playlists but keep favorites`() = runBlocking {
         source = PlaylistQuickPickSource { 0L }

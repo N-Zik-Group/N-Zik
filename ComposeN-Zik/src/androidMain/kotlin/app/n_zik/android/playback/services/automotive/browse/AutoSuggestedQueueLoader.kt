@@ -59,6 +59,9 @@ object AutoSuggestedQueueLoader {
         val parental = context.preferences.getBoolean(parentalControlEnabledKey, false)
         val limit = context.preferences.getEnum(maxSongsInQueueAndroidAutoKey, MaxSongs.Unlimited).toInt()
         PlaylistQuickPickSource.shared.load(context, database).mapNotNull { entry ->
+            if ((entry.target is PlaylistQuickPickSource.Target.Artist || entry.target is PlaylistQuickPickSource.Target.Album) &&
+                !allowedTitle(entry.title, parental)
+            ) return@mapNotNull null
             val playlist = (entry.target as? PlaylistQuickPickSource.Target.Playlist)?.let {
                 database.playlistTable.findById(it.id).first()?.takeIf { current ->
                     allowedTitle(current.name, parental)

@@ -44,13 +44,31 @@ internal class PlaylistQuickPickSource(private val now: () -> Long = { SystemClo
             val language = resources.configuration.locales.toLanguageTags()
             val timestamp = now()
             cached?.takeIf { it.profile == profile && it.language == language && timestamp - it.createdAt in 0L until 60_000L }
-                ?.let { return@withLock it.entries }
+                ?.let { snapshot ->
+                    val refreshed = snapshot.entries.mapNotNull { it.resolveCached(resources, database) }
+                    if (profile != getActiveProfile(context)) return@withLock emptyList()
+                    return@withLock if (refreshed == snapshot.entries) snapshot.entries else refreshed
+                }
             val entries = build(resources, database)
             if (profile != getActiveProfile(context)) return@withLock emptyList()
             cached = Snapshot(profile, language, timestamp, entries)
             entries
         }
     }
+
+    private suspend fun Entry.resolveCached(resources: Resources, database: Database): Entry? =
+        when (val item = target) {
+            is Target.Artist -> database.artistTable.findByIdDirect(item.id)?.let {
+                copy(title = it.name ?: resources.getString(R.string.common_unknown), artworkSource = it.thumbnailUrl)
+            }
+            is Target.Album -> database.albumTable.findByIdDirect(item.id)?.let {
+                copy(title = it.title ?: resources.getString(R.string.common_unknown), artworkSource = it.thumbnailUrl)
+            }
+            is Target.Track -> database.songTable.findByIdDirect(item.song.id)?.let {
+                Entry(Target.Track(it), it.title, it.thumbnailUrl)
+            }
+            Target.Favorites, is Target.Playlist -> this
+        }
 
     private suspend fun build(resources: Resources, database: Database): List<Entry> {
         val favorites = Entry(Target.Favorites, resources.getString(R.string.library_favorites_title), null)
