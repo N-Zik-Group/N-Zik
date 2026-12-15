@@ -11,10 +11,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.callbackFlow
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -218,11 +221,7 @@ object NetworkQualityHelper {
     private fun observeEffectiveConnection(context: Context): Flow<Boolean> = combine(
         callbackFlow {
             val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-            if (connectivityManager == null) {
-                trySend(physicalNetworkConnected(context))
-                close()
-                return@callbackFlow
-            }
+                ?: error("Connectivity service unavailable")
 
             val callback = object : NetworkCallback() {
                 override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
@@ -253,8 +252,18 @@ object NetworkQualityHelper {
             trySend(physicalNetworkConnected(context))
 
             awaitClose {
-                connectivityManager.unregisterNetworkCallback(callback)
+                try {
+                    connectivityManager.unregisterNetworkCallback(callback)
+                } catch (failure: RuntimeException) {
+                    Timber.tag("NetworkQualityHelper").w(failure, "Connection callback cleanup failed")
+                }
             }
+        }.retryWhen { failure, attempt ->
+            if (failure is CancellationException || failure !is RuntimeException) return@retryWhen false
+            Timber.tag("NetworkQualityHelper").w(failure, "Retrying connection observation")
+            emit(false)
+            delay(500L shl attempt.coerceAtMost(5L).toInt())
+            true
         }.distinctUntilChanged(),
         OfflineMode.enabledFlow(context)
     ) { connected, modeOn ->

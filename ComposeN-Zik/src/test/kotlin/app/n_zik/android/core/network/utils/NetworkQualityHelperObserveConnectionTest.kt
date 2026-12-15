@@ -29,18 +29,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowNetworkCapabilities
 
-/**
- * Robolectric tests for the [NetworkQualityHelper.observeConnection] emission
- * contract: the flow must track the VALIDATED connectivity state, never a raw
- * "network present" signal. [ConnectivityManager.NetworkCallback.onAvailable]
- * fires before NET_CAPABILITY_VALIDATED is set (captive portals), so it must
- * re-read the validated state instead of emitting a raw true.
- *
- * Robolectric's shadow [ConnectivityManager] does not re-fire callbacks on
- * capability changes, so the tests flip the shadow capabilities and then fire
- * the registered callback explicitly — the same callback the production flow
- * registers.
- */
+/** Exercises validated connectivity through Robolectric callbacks. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class NetworkQualityHelperObserveConnectionTest {
@@ -189,6 +178,35 @@ class NetworkQualityHelperObserveConnectionTest {
             offlinePrefs.edit().remove(fullOfflineModeKey).commit()
             profiles.edit().putString(activeProfileKey, originalProfile).commit()
         }
+    }
+
+    // The JUnit harness waits for the callback to recover and detach.
+    @Test
+    fun `a transient connectivity service failure recovers on the same subscription`() = runBlocking {
+        setCapabilities(validated = true)
+        var fail = true
+        val context = object : ContextWrapper(app) {
+            override fun getApplicationContext(): Context = this
+            override fun getSystemService(name: String): Any? {
+                if (name == Context.CONNECTIVITY_SERVICE && fail) {
+                    fail = false
+                    throw IllegalStateException("Service starting")
+                }
+                return super.getSystemService(name)
+            }
+        }
+        val values = Channel<Boolean>(Channel.UNLIMITED)
+        val collector = launch { NetworkQualityHelper.observeConnection(context).collect { values.send(it) } }
+        try {
+            withTimeout(5_000) {
+                assertEquals(false, values.receive())
+                assertEquals(true, values.receive())
+                assertEquals(1, shadowOf(cm).getNetworkCallbacks().size)
+            }
+        } finally {
+            collector.cancelAndJoin()
+        }
+        assertTrue(shadowOf(cm).getNetworkCallbacks().isEmpty())
     }
 
     @Test
