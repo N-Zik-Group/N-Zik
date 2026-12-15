@@ -15,4 +15,10 @@
     <string name="home_shortcuts_add">Dodaj skrót</string>
     <string name="home_shortcuts_count">Dodaj skrót (%1$d/%2$d)</string>
     <string name="home_shortcuts_settings">Wybierz i uporządkuj skróty dla Domu i widżetu szybkiego dostępu.</string>
+    <string name="home_shortcuts_hide">Ukryj skrót</string>
+    <string name="home_shortcuts_hidden">Ukryte skróty (%1$d)</string>
+    <string name="home_shortcuts_restore">Wybierz skróty do przywrócenia</string>
+    <string name="home_shortcuts_unavailable">%1$s (niedostępne, #%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">Ten pin jest obecnie niedostępny.</string>
+    <string name="home_shortcuts_pin_full">Odznacz inny pin aby zwolnić miejsce.</string>
 </resources>
