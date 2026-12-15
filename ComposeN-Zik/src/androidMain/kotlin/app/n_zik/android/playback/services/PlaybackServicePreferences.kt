@@ -106,13 +106,17 @@ internal class PlaybackServicePreferences(
         }
     }
 
+    fun refreshAutoCardArtwork() {
+        service.coroutineScope.launch(NzikDispatchers.UI) {
+            val session = service.session
+            if (session.hasSession) session.mediaLibrarySessionCallback.refreshChangedArtwork(session.mediaSession)
+        }
+    }
+
     fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
         when (key) {
             colorPaletteModeKey, colorPaletteNameKey, customColorKey, customThemeDark_accentKey, customThemeLight_accentKey ->
-                service.coroutineScope.launch(NzikDispatchers.UI) {
-                    val session = service.session
-                    if (session.hasSession) session.mediaLibrarySessionCallback.refreshChangedArtwork(session.mediaSession)
-                }
+                refreshAutoCardArtwork()
         }
         if (isAutoHomeBrowsePreference(key)) service.session.refreshAutomotiveBrowse()
         if (key == useLoginForSearchKey || key == pauseSearchHistoryKey) service.session.refreshAutomotiveSearch()

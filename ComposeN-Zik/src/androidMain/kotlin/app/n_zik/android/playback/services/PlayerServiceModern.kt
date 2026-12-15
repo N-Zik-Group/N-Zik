@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.media.audiofx.LoudnessEnhancer
 import android.os.Binder as AndroidBinder
@@ -161,6 +162,11 @@ class PlayerServiceModern : MediaLibraryService(),
     var currentSongStateDownload = MutableStateFlow(Download.STATE_STOPPED)
 
     private fun installNotificationProvider() = setMediaNotificationProvider(notifications.createProvider())
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        preferencesOwner.refreshAutoCardArtwork()
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -467,14 +473,7 @@ class PlayerServiceModern : MediaLibraryService(),
 
         const val NotificationChannelId = "default_channel_id"
 
-        /**
-         * PendingIntent request code of the session activity (the "now playing" notification
-         * content intent, spec-notification-click-opens-player). It must be DEDICATED: request
-         * code 0 is the widget Pi slot (NZikWidgetManager.getOpenAppIntent — bare Intent to
-         * MainActivity) and Intent.filterEquals ignores extras + activity flags, so the widget
-         * refresh loop (1s while playing) would overwrite the session Pi and strip the token.
-         * Precedent: 500 = PlaylistWidgetManager open-app Pi.
-         */
+        /** A distinct request code keeps the widget refresh from replacing the session token. */
         const val OpenPlayerSessionActivityRequestCode = 501
 
         const val SleepTimerNotificationId = 1002
@@ -487,7 +486,7 @@ class PlayerServiceModern : MediaLibraryService(),
         const val PLAYLIST = "playlist"
         const val SEARCHED = "searched"
 
-        /** The base (unsuffixed) streaming cache directory name — see [ProfileDataDirNames.MEDIA_CACHE_DIR]. */
+        /** The base (unsuffixed) streaming cache directory name, see [ProfileDataDirNames.MEDIA_CACHE_DIR]. */
         const val CACHE_DIRNAME = ProfileDataDirNames.MEDIA_CACHE_DIR
 
     }

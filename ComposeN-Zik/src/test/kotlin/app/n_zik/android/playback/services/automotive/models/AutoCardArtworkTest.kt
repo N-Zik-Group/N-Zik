@@ -1,6 +1,7 @@
 package app.n_zik.android.playback.services.automotive.models
 
 import android.app.Application
+import android.content.res.Configuration
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
@@ -34,7 +35,10 @@ import app.n_zik.android.playback.services.automotive.session.AutoSessionConstan
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.widget.PlaylistWidgetManager
+import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.ColorPaletteName
+import app.n_zik.android.utils.colorPaletteModeKey
+import app.n_zik.android.utils.customThemeLight_accentKey
 import app.n_zik.android.utils.colorPaletteNameKey
 import app.n_zik.android.utils.customThemeDark_accentKey
 import app.n_zik.android.utils.preferences
@@ -100,6 +104,27 @@ class AutoCardArtworkTest {
             MediaMetadata.Builder().setArtworkData(byteArrayOf(1, 2), MediaMetadata.PICTURE_TYPE_FRONT_COVER).build(),
         ).map { action.buildUpon().setMediaMetadata(it).build() }
         decorate(covers).forEachIndexed { i, row -> assertSame(covers[i], row) }
+    }
+
+    @Test fun `system night mode changes the tile accent while track changes keep it stable`() {
+        app.preferences.edit()
+            .putEnum(colorPaletteNameKey, ColorPaletteName.Customized)
+            .putEnum(colorPaletteModeKey, ColorPaletteMode.System)
+            .putInt(customThemeLight_accentKey, Color.RED)
+            .putInt(customThemeDark_accentKey, Color.BLUE)
+            .apply()
+        fun render(mode: Int, row: MediaItem): MediaItem {
+            val config = Configuration(app.resources.configuration).apply { uiMode = mode }
+            return AutoCardArtwork.decorate(
+                app.createConfigurationContext(config), profile, AutoSessionConstants.ID_QUICK_PICKS, listOf(row),
+            ).single()
+        }
+        val day = render(Configuration.UI_MODE_NIGHT_NO, MediaItem.Builder().setMediaId("one").build())
+        val next = render(Configuration.UI_MODE_NIGHT_NO, MediaItem.Builder().setMediaId("two").build())
+        assertEquals(day.mediaMetadata.artworkUri, next.mediaMetadata.artworkUri)
+        val night = render(Configuration.UI_MODE_NIGHT_YES, next)
+        assertNotEquals(day.mediaMetadata.artworkUri, night.mediaMetadata.artworkUri)
+        assertEquals(day.mediaMetadata.artworkUri, render(Configuration.UI_MODE_NIGHT_NO, night).mediaMetadata.artworkUri)
     }
 
     @Test fun missingArtworkFollowsPaletteChangesAndReusesStableUris() {
