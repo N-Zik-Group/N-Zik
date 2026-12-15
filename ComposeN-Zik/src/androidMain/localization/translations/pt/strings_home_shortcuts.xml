@@ -15,4 +15,10 @@
     <string name="home_shortcuts_add">Adicionar atalho</string>
     <string name="home_shortcuts_count">Adicionar atalho (%1$d/%2$d)</string>
     <string name="home_shortcuts_settings">Escolha e organize os atalhos para a Tela Inicial e o widget de Acesso rápido.</string>
+    <string name="home_shortcuts_hide">Ocultar atalho</string>
+    <string name="home_shortcuts_hidden">Atalhos ocultos (%1$d)</string>
+    <string name="home_shortcuts_restore">Selecione atalhos para restaurar</string>
+    <string name="home_shortcuts_unavailable">%1$s (indisponível, #%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">Este pin está atualmente indisponível.</string>
+    <string name="home_shortcuts_pin_full">Desmarque outro pin para liberar espaço.</string>
 </resources>
