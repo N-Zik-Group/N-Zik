@@ -82,7 +82,7 @@ internal fun <T : Innertube.Item> projectItemsPage(
             if (searchTrackRows != null && item.key !in searchTrackRows.readyIds) return@filter false
             val provisional = when (item) {
                 is Innertube.SongItem -> item.explicit
-                is Innertube.VideoItem -> searchTrackRows != null && item.explicit
+                is Innertube.VideoItem -> item.explicit
                 else -> false
             }
             val committed = searchTrackRows?.rows?.get(item.key)?.title?.committedExplicitMarker()

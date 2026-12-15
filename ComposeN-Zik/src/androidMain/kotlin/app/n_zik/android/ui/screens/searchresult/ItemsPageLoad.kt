@@ -143,11 +143,8 @@ internal fun <T : Innertube.Item> rememberItemsPageLoad(
         }
         state.initialPending = true
         try {
-            requestItemsPage(load, null)?.onSuccess { page ->
-                if (requestScope.isCurrent(context)) {
-                    pageState.value = page ?: Innertube.ItemsPage(null, null)
-                }
-            }
+            val page = requestItemsPage(load, null)?.getOrNull()
+            if (page != null && requestScope.isCurrent(context)) pageState.value = page
         } finally {
             state.initialPending = false
         }

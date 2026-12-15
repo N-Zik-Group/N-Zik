@@ -1,42 +1,61 @@
 package app.n_zik.android.legacyoffmain.search
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.Density
+import java.time.Duration
+import java.util.concurrent.atomic.AtomicInteger
 
 import android.app.Application
-import app.n_zik.android.R
 import android.content.Context
 import android.content.ContextWrapper
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Looper
 import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.performClick
-import androidx.test.core.app.ApplicationProvider
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.flowOf
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowNetworkCapabilities
+
+import app.n_zik.android.LocalPlayerAwareWindowInsets
+import app.n_zik.android.LocalPlayerSheetState
+import app.n_zik.android.R
 import app.n_zik.android.compose.persist.PersistMap
 import app.n_zik.android.compose.persist.PersistMapOwner
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
@@ -50,25 +69,7 @@ import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.LocalPlayerAwareWindowInsets
-import app.n_zik.android.LocalPlayerSheetState
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.mockkObject
-import io.mockk.unmockkObject
 import app.n_zik.innertube.Innertube
-import org.junit.Assert.assertEquals
-import org.junit.Rule
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows
-import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowNetworkCapabilities
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.flow.flowOf
-import java.time.Duration
-import java.util.concurrent.atomic.AtomicInteger
 
 @OptIn(ExperimentalAnimationApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -151,6 +152,33 @@ class ItemsPageEmptyFeedbackTest {
         Shadows.shadowOf(capabilities).addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
         Shadows.shadowOf(capabilities).addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
         Shadows.shadowOf(manager).setNetworkCapabilities(checkNotNull(manager.activeNetwork), capabilities)
+    }
+
+    @Test
+    fun `unrecognized initial search stays retryable until a valid empty page arrives`() {
+        enableNetwork()
+        page.value = null
+        val calls = AtomicInteger()
+        val provider: suspend (String?) -> Result<Innertube.ItemsPage<Innertube.VideoItem>?> = {
+            if (calls.incrementAndGet() == 1) Result.success(null)
+            else Result.success(Innertube.ItemsPage(emptyList(), null))
+        }
+        val retry = ApplicationProvider.getApplicationContext<Context>().getString(R.string.common_action_retry)
+        composeRule.setContent { content(grid = true, provider = provider) }
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText(retry).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.runOnIdle {
+            assertEquals(1, calls.get())
+            assertEquals(0, messages.size)
+        }
+        composeRule.onNodeWithText(retry).performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) { page.value != null }
+        composeRule.runOnIdle {
+            assertEquals(2, calls.get())
+            assertEquals(emptyList<Innertube.VideoItem>(), page.value?.items)
+        }
+        composeRule.onNodeWithText(retry).assertDoesNotExist()
     }
 
     @Test

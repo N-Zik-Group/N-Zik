@@ -56,6 +56,23 @@ import app.n_zik.android.utils.rememberPreference
 import app.n_zik.innertube.Innertube
 
 @Composable
+private fun <T : Innertube.Item> rememberItemsPageProjection(
+    items: List<T>,
+    type: ContentType,
+    parentalControl: Boolean,
+    suppliedRows: OnlineSearchTrackRows?,
+    scopeTag: String,
+): ItemsPageProjection<T> {
+    val rows = if (parentalControl && suppliedRows == null) {
+        val ids = remember(items) { items.onlineSearchTrackIds() }
+        rememberOnlineSearchTrackRows(ids, scopeTag)
+    } else suppliedRows
+    return remember(items, type, parentalControl, rows) {
+        projectItemsPage(items, type, parentalControl, rows)
+    }
+}
+
+@Composable
 private fun ItemsPageRetry(onRetry: () -> Unit) {
     CollectionRetryStatus(
         message = stringResource(R.string.common_load_failed),
@@ -97,9 +114,9 @@ internal fun <T : Innertube.Item> ItemsPage(
     val itemsPage by pageState
     val rawItems = itemsPage?.items.orEmpty()
     val awaitingCatalogue = collectAllPages && itemsPage?.continuation != null
-    val (visibleItems, waitingForTrackRows) = remember(rawItems, parentalControlEnabled, filterContentType, searchTrackRows) {
-        projectItemsPage(rawItems, filterContentType, parentalControlEnabled, searchTrackRows)
-    }
+    val (visibleItems, waitingForTrackRows) = rememberItemsPageProjection(
+        rawItems, filterContentType, parentalControlEnabled, searchTrackRows, requestScope.cacheTag(tag),
+    )
     var awaitingFirstPage by remember(tag, searchQuery, requestScope, filterContentType) { mutableStateOf(itemsPage == null) }
     val loadState = rememberItemsPageLoad(
         tag, searchQuery, pageState, requestScope, itemsPageProvider, isOnline, forceShimmer, waitingForTrackRows,
@@ -271,9 +288,9 @@ internal fun <T : Innertube.Item> ItemsGridPage(
     }
     val itemsPage by pageState
     val rawItems = itemsPage?.items.orEmpty()
-    val (visibleItems, waitingForTrackRows) = remember(rawItems, parentalControlEnabled, filterContentType, searchTrackRows) {
-        projectItemsPage(rawItems, filterContentType, parentalControlEnabled, searchTrackRows)
-    }
+    val (visibleItems, waitingForTrackRows) = rememberItemsPageProjection(
+        rawItems, filterContentType, parentalControlEnabled, searchTrackRows, requestScope.cacheTag(tag),
+    )
     var awaitingFirstPage by remember(tag, searchQuery, requestScope, filterContentType) { mutableStateOf(itemsPage == null) }
     val loadState = rememberItemsPageLoad(
         tag, searchQuery, pageState, requestScope, itemsPageProvider, isOnline, forceShimmer, waitingForTrackRows,

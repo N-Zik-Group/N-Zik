@@ -76,7 +76,7 @@ class OnlineSearchTrackRowsTest {
     }
 
     @Test
-    fun `disabled parental filter never waits for Room and nonsearch video keeps existing behavior`() {
+    fun `disabled parental filter never waits and a remote badge also protects nonsearch videos`() {
         val items = listOf(song("track", explicit = true), video("video", explicit = true))
         val pending = OnlineSearchTrackRows(emptySet(), emptyMap())
 
@@ -85,7 +85,7 @@ class OnlineSearchTrackRowsTest {
 
         assertEquals(items, disabled.visibleItems)
         assertFalse(disabled.waitingForTrackRows)
-        assertEquals(listOf(items.last()), otherPage.visibleItems)
+        assertTrue(otherPage.visibleItems.isEmpty())
     }
 
     @Test

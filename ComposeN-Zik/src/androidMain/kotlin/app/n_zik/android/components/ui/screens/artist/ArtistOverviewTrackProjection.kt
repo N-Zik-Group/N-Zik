@@ -1,23 +1,24 @@
 package app.n_zik.android.components.ui.screens.artist
 
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+
 import app.n_zik.android.EXPLICIT_PREFIX
-import app.n_zik.android.components.SongItem
-import app.n_zik.android.components.song.resolveSongDisplayMetadata
 import app.n_zik.android.components.search.matchesCollectionSearch
-import app.n_zik.android.models.Song
-import app.n_zik.android.utils.asSong
-import app.n_zik.android.components.ui.trackRows
+import app.n_zik.android.components.song.resolveSongDisplayMetadata
+import app.n_zik.android.components.ui.CollectionSmartShuffle
+import app.n_zik.android.components.ui.CollectionTrackRow
 import app.n_zik.android.components.ui.collectionTrackRows
+import app.n_zik.android.components.ui.trackRows
+import app.n_zik.android.enums.ContentType
+import app.n_zik.android.models.Song
+import app.n_zik.android.ui.screens.searchresult.projectItemsPage
+import app.n_zik.android.ui.screens.searchresult.rememberItemsPageScope
+import app.n_zik.android.ui.screens.searchresult.rememberOnlineSearchTrackRows
+import app.n_zik.android.utils.asSong
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.ArtistPage
 import app.n_zik.innertube.requests.ArtistSection
-import app.n_zik.android.components.ui.CollectionSmartShuffle
-import app.n_zik.android.components.ui.CollectionTrackRow
 
 internal data class ArtistOverviewTrackProjection(
     val visibleSongEntriesBySection: Map<ArtistSection, List<IndexedValue<Song>>>,
@@ -46,6 +47,7 @@ internal fun rememberArtistOverviewTrackProjection(
     songsBySection: Map<ArtistSection, List<Song>>,
     storedSongs: Map<String, Song>,
     query: String,
+    parentalControlEnabled: Boolean,
 ): ArtistOverviewTrackProjection {
     val visibleSongEntriesBySection = remember(songsBySection, storedSongs, query) {
         songsBySection.mapValues { (_, songs) ->
@@ -61,9 +63,19 @@ internal fun rememberArtistOverviewTrackProjection(
     val visibleSongs = remember(visibleSongsBySection) {
         visibleSongsBySection.values.flatten().distinctBy(Song::id)
     }
-    val visibleItemsBySection = remember(artistPage.sections, query) {
+    val videoRows = if (parentalControlEnabled) {
+        val ids = remember(artistPage.sections) {
+            artistPage.sections.asSequence().flatMap { it.items }.filterIsInstance<Innertube.VideoItem>()
+                .mapTo(linkedSetOf()) { it.key }
+        }
+        val scope = rememberItemsPageScope(isSearch = false)
+        val artistId = artistPage.artist.info?.endpoint?.browseId ?: artistPage.artist.channelId
+        rememberOnlineSearchTrackRows(ids, scope.cacheTag("artist/$artistId/overview"))
+    } else null
+    val visibleItemsBySection = remember(artistPage.sections, query, videoRows) {
         artistPage.sections.associateWith { section ->
-            section.items.filter { it !is Innertube.SongItem && it.matchesCollectionSearch(query) }
+            val items = section.items.filter { it !is Innertube.SongItem && it.matchesCollectionSearch(query) }
+            if (videoRows == null) items else projectItemsPage(items, ContentType.All, true, videoRows).visibleItems
         }
     }
     val visibleSections = remember(artistPage.sections, visibleItemsBySection, visibleSongsBySection, query) {

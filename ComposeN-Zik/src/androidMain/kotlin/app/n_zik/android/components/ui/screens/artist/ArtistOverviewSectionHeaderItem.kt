@@ -21,6 +21,11 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.ArtistSection
 
+internal fun ArtistSection.playableOverviewItems(visibleItems: List<Innertube.Item>): List<Innertube.Item> {
+    val visibleVideoIds = visibleItems.filterIsInstance<Innertube.VideoItem>().mapTo(hashSetOf()) { it.key }
+    return items.filter { it !is Innertube.VideoItem || it.key in visibleVideoIds }
+}
+
 @UnstableApi
 internal fun LazyListScope.artistOverviewSectionHeaderItem(
     source: ArtistPlaybackSource,
@@ -43,7 +48,7 @@ internal fun LazyListScope.artistOverviewSectionHeaderItem(
     } else null
     val playableItems = when {
         itemSelector.isActive -> emptyList()
-        query.isBlank() -> section.items
+        query.isBlank() -> section.playableOverviewItems(sectionItems)
         else -> sectionItems
     }
     item(key = "artist-section:${section.title}") {

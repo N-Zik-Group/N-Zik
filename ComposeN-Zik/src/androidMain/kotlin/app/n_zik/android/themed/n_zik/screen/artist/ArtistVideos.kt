@@ -131,10 +131,7 @@ fun ArtistVideos(
                                                 mediaItem = mediaItem
                                             ).MenuComponent()
                                         }
-                                        hapticFeedback.performHapticFeedback(
-
-                                            HapticFeedbackType.LongPress
-                                        )
+                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                                     },
                                     onClick = {
                                         binder?.stopRadio()

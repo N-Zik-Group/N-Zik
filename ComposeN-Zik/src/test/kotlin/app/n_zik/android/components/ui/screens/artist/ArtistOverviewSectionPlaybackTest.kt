@@ -13,6 +13,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+import app.n_zik.android.enums.ContentType
+import app.n_zik.android.models.Song
+import app.n_zik.android.renamedSongTitle
+import app.n_zik.android.ui.screens.searchresult.OnlineSearchTrackRows
+import app.n_zik.android.ui.screens.searchresult.onlineSearchTrackIds
+import app.n_zik.android.ui.screens.searchresult.projectItemsPage
 import app.n_zik.android.utils.asSong
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
@@ -45,6 +51,28 @@ class ArtistOverviewSectionPlaybackTest {
         parentalControlEnabled = { true },
         ownsBrowse = { true },
     )
+
+    @Test
+    fun `artist play and shuffle use only visible videos after local edits`() = runTest {
+        fun video(id: String, explicit: Boolean) = Innertube.VideoItem(
+            info = Innertube.Info(id, NavigationEndpoint.Endpoint.Watch(videoId = id)),
+            authors = emptyList(), viewsText = null, durationText = null, thumbnail = null, explicit = explicit,
+        )
+        fun stored(id: String, explicit: Boolean) = Song(
+            id = id, title = renamedSongTitle(id, id, explicit), durationText = null, thumbnailUrl = null,
+        )
+        val videos = listOf(video("remote", true), video("local", false), video("cleared", true))
+        val section = ArtistSection("Videos", videos, null)
+        suspend fun queue(rows: OnlineSearchTrackRows): List<String> {
+            val projection = projectItemsPage(videos, ContentType.All, true, rows)
+            val playable = section.playableOverviewItems(projection.visibleItems)
+            return loadArtistSectionPlaybackItems(section, null, playable, { true }, { true }).map { it.mediaId }
+        }
+
+        assertTrue(queue(OnlineSearchTrackRows(emptySet(), emptyMap())).isEmpty())
+        val edits = listOf(stored("local", true), stored("cleared", false)).associateBy(Song::id)
+        assertEquals(listOf("cleared"), queue(OnlineSearchTrackRows(videos.onlineSearchTrackIds(), edits)))
+    }
 
     @Test
     fun `partial album is skipped and its complete retry still applies parental filtering`() = runTest {
