@@ -15,4 +15,10 @@
     <string name="home_shortcuts_add">Legg til snarvei</string>
     <string name="home_shortcuts_count">Legg til snarvei (%1$d/%2$d)</string>
     <string name="home_shortcuts_settings">Velg og arranger snarveier for Hjem og hurtigtilgangswidgeten.</string>
+    <string name="home_shortcuts_hide">Skjul snarvei</string>
+    <string name="home_shortcuts_hidden">Skjulte snarveier (%1$d)</string>
+    <string name="home_shortcuts_restore">Velg snarveier som skal gjenopprettes</string>
+    <string name="home_shortcuts_unavailable">%1$s (utilgjengelig, #%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">Denne pin er for tiden utilgjengelig.</string>
+    <string name="home_shortcuts_pin_full">Fjern sjekk en annen pin for å frigjøre et mellomrom.</string>
 </resources>
