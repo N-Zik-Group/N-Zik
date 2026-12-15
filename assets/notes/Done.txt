@@ -2707,3 +2707,23 @@ Fixed:
 Refactor:
 - refactor(tests): move podcast refresh and archive readers into test fixtures
   - Keep the production playlist and theme archive entry points under regression coverage.
+
+Fixed:
+- fix(cache): recheck SABR audio when file timestamps lack precision
+  - SabrIntegrity verifies uncertain spans outside the cache lock, even when size and modification time match.
+  - StreamingCacheChanges waits for readers and rechecks suspect audio before removal to protect repaired files.
+- fix(downloads): allow retries after confirmed audio corruption
+  - DownloadCorruptionRecovery checks the profile, index and physical attempt before requesting removal. Read errors leave the download intact.
+  - DownloadCommandLedger protects the file until Media3 acknowledges removal.
+- fix(themes): apply saved local V3 themes in Debug
+  - ThemeStoreApplication uses the local capability for matching saved archives. Stock, online themes and publication keep their version checks.
+- fix(creator): check the destination before publishing themes
+  - CreatorGitHubPublisher verifies the fork owner and parent before writing to GitHub.
+- fix(widget): fill the Playlist widget with distinct eligible entries
+  - HomeShortcutSource checks more library songs when duplicates or exclusions leave empty slots. Favorites retain priority.
+- fix(auto): refresh expired Home sections independently
+  - AutoHomeShelves retries incomplete results and preserves newer phone data when an older request finishes.
+
+Refactor:
+- refactor(tests): isolate legacy backup fixtures and exercise active cleanup paths
+  - Keep filename-only retention examples in tests. Check Rewind export locking, capture expiry and crash log preservation through production helpers.
