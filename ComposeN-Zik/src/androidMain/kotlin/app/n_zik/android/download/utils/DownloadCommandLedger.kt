@@ -120,6 +120,9 @@ internal class DownloadCommandLedger(
         (owner to id) in pendingDownloadRemovals
     }
 
+    fun isAttemptRemovalPending(owner: ProfileDownloadCommands, id: String, token: String): Boolean =
+        synchronized(helper) { pendingDownloadRemovals[owner to id]?.acknowledges(token) == true }
+
     fun isDownloadAlreadyRequested(owner: ProfileDownloadCommands, mediaId: String): Boolean = synchronized(helper) {
         val key = owner to mediaId
         // Media3 may still show the previous request while a removal is queued.

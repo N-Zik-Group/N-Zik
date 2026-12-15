@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.first
 
 import app.n_zik.android.appContext
 import app.n_zik.android.components.player.lyrics.LyricsFetchWorker
+import app.n_zik.android.components.player.lyrics.LyricsPreloadInterrupted
 import app.n_zik.android.components.player.lyrics.LyricsProvider
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.enums.lyrics.LyricsType
@@ -23,6 +24,7 @@ internal suspend fun downloadSyncedLyrics(song: Song, eligible: () -> Boolean) {
     ) ?: return
     Database.transaction {
         val current = lyricsTable.findBySongIdAndType(song.id, lyrics.type).first()
+        if (!eligible()) throw LyricsPreloadInterrupted()
         if (current?.data.isNullOrBlank() && current?.isEdited != true) {
             lyricsTable.upsert(Lyrics(song.id, lyrics.type, lyrics.data, lastFetchedAt = System.currentTimeMillis()))
         }

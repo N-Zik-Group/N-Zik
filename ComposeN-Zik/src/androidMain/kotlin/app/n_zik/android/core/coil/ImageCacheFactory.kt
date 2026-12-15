@@ -57,12 +57,7 @@ object ImageCacheFactory {
     /** Builds the Coil loader used before application dependencies are initialized. */
     internal fun bootstrapLoader(context: Context): ImageLoader = ImageLoader.Builder(context).build()
 
-    /**
-     * The Coil disk-cache dir of the ACTIVE profile (spec-profile-data-separation):
-     * `coil` (base) or `coil_<id>` (separate), under that profile's location setting
-     * (a shared item follows the BASE profile's setting — see [coilImageCacheDir]).
-     * Extracted from the [DISK_CACHE] lazy so the selection is unit-testable.
-     */
+    /** Uses the base profile's cache location when artwork storage is shared. */
     internal fun coilDiskCacheDir(context: Context): File =
         coilImageCacheDir(context, getActiveProfile(context))
 
@@ -407,11 +402,16 @@ object ImageCacheFactory {
         )
     }
 
-    suspend fun preloadImage(thumbnailUrl: String?, playerDisplayEdge: Int? = null) =
+    internal suspend fun preloadImage(
+        thumbnailUrl: String?,
+        playerDisplayEdge: Int? = null,
+        eligible: () -> Boolean = { true },
+    ): ArtworkPreloadResult =
         preloadArtwork(
             thumbnailUrl,
             playerDisplayEdge,
             load = { request -> LOADER.execute(request) },
+            eligible = eligible,
             saveMetadata = { url, quality -> cacheMetadataStore.save(url, quality) },
         )
 

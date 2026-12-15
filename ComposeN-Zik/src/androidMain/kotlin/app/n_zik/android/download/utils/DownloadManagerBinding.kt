@@ -16,6 +16,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -103,7 +104,19 @@ internal class DownloadManagerBinding(
             notificationCancellation = DownloadNotificationCancellation.forOwner(context, commandOwner, protected)
             val isOwnerCurrent = notificationCancellation.isOwnerCurrent
             attemptIndex = DownloadAttemptIndex(
-                DefaultDownloadIndex(provider), provider, cache, notificationCancellation, isOwnerCurrent,
+                DefaultDownloadIndex(provider), provider, cache, notificationCancellation,
+                restoreMetadata = { requests ->
+                    if (commandOwner != null) {
+                        restoreDownloadMetadata(context, commandOwner, requests) { request ->
+                            val current = attemptIndex.getDownload(request.id)
+                            current?.request == request && current.state != Download.STATE_REMOVING &&
+                                current.state != Download.STATE_FAILED && !current.hasNotificationCancellation() &&
+                                !ledger.isDownloadRemovalPending(commandOwner, request.id) &&
+                                !notificationCancellation.isPending(request.id)
+                        }
+                    }
+                },
+                mayRestore = isOwnerCurrent,
             )
             val progressTicker = DownloadProgressTicker()
             offlinePause = OfflineDownloadPause(downloadNetworkBlocked(context))
@@ -141,7 +154,8 @@ internal class DownloadManagerBinding(
                             val replacementId = download.request.replacementSongId()
                             val completed = download.state == Download.STATE_COMPLETED
                             if (commandOwner != null &&
-                                (download.state == Download.STATE_FAILED || download.state == Download.STATE_REMOVING)
+                                (download.state == Download.STATE_FAILED || download.state == Download.STATE_REMOVING ||
+                                    download.hasNotificationCancellation())
                             ) {
                                 forgetDownloadMetadata(commandOwner, download.request)
                             }
@@ -209,7 +223,7 @@ internal class DownloadManagerBinding(
             try {
                 helper.getDownloads()
                 // File checks cost one stat per span and must stay off Media3's application looper.
-                if (!protected) coroutineScope.launch {
+                if (!protected) coroutineScope.launch(NzikDispatchers.DATA) {
                     val manager = downloadManager
                     val verified = revalidateCompletedDownloads(context, manager, isOwnerCurrent)
                     if (commandOwner != null) {
@@ -223,6 +237,18 @@ internal class DownloadManagerBinding(
                                 throw cancelled
                             } catch (error: Exception) {
                                 Timber.tag("MyDownloadHelper").w(error, "Unable to repair completed download metadata")
+                            }
+                        }
+                        // Completed rows never emit a fresh transfer callback after process death.
+                        startupManager.first { it != null }
+                        for (download in verified.keys) {
+                            if (!isOwnerCurrent()) break
+                            try {
+                                resumeDownloadMetadata(context, commandOwner, download.request)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (error: Exception) {
+                                Timber.tag("MyDownloadHelper").w(error, "Unable to restore download metadata")
                             }
                         }
                     }
@@ -459,7 +485,6 @@ internal class DownloadManagerBinding(
             if (key == downloadQualityFormatKey) {
                 helper.downloadQualityFormat =
                     context.preferences.getEnum(downloadQualityFormatKey, DownloadQualityFormat.Auto)
-                // URLs cached at the previous download quality are not reusable at the new one
                 helper.songUrlCache.clear()
                 Timber.tag("MyDownloadHelper").d("Download quality changed to ${helper.downloadQualityFormat}")
             }

@@ -39,6 +39,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 import app.n_zik.android.components.playlist.loadPlaylistSource
+import app.n_zik.android.core.coil.ArtworkPreloadResult
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.download.services.DOWNLOAD_REMOVE_TOKEN_EXTRA
@@ -55,19 +56,31 @@ import app.n_zik.android.utils.preferences
 @Config(sdk = [33])
 class MyDownloadHelperCommandOrderTest {
     @Test
-    fun `remove waits for its track to be scheduled and proceeds while lyrics are loading`() {
+    fun `remove waits for its track to be scheduled without blocking another track`() {
+        checkRemovalOrder(duringLyrics = false)
+    }
+
+    @Test
+    fun `remove proceeds while lyrics are already loading`() {
+        checkRemovalOrder(duringLyrics = true)
+    }
+
+    private fun checkRemovalOrder(duringLyrics: Boolean) {
         val commands = Channel<Pair<String, String>>(Channel.UNLIMITED)
+        var addRequest: DownloadRequest? = null
+        var removalToken: String? = null
         val metadataStarted = CompletableDeferred<Unit>()
         val releaseMetadata = CompletableDeferred<Unit>()
         val lyricsStarted = CompletableDeferred<Unit>()
         val releaseLyrics = CompletableDeferred<Unit>()
         val context = object : ContextWrapper(ApplicationProvider.getApplicationContext<Context>()) {
             override fun startService(service: Intent): ComponentName? {
+                service.getStringExtra(DOWNLOAD_REMOVE_TOKEN_EXTRA)?.let { removalToken = it }
                 commands.trySend(checkNotNull(service.action) to checkNotNull(service.getStringExtra(DownloadService.KEY_CONTENT_ID)))
                 return service.component
             }
         }
-        val pending = MediaItem.Builder().setMediaId("pending-track")
+        val pending = MediaItem.Builder().setMediaId("pending-track-$duringLyrics")
             .setMediaMetadata(MediaMetadata.Builder().setTitle("Track").build())
             .build()
         val other = MediaItem.Builder().setMediaId("other-track").build()
@@ -92,6 +105,7 @@ class MyDownloadHelperCommandOrderTest {
                 releaseLyrics.await()
             }
             MyDownloadHelper.scheduleDownloadRequest = { _, _, request ->
+                addRequest = request
                 commands.trySend(DownloadService.ACTION_ADD_DOWNLOAD to request.id)
                 Result.success(Unit)
             }
@@ -101,7 +115,7 @@ class MyDownloadHelperCommandOrderTest {
                 withTimeout(5_000) {
                     MyDownloadHelper.addDownload(context, pending)
                     metadataStarted.await()
-                    MyDownloadHelper.removeDownload(context, pending)
+                    if (!duringLyrics) MyDownloadHelper.removeDownload(context, pending)
                     MyDownloadHelper.removeDownload(context, other)
 
                     assertEquals(DownloadService.ACTION_REMOVE_DOWNLOAD to other.mediaId, commands.receive())
@@ -109,12 +123,17 @@ class MyDownloadHelperCommandOrderTest {
                     releaseMetadata.complete(Unit)
 
                     assertEquals(DownloadService.ACTION_ADD_DOWNLOAD to pending.mediaId, commands.receive())
-                    lyricsStarted.await()
+                    if (duringLyrics) {
+                        lyricsStarted.await()
+                        MyDownloadHelper.removeDownload(context, pending)
+                    }
                     assertEquals(DownloadService.ACTION_REMOVE_DOWNLOAD to pending.mediaId, commands.receive())
                 }
             }
         } finally {
             releaseMetadata.complete(Unit)
+            addRequest?.let(MyDownloadHelper::releaseDownloadAdd)
+            removalToken?.let { MyDownloadHelper.releaseDownloadRemoval(pending.mediaId, it) }
             releaseLyrics.complete(Unit)
             prefs.edit().apply {
                 if (previousMobile == null) remove(allowMobileDownloadsKey)
@@ -147,7 +166,7 @@ class MyDownloadHelperCommandOrderTest {
         try {
             coEvery { item.artistTextOrDb() } returns "Artist"
             coEvery { downloadSyncedLyrics(any(), any()) } just Runs
-            coEvery { ImageCacheFactory.preloadImage(any(), any()) } just Runs
+            coEvery { ImageCacheFactory.preloadImage(any(), any(), any()) } returns ArtworkPreloadResult.FINISHED
             MyDownloadHelper.scheduleDownloadRequest = { _, _, request ->
                 scheduled += request
                 Result.success(Unit)

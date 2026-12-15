@@ -8,6 +8,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.DownloadRequest
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -16,6 +17,7 @@ import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.components.player.lyrics.LyricsPreloadInterrupted
+import app.n_zik.android.core.coil.ArtworkPreloadResult
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.enums.DownloadQualityFormat
@@ -60,20 +62,48 @@ internal suspend fun createDownloadRequest(
         .build()
 }
 
-private class MetadataPreload(val token: String?, var item: MediaItem?) {
+private class MetadataPreload(
+    val token: String?,
+    var item: MediaItem?,
+    val journal: DownloadMetadataJournal? = null,
+    var stage: DownloadMetadataStage = DownloadMetadataStage.LYRICS,
+    val isCurrent: () -> Boolean = { true },
+) {
     val mutex = Mutex()
-    var lyricsLoaded = false
     @Volatile var started = false
+    @Volatile var retryDelayMs = 0L
 }
 
 private val pendingMetadata = ConcurrentHashMap<Pair<ProfileDownloadCommands, String>, MetadataPreload>()
+
+private fun discardMetadata(
+    key: Pair<ProfileDownloadCommands, String>,
+    pending: MetadataPreload,
+    durable: Boolean = false,
+) {
+    if (pendingMetadata.remove(key, pending) && pending.token != null) {
+        pending.journal?.clear(key.second, pending.token, durable)
+    }
+}
+
+private fun checkpointMetadata(
+    key: Pair<ProfileDownloadCommands, String>,
+    pending: MetadataPreload,
+    stage: DownloadMetadataStage,
+) {
+    pending.stage = stage
+    val token = pending.token ?: return
+    if (pendingMetadata[key] !== pending) return
+    pending.journal?.checkpoint(key.second, token, stage)
+    if (pendingMetadata[key] !== pending) pending.journal?.clear(key.second, token)
+}
 
 // A retry can already be registered when Media3 removes the previous request.
 // A legacy row without a token must only match another tokenless row.
 internal fun forgetDownloadMetadata(owner: ProfileDownloadCommands, request: DownloadRequest) {
     val key = owner to (request.replacementSongId() ?: request.id)
     val pending = pendingMetadata[key] ?: return
-    if (pending.token == downloadAddToken(request.data)) pendingMetadata.remove(key, pending)
+    if (pending.token == downloadAddToken(request.data)) discardMetadata(key, pending)
 }
 
 /** Register on the manager looper so completion cannot overtake the restored transfer. */
@@ -89,8 +119,33 @@ internal fun prepareDownloadMetadataResume(
     return pending.token == token
 }
 
-internal fun registerDownloadMetadata(owner: ProfileDownloadCommands, item: MediaItem, request: DownloadRequest) {
-    pendingMetadata[owner to item.mediaId] = MetadataPreload(downloadAddToken(request.data), item)
+internal fun registerDownloadMetadata(
+    owner: ProfileDownloadCommands,
+    item: MediaItem,
+    request: DownloadRequest,
+    journal: DownloadMetadataJournal? = null,
+    isCurrent: () -> Boolean = { true },
+) {
+    val key = owner to item.mediaId
+    val pending = MetadataPreload(downloadAddToken(request.data), item, journal, isCurrent = isCurrent)
+    val old = pendingMetadata.put(key, pending)
+    if (old?.token != null) old.journal?.clear(item.mediaId, old.token)
+    checkpointMetadata(key, pending, DownloadMetadataStage.LYRICS)
+}
+
+internal fun restoreDownloadMetadata(
+    context: Context,
+    owner: ProfileDownloadCommands,
+    requests: Collection<DownloadRequest>,
+    isCurrent: (DownloadRequest) -> Boolean,
+) {
+    if (owner != ProfileDownloadCommands.capture(context)) return
+    val journal = DownloadMetadataJournal(context, owner)
+    journal.reconcile(requests, { id, token -> pendingMetadata[owner to id]?.token == token }) { request, token, stage ->
+        pendingMetadata.putIfAbsent(owner to request.id, MetadataPreload(token, null, journal, stage) {
+            isCurrent(request)
+        })
+    }
 }
 
 // Completed transfers no longer receive Media3 callbacks when connectivity returns.
@@ -104,7 +159,7 @@ internal suspend fun onMetadataPolicyChanged(context: Context, owner: ProfileDow
         }
         if (!pending.started || downloadNetworkBlocked(context)) continue
         try {
-            resumeDownloadMetadata(context, owner, key.second, pending)
+            resumeDownloadMetadata(context, owner, key.second, pending, policyChanged = true)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -141,8 +196,13 @@ private suspend fun resumeDownloadMetadata(
     owner: ProfileDownloadCommands,
     songId: String,
     pending: MetadataPreload,
+    policyChanged: Boolean = false,
 ) {
     val key = owner to songId
+    // A reconnect queued during the first fetch must observe its retry checkpoint.
+    val retryDelay = if (policyChanged && pending.retryDelayMs == 0L) {
+        pending.mutex.withLock { pending.retryDelayMs }
+    } else pending.retryDelayMs
     pending.started = true
     fun eligible(): Boolean {
         if (pendingMetadata[key] !== pending) return false
@@ -150,25 +210,45 @@ private suspend fun resumeDownloadMetadata(
             pendingMetadata.remove(key, pending)
             return false
         }
+        if (!pending.isCurrent()) {
+            discardMetadata(key, pending)
+            return false
+        }
         return !downloadNetworkBlocked(context)
     }
+    // Transfer events can race the initial dispatch. Only a later policy event admits a retry.
+    if (retryDelay > 0) {
+        if (!policyChanged || !eligible()) return
+        delay(retryDelay)
+    }
     pending.mutex.withLock {
+        if (pending.retryDelayMs != retryDelay) return
         try {
             if (!eligible()) return
             val item = pending.item ?: qualityRefreshMediaItem(songId).also { pending.item = it }
-            if (!pending.lyricsLoaded) {
+            if (pending.stage == DownloadMetadataStage.LYRICS) {
                 if (!eligible()) return
                 downloadSyncedLyrics(item.asSong, ::eligible)
-                pending.lyricsLoaded = true
+                checkpointMetadata(key, pending, DownloadMetadataStage.ARTWORK)
             }
             if (!eligible()) return
-            ImageCacheFactory.preloadImage(item.mediaMetadata.artworkUri.toString())
+            when (ImageCacheFactory.preloadImage(item.mediaMetadata.artworkUri?.toString(), eligible = ::eligible)) {
+                ArtworkPreloadResult.INTERRUPTED -> return
+                ArtworkPreloadResult.RETRY -> pending.stage.retry()?.let {
+                    pending.retryDelayMs = if (it == DownloadMetadataStage.ARTWORK_RETRY) 1_000L else 2_000L
+                    checkpointMetadata(key, pending, it)
+                    return
+                }
+                ArtworkPreloadResult.FINISHED -> Unit
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: LyricsPreloadInterrupted) {
             return
         } catch (failure: Exception) {
-            pendingMetadata.remove(key, pending)
+            discardMetadata(key, pending)
             throw failure
         }
-        pendingMetadata.remove(key, pending)
+        discardMetadata(key, pending, durable = true)
     }
 }

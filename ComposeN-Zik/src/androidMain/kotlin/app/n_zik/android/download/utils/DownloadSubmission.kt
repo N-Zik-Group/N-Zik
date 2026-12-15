@@ -36,7 +36,6 @@ internal class DownloadSubmission(
     private val ledger: DownloadCommandLedger,
     private val offline: OfflineDownloadCoordinator,
 ) {
-    // Semaphore to limit concurrent download preparation (avoids overwhelming the API)
     private val downloadPreparationSemaphore = Semaphore(3)
 
     fun addDownload(context: Context, mediaItem: MediaItem) {
@@ -140,8 +139,10 @@ internal class DownloadSubmission(
         }
         if (!reserved) return@withPermit null
         var accepted = false
-        registerDownloadMetadata(owner, mediaItem, downloadRequest)
         try {
+            registerDownloadMetadata(owner, mediaItem, downloadRequest, DownloadMetadataJournal(context, owner)) {
+                !ledger.isAttemptRemovalPending(owner, mediaItem.mediaId, token)
+            }
             val submission = if (replacementQuality == null) {
                 helper.scheduleDownloadRequest(owner, context, downloadRequest)
             } else {
@@ -247,15 +248,12 @@ internal class DownloadSubmission(
             download?.state == Download.STATE_RESTARTING
 
         when {
-            // If currently downloading/queued → stop and remove
             isDownloading -> {
                 removeDownload(context, song.asMediaItem)
             }
-            // If completed and removeIfDownloaded → remove
             isDownloaded && removeIfDownloaded -> {
                 removeDownload(context, song.asMediaItem)
             }
-            // If not downloaded and not downloading → start download
             !isDownloaded && !isDownloading -> {
                 addDownload(context, song.asMediaItem)
             }

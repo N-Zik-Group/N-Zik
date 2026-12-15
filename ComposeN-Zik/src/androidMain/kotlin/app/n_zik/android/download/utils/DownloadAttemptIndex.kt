@@ -1,5 +1,9 @@
 package app.n_zik.android.download.utils
 
+import java.io.IOException
+import java.io.InterruptedIOException
+import java.util.concurrent.ConcurrentHashMap
+
 import android.database.sqlite.SQLiteException
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
@@ -13,13 +17,11 @@ import androidx.media3.exoplayer.offline.DownloadCursor
 import androidx.media3.exoplayer.offline.DownloadProgress
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.WritableDownloadIndex
+import timber.log.Timber
+
 import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.formatFromRepresentation
 import app.n_zik.android.playback.services.matchesSabrDigest
-import java.io.IOException
-import java.io.InterruptedIOException
-import java.util.concurrent.ConcurrentHashMap
-import timber.log.Timber
 
 internal const val RETIRED_DOWNLOAD_KEY = "nzik_download_retired"
 internal const val OFFLINE_DOWNLOAD_RETIRED_KEY = "nzik_offline_download_retired"
@@ -55,6 +57,7 @@ internal class DownloadAttemptIndex(
     private val databaseProvider: DatabaseProvider,
     private val cache: Cache,
     private val cancellation: DownloadNotificationCancellation? = null,
+    private val restoreMetadata: ((Collection<DownloadRequest>) -> Unit)? = null,
     private val mayRestore: (() -> Boolean)? = null,
 ) : WritableDownloadIndex by index {
     data class Admission(val previous: DownloadRequest, val isOwnerCurrent: () -> Boolean)
@@ -70,7 +73,8 @@ internal class DownloadAttemptIndex(
     fun wasRestored(request: DownloadRequest): Boolean = restored.containsKey(request)
 
     /** Media3 may start a restored request repeatedly. Claim its library lookup only once. */
-    fun claimRestoredMetadata(request: DownloadRequest): Boolean = restored.replace(request, false, true)
+    fun claimRestoredMetadata(request: DownloadRequest): Boolean =
+        (restoreMetadata == null || downloadAddToken(request.data) == null) && restored.replace(request, false, true)
 
     /** Publishes a verified local copy while its admitted canonical row is absent or still failed. */
     fun publishOfflineCopy(
@@ -185,6 +189,14 @@ internal class DownloadAttemptIndex(
                     else -> index.removeDownload(request.id)
                 }
             }
+        }
+        if (mayRestore?.invoke() == true) {
+            restoreMetadata?.invoke(retained.mapNotNull { row ->
+                val request = row.request
+                val completed = row.state == Download.STATE_COMPLETED && request.replacementSongId() == null &&
+                    request.isProgressive() && row.stopReason != DOWNLOAD_NOTIFICATION_CANCEL
+                request.takeIf { completed || wasRestored(it) }
+            })
         }
     }
 

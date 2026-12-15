@@ -1,6 +1,9 @@
 package app.n_zik.android.core.coil
 
+import java.io.IOException
+
 import coil3.annotation.ExperimentalCoilApi
+import coil3.network.HttpException
 import coil3.request.ErrorResult
 import coil3.request.ImageRequest
 import coil3.request.ImageResult
@@ -18,14 +21,26 @@ import app.n_zik.android.core.coil.ImageCacheFactory.requestCacheKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
 
+internal enum class ArtworkPreloadResult { FINISHED, INTERRUPTED, RETRY }
+
+@OptIn(ExperimentalCoilApi::class)
+internal fun artworkFailureResult(error: Throwable): ArtworkPreloadResult {
+    val retry = when (error) {
+        is HttpException -> error.response.code.let { it == 408 || it == 429 || it in 500..599 }
+        else -> error is IOException
+    }
+    return if (retry) ArtworkPreloadResult.RETRY else ArtworkPreloadResult.FINISHED
+}
+
 @OptIn(ExperimentalCoilApi::class)
 internal suspend fun preloadArtwork(
     thumbnailUrl: String?,
     playerDisplayEdge: Int?,
     load: suspend (ImageRequest) -> ImageResult,
     saveMetadata: (String, ImageCacheFactory.NetworkQuality) -> Unit,
-) {
-    val source = artworkColorSource(thumbnailUrl, getActiveProfile(appContext())) ?: return
+    eligible: () -> Boolean,
+): ArtworkPreloadResult {
+    val source = artworkColorSource(thumbnailUrl, getActiveProfile(appContext())) ?: return ArtworkPreloadResult.FINISHED
     val fileRevision = if (isFileArtwork(source.uri)) withContext(NzikDispatchers.DATA) {
         artworkFileRevision(source.uri)
     } else ""
@@ -33,9 +48,12 @@ internal suspend fun preloadArtwork(
     val finalUrl = source.uri.thumbnail(decision.sourceSize)
     val decodeScope = playerDisplayEdge?.let { PlayerArtworkDecodeScope(source.profile, ImageCacheFactory.artworkCacheEpoch.value) }
 
-    suspend fun executeWithFallback(url: String) {
-        if (getActiveProfile(appContext()) != source.profile || !isCurrentArtworkSource(source)) return
-        val data = artworkRequestData(url, source.profile) ?: return
+    suspend fun executeWithFallback(url: String): ArtworkPreloadResult {
+        if (!eligible()) return ArtworkPreloadResult.INTERRUPTED
+        if (getActiveProfile(appContext()) != source.profile || !isCurrentArtworkSource(source)) {
+            return ArtworkPreloadResult.FINISHED
+        }
+        val data = artworkRequestData(url, source.profile) ?: return ArtworkPreloadResult.FINISHED
         val cacheKey = requestCacheKey(url, decision.quality, source.profile, data).withFileRevision(fileRevision)
         val request = ImageRequest.Builder(appContext())
             .data(data)
@@ -54,22 +72,26 @@ internal suspend fun preloadArtwork(
             .memoryCacheKey(cacheKey)
             .build()
 
-        val result = load(request)
-        if (!isCurrentArtworkSource(source) || getActiveProfile(appContext()) != source.profile) return
-        if (result is SuccessResult) {
-            if (decision.useNetwork) {
-                saveMetadata(source.uri, decision.quality)
-            }
-        } else if (result is ErrorResult) {
-            val errorMsg = result.throwable.message ?: ""
-            if (errorMsg.contains("404") && url.contains("i.ytimg.com/vi/")) {
-                val fallback = url.getNextYouTubeFallback()
-                if (fallback != null) {
-                    executeWithFallback(fallback)
-                }
-            }
+        val result = try {
+            load(request)
+        } catch (failure: IOException) {
+            return artworkFailureResult(failure)
         }
+        if (!eligible()) return ArtworkPreloadResult.INTERRUPTED
+        if (!isCurrentArtworkSource(source) || getActiveProfile(appContext()) != source.profile) {
+            return ArtworkPreloadResult.FINISHED
+        }
+        if (result is SuccessResult && decision.useNetwork) saveMetadata(source.uri, decision.quality)
+        if (result is ErrorResult) {
+            val error = result.throwable
+            if ((error as? HttpException)?.response?.code == 404 || error.message?.contains("404") == true) {
+                val fallback = url.getNextYouTubeFallback() ?: return ArtworkPreloadResult.FINISHED
+                return executeWithFallback(fallback)
+            }
+            return artworkFailureResult(error)
+        }
+        return ArtworkPreloadResult.FINISHED
     }
 
-    if (finalUrl != null) executeWithFallback(finalUrl)
+    return if (finalUrl == null) ArtworkPreloadResult.FINISHED else executeWithFallback(finalUrl)
 }
