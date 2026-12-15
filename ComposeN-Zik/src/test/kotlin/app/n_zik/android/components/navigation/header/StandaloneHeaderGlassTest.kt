@@ -24,6 +24,8 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
+import app.n_zik.android.components.glass.GlassArea
+import app.n_zik.android.components.glass.GlassAreaMode
 import app.n_zik.android.components.glass.GlassSettings
 import app.n_zik.android.components.glass.GLASS_OPTICS_FADE_MILLIS
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
@@ -76,7 +78,8 @@ class StandaloneHeaderGlassTest {
             )) {
                 Box(Modifier.size(200.dp, 120.dp).background(Color.White).testTag("fallback")) {
                     StandaloneHeaderGlass(
-                        settings = GlassSettings(film = 1f, rim = 1f, tintStrength = 0f),
+                        settings = GlassSettings(film = 1f, rim = 1f, tintStrength = 0f,
+                            areaModes = mapOf(GlassArea.TopBar to GlassAreaMode.GlassAndContour)),
                         filmColor = Color.Red,
                         pageBackdrop = null,
                         statusBarTopPx = 24f,

@@ -34,6 +34,8 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
+import app.n_zik.android.components.glass.GlassArea
+import app.n_zik.android.components.glass.GlassAreaMode
 import app.n_zik.android.components.glass.GlassSettings
 import app.n_zik.android.components.glass.backdrop.drawPlainBackdrop
 import app.n_zik.android.components.navigation.header.UnifiedTopNavigationGlass
@@ -123,15 +125,17 @@ class SharedHomeHeaderGlassTest {
     }
 
     @Test fun `library homes share the pane with both Top areas enabled`() {
+        val banner = GlassSettings(header = false, areaModes = mapOf(GlassArea.TopBar to GlassAreaMode.GlassOnly))
         for (position in NavigationBarPosition.entries) {
             for (tab in listOf("songs", "artists", "albums", "playlists", "quickpicks", "settings", null)) {
                 val expected = tab in listOf("songs", "artists", "albums", "playlists")
-                assertEquals(expected, usesSharedHomeHeaderGlass(true, tab, position, GlassSettings()))
-                assertFalse(usesSharedHomeHeaderGlass(false, tab, position, GlassSettings()))
-                assertFalse(usesSharedHomeHeaderGlass(true, tab, position, GlassSettings(enabled = false)))
-                assertFalse(usesSharedHomeHeaderGlass(true, tab, position, GlassSettings(header = false)))
+                assertEquals(expected, usesSharedHomeHeaderGlass(true, tab, position, banner))
+                assertFalse(usesSharedHomeHeaderGlass(false, tab, position, banner))
+                assertFalse(usesSharedHomeHeaderGlass(true, tab, position, banner.copy(enabled = false)))
+                assertFalse(usesSharedHomeHeaderGlass(true, tab, position,
+                    GlassSettings(areaModes = mapOf(GlassArea.TopBar to GlassAreaMode.Disabled))))
                 if (position == NavigationBarPosition.Top)
-                    assertFalse(usesSharedHomeHeaderGlass(true, tab, position, GlassSettings(nav = false)))
+                    assertFalse(usesSharedHomeHeaderGlass(true, tab, position, banner.copy(nav = false)))
             }
         }
     }

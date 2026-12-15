@@ -50,6 +50,25 @@ class GlassDestinationCatalogTest {
         assertTrue(glassDestinationKeywordResources().contains(row.description))
     }
 
+    @Test fun `both system panes are independent shared components with four modes and no default fill`() {
+        val store = GlassStore(context)
+        val areas = listOf(GlassArea.SystemStatusBar, GlassArea.SystemNavigationBar)
+        for (area in areas) {
+            val row = glassDestinationRows(GlassDestinationGroup.Shared).single { it.area == area }
+            assertEquals("destination.Shared", glassSearchOption(row.searchId)?.section)
+            assertTrue(searchSettingsEntries(context, context.getString(row.title)).any { it.id == row.searchId })
+            assertEquals(GlassAreaMode.Disabled, store.read().mode(area))
+            for (mode in GlassAreaMode.entries) {
+                store.setAreaMode(area, mode)
+                assertEquals(mode, store.read().mode(area))
+                assertEquals(GlassAreaMode.Disabled, store.read().mode(areas.single { it != area }))
+                assertEquals(GlassAreaMode.GlassAndContour, store.read().mode(GlassArea.Header))
+            }
+            store.reset()
+            assertEquals(GlassAreaMode.Disabled, store.read().mode(area))
+        }
+    }
+
     @Test fun `indicator selectors resolve independently in search and reset to their defaults`() {
         val rows = glassDestinationRows(GlassDestinationGroup.Shared).filter { it.area in listOf(GlassArea.LoadingIndicators, GlassArea.PullToRefresh) }
         val loading = GlassArea.LoadingIndicators

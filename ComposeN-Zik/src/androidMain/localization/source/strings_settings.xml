@@ -673,4 +673,11 @@
     <string name="video_subtitle_size_description">Adjust the size of subtitles on music videos.</string>
     <string name="video_subtitle_background">Subtitle background</string>
     <string name="video_subtitle_background_description">Add a dark background behind subtitles for better contrast.</string>
+    <string name="glass_top_bar">Top bar</string>
+    <string name="glass_top_bar_description">Style the full N-Zik header, including the status bar. The effect disappears when the header collapses.</string>
+    <string name="glass_system_status_bar">Status bar</string>
+    <string name="glass_system_status_bar_description">Keep the effect behind the Android clock and status icons when the header collapses.</string>
+    <string name="glass_system_status_bar_managed">Included in Top bar. Disable Top bar to style the status bar separately.</string>
+    <string name="glass_system_navigation_bar">Android navigation bar</string>
+    <string name="glass_system_navigation_bar_description">Style the area behind the Android navigation buttons or gesture handle.</string>
 </resources>

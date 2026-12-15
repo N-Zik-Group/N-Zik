@@ -72,6 +72,8 @@ const val glassMenuDimmingKey = "menu_dimming"
 const val glassRimKey = "rim"
 const val glassDepthKey = "lens_height"
 const val glassAmountKey = "lens_amount"
+const val glassSystemStatusBarKey = "system_status_bar"
+const val glassSystemNavigationBarKey = "system_navigation_bar"
 const val glassDispersionKey = "dispersion"
 const val glassRippleEnabledKey = "ripple_enabled"
 const val glassRippleIntensityKey = "ripple_intensity"
@@ -112,7 +114,9 @@ enum class GlassArea(val legacyKey: String) {
     Dropdowns(glassDropdownsKey), Dialogs(glassDialogsKey), DialogButtons(glassDialogButtonsKey),
     NowPlaying(glassNowPlayingKey), Images(glassImageRimsKey), SettingsCards(glassSettingsCardsKey),
     SearchBars(glassSearchBarsKey), ActionButtons(glassActionButtonsKey), Switches("switches"), MoodCards("mood_cards"),
-    LoadingIndicators("loading_indicators"), PullToRefresh("pull_to_refresh");
+    LoadingIndicators("loading_indicators"), PullToRefresh("pull_to_refresh"),
+    SystemStatusBar(glassSystemStatusBarKey), SystemNavigationBar(glassSystemNavigationBarKey),
+    TopBar("top_bar");
 
     val preferenceKey: String get() = "${legacyKey}_mode"
 }
@@ -169,6 +173,7 @@ fun GlassSettings.mode(area: GlassArea): GlassAreaMode {
         GlassArea.Nav -> nav
         GlassArea.MiniPlayer -> miniPlayer
         GlassArea.Header -> header
+        GlassArea.TopBar -> true
         GlassArea.Menus -> menus
         GlassArea.Dropdowns -> dropdowns
         GlassArea.Dialogs -> dialogs
@@ -178,6 +183,7 @@ fun GlassSettings.mode(area: GlassArea): GlassAreaMode {
         GlassArea.SearchBars -> searchBars
         GlassArea.ActionButtons -> actionButtons
         GlassArea.MoodCards, GlassArea.Switches, GlassArea.LoadingIndicators, GlassArea.PullToRefresh -> true
+        GlassArea.SystemStatusBar, GlassArea.SystemNavigationBar -> return GlassAreaMode.Disabled
         GlassArea.Images -> false
     }
     val contour = when (area) {
@@ -192,6 +198,9 @@ fun GlassSettings.mode(area: GlassArea): GlassAreaMode {
         else -> GlassAreaMode.Disabled
     }
 }
+
+/** The banner includes the status inset. Keep the saved standalone mode dormant until it is disabled. */
+internal fun GlassSettings.topBarOwnsStatus(): Boolean = mode(GlassArea.TopBar) != GlassAreaMode.Disabled
 
 fun GlassSettings.usesGlassMaterial(area: GlassArea): Boolean = enabled && mode(area).hasMaterial
 fun GlassSettings.usesGlassContour(area: GlassArea): Boolean = enabled && mode(area).hasContour && rim > 0f

@@ -110,7 +110,7 @@ internal fun usesSharedHomeHeaderGlass(
 ): Boolean = isHome && tab in setOf("songs", "artists", "albums", "playlists") &&
     (position.isBottomType || position == NavigationBarPosition.Left || position == NavigationBarPosition.Right ||
         (position == NavigationBarPosition.Top && settings.usesGlassMaterial(GlassArea.Nav))) &&
-    settings.usesGlassMaterial(GlassArea.Header)
+    settings.usesGlassMaterial(GlassArea.TopBar)
 
 @Composable
 internal fun rememberSharedHomeHeaderGlass(
@@ -163,7 +163,7 @@ internal fun SharedHomeHeaderPane(
     upperHeightPx: () -> Int = { 0 },
     source: LayerBackdrop = shared.list,
 ) {
-    val areaSettings = settings.forArea(GlassArea.Header)
+    val areaSettings = settings.forArea(GlassArea.TopBar)
     val filmOpacity = glassFilmOpacity(areaSettings.film, overlay = false)
     val lowerFilm = glassNativeSurfaceTint(areaSettings, filmColor).let { it.copy(alpha = it.alpha * filmOpacity) }
     val upperFilm = upperFilmColor?.let { color ->

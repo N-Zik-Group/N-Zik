@@ -24,7 +24,8 @@ class GlassAreaModesTest {
         GlassArea.entries.filterNot {
             it == GlassArea.SettingsCards || it == GlassArea.Images ||
                 it == GlassArea.MoodCards || it == GlassArea.Switches ||
-                it == GlassArea.LoadingIndicators || it == GlassArea.PullToRefresh
+                it == GlassArea.LoadingIndicators || it == GlassArea.PullToRefresh ||
+                it == GlassArea.TopBar || it == GlassArea.SystemStatusBar || it == GlassArea.SystemNavigationBar
         }.forEach { area ->
             preferences.edit().clear().putBoolean(area.legacyKey, false).commit()
             assertEquals(area.name, GlassAreaMode.Disabled, GlassStore(context).read().mode(area))

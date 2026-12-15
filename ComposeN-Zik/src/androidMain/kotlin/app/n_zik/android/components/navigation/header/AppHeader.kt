@@ -7,6 +7,7 @@ import app.n_zik.android.components.glass.LocalGlassContainerBackdrop
 import app.n_zik.android.components.glass.LocalGlassMaterialSource
 import app.n_zik.android.components.glass.LocalGlassBackdrop
 import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.glass.usesGlassContour
 import app.n_zik.android.components.glass.headerGlassMotionVisualOutset
 import app.n_zik.android.core.navigation.navigationChromeTween
 import app.n_zik.android.core.navigation.rememberAppBackAction
@@ -74,7 +75,7 @@ class AppHeader(
         val isHome = currentEntry?.destination?.route?.let { route ->
             route.startsWith(NavRoutes.home.name) || route == NavRoutes.queue.name
         } ?: true
-        // Animate the start padding smoothly so the logo has nice spacing when home, 
+        // Animate the start padding smoothly so the logo has nice spacing when home,
         // and the back button aligns correctly when present.
         val startPadding by animateDpAsState(
             targetValue = 12.dp,
@@ -86,9 +87,11 @@ class AppHeader(
         val statusBarTopPx = WindowInsets.safeDrawing.getTop(density).toFloat()
         val headerHeightPx = with(density) { APP_HEADER_HEIGHT.toPx() }
         val headerColor = backgroundOverride ?: colorPalette().background0
-        val hasTopGlassBackdrop = statusBackgroundVisible && glassSettings.usesGlassMaterial(GlassArea.Nav)
+        val bannerMaterial = glassSettings.usesGlassMaterial(GlassArea.TopBar)
+        val bannerContour = glassSettings.usesGlassContour(GlassArea.TopBar)
+        val hasTopGlassBackdrop = statusBackgroundVisible && bannerMaterial && glassSettings.usesGlassMaterial(GlassArea.Nav)
         val sharedHomeGlass = LocalSharedHomeHeaderGlass.current.takeIf { LocalHomeGlassInAppHeader.current }
-        val standaloneGlass = glassEnabled && !hasTopGlassBackdrop && sharedHomeGlass == null
+        val standaloneGlass = (bannerMaterial || bannerContour) && !hasTopGlassBackdrop && sharedHomeGlass == null
         val motionVisualOutset = if (glassEnabled) headerGlassMotionVisualOutset() else 0.dp
 
         Box(Modifier.fillMaxWidth()) {
@@ -133,7 +136,7 @@ class AppHeader(
                             HeaderIcon(R.drawable.chevron_back, colorPalette().favoritesIcon, onClick = onAppBack)
                         }
                     }
-    
+
                     // Logo + Title â€” shifts right smoothly as back button expands.
                     // Takes the full remaining width (weight, fill) so its extras can
 
@@ -154,7 +157,8 @@ class AppHeader(
                 settings = glassSettings,
                 filmColor = headerColor,
                 pageBackdrop = LocalGlassBackdrop.current,
-                baseColor = glassBaseColor,
+                baseColor = if (bannerMaterial) glassBaseColor else headerColor,
+                contourOnly = !bannerMaterial,
                 statusBarTopPx = statusBarTopPx,
                 headerHeightPx = headerHeightPx,
                 headerOffsetPx = { topBarOffsetState.value },

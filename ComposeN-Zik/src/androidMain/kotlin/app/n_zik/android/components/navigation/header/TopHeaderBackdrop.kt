@@ -94,7 +94,7 @@ internal fun UnifiedTopNavigationGlass(
         }
     }) { children, constraints ->
         val foreground = children[1].measure(constraints)
-        val top = navigationTopPx().coerceAtLeast(0)
+        val top = if (settings.usesGlassMaterial(GlassArea.TopBar)) navigationTopPx().coerceAtLeast(0) else 0
         val panel = children[0].measure(Constraints.fixed(foreground.width, foreground.height + top))
         layout(foreground.width, foreground.height) {
             panel.placeRelative(0, -top)
@@ -113,7 +113,7 @@ internal fun TopHeaderBackdrop(
     headerOffsetPx: () -> Float,
 ) {
     val density = LocalDensity.current
-    val material = if (settings.usesGlassMaterial(GlassArea.Nav)) Modifier.glassMaterial(
+    val material = if (settings.usesGlassMaterial(GlassArea.TopBar)) Modifier.glassMaterial(
         settings = settings.forArea(GlassArea.Nav),
         shape = RoundedCornerShape(0.dp),
         ownBackdrop = LocalGlassBackdrop.current,

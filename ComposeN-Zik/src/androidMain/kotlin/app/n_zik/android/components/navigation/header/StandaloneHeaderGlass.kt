@@ -23,8 +23,7 @@ import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.components.glass.extendGlassPastScreenEdge
-import app.n_zik.android.components.glass.forArea
-import app.n_zik.android.components.glass.glassMaterial
+import app.n_zik.android.components.glass.glassBannerSurface
 import app.n_zik.android.components.navigation.appHeaderOverlayTopPx
 import app.n_zik.android.components.navigation.nav.topNavigationBarShape
 import app.n_zik.android.uiRoundnessShape
@@ -41,6 +40,7 @@ internal fun StandaloneHeaderGlass(
     headerOffsetPx: () -> Float,
     horizontalInsets: WindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
     baseColor: Color = Color.Transparent,
+    contourOnly: Boolean = false,
     content: @Composable (Backdrop) -> Unit,
 ) {
     val surface = rememberLayerBackdrop()
@@ -53,12 +53,8 @@ internal fun StandaloneHeaderGlass(
         }.extendGlassPastScreenEdge(GlassScreenEdge.Top)
             .layerBackdrop(surface)
             .background(baseColor, shape)
-            .glassMaterial(
-                settings = settings.forArea(GlassArea.Header),
-                shape = materialShape,
-                ownBackdrop = pageBackdrop,
-                filmColor = filmColor,
-                drawShadow = false,
+            .glassBannerSurface(
+                settings, GlassArea.TopBar, materialShape, pageBackdrop, filmColor, contourOnly,
             ))
         Box { content(surface) }
     }) { children, constraints ->

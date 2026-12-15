@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -379,9 +380,14 @@ class GlassSettingsPageTest {
     }
 
     @Test fun `shared area choices remain independently editable across destination groups`() {
-        val before = store.read()
         showGlassSettingsTestPage(composeRule, appearance)
         GlassArea.entries.forEach { area ->
+            if (area == GlassArea.SystemStatusBar) {
+                glassOnboardingScenarios.scrollToArea(area)
+                composeRule.onNodeWithTag("settings.glass.mode.SystemStatusBar").assertIsNotEnabled()
+                composeRule.runOnIdle { store.setAreaMode(GlassArea.TopBar, GlassAreaMode.Disabled) }
+            }
+            val before = store.read()
             glassOnboardingScenarios.scrollToArea(area)
             composeRule.onNodeWithTag("settings.glass.area.${area.name}").assertExists()
             composeRule.onNodeWithTag("settings.glass.mode.${area.name}").performClick()

@@ -9,6 +9,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
+import app.n_zik.android.components.glass.topBarOwnsStatus
+import app.n_zik.android.components.settings.common.OtherInfoSettingsEntry
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
@@ -75,6 +80,9 @@ internal fun glassDestinationRows(group: GlassDestinationGroup): List<GlassPolic
         GlassPolicyRow(R.string.glass_effect_where_dialog_buttons, GlassArea.DialogButtons, description = R.string.glass_effect_where_dialog_buttons_description),
         GlassPolicyRow(R.string.glass_effect_role_messages, GlassArea.Menus, GlassScope.Toast, description = R.string.glass_effect_role_messages_description))
     GlassDestinationGroup.Shared -> listOf(
+        GlassPolicyRow(R.string.glass_top_bar, GlassArea.TopBar, description = R.string.glass_top_bar_description),
+        GlassPolicyRow(R.string.glass_system_status_bar, GlassArea.SystemStatusBar, description = R.string.glass_system_status_bar_description),
+        GlassPolicyRow(R.string.glass_system_navigation_bar, GlassArea.SystemNavigationBar, description = R.string.glass_system_navigation_bar_description),
         GlassPolicyRow(R.string.glass_effect_loading_indicators, GlassArea.LoadingIndicators, description = R.string.glass_effect_loading_indicators_description),
         GlassPolicyRow(R.string.glass_effect_pull_to_refresh, GlassArea.PullToRefresh, description = R.string.glass_effect_pull_to_refresh_description),
         GlassPolicyRow(R.string.glass_effect_switches_title, GlassArea.Switches, description = R.string.glass_effect_switches_description),
@@ -106,7 +114,7 @@ private val GlassPolicyRow.icon: Int
         GlassScope.Rewind -> R.drawable.history
         GlassScope.Onboarding -> R.drawable.checkmark
         else -> when (area) {
-            GlassArea.Nav -> R.drawable.menu
+            GlassArea.Nav, GlassArea.TopBar, GlassArea.SystemStatusBar, GlassArea.SystemNavigationBar -> R.drawable.menu
             GlassArea.Header -> R.drawable.search
             GlassArea.MiniPlayer, GlassArea.NowPlaying -> R.drawable.musical_notes
             GlassArea.Menus, GlassArea.Dropdowns -> R.drawable.ellipsis_horizontal
@@ -140,9 +148,9 @@ internal fun GlassDestinationCard(
     target: String = "",
     showGroupHeading: Boolean = false,
 ) {
-    var expanded by rememberSaveable(group) { mutableStateOf(glassDestinationRows(group).any { it.searchId == target }) }
+    var expanded by rememberSaveable(group) { mutableStateOf(glassSearchOption(target)?.section == "destination.${group.name}") }
     LaunchedEffect(target) {
-        if (glassDestinationRows(group).any { it.searchId == target }) expanded = true
+        if (glassSearchOption(target)?.section == "destination.${group.name}") expanded = true
     }
     SettingsSectionCard(
         title = stringResource(group.title),
@@ -166,7 +174,14 @@ private fun GlassPolicySelector(row: GlassPolicyRow, config: GlassSettings, stor
     val sharedMode = config.contextMode(GlassScope.Shared, row.area)
     val tag = if (contextual) "${row.scope.name}.${row.area.name}" else row.area.name
     Column(Modifier.testTag("settings.glass.area.$tag").settingsSearchTarget(row.searchId)) {
-        if (row.area == GlassArea.Images) {
+        if (row.area == GlassArea.SystemStatusBar && config.topBarOwnsStatus()) {
+            OtherInfoSettingsEntry(
+                title = stringResource(row.title),
+                text = stringResource(R.string.glass_system_status_bar_managed),
+                icon = row.icon,
+                modifier = Modifier.testTag("settings.glass.mode.$tag").alpha(.5f).semantics { disabled() },
+            )
+        } else if (row.area == GlassArea.Images) {
             OtherEnumValueSelectorSettingsEntry(
                 title = stringResource(row.title), text = stringResource(row.description),
                 icon = row.icon,

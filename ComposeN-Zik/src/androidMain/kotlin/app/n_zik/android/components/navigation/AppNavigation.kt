@@ -216,7 +216,8 @@ fun AppNavigation(
         else preview.homeTab
     val isQuickPicks = isHome && (currentHomeTab == null || currentHomeTab == "quickpicks")
     val useSharedHomeGlass = usesSharedHomeHeaderGlass(isHome, currentHomeTab, navigationPosition, glassSettings)
-    val keepHeaderSurface = navigationPosition.isHorizontal && glassSettings.usesGlassMaterial(GlassArea.Header)
+    val bannerMaterial = glassSettings.usesGlassMaterial(GlassArea.TopBar)
+    val keepHeaderSurface = navigationPosition.isHorizontal && bannerMaterial
     val sharedHomeGlass = rememberSharedHomeHeaderGlass(
         enabled = useSharedHomeGlass,
         pageKey = NavRoutes.home.name,
@@ -336,8 +337,7 @@ fun AppNavigation(
                 horizontalEndInsetPx = statusBarRightPx.toFloat(),
                 headerHeightPx = headerRowHeightPx,
                 color = navBaseColor,
-                headerColor = if (hasSideNavBarVisible || glassSettings.usesGlassMaterial(GlassArea.Header) ||
-                    (hasTopNavBarVisible && glassSettings.usesGlassMaterial(GlassArea.Nav)) ||
+                headerColor = if (hasSideNavBarVisible || bannerMaterial ||
                     (isHome && isLandscape)) null
                     else if (hasTopNavBarVisible) navBaseColor else colorPalette().background0,
                 headerOffsetPx = { topBarOffsetState.value },
