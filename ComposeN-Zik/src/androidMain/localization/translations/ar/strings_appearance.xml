@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
+    <string name="home_action_play_all">تشغيل الكل</string>
+    <string name="home_action_shuffle">ترتيب عشوائي</string>
     <string name="glass_effect_active_tab_indicator">علامة التبويب النشطة</string>
     <string name="glass_effect_back">الرجوع</string>
     <string name="glass_effect_color_vibrancy">لون</string>

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
+    <string name="home_action_play_all">Redă tot</string>
+    <string name="home_action_shuffle">Amestecă</string>
     <string name="glass_effect_active_tab_indicator">Filă activă</string>
     <string name="glass_effect_back">Înapoi</string>
     <string name="glass_effect_color_vibrancy">Culoare</string>

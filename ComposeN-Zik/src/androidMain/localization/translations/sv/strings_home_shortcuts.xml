@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_shortcuts_all_songs">Alla låtar</string>
+    <string name="home_shortcuts_youtube_playlists">YouTube spellistor</string>
+    <string name="home_shortcuts_mode">Snabb åtkomstläge</string>
+    <string name="home_shortcuts_mode_value">Läge: %1$s</string>
+    <string name="home_shortcuts_auto">Automatisk</string>
+    <string name="home_shortcuts_manual">Manuell</string>
+    <string name="home_shortcuts_mixed">Blandad</string>
+    <string name="home_shortcuts_auto_hint">Visa förslag från din lyssningshistorik och bibliotek. Fäst en genväg för att växla till blandat läge.</string>
+    <string name="home_shortcuts_manual_hint">Visa endast dina nålar. Dra för att ändra ordning eller avmarkera för att ta bort vid Apple.</string>
+    <string name="home_shortcuts_mixed_hint">Visa nålar först och fyll i de återstående utrymmena med förslag. Dra för att ändra ordning eller avmarkera för att ta bort på Apply.</string>
+    <string name="home_shortcuts_pin">Fäst genväg</string>
+    <string name="home_shortcuts_edit">Redigera genvägar</string>
+    <string name="home_shortcuts_add">Lägg till genväg</string>
+    <string name="home_shortcuts_count">Lägg till genväg (%1$d/%2$d)</string>
+    <string name="home_shortcuts_settings">Välj och ordna genvägar för Hem och Snabbåtkomst widget.</string>
+    <string name="home_shortcuts_hide">Dölj genväg</string>
+    <string name="home_shortcuts_hidden">Dolda genvägar (%1$d)</string>
+    <string name="home_shortcuts_restore">Välj genvägar att återställa</string>
+    <string name="home_shortcuts_unavailable">%1$s (otillgänglig, #%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">Denna pin är för närvarande inte tillgänglig.</string>
+    <string name="home_shortcuts_pin_full">Avmarkera en annan pin för att frigöra ett utrymme.</string>
+</resources>

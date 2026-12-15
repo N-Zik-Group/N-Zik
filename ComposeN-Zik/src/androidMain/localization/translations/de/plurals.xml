@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="player_queue_added_next_track_count">
+        <item quantity="one">%1$d Track zum nächsten Abspielen hinzugefügt</item>
+        <item quantity="other">%1$d Tracks zum nächsten Abspielen hinzugefügt</item>
+    </plurals>
+    <plurals name="player_queue_added_track_count">
+        <item quantity="one">%1$d Track zur Warteschlange hinzugefügt</item>
+        <item quantity="other">%1$d Tracks zur Warteschlange hinzugefügt</item>
+    </plurals>
     <plurals name="artist_play_songs_queued">
         <item quantity="one">Wiedergabe mit %1$d Song in der Warteschlange gestartet.</item>
         <item quantity="other">Wiedergabe mit %1$d Liedern in der Warteschlange gestartet.</item>
@@ -85,13 +93,21 @@
         <item quantity="one">%1$d Lied gehört</item>
         <item quantity="other">%1$d Lieder gefunden</item>
     </plurals>
+    <plurals name="history_tracks_played">
+        <item quantity="one">%1$d gespielter Song</item>
+        <item quantity="other">%1$d gespielte Lieder</item>
+    </plurals>
+    <plurals name="history_tracks_added">
+        <item quantity="one">%1$d Song hinzugefügt</item>
+        <item quantity="other">%1$d Songs hinzugefügt</item>
+    </plurals>
     <plurals name="history_delete_search_query_count">
         <item quantity="one">%1$d Suchabfrage löschen</item>
         <item quantity="other">%1$d Suchabfragen löschen</item>
     </plurals>
     <plurals name="history_delete_playback_event_count">
-        <item quantity="one">%1$d Wiedergabe-Ereignis löschen</item>
-        <item quantity="other">%1$d Wiedergabe-Ereignisse löschen</item>
+        <item quantity="one">Lösche %1$d Verlaufseintrag</item>
+        <item quantity="other">%1$d Verlaufseinträge löschen</item>
     </plurals>
     <plurals name="podcast_episode_count_with_duration">
         <item quantity="one">%1$d Episode · %2$s</item>
@@ -161,9 +177,25 @@
         <item quantity="one">%1$d Profil wiederhergestellt: App neu starten</item>
         <item quantity="other">%1$d Profile wiederhergestellt: App neu starten</item>
     </plurals>
+    <plurals name="album_load_incomplete">
+        <item quantity="one">%1$d Track verfügbar. Das Album konnte nicht vollständig geladen werden.</item>
+        <item quantity="other">%1$d Tracks verfügbar. Das Album konnte nicht vollständig geladen werden.</item>
+    </plurals>
     <plurals name="album_loading_song_count">
         <item quantity="one">Lade %1$d Lied…</item>
         <item quantity="other">Lade %1$d Lieder…</item>
+    </plurals>
+    <plurals name="playlist_loading_alternative_count">
+        <item quantity="one">Überprüfe die zweite Quelle… %1$d Track gelesen</item>
+        <item quantity="other">Überprüfe die zweite Quelle… %1$d Tracks gelesen</item>
+    </plurals>
+    <plurals name="playlist_loading_count">
+        <item quantity="one">Lade… %1$d Track empfangen</item>
+        <item quantity="other">Lade… %1$d Tracks empfangen</item>
+    </plurals>
+    <plurals name="catalogue_loading_count">
+        <item quantity="one">Lade… %1$d Element empfangen</item>
+        <item quantity="other">Lade… %1$d Elemente empfangen</item>
     </plurals>
     <plurals name="artist_deduplication_result_count">
         <item quantity="one">%1$d Duplikat Künstler mit dem richtigen Künstler zusammengeführt</item>

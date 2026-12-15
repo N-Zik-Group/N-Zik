@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_youtube_remove">Elimină din istoricul de ascultare YouTube</string>
+    <string name="history_youtube_confirm">Elimină această redare de %1$s (%2$s) din istoricul YouTube %3$s? Istoricul tău local va rămâne neschimbat.</string>
+    <string name="history_youtube_incomplete">Doar o parte din istoria YouTube a fost încărcată. Reîmprospătează pentru a vedea restul.</string>
+    <string name="history_youtube_remove_failed">YouTube nu a confirmat eliminarea. Reîmprospătați istoricul înainte de a încerca din nou.</string>
+</resources>

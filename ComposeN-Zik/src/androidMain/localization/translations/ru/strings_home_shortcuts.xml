@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_shortcuts_all_songs">Все песни</string>
+    <string name="home_shortcuts_youtube_playlists">Плейлисты YouTube</string>
+    <string name="home_shortcuts_mode">Режим быстрого доступа</string>
+    <string name="home_shortcuts_mode_value">Режим: %1$s</string>
+    <string name="home_shortcuts_auto">Авто</string>
+    <string name="home_shortcuts_manual">Ручной</string>
+    <string name="home_shortcuts_mixed">Смешанный</string>
+    <string name="home_shortcuts_auto_hint">Показать предложения из истории прослушивания и библиотеки. Зайдите на ярлык для переключения в смешанный режим.</string>
+    <string name="home_shortcuts_manual_hint">Показать только ваши значки. Перетащите для изменения порядка или снимите флажок, чтобы удалить на Apply.</string>
+    <string name="home_shortcuts_mixed_hint">Покажите сначала метку и заполните оставшиеся пробелы. Перетащите для изменения порядка или снимите отметку, чтобы удалить на Apply.</string>
+    <string name="home_shortcuts_pin">Закрепить ярлык</string>
+    <string name="home_shortcuts_edit">Редактировать ярлыки</string>
+    <string name="home_shortcuts_add">Добавить ярлык</string>
+    <string name="home_shortcuts_count">Добавить ярлык (%1$d/%2$d)</string>
+    <string name="home_shortcuts_settings">Выберите и настройте ярлыки для главного экрана и виджета быстрого доступа.</string>
+    <string name="home_shortcuts_hide">Скрыть ярлык</string>
+    <string name="home_shortcuts_hidden">Скрытые ярлыки (%1$d)</string>
+    <string name="home_shortcuts_restore">Выберите ярлыки для восстановления</string>
+    <string name="home_shortcuts_unavailable">%1$s (недоступно, #%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">Этот маркер в настоящее время недоступен.</string>
+    <string name="home_shortcuts_pin_full">Снимите флажок, чтобы освободить место.</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_shortcuts_all_songs">すべての曲</string>
+    <string name="home_shortcuts_youtube_playlists">YouTube のプレイリスト</string>
+    <string name="home_shortcuts_mode">クイック アクセス モード</string>
+    <string name="home_shortcuts_mode_value">モード: %1$s</string>
+    <string name="home_shortcuts_auto">自動</string>
+    <string name="home_shortcuts_manual">マニュアル</string>
+    <string name="home_shortcuts_mixed">混在しました</string>
+    <string name="home_shortcuts_auto_hint">リスニング履歴とライブラリからの候補を表示します。ミックスモードに切り替えるにはショートカットを固定します。</string>
+    <string name="home_shortcuts_manual_hint">ピンのみを表示します。ドラッグして並べ替えるか、チェックを外して適用時に削除します。</string>
+    <string name="home_shortcuts_mixed_hint">ピンを最初に表示し、残りのスペースに候補を埋めます。ドラッグして並べ替えるか、適用時に削除するチェックを外します。</string>
+    <string name="home_shortcuts_pin">ショートカットをピンする</string>
+    <string name="home_shortcuts_edit">ショートカットの編集</string>
+    <string name="home_shortcuts_add">ショートカットを追加</string>
+    <string name="home_shortcuts_count">ショートカットを追加 (%1$d/%2$d)</string>
+    <string name="home_shortcuts_settings">HomeおよびQuick access ウィジェットのショートカットを選択して配置します。</string>
+    <string name="home_shortcuts_hide">ショートカットを隠す</string>
+    <string name="home_shortcuts_hidden">非表示のショートカット (%1$d)</string>
+    <string name="home_shortcuts_restore">復元するショートカットを選択</string>
+    <string name="home_shortcuts_unavailable">%1$s (未利用、#%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">このピンは現在利用できません。</string>
+    <string name="home_shortcuts_pin_full">スペースを解放するには、別のピンのチェックを外してください。</string>
+</resources>

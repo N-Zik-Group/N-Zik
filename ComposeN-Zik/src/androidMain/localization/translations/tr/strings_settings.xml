@@ -163,6 +163,7 @@
     <string name="settings_cache_private_location_description">Özel önbellek konumu, sistem tarafından temizlenemez</string>
     <string name="settings_cache_song_size_limit_label">Şarkı önbelleği maksimum boyutu</string>
     <string name="settings_cache_title">Önbellek</string>
+    <string name="settings_category_ai_home">Ana Sayfa &amp; öneriler</string>
     <string name="settings_category_audio">Ses</string>
     <string name="settings_category_behavior">Davranış</string>
     <string name="settings_category_interface">Tema &amp; Arayüz</string>
@@ -253,8 +254,11 @@
     <string name="settings_group_background_style">Arka plan stili ve renkleri</string>
     <string name="settings_group_fullscreen_elements">Ekran elementleri</string>
     <string name="settings_group_notification_controls">Bildirim kontrolleri</string>
+    <string name="settings_group_home_availability">Evde bulunma durumu</string>
+    <string name="settings_group_home_content">Ana sayfa içeriği</string>
     <string name="settings_group_suggestion_strategy">Öneri stratejisi</string>
     <string name="settings_group_recommendation_data">Önerileri yenile</string>
+    <string name="settings_section_home_visibility_title">Ana sayfa görünürlüğü</string>
     <string name="settings_section_quick_picks_refresh_title">Önerilenleri yenile</string>
     <string name="settings_group_listening_insights">Dinlemeyle ilgili görüşler</string>
     <string name="settings_group_playlist_rankings">Çalma listesi sıralamaları</string>
@@ -381,6 +385,19 @@
     <string name="settings_navigation_position_label">Gezinme çubuğu konumu</string>
     <string name="settings_navigation_style_label">Gezinme çubuğu stili</string>
     <string name="settings_navigation_transition_effect_label">Geçiş efekti</string>
+    <string name="settings_allow_mobile_downloads">Mobil veri üzerinden indirmelere izin ver</string>
+    <string name="settings_downloads_wifi_only">Yalnızca Wi-Fi. İndirmeler Wi-Fi bağlantısı kurulana kadar bekletilir ve bağlantı yeniden kurulduğunda devam eder.</string>
+    <string name="settings_downloads_mobile_allowed">İndirmeler için Wi-Fi ve mobil veri kullanılabilir.</string>
+    <string name="settings_follow_data_saver">Android Veri Tasarrufunu takip edin</string>
+    <string name="settings_follow_data_saver_description">Android Veri Tasarrufu özelliği bu uygulamayı kısıtladığında otomatik kaliteyi düşürün.</string>
+    <string name="settings_save_while_roaming">Dolaşımdayken veri tasarrufu yapın</string>
+    <string name="settings_save_while_roaming_description">Bağlantınız dolaşım modundayken otomatik kalite ayarını düşürün.</string>
+    <string name="settings_data_saving_forced_hint">Veri kaydetme özelliği her zaman etkindir. Aşağıdaki iki otomatik seçeneği kullanmak için bu özelliği devre dışı bırakın. Seçimleriniz kaydedildi.</string>
+    <string name="settings_data_saving_status">N-Zik\'te veri kaydetme</string>
+    <string name="settings_data_saving_none">Otomatik kalite konusunda herhangi bir kısıtlama yoktur.</string>
+    <string name="settings_data_saving_manual">Veri tasarrufunu manuel olarak etkinleştirdiğiniz için aktif durumdadır.</string>
+    <string name="settings_data_saving_android">Android Veri Tasarrufu özelliği açık olduğu için aktif.</string>
+    <string name="settings_data_saving_roaming">Bağlantınız dolaşım modunda olduğu için aktif.</string>
     <string name="settings_network_data_saver_description">Veri tasarrufu kaliteyi düşürür, yalnızca sınırlı veri bağlantınız varsa kullanın</string>
     <string name="settings_network_data_saver_label">Veri tasarrufu için ölçülü bağlantı kullan</string>
     <string name="settings_network_image_quality_label">Resim Kalitesi</string>
@@ -389,6 +406,7 @@
     <string name="settings_network_quality_title">Kalite</string>
     <string name="settings_network_title">Ağ</string>
     <string name="settings_page_about_description">N-Zik hakkında, projeye katkıda bulunanlar ve projeyi destekleme yolları hakkında bilgi edinin.</string>
+    <string name="settings_page_home_recommendations_description">Kişiselleştirilmiş öneriler, Ana Sayfa ve dinleme istatistikleri.</string>
     <string name="settings_page_audio_description">Ses işleme ve ses efektlerini ayarlayın.</string>
     <string name="settings_page_behavior_description">Gezinirken ve müzik dinlerken hareketleri ve eylemleri kişiselleştirin.</string>
     <string name="settings_page_data_description">İndirilmiş müzikleri, önbelleğe alınmış dosyaları ve yedeklemeleri yönetin.</string>
@@ -522,6 +540,8 @@
     <string name="settings_proxy_port_label">Proxy Bağlantı Noktası</string>
     <string name="settings_proxy_username">Proxy Kullanıcı Adı</string>
     <string name="settings_queue_management_title">Kuyruk Sırası Yönetimi</string>
+    <string name="settings_home_tab_enabled_label">Ana Sayfa sekmesini etkinleştir</string>
+    <string name="quick_picks_song_count_label">Hızlı seçimlerdeki şarkıların sayısı</string>
     <string name="settings_recommendations_title">Yapay Zeka Önerileri</string>
     <string name="settings_region_override">Bölge Geçersiz Kılma</string>
     <string name="settings_reset">Sıfırla</string>
@@ -607,6 +627,7 @@
     <string name="settings_youtube_authenticated_browsing_description">Göz atma istekleri (ana sayfa, keşfet vb.) için oturum açma özelliğini kullanın</string>
     <string name="settings_youtube_authenticated_browsing_label">Göz atmak için oturum açın</string>
     <string name="settings_youtube_authenticated_search_description">Kapatıldığında, aramalar hesabınız olmadan misafir olarak gönderilir, bu aramalar YouTube arama geçmişinizde ve önerilerinizde yer almaz</string>
+    <string name="settings_youtube_search_paused_description">Arama geçmişi duraklatıldığında aramalar misafir modunda gerçekleştirilir. Geçmiş yeniden etkinleştirildiğinde seçiminiz geri yüklenecektir.</string>
     <string name="settings_youtube_authenticated_search_label">Aramalar için hesabı kullan</string>
     <string name="settings_youtube_logout_confirmation">N-Zik\'te YouTube Music\'ten çıkış mı yapıyorsunuz? Yerel kitaplığınız ve indirdiğiniz içerikler bu cihazda kalacaktır.</string>
     <string name="settings_youtube_connection_required_description">Bu seçeneği etkinleştirmek için önce YouTube\'a bağlanın</string>
@@ -624,4 +645,17 @@
     <string name="settings_local_music_summary_description">Bu profil için algılanan müzikleri ve klasörleri görüntüleyin.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
     <string name="settings_local_music_start_folder_path_example">Müzik/Canlı</string>
+    <string name="video_quality">Video kalitesi</string>
+    <string name="video_quality_description">Otomatik olarak aktarım hızına ve arabelleğe almaya uyum sağlar. Hız kısıtlı bağlantılarda mümkün olduğunda 480p veya daha düşük bir çözünürlüğü hedefler. Bir sınır belirlemek için bir çözünürlük seçin.</string>
+    <string name="video_quality_auto_restricted">Otomatik (hedef en fazla %1$dp)</string>
+    <string name="video_subtitles">Video altyazıları</string>
+    <string name="video_subtitles_enabled">Video altyazıları göster</string>
+    <string name="video_subtitles_enabled_description">Bir müzik videosunda altyazı varsa altyazıları otomatik olarak göster.</string>
+    <string name="video_subtitle_language">Tercih edilen altyazı dili</string>
+    <string name="video_subtitle_language_description">Videonun uygun bir altyazı parçası varsa bu dili kullanın.</string>
+    <string name="video_subtitle_auto">Otomatik</string>
+    <string name="video_subtitle_size">Altyazı metin boyutu</string>
+    <string name="video_subtitle_size_description">Müzik videolarındaki altyazıların boyutunu ayarlayın.</string>
+    <string name="video_subtitle_background">Altyazı arka planı</string>
+    <string name="video_subtitle_background_description">Daha iyi kontrast elde etmek için altyazıların arkasına koyu renkli bir arka plan ekleyin.</string>
 </resources>

@@ -163,6 +163,7 @@
     <string name="settings_cache_private_location_description">Local do cache privado, não pode ser limpo pelo sistema</string>
     <string name="settings_cache_song_size_limit_label">Tamanho máximo do cache de músicas</string>
     <string name="settings_cache_title">Armazenar</string>
+    <string name="settings_category_ai_home">Casa &amp; recomendações</string>
     <string name="settings_category_audio">Áudio</string>
     <string name="settings_category_behavior">Comportamento</string>
     <string name="settings_category_interface">Tema &amp; Interface</string>
@@ -253,8 +254,11 @@
     <string name="settings_group_background_style">Estilo e cores de fundo</string>
     <string name="settings_group_fullscreen_elements">Elementos na tela</string>
     <string name="settings_group_notification_controls">Controles de notificação</string>
+    <string name="settings_group_home_availability">Disponibilidade do lar</string>
+    <string name="settings_group_home_content">Conteúdo principal</string>
     <string name="settings_group_suggestion_strategy">Estratégia de sugestão</string>
     <string name="settings_group_recommendation_data">Atualizar sugestões</string>
+    <string name="settings_section_home_visibility_title">Visibilidade da casa</string>
     <string name="settings_section_quick_picks_refresh_title">Recomendação atualizada</string>
     <string name="settings_group_listening_insights">Insights de audição</string>
     <string name="settings_group_playlist_rankings">Classificações de playlist</string>
@@ -381,6 +385,19 @@
     <string name="settings_navigation_position_label">Posição da barra de navegação</string>
     <string name="settings_navigation_style_label">Tipo de barra de navegação</string>
     <string name="settings_navigation_transition_effect_label">Efeito de transição</string>
+    <string name="settings_allow_mobile_downloads">Permitir downloads através de dados móveis</string>
+    <string name="settings_downloads_wifi_only">Somente em Wi-Fi. Os downloads aguardam pelo Wi-Fi e continuem quando ele retornar.</string>
+    <string name="settings_downloads_mobile_allowed">Os downloads podem usar Wi-Fi e dados móveis.</string>
+    <string name="settings_follow_data_saver">Seguir Dados de Android Saver</string>
+    <string name="settings_follow_data_saver_description">Reduzir a qualidade automática quando a Economia de dados do Android restringir este aplicativo.</string>
+    <string name="settings_save_while_roaming">Salvar dados em roaming</string>
+    <string name="settings_save_while_roaming_description">Reduzir a qualidade automática quando sua conexão estiver em roaming.</string>
+    <string name="settings_data_saving_forced_hint">A economia de dados está sempre ativa. Desative para usar as duas opções automáticas abaixo. Suas escolhas são salvas.</string>
+    <string name="settings_data_saving_status">Economia de dados em N-Zik</string>
+    <string name="settings_data_saving_none">Não há restrição de qualidade automática.</string>
+    <string name="settings_data_saving_manual">Ativo porque você ativou o salvamento de dados manualmente.</string>
+    <string name="settings_data_saving_android">Ativo porque a Economia de dados do Android está ativada.</string>
+    <string name="settings_data_saving_roaming">Ativo porque sua conexão está em roaming.</string>
     <string name="settings_network_data_saver_description">Economia de dados diminui a qualidade, use somente se você tiver uma conexão com dados limitados</string>
     <string name="settings_network_data_saver_label">Usar conexão limitada para salvar dados</string>
     <string name="settings_network_image_quality_label">Qualidade da imagem</string>
@@ -389,6 +406,7 @@
     <string name="settings_network_quality_title">Qualidade</string>
     <string name="settings_network_title">Rede</string>
     <string name="settings_page_about_description">Aprenda sobre N-Zik, seus colaboradores e formas de apoiar o projeto.</string>
+    <string name="settings_page_home_recommendations_description">Personalize recomendações, visão pessoal e auditiva.</string>
     <string name="settings_page_audio_description">Ajustar processamento de som e efeitos de áudio.</string>
     <string name="settings_page_behavior_description">Personalizar gestos e ações ao navegar e ouvir.</string>
     <string name="settings_page_data_description">Gerenciar músicas locais, caches, backups e dados de aplicativos armazenados.</string>
@@ -522,6 +540,8 @@
     <string name="settings_proxy_port_label">Porta do Proxy</string>
     <string name="settings_proxy_username">Usuário do Proxy</string>
     <string name="settings_queue_management_title">Gerenciamento de Filas</string>
+    <string name="settings_home_tab_enabled_label">Habilitar aba Início</string>
+    <string name="quick_picks_song_count_label">Número de músicas em picks rápidos</string>
     <string name="settings_recommendations_title">Recomendações de IA</string>
     <string name="settings_region_override">Substituição de Região</string>
     <string name="settings_reset">Reiniciar</string>
@@ -607,6 +627,7 @@
     <string name="settings_youtube_authenticated_browsing_description">Usar login para requisição de navegação (casa, explorar, etc.)</string>
     <string name="settings_youtube_authenticated_browsing_label">Login para Navegação</string>
     <string name="settings_youtube_authenticated_search_description">Quando desativado, pesquisas são enviadas como um convidado sem sua conta, então elas ficam fora do seu histórico de pesquisa e sugestões do YouTube</string>
+    <string name="settings_youtube_search_paused_description">Pesquisas usam modo convidado enquanto o histórico de pesquisa é pausado. A sua escolha será restaurada quando o histórico for retomado.</string>
     <string name="settings_youtube_authenticated_search_label">Usar conta para pesquisas</string>
     <string name="settings_youtube_logout_confirmation">Sair do YouTube Music em N-Zik? Sua biblioteca local e downloads permanecerão neste dispositivo.</string>
     <string name="settings_youtube_connection_required_description">Primeiro conecte ao YouTube para ativar esta opção</string>
@@ -624,4 +645,17 @@
     <string name="settings_local_music_summary_description">Veja as músicas e pastas detectadas para este perfil.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
     <string name="settings_local_music_start_folder_path_example">Música/Vivo</string>
+    <string name="video_quality">Qualidade do vídeo</string>
+    <string name="video_quality_description">Adapta-se automaticamente para transferir velocidade e buffer. Em conexões restritas visa 480p ou inferior quando disponível. Selecione uma resolução para definir um limite.</string>
+    <string name="video_quality_auto_restricted">Automático (alvo até %1$dp)</string>
+    <string name="video_subtitles">Legendas de vídeo</string>
+    <string name="video_subtitles_enabled">Mostrar legendas de vídeo</string>
+    <string name="video_subtitles_enabled_description">Mostrar legendas automaticamente quando um vídeo tiver.</string>
+    <string name="video_subtitle_language">Idioma preferido das legendas</string>
+    <string name="video_subtitle_language_description">Use este idioma quando o vídeo tiver uma faixa de legenda correspondente.</string>
+    <string name="video_subtitle_auto">Automático</string>
+    <string name="video_subtitle_size">Tamanho do texto da legenda</string>
+    <string name="video_subtitle_size_description">Ajuste o tamanho das legendas para vídeos de música.</string>
+    <string name="video_subtitle_background">Fundo da legenda</string>
+    <string name="video_subtitle_background_description">Adicione um fundo escuro atrás de legendas para melhor contraste.</string>
 </resources>

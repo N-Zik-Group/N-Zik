@@ -1,4 +1,4 @@
-Wielojęzyczny frontend muzyczny YouTube dla Androida, skupiający się na wydajności, udoskonaleniach UI/UX, rozszerzeniu funkcjonalności i długoterminowym wsparciu.
+Wielojęzyczny odtwarzacz muzyki YouTube na Androida.
 
 Użycie <b>AI:</b> używam ogólnej AI dla kodu (za pośrednictwem <a href="https://github.com/bmad-code-org/BMAD-METHOD">BMAD Method</a>), sprawdzone i przetestowane przed wysyłką.
 
@@ -7,15 +7,17 @@ Użycie <b>AI:</b> używam ogólnej AI dla kodu (za pośrednictwem <a href="http
 🎨 <b>Konfigurowalny interfejs użytkownika</b>
 - Interfejs kompozytowy Jetpack
 - Motywy: AMOLED, Głębokie ciemne, Crisp Light + kolory akcentów
-- Gracza karuzeli 3D, widżety domowe, zjednoczony gracz i minigracz
-- Profile wykonawcy, odkrywanie i nastroje, zwinięte nagłówki domowe
+- Karuzela 3D i minigracz
+- Widżety: Muzyka, Tablica odtwarzania, Szybki dostęp, Szybkie wybieranie
+- Profile wykonawcy, odkrywanie, nastroje i zwinięte nagłówki Domu
+- Przypnij skróty w Szybkim dostępie i odwiedź ostatnie gry w historii
 
 🎨 <b>Sklep z motywem (BETA)</b>
-- Przeglądaj i pobieraj motywy społeczności, podgląd ich w normalnym i szklanym kolorze i wybierz ustawienia wyglądu.
-- Utwórz lokalne motywy lub udostępnij swoje projekty społeczności. Importuj i eksportuj motywy jako pliki ZIP.
+- Podgląd motywów społeczności w normalnym lub szkle, a następnie wybierz ustawienia, które chcesz zastosować.
+- Tworzyć, importować, eksportować i udostępniać motywy jako pliki ZIP.
 
 :bąbelki: <b>Szklany Efekt (BETA, opcjonalnie)</b>
-Wyłączone na świeżych instalacjach. Włącz w ustawieniach: natywne, tylko kontury lub szkło według kategorii, o regulowanej jakości. Może zwiększyć wydajność i zużycie baterii; w razie potrzeby obniżyć jakość lub wyłączyć.
+Domyślnie wyłączone. Wybierz natywny, obrys lub szkło według kategorii. Niższa jakość lub wyłącz ją, aby zaoszczędzić baterię.
 Źródła szkła: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / Backdrop (Apache-2.0).
 
 🎵 <b>Doświadczenie audio</b>
@@ -26,15 +28,18 @@ Wyłączone na świeżych instalacjach. Włącz w ustawieniach: natywne, tylko k
 - Pasek paska audio dla precyzyjnej nawigacji
 
 💾 <b>Offline, Metadane i Prywatność</b>
-- Inteligentne buforowanie i pobieranie ścieżek i list odtwarzania z wybraną jakością pobierania
+- Inteligentne buforowanie i wybrana jakość pobierania utworów i list odtwarzania
+- Pobieranie domyślnie czekaj na Wi-Fi. Zezwalaj na dane mobilne w Ustawieniach → Pobierz.
+- Ustawienia → Sieć pozwala śledzić oszczędzanie danych Androida i ograniczać korzystanie z danych podczas roamingu oddzielnie.
+- Wybierz rozdzielczość wideo lub pozwól Auto dostosować się do Twojego połączenia.
 - Eksport FFmpeg z pełnymi metadanymi (brak na x86 32-bit)
-- Automatyczna naprawa metadanych wyszukuje brakujące kredyty artystów i linki albumu podczas odtwarzania online. Kontrole uruchamiania usuwają nieaktualne linki, scalaj zweryfikowanych duplikatów artystów i wyrównaj zapisane nazwy wykonawców.
+- Napraw brakujące kredyty wykonawcy i linki albumu podczas odtwarzania. Uruchamianie sprawdza czyszczenie przestarzałych linków i zweryfikowanych duplikatów.
 - Edytor metadanych w aplikacji (AAC/Opus, okładka sztuki)
 - Lokalne statystyki i historia słuchania
 - Automatyczna kopia zapasowa z niestandardowymi odstępami i zatrzymaniem
 
 🔗 <b>Integracje</b>
-- Przełączanie pomiędzy kontami Google i kanałami YouTube. Każdy profil N-Zik używa jednego aktywnego kanału muzycznego YouTube dla rekomendacji i odtwarzania.
+- Przełącz konta Google i kanały YouTube. Każdy profil używa jednego aktywnego kanału.
 - Eksperymentalna dwukierunkowa synchronizacja biblioteki muzyki YouTube w wersjach Debug i Dev.
 - Scrobbling Last.fm z teraz odtwarzaniem i miłością/niemiłością
 - Artysta MusicBrainz i wgląd w albumy
@@ -42,10 +47,10 @@ Wyłączone na świeżych instalacjach. Włącz w ustawieniach: natywne, tylko k
 - Import / eksport playlisty: RiPlay, Spotify, YouTube Music, N-Zik
 
 👥 <b>Słuchaj razem</b>
-- Dołącz lub hostuj sesje słuchania na żywo z innymi użytkownikami za pomocą kodu lub linku zaproszenia
+- Host lub dołącz do sesji na żywo z kodem lub linkiem zaproszenia
 
 🗓️ <b>Przewiń</b>
-- Coroczne i miesięczne zamykanie słuchania z automatycznie generowanymi playlistami Rewind
+- Miesięczne i roczne recapy z automatycznymi playlistami Rewind
 
 📱 <b>Graj gdziekolwiek:</b> Android Auto, Automotive, TV i Tablety
 
@@ -53,7 +58,7 @@ Wyłączone na świeżych instalacjach. Włącz w ustawieniach: natywne, tylko k
 - Profil wieloprofilowy: oddzielna baza danych i ustawienia na profil
 - Automatyczne wznawianie przy połączeniu Bluetooth, trwałe kolejki, automatyczne wypełnianie kolejki
 - Inteligentny kosz, ukryte utwory, nielubione systemy, kontrola rodzicielska
-- Wsparcie dla serwera proxy, dostosowanie jakości sieci, eksport dziennika
+- Obsługa proxy i eksport dziennika
 - Centrum ratownicze, ekran konserwacji, włączanie, skróty aplikacji
 - Aktualizacje OTA z GitHub, czas uśpienia, odtwarzanie w tle
 

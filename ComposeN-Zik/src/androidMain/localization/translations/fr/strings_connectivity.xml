@@ -144,7 +144,7 @@
     <string name="network_current_artwork_quality_description">Affiche la qualité de l\'illustration actuellement sélectionnée pour cette connexion.</string>
     <string name="network_current_download_audio_quality_description">Affiche la qualité audio de téléchargement actuellement sélectionnée pour cette connexion.</string>
     <string name="network_current_stream_audio_quality_description">Affiche la qualité audio de streaming actuellement sélectionnée pour cette connexion.</string>
-    <string name="network_proxy_enabled_description">Router les requêtes réseau prises en charge par le biais de votre proxy configuré. Désactiver cette option supprime également le remplacement de région.</string>
+    <string name="network_proxy_enabled_description">Acheminez les requêtes réseau prises en charge via le proxy que vous avez configuré. La désactivation de cette option annule également la dérogation relative à la région.</string>
     <string name="network_proxy_host_description">Entrez le nom d\'hôte ou l\'adresse IP du serveur proxy.</string>
     <string name="network_proxy_mode_description">Choisissez le protocole de connexion utilisé par le serveur proxy.</string>
     <string name="network_proxy_password_description">Définissez le mot de passe facultatif du proxy. La valeur enregistrée est chiffrée et masquée ici.</string>
@@ -153,7 +153,7 @@
     <string name="network_quality_high">Haute</string>
     <string name="network_quality_low">Basse</string>
     <string name="network_quality_medium">Moyenne</string>
-    <string name="network_region_override_description">Remplacer le pays utilisé pour les requêtes; laisser vide pour utiliser la région du téléphone.</string>
+    <string name="network_region_override_description">Remplacez le pays utilisé pour les requêtes ; laissez ce champ vide pour utiliser la région du téléphone.</string>
     <string name="network_settings">Paramètres de connexion</string>
     <string name="network_settings_description">La section « Réseau » contient des paramètres permettant d\'optimiser les performances de l\'application et l\'utilisation des données.</string>
     <string name="network_status">État de la qualité</string>

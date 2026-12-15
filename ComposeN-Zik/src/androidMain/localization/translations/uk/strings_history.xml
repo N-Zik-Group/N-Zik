@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_youtube_remove">Видалити з історії прослуховування YouTube</string>
+    <string name="history_youtube_confirm">Видалити цю гру %1$s (%2$s) з історії YouTube %3$s? Ваша локальна історія залишиться без змін.</string>
+    <string name="history_youtube_incomplete">Завантажено лише частину історії YouTube. Оновіть, щоб побачити решту.</string>
+    <string name="history_youtube_remove_failed">YouTube не підтвердив видалення. Оновіть історію, перш ніж спробувати ще раз.</string>
+</resources>

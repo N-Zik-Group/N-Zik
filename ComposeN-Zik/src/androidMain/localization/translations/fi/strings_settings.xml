@@ -163,6 +163,7 @@
     <string name="settings_cache_private_location_description">Yksityinen välimuistin sijainti, jota järjestelmä ei voi poistaa</string>
     <string name="settings_cache_song_size_limit_label">Kappaleiden välimuistin enimmäiskoko</string>
     <string name="settings_cache_title">Välimuisti</string>
+    <string name="settings_category_ai_home">Etusivu &amp; suositukset</string>
     <string name="settings_category_audio">Ääni</string>
     <string name="settings_category_behavior">Käyttäytyminen</string>
     <string name="settings_category_interface">Teema &amp; Käyttöliittymä</string>
@@ -253,8 +254,11 @@
     <string name="settings_group_background_style">Taustan tyyli ja värit</string>
     <string name="settings_group_fullscreen_elements">Näytön osat</string>
     <string name="settings_group_notification_controls">Ilmoitusten valvonta</string>
+    <string name="settings_group_home_availability">Kotisivun saatavuus</string>
+    <string name="settings_group_home_content">Kodin sisältö</string>
     <string name="settings_group_suggestion_strategy">Ehdotusstrategia</string>
     <string name="settings_group_recommendation_data">Päivitä ehdotukset</string>
+    <string name="settings_section_home_visibility_title">Näkyvyys kotiin</string>
     <string name="settings_section_quick_picks_refresh_title">Suosituksen päivitys</string>
     <string name="settings_group_listening_insights">Kuuntelevia oivalluksia</string>
     <string name="settings_group_playlist_rankings">Soittolistan sijoitukset</string>
@@ -381,6 +385,19 @@
     <string name="settings_navigation_position_label">Navigointipalkin sijainti</string>
     <string name="settings_navigation_style_label">Navigointipalkin tyyli</string>
     <string name="settings_navigation_transition_effect_label">Siirtymäefekti</string>
+    <string name="settings_allow_mobile_downloads">Salli lataukset mobiilidatan kautta</string>
+    <string name="settings_downloads_wifi_only">Vain Wi-Fi-laitteet. Lataukset odottavat Wi-Fi-yhteyttä ja jatkavat sitä palatessään.</string>
+    <string name="settings_downloads_mobile_allowed">Lataukset voivat käyttää Wi-Fi- ja mobiilidataa.</string>
+    <string name="settings_follow_data_saver">Seuraa Android Data Saver</string>
+    <string name="settings_follow_data_saver_description">Vähennä automaattista laatua, kun Android Data Saver rajoittaa tätä sovellusta.</string>
+    <string name="settings_save_while_roaming">Tallenna data roaming-tilassa</string>
+    <string name="settings_save_while_roaming_description">Vähennä automaattista laatua, kun yhteys on verkkovierailulla.</string>
+    <string name="settings_data_saving_forced_hint">Tietojen tallentaminen on aina päällä. Poista tämä käytöstä käyttääksesi kahta automaattista asetusta. Valinnat tallennetaan.</string>
+    <string name="settings_data_saving_status">Tietojen tallentaminen N-Zikissä</string>
+    <string name="settings_data_saving_none">Ei automaattisen laadun rajoituksia.</string>
+    <string name="settings_data_saving_manual">Aktiivinen, koska otit käyttöön tietojen tallentamisen manuaalisesti.</string>
+    <string name="settings_data_saving_android">Aktiivinen, koska Android Data Saver on päällä.</string>
+    <string name="settings_data_saving_roaming">Aktiivinen, koska yhteytesi on verkkovierailulla.</string>
     <string name="settings_network_data_saver_description">Datan säästäminen heikentää laatua. Käytä vain, jos sinulla on rajallisesti dataa käytettävissä</string>
     <string name="settings_network_data_saver_label">Käytä rajoitettua yhteyttä säästääksesi dataa</string>
     <string name="settings_network_image_quality_label">Kuvan Laatu</string>
@@ -389,6 +406,7 @@
     <string name="settings_network_quality_title">Laatu</string>
     <string name="settings_network_title">Verkko</string>
     <string name="settings_page_about_description">Opi N-Zikistä, sen osallistujista ja tavoista tukea projektia.</string>
+    <string name="settings_page_home_recommendations_description">Mukauta suosituksia, Koti ja kuuntelee oivalluksia.</string>
     <string name="settings_page_audio_description">Säädä ääni- ja prosessointiefektejä.</string>
     <string name="settings_page_behavior_description">Muokkaa eleitä ja toimintoja selailussa ja kuuntelussa.</string>
     <string name="settings_page_data_description">Hallinnoi paikallista musiikkia, kätköjä, varmuuskopioita ja tallennettuja sovellustietoja.</string>
@@ -522,6 +540,8 @@
     <string name="settings_proxy_port_label">Välityspalvelimen portti</string>
     <string name="settings_proxy_username">Välityspalvelimen Käyttäjänimi</string>
     <string name="settings_queue_management_title">Jonon Hallinta</string>
+    <string name="settings_home_tab_enabled_label">Ota aloitusvälilehti käyttöön</string>
+    <string name="quick_picks_song_count_label">Kappaleiden määrä pikavalinnoissa</string>
     <string name="settings_recommendations_title">Tekoälyn Suositukset</string>
     <string name="settings_region_override">Alueen Ohitus</string>
     <string name="settings_reset">Nollaa</string>
@@ -607,6 +627,7 @@
     <string name="settings_youtube_authenticated_browsing_description">Käytä kirjautumista selauspyyntöihin (koti, tutki, jne.)</string>
     <string name="settings_youtube_authenticated_browsing_label">Kirjaudu sisään Selaa</string>
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
+    <string name="settings_youtube_search_paused_description">Etsii käyttäjää kun hakuhistoria on pysäytetty. Valintasi palautetaan, kun historia jatkuu uudelleen.</string>
     <string name="settings_youtube_authenticated_search_label">Käytä tiliä hakuja varten</string>
     <string name="settings_youtube_logout_confirmation">Kirjaudu pois YouTube-musiikista N-Zikissä? Paikallinen kirjasto ja lataukset pysyvät tällä laitteella.</string>
     <string name="settings_youtube_connection_required_description">Yhdistä ensin YouTubeen, jotta voit ottaa tämän vaihtoehdon käyttöön</string>
@@ -624,4 +645,17 @@
     <string name="settings_local_music_summary_description">Katso tämän profiilin havaitut musiikit ja kansiot.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
     <string name="settings_local_music_start_folder_path_example">Musiikki/elävä</string>
+    <string name="video_quality">Videon laatu</string>
+    <string name="video_quality_description">Automaattisesti mukautuu siirtämään nopeutta ja puskurointia. Rajoitetuissa yhteyksissä se tähtää 480p- tai alempaan kun se on käytettävissä. Valitse resoluutio asettaaksesi rajan.</string>
+    <string name="video_quality_auto_restricted">Automaattinen (kohde enintään %1$dp)</string>
+    <string name="video_subtitles">Videon tekstitys</string>
+    <string name="video_subtitles_enabled">Näytä videon tekstitys</string>
+    <string name="video_subtitles_enabled_description">Näytä tekstitykset automaattisesti, kun musiikkivideolla on ne.</string>
+    <string name="video_subtitle_language">Ensisijainen tekstityksen kieli</string>
+    <string name="video_subtitle_language_description">Käytä tätä kieltä, kun videolla on vastaava tekstitysraita.</string>
+    <string name="video_subtitle_auto">Automaattinen</string>
+    <string name="video_subtitle_size">Tekstityksen tekstin koko</string>
+    <string name="video_subtitle_size_description">Säädä tekstitysten kokoa musiikkivideoiden yhteydessä.</string>
+    <string name="video_subtitle_background">Tekstityksen tausta</string>
+    <string name="video_subtitle_background_description">Lisää tumma tausta tekstitysten taakse paremman kontrastin saavuttamiseksi.</string>
 </resources>

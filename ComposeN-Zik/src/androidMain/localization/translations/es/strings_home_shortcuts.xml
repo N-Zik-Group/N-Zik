@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_shortcuts_all_songs">Todas las canciones</string>
+    <string name="home_shortcuts_youtube_playlists">Listas de YouTube</string>
+    <string name="home_shortcuts_mode">Modo de acceso rápido</string>
+    <string name="home_shortcuts_mode_value">Modo: %1$s</string>
+    <string name="home_shortcuts_auto">Automática</string>
+    <string name="home_shortcuts_manual">Manual</string>
+    <string name="home_shortcuts_mixed">Mixto</string>
+    <string name="home_shortcuts_auto_hint">Mostrar sugerencias de su historial de escucha y biblioteca. Anclar un acceso directo para cambiar al modo mezclado.</string>
+    <string name="home_shortcuts_manual_hint">Muestra sólo tus pins. Arrastra para reordenar o desmarcar para eliminar en Apply.</string>
+    <string name="home_shortcuts_mixed_hint">Mostrar primero los pines y llenar los espacios restantes con sugerencias. Arrastre para reordenar o desmarcar para eliminar en Apply.</string>
+    <string name="home_shortcuts_pin">Atajo de pin</string>
+    <string name="home_shortcuts_edit">Editar accesos directos</string>
+    <string name="home_shortcuts_add">Añadir acceso directo</string>
+    <string name="home_shortcuts_count">Añadir acceso directo (%1$d/%2$d)</string>
+    <string name="home_shortcuts_settings">Elige y organiza accesos directos para el hogar y el widget de acceso rápido.</string>
+    <string name="home_shortcuts_hide">Ocultar acceso directo</string>
+    <string name="home_shortcuts_hidden">Accesos directos ocultos (%1$d)</string>
+    <string name="home_shortcuts_restore">Seleccionar accesos directos para restaurar</string>
+    <string name="home_shortcuts_unavailable">%1$s (no disponible, #%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">Este pin no está disponible actualmente.</string>
+    <string name="home_shortcuts_pin_full">Desmarca otro pin para liberar espacio.</string>
+</resources>

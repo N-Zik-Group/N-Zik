@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
+    <string name="home_action_play_all">Tümünü oynat</string>
+    <string name="home_action_shuffle">Karıştır</string>
     <string name="glass_effect_active_tab_indicator">Etkin sekme</string>
     <string name="glass_effect_back">Geri</string>
     <string name="glass_effect_color_vibrancy">Renk</string>
@@ -77,8 +79,8 @@
     <string name="glass_effect_ripple_size_description">Işığın düğmenin içinde ne kadar geniş bir alana yayıldığı.</string>
     <string name="glass_effect_role_details_actions">Albüm, sanatçı, çalma listesi, podcast · eylemler</string>
     <string name="glass_effect_role_details_actions_description">Albüm, sanatçı, çalma listesi veya podcast sayfasındaki düğmeler.</string>
-    <string name="glass_effect_role_details_cards">Ayrıntılar · yerel çalma listesi başlığı</string>
-    <string name="glass_effect_role_details_cards_description">Yerel bir çalma listesinin en üstünde yer alan kart; üzerinde albüm kapağı ve şarkı sayısı da bulunmaktadır.</string>
+    <string name="glass_effect_role_details_cards">Ayrıntılar · kartlar</string>
+    <string name="glass_effect_role_details_cards_description">Yerel çalma listesi başlığı, albüm ve sanatçı bilgisi kartları ile medya istatistik kartları.</string>
     <string name="glass_effect_role_home_actions">Ana Sayfa · eylemler ve filtreler</string>
     <string name="glass_effect_role_home_actions_description">Ana Sayfadaki düğmeler ve filtreler, bunlara Oynat, Karışık Çal ve Ayarlar da dahildir.</string>
     <string name="glass_effect_role_home_cards">Ana Sayfa · keşif kartları</string>
@@ -94,7 +96,7 @@
     <string name="glass_effect_role_onboarding_cards">İlk lansman · kartlar</string>
     <string name="glass_effect_role_onboarding_cards_description">Uygulamanın kurulumu sırasında gösterilen kartlar, örneğin hesaplar ve izinler.</string>
     <string name="glass_effect_role_player_actions">Oynatıcı · diğer eylemler</string>
-    <string name="glass_effect_role_player_actions_description">Tam ekran oynatıcının alt kısmında yer alan ek düğmeler.</string>
+    <string name="glass_effect_role_player_actions_description">Tam ekran oynatıcının alt kısmındaki ek düğmeler ve ses/video seçici.</string>
     <string name="glass_effect_role_player_favorite">Oynatıcı · başlığın yanındaki favori simgesi</string>
     <string name="glass_effect_role_player_favorite_description">Şarkı başlığının yanındaki kalp simgesi, bilgi paneli ve oynatma kontrollerinden bağımsız olarak yer almaktadır.</string>
     <string name="glass_effect_role_player_header">Oynatıcı · bilgi paneli</string>

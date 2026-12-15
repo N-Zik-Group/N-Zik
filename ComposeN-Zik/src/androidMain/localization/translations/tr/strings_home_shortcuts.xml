@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_shortcuts_all_songs">Tüm şarkılar</string>
+    <string name="home_shortcuts_youtube_playlists">YouTube çalma listeleri</string>
+    <string name="home_shortcuts_mode">Hızlı erişim modu</string>
+    <string name="home_shortcuts_mode_value">Mod: %1$s</string>
+    <string name="home_shortcuts_auto">Otomatik</string>
+    <string name="home_shortcuts_manual">Manuel</string>
+    <string name="home_shortcuts_mixed">Karışık</string>
+    <string name="home_shortcuts_auto_hint">Dinleme geçmişinizden ve kitaplığınızdan önerileri gösterin. Karışık moda geçmek için bir kısayol sabitleyin.</string>
+    <string name="home_shortcuts_manual_hint">Yalnızca kendi kısayollarınızı gösterin. Sırayı değiştirmek için sürükleyin veya Uygula düğmesine basmadan önce işaretini kaldırarak silin.</string>
+    <string name="home_shortcuts_mixed_hint">Önce kısayolları göster ve kalan alanları önerilerle doldur. Sırayı değiştirmek için sürükle veya “Uygula”da kaldırmak için işaretini kaldır.</string>
+    <string name="home_shortcuts_pin">Kısayolu sabitle</string>
+    <string name="home_shortcuts_edit">Kısayolları düzenle</string>
+    <string name="home_shortcuts_add">Kısayol ekle</string>
+    <string name="home_shortcuts_count">Kısayol ekle (%1$d/%2$d)</string>
+    <string name="home_shortcuts_settings">Ana Sayfa ve Hızlı erişim widget’ı için kısayolları seçin ve düzenleyin.</string>
+    <string name="home_shortcuts_hide">Hide shortcut</string>
+    <string name="home_shortcuts_hidden">Hidden shortcuts (%1$d)</string>
+    <string name="home_shortcuts_restore">Select shortcuts to restore</string>
+    <string name="home_shortcuts_unavailable">%1$s (unavailable, #%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">This pin is currently unavailable.</string>
+    <string name="home_shortcuts_pin_full">Uncheck another pin to free a space.</string>
+</resources>

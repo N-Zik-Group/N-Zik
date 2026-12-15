@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_shortcuts_all_songs">Tous les titres</string>
+    <string name="home_shortcuts_youtube_playlists">Playlists YouTube</string>
+    <string name="home_shortcuts_mode">Mode d\'accès rapide</string>
+    <string name="home_shortcuts_mode_value">Mode : %1$s</string>
+    <string name="home_shortcuts_auto">Automatique</string>
+    <string name="home_shortcuts_manual">Manuel</string>
+    <string name="home_shortcuts_mixed">Mixte</string>
+    <string name="home_shortcuts_auto_hint">Affichez les suggestions issues de votre historique d\'écoute et de votre bibliothèque. Épinglez un raccourci pour passer en mode aléatoire.</string>
+    <string name="home_shortcuts_manual_hint">Affichez uniquement vos épingles. Faites glisser pour les réorganiser ou décochez la case pour les supprimer en cliquant sur « Appliquer ».</string>
+    <string name="home_shortcuts_mixed_hint">Affichez d\'abord les épingles, puis complétez les espaces restants avec des suggestions. Faites glisser pour réorganiser ou décochez pour supprimer en cliquant sur « Appliquer ».</string>
+    <string name="home_shortcuts_pin">Épingler le raccourci</string>
+    <string name="home_shortcuts_edit">Modifier les raccourcis</string>
+    <string name="home_shortcuts_add">Ajouter un raccourci</string>
+    <string name="home_shortcuts_count">Ajouter un raccourci (%1$d/%2$d)</string>
+    <string name="home_shortcuts_settings">Sélectionnez et organisez les raccourcis pour l\'écran d\'accueil et le widget « Accès Rapide ».</string>
+    <string name="home_shortcuts_hide">Cacher le raccourci</string>
+    <string name="home_shortcuts_hidden">Raccourcis cachés (%1$d)</string>
+    <string name="home_shortcuts_restore">Sélectionner les raccourcis à restaurer</string>
+    <string name="home_shortcuts_unavailable">%1$s (unavailable, #%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">Cette broche est actuellement indisponible.</string>
+    <string name="home_shortcuts_pin_full">Décochez une autre broche pour libérer de l\'espace.</string>
+</resources>

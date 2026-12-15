@@ -163,6 +163,7 @@
     <string name="settings_cache_private_location_description">موقع ذاكرة التخزين المؤقت الخاص ، لا يمكن تنظيفه بواسطة النظام</string>
     <string name="settings_cache_song_size_limit_label">حجم الذاكرة المؤقتة للأغنية</string>
     <string name="settings_cache_title">ذاكرة التخزين المؤقت</string>
+    <string name="settings_category_ai_home">الصفحة الرئيسية &amp; التوصيات</string>
     <string name="settings_category_audio">الصوت</string>
     <string name="settings_category_behavior">السلوك</string>
     <string name="settings_category_interface">السمة &amp; واجهة</string>
@@ -253,8 +254,11 @@
     <string name="settings_group_background_style">نمط الخلفية والألوان</string>
     <string name="settings_group_fullscreen_elements">عناصر على الشاشة</string>
     <string name="settings_group_notification_controls">ضوابط الإشعارات</string>
+    <string name="settings_group_home_availability">توفر المنزل</string>
+    <string name="settings_group_home_content">محتوى المنزل</string>
     <string name="settings_group_suggestion_strategy">استراتيجية الاقتراح</string>
     <string name="settings_group_recommendation_data">تحديث الاقتراحات</string>
+    <string name="settings_section_home_visibility_title">رؤية المنزل</string>
     <string name="settings_section_quick_picks_refresh_title">تحديث التوصية</string>
     <string name="settings_group_listening_insights">استماع الرؤى</string>
     <string name="settings_group_playlist_rankings">ترتيب قائمة التشغيل</string>
@@ -381,6 +385,19 @@
     <string name="settings_navigation_position_label">موضع شريط التنقل</string>
     <string name="settings_navigation_style_label">Navigation bar type</string>
     <string name="settings_navigation_transition_effect_label">تأثير الانتقال</string>
+    <string name="settings_allow_mobile_downloads">السماح بالتحميل عبر بيانات الجوال</string>
+    <string name="settings_downloads_wifi_only">Wi-Fi فقط. التنزيلات تنتظر Wi-Fi وتستأنف عند عودتها.</string>
+    <string name="settings_downloads_mobile_allowed">يمكن للتنزيلات استخدام Wi-Fi وبيانات الجوال.</string>
+    <string name="settings_follow_data_saver">اتبع موفر بيانات الأندرويد</string>
+    <string name="settings_follow_data_saver_description">تقليل الجودة التلقائية عندما يقيد موفر بيانات الأندرويد هذا التطبيق.</string>
+    <string name="settings_save_while_roaming">حفظ البيانات أثناء التجوال</string>
+    <string name="settings_save_while_roaming_description">تقليل الجودة التلقائية عند تجوال اتصالك.</string>
+    <string name="settings_data_saving_forced_hint">حفظ البيانات يعمل دائمًا. قم بإيقاف تشغيل هذا الخيار لاستخدام الخيارين التلقائيين أدناه. يتم حفظ خياراتك.</string>
+    <string name="settings_data_saving_status">حفظ البيانات في N-Zik</string>
+    <string name="settings_data_saving_none">لا توجد قيود على الجودة التلقائية.</string>
+    <string name="settings_data_saving_manual">نشط لأنك قمت بتمكين حفظ البيانات يدوياً.</string>
+    <string name="settings_data_saving_android">نشط لأن موفر بيانات الأندرويد يعمل</string>
+    <string name="settings_data_saving_roaming">نشط لأن اتصالك جوال.</string>
     <string name="settings_network_data_saver_description">نقص جودة توفير البيانات، استخدم فقط إذا كان لديك اتصال مع بيانات محدودة</string>
     <string name="settings_network_data_saver_label">استخدام اتصال مقياس لحفظ البيانات</string>
     <string name="settings_network_image_quality_label">جودة الصورة</string>
@@ -389,6 +406,7 @@
     <string name="settings_network_quality_title">الجودة</string>
     <string name="settings_network_title">الشبكة</string>
     <string name="settings_page_about_description">تعرف على N-Zik، مساهميه وطرق دعم المشروع.</string>
+    <string name="settings_page_home_recommendations_description">تخصيص التوصيات، الصفحة الرئيسية والرؤى المستمعة.</string>
     <string name="settings_page_audio_description">ضبط تأثيرات معالجة الصوت والتأثير الصوتي.</string>
     <string name="settings_page_behavior_description">تخصيص الإيماءات والإجراءات أثناء التصفح والاستماع.</string>
     <string name="settings_page_data_description">إدارة الموسيقى المحلية والمخابئ والنسخ الاحتياطية وبيانات التطبيقات المخزنة.</string>
@@ -522,6 +540,8 @@
     <string name="settings_proxy_port_label">منفذ الوكيل</string>
     <string name="settings_proxy_username">اسم مستخدم البروكسي</string>
     <string name="settings_queue_management_title">إدارة قائمة الانتظار</string>
+    <string name="settings_home_tab_enabled_label">تمكين علامة التبويب الرئيسية</string>
+    <string name="quick_picks_song_count_label">عدد الأغاني في الاختيارات السريعة</string>
     <string name="settings_recommendations_title">توصيات منظمة العفو الدولية</string>
     <string name="settings_region_override">تجاوز المنطقة</string>
     <string name="settings_reset">Reset</string>
@@ -607,6 +627,7 @@
     <string name="settings_youtube_authenticated_browsing_description">استخدام تسجيل الدخول لتصفح الطلبات (الصفحة الرئيسية، استكشاف، إلخ)</string>
     <string name="settings_youtube_authenticated_browsing_label">تسجيل الدخول للتصفح</string>
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
+    <string name="settings_youtube_search_paused_description">البحث باستخدام وضع الضيف أثناء إيقاف تاريخ البحث. سيتم استعادة اختيارك عند استئناف التاريخ.</string>
     <string name="settings_youtube_authenticated_search_label">استخدام الحساب للبحث</string>
     <string name="settings_youtube_logout_confirmation">هل تريد إيقاف تشغيل موسيقى اليوتيوب في N-Zik؟ ستبقى مكتبتك المحلية والتنزيلات على هذا الجهاز.</string>
     <string name="settings_youtube_connection_required_description">الاتصال باليوتيوب أولاً لتفعيل هذا الخيار</string>
@@ -624,4 +645,17 @@
     <string name="settings_local_music_summary_description">شاهد الموسيقى والمجلدات المكتشفة لهذا الملف الشخصي.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
     <string name="settings_local_music_start_folder_path_example">الموسيقى/الفتحة</string>
+    <string name="video_quality">جودة الفيديو</string>
+    <string name="video_quality_description">يتكيف تلقائياً لنقل السرعة والتخزين المؤقت. في الاتصالات المقيدة يهدف إلى 480 pp أو أقل عندما تكون متاحة. اختر دقة لتعيين حد.</string>
+    <string name="video_quality_auto_restricted">تلقائي (الهدف حتى %1$dp)</string>
+    <string name="video_subtitles">ترجمات الفيديو</string>
+    <string name="video_subtitles_enabled">إظهار ترجمات الفيديو</string>
+    <string name="video_subtitles_enabled_description">إظهار الترجمات تلقائيًا عند وجود فيديو موسيقي لديهم.</string>
+    <string name="video_subtitle_language">لغة الترجمة المفضلة</string>
+    <string name="video_subtitle_language_description">استخدم هذه اللغة عندما يكون للفيديو مسار ترجمة مطابق.</string>
+    <string name="video_subtitle_auto">تلقائي</string>
+    <string name="video_subtitle_size">حجم نص الترجمة</string>
+    <string name="video_subtitle_size_description">ضبط حجم الترجمة في مقاطع الفيديو الموسيقية.</string>
+    <string name="video_subtitle_background">خلفية الترجمة</string>
+    <string name="video_subtitle_background_description">أضف خلفية مظلمة خلف ترجمات لتباين أفضل.</string>
 </resources>

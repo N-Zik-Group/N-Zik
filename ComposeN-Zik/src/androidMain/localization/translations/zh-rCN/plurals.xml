@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="player_queue_added_next_track_count">
+        <item quantity="other">%1$d 曲目添加到下一个</item>
+    </plurals>
+    <plurals name="player_queue_added_track_count">
+        <item quantity="other">%1$d 曲目已添加到队列</item>
+    </plurals>
     <plurals name="artist_play_songs_queued">
         <item quantity="other">开始播放队列中的 %1$d 首歌曲。</item>
     </plurals>
@@ -64,11 +70,17 @@
     <plurals name="statistics_songs_heard_count">
         <item quantity="other">%1$d 首歌曲</item>
     </plurals>
+    <plurals name="history_tracks_played">
+        <item quantity="other">%1$d 首歌曲已播放</item>
+    </plurals>
+    <plurals name="history_tracks_added">
+        <item quantity="other">%1$d 首歌曲已添加</item>
+    </plurals>
     <plurals name="history_delete_search_query_count">
         <item quantity="other">删除 %1$d 搜索查询</item>
     </plurals>
     <plurals name="history_delete_playback_event_count">
-        <item quantity="other">删除 %1$d 回放事件</item>
+        <item quantity="other">删除 %1$d 历史记录</item>
     </plurals>
     <plurals name="podcast_episode_count_with_duration">
         <item quantity="other">%1$d 剧集 · %2$s</item>
@@ -121,8 +133,20 @@
     <plurals name="recovery_profile_restored_count">
         <item quantity="other">还原的 %1$d 配置文件：重新启动应用程序</item>
     </plurals>
+    <plurals name="album_load_incomplete">
+        <item quantity="other">%1$d 音轨可用。相册无法全额加载。</item>
+    </plurals>
     <plurals name="album_loading_song_count">
         <item quantity="other">Loading %1$d songs…</item>
+    </plurals>
+    <plurals name="playlist_loading_alternative_count">
+        <item quantity="other">正在检查第二源… %1$d 曲目已读</item>
+    </plurals>
+    <plurals name="playlist_loading_count">
+        <item quantity="other">正在加载… %1$d 曲目</item>
+    </plurals>
+    <plurals name="catalogue_loading_count">
+        <item quantity="other">正在加载收到的… %1$d 项目</item>
     </plurals>
     <plurals name="artist_deduplication_result_count">
         <item quantity="other">将 %1$d 重复的艺人与右边的艺人合并</item>

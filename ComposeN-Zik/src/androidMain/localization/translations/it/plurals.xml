@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="player_queue_added_next_track_count">
+        <item quantity="one">%1$d traccia aggiunta alla prossima riproduzione</item>
+        <item quantity="other">%1$d tracce aggiunte alla riproduzione successiva</item>
+    </plurals>
+    <plurals name="player_queue_added_track_count">
+        <item quantity="one">%1$d traccia aggiunta alla coda</item>
+        <item quantity="other">%1$d tracce aggiunte alla coda</item>
+    </plurals>
     <plurals name="artist_play_songs_queued">
         <item quantity="one">Ha iniziato la riproduzione con la canzone di %1$d nella coda.</item>
         <item quantity="other">Ha iniziato la riproduzione con brani di %1$d nella coda.</item>
@@ -85,13 +93,21 @@
         <item quantity="one">%1$d brano ascoltato</item>
         <item quantity="other">%1$d canzoni ascoltate</item>
     </plurals>
+    <plurals name="history_tracks_played">
+        <item quantity="one">%1$d song played</item>
+        <item quantity="other">%1$d songs played</item>
+    </plurals>
+    <plurals name="history_tracks_added">
+        <item quantity="one">%1$d canzone aggiunta</item>
+        <item quantity="other">%1$d canzoni aggiunte</item>
+    </plurals>
     <plurals name="history_delete_search_query_count">
         <item quantity="one">Elimina %1$d query di ricerca</item>
         <item quantity="other">Elimina %1$d query di ricerca</item>
     </plurals>
     <plurals name="history_delete_playback_event_count">
-        <item quantity="one">Elimina %1$d evento di riproduzione</item>
-        <item quantity="other">Elimina %1$d eventi di riproduzione</item>
+        <item quantity="one">Elimina voce cronologia %1$d</item>
+        <item quantity="other">Elimina voci cronologia %1$d</item>
     </plurals>
     <plurals name="podcast_episode_count_with_duration">
         <item quantity="one">%1$d episodio · %2$s</item>
@@ -161,9 +177,25 @@
         <item quantity="one">%1$d profilo ripristinato. Riavvia l\'app</item>
         <item quantity="other">%1$d profili ripristinati. Riavvia l\'app</item>
     </plurals>
+    <plurals name="album_load_incomplete">
+        <item quantity="one">%1$d traccia disponibile. L\'album non può essere caricato completamente.</item>
+        <item quantity="other">%1$d tracce disponibili. L\'album non può essere caricato completamente.</item>
+    </plurals>
     <plurals name="album_loading_song_count">
         <item quantity="one">Caricamento di %1$d brano…</item>
         <item quantity="other">Caricamento di %1$d brani…</item>
+    </plurals>
+    <plurals name="playlist_loading_alternative_count">
+        <item quantity="one">Controllo della seconda sorgente… %1$d traccia letta</item>
+        <item quantity="other">Controllo della seconda sorgente… %1$d tracce lette</item>
+    </plurals>
+    <plurals name="playlist_loading_count">
+        <item quantity="one">Caricamento… %1$d traccia ricevuta</item>
+        <item quantity="other">Caricamento… %1$d tracce ricevute</item>
+    </plurals>
+    <plurals name="catalogue_loading_count">
+        <item quantity="one">Caricamento dell\'elemento ricevuto… %1$d</item>
+        <item quantity="other">Caricamento degli oggetti ricevuti… %1$d</item>
     </plurals>
     <plurals name="artist_deduplication_result_count">
         <item quantity="one">%1$d artista duplicato unito con l\'artista corretto</item>

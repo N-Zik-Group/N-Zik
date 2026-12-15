@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
+    <string name="home_action_play_all">すべて再生</string>
+    <string name="home_action_shuffle">シャッフル</string>
     <string name="glass_effect_active_tab_indicator">アクティブなタブ</string>
     <string name="glass_effect_back">戻る</string>
     <string name="glass_effect_color_vibrancy">色</string>

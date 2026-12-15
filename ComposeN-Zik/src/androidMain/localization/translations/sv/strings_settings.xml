@@ -163,6 +163,7 @@
     <string name="settings_cache_private_location_description">Privat cache-plats, kan inte rengöras av systemet</string>
     <string name="settings_cache_song_size_limit_label">Låten cachens maxstorlek</string>
     <string name="settings_cache_title">Cache</string>
+    <string name="settings_category_ai_home">Hem &amp; rekommendationer</string>
     <string name="settings_category_audio">Ljud</string>
     <string name="settings_category_behavior">Beteende</string>
     <string name="settings_category_interface">Tema &amp; Gränssnitt</string>
@@ -253,8 +254,11 @@
     <string name="settings_group_background_style">Bakgrundsstil och färger</string>
     <string name="settings_group_fullscreen_elements">Element på skärmen</string>
     <string name="settings_group_notification_controls">Inställningar för aviseringar</string>
+    <string name="settings_group_home_availability">Hem tillgänglighet</string>
+    <string name="settings_group_home_content">Hemmets innehåll</string>
     <string name="settings_group_suggestion_strategy">Förslagsstrategi</string>
     <string name="settings_group_recommendation_data">Uppdatera förslag</string>
+    <string name="settings_section_home_visibility_title">Hem synlighet</string>
     <string name="settings_section_quick_picks_refresh_title">Uppdatering av rekommendation</string>
     <string name="settings_group_listening_insights">Lyssna på insikter</string>
     <string name="settings_group_playlist_rankings">Spellista ranking</string>
@@ -381,6 +385,19 @@
     <string name="settings_navigation_position_label">Navigeringsfältets position</string>
     <string name="settings_navigation_style_label">Navigeringsfältets stil</string>
     <string name="settings_navigation_transition_effect_label">Övergångseffekt</string>
+    <string name="settings_allow_mobile_downloads">Tillåt nedladdning över mobildata</string>
+    <string name="settings_downloads_wifi_only">Endast WLAN. Nedladdningar väntar på Wi-Fi och återupptas när det återvänder.</string>
+    <string name="settings_downloads_mobile_allowed">Nedladdningar kan använda Wi-Fi och mobildata.</string>
+    <string name="settings_follow_data_saver">Följ Android Data Saver</string>
+    <string name="settings_follow_data_saver_description">Minska den automatiska kvaliteten när Android Data Saver begränsar denna app.</string>
+    <string name="settings_save_while_roaming">Spara data vid roaming</string>
+    <string name="settings_save_while_roaming_description">Minska den automatiska kvaliteten när anslutningen är roaming.</string>
+    <string name="settings_data_saving_forced_hint">Datasparande är alltid på. Stäng av detta för att använda de två automatiska alternativen nedan. Dina val sparas.</string>
+    <string name="settings_data_saving_status">Databesparing i N-Zik</string>
+    <string name="settings_data_saving_none">Ingen begränsning av automatisk kvalitet.</string>
+    <string name="settings_data_saving_manual">Aktiv eftersom du aktiverat datasparande manuellt.</string>
+    <string name="settings_data_saving_android">Aktiv eftersom Android Data Saver är på.</string>
+    <string name="settings_data_saving_roaming">Aktiv eftersom din anslutning är roaming.</string>
     <string name="settings_network_data_saver_description">Datasparande minskar kvaliteten, använd endast om du har en anslutning till begränsad data</string>
     <string name="settings_network_data_saver_label">Använd uppmätt anslutning för att spara data</string>
     <string name="settings_network_image_quality_label">Bildens kvalitet</string>
@@ -389,6 +406,7 @@
     <string name="settings_network_quality_title">Kvalitet</string>
     <string name="settings_network_title">Nätverk</string>
     <string name="settings_page_about_description">Läs om N-Zik, dess bidragsgivare och sätt att stödja projektet.</string>
+    <string name="settings_page_home_recommendations_description">Anpassa rekommendationer, Hem och lyssnande insikter.</string>
     <string name="settings_page_audio_description">Justera ljudbehandling och ljudeffekter.</string>
     <string name="settings_page_behavior_description">Anpassa gester och handlingar medan du surfar och lyssnar.</string>
     <string name="settings_page_data_description">Hantera lokal musik, cacher, säkerhetskopior och lagrade appdata.</string>
@@ -522,6 +540,8 @@
     <string name="settings_proxy_port_label">Proxy port</string>
     <string name="settings_proxy_username">Proxy användarnamn</string>
     <string name="settings_queue_management_title">Köhantering</string>
+    <string name="settings_home_tab_enabled_label">Aktivera Hem flik</string>
+    <string name="quick_picks_song_count_label">Antal låtar i snabbval</string>
     <string name="settings_recommendations_title">AI rekommendationer</string>
     <string name="settings_region_override">Åsidosätt region</string>
     <string name="settings_reset">Reset</string>
@@ -607,6 +627,7 @@
     <string name="settings_youtube_authenticated_browsing_description">Använd inloggning för bläddringsförfrågningar (hem, utforska osv.)</string>
     <string name="settings_youtube_authenticated_browsing_label">Logga in för Bläddra</string>
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
+    <string name="settings_youtube_search_paused_description">Sökningar använder gästläge medan sökhistoriken är pausad. Ditt val kommer att återställas när historiken återupptas.</string>
     <string name="settings_youtube_authenticated_search_label">Använd konto för sökningar</string>
     <string name="settings_youtube_logout_confirmation">Logga ut från YouTube Musik i N-Zik? Ditt lokala bibliotek och nedladdningar kommer att stanna på den här enheten.</string>
     <string name="settings_youtube_connection_required_description">Anslut till YouTube först för att aktivera detta alternativ</string>
@@ -624,4 +645,17 @@
     <string name="settings_local_music_summary_description">Se upptäckt musik och mappar för denna profil.</string>
     <string name="settings_local_music_summary_count">%1$s: %2$d</string>
     <string name="settings_local_music_start_folder_path_example">Musik/Live</string>
+    <string name="video_quality">Videokvalitet</string>
+    <string name="video_quality_description">Automatiskt anpassar sig till överföringshastighet och buffring. På begränsade anslutningar siktar den på 480p eller lägre när den är tillgänglig. Välj en upplösning för att sätta en gräns.</string>
+    <string name="video_quality_auto_restricted">Auto (rikta upp till %1$dp)</string>
+    <string name="video_subtitles">Video undertexter</string>
+    <string name="video_subtitles_enabled">Visa videoundertexter</string>
+    <string name="video_subtitles_enabled_description">Visa undertexter automatiskt när en musikvideo har dem.</string>
+    <string name="video_subtitle_language">Föredraget undertextspråk</string>
+    <string name="video_subtitle_language_description">Använd det här språket när videon har en matchande undertextsspår.</string>
+    <string name="video_subtitle_auto">Automatisk</string>
+    <string name="video_subtitle_size">Textstorlek för undertext</string>
+    <string name="video_subtitle_size_description">Justera storleken på undertexter på musikvideor.</string>
+    <string name="video_subtitle_background">Undertext bakgrund</string>
+    <string name="video_subtitle_background_description">Lägg till en mörk bakgrund bakom undertexter för bättre kontrast.</string>
 </resources>

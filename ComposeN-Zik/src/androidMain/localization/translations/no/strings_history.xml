@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_youtube_remove">Fjern fra YouTube-lyttehistorikk</string>
+    <string name="history_youtube_confirm">Remove this play of %1$s (%2$s) from the YouTube history of %3$s? Your local history will stay unchanged.</string>
+    <string name="history_youtube_incomplete">Bare den delen av YouTube-loggen er lastet inn. Oppdater for å se resten.</string>
+    <string name="history_youtube_remove_failed">YouTube bekreftet ikke fjerning. Oppdater loggen før du prøver igjen.</string>
+</resources>

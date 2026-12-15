@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_shortcuts_all_songs">Všechny skladby</string>
+    <string name="home_shortcuts_youtube_playlists">YouTube seznamy skladeb</string>
+    <string name="home_shortcuts_mode">Režim rychlého přístupu</string>
+    <string name="home_shortcuts_mode_value">Režim %1$s</string>
+    <string name="home_shortcuts_auto">Automaticky</string>
+    <string name="home_shortcuts_manual">Ruční</string>
+    <string name="home_shortcuts_mixed">Smíšená</string>
+    <string name="home_shortcuts_auto_hint">Zobrazte návrhy z historie a knihovny. Připněte zkratku pro přepnutí do smíšeného režimu.</string>
+    <string name="home_shortcuts_manual_hint">Zobrazit pouze vaše piny. Přetažením změníte nebo zrušte zaškrtnutí pro odebrání aplikace.</string>
+    <string name="home_shortcuts_mixed_hint">Nejprve zobrazte piny a zbývající mezery vyplňte návrhy překladů. Přetažením změníte pořadí nebo zrušte zaškrtnutí pro odebrání při aplikaci.</string>
+    <string name="home_shortcuts_pin">Připnout zkratku</string>
+    <string name="home_shortcuts_edit">Upravit zástupce</string>
+    <string name="home_shortcuts_add">Přidat zástupce</string>
+    <string name="home_shortcuts_count">Přidat zástupce (%1$d/%2$d)</string>
+    <string name="home_shortcuts_settings">Vybrat a uspořádat zkratky pro plochu a widget rychlého přístupu.</string>
+    <string name="home_shortcuts_hide">Skrýt zástupce</string>
+    <string name="home_shortcuts_hidden">Skryté zkratky (%1$d)</string>
+    <string name="home_shortcuts_restore">Vyberte zkratky k obnovení</string>
+    <string name="home_shortcuts_unavailable">%1$s (není k dispozici, #%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">Tento pin je momentálně nedostupný.</string>
+    <string name="home_shortcuts_pin_full">Odškrtněte jiný pin pro uvolnění místa.</string>
+</resources>

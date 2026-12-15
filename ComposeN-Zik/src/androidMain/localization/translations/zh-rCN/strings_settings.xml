@@ -163,6 +163,7 @@
     <string name="settings_cache_private_location_description">私有缓存位置，不能被系统清理</string>
     <string name="settings_cache_song_size_limit_label">歌曲缓存最大大小</string>
     <string name="settings_cache_title">缓存</string>
+    <string name="settings_category_ai_home">Home &amp; recommendations</string>
     <string name="settings_category_audio">音频</string>
     <string name="settings_category_behavior">行为</string>
     <string name="settings_category_interface">主题 &amp; 接口</string>
@@ -253,8 +254,11 @@
     <string name="settings_group_background_style">背景风格和颜色</string>
     <string name="settings_group_fullscreen_elements">屏幕元素</string>
     <string name="settings_group_notification_controls">通知控制</string>
+    <string name="settings_group_home_availability">家庭可用性</string>
+    <string name="settings_group_home_content">主页内容</string>
     <string name="settings_group_suggestion_strategy">建议战略</string>
     <string name="settings_group_recommendation_data">刷新建议</string>
+    <string name="settings_section_home_visibility_title">家庭可见性</string>
     <string name="settings_section_quick_picks_refresh_title">刷新建议</string>
     <string name="settings_group_listening_insights">正在听取见解。</string>
     <string name="settings_group_playlist_rankings">播放列表排名</string>
@@ -381,6 +385,19 @@
     <string name="settings_navigation_position_label">导航栏位置</string>
     <string name="settings_navigation_style_label">导航栏类型</string>
     <string name="settings_navigation_transition_effect_label">过渡效果</string>
+    <string name="settings_allow_mobile_downloads">允许通过移动数据下载</string>
+    <string name="settings_downloads_wifi_only">仅Wi-Fi。下载等待Wi-Fi并返回时恢复。</string>
+    <string name="settings_downloads_mobile_allowed">下载可以使用 Wi-Fi 和移动数据。</string>
+    <string name="settings_follow_data_saver">跟随安卓数据保护程序</string>
+    <string name="settings_follow_data_saver_description">当Android Data Saver限制此应用时，降低自动质量。</string>
+    <string name="settings_save_while_roaming">漫游时保存数据</string>
+    <string name="settings_save_while_roaming_description">当连接旋转时降低自动质量。</string>
+    <string name="settings_data_saving_forced_hint">数据保存总是开启。关闭此选项以使用下面的两个自动选项。您的选择将被保存。</string>
+    <string name="settings_data_saving_status">在N-Zik保存数据</string>
+    <string name="settings_data_saving_none">对自动质量没有限制。</string>
+    <string name="settings_data_saving_manual">激活，因为您已启用手动保存数据。</string>
+    <string name="settings_data_saving_android">活动，因为Android 数据保护程序已开启。</string>
+    <string name="settings_data_saving_roaming">正在激活，因为您的连接正在旋转。</string>
     <string name="settings_network_data_saver_description">保存数据质量降低，仅当您与有限数据连接时使用</string>
     <string name="settings_network_data_saver_label">使用计量连接保存数据</string>
     <string name="settings_network_image_quality_label">图像质量</string>
@@ -389,6 +406,7 @@
     <string name="settings_network_quality_title">质量</string>
     <string name="settings_network_title">网络</string>
     <string name="settings_page_about_description">了解N-Zik, 其贡献者和支持项目的方式。</string>
+    <string name="settings_page_home_recommendations_description">个性化建议、主页和倾听见解。</string>
     <string name="settings_page_audio_description">调整声音处理和音频效果。</string>
     <string name="settings_page_behavior_description">在浏览和收听时自定义手势和动作。</string>
     <string name="settings_page_data_description">管理本地音乐、缓存、备份和存储的应用数据。</string>
@@ -522,6 +540,8 @@
     <string name="settings_proxy_port_label">代理端口</string>
     <string name="settings_proxy_username">代理用户名</string>
     <string name="settings_queue_management_title">队列管理</string>
+    <string name="settings_home_tab_enabled_label">启用主页选项卡</string>
+    <string name="quick_picks_song_count_label">快速选择的歌曲数量</string>
     <string name="settings_recommendations_title">AI 建议</string>
     <string name="settings_region_override">覆盖区域</string>
     <string name="settings_reset">重置</string>
@@ -607,6 +627,7 @@
     <string name="settings_youtube_authenticated_browsing_description">使用登录来浏览请求(家居、探索等)</string>
     <string name="settings_youtube_authenticated_browsing_label">登录以浏览</string>
     <string name="settings_youtube_authenticated_search_description">如果关闭，搜索将作为客人发送，没有您的帐户，所以他们不再在您的 YouTube 搜索历史和建议</string>
+    <string name="settings_youtube_search_paused_description">搜索记录暂停时使用访客模式。您的选择将在恢复历史记录后恢复。</string>
     <string name="settings_youtube_authenticated_search_label">用于搜索的帐户</string>
     <string name="settings_youtube_logout_confirmation">在 N Zik中注销YouTube 音乐吗？您的本地库和下载将保持在此设备上。</string>
     <string name="settings_youtube_connection_required_description">首先连接到 YouTube 以启用此选项</string>
@@ -624,4 +645,17 @@
     <string name="settings_local_music_summary_description">查看检测到的音乐和文件夹。</string>
     <string name="settings_local_music_summary_count">%1$s： %2$d</string>
     <string name="settings_local_music_start_folder_path_example">音乐/歌词</string>
+    <string name="video_quality">视频质量</string>
+    <string name="video_quality_description">自动调适以传输速度和缓冲。在限制连接时，它的目标是480p 或更低。选择一个分辨率来设定限制。</string>
+    <string name="video_quality_auto_restricted">自动(目标最高为 %1$dp)</string>
+    <string name="video_subtitles">视频字幕</string>
+    <string name="video_subtitles_enabled">显示视频字幕</string>
+    <string name="video_subtitles_enabled_description">当音乐视频有时自动显示字幕。</string>
+    <string name="video_subtitle_language">首选字幕语言</string>
+    <string name="video_subtitle_language_description">当视频有匹配字幕轨时使用此语言。</string>
+    <string name="video_subtitle_auto">自动</string>
+    <string name="video_subtitle_size">字幕文本大小</string>
+    <string name="video_subtitle_size_description">调整音乐视频上字幕的大小。</string>
+    <string name="video_subtitle_background">字幕背景</string>
+    <string name="video_subtitle_background_description">在字幕后添加黑暗背景以便进行更好的对比。</string>
 </resources>

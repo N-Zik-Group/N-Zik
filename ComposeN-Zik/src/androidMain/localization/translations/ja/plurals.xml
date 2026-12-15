@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="player_queue_added_next_track_count">
+        <item quantity="other">%1$d トラックが次の再生に追加されました</item>
+    </plurals>
+    <plurals name="player_queue_added_track_count">
+        <item quantity="other">%1$d トラックがキューに追加されました</item>
+    </plurals>
     <plurals name="artist_play_songs_queued">
         <item quantity="other">キューで %1$d 曲の再生を開始しました。</item>
     </plurals>
@@ -64,11 +70,17 @@
     <plurals name="statistics_songs_heard_count">
         <item quantity="other">%1$d の曲が聴こえました</item>
     </plurals>
+    <plurals name="history_tracks_played">
+        <item quantity="other">%1$d 曲再生中</item>
+    </plurals>
+    <plurals name="history_tracks_added">
+        <item quantity="other">%1$d 曲が追加されました</item>
+    </plurals>
     <plurals name="history_delete_search_query_count">
         <item quantity="other">%1$d 検索クエリを削除</item>
     </plurals>
     <plurals name="history_delete_playback_event_count">
-        <item quantity="other">%1$d 再生イベントを削除</item>
+        <item quantity="other">%1$d 履歴項目を削除</item>
     </plurals>
     <plurals name="podcast_episode_count_with_duration">
         <item quantity="other">%1$d エピソード · %2$s</item>
@@ -121,8 +133,20 @@
     <plurals name="recovery_profile_restored_count">
         <item quantity="other">%1$d プロファイルを復元しました: アプリを再起動します</item>
     </plurals>
+    <plurals name="album_load_incomplete">
+        <item quantity="other">%1$d トラックが利用可能です。アルバムを完全に読み込めませんでした。</item>
+    </plurals>
     <plurals name="album_loading_song_count">
         <item quantity="other">Loading %1$d songs…</item>
+    </plurals>
+    <plurals name="playlist_loading_alternative_count">
+        <item quantity="other">Checking second source… %1$d tracks read</item>
+    </plurals>
+    <plurals name="playlist_loading_count">
+        <item quantity="other">Loading… %1$d tracks received</item>
+    </plurals>
+    <plurals name="catalogue_loading_count">
+        <item quantity="other">Loading… %1$d items received</item>
     </plurals>
     <plurals name="artist_deduplication_result_count">
         <item quantity="other">マージされた %1$d 右のアーティストと重複したアーティスト</item>

@@ -37,7 +37,7 @@
     <string name="artist_songs_unavailable_message">Şarkılar bulunamadı</string>
     <string name="artist_title">Sanatçı</string>
     <!-- History -->
-    <string name="history_clear_listen_history_description">Dinleme geçmişinden kaydedilmiş çalma olaylarını sil.</string>
+    <string name="history_clear_listen_history_description">Kaydedilmiş çalma listelerini ve favorilere ile çalma listelerine eklenen öğelerin kayıtlarını silin. Favorileriniz ve çalma listeleriniz değişmeden kalacaktır.</string>
     <string name="history_clear_listen_history_failed">Dinleme geçmişi temizleme işlemi tamamlanamadı.</string>
     <string name="history_clear_search_history_description">Arama geçmişi tercihlerini değiştirmeden, her arama geçmişi sayfasından kaydedilmiş aramaları silin.</string>
     <!-- Home -->
@@ -79,6 +79,11 @@
     <string name="library_filter_nzik_origin_label">Sadece N-Zik</string>
     <string name="library_filter_online_songs_label">Çevrimiçi Şarkılar</string>
     <string name="library_filter_unmatched_songs_label">Eşleşmeyen Şarkılar</string>
+    <string name="history_activity">Activity</string>
+    <string name="history_activity_playlist">Çalma listesi</string>
+    <string name="history_activity_album">Albüm</string>
+    <string name="history_activity_artist">Sanatçı</string>
+    <string name="history_activity_description">%1$s · %2$s</string>
     <string name="library_history_title">Geçmiş</string>
     <string name="library_layout_grid_label">Izgara</string>
     <string name="library_layout_list_label">Liste</string>
@@ -259,6 +264,10 @@
     <string name="playlist_delete_multiple_dialog_title">Çalma listelerini sil</string>
     <string name="playlist_delete_selected_confirmation_count_format">Bu %d çalma listesini silmek istediğinizden emin misiniz?</string>
     <string name="playlist_error_action_on_all_disliked_songs">Tüm Şarkılar Beğenilmediğinde Bu İşlem Gerçekleştirilemez</string>
+    <string name="playlist_observed_count">%1$d yüklendi · %2$d gösterildi</string>
+    <string name="playlist_declared_and_observed_count">%1$d rapor edildi · %2$d yüklendi · %3$d gösterildi</string>
+    <string name="playlist_source_incomplete">Bu çalma listesinin yalnızca bir kısmı yüklenebildi.</string>
+    <string name="playlist_source_shortfall">Sağlayıcı bildirilenden daha az kayıt döndürdü.</string>
     <string name="playlist_error_action_on_disliked_song">Beğenilmeyen Şarkılarla Bu Eylem Gerçekleştirilemez</string>
     <string name="playlist_import_default_name">İçe aktarılan çalma listesi</string>
     <string name="playlist_import_youtube_incomplete">YouTube oynatma listesinin tamamını getirmedi. Lütfen tekrar deneyin.</string>
@@ -297,9 +306,11 @@
     <string name="playlist_song_already_present">Şarkı çalma listelerinden birinde mevcut</string>
     <string name="playlist_top">En Popüler Çalma Listesi</string>
     <string name="playlist_top_maximum_items_description">En çok dinlenen çalma listenize eklenecek şarkı sayısını sınırlayın.</string>
+    <string name="home_top_playlist_description">En çok dinlediğin çalma listesini Ana Sayfada göster.</string>
     <string name="playlist_youtube_song_limit_message">YouTube Çalma Listeleri 5000 şarkı ile sınırlıdır</string>
     <string name="playlist_youtube_title">YouTube Çalma Listesi</string>
     <!-- Podcast -->
+    <string name="podcast_episodes_incomplete">Bu podcast\'in yalnızca bir kısmı yüklenebildi.</string>
     <string name="podcast_episodes_title">Bölümler</string>
     <string name="podcast_title">Podcast\'ler</string>
     <!-- Radio -->
@@ -313,6 +324,7 @@
     <string name="radio_discovery_enabled_message">Keşif modu AÇIK (Bilinen şarkıları filtreler ve yeni keşifler ekler)</string>
     <string name="radio_discovery_requires_radio_or_autofill_message">Keşif özelliğini kullanmak için Radyo veya Otomatik Doldurma seçeneğini etkinleştirin</string>
     <string name="radio_fetch_empty_queue_preserved_message">Radyo: yüklenmiş şarkı yok (Kuyruk korunuyor)</string>
+    <string name="radio_queue_incomplete">Radyo kuyruğun tamamını yükleyemedi.</string>
     <string name="radio_stopped_message">Radyo durdu (Normal duruma geri dön)</string>
     <!-- Recognition -->
     <string name="recognition_action_more_details">Daha fazla ayrıntı</string>
@@ -322,18 +334,24 @@
     <string name="recognition_listening_duration">Ses kaydının %1$d saniyesini analiz ediyor</string>
     <string name="recognition_ready_message">Telefonunuzu müziğin yakınına tutun</string>
     <!-- Recommendations -->
+    <string name="home_feed_action_reset">Ana Sayfayı Sıfırla</string>
     <string name="recommendations_adaptive">Uyarlanabilir</string>
     <string name="recommendations_adaptive_description">Uyarlanabilir: Çalma listesinin büyüklüğüne göre ölçeklenir (10-150 öneri)</string>
     <string name="recommendations_albums_for_you_title">Sizin için albümler</string>
     <string name="recommendations_all_hits_title">Tüm hitler</string>
     <string name="recommendations_charts_title">Listeler</string>
     <string name="recommendations_community_title">Topluluktan gelenler</string>
+    <string name="home_sections_title">Ana Sayfa bölümleri</string>
     <string name="recommendations_content_description">Ana sayfada hangi bölümlerin görüneceğini seçin</string>
     <string name="recommendations_covers_and_remixes_title">Cover ve remiksler</string>
     <string name="recommendations_daily_discover_title">Günlük keşfiniz</string>
+    <string name="home_feed_description">Ana Sayfa bölümlerini ve kişiselleştirilmiş önerileri özelleştirin.</string>
     <string name="recommendations_featured_playlists_title">Sizin için öne çıkan çalma listeleri</string>
     <string name="recommendations_followed_artists_new_albums_title">Sanatçılarınızdan yeni albümler</string>
     <string name="recommendations_followed_artists_no_new_releases">Favori sanatçılarınızın yeni albümleri yok</string>
+    <string name="recommendations_quick_access">Hızlı erişim</string>
+    <string name="recommendations_replace_shortcut">Kısayolu değiştir</string>
+    <string name="recommendations_quick_picks_title">Hızlı seçimler</string>
     <string name="recommendations_forgotten_favorites_title">Unutulmuş favoriler</string>
     <string name="recommendations_fresh_finds_old_favorites_title">Yeni keşifler, eski favoriler</string>
     <string name="recommendations_fresh_new_music_title">Taze yeni müzikler</string>
@@ -350,14 +368,17 @@
     <string name="recommendations_new_albums_title">Yeni albümler</string>
     <string name="recommendations_new_releases_title">Yeni çıkanlar</string>
     <string name="recommendations_number">Öneri sayısı</string>
+    <string name="home_feed_enabled_description">Dinleme faaliyetlerinize dayalı öneriler içeren Ana Sayfa sekmesini gösterin.</string>
     <string name="recommendations_personal_top_title">En Beğendiklerim</string>
     <string name="recommendations_playlists_title">Beğenebileceğiniz çalma listeleri</string>
+    <string name="home_feed_reset_complete">Ana sayfa önerileri kaldırıldı</string>
     <string name="recommendations_reset_content_description">Hızlı Seçimleri yeni önerilerle yenileyin. Dinleme geçmişiniz korunur.</string>
     <string name="recommendations_section_other_youtube_title">Diğer bölümler</string>
     <string name="recommendations_smart_shuffle_add_failed">Akıllı Karıştırma hiçbir parça ekleyemedi.</string>
     <string name="recommendations_section_visibility_description">Görmek istemiyorsanız devre dışı bırakın</string>
     <string name="recommendations_show_section_label">Göster</string>
     <string name="recommendations_smart_song_count_description">Akıllı önerilerin sayısını ayarlayın ya da uygulamanın bunu otomatik olarak ayarlamasına izin verin.</string>
+    <string name="home_feed_title">Ana Sayfa</string>
     <string name="recommendations_todays_biggest_hits_title">Bugünün en popüler şarkıları</string>
     <string name="recommendations_top_music_videos_title">En popüler müzik videoları</string>
     <string name="recommendations_trending_community_playlists_title">Popüler topluluk çalma listeleri</string>
@@ -390,6 +411,11 @@
     <string name="search_queries">"arama sorguları"</string>
     <string name="search_results_for">Arama sonuçları:</string>
     <string name="search_history_clear_all_button">Tümünü temizle</string>
+    <string name="search_youtube_history_title">YouTube arama geçmişi · %1$s</string>
+    <string name="search_youtube_history_clear">YouTube arama geçmişini temizle</string>
+    <string name="search_youtube_history_remove_confirm">%2$s hesabının YouTube arama geçmişinden “%1$s” öğesini silmek istiyor musunuz? Yerel aramalar bu cihazda kalacaktır.</string>
+    <string name="search_youtube_history_clear_confirm">%1$s ile ilgili tüm YouTube aramalarını, eski aramalar da dahil olmak üzere silmek ister misiniz? Yerel aramalar bu cihazda kalacaktır.</string>
+    <string name="search_youtube_history_uncertain">Bazı YouTube aramaları hala görünür durumda olabilir. Tekrar denemeden önce geçmişi yeniden yükleyin.</string>
     <string name="search_saved_history_title">Arama geçmişi</string>
     <string name="search_suggestions_empty_message">Öneri yok</string>
     <string name="search_suggestions_title">Öneriler</string>
@@ -475,4 +501,45 @@
     <string name="search_home_library_action">Kütüphanede Ara</string>
     <string name="song_matching_result_title_and_artist">%1$s - %2$s</string>
     <string name="playlist_empty_no_songs">Şarkılar yok</string>
+    <string name="playlist_youtube_edit">YouTube\'da yönet</string>
+    <string name="playlist_youtube_description">Açıklamayı düzenle</string>
+    <string name="playlist_youtube_cover">Kapak resmini seçin (JPEG veya PNG, en fazla 5 MB)</string>
+    <string name="playlist_youtube_cover_apply">Seçilen görseli YouTube\'da %1$s öğesinin kapak resmi olarak %2$s olarak ayarlamak ister misiniz?</string>
+    <string name="playlist_youtube_cover_remove">Kapağı kaldır</string>
+    <string name="playlist_youtube_cover_confirm">YouTube\'da %1$s öğesinin kapağını %2$s olarak kaldırmak mı istiyorsunuz?</string>
+    <string name="playlist_youtube_description_confirm">YouTube\'da %1$s çalma listesindeki açıklamayı %2$s olarak silmek mi istiyorsunuz?</string>
+    <string name="playlist_youtube_select_tracks">Şarkıları seç</string>
+    <string name="playlist_youtube_select">Seçilmiş şarkılar · %1$d</string>
+    <string name="playlist_youtube_row">%1$d. %2$s</string>
+    <string name="playlist_youtube_move_group">Taşı</string>
+    <string name="playlist_youtube_copy_group">Kopyala</string>
+    <string name="playlist_youtube_remove_group">YouTube\'daki %2$s çalma listesinden %1$d seçimini %3$s olarak kaldırmak mı istiyorsunuz?</string>
+    <string name="playlist_youtube_copy_selection">%2$s çalma listesindeki seçimi (%1$d) %3$s öğesine %4$s olarak kopyalamak istiyor musunuz?</string>
+    <string name="library_yt_upload_progress">%1$d. %2$s · %3$d%%</string>
+    <string name="library_yt_upload_unconfirmed">%1$d. %2$s · Onaylanmadı</string>
+    <string name="library_yt_upload_skipped">%1$d. Gönderilmedi</string>
+    <string name="playlist_youtube_move">Bir şarkıyı taşı</string>
+    <string name="playlist_youtube_from">Mevcut pozisyon (1 ila %1$d)</string>
+    <string name="playlist_youtube_to">Yeni pozisyon (1 ila %1$d)</string>
+    <string name="playlist_youtube_copy">Başka bir YouTube oynatma listesine ekle</string>
+    <string name="playlist_youtube_destination">Hedef çalma listesi bağlantısı veya kimliği</string>
+    <string name="playlist_youtube_check">Hedefi kontrol et</string>
+    <string name="playlist_youtube_copy_confirm">%1$s ile %2$s arasındaki tüm şarkıları (%3$d şarkılar) %4$s olarak eklemek ister misiniz?</string>
+    <string name="playlist_youtube_read_error">Çalma listesi yüklenemiyor. Bağlantıyı, internet bağlantınızı ve hesap izinlerinizi kontrol edin.</string>
+    <string name="playlist_youtube_edit_error">Değişiklik onaylanamadı. Tekrar denemeden önce sayfayı yenileyin ve çalma listesini kontrol edin.</string>
+    <string name="playlist_youtube_refresh">Çalma listesini yenile</string>
+    <string name="playlist_youtube_changed">YouTube bu düzenlemeyi doğruladı. En son çalma listesini görmek için sayfayı yenileyin.</string>
+    <string name="library_yt_uploads">YouTube Music yüklemeleri </string>
+    <string name="library_yt_upload">Ses yükle</string>
+    <string name="library_yt_uploads_empty">Bu kanalda yüklü müzik bulunmamaktadır.</string>
+    <string name="library_yt_delete">YouTube Music\'teki %2$s içinden %1$s silmek istiyor musunuz? Yerel dosyalar korunacaktır.</string>
+    <string name="library_yt_failed">Değişiklik onaylanamadı. Tekrar denemeden önce sayfayı yenileyin.</string>
+    <string name="library_yt_read_failed">Yüklemeler yüklenemedi. İnternet bağlantınızı ve hesabınızı kontrol edin.</string>
+    <string name="library_yt_refresh">YouTube\'dan yenile</string>
+    <string name="library_yt_rate">YouTube\'da oy verin</string>
+    <string name="library_yt_like">Beğen</string>
+    <string name="library_yt_neutral">Puanı kaldır</string>
+    <string name="library_yt_dislike">Beğenme</string>
+    <string name="library_yt_updated">YouTube bu değişikliği doğruladı.</string>
+    <string name="home_songs_tab_required">Bu koleksiyonu açmak için Şarkılar sekmesini etkinleştirin.</string>
 </resources>

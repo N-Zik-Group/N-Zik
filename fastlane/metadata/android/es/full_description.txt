@@ -1,4 +1,4 @@
-Frontend multilingüe de YouTube Music para Android enfocado en rendimiento, UI/UX, más funciones y soporte a largo plazo.
+Un reproductor de música de YouTube multilingüe para Android.
 
 <b>Uso de IA:</b> Uso IA generativa para el código (vía <a href="https://github.com/bmad-code-org/BMAD-METHOD">BMAD Method</a>), revisada y probada antes de publicar.
 
@@ -7,15 +7,17 @@ Frontend multilingüe de YouTube Music para Android enfocado en rendimiento, UI/
 🎨 <b>Interfaz personalizable</b>
 - Interfaz Componer Jetpack
 - Temas: AMOLED, Deep Dark, Crisp Light + acentos de color
-- 3D Carousel Player, widgets de inicio, reproductor y mini-reproductor unificados
-- Perfiles de artistas, Descubrimiento y moods, cabeceras plegables
+- Carrusel 3D y minijugador
+- Widgets: Música, giratoria, lista de reproducción, acceso rápido, selección rápida
+- Perfiles del artista, descubrimiento, estados de ánimo y cabeceras de hogar colapsables
+- Anclar accesos directos en acceso rápido y repasar las obras recientes en la Historia
 
 <b>Nota:</b> N-Zik comenzó como proyecto personal.
-- Navegar y descargar temas comunitarios, previsualizarlos en Normal y Cristal y elegir qué ajustes de apariencia aplicar.
-- Crea temas locales o comparte tus diseños con la comunidad. Importar y exportar temas como archivos ZIP.
+- Previsualizar temas de la comunidad en Normal o Vidrio, luego elegir qué ajustes aplicar.
+- Crear, importar, exportar y compartir temas como archivos ZIP.
 
 <b>Glass opcional (BETA)</b>
-Deshabilitado en nuevas instalaciones. Por categoría: nativo, solo contornos o Glass; calidad ajustable. Puede aumentar la carga gráfica y el consumo de batería; reduce la calidad o desactívalo.
+Desactivar por defecto. Elija nativo, contorno o vidrio por categoría. Bajar la calidad o apagarla para ahorrar batería.
 Créditos: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / Backdrop (Apache-2.0).
 
 🎵 <b>Experiencia de audio</b>
@@ -26,15 +28,18 @@ Créditos: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / Backdro
 - Seekbar de onda Audio Bar para navegación precisa
 
 💾 <b>Offline, metadatos y privacidad</b>
-- Caché y descargas inteligentes de canciones y playlists, con calidad seleccionable
+- Caché inteligente y la calidad de descarga seleccionable para canciones y listas de reproducción
+- Las descargas esperan Wi-Fi por defecto. Permitir datos móviles en Ajustes → Descargar.
+- Configuración → Red le permite seguir Android Data Saver y limitar el uso de datos en itinerancia por separado.
+- Elige una resolución de vídeo o deja que Auto se adapte a tu conexión.
 - Exportación FFmpeg con metadatos (solo builds estándar)
-- La reparación automática de metadatos busca créditos de artistas faltantes y enlaces de álbum durante la reproducción en línea. Las comprobaciones de inicio eliminan enlaces obsoletos, combinan artistas duplicados verificados y alinean nombres de artistas guardados.
+- Reparar créditos de artistas faltantes y enlaces de álbumes durante la reproducción. Startup comprueba limpiar enlaces obsoletos y artistas duplicados verificados.
 - Editor de metadatos en app (AAC/Opus, portada)
 - Stats e historial de escucha locales
 - Auto-backup con intervalos y retención personalizables
 
 🔗 <b>Integraciones</b>
-- Cambiar entre cuentas de Google y canales de YouTube. Cada perfil de N-Zik utiliza un canal activo de YouTube Music para recomendaciones y reproducción.
+- Cambiar cuentas de Google y canales de YouTube. Cada perfil utiliza un canal activo.
 - Sincronización Experimental de biblioteca de YouTube Music bidireccional en compilaciones de depuración y dev.
 - Last.fm scrobbling con Now Playing y love/unlove
 - MusicBrainz: datos de artistas y álbumes
@@ -42,10 +47,10 @@ Créditos: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / Backdro
 - Import/export de playlists: RiPlay, Spotify, YouTube Music, N-Zik
 
 👥 <b>Escucha en grupo</b>
-- Únete o organiza sesiones de escucha en vivo, con código o enlace de invitación
+- Hospedar o unirse a una sesión en vivo con un código o enlace de invitación
 
 🗓️ <b>Rewind</b>
-- Resúmenes anuales y mensuales de escucha con playlists Rewind automáticas
+- Resumen mensual y anual con listas de reproducción automáticas de rebobinado
 
 📱 <b>Reproduce en cualquier lugar:</b> Android Auto, Automotive, TV y Tablets
 
@@ -53,7 +58,7 @@ Créditos: Square / Convx Project (GPL-3.0); Kyant0 AndroidLiquidGlass / Backdro
 - Multi-perfiles: base de datos y ajustes por perfil
 - Reanudación al conectar Bluetooth, cola persistente, cola auto-completada
 - Smart Trash, canciones ocultas, sistema de dislike, control parental
-- Soporte proxy, adaptación a la calidad de red, exportación de logs
+- Soporte de proxy y exportación de registros
 - Rescue Center, pantalla de mantenimiento, onboarding, accesos directos de la app
 - OTA desde GitHub, temporizador de sueño, reproducción en segundo plano
 

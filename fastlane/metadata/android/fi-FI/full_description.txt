@@ -1,4 +1,4 @@
-Monikielinen YouTube-musiikkikonsertti Androidille, joka keskittyy suorituskykyyn, UI/UX-ominaisuuksiin, laajenemiseen ja pitkäaikaiseen tukeen.
+Monikielinen YouTube Music soitin Androidille.
 
 <b>tekoälyn käyttö:</b> Käytän generatiivista tekoälyn koodin ( <a href="https://github.com/bmad-code-org/BMAD-METHOD">BMAD-menetelmän</a>kautta), tarkistetaan ja testataan ennen toimitusta.
 
@@ -7,15 +7,17 @@ Monikielinen YouTube-musiikkikonsertti Androidille, joka keskittyy suorituskykyy
 🎨 <b>Muokattava Käyttöliittymä</b>
 - Jetpack Compose käyttöliittymä
 - Teemat: AMOLED, Syvä Tumma, Crisp Light + sävytetyt aksentit
-- 3D Carousel Player, koti-widgetit, yhtenäinen pelaaja ja mini-soitin
-- Taiteilijan profiilit, löytö ja tunnelmat, kodin kodin otsikot
+- 3D karuselli ja mini-soitin
+- Widgetit: musiikki, käännettävä, soittolista, nopea pääsy, nopeat poiminnat
+- Taiteilijaprofiilit, löytö, tunnelmat ja romahtavat Koti otsikot
+- Pin pikakuvakkeet Nopea pääsy ja uudelleen viimeaikaiset näytelmät Historia
 
 🎨 <b>Teemakauppa (BETA)</b>
-- Selaa ja lataa yhteisön teemoja, esikatsele niitä Normaalissa ja lasissa ja valitse mitä ulkoasuasetuksia käytetään.
-- Luo paikallisia teemoja tai jaa suunnitelmasi yhteisön kanssa. Tuo ja vie teemoja ZIP-tiedostoiksi.
+- Esikatsele yhteisöllisiä teemoja Normaalissa tai Glassissa ja valitse sitten mitkä asetukset.
+- Luo, tuo, vie ja jaa teemoja ZIP-tiedostoiksi.
 
 🫧 <b>lasitefektit (BETA, valinnainen)</b>
-Poistettu käytöstä tuoreissa asennuksissa. Ota käyttöön asetukset: natiivinen, ääriviivat tai lasi luokittain säädettävällä laadulla. Voi lisätä renderointityötä ja akun käyttöä; vähentää laatua tai poistaa käytöstä tarvittaessa.
+Oletuksena pois päältä. Valitse alkuperäinen, ääriviivat tai lasi luokittain. Laske laatua tai ota se pois päältä säästääksesi akkua.
 Lasiluotot: Neliö / Convx projekti (GPL-3.0); Kyant0 AndroidLiquidGlass / Backdrop (Apache-2.0).
 
 🎵 <b>Audio Experience</b>
@@ -26,15 +28,18 @@ Lasiluotot: Neliö / Convx projekti (GPL-3.0); Kyant0 AndroidLiquidGlass / Backd
 - Audio Bar aaltomuodon seekbar tarkkaa navigointia
 
 💾 <b>Offline, Metatiedot Ja Yksityisyys</b>
-- Älykäs välimuisti ja lataukset kappaleita ja soittolistoja varten valittavissa oleva latauslaatu
+- Älykäs välimuisti ja valittavissa oleva latauslaatu kappaleille ja soittolistoille
+- Lataukset odottavat oletuksena Wi-Fi-yhteyttä. Salli mobiilidata kohdassa Asetukset → Lata.
+- Asetukset → Verkoston avulla voit seurata Android Data Saver -tallennusta ja rajoittaa datan käyttöä roaming-aikana erikseen.
+- Valitse videon resoluutio tai anna automaattisen sopeutua yhteyteesi.
 - FFmpeg-käyttöinen vienti täydellä metatiedolla (ladattavissa ensimmäisessä käytössä; ei saatavilla 32-bittisillä x86-laitteilla)
-- Automaattinen metadatan korjaus näyttää puuttuvat taiteilijan krediittejä ja albumin linkkejä aikana online-toiston. Käynnistys tarkistaa poistaa stale linkkejä, yhdistää todennettuja kaksoiskappaleita artisteja ja yhdenmukaistaa tallennetut artistinimet.
+- Korjaa puuttuvat taiteilijakredit ja albumin linkit toiston aikana. Käynnistys tarkistaa siivota stale linkkejä ja todennettu päällekkäisiä artisteja.
 - Sovelluksen sisäinen metadatan editori (AAC/Opus, kansi taide)
 - Paikallinen kuuntelu tilastot ja historia
 - Automaattinen varmuuskopiointi mukautetuilla aikaväleillä ja säilyttämisellä
 
 🔗 <b>Integraatiot</b>
-- Vaihda Google-tilien ja YouTube-kanavien välillä. Jokainen N-Zik profiili käyttää yhtä aktiivista YouTube Music -kanavaa suosituksiin ja toistoon.
+- Vaihda Google-tilejä ja YouTube-kanavia. Jokainen profiili käyttää yhtä aktiivista kanavaa.
 - Kokeellinen kaksisuuntainen YouTube-musiikkikirjaston synkronointi Debug ja Dev rakennuksissa.
 - Last.fm scrobbling nyt pelaaminen ja rakkaus / unlove
 - MusicBrainz-taiteilijan ja levyn oivalluksia
@@ -42,10 +47,10 @@ Lasiluotot: Neliö / Convx projekti (GPL-3.0); Kyant0 AndroidLiquidGlass / Backd
 - Soittolistan tuonti/vienti: RiPlay, Spotify, YouTube Music, N-Zik
 
 👥 <b>Kuuntele Yhdessä</b>
-- Liity tai isännöi live-kuunteluistuntoja muiden käyttäjien kanssa koodin tai kutsulinkin kautta
+- Isäntä tai liity live-istuntoon koodilla tai kutsulinkillä
 
 🗓️ <b>Rewind</b>
-- Vuosittaiset ja kuukausittaiset kuuntelukerrat automaattisella rewind-soittolistoilla
+- Kuukausittaiset ja vuosittaiset palautukset automaattisilla Rewind-soittolistoilla
 
 📱 <b>Pelaa missä tahansa:</b> Android Auto, Automotive, TV ja Tabletit
 
@@ -53,7 +58,7 @@ Lasiluotot: Neliö / Convx projekti (GPL-3.0); Kyant0 AndroidLiquidGlass / Backd
 - Moniprofiili: eristetty tietokanta ja asetukset profiilia kohti
 - Automaattinen jatkaminen Bluetooth-yhteyden yhteydessä, pysyvä jono, automaattinen täyttöjono
 - Älykäs roskakori, piilotetut kappaleet, vastenmielinen järjestelmä, vanhempien ohjaus
-- Välityspalvelimen tuki, verkon laadun mukauttaminen, lokin vienti
+- Välityspalvelimen tuki ja lokien vienti
 - Pelastuskeskus, huoltoruutu, perehdytys, sovelluksen pikakuvakkeet
 - OTA päivitykset GitHubista, lepotilaajastin, taustasoiton
 

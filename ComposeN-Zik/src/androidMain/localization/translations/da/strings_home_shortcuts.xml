@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_shortcuts_all_songs">Alle sange</string>
+    <string name="home_shortcuts_youtube_playlists">YouTube afspilningslister</string>
+    <string name="home_shortcuts_mode">Hurtig adgangstilstand</string>
+    <string name="home_shortcuts_mode_value">Tilstand: %1$s</string>
+    <string name="home_shortcuts_auto">Automatisk</string>
+    <string name="home_shortcuts_manual">Manuelt</string>
+    <string name="home_shortcuts_mixed">Blandet</string>
+    <string name="home_shortcuts_auto_hint">Vis forslag fra din lyttehistorik og bibliotek. Fastgør en genvej for at skifte til blandet tilstand.</string>
+    <string name="home_shortcuts_manual_hint">Vis kun dine stifter. Træk for at ændre rækkefølge eller fjern markeringen for at fjerne på Apply.</string>
+    <string name="home_shortcuts_mixed_hint">Vis stifter først og fyld de resterende mellemrum med forslag. Træk for at ændre rækkefølge eller fjern markeringen for at fjerne dem i Apply.</string>
+    <string name="home_shortcuts_pin">Pin genvej</string>
+    <string name="home_shortcuts_edit">Rediger genveje</string>
+    <string name="home_shortcuts_add">Tilføj genvej</string>
+    <string name="home_shortcuts_count">Tilføj genvej (%1$d/%2$d)</string>
+    <string name="home_shortcuts_settings">Vælg og arrangér genveje til start- og hurtigadgangswidget.</string>
+    <string name="home_shortcuts_hide">Skjul genvej</string>
+    <string name="home_shortcuts_hidden">Skjulte genveje (%1$d)</string>
+    <string name="home_shortcuts_restore">Vælg genveje for at gendanne</string>
+    <string name="home_shortcuts_unavailable">%1$s (utilgængelig, #%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">Denne pin er ikke tilgængelig i øjeblikket.</string>
+    <string name="home_shortcuts_pin_full">Fjern markeringen af en anden nål for at frigøre plads.</string>
+</resources>

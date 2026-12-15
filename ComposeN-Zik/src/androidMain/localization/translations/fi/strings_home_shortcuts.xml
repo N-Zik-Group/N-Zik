@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_shortcuts_all_songs">Kaikki kappaleet</string>
+    <string name="home_shortcuts_youtube_playlists">YouTube-soittolistat</string>
+    <string name="home_shortcuts_mode">Nopea käyttö -tila</string>
+    <string name="home_shortcuts_mode_value">Tila: %1$s</string>
+    <string name="home_shortcuts_auto">Automaattinen</string>
+    <string name="home_shortcuts_manual">Manuaalinen</string>
+    <string name="home_shortcuts_mixed">Sekoitettu</string>
+    <string name="home_shortcuts_auto_hint">Näytä ehdotukset kuunteluhistoriastasi ja kirjastostasi. Kiinnitä pikakuvake vaihtaaksesi sekamuotoiseen tilaan.</string>
+    <string name="home_shortcuts_manual_hint">Näytä vain nastat. Vedä järjestääksesi uudelleen tai poistaaksesi valinnan.</string>
+    <string name="home_shortcuts_mixed_hint">Näytä nastat ensin ja täytä jäljellä olevat välilyönnit ehdotuksilla. Poista käytöstä vetämällä uudelleenjärjestys tai poistamalla valinta.</string>
+    <string name="home_shortcuts_pin">Kiinnitä pikakuvake</string>
+    <string name="home_shortcuts_edit">Muokkaa pikakuvakkeita</string>
+    <string name="home_shortcuts_add">Lisää pikakuvake</string>
+    <string name="home_shortcuts_count">Lisää pikakuvake (%1$d/%2$d)</string>
+    <string name="home_shortcuts_settings">Valitse ja järjestä pikakuvakkeita koti- ja pikakuvakkeelle.</string>
+    <string name="home_shortcuts_hide">Piilota pikakuvake</string>
+    <string name="home_shortcuts_hidden">Piilotetut pikakuvakkeet (%1$d)</string>
+    <string name="home_shortcuts_restore">Valitse palautettavat pikakuvakkeet</string>
+    <string name="home_shortcuts_unavailable">%1$s (ei käytettävissä, #%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">Tämä tappi ei ole tällä hetkellä käytettävissä.</string>
+    <string name="home_shortcuts_pin_full">Poista toinen nasta vapauttaaksesi välilyönti.</string>
+</resources>

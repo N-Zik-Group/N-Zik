@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_youtube_remove">YouTube dinleme geçmişinden kaldır</string>
+    <string name="history_youtube_confirm">%1$s (%2$s) adlı bu videoyu %3$s YouTube geçmişinden silmek istiyor musunuz? Yerel geçmişinizde herhangi bir değişiklik olmayacaktır.</string>
+    <string name="history_youtube_incomplete">YouTube geçmişinizin yalnızca bir kısmı yüklendi. Geri kalanını görmek için sayfayı yenileyin.</string>
+    <string name="history_youtube_remove_failed">YouTube içeriğin kaldırıldığını doğrulamadı. Tekrar denemeden önce geçmişi yenileyin.</string>
+</resources>

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass -->
+    <string name="home_action_play_all">Tout lire</string>
+    <string name="home_action_shuffle">Aléatoire</string>
     <string name="glass_effect_active_tab_indicator">Onglet actif</string>
     <string name="glass_effect_back">Retour</string>
     <string name="glass_effect_color_vibrancy">Couleur</string>
@@ -25,7 +27,7 @@
     <string name="glass_effect_dispersion">Séparation des couleurs</string>
     <string name="glass_effect_enable_confirm">Activer</string>
     <string name="glass_effect_enable_warning_description">L\'effet de verre peut réduire les performances et augmenter l\'utilisation de la batterie, selon votre appareil et vos paramètres. Certains effets visuels peuvent nécessiter un ajustement minutieux. Choisissez la qualité, la transparence et les zones qui correspondent à vos préférences.</string>
-    <string name="glass_effect_enable_warning_title">Activer l\'effet de verre ?</string>
+    <string name="glass_effect_enable_warning_title">Activer l\'effet « Glass » ?</string>
     <string name="glass_effect_enabled_description">Personnalisez les surfaces et contours translucides tout en conservant les couleurs de votre thème.</string>
     <string name="glass_effect_enabled_title">Utiliser l\'effet de verre</string>
     <string name="glass_effect_film">Filtre</string>
@@ -57,10 +59,10 @@
     <string name="glass_effect_navigation_header">Contrôles de l\'en-tête</string>
     <string name="glass_effect_navigation_header_description">Les boutons Précédent, Recherche et Profil à côté du logo N-Zik.</string>
     <string name="glass_effect_navigation_summary">Changez la barre d\'onglets et les boutons à côté du logo N-Zik.</string>
-    <string name="glass_effect_optimization_description">Réduire ou désactiver les effets de verre d\'arrière-plan quand un menu, une boîte de dialogue ou une autre superposition est ouverte pour éviter d\'empiler les effets coûteux de flou et de réfraction. Désactiver avec précaution : l\'application peut devenir considérablement plus lente.</string>
+    <string name="glass_effect_optimization_description">Réduisez ou désactivez les effets « Glass » en arrière-plan lorsqu\'un menu, une boîte de dialogue ou toute autre fenêtre superposée est ouverte, afin d\'éviter l\'accumulation d\'effets de flou et de réfraction gourmands en ressources. Veillez à ne pas désactiver cette option à la légère : l\'application pourrait alors devenir nettement plus lente.</string>
     <string name="glass_effect_optimization_title">Optimisation du verre</string>
-    <string name="glass_effect_pages_summary">Choisissez un look pour la maison, la recherche et d\'autres pages.</string>
-    <string name="glass_effect_playback_summary">Changez le petit joueur, le joueur complet et la file d\'attente.</string>
+    <string name="glass_effect_pages_summary">Choisissez un thème pour la page d\'accueil, la page de recherche et les autres pages.</string>
+    <string name="glass_effect_playback_summary">Changez le petit lecteur, le lecteur complet et la file d\'attente.</string>
     <string name="glass_effect_quality_balanced">Equilibré</string>
     <string name="glass_effect_quality_fastest">Le plus rapide</string>
     <string name="glass_effect_quality_fastest_description">Un filtre teinté avec rien d\'échantillon derrière lui. Coûte à peu près autant que dessiner un rectangle.</string>
@@ -77,8 +79,8 @@
     <string name="glass_effect_ripple_size_description">Quelle est l\'étendue de la lumière à l\'intérieur du bouton ?</string>
     <string name="glass_effect_role_details_actions">Album, artiste, playlist, podcast · actions</string>
     <string name="glass_effect_role_details_actions_description">Les boutons sur une page d\'album, d\'artiste, de playlist ou de podcast.</string>
-    <string name="glass_effect_role_details_cards">Détails · entête locale de la playlist</string>
-    <string name="glass_effect_role_details_cards_description">La carte en haut d\'une playlist locale, avec son nombre de couvertures et de chansons.</string>
+    <string name="glass_effect_role_details_cards">Détails · cartes</string>
+    <string name="glass_effect_role_details_cards_description">L\'en-tête de la playlist locale, les fiches « Insights » consacrées aux albums et aux artistes, ainsi que les fiches de statistiques multimédia.</string>
     <string name="glass_effect_role_home_actions">Accueil · actions et filtres</string>
     <string name="glass_effect_role_home_actions_description">Les boutons et les filtres de la page d\'accueil, y compris la lecture, la lecture aléatoire et les paramètres.</string>
     <string name="glass_effect_role_home_cards">Accueil · cartes de découverte</string>
@@ -93,17 +95,17 @@
     <string name="glass_effect_role_onboarding_actions_description">Les boutons affichés lors de la configuration de l\'application pour la première fois.</string>
     <string name="glass_effect_role_onboarding_cards">Premier lancement · cartes</string>
     <string name="glass_effect_role_onboarding_cards_description">Les cartes affichées lors de la configuration de l\'application, telles que les comptes et les autorisations.</string>
-    <string name="glass_effect_role_player_actions">Joueur · autres actions</string>
-    <string name="glass_effect_role_player_actions_description">La rangée de boutons supplémentaires en bas du joueur complet.</string>
-    <string name="glass_effect_role_player_favorite">Joueur · favori à côté du titre</string>
+    <string name="glass_effect_role_player_actions">Lecteur · autres actions</string>
+    <string name="glass_effect_role_player_actions_description">Les boutons supplémentaires situés en bas du lecteur complet et le sélecteur audio/vidéo.</string>
+    <string name="glass_effect_role_player_favorite">Lecteur · favori à côté du titre</string>
     <string name="glass_effect_role_player_favorite_description">Le cœur à côté du titre de la chanson, indépendamment du panneau d\'information et des commandes de lecture.</string>
-    <string name="glass_effect_role_player_header">Joueur · panneau d\'information</string>
+    <string name="glass_effect_role_player_header">Lecteur · panneau d\'information</string>
     <string name="glass_effect_role_player_header_description">Le grand panneau derrière le titre de la chanson, l\'artiste et la barre de progression.</string>
-    <string name="glass_effect_role_player_information">Commandes d\'information du joueur ·</string>
+    <string name="glass_effect_role_player_information">Lecteur · commandes d\'informations</string>
     <string name="glass_effect_role_player_information_description">Les boutons Album et Artiste à côté du titre de la chanson.</string>
-    <string name="glass_effect_role_player_seek">Indicateur de la chronologie du joueur</string>
+    <string name="glass_effect_role_player_seek">Lecteur · indicateur de progression</string>
     <string name="glass_effect_role_player_seek_description">La poignée que vous faites glisser le long de la barre de progression pour vous déplacer dans une chanson.</string>
-    <string name="glass_effect_role_player_time">Temps et durée du joueur</string>
+    <string name="glass_effect_role_player_time">Lecteur · heure et durée</string>
     <string name="glass_effect_role_player_time_description">Le libellé de l\'heure d\'écoute et les boutons à côté de l\'heure de la chanson.</string>
     <string name="glass_effect_role_player_transport">Lecteur · contrôles de lecture</string>
     <string name="glass_effect_role_player_transport_description">Les boutons J\'aime, Précédent, Jouer, Suivant et Répéter.</string>
@@ -155,17 +157,17 @@
     <!-- Image -->
     <string name="image_error_unknown">Erreur Inconnue</string>
     <!-- Interface -->
-    <string name="interface_artist_image_roundness_description">Régler l\'arrondi des coins des images des artistes.</string>
-    <string name="interface_corner_roundness_description">Ajuster l\'arrondi des cartes d\'interface et des contrôles.</string>
+    <string name="interface_artist_image_roundness_description">Réglez l\'arrondi des coins des images des artistes.</string>
+    <string name="interface_corner_roundness_description">Régler l\'arrondi des cartes d\'interface et des commandes.</string>
     <string name="interface_default_page_description">Choisissez la page qui s\'ouvre au démarrage de l\'application.</string>
     <string name="interface_font_type_description">Choisissez la fonte utilisée dans l\'application.</string>
-    <string name="interface_hide_status_bar_description">Masquer les icônes de l\'horloge, de la batterie et du statut du système en haut de l\'écran.</string>
+    <string name="interface_hide_status_bar_description">Masquez les icônes de l\'horloge, de la batterie et du statut du système en haut de l\'écran.</string>
     <string name="interface_menu_style_description">Choisissez l\'apparence des menus ouverts depuis l\'application.</string>
     <string name="interface_navigation_bar_position_description">Choisissez où les principaux contrôles de navigation s\'affichent.</string>
     <string name="interface_navigation_bar_type_description">Choisissez comment la barre de navigation présente ses destinations.</string>
-    <string name="interface_player_position_description">Choisissez où le joueur est placé dans l\'interface.</string>
-    <string name="interface_show_floating_icon_description">Afficher un raccourci flottant qui ouvre la recherche.</string>
-    <string name="interface_transition_effect_description">Choisir l\'animation utilisée lors du déplacement entre les écrans.</string>
+    <string name="interface_player_position_description">Choisissez l\'emplacement du lecteur dans l\'interface.</string>
+    <string name="interface_show_floating_icon_description">Affichez un raccourci flottant qui ouvre la recherche.</string>
+    <string name="interface_transition_effect_description">Choisissez l\'animation utilisée lors du déplacement entre les écrans.</string>
     <!-- Player Appearance -->
     <string name="player_controls_style_essential">Minimale</string>
     <string name="player_controls_style_modern">Moderne</string>
@@ -358,7 +360,7 @@
     <string name="theme_store_results">Thèmes</string>
     <string name="theme_store_files">Fichiers de thème</string>
     <string name="theme_store_import">Importer un thème</string>
-    <string name="theme_store_import_description">Ajouter un fichier ZIP complet du thème N-Zik au dossier « Téléchargés ».</string>
+    <string name="theme_store_import_description">Ajoutez un fichier ZIP complet du thème N-Zik au dossier « Téléchargés ».</string>
     <string name="theme_store_imported_name">Thème importé</string>
     <string name="theme_store_import_success">Thème importé</string>
     <string name="theme_store_import_failed">Impossible d\'importer ce thème. Choisissez un fichier ZIP complet du thème N-Zik.</string>

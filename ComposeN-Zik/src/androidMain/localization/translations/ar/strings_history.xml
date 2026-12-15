@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_youtube_remove">إزالة من سجل الاستماع على اليوتيوب</string>
+    <string name="history_youtube_confirm">إزالة هذا التشغيل من %1$s (%2$s) من سجل يوتيوب من %3$s؟ سجلك المحلي سيبقى دون تغيير.</string>
+    <string name="history_youtube_incomplete">فقط جزء من سجل يوتيوب الخاص بك تم تحميله. قم بالتحديث لرؤية الباقي.</string>
+    <string name="history_youtube_remove_failed">لم يؤكد اليوتيوب الإزالة. قم بتحديث المحفوظات قبل المحاولة مرة أخرى.</string>
+</resources>
