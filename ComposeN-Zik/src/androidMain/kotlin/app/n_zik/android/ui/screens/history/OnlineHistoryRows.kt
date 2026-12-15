@@ -19,6 +19,7 @@ import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
 import app.n_zik.android.components.ui.HeaderIconAction
 import app.n_zik.android.enums.DownloadedStateMedia
+import app.n_zik.android.enums.HistoryType
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
@@ -36,6 +37,16 @@ internal fun MediaItem.visibleInOnlineHistory(parental: Boolean, stored: Map<Str
     return isExplicitForPlayback(stored[mediaId]?.title?.committedExplicitMarker(), this) != true
 }
 
+internal fun HistoryType.showsHistorySort() = this == HistoryType.History
+
+internal fun showEmptyHistory(loading: Boolean, failed: Boolean, searching: Boolean, noRows: Boolean) =
+    noRows && !loading && !failed && !searching
+
+@androidx.annotation.OptIn(UnstableApi::class)
+internal fun historyDownloadState(state: Int?) =
+    if (state == Download.STATE_COMPLETED) DownloadedStateMedia.DOWNLOADED
+    else DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED
+
 internal class OnlineHistoryRow(val event: HistoryPage.Event, val mediaItem: MediaItem)
 
 @kotlin.OptIn(ExperimentalFoundationApi::class)
@@ -47,7 +58,6 @@ internal fun LazyListScope.onlineHistoryRows(
     contentAlpha: () -> Float,
     navController: NavController,
     downloadsMapState: () -> Map<String, Download>,
-    downloadStatesMap: () -> Map<String, DownloadedStateMedia>,
     storedOnlineHistorySongs: () -> Map<String, Song>,
     onlineHistoryCredits: () -> Map<String, List<Info>>,
     likeStatesMap: () -> Map<String, Boolean?>,
@@ -86,6 +96,7 @@ internal fun LazyListScope.onlineHistoryRows(
                     .fillMaxWidth()
                     .graphicsLayer { alpha = contentAlpha() }
             ) {
+                val state = downloadsMapState()[mediaItem.mediaId]?.state ?: Download.STATE_STOPPED
                 SwipeablePlaylistItem(
                     mediaItem = mediaItem,
                     onDownload = playlistSwipeDownload(mediaItem),
@@ -95,8 +106,8 @@ internal fun LazyListScope.onlineHistoryRows(
                     onEnqueue = {
                         onEnqueue(mediaItem)
                     },
-                    downloadStateParam = downloadsMapState()[mediaItem.mediaId]?.state ?: Download.STATE_STOPPED,
-                    downloadedStateMediaParam = downloadStatesMap()[mediaItem.mediaId] ?: DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED,
+                    downloadStateParam = state,
+                    downloadedStateMediaParam = historyDownloadState(state),
                     swipeLeftActionParam = swipeLeftAction(),
                     swipeRightActionParam = swipeRightAction()
                 ) {

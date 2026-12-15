@@ -1,68 +1,69 @@
 @file:kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)
 package app.n_zik.android.ui.components
 
-import app.n_zik.android.uiRoundnessShape
-import app.n_zik.android.components.glass.LocalSwipeMovingContent
-import app.n_zik.android.components.ui.SwipeActionGate
-import app.n_zik.android.components.ui.ObserveSwipeActionSettling
-import app.n_zik.android.components.ui.observeSwipeActionGesture
-import androidx.compose.runtime.rememberUpdatedState
-
-import androidx.annotation.OptIn
 import android.content.Context
+import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.ui.graphics.drawscope.Stroke
-import app.n_zik.android.utils.DOWNLOAD_INDICATOR_SIZE_SWIPE
-import app.n_zik.android.utils.DOWNLOAD_INDICATOR_STROKE_WIDTH
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
-import app.n_zik.android.core.database.Database
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+
+import app.n_zik.android.R
 import app.n_zik.android.colorPalette
+import app.n_zik.android.components.glass.LocalSwipeMovingContent
+import app.n_zik.android.components.ui.ObserveSwipeActionSettling
+import app.n_zik.android.components.ui.SwipeActionGate
+import app.n_zik.android.components.ui.observeSwipeActionGesture
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.sync.YouTubeSync
+import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.enums.QueueSwipeAction
-import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.utils.DOWNLOAD_INDICATOR_SIZE_SWIPE
+import app.n_zik.android.utils.DOWNLOAD_INDICATOR_STROKE_WIDTH
+import app.n_zik.android.utils.DOWNLOAD_STATE_ABSENT
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.downloadedStateMedia
+import app.n_zik.android.utils.excludeDislikedSongsKey
 import app.n_zik.android.utils.getDownloadState
 import app.n_zik.android.utils.playlistSwipeLeftActionKey
 import app.n_zik.android.utils.playlistSwipeRightActionKey
+import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.queueSwipeLeftActionKey
 import app.n_zik.android.utils.queueSwipeRightActionKey
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
-import app.n_zik.android.core.sync.YouTubeSync
-import app.n_zik.android.R
-import androidx.compose.ui.platform.LocalDensity
-import app.n_zik.android.enums.DislikeMode
-import app.n_zik.android.utils.excludeDislikedSongsKey
-import app.n_zik.android.utils.preferences
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -328,11 +329,15 @@ internal fun toggleSwipeDownload(
     start: () -> Unit,
 ) {
     if (mediaItem.isLocal) return
-    val removable = downloadState == Download.STATE_DOWNLOADING ||
-        downloadState == Download.STATE_QUEUED ||
-        downloadState == Download.STATE_RESTARTING ||
-        downloadState == Download.STATE_COMPLETED ||
-        downloadedState == DownloadedStateMedia.DOWNLOADED ||
+    val current = MyDownloadHelper.downloads.value[mediaItem.mediaId]?.state ?: DOWNLOAD_STATE_ABSENT
+    val absent = current == DOWNLOAD_STATE_ABSENT && downloadState == Download.STATE_STOPPED
+    if ((!absent && current != downloadState) || current == Download.STATE_REMOVING) return
+    val showsDownloaded = downloadedState == DownloadedStateMedia.DOWNLOADED ||
         downloadedState == DownloadedStateMedia.CACHED_AND_DOWNLOADED
-    if (removable) MyDownloadHelper.removeDownload(context, mediaItem) else start()
+    if (showsDownloaded != (current == Download.STATE_COMPLETED)) return
+    when (current) {
+        Download.STATE_DOWNLOADING, Download.STATE_QUEUED, Download.STATE_RESTARTING,
+        Download.STATE_COMPLETED -> MyDownloadHelper.removeDownload(context, mediaItem)
+        else -> start()
+    }
 }
