@@ -68,3 +68,7 @@ internal class DownloadMetadataJournal(context: Context, owner: ProfileDownloadC
         editor.apply()
     }
 }
+
+private val canonicalVideoId = Regex("[A-Za-z0-9_-]{11}")
+
+internal fun isCanonicalDownloadId(id: String): Boolean = id.matches(canonicalVideoId)

@@ -44,6 +44,7 @@ import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ScopedTemporaryFiles
 import app.n_zik.android.enums.AudioQualityFormat
 import app.n_zik.android.models.Format
+import app.n_zik.android.playback.services.automotive.models.autoCached
 
 @UnstableApi
 @OptIn(ExperimentalSabrApi::class)
@@ -211,6 +212,52 @@ class DurableAudioCacheTest : AudioCacheFixture() {
     }
 
     @Test
+    fun `a probe pays for only one unchanged open and replacement requires another digest`() {
+        completeCapture().use { audio ->
+            withCache { cache ->
+                cache.publishVerifiedSabr(audio) {}
+                var reads = 0
+                fun verify(use: DigestUse) = SabrIntegrity.verify(cache, SONG_ID, audio.rendition.identity, use) {
+                    reads++
+                    true
+                }
+                assertTrue(verify(DigestUse.Probe))
+                assertTrue(verify(DigestUse.Open))
+                assertEquals(1, reads)
+                assertTrue(verify(DigestUse.Open))
+                assertEquals(2, reads)
+                assertTrue(verify(DigestUse.Probe))
+                cache.removeResource(SONG_ID)
+                cache.publishVerifiedSabr(audio) {}
+                assertTrue(verify(DigestUse.Open))
+                assertEquals(4, reads)
+            }
+        }
+    }
+
+    @Test
+    fun `cold auto cache verifies before returning and notices restored timestamps and repair`() = runBlocking<Unit> {
+        completeCapture().use { audio ->
+            withCache { cache -> cache.publishVerifiedSabr(audio) {} }
+            withCache { cache ->
+                val file = checkNotNull(cache.getCachedSpans(SONG_ID).single().file)
+                val bytes = file.readBytes()
+                val time = file.lastModified()
+                assertTrue(file.setLastModified(time))
+                assertTrue(cache.autoCached(SONG_ID))
+                assertTrue(cache.matchesSabrDigest(SONG_ID, audio.rendition.identity, DigestUse.Probe))
+                file.writeBytes(ByteArray(bytes.size))
+                assertTrue(file.setLastModified(time))
+                assertFalse(cache.matchesSabrDigest(SONG_ID, audio.rendition.identity, DigestUse.Open))
+                assertFalse(cache.autoCached(SONG_ID))
+                file.writeBytes(bytes)
+                assertTrue(file.setLastModified(time))
+                assertTrue(cache.autoCached(SONG_ID))
+            }
+        }
+    }
+
+    @Test
     fun `reopening preserves a SABR digest and rejects a same length mutation`() {
         completeCapture().use { audio ->
             withCache { cache -> cache.publishVerifiedSabr(audio) {} }
@@ -244,8 +291,11 @@ class DurableAudioCacheTest : AudioCacheFixture() {
                 val initial = withTimeout(5_000) { revisions.first() }
                 StreamingCacheReaders.acquire(cache, SONG_ID).use {
                     val file = checkNotNull(cache.getCachedSpans(SONG_ID).single().file)
+                    val changed = file.lastModified() + 2_000L
                     file.writeBytes(file.readBytes().also { it[1] = 9 })
+                    assertTrue(file.setLastModified(changed))
                     assertTrue(cache.hasCompleteStreamingEntry(SONG_ID))
+                    assertFalse(cache.hasAvailableStreamingEntry(SONG_ID))
                     assertNull(selectCompleteStreamingPlayback(
                         cache, DataSpec.Builder().setUri("https://example.test/unused").build(),
                         SONG_ID, null, PlaybackAudioSource.Quality(AudioQualityFormat.High, false),

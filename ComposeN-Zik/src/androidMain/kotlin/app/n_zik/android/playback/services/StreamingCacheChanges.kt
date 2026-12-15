@@ -18,6 +18,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import timber.log.Timber
 
 import app.n_zik.android.core.profiles.ReadOnlyProfileCache
@@ -28,6 +31,8 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 internal class StreamingCacheChanges {
     data class Snapshot(val bytes: Long, val revision: Long)
 
+    private val verificationPermit = Semaphore(1)
+    private val checking = mutableSetOf<String>()
     private val pending = Channel<Unit>(Channel.CONFLATED)
     private val origins = IdentityHashMap<CacheSpan, CacheSpan>()
     private val snapshots = MutableStateFlow<Snapshot?>(null)
@@ -61,6 +66,7 @@ internal class StreamingCacheChanges {
         observation?.cancel()
         observation = null
         pending.cancel()
+        checking.clear()
         origins.clear()
         snapshots.value = null
     }
@@ -70,12 +76,14 @@ internal class StreamingCacheChanges {
 
     fun evictor(delegate: CacheEvictor): CacheEvictor = object : CacheEvictor by delegate {
         override fun onSpanAdded(cache: Cache, span: CacheSpan) {
+            SabrIntegrity.invalidate(cache, span.key)
             origins[span] = span
             delegate.onSpanAdded(cache, span)
             pending.trySend(Unit)
         }
 
         override fun onSpanRemoved(cache: Cache, span: CacheSpan) {
+            SabrIntegrity.invalidate(cache, span.key)
             integrity(cache).rejected.remove(span.key)
             origins.remove(span)
             delegate.onSpanRemoved(cache, span)
@@ -116,10 +124,10 @@ internal class StreamingCacheChanges {
         val rejected = mutableMapOf<String, Rejection>()
     }
 
-    private class Rejection(val identity: String?, val spans: List<CacheSpan>) {
+    private class Rejection(val identity: String?, val spans: List<CacheSpan>, val unchanged: (Cache, String) -> Boolean) {
         fun matches(cache: Cache, key: String): Boolean {
             val current = originalSpans(cache, key)
-            return current.size == spans.size && current.indices.all { current[it] === spans[it] }
+            return current.size == spans.size && current.indices.all { current[it] === spans[it] } && unchanged(cache, key)
         }
     }
 
@@ -137,8 +145,39 @@ internal class StreamingCacheChanges {
             cache.getCachedSpans(key).map { observer?.originOf(it) ?: it }
         }
 
+        fun requestVerification(cache: Cache, key: String) = synchronized(cache) {
+            val observer = integrity(cache).observer?.get() ?: return@synchronized
+            val scope = observer.cleanupScope ?: return@synchronized
+            if (!observer.checking.add(key)) return@synchronized
+            scope.launch {
+                try {
+                    observer.verificationPermit.withPermit {
+                        runInterruptible {
+                            probeCacheEntry(cache, key) {
+                                val rendition = cache.streamingRendition(key)
+                                cache.verifiedCompleteStreamingLength(key, rendition, DigestUse.Availability)
+                            }
+                        }
+                    }
+                } catch (failure: CancellationException) {
+                    throw failure
+                } catch (failure: IOException) {
+                    Timber.tag("StreamingCacheChanges").w("Verification interrupted")
+                } catch (failure: IllegalStateException) {
+                    Timber.tag("StreamingCacheChanges").d("Cache closed before verification")
+                } finally {
+                    synchronized(cache) { observer.checking.remove(key) }
+                }
+            }
+            Unit
+        }
+
+        fun verified(cache: Cache) {
+            integrity(cache).observer?.get()?.pending?.trySend(Unit)
+        }
+
         fun reject(cache: Cache, key: String, identity: String?, spans: List<CacheSpan>): Unit = synchronized(cache) {
-            val rejected = Rejection(identity, spans)
+            val rejected = Rejection(identity, spans, SabrIntegrity.rejectionGuard(cache, key))
             if (cache.streamingRendition(key)?.identity == identity && rejected.matches(cache, key)) {
                 val state = integrity(cache)
                 state.rejected[key] = rejected

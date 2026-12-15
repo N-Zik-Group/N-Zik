@@ -28,6 +28,7 @@ import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.enums.downloadQualityFormatKey
 import app.n_zik.android.playback.services.DownloadStreamFormat
+import app.n_zik.android.playback.services.SabrIntegrity
 import app.n_zik.android.playback.services.isCurrentPlaybackCacheKey
 import app.n_zik.android.playback.services.playbackDownloadLength
 import app.n_zik.android.playback.services.streamUrlCache
@@ -153,6 +154,7 @@ internal class DownloadManagerBinding(
                         ) = run {
                             val replacementId = download.request.replacementSongId()
                             val completed = download.state == Download.STATE_COMPLETED
+                            if (!completed) SabrIntegrity.invalidate(cache, download.request.cacheKey, download = true)
                             if (commandOwner != null &&
                                 (download.state == Download.STATE_FAILED || download.state == Download.STATE_REMOVING ||
                                     download.hasNotificationCancellation())
@@ -197,6 +199,7 @@ internal class DownloadManagerBinding(
                             downloadManager: DownloadManager,
                             download: Download
                         ) = run {
+                            SabrIntegrity.invalidate(cache, download.request.cacheKey, download = true)
                             resolvedDownloadFormats.remove(download.request)
                             val replacementId = download.request.replacementSongId()
                             if (commandOwner != null) forgetDownloadMetadata(commandOwner, download.request)
@@ -493,7 +496,3 @@ internal class DownloadManagerBinding(
         downloadQualityPreferenceListener = listener
     }
 }
-
-private val canonicalVideoId = Regex("[A-Za-z0-9_-]{11}")
-
-internal fun isCanonicalDownloadId(id: String): Boolean = id.matches(canonicalVideoId)

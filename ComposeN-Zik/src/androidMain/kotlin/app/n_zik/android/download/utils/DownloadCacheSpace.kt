@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+
+import app.n_zik.android.playback.services.SabrIntegrity
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 @UnstableApi
@@ -23,11 +25,13 @@ internal class DownloadCacheSpace {
 
     fun evictor(delegate: CacheEvictor): CacheEvictor = object : CacheEvictor by delegate {
         override fun onSpanAdded(cache: Cache, span: CacheSpan) {
+            SabrIntegrity.invalidate(cache, span.key, download = true)
             delegate.onSpanAdded(cache, span)
             changes.update { it + 1 }
         }
 
         override fun onSpanRemoved(cache: Cache, span: CacheSpan) {
+            SabrIntegrity.invalidate(cache, span.key, download = true)
             delegate.onSpanRemoved(cache, span)
             changes.update { it + 1 }
         }

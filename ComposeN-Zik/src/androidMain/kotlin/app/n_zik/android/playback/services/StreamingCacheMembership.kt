@@ -26,14 +26,34 @@ internal fun Cache.completeStreamingLength(key: String, rendition: PlaybackRendi
 @UnstableApi
 internal fun Cache.hasCompleteStreamingEntry(key: String): Boolean = completeStreamingLength(key) != null
 
+/** Reads integrity evidence on the data dispatcher and requests missing checks from the service. */
+@UnstableApi
+internal fun Cache.hasAvailableStreamingEntry(key: String): Boolean {
+    val rendition = streamingRendition(key)
+    if (completeStreamingLength(key, rendition) == null) return false
+    return try {
+        SabrIntegrity.available(this, key, rendition?.identity) ?: run {
+            StreamingCacheChanges.requestVerification(this, key)
+            false
+        }
+    } catch (failure: IOException) {
+        Timber.tag("StreamingCacheMembership").w("Unable to inspect streaming spans")
+        false
+    }
+}
+
 /** Checks the complete stored payload before opening or copying it. */
 @UnstableApi
-internal fun Cache.verifiedCompleteStreamingLength(key: String, rendition: PlaybackRendition?): Long? {
+internal fun Cache.verifiedCompleteStreamingLength(
+    key: String,
+    rendition: PlaybackRendition?,
+    use: DigestUse = DigestUse.Verify,
+): Long? {
     val length = completeStreamingLength(key, rendition) ?: return null
     if (rendition == null || expectedSabrDigest(rendition.identity) == null) return length
     val spans = StreamingCacheChanges.originalSpans(this, key)
     try {
-        if (verifySabrDigest(key, rendition.identity)) return length
+        if (verifySabrDigest(key, rendition.identity, use)) return length
     } catch (failure: InterruptedIOException) {
         throw failure
     } catch (failure: IOException) {

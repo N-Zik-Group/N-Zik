@@ -4,6 +4,7 @@
 package app.n_zik.android.download.utils
 
 import java.io.Closeable
+import java.io.InterruptedIOException
 
 import android.content.Context
 import androidx.media3.common.MediaItem
@@ -12,9 +13,17 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import kotlinx.coroutines.CoroutineName
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.runInterruptible
 import timber.log.Timber
 
 import app.n_zik.android.core.profiles.ProfileDataDirNames
@@ -22,7 +31,9 @@ import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.SabrIntegrity
 import app.n_zik.android.playback.services.StreamUrlCache
+import app.n_zik.android.playback.services.downloadAvailable
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 /** Process-wide entry point for downloads and the state they publish to the app. */
@@ -55,6 +66,24 @@ object MyDownloadHelper {
 
     /** The downloads shown in the library and queue. */
     var downloads = MutableStateFlow<Map<String, Download>>(emptyMap())
+
+    /** Shares one availability check across rows without changing the manager's index. */
+    internal val visibleDownloads by lazy {
+        combine(flow { emitAll(downloads) }, SabrIntegrity.downloadRevision) { entries, _ ->
+            val cache = boundDownloadCache() ?: return@combine entries
+            runInterruptible {
+                entries.filterValues { download ->
+                    download.state != Download.STATE_COMPLETED || cache.downloadAvailable(download)
+                }
+            }
+        }.retryWhen { failure, _ ->
+            if (failure !is InterruptedIOException && failure !is IllegalStateException) return@retryWhen false
+            Timber.tag("MyDownloadHelper").w("Retrying interrupted download inspection")
+            emit(emptyMap())
+            delay(1_000L)
+            true
+        }.stateIn(coroutineScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), emptyMap())
+    }
 
     /** The maintenance row starts empty and tracks manager events for this process. */
     var sessionDownloads = MutableStateFlow<Map<String, Download>>(emptyMap())

@@ -382,53 +382,6 @@ internal suspend fun collectVerifiedSabrAudio(
 }
 
 @UnstableApi
-internal fun Cache.matchesSabrDigest(
-    key: String,
-    identity: String? = getContentMetadata(key).get(DOWNLOAD_REPRESENTATION_KEY, null as String?),
-): Boolean = try {
-    verifySabrDigest(key, identity)
-} catch (failure: InterruptedIOException) {
-    throw failure
-} catch (failure: IOException) {
-    Timber.tag("SabrCapture").w("Unable to verify persisted SABR audio")
-    false
-}
-
-@UnstableApi
-internal fun Cache.verifySabrDigest(
-    key: String,
-    identity: String? = getContentMetadata(key).get(DOWNLOAD_REPRESENTATION_KEY, null as String?),
-): Boolean = expectedSabrDigest(identity)?.let { sabrPayloadMatches(key, it) } ?: true
-
-@UnstableApi
-private fun Cache.sabrPayloadMatches(key: String, expectedDigest: String): Boolean {
-    if (expectedDigest.length != 64) return false
-    val digest = MessageDigest.getInstance("SHA-256")
-    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-    var position = 0L
-    for (span in getCachedSpans(key)) {
-        val file = span.file ?: return false
-        if (span.position != position) return false
-        file.inputStream().buffered().use { input ->
-            var spanBytes = 0L
-            while (true) {
-                if (Thread.currentThread().isInterrupted) throw InterruptedIOException("SABR verification was interrupted")
-                val count = input.read(buffer)
-                if (count < 0) break
-                digest.update(buffer, 0, count)
-                spanBytes += count
-            }
-            if (spanBytes != span.length) return false
-        }
-        position += span.length
-    }
-    return digest.digest().toHexString() == expectedDigest
-}
-
-internal fun expectedSabrDigest(identity: String?): String? =
-    identity?.substringAfterLast('|')?.takeIf { it.startsWith("sabr:") }?.substringAfterLast(':')
-
-@UnstableApi
 internal fun Cache.publishVerifiedSabr(
     audio: VerifiedSabrAudio,
     checkActive: () -> Unit = {},
@@ -468,6 +421,7 @@ internal fun Cache.publishVerifiedSabr(
                                 throw IOException("Committed SABR audio does not cover the expected range")
                             }
                             checkCurrent()
+                            SabrIntegrity.recordPublication(this, key, rendition.identity)
                         } catch (failure: Exception) {
                             removeResource(key)
                             throw failure

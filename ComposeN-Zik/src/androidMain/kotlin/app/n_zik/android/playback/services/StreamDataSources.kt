@@ -88,7 +88,7 @@ private fun PlayerServiceModern.createPlaybackDataSourceFactory(
                 selectWithCacheReader(downloadCache, downloadKey) { lease ->
                     val length = if (download?.request?.cacheKey == downloadKey) downloadCache.playbackDownloadLength(download)
                     else verifiedCacheLength(downloadCache, downloadKey)
-                    length?.takeIf { downloadCache.matchesSabrDigest(downloadKey) }?.let {
+                    length?.takeIf { downloadCache.matchesSabrDigest(downloadKey, use = DigestUse.Open) }?.let {
                         PlaybackAudioSource.Selection(
                             cachedDownload.createDataSource(),
                             dataSpec.forCompleteCache(downloadKey, length),
@@ -194,7 +194,7 @@ internal fun selectCompleteStreamingPlayback(
 ): PlaybackAudioSource.Selection? = selectWithCacheReader(cache, videoId) { lease ->
     val rendition = cache.streamingRendition(videoId)
     if (pin == null && !allowOtherQuality && rendition?.quality != quality) return@selectWithCacheReader null
-    val length = cache.verifiedCompleteStreamingLength(videoId, rendition) ?: return@selectWithCacheReader null
+    val length = cache.verifiedCompleteStreamingLength(videoId, rendition, DigestUse.Open) ?: return@selectWithCacheReader null
     val identity = rendition?.let { "stream:${it.identity}" } ?: "legacy:$videoId:$length"
     if (pin != null && pin.identity != identity) return@selectWithCacheReader null
     PlaybackAudioSource.Selection(

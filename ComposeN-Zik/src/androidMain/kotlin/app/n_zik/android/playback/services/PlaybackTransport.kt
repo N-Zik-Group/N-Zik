@@ -124,7 +124,7 @@ internal suspend fun PlayerServiceModern.resolveItemAudioTransport(
                 completedDownload(videoId)?.let { download ->
                     val key = download.request.cacheKey
                     probeCacheEntry(downloadCache, key) {
-                        downloadCache.playbackDownloadLength(download)?.takeIf { downloadCache.matchesSabrDigest(key) }
+                        downloadCache.playbackDownloadLength(download)?.takeIf { downloadCache.matchesSabrDigest(key, use = DigestUse.Probe) }
                     }
                 } == true
             },
@@ -133,7 +133,7 @@ internal suspend fun PlayerServiceModern.resolveItemAudioTransport(
                 val resolvedQuality = audioQualityToInnerTubeX(quality.preference, quality.metered).name
                 rendition != null && rendition.quality == resolvedQuality && probeCacheEntry(cache, videoId) {
                     val current = cache.streamingRendition(videoId)
-                    if (current?.identity != rendition.identity) null else cache.verifiedCompleteStreamingLength(videoId, current)
+                    if (current?.identity != rendition.identity) null else cache.verifiedCompleteStreamingLength(videoId, current, DigestUse.Probe)
                 }
             },
             resolve = {
