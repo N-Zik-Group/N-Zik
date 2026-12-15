@@ -15,4 +15,10 @@
     <string name="home_shortcuts_add">Adaugă scurtătură</string>
     <string name="home_shortcuts_count">Adaugă scurtătură (%1$d/%2$d)</string>
     <string name="home_shortcuts_settings">Alegeți și aranjați comenzile rapide pentru widget-ul Acasă și pentru accesul rapid.</string>
+    <string name="home_shortcuts_hide">Ascunde scurtătura</string>
+    <string name="home_shortcuts_hidden">Scurtături ascunse (%1$d)</string>
+    <string name="home_shortcuts_restore">Selectaţi comenzi rapide pentru a restabili</string>
+    <string name="home_shortcuts_unavailable">%1$s (indisponibil, #%2$d)</string>
+    <string name="home_shortcuts_pin_unavailable">Acest pin este momentan indisponibil.</string>
+    <string name="home_shortcuts_pin_full">Debifați un alt pin pentru a elibera un spațiu.</string>
 </resources>
