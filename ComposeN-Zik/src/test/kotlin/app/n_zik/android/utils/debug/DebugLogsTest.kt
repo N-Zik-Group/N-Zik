@@ -1,13 +1,12 @@
 package app.n_zik.android.utils.debug
 
+import java.io.File
+
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.io.File
-import java.io.IOException
 
 class DebugLogsTest {
 
@@ -44,17 +43,13 @@ class DebugLogsTest {
     }
 
     @Test
-    fun `diagnostic cleanup reports a failure even when the other log was removed`() {
-        val filesDir = logsDir
-        val diagnostics = debugLogFiles(filesDir.resolve("logs").apply { mkdirs() })
+    fun `purge preserves directories and crash logs in the active profile`() {
+        val diagnostics = debugLogFiles(logsDir.resolve("profiles/work/diagnostics").apply { mkdirs() })
         val blocked = diagnostics[0].apply { mkdir() }
-        val child = blocked.resolve("keep.txt").apply { writeText("keep") }
         val crashLog = diagnostics[1].apply { writeText("crash") }
 
-        val failure = assertThrows(IOException::class.java) { clearDiagnosticLogs(filesDir) }
-
-        assertTrue(failure.message.orEmpty().contains(blocked.name))
-        assertTrue(child.exists())
-        assertFalse(crashLog.exists())
+        assertEquals(0, purgeDebugLogs(requireNotNull(blocked.parentFile)))
+        assertTrue(blocked.isDirectory)
+        assertTrue(crashLog.exists())
     }
 }

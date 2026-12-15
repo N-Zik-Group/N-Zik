@@ -1,6 +1,8 @@
 package app.n_zik.android.components.ui.screens.rewind
 
 import java.io.File
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -12,7 +14,7 @@ class RewindCaptureCleanupTest {
     @get:Rule val cache = TemporaryFolder()
 
     @Test
-    fun `capture cleanup waits for a later sweep while an export owns the files`() = runTest {
+    fun `cleanup waits for an active export and classifies only expired captures`() = runTest {
         val shareDir = cache.newFolder("shared_rewind")
         val now = System.currentTimeMillis()
         val cutoff = now - 24L * 60 * 60 * 1_000
@@ -25,13 +27,22 @@ class RewindCaptureCleanupTest {
             assertTrue(setLastModified(cutoff))
         }
 
-        withRewindCaptures {
-            cleanupExpiredRewindCaptures(cache.root, now)
-            assertTrue(expired.exists())
+        val unrelated = File(shareDir, "other.png").apply {
+            writeText("keep")
+            assertTrue(setLastModified(cutoff - 1))
         }
-
-        cleanupExpiredRewindCaptures(cache.root, now)
-        assertFalse(expired.exists())
-        assertTrue(atCutoff.exists())
+        var entered = false
+        val cleanup = withRewindCaptures {
+            launch(start = CoroutineStart.UNDISPATCHED) {
+                withRewindCaptures {
+                    entered = true
+                    assertTrue(isExpiredRewindCapture(expired, now))
+                    assertFalse(isExpiredRewindCapture(atCutoff, now))
+                    assertFalse(isExpiredRewindCapture(unrelated, now))
+                }
+            }.also { assertFalse(entered) }
+        }
+        cleanup.join()
+        assertTrue(entered)
     }
 }

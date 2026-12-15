@@ -1,7 +1,6 @@
 package app.n_zik.android.components.ui.screens.rewind
 
 import java.io.File
-import java.io.IOException
 import kotlin.coroutines.resume
 
 import android.app.Activity
@@ -52,27 +51,6 @@ internal fun isExpiredRewindCapture(file: File, now: Long = System.currentTimeMi
 private fun rewindCaptureDirectory(context: Context): File = ScopedTemporaryFiles.requireWritableDirectory(
     ScopedTemporaryFiles.directory(context, RewindCaptureDirectory, ScopedTemporaryFiles.activeOwner(context))
 )
-
-/** Sweeps only expired captures while no Rewind share or export is using the cache. */
-internal fun cleanupExpiredRewindCaptures(cacheDir: File, now: Long = System.currentTimeMillis()) {
-    if (!rewindCaptureLock.tryLock()) return
-    try {
-        val directory = cacheDir.resolve(RewindCaptureDirectory)
-        if (!directory.exists()) return
-        if (directory.canonicalFile != cacheDir.canonicalFile.resolve(RewindCaptureDirectory)) {
-            throw IOException("Unexpected Rewind capture directory")
-        }
-        val captures = directory.listFiles() ?: throw IOException("Cannot list Rewind captures")
-        for (file in captures) {
-            if (!isExpiredRewindCapture(file, now) || !file.isFile || file.canonicalFile != directory.canonicalFile.resolve(file.name)) continue
-            if (!file.delete() && file.exists()) {
-                throw IOException("Cannot delete expired Rewind capture")
-            }
-        }
-    } finally {
-        rewindCaptureLock.unlock()
-    }
-}
 
 /** Gives recomposition and artwork frames time to settle with [rewindShareCaptureActive] enabled. */
 internal const val RewindPageSettleMs = 900L
