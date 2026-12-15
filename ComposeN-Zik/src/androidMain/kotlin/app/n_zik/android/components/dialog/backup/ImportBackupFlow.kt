@@ -262,7 +262,12 @@ internal fun ImportBackupFlow(
     content(
         ImportBackupControls(
             selectedOptions = selectedOptions,
-            selectOptions = { if (!isImportInProgress()) selectedOptions = it },
+            selectOptions = { options ->
+                if (!isImportInProgress()) {
+                    if (!BackupContent.Themes.isSelected(options)) pendingThemeRestore = null
+                    selectedOptions = options
+                }
+            },
             themeBackup = themeBackup,
             inProgress = isImportInProgress(),
             applying = isApplyingImport(),

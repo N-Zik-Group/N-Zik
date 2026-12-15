@@ -68,7 +68,7 @@ internal fun RescueThemesCard(profiles: Map<String, String>, guardWrite: (() -> 
         }
     }
 
-    fun rememberArchive(uri: Uri) {
+    fun rememberExport(uri: Uri) {
         val id = profile ?: return
         try {
             context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -107,7 +107,7 @@ internal fun RescueThemesCard(profiles: Map<String, String>, guardWrite: (() -> 
                 RescueThemeAction.Export -> null
             },
             guardWrite = guardWrite,
-            onArchiveUsed = ::rememberArchive,
+            onArchiveUsed = ::rememberExport,
             onDismiss = {
                 operation = null
                 importedArchive = null
@@ -229,7 +229,6 @@ private fun RescueThemesDialog(
                                 restoreRescueThemeArchive(context, it, libraries, picks)
                             }
                         }
-                        onArchiveUsed(archive)
                         Toasty.success(context, context.getString(R.string.theme_backup_import_success, result.imported, result.skipped),
                             Toast.LENGTH_SHORT, true).show()
                         onDismiss()

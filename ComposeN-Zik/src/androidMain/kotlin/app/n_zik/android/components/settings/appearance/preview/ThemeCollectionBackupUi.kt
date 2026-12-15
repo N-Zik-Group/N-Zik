@@ -1,7 +1,6 @@
 package app.n_zik.android.components.settings.appearance.preview
 
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -127,11 +126,6 @@ internal fun rememberThemeCollectionBackup(
 
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            try {
-                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            } catch (error: SecurityException) {
-                Timber.tag("ThemeStore").d(error, "Theme archive provider did not grant persistent read access")
-            }
             selection = null
             entries = null
             source = uri
@@ -235,9 +229,16 @@ internal fun rememberThemeCollectionBackup(
                 }
                 !export && source == null -> filePicker.launch(arrayOf("application/zip", "application/octet-stream"))
                 !export && entries != null && checked.isNotEmpty() -> {
-                    val selection = ThemeCollectionImport(checkNotNull(source), checked)
-                    if (onImportPrepared == null) restore(selection)
-                    else onImportPrepared(selection)
+                    val prepared = ThemeCollectionImport(checkNotNull(source), checked)
+                    if (onImportPrepared == null) {
+                        restore(prepared)
+                    } else {
+                        // Only the mixed import owns the confirmed ZIP across cancellation and recreation.
+                        source = null
+                        entries = null
+                        selection = null
+                        onImportPrepared(prepared)
+                    }
                 }
             }
         },

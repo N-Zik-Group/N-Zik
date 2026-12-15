@@ -35,6 +35,15 @@ import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.RestartAppDialog
 import app.n_zik.android.components.import.ImportChainRunner
 import app.n_zik.android.components.onboarding.OnboardingImportScreen
+import app.n_zik.android.components.settings.appearance.preview.StoreAuthor
+import app.n_zik.android.components.settings.appearance.preview.StoreCompatibility
+import app.n_zik.android.components.settings.appearance.preview.StoreFile
+import app.n_zik.android.components.settings.appearance.preview.StoreTheme
+import app.n_zik.android.components.settings.appearance.preview.ThemeCollectionImport
+import app.n_zik.android.components.settings.appearance.preview.encodeThemeAppearance
+import app.n_zik.android.components.settings.appearance.preview.localThemeArchiveId
+import app.n_zik.android.components.settings.appearance.preview.sha256
+import app.n_zik.android.components.settings.appearance.preview.writeThemeArchive
 import app.n_zik.android.core.rescue.RescueFiles
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.styling.Appearance
@@ -53,9 +62,11 @@ import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.serialization.json.Json
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -182,6 +193,67 @@ class ImportBackupFlowTest {
         composeRule.onNodeWithText(context.getString(R.string.backup_import_already_running)).assertIsDisplayed()
         composeRule.runOnIdle { operation.value = checkNotNull(operation.value).copy(succeeded = true) }
         composeRule.waitUntil { !ImportBackupDialog.isActive }
+    }
+
+    @Test fun `mixed restore keeps the selected theme across recreation without persisting access`() {
+        val uri = Uri.parse("content://backup/themes")
+        val database = Uri.parse("content://backup/db")
+        val selection = pickThemesWithDatabase(uri)
+        returnPickerResult("application/zip", database)
+        waitForTarget()
+        composeRule.onNodeWithText("Listener").performClick()
+        composeRule.activityRule.scenario.recreate()
+        composeRule.activityRule.scenario.onActivity { installHost(it, fromOnboarding = false) }
+        waitForTarget()
+        assertListenerSelected()
+        targetSubmit().performClick()
+        composeRule.runOnIdle {
+            verify(exactly = 1) {
+                ImportChainRunner.start(any(), "listener", database, null, null, any(), selection)
+            }
+        }
+        assertFalse(context.contentResolver.persistedUriPermissions.any { it.uri == uri })
+    }
+
+    @Test fun `cancelling the database picker drops the selected ZIP and preserves existing access`() {
+        val uri = Uri.parse("content://backup/existing-themes")
+        val resolver = context.contentResolver
+        resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        try {
+            pickThemesWithDatabase(uri)
+            returnPickerResult("application/zip", null)
+            val choose = context.getString(R.string.theme_backup_choose_zip)
+            composeRule.waitUntil(10_000) { composeRule.onAllNodesWithText(choose).fetchSemanticsNodes().isNotEmpty() }
+            composeRule.onNodeWithText(choose).assertIsEnabled().performClick()
+            returnPickerResult("application/octet-stream", null)
+            verify(exactly = 0) { ImportChainRunner.start(any(), any(), any(), any(), any(), any(), any()) }
+            assertTrue(resolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission })
+        } finally {
+            resolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+    }
+
+    private fun pickThemesWithDatabase(uri: Uri): ThemeCollectionImport {
+        val appearance = encodeThemeAppearance(emptyMap<String, Any>(), emptyMap<String, Any>()).encodeToByteArray()
+        val theme = StoreTheme(
+            1, "12345678-1111-2222-3333-123456789012", 1, "Travel", "Local theme", StoreAuthor(0, "local"),
+            emptyList(), StoreCompatibility(97), StoreFile("appearance.json", appearance.sha256()), emptyList(),
+        )
+        val manifest = Json.encodeToString(theme).encodeToByteArray()
+        val zip = ByteArrayOutputStream().also {
+            writeThemeArchive(it, mapOf(
+                "manifest.json" to manifest, "appearance.json" to appearance, "reviews.json" to "[]".encodeToByteArray(),
+            ))
+        }.toByteArray()
+        openEntry(fromOnboarding = false)
+        option(BackupContent.Themes).performScrollTo().performClick()
+        composeRule.onNodeWithText(context.getString(R.string.theme_backup_choose_zip)).performClick()
+        shadowOf(context.contentResolver).registerInputStream(uri, zip.inputStream())
+        returnPickerResult("application/octet-stream", uri)
+        val label = context.getString(R.string.theme_backup_import_selection)
+        composeRule.waitUntil(10_000) { composeRule.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.onNodeWithText(label).performClick()
+        return ThemeCollectionImport(uri, setOf("${localThemeArchiveId(manifest)}:1"))
     }
 
     @Test fun `settings aborts a combined import when the second picker is cancelled`() {
