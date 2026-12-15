@@ -3,10 +3,12 @@ package app.n_zik.android.components.settings.appearance.preview
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -198,6 +200,34 @@ class ThemeStoreApplicationTest {
         assertEquals(before[homeTabsOrderKey], prefs.all[homeTabsOrderKey])
         undo()
         assertEquals(before, prefs.all)
+    }
+
+    @Test
+    fun `only a matching local Debug archive can use V3 before release`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val stock = bundledDefaultTheme(context, versionCode = 101)
+        val theme = requireNotNull(stock.theme).copy(themeId = "local-example")
+        val saved = stock.copy(theme = theme, imported = true)
+        val version = theme.detailCapability(100, debug = true, local = saved)
+        assertEquals(101, version)
+        assertEquals(StoreSupport.Supported, theme.supportAt(version))
+        val catalog = ThemeStoreCatalog(context.cacheDir, appVersionCode = 100) { _, _ -> error("Offline") }
+        val loaded = catalog.appearance(theme, saved)
+        val colors = setOf(StoreGroup.Colors)
+        val selected = requireNotNull(loaded.selectedSettings(theme, version, colors))
+        val target = context.getSharedPreferences("debug-local", Context.MODE_PRIVATE)
+        val glass = GlassProfilePreferences.preferences(context, "debug-local")
+        val undo = selected.applyTo(target, glass)
+        assertEquals(selected.plain.getValue(colorPaletteModeKey), target.all[colorPaletteModeKey])
+        undo()
+
+        assertNull(loaded.selectedSettings(theme, theme.detailCapability(100, false, saved), colors))
+        assertNull(loaded.selectedSettings(theme, theme.detailCapability(100, true, null), colors))
+        assertEquals(100, theme.detailCapability(100, true, saved.copy(imported = false)))
+        assertEquals(100, requireNotNull(stock.theme).detailCapability(100, true, stock.copy(imported = true)))
+        val future = theme.copy(compatibility = StoreCompatibility(102))
+        assertNull(loaded.selectedSettings(future, future.detailCapability(100, true, saved.copy(theme = future)), colors))
+        assertTrue(runCatching { catalog.appearance(theme, saved.copy(document = saved.document + " ")) }.isFailure)
     }
 
     @Test

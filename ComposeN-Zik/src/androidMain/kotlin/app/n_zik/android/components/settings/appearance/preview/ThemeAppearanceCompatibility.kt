@@ -101,6 +101,13 @@ private fun withoutRetiredV3Spacing(source: String, root: JsonObject): String {
 internal fun themeSubmissionCapability(versionCode: Int, localOnly: Boolean, debug: Boolean): Int =
     if (localOnly && debug) maxOf(versionCode, ThemeAppearanceV3MinimumVersionCode) else versionCode
 
+internal fun StoreTheme.detailCapability(versionCode: Int, debug: Boolean, local: SavedTheme?): Int =
+    themeSubmissionCapability(
+        versionCode,
+        localOnly = themeId != BundledThemeId && local?.imported == true && local.theme == this,
+        debug = debug,
+    )
+
 internal fun localThemeAppearanceForVersion(source: String, versionCode: Int): String {
     val root = Json.parseToJsonElement(source).jsonObject
     val schema = requireNotNull(themeAppearanceSchema(root))

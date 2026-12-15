@@ -115,11 +115,15 @@ internal fun ThemeStoreDetailContent(
     val reviewScroll = rememberScrollState()
     val id = "${theme.themeId}:${theme.revision}"
     val downloaded = builtIn ?: downloads.firstOrNull { it.id == id }
-    val appVersion = BuildConfig.VERSION_CODE
+    val appVersion = theme.detailCapability(
+        BuildConfig.VERSION_CODE,
+        BuildConfig.DEBUG,
+        downloaded.takeIf { localPackage && builtIn == null },
+    )
     val isStock = builtIn?.theme == theme && theme.themeId == BundledThemeId
     val manifestSupport = theme.supportAt(appVersion)
-    var appearance by remember(theme.appearance) { mutableStateOf<StoreAppearance?>(null) }
-    var appearanceFailed by remember(theme.appearance) { mutableStateOf(false) }
+    var appearance by remember(theme.appearance, downloaded) { mutableStateOf<StoreAppearance?>(null) }
+    var appearanceFailed by remember(theme.appearance, downloaded) { mutableStateOf(false) }
     LaunchedEffect(theme, catalog, retry, downloaded, manifestSupport) {
         if (manifestSupport == StoreSupport.Supported) {
             val loaded = loadDetail("appearance") { catalog.appearance(theme, downloaded) }
@@ -413,7 +417,7 @@ internal fun ThemeStoreDetailContent(
                 .maxByOrNull { it.revision }
             val updateTarget = latestTheme?.takeIf {
                 !offline && !localPackage && downloaded != null && it.revision > theme.revision &&
-                    it.supportAt(appVersion) == StoreSupport.Supported &&
+                    it.supportAt(BuildConfig.VERSION_CODE) == StoreSupport.Supported &&
                     library.download("${theme.themeId}:${it.revision}") == null
             }?.revision
             val isUpdate = !localPackage && latestTheme?.revision == theme.revision && library.downloads().any {

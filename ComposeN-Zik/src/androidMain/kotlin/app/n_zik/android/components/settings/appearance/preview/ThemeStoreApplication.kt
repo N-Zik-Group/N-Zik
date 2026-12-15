@@ -145,8 +145,8 @@ internal fun StoreAppearance.selectedSettings(
     bundled: Boolean = false,
 ): ThemeSettings? {
     val isStock = bundled && theme.themeId == BundledThemeId
-    if (theme.supportAt(versionCode) != StoreSupport.Supported || versionCode < minimumVersionCode) return null
-    val selected = selectedGroups(selection) ?: return null
+    if (theme.supportAt(versionCode) != StoreSupport.Supported) return null
+    val selected = selectedSettings(theme.compatibility, versionCode, selection) ?: return null
     if (!isStock) return selected
 
     // Stock resets local defaults without requiring optional fields in its portable document.
