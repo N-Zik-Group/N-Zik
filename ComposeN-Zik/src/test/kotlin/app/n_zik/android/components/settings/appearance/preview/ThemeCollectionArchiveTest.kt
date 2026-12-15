@@ -1,5 +1,6 @@
 package app.n_zik.android.components.settings.appearance.preview
 
+import java.io.InputStream
 import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
@@ -456,3 +457,21 @@ class ThemeCollectionArchiveTest {
             }.toMutableMap()
         }
 }
+
+private fun readThemeArchive(context: Context, source: InputStream): SavedTheme {
+    return withThemeCollection(context, source, ThemeArchiveZipByteLimit) { zip ->
+        fun read(path: String, limit: Int) =
+            zip.getInputStream(checkNotNull(zip.getEntry(path))).use { it.readThemeBytes(limit) }
+        val manifest = read("manifest.json", ThemeMetadataLimit)
+        val theme = parseStoreTheme(manifest.decodeToString(throwOnInvalidSequence = true), allowLocalAuthor = true)
+        val expected = themeArchivePaths(theme)
+        require(zip.size() == expected.size && zip.entries().asSequence().all { !it.isDirectory && it.name in expected })
+        val document = validateThemeArchiveDocuments(theme, ::read, validateFeatureCompatibility = false)
+        cacheThemeArchivePreviews(context, theme) { read(it, SubmissionPreviewLimit) }
+        // A local package must never overwrite an online download with the same ID.
+        val localId = localThemeArchiveId(manifest)
+        SavedTheme(theme.title, document, theme.copy(themeId = localId), imported = true)
+    }
+}
+
+private const val ThemeArchiveZipByteLimit = 514L * 1024 * 1024

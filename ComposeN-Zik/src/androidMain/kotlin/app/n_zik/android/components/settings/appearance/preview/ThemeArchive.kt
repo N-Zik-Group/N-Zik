@@ -1,47 +1,11 @@
 package app.n_zik.android.components.settings.appearance.preview
 
 import java.io.File
-import java.io.InputStream
 import java.util.UUID
-import java.util.zip.ZipFile
 
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.util.AtomicFile
-
-internal fun readThemeArchive(context: Context, source: InputStream): SavedTheme {
-    val archive = File.createTempFile("theme-", ".zip", context.cacheDir)
-    try {
-        archive.outputStream().use { output ->
-            val buffer = ByteArray(32 * 1024)
-            var size = 0L
-            while (true) {
-                val count = source.read(buffer)
-                if (count == -1) break
-                size += count
-                require(size <= ThemeArchiveZipByteLimit)
-                output.write(buffer, 0, count)
-            }
-        }
-        return ZipFile(archive).use { zip ->
-            fun read(path: String, limit: Int) =
-                zip.getInputStream(checkNotNull(zip.getEntry(path))).use { it.readThemeBytes(limit) }
-            val manifest = read("manifest.json", ThemeMetadataLimit)
-            val theme = parseStoreTheme(manifest.decodeToString(throwOnInvalidSequence = true), allowLocalAuthor = true)
-            val expected = themeArchivePaths(theme)
-            require(zip.size() == expected.size && zip.entries().asSequence().all { !it.isDirectory && it.name in expected })
-            val document = validateThemeArchiveDocuments(theme, ::read, validateFeatureCompatibility = false)
-            cacheThemeArchivePreviews(context, theme) { read(it, SubmissionPreviewLimit) }
-            // A local package must never overwrite an online download with the same ID.
-            val localId = localThemeArchiveId(manifest)
-            SavedTheme(theme.title, document, theme.copy(themeId = localId), imported = true)
-        }
-    } finally {
-        archive.delete()
-    }
-}
-
-private const val ThemeArchiveZipByteLimit = 514L * 1024 * 1024
 
 internal fun localThemeArchiveId(manifest: ByteArray): String =
     UUID.nameUUIDFromBytes(("nzik-local:" + manifest.sha256()).encodeToByteArray()).toString()

@@ -1,5 +1,9 @@
 package app.n_zik.android.components.podcast
 
+import kotlinx.coroutines.withContext
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.components.playlist.refreshPlaylistSource
+import app.n_zik.android.core.database.isPodcastBrowseId
 import android.app.Application
 import android.content.Context
 import androidx.room.Room
@@ -261,4 +265,16 @@ class PodcastBookmarkDatabaseTest {
         assertNull(removeSavedPodcastBookmark(saved.id))
         assertNull(Database.playlistTable.findByBrowseId(podcastId).first())
     }
+}
+
+/** Replaces only this snapshot's mappings after a successful exact-ID podcast fetch. */
+private suspend fun refreshPodcastPlaylist(
+    playlistId: Long,
+    browseId: String,
+    loadEpisodes: suspend (String) -> List<MediaItem>?,
+): Boolean = withContext(NzikDispatchers.DATA) {
+    if (!isPodcastBrowseId(browseId)) return@withContext false
+    val latest = Database.playlistTable.findById(playlistId).first()
+        ?.takeIf { it.browseId == browseId && !it.isEditable } ?: return@withContext false
+    refreshPlaylistSource(latest, load = loadEpisodes)
 }

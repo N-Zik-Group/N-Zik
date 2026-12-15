@@ -2,19 +2,16 @@ package app.n_zik.android.components.podcast
 
 import android.os.SystemClock
 import android.util.LruCache
-import androidx.media3.common.MediaItem
 import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.utils.asPodcastMediaItem
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.isPodcastBrowseId
 import app.n_zik.android.core.database.podcastSourceBrowseId
-import app.n_zik.android.components.playlist.refreshPlaylistSource
 import app.n_zik.android.components.playlist.loadCompletePodcastEpisodes
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.CancellationException
@@ -84,20 +81,6 @@ fun launchSavedPodcastBookmarkToggle(
         }
     }
     return true
-}
-
-/** Replaces only this snapshot's mappings after a successful exact-ID podcast fetch. */
-internal suspend fun refreshPodcastPlaylist(
-    playlistId: Long,
-    browseId: String,
-    loadEpisodes: suspend (String) -> List<MediaItem>? = { id ->
-        loadCompletePodcastEpisodes(id).map { it.asPodcastMediaItem(id) }
-    },
-): Boolean = withContext(NzikDispatchers.DATA) {
-    if (!isPodcastBrowseId(browseId)) return@withContext false
-    val latest = Database.playlistTable.findById(playlistId).first()
-        ?.takeIf { it.browseId == browseId && !it.isEditable } ?: return@withContext false
-    refreshPlaylistSource(latest, load = loadEpisodes)
 }
 
 private data class VerifiedPodcastEpisodes(val checkedAt: Long, val ids: Set<String>)
