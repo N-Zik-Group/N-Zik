@@ -17,6 +17,7 @@ import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.DialogFrame
 import app.n_zik.android.typography
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 
 /**
@@ -52,16 +53,16 @@ fun ModuleInfoDialog(
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState()).padding(24.dp),
             ) {
-                if (content == null) {
+                ShimmerSlot(content == null, placeholder = {
                     ItemTextPlaceholder(
                         text = loadingText,
                         style = typography().xs,
                         modifier = Modifier.fillMaxWidth(),
                         maxLines = Int.MAX_VALUE,
                     )
-                } else {
+                }) {
                     BasicText(
-                        text = content,
+                        text = requireNotNull(content),
                         style = typography().xs.copy(color = colorPalette().textSecondary),
                         modifier = Modifier.fillMaxWidth(),
                     )

@@ -2,7 +2,6 @@
 
 package app.n_zik.android.components.menu.player
 
-import app.n_zik.android.components.ui.UiRetryButton
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -52,11 +51,15 @@ import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.MenuSectionTitle
 import app.n_zik.android.components.theme.paletteDarkness
+import app.n_zik.android.components.ui.UiRetryButton
 import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.AudioQualityFormat
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.typography
+import app.n_zik.android.ui.components.LazyShimmer
+import app.n_zik.android.ui.components.ShimmerSlot
+import app.n_zik.android.ui.components.rememberShimmerRows
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.audioQualityFormatKey
@@ -108,67 +111,71 @@ internal fun AudioDeviceMenuOptions(
     }
     if (menuStyle == MenuStyle.List) {
         ListMenu.Menu(title = stringResource(R.string.audio_devices), showDragHandle = true) {
-            MenuSectionTitle(stringResource(R.string.audio_output_title))
-            if (isLoading) {
-                AudioDeviceListLoadingRows()
-            } else if (error != null) {
-                AudioDeviceRetry(error, onRetry)
-            } else {
-                shownDevices.forEach { dev ->
-                    ListMenu.Entry(
-                        text = dev.name,
-                        enabled = !isCarProjectionActive || dev.isActive || dev.isCar,
-                        icon = {
-                            val iconColor = if (dev.isActive) colorPalette().accent else colorPalette().text
-                            val isActuallyCar = dev.isCar || (dev.type != AudioDeviceType.PC && dev.isActive && isCarProjectionActive)
-                            Box(
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .iconBadgeBackground(
-                                        color = if (dev.isActive) colorPalette().accent.copy(alpha = 0.2f) else colorPalette().accent.copy(alpha = 0.1f),
-                                        shape = uiRoundnessShape()
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                val iconRes = getBottomSheetDeviceIcon(dev.type, dev.name, isActuallyCar)
-                                if (iconRes is ImageVector) {
-                                    Icon(
-                                        imageVector = iconRes,
-                                        contentDescription = null,
-                                        tint = iconColor,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                } else if (iconRes is Int) {
-                                    Icon(
-                                        painter = painterResource(id = iconRes),
-                                        contentDescription = null,
-                                        tint = iconColor,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
-                        },
-                        modifier = Modifier.audioOptionSelection(dev.isActive)
-                            .then(if (dev.isActive) selectedRowBackground else Modifier),
-                        subtitle = if (dev.type == AudioDeviceType.PC) bridgePcSubtitle else dev.batteryLevel?.let { formatAudioDeviceBattery(context, it) },
-                        trailingContent = {
-                            AnimatedVisibility(
-                                visible = dev.isActive,
-                                enter = fadeIn() + scaleIn(),
-                                exit = fadeOut() + scaleOut()
-                            ) {
-                                RadioButton(
-                                    selected = true,
-                                    onClick = null,
-                                    colors = RadioButtonDefaults.colors(
-                                        selectedColor = colorPalette().accent,
-                                        unselectedColor = colorPalette().textSecondary
-                                    )
-                                )
-                            }
-                        },
-                        onClick = { selectDevice(dev) }
-                    )
+            AudioOutputTitle(isLoading)
+            ShimmerSlot(isLoading, placeholder = {
+                Column { AudioDeviceListLoadingRows() }
+            }) {
+                Column {
+                    if (error != null) {
+                        AudioDeviceRetry(error, onRetry)
+                    } else {
+                        shownDevices.forEach { dev ->
+                            ListMenu.Entry(
+                                text = dev.name,
+                                enabled = !isCarProjectionActive || dev.isActive || dev.isCar,
+                                icon = {
+                                    val iconColor = if (dev.isActive) colorPalette().accent else colorPalette().text
+                                    val isActuallyCar = dev.isCar || (dev.type != AudioDeviceType.PC && dev.isActive && isCarProjectionActive)
+                                    Box(
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .iconBadgeBackground(
+                                                color = if (dev.isActive) colorPalette().accent.copy(alpha = 0.2f) else colorPalette().accent.copy(alpha = 0.1f),
+                                                shape = uiRoundnessShape()
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        val iconRes = getBottomSheetDeviceIcon(dev.type, dev.name, isActuallyCar)
+                                        if (iconRes is ImageVector) {
+                                            Icon(
+                                                imageVector = iconRes,
+                                                contentDescription = null,
+                                                tint = iconColor,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        } else if (iconRes is Int) {
+                                            Icon(
+                                                painter = painterResource(id = iconRes),
+                                                contentDescription = null,
+                                                tint = iconColor,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.audioOptionSelection(dev.isActive)
+                                    .then(if (dev.isActive) selectedRowBackground else Modifier),
+                                subtitle = if (dev.type == AudioDeviceType.PC) bridgePcSubtitle else dev.batteryLevel?.let { formatAudioDeviceBattery(context, it) },
+                                trailingContent = {
+                                    AnimatedVisibility(
+                                        visible = dev.isActive,
+                                        enter = fadeIn() + scaleIn(),
+                                        exit = fadeOut() + scaleOut()
+                                    ) {
+                                        RadioButton(
+                                            selected = true,
+                                            onClick = null,
+                                            colors = RadioButtonDefaults.colors(
+                                                selectedColor = colorPalette().accent,
+                                                unselectedColor = colorPalette().textSecondary
+                                            )
+                                        )
+                                    }
+                                },
+                                onClick = { selectDevice(dev) }
+                            )
+                        }
+                    }
                 }
             }
             MenuSectionTitle(stringResource(R.string.player_statistics_volume_label))
@@ -223,18 +230,23 @@ internal fun AudioDeviceMenuOptions(
             Spacer(modifier = Modifier.height(32.dp))
         }
     } else {
+        val rowFade = rememberShimmerRows(isLoading, 0)
         GridMenu.Menu(title = stringResource(R.string.audio_devices), showDragHandle = true) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                MenuSectionTitle(stringResource(R.string.audio_output_title))
+                AudioOutputTitle(isLoading)
             }
             if (isLoading) {
-                items(count = AudioDeviceLoadingCount, key = { "audio-device-loading-$it" }) { index ->
-                    AudioDeviceGridLoadingTile(
-                        modifier = if (index == 0) Modifier.progressSemantics() else Modifier,
-                    )
+                items(
+                    count = AudioDeviceLoadingCount,
+                    key = { "audio-device-loading-$it" },
+                    contentType = { "audio-device-loading" },
+                ) {
+                    LazyShimmer(rowFade) { AudioDeviceGridLoadingTile() }
                 }
             } else if (error != null) {
-                item(span = { GridItemSpan(maxLineSpan) }) { AudioDeviceRetry(error, onRetry) }
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Box(rowFade.modifier(0)) { AudioDeviceRetry(error, onRetry) }
+                }
             } else items(
                 count = shownDevices.size,
                 key = { index -> "${shownDevices[index].deviceId}_${shownDevices[index].isCar}_${index}" }
@@ -244,7 +256,7 @@ internal fun AudioDeviceMenuOptions(
                 GridMenu.Entry(
                     text = dev.name,
                     enabled = !isCarProjectionActive || dev.isActive || dev.isCar,
-                    modifier = Modifier.audioOptionSelection(dev.isActive),
+                    modifier = rowFade.modifier(index).audioOptionSelection(dev.isActive),
                     iconHasOwnBackground = true,
                     selected = dev.isActive,
                     icon = {
@@ -392,20 +404,26 @@ private fun AudioDeviceRetry(error: String, onRetry: () -> Unit) {
 private const val AudioDeviceLoadingCount = 3
 
 @Composable
+private fun AudioOutputTitle(isLoading: Boolean) {
+    Box(if (isLoading) Modifier.progressSemantics() else Modifier) {
+        MenuSectionTitle(stringResource(R.string.audio_output_title))
+    }
+}
+
+@Composable
 private fun AudioDeviceListLoadingRows() {
-    repeat(AudioDeviceLoadingCount) { index ->
+    repeat(AudioDeviceLoadingCount) {
         ListMenu.Entry(
             text = "",
             icon = { AudioDeviceIconPlaceholder() },
-            modifier = if (index == 0) Modifier.progressSemantics() else Modifier,
             loading = true,
         )
     }
 }
 
 @Composable
-private fun AudioDeviceGridLoadingTile(modifier: Modifier = Modifier) {
-    Box(modifier, contentAlignment = Alignment.BottomCenter) {
+private fun AudioDeviceGridLoadingTile() {
+    Box(contentAlignment = Alignment.BottomCenter) {
         GridMenu.Entry(
             text = "",
             icon = { AudioDeviceIconPlaceholder() },

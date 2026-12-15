@@ -45,6 +45,8 @@ import app.n_zik.android.components.ui.screens.rewind.slides.RewindPlaylistArtwo
 import app.n_zik.android.components.ui.screens.rewind.slides.formatRewindNumber
 import app.n_zik.android.components.ui.screens.rewind.slides.rewindCollageFrame
 import app.n_zik.android.components.ui.screens.rewind.slides.rewindCount
+import app.n_zik.android.ui.components.ShimmerFade
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.shimmerEffect
@@ -96,89 +98,92 @@ internal fun RewindHomeYearRow(
                     onClick = if (locked) onLockedTap else onClick),
             contentAlignment = Alignment.CenterStart
         ) {
-            if (shimmer) {
-                Spacer(Modifier.fillMaxSize().alpha(0.25f).shimmerEffect())
-            } else if (locked) {
-                // Hide previews to avoid spoiling the annual deck.
-                RewindHomeLauncherBox(Modifier.fillMaxSize())
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.7f))
-                )
-            } else if (hasArtwork) {
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(modifier = Modifier.weight(1f)) {
-                        if (tops.song.isNullOrBlank()) {
-                            RewindHomeLauncherBox(Modifier.fillMaxSize())
-                        } else {
-                            RewindArtwork(
-                                imageUrl = tops.song,
-                                contentDescription = null,
-                                modifier = Modifier.fillMaxSize()
-                            )
+            if (!shimmer) {
+                if (locked) {
+                    // Hide previews to avoid spoiling the annual deck.
+                    RewindHomeLauncherBox(Modifier.fillMaxSize())
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.7f))
+                    )
+                } else if (hasArtwork) {
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            if (tops.song.isNullOrBlank()) {
+                                RewindHomeLauncherBox(Modifier.fillMaxSize())
+                            } else {
+                                RewindArtwork(
+                                    imageUrl = tops.song,
+                                    contentDescription = null,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
+                        Box(modifier = Modifier.weight(1f)) {
+                            if (tops.album.isNullOrBlank()) {
+                                RewindHomeLauncherBox(Modifier.fillMaxSize())
+                            } else {
+                                RewindArtwork(
+                                    imageUrl = tops.album,
+                                    contentDescription = null,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
+                        Box(modifier = Modifier.weight(1f)) {
+                            if (tops.artist.isNullOrBlank()) {
+                                RewindHomeLauncherBox(Modifier.fillMaxSize())
+                            } else {
+                                RewindArtwork(
+                                    imageUrl = tops.artist,
+                                    contentDescription = null,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
+                        // Size the mosaic by height so its covers fill the quadrant.
+                        BoxWithConstraints(modifier = Modifier.weight(1f)) {
+                            val playlist = tops.playlist
+                            if (playlist != null) {
+                                RewindPlaylistArtwork(
+                                    playlistId = playlist.playlist.id,
+                                    title = playlist.playlist.cleanName(),
+                                    name = playlist.playlist.name,
+                                    browseId = playlist.playlist.browseId,
+                                    isYoutubePlaylist = playlist.playlist.isYoutubePlaylist,
+                                    sizeDp = maxHeight,
+                                    shape = RoundedCornerShape(0.dp),
+                                    emptyFallback = true,
+                                    // The year row paints its own dark scrim over the strip.
+                                    dimOverlay = false,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                RewindHomeLauncherBox(Modifier.fillMaxSize())
+                            }
                         }
                     }
-                    Box(modifier = Modifier.weight(1f)) {
-                        if (tops.album.isNullOrBlank()) {
-                            RewindHomeLauncherBox(Modifier.fillMaxSize())
-                        } else {
-                            RewindArtwork(
-                                imageUrl = tops.album,
-                                contentDescription = null,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
-                    }
-                    Box(modifier = Modifier.weight(1f)) {
-                        if (tops.artist.isNullOrBlank()) {
-                            RewindHomeLauncherBox(Modifier.fillMaxSize())
-                        } else {
-                            RewindArtwork(
-                                imageUrl = tops.artist,
-                                contentDescription = null,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
-                    }
-                    // Size the mosaic by height so its covers fill the quadrant.
-                    BoxWithConstraints(modifier = Modifier.weight(1f)) {
-                        val playlist = tops.playlist
-                        if (playlist != null) {
-                            RewindPlaylistArtwork(
-                                playlistId = playlist.playlist.id,
-                                title = playlist.playlist.cleanName(),
-                                name = playlist.playlist.name,
-                                browseId = playlist.playlist.browseId,
-                                isYoutubePlaylist = playlist.playlist.isYoutubePlaylist,
-                                sizeDp = maxHeight,
-                                shape = RoundedCornerShape(0.dp),
-                                emptyFallback = true,
-                                // The year row paints its own dark scrim over the strip.
-                                dimOverlay = false,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        } else {
-                            RewindHomeLauncherBox(Modifier.fillMaxSize())
-                        }
-                    }
+                    // The scrim keeps the text legible over any artwork.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.7f))
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.55f))
+                    )
+                    RewindHomeLauncherBox(Modifier.fillMaxSize())
                 }
-                // The scrim keeps the text legible over any artwork.
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.7f))
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.55f))
-                )
-                RewindHomeLauncherBox(Modifier.fillMaxSize())
+            }
+            ShimmerFade(shimmer, Modifier.fillMaxSize()) {
+                Spacer(Modifier.fillMaxSize().alpha(0.25f).shimmerEffect())
             }
             Column(
                 modifier = Modifier
@@ -262,35 +267,38 @@ internal fun RewindHomeMonthCell(
                     }),
             contentAlignment = Alignment.CenterStart
         ) {
-            if (shimmer) {
-                Spacer(Modifier.fillMaxSize().alpha(0.25f).shimmerEffect())
-            } else if (showArtwork) {
-                RewindHomeMonthCollage(tops, Modifier.fillMaxSize())
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.7f))
-                )
-            } else {
-                RewindHomeLauncherBox(Modifier.fillMaxSize())
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.7f))
-                )
-                if (locked) {
+            if (!shimmer) {
+                if (showArtwork) {
+                    RewindHomeMonthCollage(tops, Modifier.fillMaxSize())
                     Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.locked),
-                            contentDescription = null,
-                            tint = Color.White.copy(alpha = 0.7f),
-                            modifier = Modifier.size(24.dp)
-                        )
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.7f))
+                    )
+                } else {
+                    RewindHomeLauncherBox(Modifier.fillMaxSize())
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.7f))
+                    )
+                    if (locked) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.locked),
+                                contentDescription = null,
+                                tint = Color.White.copy(alpha = 0.7f),
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
                     }
                 }
+            }
+            ShimmerFade(shimmer, Modifier.fillMaxSize()) {
+                Spacer(Modifier.fillMaxSize().alpha(0.25f).shimmerEffect())
             }
             Column(modifier = Modifier.padding(9.dp)) {
                 RewindValueText(shimmer,
@@ -346,14 +354,16 @@ internal fun RewindValueText(
     fontWeight: FontWeight? = null,
     letterSpacing: TextUnit = TextUnit.Unspecified,
 ) {
-    if (shimmer) {
+    ShimmerSlot(shimmer, placeholder = {
         val style = LocalTextStyle.current
         MeasuredMetadataPlaceholder(text, style.copy(
             fontSize = if (fontSize == TextUnit.Unspecified) style.fontSize else fontSize,
             fontWeight = fontWeight ?: style.fontWeight,
             letterSpacing = if (letterSpacing == TextUnit.Unspecified) style.letterSpacing else letterSpacing,
         ))
-    } else Text(text, color = color, fontSize = fontSize, fontWeight = fontWeight, letterSpacing = letterSpacing)
+    }) {
+        Text(text, color = color, fontSize = fontSize, fontWeight = fontWeight, letterSpacing = letterSpacing)
+    }
 }
 
 /** Formats compact listening time using the deck string for durations under an hour. */

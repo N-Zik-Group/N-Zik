@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.colorPalette
@@ -68,12 +69,14 @@ internal fun ProfileStateActionCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(modifier = Modifier.height(2.dp))
-                if (description == null) {
+                ShimmerSlot(description == null, placeholder = {
                     ItemTextPlaceholder(null, typography().xxs, width = 0.62f)
-                } else BasicText(
-                    text = description,
-                    style = typography().xxs.copy(color = palette.textSecondary),
-                )
+                }) {
+                    BasicText(
+                        text = requireNotNull(description),
+                        style = typography().xxs.copy(color = palette.textSecondary),
+                    )
+                }
             }
         }
     }

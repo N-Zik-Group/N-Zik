@@ -92,7 +92,7 @@ fun RewindHomeScreen(
             .fillMaxSize()
             .background(palette.background0)
     ) {
-        val showShimmer = uiState.isLoading || forceLoadingShimmerPreview()
+        val showShimmer = (uiState.isLoading && uiState.years.isEmpty()) || forceLoadingShimmerPreview()
         val fallback = remember(showShimmer, uiState.years.isEmpty()) {
             if (!showShimmer || uiState.years.isNotEmpty()) null else {
                 val artworks = TopArtworks(null, null, null, null)

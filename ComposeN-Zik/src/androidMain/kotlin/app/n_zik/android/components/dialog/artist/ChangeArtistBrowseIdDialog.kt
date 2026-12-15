@@ -1,6 +1,7 @@
 package app.n_zik.android.components.dialog.artist
 
 import java.util.UUID
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,6 +31,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.R
 import app.n_zik.android.appContext
@@ -54,7 +56,9 @@ import app.n_zik.android.core.database.trackBrowseIdOrigin
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.surfaceColor
+import app.n_zik.android.ui.components.LazyShimmer
 import app.n_zik.android.ui.components.MenuState
+import app.n_zik.android.ui.components.rememberShimmerRows
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.uiRoundnessShape
@@ -177,26 +181,25 @@ class ChangeArtistBrowseIdDialog private constructor(
                 }
             }
 
+            val rowFade = rememberShimmerRows(search.isSearching, 0)
             search.Feedback()
-            if (search.isSearching) {
-                LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp)) {
+            LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp)) {
+                if (search.isSearching) {
                     items(5, key = { "browse-id-loading-$it" }, contentType = { "loading" }) {
-                        BrowseIdSearchResultRow(artworkShape = artistThumbnailShape(), loading = true)
+                        LazyShimmer(rowFade) {
+                            BrowseIdSearchResultRow(artworkShape = artistThumbnailShape(), loading = true)
+                        }
                     }
-                }
-            } else if (results?.isEmpty() == true) {
-                Spacer(Modifier.height(160.dp))
-            } else if (results != null) {
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp)
-                ) {
+                } else if (results?.isEmpty() == true) {
+                    item(key = "empty") { Spacer(Modifier.height(160.dp)) }
+                } else if (results != null) {
                     items(results, key = { it.key }, contentType = { "artist" }) { item ->
                         BrowseIdSearchResultRow(
                             artworkShape = artistThumbnailShape(),
                             thumbnailUrl = item.thumbnail?.url,
                             title = item.title.orEmpty(),
                             subtitle = item.subscribersCountText.orEmpty(),
-                            modifier = Modifier.animateItem().clickable(enabled = !save.saving) {
+                            modifier = rowFade.modifier(0).animateItem(fadeInSpec = null).clickable(enabled = !save.saving) {
                                 val browseId = item.key.takeIf(String::isNotBlank) ?: return@clickable
                                 val newId = "$MODIFIED_PREFIX$browseId"
                                 save.submit(this@ChangeArtistBrowseIdDialog, menuState) {

@@ -48,6 +48,7 @@ import androidx.core.content.ContextCompat
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.components.settings.common.SettingsSectionCard
 import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.R
 import app.n_zik.android.bridge.BridgeServerController
@@ -309,7 +310,7 @@ internal fun PairedDevicesCard(devices: List<PairedDevice>?) {
         headerModifier = Modifier.settingsSearchTarget(BridgePairedDevicesSettingsTarget),
         content = {
             Column(modifier = Modifier.fillMaxWidth()) {
-                if (devices == null) {
+                ShimmerSlot(devices == null, placeholder = {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -320,41 +321,45 @@ internal fun PairedDevicesCard(devices: List<PairedDevice>?) {
                         }
                         Spacer(Modifier.width(100.dp).height(40.dp).clip(uiRoundnessShape()).shimmerEffect())
                     }
-                } else if (devices.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.bridge_paired_devices_empty),
-                        style = typography().xs,
-                        color = palette.textSecondary,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                devices.orEmpty().forEach { device ->
-                    val date = Date(device.pairedAtMs)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(text = device.deviceName, style = typography().s.semiBold, color = palette.text)
+                }) {
+                    Column {
+                        if (devices?.isEmpty() == true) {
                             Text(
-                                text = stringResource(
-                                    R.string.bridge_paired_on,
-                                    "${dateFormat.format(date)} ${timeFormat.format(date)}",
-                                ),
+                                text = stringResource(R.string.bridge_paired_devices_empty),
                                 style = typography().xs,
                                 color = palette.textSecondary,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
-                        PairingButton(
-                            text = stringResource(R.string.bridge_revoke),
-                            containerColor = palette.red,
-                            contentColor = palette.textSecondary,
-                            fillWidth = false,
-                            onClick = { toRevoke = device },
-                        )
+                        devices.orEmpty().forEach { device ->
+                            val date = Date(device.pairedAtMs)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(text = device.deviceName, style = typography().s.semiBold, color = palette.text)
+                                    Text(
+                                        text = stringResource(
+                                            R.string.bridge_paired_on,
+                                            "${dateFormat.format(date)} ${timeFormat.format(date)}",
+                                        ),
+                                        style = typography().xs,
+                                        color = palette.textSecondary,
+                                    )
+                                }
+                                PairingButton(
+                                    text = stringResource(R.string.bridge_revoke),
+                                    containerColor = palette.red,
+                                    contentColor = palette.textSecondary,
+                                    fillWidth = false,
+                                    onClick = { toRevoke = device },
+                                )
+                            }
+                        }
                     }
                 }
             }

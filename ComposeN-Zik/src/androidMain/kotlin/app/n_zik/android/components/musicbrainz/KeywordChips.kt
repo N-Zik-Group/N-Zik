@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.shimmerEffect
@@ -45,16 +45,15 @@ fun KeywordChips(
                 onClick = { onKeywordClick(keyword) },
                 enabled = !forceShimmer,
                 label = {
-                    Text(
-                        text = title,
-                        style = typography().xxs.semiBold,
-                        modifier = if (forceShimmer) Modifier
-                            .clip(uiRoundnessShape())
-                            .shimmerEffect()
-                            .drawWithContent {}
-                            .clearAndSetSemantics {}
-                        else Modifier,
-                    )
+                    ShimmerSlot(forceShimmer, placeholder = {
+                        Text(
+                            text = title,
+                            style = typography().xxs.semiBold,
+                            modifier = Modifier.clip(uiRoundnessShape()).shimmerEffect().drawWithContent {},
+                        )
+                    }) {
+                        Text(text = title, style = typography().xxs.semiBold)
+                    }
                 },
                 colors = SuggestionChipDefaults.suggestionChipColors(
                     containerColor = colorPalette().background1,

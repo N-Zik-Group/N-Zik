@@ -39,6 +39,7 @@ import app.n_zik.android.components.ui.UiTextButton as TextButton
 import app.n_zik.android.components.ui.header.clampedLabelMaxWidth
 import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.typography
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.conditional
@@ -391,22 +392,24 @@ internal fun ColumnScope.MaintenanceListContent(
                             .clip(CircleShape)
                             .background(palette.textSecondary),
                 )
-                if (content.readPhase == MaintenanceReadPhase.Pending) {
+                ShimmerSlot(content.readPhase == MaintenanceReadPhase.Pending, placeholder = {
                     ItemTextPlaceholder(null, typography().xs, modifier = Modifier.width(statusColumnWidth), width = 0.68f)
-                } else Text(
-                    text = if (content.readPhase == MaintenanceReadPhase.Unavailable) {
-                        stringResource(R.string.common_load_failed)
-                    } else content.debugStatus,
-                    style = typography().xs,
-                    color = palette.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .width(statusColumnWidth)
-                        .conditional(!isScrollingTextDisabled) {
-                            basicMarquee(iterations = Int.MAX_VALUE)
-                        },
-                )
+                }) {
+                    Text(
+                        text = if (content.readPhase == MaintenanceReadPhase.Unavailable) {
+                            stringResource(R.string.common_load_failed)
+                        } else content.debugStatus,
+                        style = typography().xs,
+                        color = palette.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .width(statusColumnWidth)
+                            .conditional(!isScrollingTextDisabled) {
+                                basicMarquee(iterations = Int.MAX_VALUE)
+                            },
+                    )
+                }
                 // A missing log file is handled by the dialogs.
                 if (content.debugButtonsVisible) {
                     TextButton(onClick = content.onViewDebug) {
@@ -437,17 +440,16 @@ internal fun StatusTrailing(
 ) {
     val isScrollingTextDisabled by rememberPreference(disableScrollingTextKey, false)
     val statusColor = if (readPhase == MaintenanceReadPhase.Unavailable) colorPalette().textSecondary else color
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        val dot = Modifier.size(8.dp).clip(CircleShape)
-        if (readPhase == MaintenanceReadPhase.Pending) {
+    val dot = Modifier.size(8.dp).clip(CircleShape)
+    ShimmerSlot(readPhase == MaintenanceReadPhase.Pending, placeholder = {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Spacer(dot.shimmerEffect())
             Box(Modifier.width(columnWidth)) {
                 ItemTextPlaceholder(null, typography().xs, width = 0.68f)
             }
-        } else {
+        }
+    }) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Box(dot.background(statusColor))
             Text(
                 text = if (readPhase == MaintenanceReadPhase.Unavailable) stringResource(R.string.common_load_failed) else status,
@@ -463,15 +465,15 @@ internal fun StatusTrailing(
     }
 }
 
-@Composable
-internal fun SettingIcon(@DrawableRes icon: Int, color: Color) {
-    Box(
-        modifier =
-            Modifier
-                .size(32.dp)
-                .iconBadgeBackground(color.copy(alpha = 0.1f), uiRoundnessShape()),
-        contentAlignment = Alignment.Center,
-    ) {
+    @Composable
+    internal fun SettingIcon(@DrawableRes icon: Int, color: Color) {
+        Box(
+            modifier =
+                Modifier
+                    .size(32.dp)
+                    .iconBadgeBackground(color.copy(alpha = 0.1f), uiRoundnessShape()),
+            contentAlignment = Alignment.Center,
+        ) {
         Icon(
             painter = painterResource(icon),
             contentDescription = null,

@@ -51,6 +51,7 @@ import app.n_zik.android.extensions.lastfm.lastfmAvatarUrlKey
 import app.n_zik.android.extensions.lastfm.lastfmSessionKey
 import app.n_zik.android.extensions.lastfm.lastfmUsernameKey
 import app.n_zik.android.typography
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.FACE_INITIALS_COLOR_COUNT
@@ -274,50 +275,54 @@ fun ProfileCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (face == null) {
+                ShimmerSlot(face == null, placeholder = {
                     Spacer(Modifier.size(ProfileCardAvatarSize).clip(artistThumbnailShape()).shimmerEffect())
-                } else {
-                    ProfileCardAvatar(face, GlassArea.SettingsCards)
+                }) {
+                    ProfileCardAvatar(requireNotNull(face), GlassArea.SettingsCards)
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    if (face == null) {
-                        ItemTextPlaceholder(null, typography().s.semiBold, width = 0.64f)
-                        Spacer(modifier = Modifier.height(2.dp))
-                        ItemTextPlaceholder(null, typography().xxs, width = 0.85f)
-                    } else {
-                        BasicText(
-                            text = face.name,
-                            style = typography().s.semiBold.copy(color = palette.text),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        BasicText(
-                            // Database, settings and sessions stay separate. The larger stores follow the sharing toggles.
-                            text = if (sharedItems.isEmpty()) {
-                                stringResource(R.string.profile_data_status_all_separate)
-                            } else {
-                                // Resolve localized labels before joining them in their display order.
-                                val downloadsLabel = stringResource(R.string.profile_data_downloads)
-                                val mediaCacheLabel = stringResource(R.string.profile_data_media_cache)
-                                val imagesLabel = stringResource(R.string.profile_data_images)
-                                val waveformsLabel = stringResource(R.string.profile_data_waveforms)
-                                fun labelsOf(items: Set<ProfileDataItem>) =
-                                    (if (ProfileDataItem.DOWNLOADS in items) listOf(downloadsLabel) else emptyList()) +
-                                    (if (ProfileDataItem.MEDIA_CACHE in items) listOf(mediaCacheLabel) else emptyList()) +
-                                    (if (ProfileDataItem.IMAGES in items) listOf(imagesLabel) else emptyList()) +
-                                    (if (ProfileDataItem.WAVEFORMS in items) listOf(waveformsLabel) else emptyList())
-                                        .joinToString(", ")
-                                // Prefix extra separate stores with a comma after the fixed set of stores.
-                                val separateHeavy = labelsOf(ProfileDataItem.ALL.toSet() - sharedItems)
-                                stringResource(
-                                    R.string.profile_data_status_shared,
-                                    separateHeavy.takeIf { it.isNotEmpty() }?.let { ", $it" }.orEmpty(),
-                                    labelsOf(sharedItems),
-                                )
-                            },
-                            style = typography().xxs.copy(color = palette.textSecondary),
-                        )
+                    ShimmerSlot(face == null, placeholder = {
+                        Column {
+                            ItemTextPlaceholder(null, typography().s.semiBold, width = 0.64f)
+                            Spacer(modifier = Modifier.height(2.dp))
+                            ItemTextPlaceholder(null, typography().xxs, width = 0.85f)
+                        }
+                    }) {
+                        Column {
+                            BasicText(
+                                text = requireNotNull(face).name,
+                                style = typography().s.semiBold.copy(color = palette.text),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            BasicText(
+                                // Database, settings and sessions stay separate. The larger stores follow the sharing toggles.
+                                text = if (sharedItems.isEmpty()) {
+                                    stringResource(R.string.profile_data_status_all_separate)
+                                } else {
+                                    // Resolve localized labels before joining them in their display order.
+                                    val downloadsLabel = stringResource(R.string.profile_data_downloads)
+                                    val mediaCacheLabel = stringResource(R.string.profile_data_media_cache)
+                                    val imagesLabel = stringResource(R.string.profile_data_images)
+                                    val waveformsLabel = stringResource(R.string.profile_data_waveforms)
+                                    fun labelsOf(items: Set<ProfileDataItem>) =
+                                        (if (ProfileDataItem.DOWNLOADS in items) listOf(downloadsLabel) else emptyList()) +
+                                        (if (ProfileDataItem.MEDIA_CACHE in items) listOf(mediaCacheLabel) else emptyList()) +
+                                        (if (ProfileDataItem.IMAGES in items) listOf(imagesLabel) else emptyList()) +
+                                        (if (ProfileDataItem.WAVEFORMS in items) listOf(waveformsLabel) else emptyList())
+                                            .joinToString(", ")
+                                    // Prefix extra separate stores with a comma after the fixed set of stores.
+                                    val separateHeavy = labelsOf(ProfileDataItem.ALL.toSet() - sharedItems)
+                                    stringResource(
+                                        R.string.profile_data_status_shared,
+                                        separateHeavy.takeIf { it.isNotEmpty() }?.let { ", $it" }.orEmpty(),
+                                        labelsOf(sharedItems),
+                                    )
+                                },
+                                style = typography().xxs.copy(color = palette.textSecondary),
+                            )
+                        }
                     }
                 }
                 if (isActive) {
@@ -405,33 +410,34 @@ fun ProfileCard(
                 )
             }
 
-            if (face == null) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            ShimmerSlot(face == null, placeholder = {
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
                     Spacer(Modifier.size(48.dp).clip(uiRoundnessShape()).shimmerEffect())
                 }
-            } else if (onRename != null || onDelete != null) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.align(Alignment.End),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (onRename != null) {
-                        PageIconButton(onClick = onRename, modifier = Modifier.size(48.dp)) {
-                            Icon(
-                                painter = painterResource(R.drawable.pencil),
-                                contentDescription = stringResource(R.string.profile_rename),
-                                tint = colorPalette().textSecondary,
-                            )
+            }) {
+                if (onRename != null || onDelete != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (onRename != null) {
+                            PageIconButton(onClick = onRename, modifier = Modifier.size(48.dp)) {
+                                Icon(
+                                    painter = painterResource(R.drawable.pencil),
+                                    contentDescription = stringResource(R.string.profile_rename),
+                                    tint = colorPalette().textSecondary,
+                                )
+                            }
                         }
-                    }
-                    if (onDelete != null) {
-                        PageIconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
-                            Icon(
-                                painter = painterResource(R.drawable.trash),
-                                contentDescription = stringResource(R.string.profile_action_remove),
-                                tint = Color.Red,
-                            )
+                        if (onDelete != null) {
+                            PageIconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
+                                Icon(
+                                    painter = painterResource(R.drawable.trash),
+                                    contentDescription = stringResource(R.string.profile_action_remove),
+                                    tint = Color.Red,
+                                )
+                            }
                         }
                     }
                 }
@@ -470,11 +476,13 @@ private fun ProfileCardInfoRow(icon: Int, label: String, value: String?) {
             style = typography().xxs.copy(color = palette.textSecondary),
         )
         Spacer(modifier = Modifier.weight(1f))
-        if (value == null) {
+        ShimmerSlot(value == null, placeholder = {
             ItemTextPlaceholder(null, typography().xxs.semiBold, width = 0.24f)
-        } else BasicText(
-            text = value,
-            style = typography().xs.copy(color = palette.text),
-        )
+        }) {
+            BasicText(
+                text = requireNotNull(value),
+                style = typography().xs.copy(color = palette.text),
+            )
+        }
     }
 }

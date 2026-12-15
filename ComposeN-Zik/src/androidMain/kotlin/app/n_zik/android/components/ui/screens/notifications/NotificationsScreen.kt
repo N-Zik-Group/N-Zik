@@ -5,6 +5,8 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.service.notification.StatusBarNotification
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -15,14 +17,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
-import app.n_zik.android.ui.components.NzikSwipeActionBox
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.rememberSwipeToDismissBoxState
-import app.n_zik.android.ui.components.swipeActionThreshold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,36 +32,43 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
-import app.n_zik.android.core.navigation.LocalRevealScaffold
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.uiRoundnessShape
-import androidx.compose.ui.graphics.Color
+import app.n_zik.android.components.dialog.common.ButtonRow
+import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.navigation.Skeleton
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.settings.common.SettingsDescription
 import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.DialogButton
+import app.n_zik.android.core.navigation.LocalRevealScaffold
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.typography
-import app.n_zik.android.ui.components.themed.HeaderWithIcon
-import app.n_zik.android.ui.styling.Dimensions
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.ui.components.LazyShimmer
+import app.n_zik.android.ui.components.NzikSwipeActionBox
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
+import app.n_zik.android.ui.components.rememberShimmerRows
+import app.n_zik.android.ui.components.shimmerMotionEnabled
+import app.n_zik.android.ui.components.swipeActionThreshold
+import app.n_zik.android.ui.components.themed.HeaderWithIcon
 import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
+import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 internal fun List<StatusBarNotification>.inboxEntries() = filter {
     val channel = it.notification.channelId
@@ -129,28 +137,37 @@ internal fun NotificationsScreen(navController: NavController, miniPlayer: @Comp
     val revealScaffold = LocalRevealScaffold.current
     val bottom = Dimensions.navBarBottomPadding(floating) + if (floating) 10.dp else 15.dp
     val title = stringResource(R.string.notification_inbox_title)
-    val showShimmer = loading || forceLoadingShimmerPreview()
+    val showShimmer = loading && entries.isEmpty() || forceLoadingShimmerPreview()
+    val rowFade = rememberShimmerRows(showShimmer && entries.isEmpty(), count = 0)
+    val motion = shimmerMotionEnabled()
+    val revealing = rowFade.revealing
+    fun LazyItemScope.inboxModifier(): Modifier = if (!motion) Modifier else rowFade.modifier(0).animateItem(
+        fadeInSpec = if (revealing) null else tween(240),
+        fadeOutSpec = tween(200),
+    )
     Skeleton(navController = navController, topInsetHandledByContent = true, miniPlayer = miniPlayer,
         capturePageGlassBackdrop = false,
         navBarContent = { item -> item(0, title, R.drawable.notification2) }) { _ ->
         Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = rememberPageChromeContentPadding(PaddingValues(bottom = bottom))) {
-            item {
+            item(key = "notification-header", contentType = "header") {
                 HeaderWithIcon(title = title, iconId = R.drawable.notification2, enabled = false, modifier = Modifier, onClick = {})
             }
             if (showShimmer && entries.isEmpty()) {
-                items(4, key = { "notification_loading_$it" }) {
-                    NotificationEntryCard(
-                        title = title,
-                        expanded = false,
-                        description = stringResource(R.string.notification_inbox_empty),
-                        shimmer = true,
-                        headerAction = { MeasuredMetadataPlaceholder("00", typography().xxs, maxLines = 1) },
-                        content = {},
-                    )
+                items(4, key = { "notification_loading_$it" }, contentType = { "placeholder" }) {
+                    LazyShimmer(rowFade) {
+                        NotificationEntryCard(
+                            title = title,
+                            expanded = false,
+                            description = stringResource(R.string.notification_inbox_empty),
+                            shimmer = true,
+                            headerAction = { MeasuredMetadataPlaceholder("00", typography().xxs, maxLines = 1) },
+                            content = {},
+                        )
+                    }
                 }
             } else if (entries.isNotEmpty()) {
-                items(entries, key = { it.key }) { entry ->
+                items(entries, key = { it.key }, contentType = { "notification" }) { entry ->
                     val extras = entry.notification.extras
                     val message = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
                     val subText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString().orEmpty()
@@ -181,7 +198,7 @@ internal fun NotificationsScreen(navController: NavController, miniPlayer: @Comp
                         restingColor = Color.Transparent,
                         revealModifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                         state = swipeState,
-                        modifier = Modifier.animateItem(fadeInSpec = tween(240), fadeOutSpec = tween(200)),
+                        modifier = inboxModifier(),
                         enableDismissFromStartToEnd = entry.isClearable && !showShimmer,
                         enableDismissFromEndToStart = entry.isClearable && !showShimmer,
                         icon = {
@@ -204,8 +221,12 @@ internal fun NotificationsScreen(navController: NavController, miniPlayer: @Comp
                         description = previewText.takeUnless { expanded },
                         shimmer = showShimmer,
                         headerAction = {
-                            if (showShimmer) MeasuredMetadataPlaceholder(age, typography().xxs, maxLines = 1)
-                            else BasicText(age, style = typography().xxs.copy(color = colorPalette().textSecondary))
+                            ShimmerSlot(
+                                loading = showShimmer,
+                                placeholder = { MeasuredMetadataPlaceholder(age, typography().xxs, maxLines = 1) },
+                            ) {
+                                BasicText(age, style = typography().xxs.copy(color = colorPalette().textSecondary))
+                            }
                         },
                         content = {
                             if (message.isNotBlank()) {
@@ -247,7 +268,7 @@ internal fun NotificationsScreen(navController: NavController, miniPlayer: @Comp
                     )
                     }
                 }
-                if (entries.any { it.isClearable }) item(key = "notification-inbox-clear") {
+                if (entries.any { it.isClearable }) item(key = "notification-inbox-clear", contentType = "clear") {
                     ButtonRow(
                         buttons = listOf(DialogButton(stringResource(R.string.notification_inbox_clear_all), {
                             val clearable = entries.filter { it.isClearable }
@@ -257,7 +278,7 @@ internal fun NotificationsScreen(navController: NavController, miniPlayer: @Comp
                             preferences.edit().putStringSet("read", read).apply()
                             revealScaffold()
                         }, enabled = !showShimmer)),
-                        modifier = Modifier.animateItem(fadeInSpec = tween(240), fadeOutSpec = tween(200))
+                        modifier = inboxModifier()
                             .padding(vertical = 8.dp),
                     )
                 }
@@ -265,9 +286,9 @@ internal fun NotificationsScreen(navController: NavController, miniPlayer: @Comp
         }
             AnimatedVisibility(
                 visible = !showShimmer && entries.isEmpty(),
-                modifier = Modifier.align(Alignment.Center),
-                enter = fadeIn(tween(200, delayMillis = 200)),
-                exit = fadeOut(tween(120)),
+                modifier = rowFade.modifier(0).align(Alignment.Center),
+                enter = if (motion && !revealing) fadeIn(tween(200, delayMillis = 200)) else EnterTransition.None,
+                exit = if (motion && !showShimmer) fadeOut(tween(120)) else ExitTransition.None,
             ) {
                 SettingsDescription(text = stringResource(R.string.notification_inbox_empty))
             }
@@ -302,9 +323,10 @@ internal fun NotificationEntryCard(
 @Composable
 private fun NotificationDetailLine(text: String, shimmer: Boolean, modifier: Modifier) {
     val style = typography().s.copy(color = colorPalette().textSecondary)
-    if (shimmer) {
-        MeasuredMetadataPlaceholder(text, style, modifier)
-    } else {
+    ShimmerSlot(
+        loading = shimmer,
+        placeholder = { MeasuredMetadataPlaceholder(text, style, modifier) },
+    ) {
         BasicText(text, style = style, modifier = modifier)
     }
 }

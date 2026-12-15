@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.n_zik.android.ui.components.ArtworkShimmerSlot
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.GlassDialogOutlinedButton as OutlinedButton
@@ -48,19 +49,21 @@ internal fun EditMetadataCoverArt(
     ) {
         val coverShape = thumbnailShape()
         val coverModifier = Modifier.size(56.dp).clip(coverShape)
-        if (coverBytes != null) {
-            ImageCacheFactory.LocalAsyncImage(
-                model = coverBytes,
-                contentDescription = stringResource(R.string.metadata_cover_art),
-                contentScale = ContentScale.Crop,
-                fallback = null,
-                shape = coverShape,
-                modifier = coverModifier,
-            )
-        } else if (loading) {
+        ArtworkShimmerSlot(loading && coverBytes == null, placeholder = {
             Spacer(coverModifier.shimmerEffect())
-        } else {
-            Spacer(coverModifier.background(surfaceColor(colorPalette().background2)))
+        }) {
+            if (coverBytes != null) {
+                ImageCacheFactory.LocalAsyncImage(
+                    model = coverBytes,
+                    contentDescription = stringResource(R.string.metadata_cover_art),
+                    contentScale = ContentScale.Crop,
+                    fallback = null,
+                    shape = coverShape,
+                    modifier = coverModifier,
+                )
+            } else {
+                Spacer(coverModifier.background(surfaceColor(colorPalette().background2)))
+            }
         }
 
         OutlinedButton(

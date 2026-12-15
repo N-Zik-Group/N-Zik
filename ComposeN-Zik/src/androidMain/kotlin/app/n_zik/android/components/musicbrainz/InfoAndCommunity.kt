@@ -5,6 +5,7 @@ import android.text.format.DateUtils
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -40,6 +41,7 @@ import app.n_zik.android.components.glass.rememberGlassSettings
 import app.n_zik.android.components.glass.usesGlassMaterial
 import app.n_zik.android.components.navigation.header.headerActionEndPadding
 import app.n_zik.android.components.ui.screens.album.Translate
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.utils.shimmerEffect
 import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
@@ -132,8 +134,11 @@ fun InfoAndCommunity(
                 val syncStyle = if (pausedForSeconds > 0 || lastSyncFailed)
                     typography().xxs.semiBold.color(colorPalette().red)
                 else typography().xxs.secondary
-                if (forceShimmer) MeasuredMetadataPlaceholder(syncText, syncStyle)
-                else Text(text = syncText, style = syncStyle)
+                ShimmerSlot(forceShimmer, placeholder = {
+                    MeasuredMetadataPlaceholder(syncText, syncStyle)
+                }) {
+                    Text(text = syncText, style = syncStyle)
+                }
             }
             val resyncDescription = stringResource(R.string.metadata_musicbrainz_resync)
             val expandDescription = stringResource(R.string.metadata_info_and_community_title)
@@ -166,18 +171,22 @@ fun InfoAndCommunity(
                     }
                     .padding(bottom = 8.dp)
             ) {
-                if (forceShimmer) {
-                    if (rating != null && rating != 0f) {
-                        CommunityPlaceholder(Modifier.padding(vertical = 8.dp).width(if ((ratingVotes ?: 0) > 0) 80.dp else 44.dp).height(16.dp))
+                ShimmerSlot(forceShimmer, placeholder = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (rating != null && rating != 0f) {
+                            CommunityPlaceholder(Modifier.padding(vertical = 8.dp).width(if ((ratingVotes ?: 0) > 0) 80.dp else 44.dp).height(16.dp))
+                        }
+                        if (rating != null) Spacer(Modifier.padding(horizontal = 20.dp))
+                        if (year != null) {
+                            CommunityPlaceholder(Modifier.padding(vertical = 8.dp).width(if (countryCode == null) 48.dp else 65.dp).height(16.dp))
+                        }
                     }
-                    if (rating != null) Spacer(Modifier.padding(horizontal = 20.dp))
-                    if (year != null) {
-                        CommunityPlaceholder(Modifier.padding(vertical = 8.dp).width(if (countryCode == null) 48.dp else 65.dp).height(16.dp))
+                }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RatingBar(rating, ratingVotes)
+                        if (rating != null) Spacer(Modifier.padding(horizontal = 20.dp))
+                        InfoBar(year, countryCode)
                     }
-                } else {
-                    RatingBar(rating, ratingVotes)
-                    if (rating != null) Spacer(Modifier.padding(horizontal = 20.dp))
-                    InfoBar(year, countryCode)
                 }
             }
 
@@ -206,13 +215,15 @@ fun InfoAndCommunity(
                         color = colorPalette().text,
                         style = typography().xs.semiBold
                     )
-                    if (forceShimmer) {
+                    ShimmerSlot(forceShimmer, placeholder = {
                         Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             links.orEmpty().filter { it.platform.isNotBlank() }.forEach { _ ->
                                 CommunityPlaceholder(Modifier.size(20.dp))
                             }
                         }
-                    } else ExternalLinksSection(links)
+                    }) {
+                        ExternalLinksSection(links)
+                    }
                 }
             }
 
@@ -241,19 +252,21 @@ fun InfoAndCommunity(
                                     .align(Alignment.Top)
                             )
 
-                            if (forceShimmer) {
-                                MeasuredMetadataPlaceholder(
-                                    translatedBio ?: description,
-                                    typography().xxs.secondary.align(TextAlign.Justify),
-                                    Modifier.padding(horizontal = 8.dp).weight(1f),
-                                )
-                            } else BasicText(
-                                text = translatedBio ?: description,
-                                style = typography().xxs.secondary.align(TextAlign.Justify),
-                                modifier = Modifier
-                                    .padding(horizontal = 8.dp)
-                                    .weight(1f)
-                            )
+                            Box(Modifier.padding(horizontal = 8.dp).weight(1f)) {
+                                ShimmerSlot(forceShimmer, placeholder = {
+                                    MeasuredMetadataPlaceholder(
+                                        translatedBio ?: description,
+                                        typography().xxs.secondary.align(TextAlign.Justify),
+                                        Modifier,
+                                    )
+                                }) {
+                                    BasicText(
+                                        text = translatedBio ?: description,
+                                        style = typography().xxs.secondary.align(TextAlign.Justify),
+                                        modifier = Modifier
+                                    )
+                                }
+                            }
 
                             BasicText(
                                 text = "”",

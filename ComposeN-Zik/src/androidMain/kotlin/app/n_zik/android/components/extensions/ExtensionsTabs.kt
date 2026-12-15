@@ -50,6 +50,7 @@ import app.n_zik.android.modules.ModuleRemoteProbe
 import app.n_zik.android.modules.ModuleState
 import app.n_zik.android.modules.ModuleUpdateStatus
 import app.n_zik.android.typography
+import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.DOWNLOAD_INDICATOR_SIZE_NORMAL
@@ -79,28 +80,33 @@ internal fun InstalledTab(
         }
     }
 
-    if (installed.isEmpty()) {
+    ShimmerSlot(installed.isEmpty() && modules.any { (def, module) -> def.id !in states || module.update == null }, placeholder = {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(320.dp),
             contentAlignment = Alignment.Center,
         ) {
-            if (modules.any { (def, module) -> def.id !in states || module.update == null }) {
-                ItemTextPlaceholder(null, typography().xs, width = 0.44f)
-            } else {
+            ItemTextPlaceholder(null, typography().xs, width = 0.44f)
+        }
+    }) {
+        Column {
+            if (installed.isEmpty()) Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(320.dp),
+                contentAlignment = Alignment.Center,
+            ) {
                 BasicText(
                     text = stringResource(R.string.modules_nothing_installed),
                     style = typography().xs.copy(color = palette.textSecondary),
                 )
             }
-        }
-        return
-    }
-
-    installed.forEach { (def, module) ->
-        key(def.id) {
-            InstalledModuleCard(def, module, states[def.id], onCancelUpdate, onUninstall, onInfo)
+            installed.forEach { (def, module) ->
+                key(def.id) {
+                    InstalledModuleCard(def, module, states[def.id], onCancelUpdate, onUninstall, onInfo)
+                }
+            }
         }
     }
 }
@@ -216,48 +222,51 @@ private fun MarketplaceModuleCard(
                 )
                 return@SettingsSectionCard
             }
-            when (state) {
-                null -> OtherSettingsEntry(
+            ShimmerSlot(state == null, placeholder = {
+                OtherSettingsEntry(
                     title = stringResource(R.string.modules_download),
                     text = "",
                     icon = R.drawable.download,
                     shimmer = true,
                     onClick = {},
                 )
-
-                ModuleState.NOT_DOWNLOADED -> OtherSettingsEntry(
-                    title = stringResource(R.string.modules_download),
-                    text = "",
-                    icon = R.drawable.download,
-                    onClick = { scope.launch { manager.ensureReady(def) } },
-                )
-
-                is ModuleState.FAILED -> {
-                    Text(state.message)
-                    app.n_zik.android.components.ui.UiButton(
+            }) {
+                when (state) {
+                    null -> Unit
+                    ModuleState.NOT_DOWNLOADED -> OtherSettingsEntry(
+                        title = stringResource(R.string.modules_download),
+                        text = "",
+                        icon = R.drawable.download,
                         onClick = { scope.launch { manager.ensureReady(def) } },
-                    ) {
-                        Text(stringResource(R.string.modules_retry))
+                    )
+
+                    is ModuleState.FAILED -> Column {
+                        Text(state.message)
+                        app.n_zik.android.components.ui.UiButton(
+                            onClick = { scope.launch { manager.ensureReady(def) } },
+                        ) {
+                            Text(stringResource(R.string.modules_retry))
+                        }
                     }
+
+                    ModuleState.READY -> DisabledSettingsEntry(
+                        title = stringResource(R.string.modules_already_installed),
+                        text = "",
+                        icon = R.drawable.download,
+                    )
+
+                    is ModuleState.DOWNLOADING -> DownloadingSettingsEntry(
+                        title = stringResource(R.string.modules_downloading),
+                        progress = state.progress,
+                        onCancel = { manager.cancelDownload(def.id) },
+                    )
+
+                    is ModuleState.UPDATING -> DownloadingSettingsEntry(
+                        title = stringResource(R.string.modules_updating),
+                        progress = state.progress,
+                        onCancel = { manager.cancelDownload(def.id) },
+                    )
                 }
-
-                ModuleState.READY -> DisabledSettingsEntry(
-                    title = stringResource(R.string.modules_already_installed),
-                    text = "",
-                    icon = R.drawable.download,
-                )
-
-                is ModuleState.DOWNLOADING -> DownloadingSettingsEntry(
-                    title = stringResource(R.string.modules_downloading),
-                    progress = state.progress,
-                    onCancel = { manager.cancelDownload(def.id) },
-                )
-
-                is ModuleState.UPDATING -> DownloadingSettingsEntry(
-                    title = stringResource(R.string.modules_updating),
-                    progress = state.progress,
-                    onCancel = { manager.cancelDownload(def.id) },
-                )
             }
         },
     )
