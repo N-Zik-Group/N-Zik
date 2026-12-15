@@ -182,6 +182,7 @@
     <string name="player_like_icon_striped">Смугастий</string>
     <string name="player_progress_both">Обидва</string>
     <string name="player_progress_mini_player">Зменшити плеєр</string>
+    <string name="player_progress_mini_player_line">Мінімізований гравець (нижня лінія)</string>
     <string name="settings_action_bar_show_lyrics_button">Кнопка текстів</string>
     <!-- Player Background -->
     <string name="player_background_black_cherry_cosmos">Чорна вишня Космос</string>
