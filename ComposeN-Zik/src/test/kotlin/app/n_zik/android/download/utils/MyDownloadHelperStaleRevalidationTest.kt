@@ -25,6 +25,7 @@ import io.mockk.unmockkObject
 import io.mockk.verify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -72,8 +73,7 @@ class MyDownloadHelperStaleRevalidationTest {
     fun resetHelperState() {
         MyDownloadHelper.pendingStaleStartupCount.value = 0
         MyDownloadHelper.downloads.value = emptyMap()
-        // The S1 run is persisted by the re-validation — clear the key so the static
-        // never leaks into the next test class of the same JVM fork
+        // Keep persisted startup results out of the next test.
         context.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
             .edit()
             .remove(MaintenanceStateStore.KEY_DOWNLOAD_REVALIDATION)
@@ -189,24 +189,123 @@ class MyDownloadHelperStaleRevalidationTest {
             assertFalse(helper.isSongDownloaded(id))
             assertFalse(id in helper.downloads.value.unavailableBatchDownloadIds())
             assertFalse(ledger.isDownloadAlreadyRequested(owner, id))
-            val next = checkNotNull(ledger.prepareManualDownload(owner, replacement.request, manager))
-            assertTrue(next.cacheKey != key)
             var started = false
             toggleSwipeDownload(context, MediaItem.Builder().setMediaId(id).build(), Download.STATE_STOPPED,
                 DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED) { started = true }
             assertTrue(started)
-            ledger.releaseRestartReservation(replacement, removed = true)
+            val binding = DownloadManagerBinding(helper, this, ledger, DownloadProgressTracker())
+            val retry = async {
+                ledger.withDownloadCommand(owner, id) {
+                    assertFalse(StreamingCacheReaders.isReserved(cache, key))
+                    checkNotNull(ledger.prepareManualDownload(owner, replacement.request, manager))
+                }
+            }
+            testScheduler.runCurrent()
+            assertFalse(retry.isCompleted)
+            binding.syncDownloads(replacement, owner, removed = true)
+            testScheduler.runCurrent()
+            assertFalse(retry.isCompleted)
             assertThrows(IOException::class.java) { StreamingCacheReaders.acquire(cache, key).close() }
-            ledger.releaseRestartReservation(attempt, removed = true)
+            binding.syncDownloads(attempt, owner, removed = true)
+            val next = retry.await()
+            assertTrue(next.cacheKey != key)
             assertFalse(StreamingCacheReaders.isReserved(cache, key))
             assertEquals(0, helper.pendingStaleStartupCount.value)
-            helper.downloads.value = mapOf(id to attempt)
-            checkCorruption()
-            assertTrue(StreamingCacheReaders.isReserved(cache, key))
+            val second = Download(next, Download.STATE_COMPLETED, 3L, 4L, 1000L, 0, 0)
+            indexed = second
+            binding.syncDownloads(second, owner, removed = false)
+            commitSpan(next.cacheKey).writeBytes(ByteArray(1000) { 2 })
+            cache.applyContentMetadataMutations(next.cacheKey, ContentMetadataMutations().set(DOWNLOAD_REPRESENTATION_KEY, identity))
+            assertFalse(cache.downloadAvailable(second))
+            testScheduler.runCurrent()
+            verify(exactly = 2) { manager.removeDownload(id) }
+            assertTrue(StreamingCacheReaders.isReserved(cache, next.cacheKey))
         } finally {
             job.cancel()
         }
         assertFalse(StreamingCacheReaders.isReserved(cache, key))
+    }
+
+    @Test
+    fun `short or missing file releases admission only after readers finish and repairs are checked`() = runTest {
+        val id = "ABXtWqmArUY"
+        val file = setupCacheWithSpan(id)
+        val attempt = Download(download(id, Download.STATE_COMPLETED).request, Download.STATE_COMPLETED, 1L, 2L, 1000L, 0, 0)
+        val helper = MyDownloadHelper
+        helper.downloadCache = cache
+        val manager = mockk<DownloadManager>(relaxed = true)
+        every { manager.downloadIndex.getDownload(id) } returns attempt
+        val ledger = DownloadCommandLedger(helper, this)
+        val job = SupervisorJob()
+        DownloadCorruptionRecovery(helper, ledger).observe(
+            cache, CoroutineScope(coroutineContext + job), MutableStateFlow(manager),
+        ) { true }
+        try {
+            helper.downloads.value = mapOf(id to attempt)
+            StreamingCacheReaders.acquire(cache, id).use {
+                file.writeBytes(ByteArray(10))
+                assertFalse(cache.downloadAvailable(attempt))
+                testScheduler.runCurrent()
+                assertTrue(helper.isSongDownloaded(id))
+                file.writeBytes(ByteArray(1000))
+            }
+            testScheduler.runCurrent()
+            verify(exactly = 0) { manager.removeDownload(id) }
+            for (missing in listOf(false, true)) {
+                helper.downloads.value = mapOf(id to attempt)
+                if (missing) assertTrue(file.delete()) else file.writeBytes(ByteArray(10))
+                assertFalse(cache.downloadAvailable(attempt))
+                testScheduler.runCurrent()
+                assertTrue(canStartManualDownload(helper.downloads.value[id]?.state))
+                var started = false
+                toggleSwipeDownload(context, MediaItem.Builder().setMediaId(id).build(), Download.STATE_STOPPED,
+                    DownloadedStateMedia.NOT_CACHED_OR_DOWNLOADED) { started = true }
+                assertTrue(started)
+                assertFalse(id in helper.downloads.value.unavailableBatchDownloadIds())
+                ledger.releaseRestartReservation(attempt, removed = true)
+            }
+            verify(exactly = 2) { manager.removeDownload(id) }
+        } finally {
+            job.cancel()
+        }
+    }
+
+    @Test
+    fun `missing final span and a missing unknown length attempt release the physical key`() = runTest {
+        val id = "ABXtWqmArUY"
+        val key = downloadAttemptCacheKey(id, "d1f938de-801c-4c33-9bc5-50ec7f69a306")
+        val file = setupCacheWithSpan(key)
+        val helper = MyDownloadHelper
+        helper.downloadCache = cache
+        val request = download(id, Download.STATE_COMPLETED).request.withCacheKey(key)
+        val manager = mockk<DownloadManager>(relaxed = true)
+        val ledger = DownloadCommandLedger(helper, this)
+        val job = SupervisorJob()
+        DownloadCorruptionRecovery(helper, ledger).observe(
+            cache, CoroutineScope(coroutineContext + job), MutableStateFlow(manager),
+        ) { true }
+        try {
+            val partial = Download(request, Download.STATE_COMPLETED, 1L, 2L, 2000L, 0, 0)
+            every { manager.downloadIndex.getDownload(id) } returns partial
+            helper.downloads.value = mapOf(id to partial)
+            assertFalse(cache.downloadAvailable(partial))
+            testScheduler.runCurrent()
+            verify(exactly = 1) { manager.removeDownload(id) }
+            ledger.releaseRestartReservation(partial, removed = true)
+            val unknown = Download(request, Download.STATE_COMPLETED, 3L, 4L, -1L, 0, 0)
+            every { manager.downloadIndex.getDownload(id) } returns unknown
+            helper.downloads.value = mapOf(id to unknown)
+            assertFalse(cache.downloadAvailable(unknown))
+            testScheduler.runCurrent()
+            assertTrue(helper.isSongDownloaded(id))
+            assertTrue(file.delete())
+            assertFalse(cache.downloadAvailable(unknown))
+            testScheduler.runCurrent()
+            verify(exactly = 2) { manager.removeDownload(id) }
+            assertFalse(helper.isSongDownloaded(id))
+        } finally {
+            job.cancel()
+        }
     }
 
     @Test

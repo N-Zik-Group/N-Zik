@@ -8,6 +8,8 @@ import java.nio.file.Files
 import java.nio.file.attribute.BasicFileAttributes
 import java.security.MessageDigest
 import java.util.WeakHashMap
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
@@ -33,14 +35,18 @@ internal object SabrIntegrity {
     private val caches = WeakHashMap<Cache, MutableMap<String, Slot>>()
     val downloadRevision = MutableStateFlow(0L)
 
-    private val downloadFailure = AtomicReference<((Cache, String, String) -> Unit)?>()
+    private val downloadFailure = AtomicReference<((Cache, String, String?) -> Unit)?>()
 
-    fun observeDownloadFailures(cache: Cache, onFailure: (String, String) -> Unit): Closeable {
-        val listener: (Cache, String, String) -> Unit = { source, key, identity ->
+    fun observeDownloadFailures(cache: Cache, onFailure: (String, String?) -> Unit): Closeable {
+        val listener: (Cache, String, String?) -> Unit = { source, key, identity ->
             if (source === cache) onFailure(key, identity)
         }
         downloadFailure.set(listener)
         return Closeable { downloadFailure.compareAndSet(listener, null) }
+    }
+
+    fun reportMissingDownload(cache: Cache, key: String) {
+        downloadFailure.get()?.invoke(cache, key, null)
     }
 
     fun reportDownloadFailure(cache: Cache, key: String, identity: String?) {
@@ -51,7 +57,10 @@ internal object SabrIntegrity {
 
     private class Slot {
         @Volatile var result: Result? = null
+        var checking: Inspection? = null
     }
+
+    private class Inspection(val identity: String, val spans: List<Stamp>, val work: FutureTask<Boolean>)
 
     private class Result(
         val identity: String,
@@ -134,7 +143,9 @@ internal object SabrIntegrity {
             }
         }
         return if (failed.spans.reusable()) RejectionGuard(matches)
-        else RejectionGuard(matches) { current, id -> !current.sabrPayloadMatches(id, digest) }
+        else RejectionGuard(matches) { current, id ->
+            !verify(current, id, failed.identity, DigestUse.Availability) { current.sabrPayloadMatches(id, digest) }
+        }
     }
 
     fun needsFreshDigest(cache: Cache, key: String, identity: String?): Boolean {
@@ -177,7 +188,44 @@ internal object SabrIntegrity {
                 }
             }
         }
-        // Keep disk reads outside the slot lock. Media3 callbacks can run under the cache monitor.
+        if (use != DigestUse.Availability || before.reusable()) {
+            return inspect(cache, key, identity, use, entry, before, digest)
+        }
+        // Never wait under Media3's monitor. Only overlapping availability checks may share a coarse scan.
+        if (Thread.holdsLock(cache)) throw IOException("Cannot verify SABR under the cache monitor")
+        val own = Inspection(identity, before, FutureTask {
+            inspect(cache, key, identity, use, entry, before, digest)
+        })
+        val scan = synchronized(entry) {
+            entry.checking?.takeIf { !it.work.isDone && it.identity == identity && it.spans.matches(before) }
+                ?: own.also { entry.checking = it }
+        }
+        try {
+            if (scan === own) scan.work.run()
+            val valid = scan.work.get()
+            if (entry !== slot(cache, key)) throw IOException("SABR verification invalidated")
+            return valid
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            throw InterruptedIOException("SABR verification interrupted")
+        } catch (failure: ExecutionException) {
+            throw failure.cause ?: failure
+        } finally {
+            if (scan === own) synchronized(entry) {
+                if (entry.checking === own) entry.checking = null
+            }
+        }
+    }
+
+    private fun inspect(
+        cache: Cache,
+        key: String,
+        identity: String,
+        use: DigestUse,
+        entry: Slot,
+        before: List<Stamp>,
+        digest: () -> Boolean,
+    ): Boolean {
         val valid = digest()
         if (Thread.currentThread().isInterrupted) throw InterruptedIOException("SABR verification interrupted")
         synchronized(cache) {

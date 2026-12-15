@@ -1,6 +1,10 @@
 package app.n_zik.android.playback.services
 
 import java.security.MessageDigest
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.NoOpCacheEvictor
@@ -8,6 +12,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -19,6 +24,43 @@ import org.robolectric.annotation.Config
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
 class LegacySabrIntegrityTest : AudioCacheFixture() {
+    @Test
+    @Config(sdk = [24, 25, 26])
+    fun `overlapping availability reads share one scan and the next open reads again`() {
+        withCache { cache ->
+            writeCacheSpan(cache, SONG_ID, ByteArray(4096))
+            val reads = AtomicInteger()
+            val entered = CountDownLatch(1)
+            val release = CountDownLatch(1)
+            fun scan(use: DigestUse) = SabrIntegrity.verify(cache, SONG_ID, "same", use) {
+                assertFalse(Thread.holdsLock(cache))
+                reads.incrementAndGet()
+                entered.countDown()
+                assertTrue(release.await(10, TimeUnit.SECONDS))
+                true
+            }
+            val first = FutureTask { scan(DigestUse.Availability) }
+            val second = FutureTask { scan(DigestUse.Availability) }
+            Thread(first).start()
+            try {
+                assertTrue(entered.await(5, TimeUnit.SECONDS))
+                val follower = Thread(second).apply { start() }
+                val start = System.nanoTime()
+                while (follower.state != Thread.State.WAITING && System.nanoTime() - start < 5_000_000_000L) {
+                    Thread.sleep(1)
+                }
+                assertEquals(Thread.State.WAITING, follower.state)
+            } finally {
+                release.countDown()
+            }
+            assertTrue(first.get(5, TimeUnit.SECONDS))
+            assertTrue(second.get(5, TimeUnit.SECONDS))
+            assertEquals(1, reads.get())
+            assertTrue(scan(DigestUse.Open))
+            assertEquals(2, reads.get())
+        }
+    }
+
     @Test
     @Config(sdk = [24, 25, 26])
     fun `coarse timestamps cannot hide corruption or a repair before retirement`() {

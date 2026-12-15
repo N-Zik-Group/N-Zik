@@ -8,6 +8,7 @@ import androidx.media3.datasource.cache.Cache
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
@@ -34,7 +35,14 @@ internal class DownloadCommandLedger(
     private val downloadCommandLocks = mutableMapOf<Pair<ProfileDownloadCommands, String>, DownloadCommandLock>()
     private val pendingDownloadAdds = mutableMapOf<Pair<ProfileDownloadCommands, String>, String>()
 
-    private data class RestartReservation(val token: String, val lease: Closeable, val corrupt: Download? = null)
+    private data class RestartReservation(val token: String, val lease: Closeable, val corrupt: Download? = null) {
+        val removalDone = corrupt?.let { CompletableDeferred<Unit>() }
+
+        fun release() {
+            lease.close()
+            removalDone?.complete(Unit)
+        }
+    }
     private val restartReservations = mutableMapOf<String, RestartReservation>()
 
     private val pendingQualityReplacements = mutableMapOf<Pair<ProfileDownloadCommands, String>, String>()
@@ -82,6 +90,7 @@ internal class DownloadCommandLedger(
                 withContext(NzikDispatchers.DATA) {
                     // The public entry points enter the queue undispatched from their callers.
                     yield()
+                    awaitCorruptRemoval(mediaId)
                     command()
                 }
             }
@@ -190,6 +199,11 @@ internal class DownloadCommandLedger(
         next
     }
 
+    suspend fun awaitCorruptRemoval(id: String) {
+        val completion = synchronized(helper) { restartReservations[id]?.removalDone }
+        completion?.await()
+    }
+
     fun holdCorruptRemoval(attempt: Download, lease: Closeable) = synchronized(helper) {
         val id = attempt.request.id
         check(id !in restartReservations)
@@ -199,7 +213,7 @@ internal class DownloadCommandLedger(
     fun releaseCorruptRemovals() = synchronized(helper) {
         restartReservations.entries.removeAll { (_, reservation) ->
             if (reservation.corrupt == null) false else {
-                reservation.lease.close()
+                reservation.release()
                 true
             }
         }
@@ -210,12 +224,15 @@ internal class DownloadCommandLedger(
         val reservation = restartReservations[id] ?: return@synchronized
         val token = downloadAddToken(download.request.data).orEmpty()
         val corrupt = reservation.corrupt
-        if (corrupt != null && (!removed || download.request != corrupt.request ||
-                download.startTimeMs != corrupt.startTimeMs)
-        ) return@synchronized
+        if (corrupt != null) {
+            if ((removed || download.state == Download.STATE_FAILED) &&
+                download.request == corrupt.request && download.startTimeMs == corrupt.startTimeMs
+            ) restartReservations.remove(id)?.release()
+            return@synchronized
+        }
         if (removed || token == reservation.token &&
             download.state != Download.STATE_RESTARTING && download.state != Download.STATE_REMOVING
-        ) restartReservations.remove(id)?.lease?.close()
+        ) restartReservations.remove(id)?.release()
     }
 
     fun reserveQualityReplacement(owner: ProfileDownloadCommands, request: DownloadRequest): Boolean = synchronized(helper) {

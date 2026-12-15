@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 import app.n_zik.android.playback.services.SabrIntegrity
 import app.n_zik.android.playback.services.StreamingCacheReaders
 
-/** Rechecks only the physical attempt that failed a digest during playback or browsing. */
+/** Rechecks the physical attempt that failed a file or digest check. */
 @UnstableApi
 internal class DownloadCorruptionRecovery(
     private val helper: MyDownloadHelper,
@@ -54,7 +54,7 @@ internal class DownloadCorruptionRecovery(
         manager: DownloadManager,
         cache: Cache,
         attempt: Download,
-        identity: String,
+        identity: String?,
         isCurrent: () -> Boolean,
     ) {
         val id = attempt.request.id
@@ -64,8 +64,10 @@ internal class DownloadCorruptionRecovery(
         val lease = StreamingCacheReaders.reserveIdleWhenAvailable(cache, attempt.request.cacheKey, ::ownsAttempt) ?: return
         var transferred = false
         try {
-            if (!DownloadValidator.confirmedCorruption(cache, attempt, identity)) return
+            if (identity != null && !DownloadValidator.confirmedCorruption(cache, attempt, identity)) return
             synchronized(helper) {
+                if (!ownsAttempt()) return
+                if (identity == null && !DownloadValidator.confirmedMissingOrShort(cache, attempt)) return
                 if (!ownsAttempt()) return
                 ledger.holdCorruptRemoval(attempt, lease)
                 transferred = true

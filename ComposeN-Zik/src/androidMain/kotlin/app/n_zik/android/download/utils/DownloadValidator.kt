@@ -1,5 +1,6 @@
 package app.n_zik.android.download.utils
 
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InterruptedIOException
 
@@ -39,6 +40,43 @@ object DownloadValidator {
         val length = expectedLength.takeIf { it > 0L }
             ?: ContentMetadata.getContentLength(downloadCache.getContentMetadata(mediaId))
         return end.takeIf { length == C.LENGTH_UNSET.toLong() || length == end }
+    }
+
+    // File.length() alone returns zero for both an empty file and a failed stat.
+    internal fun confirmedMissingOrShort(cache: Cache, attempt: Download): Boolean {
+        val key = attempt.request.cacheKey
+        return try {
+            val spans = cache.getCachedSpans(key)
+            if (spans.isEmpty()) return true
+            var end = 0L
+            var damaged = false
+            for (span in spans) {
+                val file = span.file ?: return false
+                if (!span.isCached || span.length <= 0L || span.position < end || span.position > Long.MAX_VALUE - span.length) {
+                    return false
+                }
+                if (span.position > end) damaged = true
+                end = span.position + span.length
+                try {
+                    val size = file.inputStream().use { it.channel.size() }
+                    if (size > span.length) return false
+                    if (size < span.length) damaged = true
+                } catch (_: FileNotFoundException) {
+                    if (file.parentFile?.list()?.none { it == file.name } != true) return false
+                    damaged = true
+                }
+            }
+            val expected = attempt.contentLength.takeIf { it > 0L }
+                ?: ContentMetadata.getContentLength(cache.getContentMetadata(key)).takeIf { it > 0L }
+                ?: attempt.bytesDownloaded.takeIf { key == attempt.request.id && it > 0L }
+            damaged || (expected != null && end < expected)
+        } catch (_: IOException) {
+            Timber.tag("DownloadValidator").w("Unable to inspect downloaded file")
+            false
+        } catch (_: SecurityException) {
+            Timber.tag("DownloadValidator").w("Downloaded file inaccessible")
+            false
+        }
     }
 
     internal fun confirmedCorruption(cache: Cache, attempt: Download, identity: String): Boolean {

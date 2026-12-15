@@ -188,7 +188,6 @@ internal class DownloadManagerBinding(
                             if (download.state == Download.STATE_DOWNLOADING) {
                                 progressTicker.onTransferStarted()
                             }
-                            ledger.releaseRestartReservation(download)
                             when (download.state) {
                                 Download.STATE_COMPLETED -> publishDownloadFormat(context, download, commandOwner)
                                 Download.STATE_FAILED -> resolvedDownloadFormats.remove(download.request)
@@ -209,7 +208,6 @@ internal class DownloadManagerBinding(
                                 return@run
                             }
                             helper.syncDownloads(download, commandOwner, removed = true)
-                            ledger.releaseRestartReservation(download, removed = true)
                             progressTracker.remove(download.request.id)
                         }
                     }
@@ -364,6 +362,7 @@ internal class DownloadManagerBinding(
                 }
             }
         }
+        ledger.releaseRestartReservation(download, removed)
         if (download.state == Download.STATE_COMPLETED || download.state == Download.STATE_FAILED) {
             progressTracker.remove(download.request.id)
         }

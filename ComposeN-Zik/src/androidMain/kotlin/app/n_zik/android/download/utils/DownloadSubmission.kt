@@ -140,6 +140,9 @@ internal class DownloadSubmission(
         if (!reserved) return@withPermit null
         var accepted = false
         try {
+            // Recovery may have claimed this id between entering the queue and reserving the add.
+            ledger.awaitCorruptRemoval(mediaItem.mediaId)
+            if (owner != ProfileDownloadCommands.capture(context)) return@withPermit null
             registerDownloadMetadata(owner, mediaItem, downloadRequest, DownloadMetadataJournal(context, owner)) {
                 !ledger.isAttemptRemovalPending(owner, mediaItem.mediaId, token)
             }

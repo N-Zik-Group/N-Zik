@@ -55,10 +55,18 @@ internal fun Cache.playbackDownloadLength(download: Download): Long? {
     val key = download.request.cacheKey
     val length = download.contentLength.takeIf { it > 0L }
         ?: ContentMetadata.getContentLength(getContentMetadata(key)).takeIf { it > 0L }
-    if (length != null) return DownloadValidator.validatedDownloadLength(this, key, length)
     // Legacy completed rows may predate both the attempt key and stored content length.
-    if (download.state != Download.STATE_COMPLETED || key != download.request.id) return null
-    return DownloadValidator.validatedDownloadLength(this, key, download.bytesDownloaded)
+    val expected = length ?: if (download.state == Download.STATE_COMPLETED && key == download.request.id) {
+        download.bytesDownloaded
+    } else {
+        if (download.state == Download.STATE_COMPLETED &&
+            DownloadValidator.validatedDownloadLength(this, key, download.contentLength) == null
+        ) SabrIntegrity.reportMissingDownload(this, key)
+        return null
+    }
+    val verified = DownloadValidator.validatedDownloadLength(this, key, expected)
+    if (verified == null && download.state == Download.STATE_COMPLETED) SabrIntegrity.reportMissingDownload(this, key)
+    return verified
 }
 
 @UnstableApi
