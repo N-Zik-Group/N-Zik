@@ -182,6 +182,7 @@
     <string name="player_like_icon_striped">Pruhovaný</string>
     <string name="player_progress_both">Oba</string>
     <string name="player_progress_mini_player">Minimalizovaný přehrávač</string>
+    <string name="player_progress_mini_player_line">Minimalizovaný přehrávač (spodní čára)</string>
     <string name="settings_action_bar_show_lyrics_button">Zobrazit tlačítko Písňový text</string>
     <!-- Player Background -->
     <string name="player_background_black_cherry_cosmos">Kosmos černá třešeň</string>
