@@ -7,7 +7,35 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import timber.log.Timber
 
+import app.n_zik.android.models.Album
+import app.n_zik.android.models.Artist
+
 class YouTubeMusicPushTest {
+    @Test
+    fun `queued favorites skip removed and redirected targets and guard the final send`() = runTest {
+        val link = "https://music.youtube.com/playlist?list=OLAK5uy_"
+        val album = Album("album", shareUrl = link + "a", bookmarkedAt = 1L)
+        val artist = Artist("artist", bookmarkedAt = 1L, isYoutubeArtist = true)
+        val sent = mutableListOf<String>()
+        val albums = mutableMapOf("first" to album.copy(id = "first"), "album" to album, "removed" to album.copy(id = "removed"))
+        assertTrue(pushLibraryEntries(
+            albums.values.toList(), { true }, { albumBookmarkPlaylistId(it.shareUrl) },
+            { item, target -> albums[item.id]?.matchesQueuedBookmark(target) == true },
+        ) {
+            sent += it
+            albums["album"] = album.copy(shareUrl = link + "b")
+            albums["removed"] = album.copy(bookmarkedAt = null)
+        })
+        assertEquals(listOf("OLAK5uy_a"), sent)
+        var allowed = true
+        assertFalse(pushLibraryEntries(
+            listOf(artist.copy(bookmarkedAt = null), artist.copy(isYoutubeArtist = false), artist),
+            { allowed }, Artist::id,
+            { item, target -> item.matchesQueuedFollow(target).also { if (item == artist) allowed = false } },
+        ) { sent += it })
+        assertEquals(listOf("OLAK5uy_a"), sent)
+    }
+
     @Test
     fun `album pushes send only unambiguous playlist ids from YouTube links`() = runTest {
         val link = "https://music.youtube.com/playlist"
@@ -17,7 +45,7 @@ class YouTubeMusicPushTest {
             "https://other.invalid/playlist?list=OLAK5uy_a", "$link?list=OLAK5uy_a&si=token",
         )
         val sent = mutableListOf<String>()
-        assertFalse(pushLibraryEntries(urls.map(::albumBookmarkPlaylistId), { true }) { sent += it })
+        assertFalse(pushLibraryEntries(urls, { true }, ::albumBookmarkPlaylistId, { _, _ -> true }) { sent += it })
         assertEquals(listOf("OLAK5uy_a"), sent)
     }
 
@@ -25,7 +53,7 @@ class YouTubeMusicPushTest {
     fun `revoking the push direction during a batch prevents subsequent sends`() = runTest {
         var permitted = true
         val sent = mutableListOf<String>()
-        val completed = pushLibraryEntries(listOf("first", "second"), { permitted }) {
+        val completed = pushLibraryEntries(listOf("first", "second"), { permitted }, { it }, { _, _ -> true }) {
             sent += it
             permitted = false
         }

@@ -19,6 +19,8 @@ import app.n_zik.android.core.database.playlistLinkKind
 import app.n_zik.android.core.ondevice.isDeviceAlbumId
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.models.Album
+import app.n_zik.android.models.Artist
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.innertube.YouTubeSession
 import app.n_zik.innertube.YtMusic
@@ -70,20 +72,31 @@ internal fun albumBookmarkPlaylistId(shareUrl: String?): String? {
     return id.takeIf { it.startsWith("OLAK5uy_") && playlistLinkKind(it) == PlaylistLinkKind.YouTubePlaylist }
 }
 
-internal suspend fun pushLibraryEntries(
-    ids: List<String?>,
+internal fun Album.matchesQueuedBookmark(target: String) =
+    bookmarkedAt != null && !isDeviceAlbumId(id) && albumBookmarkPlaylistId(shareUrl) == target
+
+internal fun Artist.matchesQueuedFollow(target: String) =
+    id == target && bookmarkedAt != null && isYoutubeArtist
+
+internal suspend fun <T> pushLibraryEntries(
+    entries: List<T>,
     allowed: () -> Boolean,
+    target: (T) -> String?,
+    current: suspend (T, String) -> Boolean,
     send: suspend (String) -> Unit,
 ): Boolean {
     var success = 0
     var failed = 0
-    for (id in ids) {
+    for (entry in entries) {
+        val id = target(entry)
         if (id.isNullOrBlank()) {
             failed++
             continue
         }
         if (!allowed()) return false
         try {
+            if (!current(entry, id)) continue
+            if (!allowed()) return false
             send(id)
             success++
         } catch (cancelled: CancellationException) {
@@ -109,12 +122,14 @@ internal suspend fun pushYTMAlbumBookmarksWork(
         isYouTubeSyncEnabled() && canPushToYTM() && (force || context.preferences.getBoolean(syncPushAlbumBookmarkKey, false))
     if (!canSend() || !isNetworkConnected(context)) return@withContext false
 
-    val ids = Database.albumTable.all().first()
+    val albums = Database.albumTable.all().first()
         .filter { it.bookmarkedAt != null && !isDeviceAlbumId(it.id) }
-        .map { albumBookmarkPlaylistId(it.shareUrl) }
     if (!canSend()) return@withContext false
     YtMusic.withFavoriteSession(session) {
-        pushLibraryEntries(ids, ::canSend) { changePlaylist(it, true).getOrThrow() }
+        pushLibraryEntries(
+            albums, ::canSend, { albumBookmarkPlaylistId(it.shareUrl) },
+            { album, target -> Database.albumTable.findByIdDirect(album.id)?.matchesQueuedBookmark(target) == true },
+        ) { changePlaylist(it, true).getOrThrow() }
     }
 }
 
@@ -130,8 +145,11 @@ internal suspend fun pushYTMArtistFollowsWork(
         (force || context.preferences.getBoolean(syncPushArtistFollowKey, false))
     if (!canSend() || !isNetworkConnected(context)) return@withContext false
 
-    val ids = Database.artistTable.allFollowing().first().filter { it.isYoutubeArtist }.map { it.id }
-    pushLibraryEntries(ids, ::canSend) { YtMusic.subscribeChannel(it).getOrThrow() }
+    val artists = Database.artistTable.allFollowing().first().filter { it.isYoutubeArtist }
+    pushLibraryEntries(
+        artists, ::canSend, Artist::id,
+        { artist, target -> Database.artistTable.findByIdDirect(artist.id)?.matchesQueuedFollow(target) == true },
+    ) { YtMusic.subscribeChannel(it).getOrThrow() }
 }
 
 internal suspend fun pushYTMSavedEpisodesWork(
