@@ -43,9 +43,6 @@ internal fun LazyGridScope.homeLibraryPlaylistGridItems(
     onOpenPlaylist: (Playlist) -> Unit,
     onLongClick: (PlaylistPreview) -> Unit,
 ) {
-    if (displayedGrid == null) items(HomePlaceholderCount, key = { "loading_playlist_$it" }, contentType = { "loading" }) {
-        PlaylistItemPlaceholder(itemSize.size.dp, alternative = true, showChannel = false)
-    }
     items(displayedGrid.orEmpty(), key = { it.key }, contentType = { it is LibraryPlaylistRow.Stored }) { row ->
         if (forceShimmer) {
             PlaylistItemPlaceholder(

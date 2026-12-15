@@ -1,5 +1,7 @@
 package app.n_zik.android.components.ui.screens.home.onDevice
 
+import app.n_zik.android.ui.components.rememberShimmerRows
+import app.n_zik.android.ui.components.LazyShimmer
 import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.fromSurface
 import androidx.annotation.DrawableRes
@@ -333,6 +335,7 @@ private fun OnDeviceGroupScreen(
     val forceShimmer = forceLoadingShimmerPreview()
     val isLoading = tracks == null || deviceLibrary == null
     val showShimmer = isLoading || forceShimmer
+    val rowFade = rememberShimmerRows(showShimmer, count = 0)
     SearchEmptyFeedback(query, matchingTracks.isEmpty(), loading = showShimmer)
     Box(Modifier.fillMaxSize().background(palette.background0)) {
         DynamicOrientationLayout(
@@ -425,7 +428,11 @@ private fun OnDeviceGroupScreen(
             }
             if (!isLoading) item(key = "info_and_community") { info() }
             if (!isLoading && query.isBlank() && visibleTracks.isEmpty()) {
-                item(key = "empty") { SearchNoResults(text = stringResource(R.string.common_empty_items)) }
+                item(key = "empty") {
+                    Box(rowFade.modifier(0)) {
+                        SearchNoResults(text = stringResource(R.string.common_empty_items))
+                    }
+                }
             }
             if (isLoading || visibleTracks.isNotEmpty()) item(key = "songsTitle") {
                 BasicText(
@@ -440,13 +447,15 @@ private fun OnDeviceGroupScreen(
                     key = { index -> matchingTracks.getOrNull(index)?.id ?: "device-song-loading-$index" },
                 ) { index ->
                     val song = matchingTracks.getOrNull(index)
-                    SongItemPlaceholder(title = song?.cleanTitle(), artist = song?.cleanArtistsText(), onDevice = true)
+                    LazyShimmer(rowFade) {
+                        SongItemPlaceholder(title = song?.cleanTitle(), artist = song?.cleanArtistsText(), onDevice = true)
+                    }
                 }
             } else {
                 items(matchingTracks, key = { it.id }) { song ->
                     SongItem(song, navController = navController, itemSelector = itemSelector,
                         sourceMediaItem = { deviceTrack(song) },
-                        modifier = Modifier.animateItem(),
+                        modifier = rowFade.modifier(0).animateItem(fadeInSpec = null),
                         onClick = { if (!itemSelector.isActive) play(matchingTracks, song.id) })
                 }
             }

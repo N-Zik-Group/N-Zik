@@ -12,6 +12,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.media3.common.MediaItem
 import androidx.navigation.NavController
+import app.n_zik.android.ui.components.ShimmerRows
+import app.n_zik.android.ui.components.LazyShimmer
 import app.n_zik.android.R
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.tab.ItemSelector
@@ -53,6 +55,7 @@ internal fun LazyListScope.albumTrackRows(
     swipeRightAction: AlbumSwipeAction,
     onPlayNext: (MediaItem) -> Unit,
     onEnqueue: (MediaItem) -> Unit,
+    rowFade: ShimmerRows = ShimmerRows(null, 0),
     onPlay: (Int) -> Unit,
 ) {
     if (showTitle) item("songsTitle") {
@@ -64,14 +67,14 @@ internal fun LazyListScope.albumTrackRows(
     }
 
     if (initialSongsLoading) item("album-songs-preview") {
-        SongItemPlaceholders(count = 4, showThumbnail = false)
+        LazyShimmer(rowFade) { SongItemPlaceholders(count = 4, showThumbnail = false) }
     } else itemsIndexed(
         items = trackRows,
         key = { _, track -> track.key { it.value.id } }
-    ) { _, row ->
+    ) { rowIndex, row ->
         row.recommendation?.let { recommendation ->
             CollectionRecommendationSong(
-                recommendation, smartShuffle, navController, itemSelector.isActive, Modifier.animateItem(),
+                recommendation, smartShuffle, navController, itemSelector.isActive, rowFade.modifier(rowIndex).animateItem(fadeInSpec = null),
             ) { playbackTracks() }
             return@itemsIndexed
         }
@@ -96,7 +99,7 @@ internal fun LazyListScope.albumTrackRows(
             swipeToRightIcon = swipeRightAction.trackIcon(bookmark.iconId),
             onSwipeToLeft = { swipe(swipeLeftAction) },
             onSwipeToRight = { swipe(swipeRightAction) },
-            modifier = Modifier.animateItem(),
+            modifier = rowFade.modifier(rowIndex).animateItem(fadeInSpec = null),
         ) {
             SongItem(
                 song = song,

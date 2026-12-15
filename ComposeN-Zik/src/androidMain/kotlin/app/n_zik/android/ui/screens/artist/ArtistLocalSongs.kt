@@ -46,6 +46,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
+import app.n_zik.android.ui.components.rememberShimmerRows
+import app.n_zik.android.ui.components.LazyShimmer
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
@@ -236,6 +238,7 @@ fun ArtistLocalSongs(
     removeDownload.RenderAboveMenu(menuState)
 
     CompositionLocalProvider(LocalDownloadStatesMap provides downloadStatesMap) {
+    val rowFade = rememberShimmerRows(songs == null, count = 0)
     LazyColumn(
         state = lazyListState,
         contentPadding = contentPadding,
@@ -333,10 +336,10 @@ fun ArtistLocalSongs(
             }
         }
         if (songs == null) {
-            item(key = "loading") { SongItemPlaceholders(count = FullSongListPlaceholderCount) }
+            item(key = "loading") { LazyShimmer(rowFade) { SongItemPlaceholders(count = FullSongListPlaceholderCount) } }
         } else if (query.isBlank() && visibleSongs.isEmpty()) {
             item(key = "empty") {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Box(rowFade.modifier(0).fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
                         text = stringResource(R.string.artist_songs_unavailable_message),
                         style = MaterialTheme.typography.bodyLarge,
@@ -349,10 +352,10 @@ fun ArtistLocalSongs(
             itemsIndexed(
                 items = trackRows,
                 key = { _, track -> track.key(Song::id) }
-            ) { _, row ->
+            ) { rowIndex, row ->
                 row.recommendation?.let { recommendation ->
                     CollectionRecommendationSong(
-                        recommendation, smartShuffle, navController, itemSelector.isActive, Modifier.animateItem(),
+                        recommendation, smartShuffle, navController, itemSelector.isActive, rowFade.modifier(rowIndex).animateItem(fadeInSpec = null),
                     ) { visibleSongs.map(::artistTrack) }
                     return@itemsIndexed
                 }
@@ -362,7 +365,7 @@ fun ArtistLocalSongs(
                     return@itemsIndexed
                 }
                 Box(
-                    Modifier.animateItem().fillMaxWidth()
+                    rowFade.modifier(rowIndex).animateItem(fadeInSpec = null).fillMaxWidth()
                 ) {
                     val mediaItem = artistTrack(song)
                     SwipeablePlaylistItem(

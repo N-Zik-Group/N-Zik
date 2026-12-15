@@ -41,6 +41,7 @@ import dev.rebelonion.translator.Translator
 import kotlinx.coroutines.flow.distinctUntilChanged
 import timber.log.Timber
 
+import app.n_zik.android.ui.components.rememberShimmerRows
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
@@ -295,6 +296,7 @@ fun AlbumDetails(
 
     val floatingBackdrop = rememberGlassFloatingActionBackdrop()
 
+    val rowFade = rememberShimmerRows(initialSongsLoading, count = 0)
     DynamicOrientationLayout(
         thumbnailPainter,
         thumbnailContentPadding = rememberPageChromeContentPadding(),
@@ -422,6 +424,7 @@ fun AlbumDetails(
                         if (songsLoadFailed) albumIncompleteStatus(items.size, onRetrySongs)
 
                         albumTrackRows(
+                            rowFade = rowFade,
                             showTitle = query.isBlank() || visibleTracks.isNotEmpty() || initialSongsLoading,
                             initialSongsLoading = initialSongsLoading,
                             forceSongPlaceholders = forceSongPlaceholders,

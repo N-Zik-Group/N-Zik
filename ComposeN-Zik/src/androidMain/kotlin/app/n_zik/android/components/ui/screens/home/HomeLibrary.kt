@@ -5,6 +5,7 @@
 package app.n_zik.android.components.ui.screens.home
 
 import android.annotation.SuppressLint
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -48,6 +49,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 
+import app.n_zik.android.ui.components.rememberShimmerTransition
+import app.n_zik.android.ui.items.PlaylistItemPlaceholder
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.cleanPrefix
@@ -186,6 +189,7 @@ fun HomeLibrary(
     val playlistIdsWithDeviceTracks by playlistObservation.playlistIdsWithDeviceTracks
     val gridReady = playlistObservation.gridReady
     val displayedGrid = rememberHomeFilteredGrid("playlists", lazyGridState, gridReady, rows) { it.key }
+    val loadingTransition = rememberShimmerTransition(displayedGrid == null)
     fun actionTargets() = if (gridReady) {
         homeLibraryActionTargets(filteredItems, itemSelector, itemSelector.isActive)
     } else emptyList()
@@ -372,17 +376,18 @@ fun HomeLibrary(
                         },
                     ) {
                         val headerDensity = androidx.compose.ui.platform.LocalDensity.current
+                        val gridPadding = rememberPageChromeContentPadding(
+                            topInsetProvider = scrollContentInsetProvider,
+                            base = PaddingValues(bottom = Dimensions.bottomSpacer),
+                            extraTopProvider = { with(headerDensity) { headerHeight.toDp() } },
+                        )
                         LazyVerticalGrid(
-                            state = if (displayedGrid == null) rememberLazyGridState() else lazyGridState,
+                            state = lazyGridState,
                             columns = GridCells.Adaptive( itemSize.size.dp ),
-                            modifier = Modifier
+                            modifier = Modifier.then(loadingTransition.contentModifier())
                                 .background(colorPalette().background0)
                                 .fillMaxSize(),
-                            contentPadding = rememberPageChromeContentPadding(
-                                topInsetProvider = scrollContentInsetProvider,
-                                base = PaddingValues(bottom = Dimensions.bottomSpacer),
-                                extraTopProvider = { with(headerDensity) { headerHeight.toDp() } },
-                            )
+                            contentPadding = gridPadding
                         ) {
                             homeLibraryPlaylistGridItems(
                                 displayedGrid = displayedGrid,
@@ -431,7 +436,19 @@ fun HomeLibrary(
                                     }
                                 },
                             )
-                }
+                        }
+                        loadingTransition.Placeholder {
+                            LazyVerticalGrid(
+                                columns = GridCells.Adaptive(itemSize.size.dp),
+                                contentPadding = gridPadding,
+                                userScrollEnabled = false,
+                                modifier = Modifier.fillMaxSize(),
+                            ) {
+                                items(HomePlaceholderCount, key = { "loading_playlist_$it" }, contentType = { "loading" }) {
+                                    PlaylistItemPlaceholder(itemSize.size.dp, alternative = true, showChannel = false)
+                                }
+                            }
+                        }
 
                 if (gridReady && displayedGrid?.isEmpty() == true) {
                     Box(

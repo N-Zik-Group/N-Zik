@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.n_zik.android.ui.components.ShimmerFade
 import app.n_zik.android.R
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
@@ -68,14 +69,15 @@ internal fun CollectionArtworkHeader(
                         top = WindowInsets.systemBars.asPaddingValues().calculateTopPadding() + Dimensions.fadeSpacingTop,
                         bottom = Dimensions.fadeSpacingBottom,
                     )
-                if (showShimmer) {
-                    ArtworkShimmerPlaceholder(artworkModifier, aspectRatio = 4f / 3)
-                } else {
+                if (!showShimmer) {
                     val viewportPainter = rememberImageLoadingViewportPainter(artwork)
                     Image(
                         painter = viewportPainter, contentDescription = null, contentScale = ContentScale.FillWidth,
                         modifier = artworkModifier.imageLoadingViewport(viewportPainter),
                     )
+                }
+                ShimmerFade(showShimmer, Modifier.align(Alignment.Center)) {
+                    ArtworkShimmerPlaceholder(artworkModifier, aspectRatio = 4f / 3)
                 }
             }
             Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {

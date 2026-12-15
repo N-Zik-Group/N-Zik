@@ -33,9 +33,6 @@ internal fun LazyGridScope.homeAlbumGridItems(
     onOpenAlbum: (Album) -> Unit,
     onLongClick: (Album) -> Unit,
 ) {
-    if (displayedGrid == null) items(HomePlaceholderCount, key = { "loading_album_$it" }) {
-        HomeAlbumGridPlaceholder(itemSize.size.dp)
-    }
     items(displayedGrid.orEmpty(), key = { it.id }) { album ->
         if (forceShimmer) {
             HomeAlbumGridPlaceholder(itemSize.size.dp, album)

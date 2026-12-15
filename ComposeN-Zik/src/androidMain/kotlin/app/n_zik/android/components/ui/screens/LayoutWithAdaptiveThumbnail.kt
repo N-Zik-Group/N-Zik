@@ -1,6 +1,5 @@
 package app.n_zik.android.components.ui.screens
 
-
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,6 +16,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.dp
 
+import app.n_zik.android.ui.components.ShimmerFade
 import app.n_zik.android.core.coil.imageLoadingViewport
 import app.n_zik.android.core.coil.rememberImageLoadingViewportPainter
 import app.n_zik.android.utils.isLandscape
@@ -41,18 +41,20 @@ fun DynamicOrientationLayout(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.fillMaxWidth( .5f ).padding(thumbnailContentPadding)
             ) {
-                
+
                 val artworkShape = shape ?: thumbnailShape()
                 val artworkModifier = Modifier.fillMaxSize(.5f).aspectRatio(1f).clip(artworkShape)
                     .glassImageRim(artworkShape)
-                if (isLoading || forceLoadingShimmerPreview()) {
-                    ArtworkShimmerPlaceholder(artworkModifier)
-                } else {
+                val showShimmer = isLoading || forceLoadingShimmerPreview()
+                if (!showShimmer) {
                     val viewportPainter = rememberImageLoadingViewportPainter(thumbnail)
                     Image(
                         painter = viewportPainter, contentDescription = null, contentScale = ContentScale.FillBounds,
                         modifier = artworkModifier.imageLoadingViewport(viewportPainter),
                     )
+                }
+                ShimmerFade(showShimmer) {
+                    ArtworkShimmerPlaceholder(artworkModifier)
                 }
             }
             content()
@@ -77,7 +79,3 @@ internal fun LayoutWithAdaptiveThumbnail(
         content()
     }
 }
-
-
-
-

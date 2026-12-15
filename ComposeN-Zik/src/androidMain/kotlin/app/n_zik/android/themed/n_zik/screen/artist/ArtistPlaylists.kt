@@ -1,6 +1,8 @@
 @file:Suppress("OPT_IN_USAGE", "OPT_IN_USAGE_ERROR")
 package app.n_zik.android.themed.n_zik.screen.artist
 
+import app.n_zik.android.ui.components.rememberShimmerRows
+import app.n_zik.android.ui.components.LazyShimmer
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import androidx.annotation.OptIn
 import androidx.compose.ui.draw.clip
@@ -128,36 +130,39 @@ fun ArtistPlaylists(
                     refreshRequest++
                 }
             ) {
+                val visiblePlaylists = page?.items.orEmpty().filterIsInstance<Innertube.PlaylistItem>()
+                    .distinctBy(Innertube.PlaylistItem::key)
+                val isLoadingCatalogue = isLoading || isRefreshing
+                val rowFade = rememberShimmerRows(isLoadingCatalogue && visiblePlaylists.isEmpty(), count = 0)
                 LazyVerticalGrid(
                     state = lazyGridState,
                     columns = GridCells.Adaptive(thumbnailSizeDp),
                     contentPadding = rememberPageChromeContentPadding(PaddingValues(bottom = Dimensions.bottomSpacer)),
                     modifier = Modifier.background(colorPalette().background0)
                 ) {
-                    val visiblePlaylists = page?.items.orEmpty().filterIsInstance<Innertube.PlaylistItem>()
-                        .distinctBy(Innertube.PlaylistItem::key)
-                    val isLoadingCatalogue = isLoading || isRefreshing
                     if (isLoadingCatalogue && visiblePlaylists.isEmpty()) {
                         items(8, key = { "artist-playlist-loading-$it" }) {
-                            PlaylistItemPlaceholder(
-                                thumbnailSizeDp,
-                                alternative = true,
-                                showChannel = false,
-                            )
+                            LazyShimmer(rowFade) {
+                                PlaylistItemPlaceholder(
+                                    thumbnailSizeDp,
+                                    alternative = true,
+                                    showChannel = false,
+                                )
+                            }
                         }
                     } else if (visiblePlaylists.isEmpty()) {
                         item(key = "status", span = { GridItemSpan(maxLineSpan) }) {
                             BasicText(
                                 text = stringResource(if (loadFailed) R.string.common_load_failed else R.string.common_empty_items),
                                 style = typography().s.secondary,
-                                modifier = Modifier.padding(16.dp),
+                                modifier = rowFade.modifier(0).padding(16.dp),
                             )
                         }
                     } else items(
                         items = visiblePlaylists,
                         key = Innertube.PlaylistItem::key
                     ) { playlist ->
-                        if (isLoadingCatalogue || forceShimmer) {
+                        if (forceShimmer) {
                             val channel = playlist.channel?.name
                             PlaylistItemPlaceholder(
                                 thumbnailSizeDp,
@@ -173,7 +178,7 @@ fun ArtistPlaylists(
                                 thumbnailSizeDp = thumbnailSizeDp,
                                 alternative = true,
                                 disableScrollingText = disableScrollingText,
-                                modifier = Modifier.clip(uiRoundnessShape()).clickable {
+                                modifier = rowFade.modifier(0).clip(uiRoundnessShape()).clickable {
                                     NavRoutes.playlist.navigateHere(navController, playlist.key)
                                 }
                             )

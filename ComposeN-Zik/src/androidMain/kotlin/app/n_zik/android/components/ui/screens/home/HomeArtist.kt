@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
@@ -72,9 +73,11 @@ import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Artist
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
 import app.n_zik.android.ui.components.LocalMenuState
+import app.n_zik.android.ui.components.rememberShimmerTransition
 import app.n_zik.android.ui.components.tab.ItemSize
 import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.tab.toolbar.Randomizer
+import app.n_zik.android.ui.items.ArtistItemPlaceholder
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.utils.Preference.HOME_ARTIST_ITEM_SIZE
@@ -189,6 +192,7 @@ fun HomeArtists(
         itemsOnDisplayState = itemsOnDisplayState,
     )
     val displayedGrid = rememberHomeFilteredGrid("artists", lazyGridState, gridReady, itemsOnDisplay) { it.id }
+    val loadingTransition = rememberShimmerTransition(displayedGrid == null)
     val (hasPlaybackTargets, hasPlaylistTargets, shuffle, smartShuffle, playNext, enqueue, addToPlaylist, exportDialog) =
         rememberHomeArtistTrackActions(
             context, preview, gridReady, groups, artistType, itemsOnDisplay, ::actionTargets,
@@ -331,15 +335,16 @@ fun HomeArtists(
                         },
                     ) {
                         val headerDensity = androidx.compose.ui.platform.LocalDensity.current
+                        val gridPadding = rememberPageChromeContentPadding(
+                            topInsetProvider = scrollContentInsetProvider,
+                            base = PaddingValues(bottom = Dimensions.bottomSpacer),
+                            extraTopProvider = { with(headerDensity) { headerHeight.toDp() } },
+                        )
                         LazyVerticalGrid(
-                            state = if (displayedGrid == null) rememberLazyGridState() else lazyGridState,
+                            state = lazyGridState,
                             columns = GridCells.Adaptive( itemSize.size.dp ),
-                            modifier = Modifier.background( colorPalette().background0 ).fillMaxSize(),
-                            contentPadding = rememberPageChromeContentPadding(
-                                topInsetProvider = scrollContentInsetProvider,
-                                base = PaddingValues(bottom = Dimensions.bottomSpacer),
-                                extraTopProvider = { with(headerDensity) { headerHeight.toDp() } },
-                            )
+                            modifier = Modifier.then(loadingTransition.contentModifier()).background( colorPalette().background0 ).fillMaxSize(),
+                            contentPadding = gridPadding
                         ) {
                             homeArtistGridItems(
                                 displayedGrid = displayedGrid,
@@ -382,7 +387,19 @@ fun HomeArtists(
                                     }
                                 },
                             )
-                }
+                        }
+                        loadingTransition.Placeholder {
+                            LazyVerticalGrid(
+                                columns = GridCells.Adaptive(itemSize.size.dp),
+                                contentPadding = gridPadding,
+                                userScrollEnabled = false,
+                                modifier = Modifier.fillMaxSize(),
+                            ) {
+                                items(HomePlaceholderCount, key = { "loading_artist_$it" }, contentType = { "loading" }) {
+                                    ArtistItemPlaceholder(itemSize.size.dp, alternative = true)
+                                }
+                            }
+                        }
 
                 HomeArtistEmptyGrid(
                     showEmptyGrid = gridReady && displayedGrid?.isEmpty() == true,

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -79,6 +78,7 @@ import app.n_zik.android.playback.services.isUnmatched
 import app.n_zik.android.playback.utils.smartShuffleRecommendationIds
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
+import app.n_zik.android.ui.components.rememberShimmerTransition
 import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
@@ -353,6 +353,7 @@ fun HomeSongs(
     val forceShimmer = forceLoadingShimmerPreview()
     val resultsPending = !baseReady || completedSearchQuery != search.filterQuery
     val showInitialSongPlaceholders = !hasCompletedSongProjection && itemsOnDisplay.isEmpty()
+    val loadingTransition = rememberShimmerTransition(showInitialSongPlaceholders)
     SearchEmptyFeedback(
         query = search.filterQuery,
         empty = showNoItems,
@@ -376,22 +377,19 @@ fun HomeSongs(
             LocalSongRowDownloads provides downloads,
             LocalSongRowCachedIds provides cachedSongIds,
         ) {
+            val songPadding = rememberPageChromeContentPadding(
+                topInsetProvider = topContentInsetProvider,
+                base = PaddingValues(bottom = Dimensions.bottomSpacer),
+                extraTopProvider = visibleHeaderPadding,
+            )
             LazyColumn(
-                state = if (showInitialSongPlaceholders) rememberLazyListState() else lazyListState,
+                state = lazyListState,
                 userScrollEnabled = !isLoading || itemsOnDisplay.isNotEmpty(),
-                contentPadding = rememberPageChromeContentPadding(
-                    topInsetProvider = topContentInsetProvider,
-                    base = PaddingValues(bottom = Dimensions.bottomSpacer),
-                    extraTopProvider = visibleHeaderPadding,
-                ),
-                modifier = Modifier
+                contentPadding = songPadding,
+                modifier = Modifier.then(loadingTransition.contentModifier())
                     .background(colorPalette().background0)
                     .fillMaxSize()
             ) {
-
-                if (showInitialSongPlaceholders) {
-                    initialHomeSongPlaceholders()
-                }
                 itemsIndexed(
                     items = itemsOnDisplay.toList(),
                     key = { _, song -> song.id }
@@ -462,7 +460,13 @@ fun HomeSongs(
                     )
                 }
             }
-
+            loadingTransition.Placeholder {
+                LazyColumn(
+                    contentPadding = songPadding,
+                    userScrollEnabled = false,
+                    modifier = Modifier.fillMaxSize(),
+                ) { initialHomeSongPlaceholders() }
+            }
         }
 
         if (showNoItems && !showInitialSongPlaceholders) {

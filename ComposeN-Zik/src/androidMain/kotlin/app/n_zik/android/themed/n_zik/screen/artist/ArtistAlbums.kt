@@ -1,6 +1,7 @@
 @file:Suppress("OPT_IN_USAGE", "OPT_IN_USAGE_ERROR")
 package app.n_zik.android.themed.n_zik.screen.artist
 
+import app.n_zik.android.ui.components.rememberShimmerRows
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import androidx.compose.ui.draw.clip
 
@@ -111,27 +112,29 @@ fun ArtistAlbums(
                     refreshRequest++
                 }
             ) {
+                val visibleAlbums = page?.items.orEmpty().filterIsInstance<Innertube.AlbumItem>()
+                    .distinctBy(Innertube.AlbumItem::key)
+                val isLoadingCatalogue = isLoading || isRefreshing
+                val loadingGrid = isLoadingCatalogue && visibleAlbums.isEmpty() || forceShimmer && visibleAlbums.isNotEmpty()
+                val rowFade = rememberShimmerRows(loadingGrid, count = 0)
                 LazyVerticalGrid(
                     state = lazyGridState,
                     columns = GridCells.Adaptive(Dimensions.thumbnails.album + 24.dp),
                     contentPadding = rememberPageChromeContentPadding(PaddingValues(bottom = Dimensions.bottomSpacer)),
                     modifier = Modifier.background(colorPalette().background0)
                 ) {
-                    val visibleAlbums = page?.items.orEmpty().filterIsInstance<Innertube.AlbumItem>()
-                        .distinctBy(Innertube.AlbumItem::key)
-                    val isLoadingCatalogue = isLoading || isRefreshing
-                    if (isLoadingCatalogue || forceShimmer && visibleAlbums.isNotEmpty()) {
-                        albumGridPlaceholders(visibleAlbums.takeUnless { isLoadingCatalogue }, thumbnailSizeDp)
+                    if (loadingGrid) {
+                        albumGridPlaceholders(rowFade, visibleAlbums.takeUnless { isLoadingCatalogue }, thumbnailSizeDp)
                     } else if (visibleAlbums.isEmpty()) {
                         item(key = "status", span = { GridItemSpan(maxLineSpan) }) {
                             BasicText(
                                 text = stringResource(if (loadFailed) R.string.common_load_failed else R.string.common_empty_items),
                                 style = typography().s.secondary,
-                                modifier = Modifier.padding(16.dp),
+                                modifier = rowFade.modifier(0).padding(16.dp),
                             )
                         }
                     }
-                    if (!isLoadingCatalogue && !forceShimmer && visibleAlbums.isNotEmpty()) items(
+                    if (!forceShimmer && visibleAlbums.isNotEmpty()) items(
                         items = visibleAlbums,
                         key = Innertube.AlbumItem::key
                     ) {
@@ -140,7 +143,7 @@ fun ArtistAlbums(
                             thumbnailSizePx = thumbnailSizePx,
                             thumbnailSizeDp = thumbnailSizeDp,
                             alternative = true,
-                            modifier = Modifier.clip(uiRoundnessShape()).combinedClickable(
+                            modifier = rowFade.modifier(0).clip(uiRoundnessShape()).combinedClickable(
                                 onClick = {
                                     NavRoutes.album.navigateHere(navController, it.key)
                                 },
@@ -171,7 +174,3 @@ fun ArtistAlbums(
     }
 
 }
-
-
-
-

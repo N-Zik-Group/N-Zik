@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+import app.n_zik.android.ui.components.ShimmerFade
 import app.n_zik.android.MONTHLY_PREFIX
 import app.n_zik.android.PINNED_PREFIX
 import app.n_zik.android.R
@@ -144,8 +145,10 @@ fun PlaylistItem(
     PlaylistItem(
         browseId = playlist.playlist.browseId,
         thumbnailContent = {
-            if (thumbnails == null) ItemArtworkPlaceholder(thumbnailSizeDp, alternative, thumbnailShape())
-            else ThumbnailRenderer(thumbnails)
+            if (thumbnails != null) ThumbnailRenderer(thumbnails)
+            ShimmerFade(thumbnails == null) {
+                ItemArtworkPlaceholder(thumbnailSizeDp, alternative, thumbnailShape())
+            }
         },
         songCount = playlist.songCount,
         name = playlist.playlist.name,

@@ -33,9 +33,6 @@ internal fun LazyGridScope.homeArtistGridItems(
     onOpenArtist: (Artist) -> Unit,
     onLongClick: (Artist) -> Unit,
 ) {
-    if (displayedGrid == null) items(HomePlaceholderCount, key = { "loading_artist_$it" }) {
-        ArtistItemPlaceholder(itemSize.size.dp, alternative = true)
-    }
     items(displayedGrid.orEmpty(), key = { it.id }) { artist ->
         if (forceShimmer) {
             ArtistItemPlaceholder(itemSize.size.dp, alternative = true, title = artist.name)

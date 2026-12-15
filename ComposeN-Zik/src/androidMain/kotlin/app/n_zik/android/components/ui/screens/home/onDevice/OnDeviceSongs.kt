@@ -53,6 +53,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
+import app.n_zik.android.ui.components.rememberShimmerRows
+import app.n_zik.android.ui.components.LazyShimmer
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.components.AppPullToRefreshBox
@@ -349,6 +351,7 @@ fun OnDeviceSong(
     val playlistSwipeLeftAction by rememberPreference(playlistSwipeLeftActionKey, PlaylistSwipeAction.Favourite)
     val playlistSwipeRightAction by rememberPreference(playlistSwipeRightActionKey, PlaylistSwipeAction.PlayNext)
 
+    val rowFade = rememberShimmerRows(initialScanPending, count = 0)
     LazyColumn(
         state = lazyListState,
         userScrollEnabled = displayed?.hasDeviceSongs == true,
@@ -389,7 +392,7 @@ fun OnDeviceSong(
                 items = folders,
                 key = { "folder:${PathUtils.childPath(displayedPath, it)}" }
             ) {
-                Box(Modifier.animateItem()) {
+                Box(rowFade.modifier(0).animateItem(fadeInSpec = null)) {
                     FolderItem(it, shimmer = forceShimmer) { selectedFolder = PathUtils.childPath(displayedPath, it) }
                 }
             }
@@ -397,16 +400,18 @@ fun OnDeviceSong(
 
         if (initialScanPending) {
             if (showFolder4LocalSongs) {
-                items(4, key = { "loading-device-folder:$it" }) { FolderItem(text = null, shimmer = true) }
+                items(4, key = { "loading-device-folder:$it" }) {
+                    LazyShimmer(rowFade) { FolderItem(text = null, shimmer = true) }
+                }
             } else {
-                items(4, key = { "loading-device-song:$it" }) { SongItemPlaceholder(onDevice = true) }
+                items(4, key = { "loading-device-song:$it" }) { LazyShimmer(rowFade) { SongItemPlaceholder(onDevice = true) } }
             }
         }
 
         if (displayed != null && displayedSongs.isEmpty() && folders.isEmpty()) {
             item {
                 Box(
-                    modifier = Modifier.fillParentMaxSize(),
+                    modifier = rowFade.modifier(0).fillParentMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
                     if (search.filterQuery.isBlank()) SearchNoResults(text = stringResource(R.string.common_empty_items))
@@ -424,7 +429,7 @@ fun OnDeviceSong(
             }
             val mediaItem = remember(song) { song.asMediaItem.fromSurface(PlaybackSurface.Device) }
 
-            Box(Modifier.animateItem()) {
+            Box(rowFade.modifier(0).animateItem(fadeInSpec = null)) {
                 SwipeablePlaylistItem(
                     mediaItem = mediaItem,
                     onPlayNext = { binder?.player.playNextFromSwipe( mediaItem ) },

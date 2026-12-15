@@ -3,11 +3,11 @@ package app.n_zik.android.components.ui.screens.artist
 
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -74,6 +74,7 @@ import app.n_zik.android.extensions.musicbrainz.MBMetadataHelper
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.typography
+import app.n_zik.android.ui.components.rememberShimmerTransition
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.ui.screens.artist.ArtistLocalSongs
@@ -297,38 +298,52 @@ fun ArtistScreen(
         )
         saveableStateHolder.SaveableStateProvider(currentTabIndex) {
             val listState = rememberLazyListState()
-            when (artistScreenTabIndex(offlineMode, currentTabIndex)) {
-                0 -> {
-                    if (artistPage != null && !artistFetchInProgress && (localArtistResolved || preview != null)) {
-                        ArtistOverview(
-                            navController, localArtist, artistPage, thumbnailPainter,
-                            mbSyncing, { mbSyncing = it },
-                            mbPausedSeconds, { mbPausedSeconds = it }, contentPadding, listState,
-                            onRetryInlineSections = { fetchArtistPage(resume = true) },
-                        )
-                    } else if (artistPage == null && !isOnline) {
-                        CollectionPageStatus(contentPadding) { OfflineContent() }
-                    } else if (artistPage == null && artistFetchFailed && retained.fetchOwner == browseScope) {
-                        CollectionPageStatus(contentPadding) {
-                            CollectionRetryStatus(
-                                message = stringResource(R.string.common_load_failed),
-                                onRetry = { fetchArtistPage() },
-                            )
-                        }
-                    } else {
-                        ArtistLoadingContent(localArtist?.name, thumbnailPainter, contentPadding, listState,
-                            overview = true, cachedArtist = localArtist)
-                    }
+            val tab = artistScreenTabIndex(offlineMode, currentTabIndex)
+            val unavailable = preview != null || localArtistResolved && (offlineMode || !isOnline || artistFetchFailed)
+            val pending = when (tab) {
+                0 -> if (artistPage == null) isOnline && !(artistFetchFailed && retained.fetchOwner == browseScope)
+                    else !localArtistResolved && preview == null
+                1 -> localArtist == null && !unavailable
+                else -> false
+            }
+            Box(Modifier.fillMaxSize()) {
+                val transition = rememberShimmerTransition(pending)
+                transition.Placeholder {
+                    ArtistLoadingContent(
+                        if (tab == 0) localArtist?.name else artistPage?.artist?.title,
+                        thumbnailPainter, contentPadding, overview = tab == 0, cachedArtist = localArtist,
+                    )
                 }
-                1 -> {
-                    if (localArtist != null) {
-                        ArtistLocalSongs(navController, localArtist, artistPage, thumbnailPainter, retained.songs, contentPadding, listState)
-                    } else if (preview != null || (localArtistResolved && (offlineMode || !isOnline || artistFetchFailed))) {
-                        CollectionPageStatus(contentPadding) {
-                            Text(stringResource(R.string.artist_songs_unavailable_message))
+                transition.Content {
+                    when (tab) {
+                        0 -> {
+                            if (artistPage != null && (localArtistResolved || preview != null)) {
+                                ArtistOverview(
+                                    navController, localArtist, artistPage, thumbnailPainter,
+                                    mbSyncing, { mbSyncing = it },
+                                    mbPausedSeconds, { mbPausedSeconds = it }, contentPadding, listState,
+                                    onRetryInlineSections = { fetchArtistPage(resume = true) },
+                                )
+                            } else if (artistPage == null && !isOnline) {
+                                CollectionPageStatus(contentPadding) { OfflineContent() }
+                            } else if (artistPage == null && artistFetchFailed && retained.fetchOwner == browseScope) {
+                                CollectionPageStatus(contentPadding) {
+                                    CollectionRetryStatus(
+                                        message = stringResource(R.string.common_load_failed),
+                                        onRetry = { fetchArtistPage() },
+                                    )
+                                }
+                            }
                         }
-                    } else {
-                        ArtistLoadingContent(artistPage?.artist?.title, thumbnailPainter, contentPadding, listState, overview = false)
+                        1 -> {
+                            if (localArtist != null) {
+                                ArtistLocalSongs(navController, localArtist, artistPage, thumbnailPainter, retained.songs, contentPadding, listState)
+                            } else if (unavailable) {
+                                CollectionPageStatus(contentPadding) {
+                                    Text(stringResource(R.string.artist_songs_unavailable_message))
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -358,7 +373,6 @@ private fun ArtistLoadingContent(
     title: String?,
     artwork: Painter,
     contentPadding: PaddingValues,
-    listState: LazyListState,
     overview: Boolean,
     cachedArtist: Artist? = null,
 ) {
@@ -367,7 +381,7 @@ private fun ArtistLoadingContent(
         ArtistFollowButton(likeState = null, onClick = {}, enabled = false)
     }
     DynamicOrientationLayout(artwork, artistThumbnailShape(), contentPadding, isLoading = true) {
-        LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
+        LazyColumn(userScrollEnabled = false, modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
             item("header") {
                 CollectionArtworkHeader(
                     title = title ?: stringResource(R.string.library_artists_title),

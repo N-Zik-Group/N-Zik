@@ -78,7 +78,7 @@ internal fun AlbumAlternativeVersions(
                 bookmarkState = altBookmarkStatesMap[album.key],
                 observeBookmarkState = false,
                 modifier = Modifier
-                    .animateItem()
+                    .animateItem(fadeInSpec = null)
                     .clip(uiRoundnessShape()).combinedClickable(
                         onClick = {
                             navController.navigate(route = "${NavRoutes.album.name}/${album.key}")

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
@@ -80,6 +81,7 @@ import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
 import app.n_zik.android.ui.components.LocalMenuState
+import app.n_zik.android.ui.components.rememberShimmerTransition
 import app.n_zik.android.ui.components.tab.ItemSize
 import app.n_zik.android.ui.components.tab.toolbar.Randomizer
 import app.n_zik.android.ui.components.themed.Enqueue
@@ -203,6 +205,7 @@ fun HomeAlbums(
         itemsOnDisplayState = itemsOnDisplayState,
     )
     val displayedGrid = rememberHomeFilteredGrid("albums", lazyGridState, gridReady, itemsOnDisplay) { it.id }
+    val loadingTransition = rememberShimmerTransition(displayedGrid == null)
     val (hasTrackTargets, action, captureMediaItems, collectionIdsWithTracks) = rememberHomeAlbumTrackActions(
         context, preview, gridReady, groups,
         actionTargets = { itemSelector.actionTargets(itemsOnDisplay, Album::id, Album::id, selectionOrder = true) },
@@ -256,13 +259,11 @@ fun HomeAlbums(
     )
     val hasPlaylistTargets = hasTrackTargets()
 
-
     SearchEmptyFeedback(
         query = search.filterQuery,
         empty = itemsOnDisplay.isEmpty(),
         loading = !gridReady
     )
-
 
     val sync = autoSyncToolbutton(R.string.sync_albums, autosyncAlbumsKey) { scope.launch { importYTMLikedAlbums(force = true) } }
 
@@ -282,7 +283,6 @@ fun HomeAlbums(
 
     val doAutoSync by rememberPreference(autosyncAlbumsKey, false)
     var justSynced by rememberSaveable { mutableStateOf(!doAutoSync) }
-
 
     LaunchedEffect(justSynced, doAutoSync) {
         if (preview == null && !justSynced && importYTMLikedAlbums())
@@ -325,7 +325,7 @@ fun HomeAlbums(
                 )
 
                 val hapticFeedback = LocalHapticFeedback.current
-                
+
                 val reorderableLazyGridState = rememberReorderableLazyGridState(
                     lazyGridState = lazyGridState
                 ) { from, to ->
@@ -361,7 +361,6 @@ fun HomeAlbums(
 
         Box(modifier = Modifier.fillMaxSize().glassFloatingActionContent(floatingBackdrop)) {
 
-
                     val headerHeightState = remember { androidx.compose.runtime.mutableIntStateOf(0) }
                     val headerHeight by headerHeightState
                     val headerOffset by headerOffsetState
@@ -379,15 +378,16 @@ fun HomeAlbums(
                         },
                     ) {
                         val headerDensity = androidx.compose.ui.platform.LocalDensity.current
+                        val gridPadding = rememberPageChromeContentPadding(
+                            topInsetProvider = scrollContentInsetProvider,
+                            base = PaddingValues(bottom = Dimensions.bottomSpacer),
+                            extraTopProvider = { with(headerDensity) { headerHeight.toDp() } },
+                        )
                         LazyVerticalGrid(
-                            state = if (displayedGrid == null) rememberLazyGridState() else lazyGridState,
+                            state = lazyGridState,
                             columns = GridCells.Adaptive( itemSize.size.dp ),
-                            contentPadding = rememberPageChromeContentPadding(
-                                topInsetProvider = scrollContentInsetProvider,
-                                base = PaddingValues(bottom = Dimensions.bottomSpacer),
-                                extraTopProvider = { with(headerDensity) { headerHeight.toDp() } },
-                            ),
-                            modifier = Modifier.background( colorPalette().background0 ).fillMaxSize()
+                            contentPadding = gridPadding,
+                            modifier = Modifier.then(loadingTransition.contentModifier()).background( colorPalette().background0 ).fillMaxSize()
                         ) {
                             homeAlbumGridItems(
                                 displayedGrid = displayedGrid,
@@ -429,6 +429,18 @@ fun HomeAlbums(
                                     }
                                 },
                             )
+                        }
+                        loadingTransition.Placeholder {
+                            LazyVerticalGrid(
+                                columns = GridCells.Adaptive(itemSize.size.dp),
+                                contentPadding = gridPadding,
+                                userScrollEnabled = false,
+                                modifier = Modifier.fillMaxSize(),
+                            ) {
+                                items(HomePlaceholderCount, key = { "loading_album_$it" }, contentType = { "loading" }) {
+                                    HomeAlbumGridPlaceholder(itemSize.size.dp)
+                                }
+                            }
                         }
 
                 if (gridReady && displayedGrid?.isEmpty() == true) {
