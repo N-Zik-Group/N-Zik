@@ -85,7 +85,7 @@ internal class LyricsWorkerTestFixture {
         dataDispatcher = StandardTestDispatcher(scheduler),
         mediaDispatcher = mediaDispatcher,
         uiDispatcher = StandardTestDispatcher(scheduler),
-        searchLrcLib = { _, _, _ ->
+        searchLrcLib = { _, _, _, _ ->
             providerCalls += LyricsProvider.LrcLib
             lrcLibSearchCalls++
             lrcLibResponse()

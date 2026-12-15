@@ -15,7 +15,7 @@ class LyricsPreloadTest {
         var searches = 0
         var fallbacks = 0
         val worker = LyricsFetchWorker(
-            searchLrcLib = { _, _, _ ->
+            searchLrcLib = { _, _, _, _ ->
                 if (++searches == 1) eligible = false
                 Result.success(LrcLib.LyricsVariants(null, null))
             },

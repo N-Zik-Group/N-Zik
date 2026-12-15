@@ -1,5 +1,7 @@
 package app.n_zik.android.components.player.lyrics
 
+import java.io.IOException
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 import android.content.Context
@@ -48,7 +50,7 @@ class LyricsFetchWorker(
     private val mediaDispatcher: CoroutineDispatcher = NzikDispatchers.MEDIA,
     private val uiDispatcher: CoroutineDispatcher = NzikDispatchers.UI,
     // Injection avoids mocking suspend functions returning Kotlin Result.
-    private val searchLrcLib: suspend (String, String, String?) -> Result<LrcLib.LyricsVariants>? =
+    private val searchLrcLib: suspend (String, String, String?, Duration) -> Result<LrcLib.LyricsVariants>? =
         LrcLib::searchLyrics,
     private val kuGouLyrics: suspend (String, String, Long) -> Result<KuGou.Lyrics?>? =
         { artist, title, duration -> KuGou.lyrics(artist, title, duration) },
@@ -156,13 +158,14 @@ class LyricsFetchWorker(
                 var lrcLibResponse: LrcLib.LyricsVariants? = null
                 val lrcLibLyrics: suspend () -> LrcLib.LyricsVariants? = {
                     // Retry at the plain-text fallback if the previous search failed.
-                    lrcLibResponse ?: searchLrcLib(artist, trackTitle, album)?.getOrThrow()
+                    lrcLibResponse ?: searchLrcLib(artist, trackTitle, album, duration.milliseconds)?.getOrThrow()
                         ?.also { lrcLibResponse = it }
                 }
+                val interrupted = mutableSetOf<LyricsType>()
                 var found = false
                 for ((index, lookup) in lookups.withIndex()) {
                     val lyrics = lookupLyrics(
-                        lookup, lyricsType, mediaId, artist, trackTitle, album, duration, lrcLibLyrics
+                        lookup, lyricsType, mediaId, artist, trackTitle, album, duration, { interrupted.add(lookup.type) }, lrcLibLyrics
                     )?.takeUnless { refreshWordTimedCache && it.type != LyricsType.Karaoke.name }
                     currentCoroutineContext().ensureActive()
                     attempted.add(lookup)
@@ -174,7 +177,9 @@ class LyricsFetchWorker(
                     found = lyrics != null && (keepCachedSync || saveLyricsSafe(lyrics))
                     // An ID-only miss must leave metadata-based providers eligible once the title arrives.
                     val finishedFormat = lookups.getOrNull(index + 1)?.type != lookup.type
-                    if (found || finishedFormat && (hasTitle || lookup != Lookup.YouTubeMusicSynced)) {
+                    if (found || finishedFormat && lookup.type !in interrupted &&
+                        (hasTitle || lookup != Lookup.YouTubeMusicSynced)
+                    ) {
                         markAttempted(mediaId, lookup.type)
                     }
                     withContext(uiDispatcher) {
@@ -251,7 +256,7 @@ class LyricsFetchWorker(
             } else if (title.isBlank()) continue
             if (!eligible()) throw LyricsPreloadInterrupted()
             val result = lookupLyrics(lookup, mode, mediaId, artist, title, null, duration) {
-                variants ?: searchLrcLib(artist, title, null)?.getOrThrow()?.also { variants = it }
+                variants ?: searchLrcLib(artist, title, null, duration.milliseconds)?.getOrThrow()?.also { variants = it }
             }
             if (!eligible()) throw LyricsPreloadInterrupted()
             if (result != null && result.type !in cached) return result
@@ -296,6 +301,7 @@ class LyricsFetchWorker(
         title: String,
         album: String?,
         duration: Long,
+        onInterrupted: () -> Unit = {},
         lrcLibLyrics: suspend () -> LrcLib.LyricsVariants?,
     ): Lyrics? {
         val text = try {
@@ -315,12 +321,14 @@ class LyricsFetchWorker(
             }
         } catch (timeout: TimeoutCancellationException) {
             currentCoroutineContext().ensureActive()
+            onInterrupted()
             Timber.tag(TAG).w(timeout, "%s lookup timed out", lookup)
             null
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            Timber.tag(TAG).w(failure, "%s lookup failed", lookup)
+            if (generateSequence<Throwable>(failure) { it.cause }.take(8).any { it is IOException }) onInterrupted()
+            Timber.tag(TAG).w("%s lookup failed (%s)", lookup, failure.javaClass.simpleName)
             null
         }
         if (text.isNullOrBlank()) return null

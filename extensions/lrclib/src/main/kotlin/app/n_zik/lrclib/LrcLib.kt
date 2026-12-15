@@ -1,5 +1,8 @@
 package app.n_zik.lrclib
 
+import kotlin.math.abs
+import kotlin.time.Duration
+
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
@@ -14,7 +17,6 @@ import app.n_zik.lrclib.models.Track
 import app.n_zik.lrclib.utils.runCatchingCancellable
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
-import kotlin.time.Duration
 import okhttp3.Protocol
 import okhttp3.Response
 
@@ -81,29 +83,39 @@ object LrcLib {
 
     data class LyricsVariants(val synced: Lyrics?, val plain: Lyrics?)
 
-    /** Reads both lyric formats from the same first matching track. */
-    suspend fun searchLyrics(artist: String, title: String, album: String?): Result<LyricsVariants>? =
-        runCatchingCancellable {
-            val track = queryLyrics(artist, title, album).first()
-            LyricsVariants(
-                synced = track.syncedLyrics?.let(LrcLib::Lyrics),
-                plain = track.plainLyrics?.let(LrcLib::Lyrics),
-            )
-        }
+    /** Prefer the closest cut within two seconds, retaining provider order for ties. */
+    fun selectTrack(tracks: List<Track>, duration: Duration): Track? {
+        val usable = tracks.filter { !it.syncedLyrics.isNullOrBlank() || !it.plainLyrics.isNullOrBlank() }
+        if (!duration.isFinite() || duration <= Duration.ZERO) return usable.firstOrNull()
+        val seconds = duration.inWholeMilliseconds / 1_000.0
+        val closest = usable.filter { it.duration > 0 }.minByOrNull { abs(it.duration - seconds) }
+        return closest?.takeIf { abs(it.duration - seconds) <= 2.0 } ?: usable.firstOrNull { it.duration <= 0 }
+    }
+
+    /** Keeps both lyric variants on the same recording. */
+    suspend fun searchLyrics(
+        artist: String,
+        title: String,
+        album: String?,
+        duration: Duration = Duration.ZERO,
+    ): Result<LyricsVariants>? = runCatchingCancellable {
+        val track = selectTrack(queryLyrics(artist, title, album), duration)
+        LyricsVariants(track?.syncedLyrics?.let(::Lyrics), track?.plainLyrics?.let(::Lyrics))
+    }
 
     suspend fun lyrics(
         artist: String,
         title: String,
         duration: Duration,
         album: String? = null
-    ) = searchLyrics(artist, title, album)?.map { it.synced }
+    ) = searchLyrics(artist, title, album, duration)?.map { it.synced }
 
     suspend fun lyricsUnsynced(
         artist: String,
         title: String,
         duration: Duration,
         album: String? = null
-    ) = searchLyrics(artist, title, album)?.map { it.plain }
+    ) = searchLyrics(artist, title, album, duration)?.map { it.plain }
 
     suspend fun lyrics(artist: String, title: String) = runCatchingCancellable {
         queryLyrics(artist = artist, title = title, album = null)

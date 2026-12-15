@@ -13,6 +13,8 @@ import kotlinx.coroutines.CoroutineScope
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
+import app.n_zik.android.core.network.OfflineMode
+import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.models.Lyrics
 import app.n_zik.android.playback.services.isCanonicalLocalPlaybackKey
@@ -65,6 +67,9 @@ internal fun LyricsFetcher(
         return
     }
     val context = LocalContext.current
+    val connected by NetworkQualityHelper.isNetworkAvailableComposable(context)
+    val offline by OfflineMode.rememberEnabled()
+    val online = connected && !offline
     var previousLyricsType by remember { mutableStateOf(lyricsType) }
     var previousCheckLyrics by remember { mutableStateOf(checkLyrics) }
     var previousProviders by remember { mutableStateOf(enabledProviders) }
@@ -72,7 +77,7 @@ internal fun LyricsFetcher(
         title, context.getString(R.string.metadata_unknown_title),
         isLocal = mediaId.substringAfterLast('/').isCanonicalLocalPlaybackKey(),
     )
-    LaunchedEffect(mediaId, lyricsType, checkLyrics, lookupTitle, artistName, mediaMetadata.albumTitle, enabledProviders) {
+    LaunchedEffect(mediaId, lyricsType, checkLyrics, lookupTitle, artistName, mediaMetadata.albumTitle, enabledProviders, online) {
         val explicitlyRetried = checkLyrics != previousCheckLyrics
         if (explicitlyRetried) {
             resetGlobalAttemptForType(LyricsType.Auto)
@@ -107,7 +112,7 @@ internal fun LyricsFetcher(
             onCheckedKugouUpdated = onCheckedKugouUpdated,
             onCheckedInnertubeUpdated = onCheckedInnertubeUpdated,
             onFetchingStateChanged = onFetchingStateChanged,
-            enabledProviders = enabledProviders,
+            enabledProviders = if (online) enabledProviders else emptySet(),
             forceAutoRetry = explicitlyRetried,
         )
     }
