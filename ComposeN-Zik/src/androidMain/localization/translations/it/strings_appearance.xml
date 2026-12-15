@@ -182,6 +182,7 @@
     <string name="player_like_icon_striped">A strisce</string>
     <string name="player_progress_both">Entrambi</string>
     <string name="player_progress_mini_player">Lettore minimizzato</string>
+    <string name="player_progress_mini_player_line">Giocatore minimizzato (linea inferiore)</string>
     <string name="settings_action_bar_show_lyrics_button">Pulsante testo</string>
     <!-- Player Background -->
     <string name="player_background_black_cherry_cosmos">Cosmo Di Ciliegia Nera</string>
