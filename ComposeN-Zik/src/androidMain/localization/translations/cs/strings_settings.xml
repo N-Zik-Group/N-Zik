@@ -629,6 +629,9 @@
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
     <string name="settings_youtube_search_paused_description">Vyhledávání používá režim hosta, zatímco je pozastavena historie vyhledávání. Vaše volba bude obnovena, jakmile se obnoví historie.</string>
     <string name="settings_youtube_authenticated_search_label">Použít účet pro vyhledávání</string>
+    <string name="settings_youtube_logout_browser_retained">Váš účet Google může zůstat přihlášený do vestavěného prohlížeče. Každý, kdo používá tento profil, se může přihlásit bez hesla.</string>
+    <string name="settings_youtube_logout_forget">Zapomeňte na přihlášení prohlížečem</string>
+    <string name="settings_youtube_logout_forget_description">Vymazat soubory cookie a data webu pro tento profil prohlížeče, včetně všech kanálů YouTube. Ostatní profily prohlížeče zůstanou přihlášeny.</string>
     <string name="settings_youtube_logout_confirmation">Odhlásit se z YouTube Music v N-Zik? Vaše lokální knihovna a stahování zůstanou na tomto zařízení.</string>
     <string name="settings_youtube_connection_required_description">Pro povolení této volby se nejprve připojte k YouTube</string>
     <string name="settings_youtube_library_sync_content_description">Playlisty, alba, umělci, historie, atd.</string>
@@ -658,4 +661,11 @@
     <string name="video_subtitle_size_description">Upravte velikost titulků hudebních videí.</string>
     <string name="video_subtitle_background">Pozadí titulků</string>
     <string name="video_subtitle_background_description">Přidejte tmavé pozadí za titulky pro lepší kontrast.</string>
+    <string name="glass_top_bar">Horní lišta</string>
+    <string name="glass_top_bar_description">Styl celou hlavičku N-Zik, včetně stavového řádku. Efekt zmizí, když se zhroutí hlavička.</string>
+    <string name="glass_system_status_bar">Stavový řádek</string>
+    <string name="glass_system_status_bar_description">Ponechat efekt za hodinami systému Android a stavovými ikonami, když se zhroutí záhlaví.</string>
+    <string name="glass_system_status_bar_managed">Zahrnuto v horní liště. Zakažte horní lištu samostatně pro styl stavové lišty.</string>
+    <string name="glass_system_navigation_bar">Navigační panel Androidu</string>
+    <string name="glass_system_navigation_bar_description">Styl oblasti za navigačními tlačítky Android nebo pomocí gest.</string>
 </resources>
