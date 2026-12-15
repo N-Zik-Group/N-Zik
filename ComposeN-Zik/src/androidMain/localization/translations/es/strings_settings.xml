@@ -629,6 +629,9 @@
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
     <string name="settings_youtube_search_paused_description">Las búsquedas usan el modo de invitado mientras el historial de búsqueda está en pausa. Su elección se restaurará cuando el historial se reanude.</string>
     <string name="settings_youtube_authenticated_search_label">Usar cuenta para búsquedas</string>
+    <string name="settings_youtube_logout_browser_retained">Tu cuenta de Google puede permanecer conectada al navegador incorporado. Cualquiera que utilice este perfil podrá volver a iniciar sesión sin una contraseña.</string>
+    <string name="settings_youtube_logout_forget">Olvidar este inicio de sesión del navegador</string>
+    <string name="settings_youtube_logout_forget_description">Borrar cookies y datos del sitio para este perfil del navegador, incluyendo todos sus canales de YouTube. Otros perfiles del navegador permanecerán conectados.</string>
     <string name="settings_youtube_logout_confirmation">¿Cerrar sesión en YouTube Music en N-Zik? Su biblioteca local y sus descargas permanecerán en este dispositivo.</string>
     <string name="settings_youtube_connection_required_description">Conéctate a YouTube primero para activar esta opción</string>
     <string name="settings_youtube_library_sync_content_description">Listas de reproducción, álbumes, artistas, historia, etc.</string>
@@ -658,4 +661,11 @@
     <string name="video_subtitle_size_description">Ajustar el tamaño de los subtítulos en los videos musicales.</string>
     <string name="video_subtitle_background">Fondo de subtítulos</string>
     <string name="video_subtitle_background_description">Agrega un fondo oscuro detrás de los subtítulos para un mejor contraste.</string>
+    <string name="glass_top_bar">Barra superior</string>
+    <string name="glass_top_bar_description">Estilo de la cabecera N-Zik, incluyendo la barra de estado. El efecto desaparece cuando la cabecera colapsa.</string>
+    <string name="glass_system_status_bar">Barra de estado</string>
+    <string name="glass_system_status_bar_description">Mantener el efecto detrás del reloj Android y los iconos de estado cuando el encabezado se derrumba.</string>
+    <string name="glass_system_status_bar_managed">Incluye en la barra superior. Desactiva la barra superior para diseñar la barra de estado por separado.</string>
+    <string name="glass_system_navigation_bar">Barra de navegación Android</string>
+    <string name="glass_system_navigation_bar_description">Estilo del área detrás de los botones de navegación de Android o del gestor de gestos.</string>
 </resources>
