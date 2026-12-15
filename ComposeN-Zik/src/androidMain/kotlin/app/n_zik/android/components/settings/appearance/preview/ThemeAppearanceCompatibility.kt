@@ -97,6 +97,10 @@ private fun withoutRetiredV3Spacing(source: String, root: JsonObject): String {
     return JsonObject(root + ("categories" to updated)).toString()
 }
 
+/** Local Debug authoring may exercise V3. The archive still declares its real minimum. */
+internal fun themeSubmissionCapability(versionCode: Int, localOnly: Boolean, debug: Boolean): Int =
+    if (localOnly && debug) maxOf(versionCode, ThemeAppearanceV3MinimumVersionCode) else versionCode
+
 internal fun localThemeAppearanceForVersion(source: String, versionCode: Int): String {
     val root = Json.parseToJsonElement(source).jsonObject
     val schema = requireNotNull(themeAppearanceSchema(root))

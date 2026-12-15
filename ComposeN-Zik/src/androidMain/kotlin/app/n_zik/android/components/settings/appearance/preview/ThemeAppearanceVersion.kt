@@ -19,7 +19,11 @@ import app.n_zik.android.utils.showHistoryPlaylistKey
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
+import app.n_zik.android.components.glass.GlassArea
+import app.n_zik.android.components.glass.GlassAreaMode
 import app.n_zik.android.components.navigation.dock.DockToolbarPreferences
+import app.n_zik.android.enums.BackgroundProgress
+import app.n_zik.android.utils.backgroundProgressKey
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.utils.actionspacedevenlyKey
 import app.n_zik.android.utils.m3eAlwaysShowShapesKey
@@ -75,11 +79,22 @@ internal fun themeAppearancePublicationMinimumVersionCode(source: String): Int {
     return maxOf(schemaMinimum, themeAppearanceFeatureMinimumVersionCode(parseThemeAppearance(source, allowEmptyCategories = true)))
 }
 
+internal val systemBarGlassAreas = setOf(GlassArea.SystemStatusBar, GlassArea.SystemNavigationBar, GlassArea.TopBar)
+
+internal fun usesSystemBarGlass(glass: Map<String, *>) = systemBarGlassAreas.any { area ->
+    val mode = glass[area.preferenceKey]
+    val default = if (area == GlassArea.TopBar) GlassAreaMode.GlassAndContour else GlassAreaMode.Disabled
+    mode != null && mode != default.name
+}
+
 internal fun themeAppearanceSchemaFor(
     versionCode: Int,
     preferences: Map<String, *> = emptyMap<String, Any>(),
+    glass: Map<String, *> = emptyMap<String, Any>(),
 ): Int = when {
-    versionCode >= ThemeAppearanceV3MinimumVersionCode || playerActionBarTopSlotsKey in preferences ||
+    versionCode >= ThemeAppearanceV3MinimumVersionCode || usesSystemBarGlass(glass) ||
+        preferences[backgroundProgressKey] == BackgroundProgress.MiniPlayerLine.name ||
+        playerActionBarTopSlotsKey in preferences ||
         preferences[playerActionBarBottomAudioVideoKey] == true ||
         preferences[actionspacedevenlyKey] is Boolean ||
         showQuickAccessKey in preferences || showHomeHistoryKey in preferences ||

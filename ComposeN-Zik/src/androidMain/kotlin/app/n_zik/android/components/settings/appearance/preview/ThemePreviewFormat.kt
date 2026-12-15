@@ -13,31 +13,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 import app.n_zik.android.components.dialog.settings.defaultHomeTabsOrder
-import app.n_zik.android.components.glass.GlassArea
 import app.n_zik.android.components.glass.GlassQuality
-import app.n_zik.android.components.glass.glassAmountKey
-import app.n_zik.android.components.glass.glassBlurKey
-import app.n_zik.android.components.glass.glassCustomColorKey
-import app.n_zik.android.components.glass.glassDepthEffectKey
-import app.n_zik.android.components.glass.glassDepthKey
-import app.n_zik.android.components.glass.glassDialogDimmingKey
-import app.n_zik.android.components.glass.glassDispersionKey
 import app.n_zik.android.components.glass.glassEnabledKey
-import app.n_zik.android.components.glass.glassFilmKey
-import app.n_zik.android.components.glass.glassIndicatorOpacityKey
-import app.n_zik.android.components.glass.glassJellyEnabledKey
-import app.n_zik.android.components.glass.glassJellyIntensityKey
-import app.n_zik.android.components.glass.glassMenuDimmingKey
-import app.n_zik.android.components.glass.glassOptimizationEnabledKey
-import app.n_zik.android.components.glass.glassQualityKey
-import app.n_zik.android.components.glass.glassRimKey
-import app.n_zik.android.components.glass.glassRippleEnabledKey
-import app.n_zik.android.components.glass.glassRippleIntensityKey
-import app.n_zik.android.components.glass.glassRippleSizeKey
-import app.n_zik.android.components.glass.glassSettingsFromPreferences
-import app.n_zik.android.components.glass.glassTintSourceKey
-import app.n_zik.android.components.glass.glassTintStrengthKey
-import app.n_zik.android.components.glass.glassVibrancyKey
 import app.n_zik.android.components.glass.mode
 import app.n_zik.android.components.theme.dynamicThemeRespectBrightnessKey
 import app.n_zik.android.enums.AlbumSwipeAction
@@ -219,6 +196,9 @@ internal fun encodeThemeAppearance(
 ): String =
     buildJsonObject {
         require(schemaVersion in 1..ThemeAppearanceV3)
+        require(schemaVersion >= ThemeAppearanceV3 || !usesSystemBarGlass(glass)) {
+            "System bar glass requires theme appearance V3"
+        }
         require(schemaVersion >= ThemeAppearanceV3 || clipAndLyricsAppearanceKeys.none(plain::containsKey)) {
             "Overlay appearance requires theme appearance V3"
         }
@@ -293,38 +273,6 @@ internal fun portablePlayerTopSlots(preferences: Map<String, *>): String {
         )
     } else resolvePlayerActionBarTopSlots(configured)
     return JsonArray(slots.map(::JsonPrimitive)).toString()
-}
-
-private fun portableGlassPreferences(
-    preferences: Map<String, *>,
-    defaultQuality: GlassQuality,
-): Map<String, Any> {
-    val settings = glassSettingsFromPreferences(preferences, defaultQuality)
-    return buildMap {
-        put(glassTintSourceKey, settings.source.name)
-        put(glassQualityKey, settings.quality.name)
-        put(glassCustomColorKey, settings.customColor)
-        put(glassTintStrengthKey, settings.tintStrength)
-        put(glassVibrancyKey, settings.vibrancy)
-        put(glassBlurKey, settings.blur)
-        put(glassFilmKey, settings.film)
-        put(glassIndicatorOpacityKey, settings.indicatorOpacity)
-        put(glassDialogDimmingKey, settings.dialogDimming)
-        put(glassMenuDimmingKey, settings.menuDimming)
-        put(glassRimKey, settings.rim)
-        put(glassDepthKey, settings.depth)
-        put(glassAmountKey, settings.amount)
-        put(glassRippleIntensityKey, settings.rippleIntensity)
-        put(glassRippleSizeKey, settings.rippleSize)
-        put(glassJellyIntensityKey, settings.jellyIntensity)
-        put(glassDispersionKey, settings.dispersion)
-        put(glassDepthEffectKey, settings.depthEffect)
-        put(glassRippleEnabledKey, settings.rippleEnabled)
-        put(glassJellyEnabledKey, settings.jellyEnabled)
-        put(glassOptimizationEnabledKey, settings.optimizationEnabled)
-        GlassArea.entries.forEach { area -> put(area.preferenceKey, settings.mode(area).name) }
-        settings.contextModes.forEach { (context, mode) -> put(context.preferenceKey, mode.name) }
-    }
 }
 
 internal fun ThemeFields.legacyHomeToolbarVisibility(list: PortableControlList): Map<String, Boolean> =
@@ -437,7 +385,7 @@ private fun ThemeFields.fields(category: ThemeCategory, schemaVersion: Int) {
             if (this !is ImportThemeFields || has("hideStatusBar")) flag("hideStatusBar", hideStatusBarKey, false)
             if (this !is ImportThemeFields || has("showFloatingSearch")) flag("showFloatingSearch", showFloatingIconKey, false)
         }
-        ThemeCategory.GLASS -> glass()
+        ThemeCategory.GLASS -> glass(schemaVersion)
     }
 }
 

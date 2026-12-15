@@ -31,11 +31,12 @@ import app.n_zik.android.components.glass.glassTintSourceKey
 import app.n_zik.android.components.glass.glassTintStrengthKey
 import app.n_zik.android.components.glass.glassVibrancyKey
 import app.n_zik.android.components.glass.mode
+import app.n_zik.android.components.glass.glassSettingsFromPreferences
 
 private val legacyGlassAreas = setOf(GlassArea.Nav, GlassArea.MiniPlayer, GlassArea.NowPlaying)
 private val glassModes = GlassAreaMode.entries.map { it.name }.toSet()
 
-internal fun ThemeFields.glass() {
+internal fun ThemeFields.glass(schemaVersion: Int) {
     val defaults = glassProfileDefaults(GlassQuality.Balanced)
     flag("enabled", glassEnabledKey, glassEnabledDefault)
     option<GlassTintSource>("tintSource", glassTintSourceKey, GlassTintSource.None)
@@ -64,7 +65,9 @@ internal fun ThemeFields.glass() {
     optional("optimizationEnabled") { flag("optimizationEnabled", glassOptimizationEnabledKey, defaults.optimizationEnabled) }
     optional("areas") {
         group("areas") {
-            GlassArea.entries.filterNot { it in legacyGlassAreas }.forEach { area ->
+            GlassArea.entries.filterNot {
+                it in legacyGlassAreas || (schemaVersion < ThemeAppearanceV3 && it in systemBarGlassAreas)
+            }.forEach { area ->
                 val field = wireName(area.name)
                 optional(field) { option<GlassAreaMode>(field, area.preferenceKey, defaults.mode(area)) }
             }
@@ -87,5 +90,37 @@ internal fun ThemeFields.glass() {
                 }
             }
         }
+    }
+}
+
+internal fun portableGlassPreferences(
+    preferences: Map<String, *>,
+    defaultQuality: GlassQuality,
+): Map<String, Any> {
+    val settings = glassSettingsFromPreferences(preferences, defaultQuality)
+    return buildMap {
+        put(glassTintSourceKey, settings.source.name)
+        put(glassQualityKey, settings.quality.name)
+        put(glassCustomColorKey, settings.customColor)
+        put(glassTintStrengthKey, settings.tintStrength)
+        put(glassVibrancyKey, settings.vibrancy)
+        put(glassBlurKey, settings.blur)
+        put(glassFilmKey, settings.film)
+        put(glassIndicatorOpacityKey, settings.indicatorOpacity)
+        put(glassDialogDimmingKey, settings.dialogDimming)
+        put(glassMenuDimmingKey, settings.menuDimming)
+        put(glassRimKey, settings.rim)
+        put(glassDepthKey, settings.depth)
+        put(glassAmountKey, settings.amount)
+        put(glassRippleIntensityKey, settings.rippleIntensity)
+        put(glassRippleSizeKey, settings.rippleSize)
+        put(glassJellyIntensityKey, settings.jellyIntensity)
+        put(glassDispersionKey, settings.dispersion)
+        put(glassDepthEffectKey, settings.depthEffect)
+        put(glassRippleEnabledKey, settings.rippleEnabled)
+        put(glassJellyEnabledKey, settings.jellyEnabled)
+        put(glassOptimizationEnabledKey, settings.optimizationEnabled)
+        GlassArea.entries.forEach { area -> put(area.preferenceKey, settings.mode(area).name) }
+        settings.contextModes.forEach { (context, mode) -> put(context.preferenceKey, mode.name) }
     }
 }

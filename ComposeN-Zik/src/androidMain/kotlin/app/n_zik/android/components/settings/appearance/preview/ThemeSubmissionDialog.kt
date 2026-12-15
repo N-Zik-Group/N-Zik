@@ -183,12 +183,12 @@ internal fun ThemeSubmissionForm(
         mutableIntStateOf(draft?.optInt("categorySelection", -1) ?: -1)
     }
     val included = availableCategories.filter { selection and (1 shl it.ordinal) != 0 }
-    val currentVersionCode = BuildConfig.VERSION_CODE
+    val currentVersionCode = themeSubmissionCapability(BuildConfig.VERSION_CODE, localOnly, BuildConfig.DEBUG)
     val selectedAppearance = remember(fullAppearance, selection) {
         selectThemeAppearanceCategories(fullAppearance, included.toSet())
     }
     val appearanceForSave = remember(selectedAppearance, localOnly, currentVersionCode) {
-        if (localOnly) localThemeAppearanceForVersion(selectedAppearance, currentVersionCode)
+        if (localOnly) localThemeAppearanceForVersion(selectedAppearance, BuildConfig.VERSION_CODE)
         else themeAppearanceForPublication(selectedAppearance, themeAppearanceSchemaFor(currentVersionCode))
     }
     val appearance = appearanceForSave ?: selectedAppearance
@@ -216,8 +216,8 @@ internal fun ThemeSubmissionForm(
     )
     val minimumVersionCode = submissionMinimumVersionCode(minimumVersionInput, currentVersionCode, previousMinimum, schemaMinimum)
     val minimumVersionLabel = when (minimumVersionCode) {
-        currentVersionCode -> stringResource(R.string.theme_store_submission_version_with_code,
-            BuildConfig.VERSION_NAME.substringBefore('-'), currentVersionCode)
+        BuildConfig.VERSION_CODE -> stringResource(R.string.theme_store_submission_version_with_code,
+            BuildConfig.VERSION_NAME.substringBefore('-'), BuildConfig.VERSION_CODE)
         null -> ""
         else -> stringResource(R.string.theme_store_submission_version_code, minimumVersionCode)
     }

@@ -144,10 +144,11 @@ internal fun ThemeSubmissionPage(navController: NavController, miniPlayer: @Comp
                 initialAppearance = localTheme?.document ?: initial?.getOrNull(), currentAppearance = {
                 val preferences = context.preferences.all +
                     DataStoreUtils.prefs(context).all.filterKeys { it in portableBurgerKeys }
+                val glass = GlassProfilePreferences.preferences(context, profileId).all
                 encodeThemeAppearance(
                     preferences,
-                    GlassProfilePreferences.preferences(context, profileId).all,
-                    schemaVersion = themeAppearanceSchemaFor(BuildConfig.VERSION_CODE, preferences = preferences),
+                    glass,
+                    schemaVersion = themeAppearanceSchemaFor(BuildConfig.VERSION_CODE, preferences, glass),
                     defaultGlassQuality = defaultGlassQuality(
                         Build.VERSION.SDK_INT,
                         context.getSystemService(ActivityManager::class.java)?.isLowRamDevice == true,

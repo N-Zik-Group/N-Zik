@@ -259,7 +259,12 @@ internal fun ThemeFields.player(schemaVersion: Int) {
     optional("visualizerLineThickness") { number("visualizerLineThickness", visualizerLineThicknessKey, 0.0..100.0, 6f) }
     optional("thumbnailTapEnabled") { flag("thumbnailTapEnabled", thumbnailTapEnabledKey, true) }
     optional("showButtonPlayerSystemEqualizer") { flag("showButtonPlayerSystemEqualizer", showButtonPlayerSystemEqualizerKey, false) }
-    optional("backgroundProgress") { option<BackgroundProgress>("backgroundProgress", backgroundProgressKey, BackgroundProgress.MiniPlayer) }
+    optional("backgroundProgress") {
+        option(
+            "backgroundProgress", backgroundProgressKey, BackgroundProgress.MiniPlayer,
+            excluded = if (schemaVersion < ThemeAppearanceV3) setOf(BackgroundProgress.MiniPlayerLine) else emptySet(),
+        )
+    }
     optional("showSkipTimeButtons") { flag("showSkipTimeButtons", showSkipTimeButtonsKey, true) }
     optional("playerControlsColors") { option<PlayerControlsColors>("playerControlsColors", playerControlsColorsKey, PlayerControlsColors.Monochrome) }
     optional("iconLikeType") { option<IconLikeType>("iconLikeType", iconLikeTypeKey, IconLikeType.Essential) }
