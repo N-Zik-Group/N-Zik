@@ -5,8 +5,32 @@ import java.io.OutputStream
 
 import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
 import com.github.doyaaaaaken.kotlincsv.dsl.csvWriter
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+
+import app.n_zik.android.components.settings.appearance.preview.ThemeStoreLibrary
 
 internal object RescueSettingsCsv {
+    const val PUBLICATIONS = "NzikThemePublicationsV1"
+
+    fun publicationRecord(key: String, value: Any?): Triple<String, String, Any> {
+        require(ThemeStoreLibrary.validPublicationKey(key) && value is Set<*>)
+        val ids = value.map { require(it is String && it.isNotBlank()); it }.sorted()
+        return Triple(PUBLICATIONS, key, Json.encodeToString(ids))
+    }
+
+    fun publicationIds(key: String, value: String): Set<String> {
+        require(ThemeStoreLibrary.validPublicationKey(key))
+        val ids = try {
+            Json.decodeFromString<List<String>>(value)
+        } catch (_: SerializationException) {
+            throw IllegalArgumentException("Invalid theme publications")
+        }
+        val distinct = ids.toSet()
+        require(distinct.size == ids.size && ids.none { it.isBlank() })
+        return distinct
+    }
+
     fun write(outStream: OutputStream, entries: List<Triple<String, String, Any>>) {
         csvWriter().open(outStream) {
             writeRow("Type", "Key", "Value")

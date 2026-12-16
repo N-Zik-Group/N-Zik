@@ -5,7 +5,12 @@ import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+
 import app.n_zik.android.core.backup.SettingsArchiveCredentials
+import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.applySettingsWithGitHubFixture
+import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.editor
+import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.githubIdentityFixture
+import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.roundTrip
 import app.n_zik.android.extensions.discord.discordAdvancedSettingKeys
 import app.n_zik.android.extensions.lastfm.isLastfmNowPlayingEnabledKey
 import app.n_zik.android.extensions.lastfm.isLastfmScrobbleEnabledKey
@@ -19,15 +24,21 @@ import app.n_zik.android.extensions.lastfm.lastfmUsernameKey
 import app.n_zik.android.utils.discordAvatarKey
 import app.n_zik.android.utils.discordPersonalAccessTokenKey
 import app.n_zik.android.utils.discordUsernameKey
+import app.n_zik.android.utils.enableYouTubeLoginKey
+import app.n_zik.android.utils.enableYouTubeSyncKey
 import app.n_zik.android.utils.isDiscordBrowsingEnabledKey
 import app.n_zik.android.utils.isDiscordPresenceEnabledKey
 import app.n_zik.android.utils.proxyPasswordEncryptedKey
-import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.applySettingsWithGitHubFixture
-import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.editor
-import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.githubIdentityFixture
-import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.roundTrip
 
 internal object RescueCredentialArchiveCases {
+    val samples = SettingsArchiveCredentials.ALL_ENCRYPTED_KEYS.associateWith { key ->
+        when (SettingsArchiveCredentials.scalarType(key)) {
+            "boolean" -> false
+            "int" -> 30
+            else -> if (key == "githubBackupIdentity") githubIdentityFixture else "sample-value"
+        }
+    }
+
     private val sparseCredentialPrefs: Map<String, Any> = mapOf(
         lastfmSessionKey to "session123",
         lastfmUsernameKey to "NEVARLeVrai",
@@ -152,9 +163,7 @@ internal object RescueCredentialArchiveCases {
             Triple<String, String, Any>("Long", "lastSyncMillis", 1_729_000_000_000L),
             Triple<String, String, Any>("Float", "playbackSpeed", 1.5),
             Triple<String, String, Any>("Boolean", "persistentQueue", true)
-        ) + SettingsArchiveCredentials.ALL_ENCRYPTED_KEYS.map { key ->
-            Triple<String, String, Any>("String", key, if (key == "githubBackupIdentity") githubIdentityFixture else "credential")
-        }
+        ) + samples.map { (key, value) -> Triple(SettingsArchiveCredentials.scalarType(key), key, value) }
 
         val csvRows = roundTrip(rows)
         assertEquals(rows.size, csvRows.size)
@@ -177,7 +186,9 @@ internal object RescueCredentialArchiveCases {
         verify(exactly = 1) { plain.putLong(any(), any()) }
         verify(exactly = 1) { plain.putFloat(any(), any()) }
         verify(exactly = 1) { plain.putBoolean(any(), any()) }
-        verify(exactly = SettingsArchiveCredentials.ALL_ENCRYPTED_KEYS.size) { encrypted.putString(any(), any()) }
+        verify(exactly = samples.values.count { it is String }) { encrypted.putString(any(), any()) }
+        verify { encrypted.putBoolean(enableYouTubeLoginKey, false) }
+        verify { encrypted.putBoolean(enableYouTubeSyncKey, false) }
         verify { encrypted.putString("githubBackupIdentity", githubIdentityFixture) }
     }
 

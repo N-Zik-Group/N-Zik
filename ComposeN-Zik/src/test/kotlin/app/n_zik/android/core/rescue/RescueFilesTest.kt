@@ -1,6 +1,5 @@
 package app.n_zik.android.core.rescue
 
-
 import java.io.File
 
 import android.content.Context
@@ -29,16 +28,8 @@ import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.githubIdentityFix
 import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.roundTrip
 import app.n_zik.android.core.rescue.RescueArchiveTestFixtures.writeDb
 
-/**
- * Unit tests for the parts of [RescueFiles] that do not need the Android framework.
- *
- * Anything needing a real [android.content.Context], [android.net.Uri] or
- * [android.database.sqlite.SQLiteDatabase] is out of scope for pure JUnit5 tests. This file covers:
- * SQLite header validation, the settings CSV round trip, encrypted key routing, and the
- * file-based cores of the destructive actions (clear cache, delete downloads) on temp dirs.
- */
+/** JVM coverage for archive routing and file operations. */
 class RescueFilesTest {
-
 
     @Test
     fun `importing a legacy YouTube cookie clears the previous auth user`() {
@@ -50,17 +41,7 @@ class RescueFilesTest {
         verify(exactly = 0) { plain.remove(ytAuthUserKey) }
     }
 
-    /**
-     * File names are profile-aware (Profiles feature), so the file-based
-     * operations require [RescueFiles.initialize] first. It is one-shot per JVM
-     * (no reset hook): the first test class to call it pins the profile for the
-     * whole run, so the default profile is pinned here with a mock context whose
-     * profile preference is empty. The exact keys (not `any()`) are stubbed so a
-     * renamed preference key or file name fails loudly instead of silently
-     * falling back. No other test class initializes [RescueFiles] yet — if one
-     * ever does with a non-default profile, the file-based expectations in this
-     * suite must be revisited.
-     */
+    // Rescue initialization pins the profile for the JVM. Stub its exact keys to detect renames.
     @BeforeEach
     fun initializeProfile() {
         val prefs = mockk<SharedPreferences>()
@@ -409,9 +390,7 @@ class RescueFilesTest {
 
     @Test
     fun `full encrypted round trip exports every encrypted key and restores it to the encrypted store`() {
-        val samples: Map<String, Any> = SettingsArchiveCredentials.ALL_ENCRYPTED_KEYS.associateWith { key ->
-            if (key == "githubBackupIdentity") githubIdentityFixture else "sample-value"
-        }
+        val samples = RescueCredentialArchiveCases.samples
 
         // The export assembly every export path (settings dialog, rescue, auto-backup) builds:
         // the credential groups plus the app-owned proxy key and the optional GitHub identity.

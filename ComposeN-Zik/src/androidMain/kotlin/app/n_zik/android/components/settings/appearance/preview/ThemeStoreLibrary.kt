@@ -1,17 +1,19 @@
 package app.n_zik.android.components.settings.appearance.preview
 
-import android.content.SharedPreferences
-import androidx.core.content.edit
-import app.n_zik.android.BuildConfig
-import kotlinx.serialization.Serializable
 import java.time.LocalDate
 import java.time.ZoneOffset
-import kotlinx.serialization.json.Json
+
+import android.content.SharedPreferences
+import androidx.core.content.edit
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+import app.n_zik.android.BuildConfig
 
 @Serializable
 internal data class ThemeStoreOrigin(val themeId: String, val revision: Int)
@@ -228,34 +230,43 @@ internal class ThemeStoreLibrary(private val preferences: SharedPreferences) {
         }
     }
 
-    fun publicationsEnabled(id: Long): Boolean = preferences.contains("themeStore.publications.$id")
+    fun publicationsEnabled(id: Long): Boolean = preferences.contains("$publicationPrefix$id")
 
     fun setPublicationsEnabled(id: Long, enabled: Boolean, themes: List<StoreTheme>) {
         preferences.edit {
-            if (enabled) putStringSet("themeStore.publications.$id", themes.filter { it.author.githubId == id }.map { it.themeId }.toSet())
-            else remove("themeStore.publications.$id")
+            if (enabled) putStringSet("$publicationPrefix$id", themes.filter { it.author.githubId == id }.map { it.themeId }.toSet())
+            else remove("$publicationPrefix$id")
         }
     }
 
     fun hasNotificationSubscriptions(): Boolean =
-        preferences.all.keys.any { it.startsWith("themeStore.publications.") } ||
+        preferences.all.keys.any { isPublicationPreference(it) } ||
             downloads().any { !it.imported && it.theme?.let { theme -> updateMode(theme.themeId) == ThemeUpdateMode.Notify } == true }
 
     fun hasAutomaticDownloads(): Boolean =
         downloads().any { !it.imported && it.theme?.let { theme -> updateMode(theme.themeId) == ThemeUpdateMode.AutoDownload } == true }
 
     fun newPublications(themes: List<StoreTheme>): List<StoreTheme> = themes.filter { theme ->
-        val seen = preferences.getStringSet("themeStore.publications.${theme.author.githubId}", null)
+        val seen = preferences.getStringSet("$publicationPrefix${theme.author.githubId}", null)
         seen != null && theme.themeId !in seen
     }
 
     fun markPublicationNotified(theme: StoreTheme) {
-        val key = "themeStore.publications.${theme.author.githubId}"
+        val key = "$publicationPrefix${theme.author.githubId}"
         val seen = preferences.getStringSet(key, null) ?: return
         preferences.edit { putStringSet(key, seen + theme.themeId) }
     }
 
     companion object {
+        private const val publicationPrefix = "themeStore.publications."
+
+        fun isPublicationPreference(key: String): Boolean = key.startsWith(publicationPrefix)
+
+        fun validPublicationKey(key: String): Boolean {
+            val id = key.removePrefix(publicationPrefix).toLongOrNull() ?: return false
+            return id > 0 && key == "$publicationPrefix$id"
+        }
+
         fun isDownloadPreference(key: String): Boolean =
             key.startsWith(downloadPrefix) || key.startsWith(savedTimePrefix)
 

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
 import timber.log.Timber
+
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.accounts.GitHubAccount
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
@@ -100,7 +101,11 @@ internal object RescueSettingsArchive {
 
             val glassEditor = glass?.let { SettingsPreferencesBridge.glassEditor(context, profile, it) }
             check(editor.commit()) { "Could not save the settings" }
-            check(encEditor?.commit() ?: true) { "Could not save the credentials" }
+            if (encEditor != null) {
+                SettingsPreferencesBridge.commitCredentials(
+                    encEditor, profileDataPrefs(context, profile), SettingsPreferencesBridge.replacesCookie(rows),
+                )
+            }
             check(glassEditor?.commit() ?: true) { "Could not save the Glass settings" }
             if (encEditor != null) {
                 rows.lastOrNull { it.second == "githubBackupIdentity" && it.first.equals("string", ignoreCase = true) }?.third?.let { identity ->

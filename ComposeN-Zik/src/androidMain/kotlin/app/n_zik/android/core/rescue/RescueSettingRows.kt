@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import timber.log.Timber
 
 import app.n_zik.android.components.settings.accounts.parseGitHubBackupIdentity
+import app.n_zik.android.components.settings.appearance.preview.ThemeStoreLibrary
 import app.n_zik.android.core.backup.SettingsArchiveCredentials
 import app.n_zik.android.core.backup.SettingsPreferencesBridge
 import app.n_zik.android.core.migration.RemovedSettingsMigration
@@ -42,10 +43,21 @@ internal object RescueSettingRows {
         val sessionRoutingKeys = setOf(ytDataSyncIdKey, ytAuthUserKey)
 
         SettingsPreferencesBridge.normalizeStorageRows(rows).forEach { (type, key, value) ->
+            if (type == RescueSettingsCsv.PUBLICATIONS) {
+                plainEditor.putStringSet(key, RescueSettingsCsv.publicationIds(key, value))
+                imported++
+                return@forEach
+            }
+            if (ThemeStoreLibrary.isPublicationPreference(key)) {
+                // Older exporters used implementation names and ambiguous Set.toString() values.
+                require(type.endsWith("Set"))
+                return@forEach
+            }
             if (SettingsPreferencesBridge.isSnapshotRecord(type)) return@forEach
             if (RemovedSettingsMigration.isRemovedKey(key)) return@forEach
             if (key in sessionRoutingKeys && ytCookieKey !in importedStrings) return@forEach
             if (SettingsPreferencesBridge.isStorageSetting(key)) {
+                SettingsPreferencesBridge.validatePlainRow(type, key, value)
                 stageStorage(key, value)
                 imported++
                 return@forEach
@@ -56,6 +68,7 @@ internal object RescueSettingRows {
                     Timber.tag(TAG).d("Skipping encrypted key '%s' (keystore unavailable)", key)
                     return@forEach
                 }
+                SettingsPreferencesBridge.validateScalar(type, SettingsArchiveCredentials.scalarType(key), value)
                 encryptedEditor
             } else {
                 SettingsPreferencesBridge.validatePlainRow(type, key, value)

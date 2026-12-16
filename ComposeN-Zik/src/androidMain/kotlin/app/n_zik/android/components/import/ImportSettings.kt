@@ -1,5 +1,7 @@
 package app.n_zik.android.components.import
 
+import java.io.InputStream
+
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
@@ -8,28 +10,27 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.R
-import app.n_zik.android.components.ui.screens.profiles.plainProfilePrefs
-import app.n_zik.android.components.ui.screens.profiles.profileSecurePrefs
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import java.io.InputStream
 
+import app.n_zik.android.R
 import app.n_zik.android.components.ImportFromFile
-import app.n_zik.android.components.settings.accounts.GitHubAccount
 import app.n_zik.android.components.dialog.common.RestartAppDialog
-import app.n_zik.android.core.rescue.RescueFiles
-import app.n_zik.android.core.backup.SettingsPreferencesBridge
+import app.n_zik.android.components.settings.accounts.GitHubAccount
+import app.n_zik.android.components.ui.screens.profiles.plainProfilePrefs
+import app.n_zik.android.components.ui.screens.profiles.profileSecurePrefs
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
+import app.n_zik.android.core.backup.SettingsPreferencesBridge
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.profileStorageIdentity
+import app.n_zik.android.core.rescue.RescueFiles
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.Languages
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.deferImportedAppLanguage
+import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.languageAppKey
 
 class ImportSettings private constructor(
@@ -71,7 +72,7 @@ class ImportSettings private constructor(
             }
             val github = rows.lastOrNull { it.second == "githubBackupIdentity" && it.first.equals("string", ignoreCase = true) }?.third
             val language = rows.lastOrNull { it.second == languageAppKey && it.first.equals("string", ignoreCase = true) }?.third
-            return PreparedSettings(target, plain, encrypted, glass, storage, github, language)
+            return PreparedSettings(target, plain, encrypted, glass, storage, github, language, SettingsPreferencesBridge.replacesCookie(rows))
         }
 
         /**
@@ -156,6 +157,7 @@ internal class PreparedSettings(
     private val storage: Map<String, String>,
     private val github: String?,
     private val language: String?,
+    private val replacesCookie: Boolean,
 ) {
     fun install(
         context: Context,
@@ -179,7 +181,7 @@ internal class PreparedSettings(
         if (encrypted.hasChanges) {
             commit(R.string.backup_restore_credentials) {
                 val editor = profileSecurePrefs(context, profile).edit().also(encrypted::stageInto)
-                check(editor.commit()) { "Could not save credentials" }
+                SettingsPreferencesBridge.commitCredentials(editor, plainProfilePrefs(context, profile), replacesCookie)
             }
         }
         glass?.let {

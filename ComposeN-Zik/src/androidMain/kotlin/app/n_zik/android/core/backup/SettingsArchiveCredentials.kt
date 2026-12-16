@@ -1,6 +1,19 @@
 package app.n_zik.android.core.backup
 
+import app.n_zik.android.extensions.discord.discordAdvancedActivityTypeKey
+import app.n_zik.android.extensions.discord.discordAdvancedButton1EnabledKey
+import app.n_zik.android.extensions.discord.discordAdvancedButton2EnabledKey
+import app.n_zik.android.extensions.discord.discordAdvancedIdleCloseEnabledKey
+import app.n_zik.android.extensions.discord.discordAdvancedPauseClearEnabledKey
+import app.n_zik.android.extensions.discord.discordAdvancedPausePresenceEnabledKey
+import app.n_zik.android.extensions.discord.discordAdvancedRefreshIntervalMsKey
 import app.n_zik.android.extensions.discord.discordAdvancedSettingKeys
+import app.n_zik.android.extensions.discord.discordAdvancedShowArtworkKey
+import app.n_zik.android.extensions.discord.discordAdvancedShowDetailsKey
+import app.n_zik.android.extensions.discord.discordAdvancedShowSmallImageKey
+import app.n_zik.android.extensions.discord.discordAdvancedShowStateKey
+import app.n_zik.android.extensions.discord.discordAdvancedShowTimestampsKey
+import app.n_zik.android.extensions.discord.isDiscordAdvancedModeKey
 import app.n_zik.android.extensions.lastfm.isLastfmNowPlayingEnabledKey
 import app.n_zik.android.extensions.lastfm.isLastfmScrobbleEnabledKey
 import app.n_zik.android.extensions.lastfm.isLastfmScrobblingEnabledKey
@@ -49,6 +62,21 @@ internal object SettingsArchiveCredentials {
     )
     val PROXY_KEYS = listOf(proxyPasswordEncryptedKey)
     val ALL_ENCRYPTED_KEYS = YTB_KEYS + DISCORD_KEYS + LASTFM_KEYS + PROXY_KEYS + listOf("githubBackupIdentity")
+
+    fun scalarType(key: String): String = when (key) {
+        enableYouTubeLoginKey, enableYouTubeSyncKey, useYtLoginOnlyForBrowseKey,
+        isLastfmScrobblingEnabledKey, isLastfmNowPlayingEnabledKey, isLastfmScrobbleEnabledKey,
+        isDiscordPresenceEnabledKey, isDiscordBrowsingEnabledKey,
+        isDiscordAdvancedModeKey, discordAdvancedPausePresenceEnabledKey,
+        discordAdvancedButton1EnabledKey, discordAdvancedButton2EnabledKey,
+        discordAdvancedShowStateKey, discordAdvancedShowDetailsKey,
+        discordAdvancedShowArtworkKey, discordAdvancedShowSmallImageKey,
+        discordAdvancedShowTimestampsKey, discordAdvancedPauseClearEnabledKey,
+        discordAdvancedIdleCloseEnabledKey -> "boolean"
+        lastfmMinTrackDurationSecondsKey, lastfmScrobbleThresholdPercentKey, lastfmMaxScrobbleDelaySecondsKey,
+        discordAdvancedActivityTypeKey, discordAdvancedRefreshIntervalMsKey -> "int"
+        else -> "string"
+    }
 
     fun buildProxyEntries(encryptedPrefs: Map<String, Any?>): List<Triple<String, String, Any>> =
         PROXY_KEYS.mapNotNull { key ->

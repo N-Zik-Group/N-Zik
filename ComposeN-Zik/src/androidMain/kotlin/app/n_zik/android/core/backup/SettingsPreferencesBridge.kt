@@ -2,36 +2,68 @@ package app.n_zik.android.core.backup
 
 import android.content.Context
 import android.content.SharedPreferences
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.exoPlayerCustomCacheKey
-import app.n_zik.android.enums.ExoPlayerCacheLocation
-import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
-import app.n_zik.android.utils.exoPlayerCacheLocationKey
-import app.n_zik.android.utils.exoPlayerDiskDownloadCacheMaxSizeKey
-import app.n_zik.android.components.glass.GlassProfilePreferences
-import app.n_zik.android.components.settings.appearance.preview.ThemeStoreLibrary
-import app.n_zik.android.core.migration.RemovedSettingsMigration
-import app.n_zik.android.core.maintenance.MaintenanceStateStore
-import app.n_zik.android.core.coil.PROFILE_IMAGE_CACHE_CUSTOM_MB
-import app.n_zik.android.core.profiles.ProfileCacheLocationMigration
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.core.profiles.profileDownloadSpanBytes
-import app.n_zik.android.components.glass.validGlassPreferenceValue
+import org.json.JSONArray
+
 import app.n_zik.android.components.dialog.settings.MiniPlayerButtonsSettingsDialog
 import app.n_zik.android.components.dialog.settings.PlayerActionBarSettingsDialog
+import app.n_zik.android.components.glass.GlassProfilePreferences
 import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.components.glass.validGlassPreferenceValue
+import app.n_zik.android.components.settings.appearance.preview.ThemeStoreLibrary
 import app.n_zik.android.components.settings.appearance.preview.portablePlainSettingTypes
 import app.n_zik.android.components.settings.appearance.preview.stockLibraryToolbarKeys
 import app.n_zik.android.components.settings.appearance.preview.stockSortMenuKeys
 import app.n_zik.android.components.settings.ui.ToolbarSurface
+import app.n_zik.android.core.coil.PROFILE_IMAGE_CACHE_CUSTOM_MB
+import app.n_zik.android.core.maintenance.MaintenanceStateStore
+import app.n_zik.android.core.migration.RemovedSettingsMigration
+import app.n_zik.android.core.network.fullOfflineModeKey
+import app.n_zik.android.core.ondevice.DEVICE_LIBRARY_ENABLED_KEY
+import app.n_zik.android.core.ondevice.SCAN_DEVICE_LIBRARY_ON_STARTUP_KEY
+import app.n_zik.android.core.profiles.ProfileCacheLocationMigration
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.profileDataPrefs
+import app.n_zik.android.core.profiles.profileDownloadSpanBytes
+import app.n_zik.android.core.rescue.RescueSettingsCsv
+import app.n_zik.android.enums.ExoPlayerCacheLocation
+import app.n_zik.android.enums.ExoPlayerDiskDownloadCacheMaxSize
 import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
-import app.n_zik.android.utils.playerActionBarButtonOrderKey
+import app.n_zik.android.utils.allowMobileDownloadsKey
+import app.n_zik.android.utils.audioQualityFormatKey
+import app.n_zik.android.utils.closeWithBackButtonKey
+import app.n_zik.android.utils.coilDiskCacheMaxSizeKey
+import app.n_zik.android.utils.debug.CRASH_CLEAN_BOOT_STREAK_KEY
+import app.n_zik.android.utils.debug.CRASH_LAST_SEEN_COUNT_KEY
+import app.n_zik.android.utils.exoPlayerCacheLocationKey
+import app.n_zik.android.utils.exoPlayerCustomCacheKey
+import app.n_zik.android.utils.exoPlayerDiskCacheMaxSizeKey
+import app.n_zik.android.utils.exoPlayerDiskDownloadCacheMaxSizeKey
+import app.n_zik.android.utils.followAndroidDataSaverKey
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.hideStatusBarKey
+import app.n_zik.android.utils.isConnectionMeteredEnabledKey
+import app.n_zik.android.utils.isKeepScreenOnEnabledKey
+import app.n_zik.android.utils.isProxyEnabledKey
+import app.n_zik.android.utils.keepPlayerMinimizedKey
+import app.n_zik.android.utils.languageAppKey
+import app.n_zik.android.utils.logDebugEnabledKey
+import app.n_zik.android.utils.mbCircuitFailuresKey
+import app.n_zik.android.utils.mbCircuitOpenUntilKey
 import app.n_zik.android.utils.persistentQueueKey
-import app.n_zik.android.utils.showTopActionsBarKey
+import app.n_zik.android.utils.playerActionBarButtonOrderKey
+import app.n_zik.android.utils.proxyHostnameKey
+import app.n_zik.android.utils.proxyModeKey
 import app.n_zik.android.utils.proxyPasswordEncryptedKey
 import app.n_zik.android.utils.proxyPasswordKey
-import org.json.JSONArray
+import app.n_zik.android.utils.proxyPortKey
+import app.n_zik.android.utils.proxyUsernameKey
+import app.n_zik.android.utils.regionOverrideKey
+import app.n_zik.android.utils.saveDataWhileRoamingKey
+import app.n_zik.android.utils.showTopActionsBarKey
+import app.n_zik.android.utils.useLoginForBrowseKey
+import app.n_zik.android.utils.useVolumeKeysToChangeSongKey
+import app.n_zik.android.utils.ytCookieExpiredKey
+import app.n_zik.android.utils.ytCookieKey
 
 /** Separate typed CSV record: its key can also exist in normal settings without collision. */
 internal object SettingsPreferencesBridge {
@@ -50,6 +82,10 @@ internal object SettingsPreferencesBridge {
 
     fun export(context: Context, plain: SharedPreferences, profileId: String = getActiveProfile(context)): MutableList<Triple<String, String, Any>> {
         val entries = plain.all.mapNotNull { (key, value) ->
+            if (key == ytCookieExpiredKey) return@mapNotNull null
+            if (ThemeStoreLibrary.isPublicationPreference(key)) {
+                return@mapNotNull RescueSettingsCsv.publicationRecord(key, value)
+            }
             if (key == proxyPasswordKey || key == proxyPasswordEncryptedKey || RemovedSettingsMigration.isRemovedKey(key) ||
                 ProfileCacheLocationMigration.isRequestKey(key) ||
                 MaintenanceStateStore.isStorageCleanupKey(key) || ThemeStoreLibrary.isDownloadPreference(key)
@@ -122,19 +158,66 @@ internal object SettingsPreferencesBridge {
         return true
     }
 
+    fun commitCredentials(
+        credentials: SharedPreferences.Editor,
+        plain: SharedPreferences,
+        replacesCookie: Boolean,
+    ) {
+        check(credentials.commit()) { "Could not save credentials" }
+        if (replacesCookie) check(plain.edit().remove(ytCookieExpiredKey).commit()) { "Could not reset session state" }
+    }
+
+    fun replacesCookie(rows: List<Triple<String, String, String>>): Boolean =
+        rows.any { it.second == ytCookieKey && it.first.equals("string", ignoreCase = true) }
+
+    private val startupTypes = buildMap {
+        listOf(
+            BackupManager.PREF_DB_CHANGE, BackupManager.PREF_PRE_INSTALL, BackupManager.PREF_INCLUDE_YTB,
+            BackupManager.PREF_INCLUDE_DISCORD, BackupManager.PREF_INCLUDE_LASTFM, BackupManager.PREF_INCLUDE_GITHUB,
+            BackupManager.PREF_INCLUDE_PROXY,
+            DEVICE_LIBRARY_ENABLED_KEY, SCAN_DEVICE_LIBRARY_ON_STARTUP_KEY, fullOfflineModeKey,
+            allowMobileDownloadsKey, followAndroidDataSaverKey, isConnectionMeteredEnabledKey,
+            saveDataWhileRoamingKey, isProxyEnabledKey, useLoginForBrowseKey, logDebugEnabledKey,
+            isKeepScreenOnEnabledKey, closeWithBackButtonKey, hideStatusBarKey, keepPlayerMinimizedKey,
+            useVolumeKeysToChangeSongKey, persistentQueueKey,
+        ).forEach { put(it, "boolean") }
+        listOf(
+            BackupManager.PREF_URI, languageAppKey, audioQualityFormatKey, regionOverrideKey, proxyModeKey, proxyHostnameKey,
+            proxyUsernameKey, exoPlayerCacheLocationKey, exoPlayerDiskDownloadCacheMaxSizeKey,
+            exoPlayerDiskCacheMaxSizeKey, coilDiskCacheMaxSizeKey,
+        ).forEach { put(it, "string") }
+        listOf(
+            BackupManager.PREF_INTERVAL, BackupManager.PREF_TARGET, BackupManager.PREF_MAX_BACKUPS,
+            BackupManager.PREF_CUSTOM_INTERVAL_VALUE, BackupManager.PREF_CUSTOM_INTERVAL_UNIT,
+            CRASH_CLEAN_BOOT_STREAK_KEY, CRASH_LAST_SEEN_COUNT_KEY,
+            proxyPortKey, mbCircuitFailuresKey, exoPlayerCustomCacheKey, PROFILE_IMAGE_CACHE_CUSTOM_MB,
+        ).forEach { put(it, "int") }
+        put(mbCircuitOpenUntilKey, "long")
+    }
+
     /** Rejects incompatible CSV declarations before they can cause a type error when the setting is read. */
     fun validatePlainRow(type: String, key: String, value: String) {
         val calendarRange = BackupManager.calendarPreferenceRange(key)
         val expected = when {
             calendarRange != null -> "int"
             key == BackupManager.PREF_ENABLED -> "boolean"
-            key == persistentQueueKey || key in playerVisibilityKeys -> "boolean"
-            else -> portablePlainSettingTypes[key] ?: return
+            key in playerVisibilityKeys -> "boolean"
+            else -> startupTypes[key] ?: portablePlainSettingTypes[key] ?: return
         }
-        val actual = type.lowercase().let { if (it == "integer") "int" else it }
-        require(actual == expected) { "Incompatible type for a portable preference" }
+        validateScalar(type, expected, value)
         if (calendarRange != null) {
             require(value.toIntOrNull()?.let { it in calendarRange } == true) { "Invalid backup schedule value" }
+        }
+    }
+
+    fun validateScalar(type: String, expected: String, value: String) {
+        val actual = type.lowercase().let { if (it == "integer") "int" else it }
+        require(actual == expected) { "Incompatible preference type" }
+        when (expected) {
+            "boolean" -> require(value.lowercase().toBooleanStrictOrNull() != null)
+            "int" -> require(value.toIntOrNull() != null)
+            "long" -> require(value.toLongOrNull() != null)
+            "float" -> require(value.toFloatOrNull()?.isFinite() == true)
         }
     }
 
@@ -168,12 +251,17 @@ internal object SettingsPreferencesBridge {
         key == exoPlayerCacheLocationKey || key == exoPlayerDiskDownloadCacheMaxSizeKey
 
     fun normalizeStorageRows(rows: List<Triple<String, String, String>>): List<Triple<String, String, String>> {
+        val hasEncryptedProxy = rows.any { it.second == proxyPasswordEncryptedKey }
         val accepted = rows.filterNot { (_, key) ->
-            ProfileCacheLocationMigration.isRequestKey(key) || MaintenanceStateStore.isStorageCleanupKey(key) ||
+            (hasEncryptedProxy && key == proxyPasswordKey) ||
+                key == ytCookieExpiredKey || ProfileCacheLocationMigration.isRequestKey(key) ||
+                MaintenanceStateStore.isStorageCleanupKey(key) ||
                 ThemeStoreLibrary.isDownloadPreference(key) ||
                 key.startsWith("downloads_paused_") ||
                 key.startsWith("share_downloads_") || key.startsWith("share_media_cache_") ||
                 key.startsWith("share_images_") || key.startsWith("share_waveforms_")
+        }.map { row ->
+            if (row.second == proxyPasswordKey) row.copy(second = proxyPasswordEncryptedKey) else row
         }
         if (accepted.any { it.second == PROFILE_IMAGE_CACHE_CUSTOM_MB }) return accepted
         val legacy = accepted.lastOrNull { it.second == exoPlayerCustomCacheKey } ?: return accepted
