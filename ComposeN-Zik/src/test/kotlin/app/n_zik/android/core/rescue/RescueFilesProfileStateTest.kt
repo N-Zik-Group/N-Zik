@@ -1,18 +1,23 @@
 package app.n_zik.android.core.rescue
 
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.util.Base64
+
 import io.mockk.every
+import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+
 import app.n_zik.android.core.backup.ProfileStateArchive
+import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.rescue.ProfileStateArchiveTestFixtures.faceLine
 import app.n_zik.android.core.rescue.ProfileStateArchiveTestFixtures.nameLine
 
@@ -20,8 +25,6 @@ import app.n_zik.android.core.rescue.ProfileStateArchiveTestFixtures.nameLine
 internal class RescueFilesProfileStateTest : RescueFilesProfileStateTestBase() {
     @Test
     fun exportWritesTheListLinesAndTheBase64FaceLines() {
-        // The names file mirrors the store (the app keeps both in sync): seed the store
-        // too, so the resolved display name is what the export must carry.
         store["displayName_work"] = "Boulot"
         File(filesDir, "Profiles_names.txt").writeText("work\tBoulot\njane\n")
         File(filesDir, "profiles/work/avatar.jpg").apply {
@@ -60,8 +63,6 @@ internal class RescueFilesProfileStateTest : RescueFilesProfileStateTestBase() {
 
     @Test
     fun exportWritesTheBaseNameLineWhenTheBaseWasRenamed() {
-        // The base profile is never a list line, so its custom display name would be lost
-        // by an export unless it gets its own name line.
         store["displayName_default"] = "Moi"
         File(filesDir, "Profiles_names.txt").writeText("work\tBoulot\n")
         val target = File(tmp, "out.txt")
@@ -92,8 +93,6 @@ internal class RescueFilesProfileStateTest : RescueFilesProfileStateTestBase() {
 
     @Test
     fun theBaseProfileFaceIsExportedEvenWhenAnotherProfileIsActive() {
-        // The user is on "work": the base profile is not the active one, but it still
-        // has a face that must survive an export (a profile switch must not drop it).
         store["activeProfile"] = "work"
         File(filesDir, "Profiles_names.txt").writeText("work\tBoulot\n")
         File(filesDir, "profiles/default/avatar.jpg").apply {
@@ -111,7 +110,6 @@ internal class RescueFilesProfileStateTest : RescueFilesProfileStateTestBase() {
 
         assertTrue(result.isSuccess)
         val lines = target.readText().trim().lines()
-        // One list line (the base is implicit) + one face line for the base and work
         assertEquals(3, lines.size)
         val faceLines = lines.filter { it.startsWith("__face__") }
         assertEquals(2, faceLines.size)
@@ -129,7 +127,6 @@ internal class RescueFilesProfileStateTest : RescueFilesProfileStateTestBase() {
         assertTrue(result.isFailure)
     }
 
-    // Import
 
     @Test
     fun importRestoresTheNamesFileTheDisplayNamesAndTheFaces() {
@@ -216,8 +213,6 @@ internal class RescueFilesProfileStateTest : RescueFilesProfileStateTestBase() {
 
     @Test
     fun aNonJpegFaceIsKeptWhenItIsARealImage() {
-        // The face is a raw copy of the picked gallery image, so it may be a PNG (not a
-        // JPEG) - the import must accept it, not drop it (the base face was lost to this).
         val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 1, 2, 3, 4)
         val source = File(tmp, "in.txt").apply {
             writeText("${faceLine("default", png)}\n")
@@ -281,10 +276,7 @@ internal class RescueFilesProfileStateTest : RescueFilesProfileStateTestBase() {
         val result = RescueFiles.importProfileState(context, stateUri)
 
         assertTrue(result.isSuccess, "a base-only archive (empty list + base face) is a valid state")
-        // The existing user profile is preserved - an empty list must not wipe it
         assertEquals("work\tBoulot", File(filesDir, "Profiles_names.txt").readText().trim())
-        // The base face is restored - and the counts feed the toast: 0 profiles + 1 face
-        // selects the dedicated "base profile" message instead of "0 profiles".
         assertEquals(0, result.getOrNull()?.profiles)
         assertEquals(1, result.getOrNull()?.faces)
         assertArrayEquals(jpeg, File(filesDir, "profiles/default/avatar.jpg").readBytes())
@@ -311,8 +303,6 @@ internal class RescueFilesProfileStateTest : RescueFilesProfileStateTestBase() {
 
     @Test
     fun aBaseOnlyArchiveRestoresTheBaseFaceAndTheBaseCustomName() {
-        // The full base-only export: the base face AND the base's custom name travel
-        // together, and both must come back on the re-import.
         val source = File(tmp, "in.txt").apply {
             writeText("${faceLine("default", jpeg)}\n${nameLine("default", "Moi")}\n")
         }
@@ -359,7 +349,6 @@ internal class RescueFilesProfileStateTest : RescueFilesProfileStateTestBase() {
         assertNull(store["displayName_ghost"], "a name for a profile that does not exist must not be restored")
     }
 
-    // Target-dialog read (readProfileStateEntries)
 
     @Test
     fun readProfileStateEntriesCarriesTheListAndTheRenamedBase() {
@@ -392,20 +381,19 @@ internal class RescueFilesProfileStateTest : RescueFilesProfileStateTestBase() {
         assertTrue(entries.isEmpty(), "an unreadable file must not crash the dialog")
     }
 
-    // hasState
 
     @Test
     fun hasStateIsTrueWhenOnlyTheBaseWasRenamed() {
-        // No list file, no face: the renamed base's custom display name alone is
-        // archivable state (it lives in the prefs store, never in the list file).
         store["displayName_default"] = "Moi"
 
         assertTrue(ProfileStateArchive.hasState(context))
+        val output = ByteArrayOutputStream()
+        ProfileStateArchive.writeArchive(context, output)
+        assertEquals(nameLine("default", "Moi"), output.toString("UTF-8").trim())
     }
 
     @Test
     fun hasStateIsTrueWhenOnlyAFaceExists() {
-        // No list file, no custom name: a stored face alone is archivable state.
         File(filesDir, "profiles/default/avatar.jpg").apply {
             parentFile?.mkdirs()
             writeBytes(jpeg)
@@ -421,15 +409,15 @@ internal class RescueFilesProfileStateTest : RescueFilesProfileStateTestBase() {
         store["activeProfile"] = "active"
         store["displayName_active"] = "Active"
         store["displayName_old"] = "Old"
-        val oldIdentity = app.n_zik.android.core.profiles.profileStorageIdentity(context, "old")
-        val activeIdentity = app.n_zik.android.core.profiles.profileStorageIdentity(context, "active")
+        val oldIdentity = profileStorageIdentity(context, "old")
+        val activeIdentity = profileStorageIdentity(context, "active")
         every { resolver.openInputStream(stateUri) } returns ByteArrayInputStream("new\tNew".toByteArray())
 
         RescueFiles.importProfileState(context, stateUri).getOrThrow()
 
         assertEquals("active", store["activeProfile"])
-        assertEquals(activeIdentity, app.n_zik.android.core.profiles.profileStorageIdentity(context, "active"))
-        assertEquals(oldIdentity, app.n_zik.android.core.profiles.profileStorageIdentity(context, "old"))
+        assertEquals(activeIdentity, profileStorageIdentity(context, "active"))
+        assertEquals(oldIdentity, profileStorageIdentity(context, "old"))
         assertEquals(listOf("active\tActive", "old\tOld", "new\tNew"), registry.readLines())
     }
 
@@ -442,5 +430,69 @@ internal class RescueFilesProfileStateTest : RescueFilesProfileStateTestBase() {
 
         assertEquals("private library", oldDatabase.readText())
         assertFalse(File(filesDir, "Profiles_names.txt").exists())
+    }
+
+    @Test
+    fun `rejects an oversized registry union before staging`() {
+        val registry = filesDir.resolve("Profiles_names.txt")
+        val original = (1..129).joinToString("\n") { "local$it" }
+        registry.writeText(original)
+        val incoming = (1..128).joinToString("\n") { "new$it" }
+        every { resolver.openInputStream(stateUri) } returns incoming.byteInputStream()
+
+        assertTrue(RescueFiles.importProfileState(context, stateUri).isFailure)
+        assertEquals(original, registry.readText())
+        assertFalse(filesDir.resolve("profile-storage-generations/new1").exists())
+        assertTrue(store.isEmpty())
+    }
+
+    @Test
+    fun `repeated import reserves stored names and visible fallback IDs and the base name`() {
+        val registry = filesDir.resolve("Profiles_names.txt")
+        registry.writeText("one\tOld\ntwo\tAlex (2)\nSam\tAncien")
+        store["displayName_one"] = "Alex"
+        store["displayName_default"] = "Base"
+        val incoming = "three\tOther\nfour\tbase\nfive\tsam\n" + nameLine("three", "alex")
+        every { resolver.openInputStream(stateUri) } answers { incoming.byteInputStream() }
+
+        repeat(2) { RescueFiles.importProfileState(context, stateUri).getOrThrow() }
+
+        assertEquals("one\tAlex\ntwo\tAlex (2)\nSam\tAncien\nthree\talex (3)\nfour\tbase (2)\nfive\tsam (2)", registry.readText())
+        assertNull(store["displayName_Sam"])
+        assertEquals("sam (2)", store["displayName_five"])
+        assertEquals("alex (3)", store["displayName_three"])
+        assertEquals("base (2)", store["displayName_four"])
+        val output = ByteArrayOutputStream()
+        ProfileStateArchive.writeArchive(context, output)
+        val archive = ProfileStateArchive.readArchive(output.toByteArray().inputStream())
+        assertEquals("alex (3)", archive.entries.toMap()["three"])
+        assertEquals("Ancien", archive.entries.toMap()["Sam"])
+        assertEquals("sam (2)", archive.entries.toMap()["five"])
+    }
+
+    @Test
+    fun `unreadable registry blocks merge and export before opening the destination`() {
+        val registry = filesDir.resolve("Profiles_names.txt").apply { mkdir() }
+        store["displayName_default"] = "Base"
+        every { resolver.openInputStream(stateUri) } returns "new\tName".byteInputStream()
+
+        assertTrue(RescueFiles.importProfileState(context, stateUri).isFailure)
+        assertTrue(RescueFiles.exportProfileState(context, stateUri).isFailure)
+        verify(exactly = 0) { resolver.openOutputStream(stateUri) }
+        assertTrue(registry.isDirectory)
+        assertNull(store["displayName_new"])
+    }
+
+    @Test
+    fun `base avatar counts toward the merged limit`() {
+        val base = filesDir.resolve("profiles/default/avatar.jpg")
+        base.parentFile?.mkdirs()
+        base.writeBytes(jpeg)
+        val incoming = (1..256).joinToString("\n") { "id$it\n" + faceLine("id$it", jpeg) }
+        every { resolver.openInputStream(stateUri) } returns incoming.byteInputStream()
+
+        assertTrue(RescueFiles.importProfileState(context, stateUri).isFailure)
+        assertArrayEquals(jpeg, base.readBytes())
+        assertFalse(filesDir.resolve("Profiles_names.txt").exists())
     }
 }

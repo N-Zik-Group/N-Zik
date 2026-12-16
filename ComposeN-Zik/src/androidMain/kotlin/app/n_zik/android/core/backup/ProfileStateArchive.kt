@@ -1,28 +1,5 @@
 package app.n_zik.android.core.backup
 
-import android.content.Context
-import android.graphics.BitmapFactory
-import android.net.Uri
-import android.os.Build
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
-import app.n_zik.android.utils.currentProfileEntries
-import app.n_zik.android.utils.isProfileIdSafe
-import app.n_zik.android.utils.parseProfileEntries
-import app.n_zik.android.utils.profileDisplayName
-import app.n_zik.android.utils.readProfileIds
-import app.n_zik.android.utils.activeProfileKey
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.profileDisplayNameKey
-import app.n_zik.android.utils.profilePreferences
-import app.n_zik.android.core.profiles.ProfileDataItem
-import app.n_zik.android.core.profiles.profileShareKey
-import app.n_zik.android.core.notifications.ensureProfileChannels
-import app.n_zik.android.core.rescue.ProfileResetSnapshot
-import app.n_zik.android.core.rescue.RescueFiles
-import app.n_zik.android.components.ui.screens.profiles.profileAvatarFile
-import app.n_zik.android.components.ui.screens.profiles.profileFaceUpdateTrigger
-import timber.log.Timber
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
@@ -33,15 +10,34 @@ import java.io.OutputStream
 import java.util.Base64
 import java.util.UUID
 
-/**
- * The combined profile state archive (spec-profiles-page-face, import/export adaptation): a
- * single text file holding the profile list (one `id<TAB>display name` line per profile, a bare
- * `id` when it was never renamed), for every profile that has a custom face one face line
- * `__face__<id><TAB><base64 JPEG>` and, for the base profile when it was renamed, one name line
- * `__name__default<TAB><display name>` (the base is never a list line, so its custom name would
- * otherwise be lost by an export). A profile without a face has no face line — a list-only
- * file (what earlier versions exported) is a valid archive, so its import keeps working.
- */
+import android.content.Context
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.os.Build
+import timber.log.Timber
+
+import app.n_zik.android.R
+import app.n_zik.android.components.ui.screens.profiles.profileAvatarFile
+import app.n_zik.android.components.ui.screens.profiles.profileFaceUpdateTrigger
+import app.n_zik.android.core.notifications.ensureProfileChannels
+import app.n_zik.android.core.profiles.ProfileDataItem
+import app.n_zik.android.core.profiles.profileShareKey
+import app.n_zik.android.core.rescue.ProfileResetSnapshot
+import app.n_zik.android.core.rescue.RescueFiles
+import app.n_zik.android.utils.DEFAULT_PROFILE_ID
+import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
+import app.n_zik.android.utils.activeProfileKey
+import app.n_zik.android.utils.archiveProfileEntries
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.isProfileIdSafe
+import app.n_zik.android.utils.parseProfileEntries
+import app.n_zik.android.utils.profileDisplayName
+import app.n_zik.android.utils.profileDisplayNameKey
+import app.n_zik.android.utils.profilePreferences
+import app.n_zik.android.utils.readProfileIds
+import app.n_zik.android.utils.uniqueArchiveName
+
+/** Combined profile list, custom faces and optional base name. Legacy lists remain readable. */
 object ProfileStateArchive {
 
     private const val TAG = "ProfileStateArchive"
@@ -58,7 +54,7 @@ object ProfileStateArchive {
     /** Name line prefix: `__name__<id><TAB><display name>` (only the base is ever exported). */
     const val NAME_LINE_PREFIX = "__name__"
 
-    /** The readable content of an archive: the validated list, the faces (profile id to bytes) and the stored display names (profile id to name — in practice only the base). */
+    /** Parsed profile state, including optional name overrides. */
     data class Archive(
         val entries: List<Pair<String, String>>,
         val faces: Map<String, ByteArray>,
@@ -72,7 +68,7 @@ object ProfileStateArchive {
         val names: Int = 0
     )
 
-    /** True when there is anything to archive: a list file, at least one face, or a renamed base profile (its custom name lives in the prefs store, never in the list file). */
+    /** Checks whether a profile list, custom name or avatar exists. */
     fun hasState(context: Context): Boolean {
         if (File(context.filesDir, PROFILE_NAMES_FILE_NAME).length() > 0L) return true
         if (context.profileDisplayName(DEFAULT_PROFILE_ID)?.isNotBlank() == true) return true
@@ -80,9 +76,9 @@ object ProfileStateArchive {
     }
 
     internal fun writeDocument(context: Context, uri: Uri) {
-        context.contentResolver.openOutputStream(uri)?.use { outStream ->
-            writeArchive(context, outStream)
-        } ?: error("Failed to open output stream for profile state export")
+        val bytes = exportBytes(context)
+        context.contentResolver.openOutputStream(uri)?.use { bytes.writeTo(it) }
+            ?: error("Failed to open output stream for profile state export")
     }
 
     internal fun readDocument(context: Context, uri: Uri): Archive? =
@@ -96,50 +92,69 @@ object ProfileStateArchive {
             } ?: archive.entries
         } ?: emptyList()
 
-    /** Writes [context]'s current profile state into [out] as a single text file: the list lines first, then one face line per profile that has a custom face, then one name line for the base profile when it was renamed (it is never listed, so its custom name would otherwise be lost by an export). */
+    /** Writes a complete, validated archive. */
     fun writeArchive(context: Context, out: OutputStream) {
-        val entries = context.currentProfileEntries()
-        val lines = StringBuilder()
-        entries.forEach { (id, name) ->
-            lines.append(id)
-            if (name.isNotEmpty()) lines.append('\t').append(name)
-            lines.append('\n')
-        }
-        var faceCount = 0
-        faceCandidateIds(context).forEach { id ->
-            val file = profileAvatarFile(context, id)
-            if (file.exists()) {
-                lines.append(FACE_LINE_PREFIX)
-                    .append(id)
-                    .append('\t')
-                    .append(Base64.getEncoder().encodeToString(file.readBytes()))
-                    .append('\n')
-                faceCount++
-            }
-        }
-        var nameCount = 0
-        context.profileDisplayName(DEFAULT_PROFILE_ID)?.let { baseName ->
-            lines.append(NAME_LINE_PREFIX)
-                .append(DEFAULT_PROFILE_ID)
-                .append('\t')
-                .append(baseName)
-                .append('\n')
-            nameCount++
-        }
-        out.bufferedWriter().use { it.write(lines.toString()) }
-        Timber.tag(TAG).i(
-            "Profile state archive written: %d profiles, %d faces, %d names",
-            entries.size, faceCount, nameCount
-        )
+        exportBytes(context).writeTo(out)
     }
 
-    /**
-     * Reads an archive from [inStream]: the list lines are validated by [parseProfileEntries]
-     * (an unsafe line is dropped, never kept), a face line is kept only for a safe profile
-     * id whose base64 payload decodes to a recognized image and a name line only for a safe
-     * profile id with a non-blank name. A file without face or name lines (an export from an
-     * earlier version) is a valid list-only archive.
-     */
+    private fun exportBytes(context: Context): ByteArrayOutputStream {
+        val entries = context.archiveProfileEntries()
+        val base = context.profileDisplayName(DEFAULT_PROFILE_ID)
+        val output = ByteArrayOutputStream()
+        checkExport(context, entries, base, emptyMap(), output)
+        return output
+    }
+
+    // Use the same byte accounting before staging a merge and before publishing a backup.
+    private fun checkExport(
+        context: Context,
+        entries: Map<String, String>,
+        base: String?,
+        replacements: Map<String, ByteArray>,
+        output: OutputStream? = null,
+    ) {
+        require(entries.size <= MAX_ENTRIES)
+        var remaining = MAX_ARCHIVE_BYTES
+        fun emit(line: String) {
+            val bytes = line.encodeToByteArray()
+            require(bytes.size <= remaining) { "Profile state archive is too large" }
+            remaining -= bytes.size
+            output?.write(bytes)
+        }
+        entries.forEach { (id, name) ->
+            require(validId(id) && id != DEFAULT_PROFILE_ID && validName(name))
+            emit(if (name.isEmpty()) "$id\n" else "$id\t$name\n")
+        }
+        var count = 0
+        for (id in entries.keys + DEFAULT_PROFILE_ID) {
+            val replacement = replacements[id]
+            val bytes = if (replacement != null) replacement else {
+                val file = profileAvatarFile(context, id)
+                if (!file.exists()) continue
+                require(file.isFile && file.length() <= MAX_IMAGE_BYTES)
+                file.readBytes().also { require(isValidAvatar(it)) }
+            }
+            count++
+            require(count <= MAX_ENTRIES)
+            val prefix = "$FACE_LINE_PREFIX$id\t"
+            if (output == null) {
+                remaining -= prefix.encodeToByteArray().size + (bytes.size + 2) / 3 * 4 + 1
+                require(remaining >= 0) { "Profile state archive is too large" }
+            } else {
+                emit(prefix + Base64.getEncoder().encodeToString(bytes) + "\n")
+            }
+        }
+        if (base != null) {
+            require(validName(base))
+            emit("$NAME_LINE_PREFIX$DEFAULT_PROFILE_ID\t$base\n")
+        }
+        require(remaining < MAX_ARCHIVE_BYTES) { "No profile state to export" }
+    }
+
+    private fun validName(name: String): Boolean =
+        name.length <= MAX_FIELD_LENGTH && name.none { it == '\n' || it == '\r' }
+
+    /** Reads bounded list-only and combined archives, ignoring malformed optional records. */
     fun readArchive(inStream: InputStream): Archive {
         val text = readBoundedText(inStream)
         val faces = LinkedHashMap<String, ByteArray>()
@@ -192,47 +207,57 @@ object ProfileStateArchive {
         return Archive(entries, faces, names)
     }
 
-    /**
-     * Applies [archive] to [context]: the list is written atomically, the stored display names
-     * (both the list lines' names and the base's own name line) are restored, and every face
-     * is materialized at `profiles/<id>/avatar.jpg` — a face or a name whose id is neither
-     * listed nor the base profile is dropped (it would belong to a profile that does not exist
-     * on this device).
-     *
-     * The base profile is implicit (never a list line) but always restorable, so a base-only
-     * export — an empty list carrying the base face and/or name — is valid: it restores them
-     * WITHOUT touching the device's existing profile list (only a non-empty list replaces it).
-     *
-     * @return the restored list size, the faces actually written and the names restored.
-     * @throws IllegalArgumentException when the archive holds no profile at all (no list line,
-     *   no face, no name) — there is nothing to restore.
-     */
+    /** Checks the incoming state independently of the destination registry. */
     fun validate(archive: Archive) {
         val restorable = archive.entries.mapTo(mutableSetOf(DEFAULT_PROFILE_ID)) { it.first }
         require(archive.entries.isNotEmpty() || archive.faces.keys.any(restorable::contains) ||
             archive.names.keys.any(restorable::contains)) { "Profile state archive contains no valid profile" }
         require(archive.entries.size <= MAX_ENTRIES && archive.faces.size <= MAX_ENTRIES && archive.names.size <= MAX_ENTRIES)
         require(archive.entries.all { (id, name) ->
-            validId(id) && id != DEFAULT_PROFILE_ID && name.length <= MAX_FIELD_LENGTH && name.none { it == '\n' || it == '\r' }
+            validId(id) && id != DEFAULT_PROFILE_ID && validName(name)
         } && archive.entries.map { it.first }.distinct().size == archive.entries.size)
-        require(archive.names.filterKeys { it in restorable }.all { (id, name) -> validId(id) && name.length <= MAX_FIELD_LENGTH })
+        require(archive.names.filterKeys { it in restorable }.all { (id, name) -> validId(id) && validName(name) && name.isNotBlank() })
         require(archive.faces.filterKeys { it in restorable }.values.all(::isValidAvatar))
     }
 
+    /** Merges by stable ID and publishes files and preferences through the restore journal. */
     fun apply(context: Context, archive: Archive, onInstalled: () -> Unit = {}): ApplyResult =
         DatabaseRestoreJournal.withProfileStorageMutation(context) {
             validate(archive)
             val files = context.filesDir.canonicalFile
             recover(context)
             RescueFiles.resumeProfileDeletions(context)
-            val existing = context.currentProfileEntries().toMap()
+            val existing = context.archiveProfileEntries()
             val active = getActiveProfile(context)
             val archiveIds = archive.entries.map { it.first }.toSet()
-            val published = (existing + archive.entries.toMap()).toList()
             val restorable = archiveIds + DEFAULT_PROFILE_ID
-            val names = archive.entries.toMap() + archive.names.filterKeys { it in restorable }
+            val taken = sortedSetOf(String.CASE_INSENSITIVE_ORDER, DEFAULT_PROFILE_ID)
+            existing.forEach { (id, name) ->
+                if (id !in archiveIds) {
+                    taken.add(name.ifBlank { id })
+                    // Profile cards fall back to the ID even when a legacy registry name exists.
+                    if (context.profileDisplayName(id) == null) taken.add(id)
+                }
+            }
+            val names = linkedMapOf<String, String>()
+            val incomingBase = archive.names[DEFAULT_PROFILE_ID]
+            val base = if (incomingBase == null) {
+                context.profileDisplayName(DEFAULT_PROFILE_ID)
+            } else {
+                uniqueArchiveName(DEFAULT_PROFILE_ID, incomingBase.trim(), taken).also { names[DEFAULT_PROFILE_ID] = it }
+            }
+            taken.add(base ?: context.getString(R.string.profile_base_name))
+            val published = existing.toMutableMap()
+            archive.entries.forEach { (id, name) ->
+                val resolved = uniqueArchiveName(id, (archive.names[id] ?: name).trim(), taken)
+                published[id] = resolved
+                names[id] = resolved
+            }
             val faces = archive.faces.filterKeys { it in restorable }
             val newIds = archiveIds - existing.keys
+            val updateCount = faces.size + newIds.size + 1 + (if (archiveIds.isEmpty()) 0 else 1)
+            require(DatabaseRestoreJournal.isSupportedEntryCount(updateCount))
+            checkExport(context, published, base, faces)
             newIds.forEach { RescueFiles.requireUnoccupiedProfileId(context, it) }
             val resetActive = active != DEFAULT_PROFILE_ID && active !in existing && active !in archiveIds
 
@@ -271,7 +296,7 @@ object ProfileStateArchive {
                 }
                 if (archive.entries.isNotEmpty()) {
                     stageFile(files.resolve(PROFILE_NAMES_FILE_NAME)) {
-                        val text = published.joinToString("\n") { (id, name) -> if (name.isEmpty()) id else "$id\t$name" }
+                        val text = published.entries.joinToString("\n") { (id, name) -> if (name.isEmpty()) id else "$id\t$name" }
                         it.write(text.encodeToByteArray())
                     }
                 }
@@ -335,7 +360,7 @@ object ProfileStateArchive {
     }
 
     private fun validId(id: String): Boolean =
-        id.isNotBlank() && id.length <= MAX_FIELD_LENGTH && isProfileIdSafe(id) &&
+        id.isNotBlank() && id == id.trim() && id.length <= MAX_FIELD_LENGTH && isProfileIdSafe(id) &&
             id.none { it == '\r' || it == '\n' || it == '\t' }
 
     internal fun isValidAvatar(bytes: ByteArray): Boolean {
@@ -350,21 +375,9 @@ object ProfileStateArchive {
         return true
     }
 
-    /**
-     * The ids that can carry a face: every profile that exists — the base profile (always,
-     * it is implicit) plus the listed profiles. The active profile is always in this set,
-     * so the base face is archived whether or not it is the current profile (a switch to
-     * another profile must not drop the base's photo from an export).
-     */
     private fun faceCandidateIds(context: Context): List<String> =
         (listOf(DEFAULT_PROFILE_ID) + context.readProfileIds()).distinct()
 
-    /**
-     * True when [bytes] start with the magic bytes of a real image. Faces saved since the
-     * re-encode ([saveProfileAvatarFromUri]) are JPEGs, but a state file written by an earlier
-     * version (raw copy of the pick) may carry a PNG or a WebP — accepting the common magic
-     * bytes keeps those legacy faces importable instead of dropping them.
-     */
     private fun isValidImageHeader(bytes: ByteArray): Boolean =
         isJpegHeader(bytes) || isPngHeader(bytes) || isWebPHeader(bytes) || isGifHeader(bytes)
 

@@ -1,13 +1,15 @@
 package app.n_zik.android.utils
 
+import java.io.FileOutputStream
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.StandardCopyOption
+
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
 import android.system.Os
 import androidx.core.content.edit
-import java.io.FileOutputStream
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import timber.log.Timber
 
 const val activeProfileKey = "activeProfile"
@@ -149,7 +151,28 @@ fun Context.readProfileEntries(): List<Pair<String, String>> =
 
 internal fun Context.readProfileEntriesOrThrow(): List<Pair<String, String>> {
     val file = filesDir.resolve(PROFILE_NAMES_FILE_NAME)
-    return if (file.exists()) parseProfileEntries(file.readText()) else emptyList()
+    val missing = if (Build.VERSION.SDK_INT == 0 || Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        Files.notExists(file.toPath(), LinkOption.NOFOLLOW_LINKS)
+    } else {
+        !file.exists() && filesDir.list()?.contains(PROFILE_NAMES_FILE_NAME) == false
+    }
+    return if (missing) emptyList() else parseProfileEntries(file.readText())
+}
+
+/** Archive operations must distinguish a missing registry from an unreadable one. */
+internal fun Context.archiveProfileEntries(): Map<String, String> =
+    readProfileEntriesOrThrow().associate { (id, name) -> id to (profileDisplayName(id) ?: name) }
+
+internal fun uniqueArchiveName(id: String, name: String, taken: MutableSet<String>): String {
+    val display = name.ifBlank { id }
+    if (taken.add(display)) return name
+    var number = 2
+    while (true) {
+        val suffix = " (${number++})"
+        val stem = display.take(MAX_PROFILE_NAME_LENGTH - suffix.length).trimEnd { it.isHighSurrogate() }
+        val candidate = stem + suffix
+        if (taken.add(candidate)) return candidate
+    }
 }
 
 /** The user profile IDs read from [PROFILE_NAMES_FILE_NAME] (empty when the file is missing or unreadable). */

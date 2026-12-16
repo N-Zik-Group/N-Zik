@@ -1,12 +1,15 @@
 package app.n_zik.android.core.rescue
 
+import java.io.File
+
 import android.content.ContentResolver
 import android.content.Context
-import android.content.pm.ApplicationInfo
 import android.content.SharedPreferences
+import android.content.pm.ApplicationInfo
 import io.mockk.every
 import io.mockk.mockk
-import java.io.File
+
+import app.n_zik.android.R
 
 internal object ProfileStateMockEnvironment {
     fun profileStateEditor(store: MutableMap<String, Any?>): SharedPreferences.Editor {
@@ -40,6 +43,7 @@ internal object ProfileStateMockEnvironment {
         context: Context,
         prefs: SharedPreferences,
     ) {
+        every { context.getString(R.string.profile_base_name) } returns "N-Zik Fan"
         every { context.filesDir } returns filesDir
         every { context.cacheDir } returns tmp.resolve("cache").apply { mkdirs() }
         every { context.externalCacheDir } returns null
