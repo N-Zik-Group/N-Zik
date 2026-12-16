@@ -117,23 +117,35 @@ private fun Context.widgetOwner(): WidgetOwner? {
     )
 }
 
+internal fun widgetSelectionFresh(timestamp: Long, now: Long): Boolean =
+    now - timestamp in 0L until 60_000L
+
+internal data class WidgetShortcutSnapshot(val items: List<HomeShortcut>, val timestamp: Long)
+
 internal suspend fun widgetShortcuts(
     context: Context,
     recommendationsOnly: Boolean,
     refresh: Boolean = false,
 ): List<HomeShortcut> =
+    widgetShortcutSnapshot(context, recommendationsOnly, refresh).items
+
+internal suspend fun widgetShortcutSnapshot(
+    context: Context,
+    recommendationsOnly: Boolean,
+    refresh: Boolean = false,
+): WidgetShortcutSnapshot =
     withContext(NzikDispatchers.DATA) {
         context.awaitLibraryReady()
         val localized = ContextCompat.getContextForLanguage(context)
         widgetLock.withLock {
-            val owner = localized.widgetOwner() ?: return@withLock emptyList()
             val now = SystemClock.elapsedRealtime()
+            val owner = localized.widgetOwner() ?: return@withLock WidgetShortcutSnapshot(emptyList(), now)
             val selection = widgetSelection?.takeIf {
-                !refresh && it.owner == owner && now - it.timestamp in 0L until 60_000L
+                !refresh && it.owner == owner && widgetSelectionFresh(it.timestamp, now)
             } ?: localized.loadSelection(owner, now)
-            if (owner != localized.widgetOwner()) return@withLock emptyList()
+            if (owner != localized.widgetOwner()) return@withLock WidgetShortcutSnapshot(emptyList(), now)
             widgetSelection = selection
-            if (recommendationsOnly) selection.automatic else selection.configured
+            WidgetShortcutSnapshot(if (recommendationsOnly) selection.automatic else selection.configured, selection.timestamp)
         }
     }
 

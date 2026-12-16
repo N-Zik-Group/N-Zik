@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.compose.ui.graphics.toArgb
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
@@ -28,7 +29,8 @@ import app.n_zik.android.components.ui.screens.home.quickpicks.currentHomeAccoun
 import app.n_zik.android.components.ui.screens.home.quickpicks.QUICK_ACCESS_SIZE
 import app.n_zik.android.components.ui.screens.home.quickpicks.invalidateWidgetSelection
 import app.n_zik.android.components.ui.screens.home.quickpicks.widgetContentRevision
-import app.n_zik.android.components.ui.screens.home.quickpicks.widgetShortcuts
+import app.n_zik.android.components.ui.screens.home.quickpicks.widgetSelectionFresh
+import app.n_zik.android.components.ui.screens.home.quickpicks.widgetShortcutSnapshot
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.backup.LibraryStartupException
@@ -201,9 +203,15 @@ internal data class HomeWidgetShelf(
     val key: HomeWidgetArtworkKey,
     val shortcuts: List<HomeShortcut>,
     val items: List<HomeWidgetItem>,
+    val selectionTimestamp: Long?,
 ) {
-    fun reuseFor(playbackUpdate: Boolean, requested: HomeWidgetArtworkKey): HomeWidgetShelf? =
-        takeIf { playbackUpdate && key == requested }
+    fun reuseFor(
+        playbackUpdate: Boolean,
+        requested: HomeWidgetArtworkKey,
+        now: Long = SystemClock.elapsedRealtime(),
+    ): HomeWidgetShelf? = takeIf {
+        playbackUpdate && key == requested && (selectionTimestamp == null || widgetSelectionFresh(selectionTimestamp, now))
+    }
 }
 
 private enum class HomeWidget(private val receiver: Class<out HomeWidgetReceiver>) {
@@ -268,12 +276,16 @@ private enum class HomeWidget(private val receiver: Class<out HomeWidgetReceiver
             )
             val content = shelf?.reuseFor(playbackUpdate, key) ?: run {
                 val songs = if (this == PICKS) QuickPicksRepository.widgetSongs(context).take(MAX_WIDGET_SONGS) else null
+                val selection = if (this == ACCESS) widgetShortcutSnapshot(context, recommendationsOnly = false) else null
                 val shortcuts = songs?.map { HomeShortcut("quickPick", it.id, it.title, it.thumbnailUrl) }
-                    ?: widgetShortcuts(context, recommendationsOnly = false).take(QUICK_ACCESS_SIZE)
+                    ?: requireNotNull(selection).items.take(QUICK_ACCESS_SIZE)
                 if (!current()) return@withLock false
                 val cards = widgetCards(context, profile, shortcuts, key.accent)
                 if (cards.size != shortcuts.size) return@withLock false
-                HomeWidgetShelf(key, shortcuts, prepareHomeWidgetItems(context, cards, songs?.map { it.cleanArtistsText() }))
+                HomeWidgetShelf(
+                    key, shortcuts, prepareHomeWidgetItems(context, cards, songs?.map { it.cleanArtistsText() }),
+                    selection?.timestamp,
+                )
             }
             if (!current()) return@withLock false
             val badges = widgetBadges(context, content.shortcuts)

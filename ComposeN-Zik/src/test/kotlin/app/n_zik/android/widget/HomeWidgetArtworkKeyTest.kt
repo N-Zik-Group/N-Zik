@@ -1,5 +1,7 @@
 package app.n_zik.android.widget
 
+import java.time.Duration
+
 import android.app.Application
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -8,6 +10,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.BitmapDrawable
 import android.os.Bundle
+import android.os.SystemClock
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -36,10 +39,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowSystemClock
 
 import app.n_zik.android.R
 import app.n_zik.android.components.ui.screens.home.quickpicks.HomeShortcut
-import app.n_zik.android.components.ui.screens.home.quickpicks.widgetShortcuts
+import app.n_zik.android.components.ui.screens.home.quickpicks.WidgetShortcutSnapshot
+import app.n_zik.android.components.ui.screens.home.quickpicks.widgetShortcutSnapshot
 import app.n_zik.android.components.ui.screens.home.quickpicks.HomeAccountIdentity
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.enums.PlayEventsType
@@ -60,7 +65,12 @@ class HomeWidgetArtworkKeyTest {
             QuickPicksRepository.Source(PlayEventsType.MostPlayed, 6, false), false,
         )
         val key = HomeWidgetArtworkKey("a", 1, Color.RED, scope)
-        val shelf = HomeWidgetShelf(key, emptyList(), emptyList())
+        val shelf = HomeWidgetShelf(key, emptyList(), emptyList(), selectionTimestamp = null)
+        val access = shelf.copy(selectionTimestamp = 500L)
+        assertSame(access, access.reuseFor(true, key, now = 60_499L))
+        assertNull(access.reuseFor(true, key, now = 60_500L))
+        assertNull(access.reuseFor(true, key, now = 499L))
+        assertSame(shelf, shelf.reuseFor(true, key, now = 60_500L))
         assertSame(shelf, shelf.reuseFor(true, key.copy()))
         assertNull(shelf.reuseFor(false, key))
         assertNull(shelf.reuseFor(true, key.copy(profile = "b")))
@@ -100,20 +110,20 @@ class HomeWidgetArtworkKeyTest {
         val preferences = context.preferences
         val initial = preferences.getBoolean(parentalControlEnabledKey, false)
         try {
-            mockkStatic(::widgetShortcuts, ::widgetBadges, ::widgetArtworkPalette)
+            mockkStatic(::widgetShortcutSnapshot, ::widgetBadges, ::widgetArtworkPalette)
             mockkObject(QuickPicksRepository)
             every { widgetArtworkPalette(context, any()) } returns DefaultDarkColorPalette
             coEvery { widgetBadges(context, emptyList()) } returns emptyList()
             coEvery { QuickPicksRepository.widgetSongs(context) } returns emptyList()
-            coEvery { widgetShortcuts(context, false) } coAnswers {
+            coEvery { widgetShortcutSnapshot(context, false) } coAnswers {
                 assertEquals(listOf(41, 42), publications.map { it.first })
-                emptyList()
+                WidgetShortcutSnapshot(emptyList(), 0L)
             }
             publishHomeWidgets(context, manager, playbackUpdate = true)
             publications.clear()
             preferences.edit().putBoolean(parentalControlEnabledKey, !initial).commit()
             publishHomeWidgets(context, manager, playbackUpdate = true)
-            coVerify(exactly = 2) { widgetShortcuts(context, false) }
+            coVerify(exactly = 2) { widgetShortcutSnapshot(context, false) }
             coVerify(exactly = 2) { QuickPicksRepository.widgetSongs(context) }
             assertEquals(listOf(41, 42, 41, 42), publications.map { it.first })
             for ((_, views) in publications.take(2)) {
@@ -125,7 +135,7 @@ class HomeWidgetArtworkKeyTest {
             every { manager.getAppWidgetIds(any()) } returns intArrayOf()
             publishHomeWidgets(context, manager, playbackUpdate = true)
             unmockkObject(QuickPicksRepository)
-            unmockkStatic(::widgetShortcuts, ::widgetBadges, ::widgetArtworkPalette)
+            unmockkStatic(::widgetShortcutSnapshot, ::widgetBadges, ::widgetArtworkPalette)
             Dispatchers.resetMain()
         }
     }
@@ -152,13 +162,15 @@ class HomeWidgetArtworkKeyTest {
 
         Dispatchers.setMain(UnconfinedTestDispatcher())
         try {
-            mockkStatic(::widgetShortcuts, ::widgetBadges, ::widgetArtworkPalette)
+            mockkStatic(::widgetShortcutSnapshot, ::widgetBadges, ::widgetArtworkPalette)
             mockkObject(ImageCacheFactory)
-            coEvery { widgetShortcuts(context, false) } returns shortcuts
+            val sourceTime = SystemClock.elapsedRealtime()
+            coEvery { widgetShortcutSnapshot(context, false) } returns WidgetShortcutSnapshot(shortcuts, sourceTime)
             coEvery { widgetBadges(context, shortcuts) } returns List(shortcuts.size) { WidgetBadges(null, false) }
             coEvery { ImageCacheFactory.loadBitmap(source, requestSize = any(), profile = any()) } returns cover
 
             for ((index, accent) in listOf(Color.RED, Color.BLUE).withIndex()) {
+                if (index == 1) ShadowSystemClock.advanceBy(Duration.ofSeconds(30))
                 every { widgetArtworkPalette(context, any()) } returns DefaultDarkColorPalette.copy(accent = ComposeColor(accent))
                 publishHomeWidgets(context, manager, playbackUpdate = true)
                 assertEquals(index + 2, publications.size)
@@ -176,11 +188,16 @@ class HomeWidgetArtworkKeyTest {
                 assertEquals(accent, pixel(0))
                 assertEquals(Color.GREEN, pixel(1))
             }
+            publishHomeWidgets(context, manager, playbackUpdate = true)
+            coVerify(exactly = 2) { widgetShortcutSnapshot(context, false) }
+            ShadowSystemClock.advanceBy(Duration.ofSeconds(30))
+            publishHomeWidgets(context, manager, playbackUpdate = true)
+            coVerify(exactly = 3) { widgetShortcutSnapshot(context, false) }
         } finally {
             every { manager.getAppWidgetIds(any()) } returns intArrayOf()
             publishHomeWidgets(context, manager, playbackUpdate = true)
             unmockkObject(ImageCacheFactory)
-            unmockkStatic(::widgetShortcuts, ::widgetBadges, ::widgetArtworkPalette)
+            unmockkStatic(::widgetShortcutSnapshot, ::widgetBadges, ::widgetArtworkPalette)
             Dispatchers.resetMain()
         }
     }
