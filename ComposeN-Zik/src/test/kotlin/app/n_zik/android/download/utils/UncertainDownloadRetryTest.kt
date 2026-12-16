@@ -1,7 +1,9 @@
 package app.n_zik.android.download.utils
 
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.cache.ContentMetadataMutations
+import androidx.media3.exoplayer.offline.DefaultDownloadIndex
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import io.mockk.every
@@ -17,6 +19,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+import app.n_zik.android.download.services.ProfileDownloadCommands
+import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.StreamingCacheReaders
 import app.n_zik.android.playback.services.playbackDownloadLength
 
@@ -24,6 +28,79 @@ import app.n_zik.android.playback.services.playbackDownloadLength
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class UncertainDownloadRetryTest : DownloadRevalidationFixture() {
+    @Test
+    fun `oversize is manual only and failed replacement survives until verified publication after restart`() = runTest {
+        val id = "ABXtWqmArUY"
+        val file = setupCacheWithSpan(id)
+        val helper = MyDownloadHelper
+        helper.downloadCache = cache
+        val request = download(id, Download.STATE_COMPLETED).request.withCacheKey(id)
+        val original = Download(request, Download.STATE_COMPLETED, 0L, 0L, 999L, 0, 0)
+        val provider = StandaloneDatabaseProvider(context)
+        val index = DownloadAttemptIndex(DefaultDownloadIndex(provider), provider, cache)
+        index.putDownload(original)
+        helper.downloads.value = mapOf(id to original)
+        val manager = mockk<DownloadManager>(relaxed = true)
+        every { manager.downloadIndex } returns index
+        val ledger = DownloadCommandLedger(helper, this)
+        val binding = DownloadManagerBinding(helper, this, ledger, DownloadProgressTracker())
+        assertNull(cache.playbackDownloadLength(original))
+        assertTrue(binding.revalidateCompletedDownloads(context, manager) { true }.isEmpty())
+        val stopped = helper.downloads.value.getValue(id)
+        assertEquals(DOWNLOAD_UNCERTAIN_LENGTH, stopped.stopReason)
+        assertFalse(canAutoDownloadInState(stopped.state))
+        val next = requireNotNull(request.retryUncertainDownload(helper, stopped, manager, cache) { true })
+        val owner = requireNotNull(ProfileDownloadCommands.capture(context))
+        index.putDownload(Download(next, Download.STATE_FAILED, 1L, 2L, 1000L, 0, Download.FAILURE_REASON_UNKNOWN))
+        val restored = UncertainDownloadCopies()
+        val reopened = DefaultDownloadIndex(provider)
+        recoverAbandonedDownloads(context, owner, reopened, cache, this, { false }, restored)
+        testScheduler.runCurrent()
+        assertTrue(file.exists())
+        index.putDownload(Download(next, Download.STATE_COMPLETED, 1L, 3L, 1000L, 0, 0))
+        restored.checkReplacement(context, owner, reopened, cache, this, id) { false }
+        testScheduler.runCurrent()
+        assertTrue(file.exists())
+        val replacement = commitSpan(next.cacheKey)
+        val unmarked = commitSpan("historical")
+        fun representation(value: String) {
+            cache.applyContentMetadataMutations(next.cacheKey, ContentMetadataMutations().set(DOWNLOAD_REPRESENTATION_KEY, value))
+        }
+        for (invalid in listOf("251|audio/webm|999|123", "malformed")) {
+            representation(invalid)
+            restored.checkReplacement(context, owner, reopened, cache, this, id) { false }
+            testScheduler.runCurrent()
+            assertTrue(file.exists())
+        }
+        representation("251|audio/webm|1000|123")
+        restored.checkReplacement(context, owner.copy(owner = owner.owner.copy(generation = "stale")), reopened, cache, this, id) { false }
+        testScheduler.runCurrent()
+        assertTrue(file.exists())
+        val other = request.copyWithId("other")
+        index.putDownload(Download(other, Download.STATE_COMPLETED, 1L, 3L, 1000L, 0, 0))
+        restored.checkReplacement(context, owner, reopened, cache, this, id) { false }
+        testScheduler.runCurrent()
+        assertTrue(file.exists())
+        index.removeDownload(other.id)
+        val recovered = UncertainDownloadCopies()
+        StreamingCacheReaders.pinUntilRetirement(cache, id).use {
+            StreamingCacheReaders.acquire(cache, id).use {
+                recoverAbandonedDownloads(context, owner, reopened, cache, this, { false }, recovered)
+                assertEquals(1, recovered.pendingTrackCount)
+                testScheduler.runCurrent()
+                assertTrue(file.exists())
+            }
+            testScheduler.advanceTimeBy(1100L)
+            assertTrue(file.exists())
+        }
+        testScheduler.advanceUntilIdle()
+        assertEquals(0, recovered.pendingTrackCount)
+        assertFalse(file.exists())
+        assertTrue(replacement.exists())
+        assertTrue(unmarked.exists())
+        verify(exactly = 0) { manager.removeDownload(any()) }
+    }
+
     @Test
     fun `unknown custom length offers a fresh manual key only while the attempt is current and idle`() = runTest {
         val id = "ABXtWqmArUY"

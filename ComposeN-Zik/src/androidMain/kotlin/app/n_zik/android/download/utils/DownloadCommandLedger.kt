@@ -34,6 +34,8 @@ internal class DownloadCommandLedger(
     private val helper: MyDownloadHelper,
     private val coroutineScope: CoroutineScope,
 ) {
+    val uncertainCopies = UncertainDownloadCopies()
+
     private class DownloadCommandLock {
         val mutex = Mutex()
         var users = 0
@@ -254,7 +256,7 @@ internal class DownloadCommandLedger(
                 helper.downloads.value[request.id] === previous && helper.isBoundDownloadOwner(owner) &&
                     helper.boundDownloadCache() === cache && !helper.isNotificationCancellationPending(request.id) &&
                     helper.activeCleanup == null
-            }
+            }?.also { uncertainCopies.track(request.id, previous.request.cacheKey) }
         }
         if (previous == null || removalPending) {
             if (removalPending && previous != null) {

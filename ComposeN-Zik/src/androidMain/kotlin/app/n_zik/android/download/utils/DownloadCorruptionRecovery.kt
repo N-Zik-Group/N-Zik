@@ -84,14 +84,12 @@ internal class DownloadCorruptionRecovery(
         attempt: Download,
         isCurrent: () -> Boolean,
     ) {
-        val id = attempt.request.id
         fun ownsAttempt() = ownsCompletedAttempt(manager, cache, attempt, isCurrent)
         try {
             StreamingCacheReaders.reserveIdleWhenAvailable(cache, attempt.request.cacheKey, ::ownsAttempt)?.use {
                 synchronized(helper) {
-                    if (!ownsAttempt() || DownloadValidator.expectedDownloadLength(cache, attempt) != null) return
-                    val retry = attempt.withStartupState(Download.STATE_STOPPED, DOWNLOAD_UNCERTAIN_LENGTH)
-                    helper.downloads.update { rows -> if (rows[id] === attempt) rows + (id to retry) else rows }
+                    if (!ownsAttempt() || !DownloadValidator.needsManualRetry(cache, attempt)) return
+                    exposeRetry(attempt)
                 }
             }
         } catch (_: IOException) {
@@ -99,6 +97,12 @@ internal class DownloadCorruptionRecovery(
         } catch (_: SecurityException) {
             Timber.tag("DownloadRecovery").w("Download inaccessible for retry")
         }
+    }
+
+    private fun exposeRetry(attempt: Download) {
+        val id = attempt.request.id
+        val retry = attempt.withStartupState(Download.STATE_STOPPED, DOWNLOAD_UNCERTAIN_LENGTH)
+        helper.downloads.update { rows -> if (rows[id] === attempt) rows + (id to retry) else rows }
     }
 
     private suspend fun reconcileCorruption(
@@ -118,6 +122,15 @@ internal class DownloadCorruptionRecovery(
         } ?: return false
         var transferred = false
         try {
+            if (identity == null && DownloadValidator.expectedDownloadLength(cache, attempt) != null &&
+                DownloadValidator.needsManualRetry(cache, attempt)
+            ) {
+                synchronized(helper) {
+                    if (!ownsAttempt()) return false
+                    exposeRetry(attempt)
+                }
+                return false
+            }
             val damaged = if (identity == null) DownloadValidator.confirmedMissingOrShort(cache, attempt)
                 else DownloadValidator.confirmedCorruption(cache, attempt, identity)
             if (!damaged) return false

@@ -5,6 +5,7 @@ import java.util.concurrent.ConcurrentHashMap
 import android.content.Context
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
+import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadIndex
 import androidx.media3.exoplayer.offline.DownloadRequest
 import kotlinx.coroutines.CancellationException
@@ -14,7 +15,10 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 
 import app.n_zik.android.download.services.ProfileDownloadCommands
+import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.StreamingCacheReaders
+import app.n_zik.android.playback.services.formatFromRepresentation
+import app.n_zik.android.playback.services.verifySabrDigest
 
 @UnstableApi
 internal fun recoverAbandonedDownloads(
@@ -24,10 +28,15 @@ internal fun recoverAbandonedDownloads(
     cache: Cache,
     scope: CoroutineScope,
     isCurrentPlaybackCacheKey: (String) -> Boolean,
+    uncertainCopies: UncertainDownloadCopies,
 ) {
     for (key in cache.keys) {
         val metadata = cache.getContentMetadata(key)
-        if (metadata.get(RETIRED_DOWNLOAD_KEY, 0L) == 1L ||
+        val songId = metadata.get(UNCERTAIN_DOWNLOAD_OWNER, null as String?)
+        if (songId != null) {
+            uncertainCopies.track(songId, key)
+            uncertainCopies.checkReplacement(context, owner, index, cache, scope, songId, isCurrentPlaybackCacheKey)
+        } else if (metadata.get(RETIRED_DOWNLOAD_KEY, 0L) == 1L ||
             metadata.get(OFFLINE_DOWNLOAD_RETIRED_KEY, 0L) == 1L ||
             metadata.get(OFFLINE_DOWNLOAD_STAGE_KEY, 0L) == 1L
         ) {
@@ -44,6 +53,7 @@ internal suspend fun removeRetiredDownloadKey(
     cache: Cache,
     key: String,
     isCurrentPlaybackCacheKey: (String) -> Boolean,
+    requiredOwner: String? = null,
 ) {
     while (owner == ProfileDownloadCommands.capture(context)) {
         if (isCurrentPlaybackCacheKey(key)) {
@@ -57,10 +67,70 @@ internal suspend fun removeRetiredDownloadKey(
         }
         reservation.use {
             cache.removeUnreferencedDownloadKey(index, key) {
-                !isCurrentPlaybackCacheKey(key) && owner == ProfileDownloadCommands.capture(context)
+                val songId = cache.getContentMetadata(key).get(UNCERTAIN_DOWNLOAD_OWNER, null as String?)
+                (requiredOwner == null || requiredOwner == songId) &&
+                    (songId == null || cache.hasVerifiedReplacement(index, songId, key)) &&
+                    !isCurrentPlaybackCacheKey(key) && owner == ProfileDownloadCommands.capture(context)
             }
         }
         return
+    }
+}
+
+@UnstableApi
+private fun Cache.hasVerifiedReplacement(index: DownloadIndex, id: String, previousKey: String): Boolean {
+    val current = index.getDownload(id) ?: return false
+    val key = current.request.cacheKey
+    if (current.state != Download.STATE_COMPLETED || current.hasNotificationCancellation() ||
+        key == previousKey || !current.request.hasOwnedAttemptKey()
+    ) return false
+    val length = DownloadValidator.expectedDownloadLength(this, current) ?: return false
+    val representation = getContentMetadata(key).get(DOWNLOAD_REPRESENTATION_KEY, null as String?)
+    if (representation != null && formatFromRepresentation(id, representation)?.contentLength != length) return false
+    return DownloadValidator.hasValidDownload(this, key, length) && verifySabrDigest(key, representation) &&
+        getContentMetadata(key).get(DOWNLOAD_REPRESENTATION_KEY, null as String?) == representation &&
+        index.getDownload(id).matchesCompletedAttempt(current)
+}
+
+/** The cache marker survives process death. This lookup avoids rescanning all keys on every completion. */
+@UnstableApi
+internal class UncertainDownloadCopies {
+    private val pending = mutableMapOf<String, MutableSet<String>>()
+    internal val pendingTrackCount get() = synchronized(pending) { pending.size }
+
+    fun track(id: String, key: String) {
+        synchronized(pending) { pending.getOrPut(id) { mutableSetOf() }.add(key) }
+    }
+
+    private fun forget(id: String, key: String) {
+        synchronized(pending) {
+            val keys = pending[id] ?: return
+            keys.remove(key)
+            if (keys.isEmpty()) pending.remove(id)
+        }
+    }
+
+    fun checkReplacement(
+        context: Context,
+        owner: ProfileDownloadCommands,
+        index: DownloadIndex,
+        cache: Cache,
+        scope: CoroutineScope,
+        id: String,
+        isCurrentPlaybackCacheKey: (String) -> Boolean,
+    ) {
+        val keys = synchronized(pending) { pending[id]?.toList() } ?: return
+        for (key in keys) scope.launch {
+            try {
+                if (cache.getContentMetadata(key).get(UNCERTAIN_DOWNLOAD_OWNER, null as String?) != id) return@launch
+                removeRetiredDownloadKey(context, owner, index, cache, key, isCurrentPlaybackCacheKey, id)
+                if (cache.getCachedSpans(key).isEmpty()) forget(id, key)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag("DownloadRecovery").w("Unable to release uncertain download (%s)", error.javaClass.simpleName)
+            }
+        }
     }
 }
 

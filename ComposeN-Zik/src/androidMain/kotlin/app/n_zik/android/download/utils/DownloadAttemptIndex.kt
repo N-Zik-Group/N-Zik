@@ -23,6 +23,7 @@ import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.formatFromRepresentation
 import app.n_zik.android.playback.services.matchesSabrDigest
 
+internal const val UNCERTAIN_DOWNLOAD_OWNER = "nzik_uncertain_download_owner"
 internal const val RETIRED_DOWNLOAD_KEY = "nzik_download_retired"
 internal const val OFFLINE_DOWNLOAD_RETIRED_KEY = "nzik_offline_download_retired"
 

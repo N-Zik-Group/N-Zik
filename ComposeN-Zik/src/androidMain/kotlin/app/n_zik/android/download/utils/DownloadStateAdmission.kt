@@ -8,6 +8,7 @@ import java.util.UUID
 
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
+import androidx.media3.datasource.cache.ContentMetadataMutations
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
@@ -46,6 +47,9 @@ internal fun DownloadRequest.retryUncertainDownload(
             // Never merge uncertain spans into a new transfer or ask Media3 to remove them.
             val nextKey = downloadAttemptCacheKey(id, downloadAddToken(data) ?: UUID.randomUUID().toString())
             if (nextKey == key) return null
+            val pending = ContentMetadataMutations().set(UNCERTAIN_DOWNLOAD_OWNER, id)
+            cache.applyContentMetadataMutations(key, pending)
+            if (!manager.downloadIndex.getDownload(id).matchesCompletedAttempt(indexed) || !isCurrent()) return null
             withCacheKey(nextKey)
         }
     } catch (_: IOException) {

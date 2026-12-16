@@ -269,7 +269,7 @@ internal class DownloadManagerBinding(
                     startupManager.value = manager
                     if (!protected && commandOwner != null) coroutineScope.launch {
                         recoverAbandonedDownloads(
-                            context, commandOwner, manager.downloadIndex, cache, coroutineScope, ::isCurrentPlaybackCacheKey,
+                            context, commandOwner, manager.downloadIndex, cache, coroutineScope, ::isCurrentPlaybackCacheKey, ledger.uncertainCopies,
                         )
                     }
                 }
@@ -387,7 +387,12 @@ internal class DownloadManagerBinding(
         sourceRequest: DownloadRequest = download.request,
         isCurrentIndexRow: () -> Boolean = { true },
     ) {
-        if (owner != null) scheduleCachedCleanup(context, download, owner)
+        if (owner != null) {
+            scheduleCachedCleanup(context, download, owner)
+            ledger.uncertainCopies.checkReplacement(
+                context, owner, attemptIndex, helper.downloadCache, coroutineScope, download.request.id, ::isCurrentPlaybackCacheKey,
+            )
+        }
         val id = download.request.id
         val resolved = resolvedDownloadFormats.remove(sourceRequest)
         val cache = helper.downloadCache

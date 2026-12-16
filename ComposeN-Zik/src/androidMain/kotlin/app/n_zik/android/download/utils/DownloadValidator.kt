@@ -27,6 +27,19 @@ object DownloadValidator {
 
     /** Returns the extent of the verified files for callers that also need to match a stored format. */
     internal fun validatedDownloadLength(downloadCache: Cache, mediaId: String, expectedLength: Long): Long? {
+        val end = contiguousLength(downloadCache, mediaId) ?: return null
+        val length = expectedLength.takeIf { it > 0L }
+            ?: ContentMetadata.getContentLength(downloadCache.getContentMetadata(mediaId))
+        return end.takeIf { length == C.LENGTH_UNSET.toLong() || length == end }
+    }
+
+    internal fun needsManualRetry(cache: Cache, attempt: Download): Boolean {
+        val extent = contiguousLength(cache, attempt.request.cacheKey) ?: return false
+        val expected = expectedDownloadLength(cache, attempt)
+        return expected == null || extent > expected
+    }
+
+    private fun contiguousLength(downloadCache: Cache, mediaId: String): Long? {
         val spans = downloadCache.getCachedSpans(mediaId)
         if (spans.isEmpty()) return null
 
@@ -35,11 +48,10 @@ object DownloadValidator {
             if (!span.isCached || span.position != end || span.length <= 0L ||
                 span.file?.length() != span.length
             ) return null
+            if (span.length > Long.MAX_VALUE - end) return null
             end += span.length
         }
-        val length = expectedLength.takeIf { it > 0L }
-            ?: ContentMetadata.getContentLength(downloadCache.getContentMetadata(mediaId))
-        return end.takeIf { length == C.LENGTH_UNSET.toLong() || length == end }
+        return end
     }
 
     internal fun expectedDownloadLength(cache: Cache, download: Download): Long? {
@@ -123,7 +135,8 @@ object DownloadValidator {
                     val expected = expectedDownloadLength(cache, download)
                     val length = validatedDownloadLength(cache, key, expected ?: download.contentLength)
                     if (length == null) {
-                        if (confirmedMissingOrShort(cache, download)) damaged[download] = null
+                        if (needsManualRetry(cache, download)) uncertain.add(download)
+                        else if (confirmedMissingOrShort(cache, download)) damaged[download] = null
                         continue
                     }
                     if (expected == null) {
