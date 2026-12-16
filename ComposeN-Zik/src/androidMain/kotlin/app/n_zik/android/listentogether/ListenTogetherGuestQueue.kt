@@ -255,10 +255,11 @@ internal class ListenTogetherGuestQueue(
             val p = ListenTogetherPlayerBridge.player ?: return@enqueueQueueMutation
             val currentIndex = p.currentMediaItemIndex
             val count = p.mediaItemCount
+            if (currentIndex !in 0 until count) return@enqueueQueueMutation
             val itemsAfter = count - (currentIndex + 1)
             if (itemsAfter > 0) {
                 Timber.tag(tag).d("Guest: QUEUE_CLEAR removing $itemsAfter items after current")
-                p.removeMediaItems(currentIndex + 1, count - (currentIndex + 1))
+                p.removeMediaItems(currentIndex + 1, count)
             }
         }
     }
