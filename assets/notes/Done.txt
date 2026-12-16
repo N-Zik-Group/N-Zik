@@ -2787,3 +2787,16 @@ Fixed:
 Other:
 - chore(build): update APK naming and Kotlin source directory registration
   - ComposeN-Zik uses androidComponents.onVariants and kotlin.directories.add while preserving the APK filename and source paths.
+
+Fixed:
+- fix(rescue): keep merged profile archives readable
+  - ProfileStateArchive checks the combined profile count, avatar count and archive size before writing changes. A merge that exceeds the reader limits leaves the registry intact.
+  - ProfilePreferences distinguishes a missing registry from a failed read. A read failure stops the merge or export before opening the destination.
+  - Incoming names receive stable numeric suffixes when they match an existing display name or visible fallback ID, ignoring case.
+- fix(downloads): allow manual recovery when downloaded audio exceeds its expected length
+  - DownloadValidator flags oversized copies for manual retry. A retry checks the indexed attempt again so a repaired file can be reused.
+  - DownloadRetiredCacheCleanup tracks uncertain copies across restarts. It releases space only after verifying the replacement and waiting for active readers. Older files without a replacement marker remain untouched.
+- fix(widgets): retry incomplete Quick access and Quick picks updates
+  - HomeWidgetReceiver continues updating other widget instances after a host error. PlaylistWidgetRefreshWorker retries failed updates and failed attempts to clear content from the previous profile.
+- fix(playlists): preserve CSV row order when adding tracks to one playlist
+  - ImportSongsFromCSV keeps interleaved and unassigned tracks in file order for a single destination. Multi-playlist imports retain their source groups.
