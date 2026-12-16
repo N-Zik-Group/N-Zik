@@ -32,7 +32,17 @@ internal class PlaylistQuickPickSource(private val now: () -> Long = { SystemClo
     private val mutex = Mutex()
     private var cached: Snapshot? = null
 
-    suspend fun load(context: Context, database: Database = Database): List<Entry> = withContext(NzikDispatchers.DATA) {
+    suspend fun load(context: Context, database: Database = Database): List<Entry> =
+        select(context, database) { it }
+
+    private val Entry.identity: Any
+        get() = (target as? Target.Track)?.song?.id ?: target
+
+    suspend fun <T : Any> select(
+        context: Context,
+        database: Database,
+        resolve: suspend (Entry) -> T?,
+    ): List<T> = withContext(NzikDispatchers.DATA) {
         try {
             context.awaitLibraryReady()
         } catch (_: LibraryStartupException) {
@@ -43,16 +53,31 @@ internal class PlaylistQuickPickSource(private val now: () -> Long = { SystemClo
             val resources = ContextCompat.getContextForLanguage(context).resources
             val language = resources.configuration.locales.toLanguageTags()
             val timestamp = now()
-            cached?.takeIf { it.profile == profile && it.language == language && timestamp - it.createdAt in 0L until 60_000L }
-                ?.let { snapshot ->
-                    val refreshed = snapshot.entries.mapNotNull { it.resolveCached(resources, database) }
-                    if (profile != getActiveProfile(context)) return@withLock emptyList()
-                    return@withLock if (refreshed == snapshot.entries) snapshot.entries else refreshed
+            val previous = cached?.takeIf {
+                it.profile == profile && it.language == language && timestamp - it.createdAt in 0L until 60_000L
+            }
+            val entries = mutableListOf<Entry>()
+            val results = mutableListOf<T>()
+            val tried = mutableSetOf<Any>()
+            suspend fun consider(entry: Entry, refresh: Boolean) {
+                if (!tried.add(entry.identity)) return
+                val current = if (refresh) entry.resolveCached(resources, database) ?: return else entry
+                val resolved = resolve(current) ?: return
+                entries.add(current)
+                results.add(resolved)
+            }
+            previous?.entries?.forEach { consider(it, refresh = true) }
+            if (previous == null || entries.size < previous.entries.size) {
+                for (candidate in build(resources, database, tried)) {
+                    consider(candidate, refresh = previous != null)
+                    if (entries.size == LIMIT) break
                 }
-            val entries = build(resources, database)
+            }
             if (profile != getActiveProfile(context)) return@withLock emptyList()
-            cached = Snapshot(profile, language, timestamp, entries)
-            entries
+            if (previous == null || previous.entries != entries) {
+                cached = Snapshot(profile, language, previous?.createdAt ?: timestamp, entries)
+            }
+            results
         }
     }
 
@@ -70,13 +95,12 @@ internal class PlaylistQuickPickSource(private val now: () -> Long = { SystemClo
             Target.Favorites, is Target.Playlist -> this
         }
 
-    private suspend fun build(resources: Resources, database: Database): List<Entry> {
+    private suspend fun build(resources: Resources, database: Database, tried: Set<Any>): Sequence<Entry> {
         val favorites = Entry(Target.Favorites, resources.getString(R.string.library_favorites_title), null)
         val items = mutableListOf<Entry>()
         database.playlistTable.sortPreviewsByPlayCount(8).firstOrNull().orEmpty().forEach { preview ->
             val playlist = preview.playlist
-            val firstSong = database.songPlaylistMapTable.sortSongsByPosition(playlist.id, 1).firstOrNull()?.firstOrNull()
-            items += Entry(Target.Playlist(playlist.id), playlist.name, firstSong?.thumbnailUrl)
+            items += Entry(Target.Playlist(playlist.id), playlist.name, null)
         }
         val artists = database.artistTable.sortFollowingByPlayCount(8).firstOrNull().orEmpty() +
             database.artistTable.sortInLibraryByPlayCount(8).firstOrNull().orEmpty()
@@ -88,13 +112,22 @@ internal class PlaylistQuickPickSource(private val now: () -> Long = { SystemClo
         albums.distinctBy { it.id }.forEach {
             items += Entry(Target.Album(it.id), it.title ?: resources.getString(R.string.common_unknown), it.thumbnailUrl)
         }
-        database.songTable.all().firstOrNull().orEmpty().shuffled().take(8).forEach {
-            items += Entry(Target.Track(it), it.title, it.thumbnailUrl)
+        val tracks = database.songTable.all().firstOrNull().orEmpty().shuffled().asSequence()
+            .filterNot { it.id in tried }
+            .distinctBy { it.id }
+            .map { Entry(Target.Track(it), it.title, it.thumbnailUrl) }
+            .iterator()
+        // Keep the initial mix of containers and tracks independent of library size.
+        repeat(LIMIT) { if (tracks.hasNext()) items += tracks.next() }
+        return sequence {
+            yield(favorites)
+            yieldAll(items.shuffled())
+            yieldAll(tracks)
         }
-        return listOf(favorites) + items.shuffled().take(7)
     }
 
     companion object {
+        private const val LIMIT = 8
         val shared = PlaylistQuickPickSource()
     }
 }

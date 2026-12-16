@@ -39,6 +39,7 @@ import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeSongs
+import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
 import app.n_zik.android.widget.PlaylistQuickPickSource
 import app.n_zik.android.widget.PlaylistWidgetManager
@@ -53,6 +54,7 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
+import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -60,8 +62,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assert.assertSame
-import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -204,7 +204,7 @@ class AutoSuggestedQueueLoaderTest {
         source = PlaylistQuickPickSource { 0L }
         every { playlists.sortPreviewsByPlayCount(8) } returns flowOf(listOf(PlaylistPreview(Playlist(7, "Old"), 0)))
         every { playlistSongs.sortSongsByPosition(7, any()) } returns flowOf(emptyList())
-        val cached = source.load(context)
+        source.load(context)
         every { playlists.findById(7) } returns flowOf(Playlist(7, PINNED_PREFIX + "New"))
         val renamed = AutoSuggestedQueueLoader.load(context, Database, MyDownloadHelper, null)
         assertEquals("New", renamed.single { it.browseId == "playlist/7" }.title)
@@ -215,7 +215,7 @@ class AutoSuggestedQueueLoaderTest {
         every { playlists.findById(7) } returns flowOf(null)
         val remaining = AutoSuggestedQueueLoader.load(context, Database, MyDownloadHelper, null)
         assertEquals(AutoSessionConstants.ID_SONGS_FAVORITES, remaining.single().browseId)
-        assertSame(cached, source.load(context))
+        assertEquals(PlaylistQuickPickSource.Target.Favorites, source.load(context).single().target)
     }
 
     // JUnit is synchronous; the Android Auto dashboard accepts a small recommendation set.
@@ -230,6 +230,59 @@ class AutoSuggestedQueueLoaderTest {
         assertEquals(8, result.size)
         assertEquals(AutoSessionConstants.ID_SONGS_FAVORITES, result.first().parentId)
         assertTrue(result.all { it.items.isNotEmpty() && it.title.isNotBlank() })
+    }
+
+    // JUnit waits for consecutive dashboard loads against the same snapshot.
+    @Test fun `empty playlists discard the previous artwork`() = runBlocking {
+        every { playlists.sortPreviewsByPlayCount(8) } returns flowOf(listOf(PlaylistPreview(Playlist(7, "List"), 1)))
+        val tracks = MutableStateFlow(listOf(song("old")))
+        every { playlistSongs.sortSongsByPosition(7, any()) } returns tracks
+        every { playlistSongs.coverThumbnailSongs(7) } returns tracks
+        suspend fun cover() = AutoSuggestedQueueLoader.load(context, Database, MyDownloadHelper, null).last().artworkUri
+        val fallback = drawableUri(context, R.drawable.playlist)
+        assertTrue(cover() != fallback)
+        tracks.value = emptyList()
+        assertEquals(fallback, cover())
+    }
+
+    // JUnit waits for selection and a cache hit with the same deterministic rejection policy.
+    @Test fun `rejected initial tracks use the remaining shuffle only until the dashboard fills`() = runBlocking {
+        source = PlaylistQuickPickSource { 0L }
+        val library = (1..30).map { song("song-$it") }
+        every { songs.all(any(), any()) } returns flowOf(library)
+        coEvery { songs.findByIdDirect(any()) } answers { library.first { it.id == firstArg<String>() } }
+        val attempted = mutableListOf<String>()
+        val filled = source.select(context, Database) { entry ->
+            val track = entry.target as? PlaylistQuickPickSource.Target.Track
+            if (track != null) attempted += track.song.id
+            entry.takeIf { track == null || attempted.size > 8 }
+        }
+        assertEquals(PlaylistQuickPickSource.Target.Favorites, filled.first().target)
+        assertEquals(15, attempted.distinct().size)
+        assertEquals(attempted.drop(8), filled.drop(1).map { it.title })
+        assertEquals(filled, source.load(context))
+        verify(exactly = 1) { songs.all(any(), any()) }
+    }
+
+    // JUnit drives the production loader with a deterministic clock.
+    @Test fun `merged tracks refill once in survivor order without extending expiry`() = runBlocking {
+        var clock = 0L
+        source = PlaylistQuickPickSource { clock }
+        val tracks = MutableStateFlow((1..7).map { song("song-$it") })
+        every { songs.all(any(), any()) } returns tracks
+        coEvery { songs.findByIdDirect(any()) } answers { tracks.value.find { it.id == firstArg<String>() } }
+        suspend fun ids() = AutoSuggestedQueueLoader.load(context, Database, MyDownloadHelper, null).map { it.parentId }
+        val initial = ids()
+        clock = 59_999L
+        tracks.value = tracks.value.filterNot { initial[2].endsWith("/${it.id}") } + listOf(song("new"), song("new"))
+        val filled = ids()
+        assertEquals(initial - initial[2], filled.dropLast(1))
+        assertTrue(filled.last().endsWith("/new"))
+        assertEquals(filled, ids())
+        verify(exactly = 2) { songs.all(any(), any()) }
+        clock++
+        ids()
+        verify(exactly = 3) { songs.all(any(), any()) }
     }
 
     private fun song(id: String) = Song(id, id, durationText = "3:00", thumbnailUrl = "https://example.invalid/$id.jpg")
@@ -303,6 +356,9 @@ class AutoSuggestedQueueLoaderTest {
             ))
             every { playlists.sortPreviewsByPlayCount(8) } returns flowOf(listOf(PlaylistPreview(Playlist(7, "Private cover"), 1)))
             every { playlistSongs.sortSongsByPosition(7, any()) } returns flowOf(listOf(
+                song("playlist-song").copy(thumbnailUrl = playlistCover.toURI().toString()),
+            ))
+            every { playlistSongs.coverThumbnailSongs(7) } returns flowOf(listOf(
                 song("playlist-song").copy(thumbnailUrl = playlistCover.toURI().toString()),
             ))
             every { artists.sortFollowingByPlayCount(8) } returns flowOf(listOf(
@@ -384,11 +440,13 @@ class AutoSuggestedQueueLoaderTest {
         source = PlaylistQuickPickSource { time }
         val initial = source.load(context)
         time = 59_999L
-        assertSame(initial, source.load(context))
+        assertEquals(initial, source.load(context))
+        verify(exactly = 1) { songs.all(any(), any()) }
         time = 60_000L
-        val refreshed = source.load(context)
-        assertNotSame(initial, refreshed)
+        source.load(context)
+        verify(exactly = 2) { songs.all(any(), any()) }
         context.profilePreferences.edit().putString(activeProfileKey, "other-profile").commit()
-        assertNotSame(refreshed, source.load(context))
+        source.load(context)
+        verify(exactly = 3) { songs.all(any(), any()) }
     }
 }

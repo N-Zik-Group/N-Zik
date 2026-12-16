@@ -56,6 +56,9 @@ class PlaylistWidgetRefreshWorkerTest {
         context = object : ContextWrapper(base) {
             override fun getApplicationContext(): Context = app
         }
+        every { app.getSharedPreferences(any(), any()) } answers {
+            base.getSharedPreferences(firstArg<String>(), secondArg<Int>())
+        }
         every { app.libraryStartup } returns startup
         every { startup.state } returns state
         mockkStatic(AppWidgetManager::class)

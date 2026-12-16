@@ -58,14 +58,14 @@ object AutoSuggestedQueueLoader {
         val excluded = DislikedExclusion.excludedSongIds(context, database)
         val parental = context.preferences.getBoolean(parentalControlEnabledKey, false)
         val limit = context.preferences.getEnum(maxSongsInQueueAndroidAutoKey, MaxSongs.Unlimited).toInt()
-        PlaylistQuickPickSource.shared.load(context, database).mapNotNull { entry ->
+        PlaylistQuickPickSource.shared.select(context, database) { entry ->
             if ((entry.target is PlaylistQuickPickSource.Target.Artist || entry.target is PlaylistQuickPickSource.Target.Album) &&
                 !allowedTitle(entry.title, parental)
-            ) return@mapNotNull null
+            ) return@select null
             val playlist = (entry.target as? PlaylistQuickPickSource.Target.Playlist)?.let {
                 database.playlistTable.findById(it.id).first()?.takeIf { current ->
                     allowedTitle(current.name, parental)
-                } ?: return@mapNotNull null
+                } ?: return@select null
             }
             val playlistSource = podcastSourceBrowseId(playlist?.browseId)
             val (parentId, browseId, mediaType) = when (val target = entry.target) {
@@ -94,11 +94,12 @@ object AutoSuggestedQueueLoader {
             val identities = songs.map { MediaItem.Builder().setMediaId(it.id).build() }
             val eligible = retainAvailableLocalTracks(context, access.eligible(identities))
                 .take(limit).map { songs[it.index] }
-            if (eligible.isEmpty() && browseId == null) return@mapNotNull null
+            if (eligible.isEmpty() && browseId == null) return@select null
             val firstSong = eligible.firstOrNull()
             val artwork = entry.artworkSource
             val playlistCover = (entry.target as? PlaylistQuickPickSource.Target.Playlist)?.let {
                 AutoPlaylistArtwork.uri(context, database, it.id)
+                    ?: drawableUri(context, R.drawable.playlist)
             }
             val uri = playlistCover ?: when {
                 entry.target == PlaylistQuickPickSource.Target.Favorites -> drawableUri(context, R.drawable.heart)
