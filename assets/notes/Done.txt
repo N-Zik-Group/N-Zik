@@ -2815,3 +2815,12 @@ Fixed:
 - fix(widgets): refresh Quick picks when availability changes
   - HomeWidgetReceiver checks playable tracks before reusing artwork and retries if connectivity changes during publication.
   - Quick picks uses the same song order for the widget and its playback queue. Empty selections are cached briefly for widgets only.
+- refactor(android): remove unused dialog validation and artist parsing helpers
+  - Removed NO_SPECIAL_CHARS from InputDialogConstraints and the unused parseArtists converter from MediaModelConversions.
+  - Song and media item conversions still use artistEntryNames to keep provider names such as Bigflo & Oli intact.
+- fix(listentogether): clear all upcoming tracks for guests on legacy sessions
+  - ListenTogetherGuestQueue.clearLegacy now passes the queue size as the exclusive end index, preserving the current track and earlier entries.
+  - ListenTogetherGuestQueueTest checks the remaining tracks, invalid indices, cancelled actions and disconnections. Revisioned commands still delegate to the host queue.
+- fix(player): prevent a previous profile's edited artist from appearing in session metadata
+  - SessionArtworkPlayer hides a matching stale manual credit and its artist links after a profile switch. Active playback shows the localized unknown artist label until a fresh name arrives.
+  - Removed the unused session credit override. SessionArtworkPlayerTest now checks service notifications for linked and edited credits, duplicate callbacks and late results.
