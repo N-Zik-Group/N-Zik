@@ -1,5 +1,6 @@
 package app.n_zik.android.playback.services
 
+import java.io.FilterInputStream
 import java.security.MessageDigest
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.FutureTask
@@ -27,18 +28,43 @@ class LegacySabrIntegrityTest : AudioCacheFixture() {
     @Test
     @Config(sdk = [24, 25, 26])
     fun `overlapping availability reads share one scan and the next open reads again`() {
-        withCache { cache ->
-            writeCacheSpan(cache, SONG_ID, ByteArray(4096))
+        for (size in listOf(512 * 1024, 8 * 1024 * 1024)) withCache { cache ->
+            val payload = ByteArray(size) { it.toByte() }
+            val digest = MessageDigest.getInstance("SHA-256").digest(payload).toHexString()
+            val key = "legacy-$size"
+            writeCacheSpan(cache, key, payload)
+            val scans = AtomicInteger()
+            val bytes = AtomicInteger()
             val reads = AtomicInteger()
             val entered = CountDownLatch(1)
             val release = CountDownLatch(1)
-            fun scan(use: DigestUse) = SabrIntegrity.verify(cache, SONG_ID, "same", use) {
+            fun scan(use: DigestUse) = SabrIntegrity.verify(cache, key, "sabr:$digest", use) {
                 assertFalse(Thread.holdsLock(cache))
-                reads.incrementAndGet()
-                entered.countDown()
-                assertTrue(release.await(10, TimeUnit.SECONDS))
-                true
+                cache.sabrPayloadMatches(key, digest) { file ->
+                    scans.incrementAndGet()
+                    object : FilterInputStream(file.inputStream()) {
+                        override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                            val count = super.read(buffer, offset, length)
+                            if (count > 0) {
+                                bytes.addAndGet(count)
+                                reads.incrementAndGet()
+                                if (scans.get() == 3 && entered.count > 0) {
+                                    entered.countDown()
+                                    assertTrue(release.await(10, TimeUnit.SECONDS))
+                                }
+                            }
+                            return count
+                        }
+                    }
+                }
             }
+            fun assertVolume(expectedScans: Int) {
+                assertEquals(expectedScans, scans.get())
+                assertEquals(expectedScans * size, bytes.get())
+                assertEquals(expectedScans * size / DEFAULT_BUFFER_SIZE, reads.get())
+            }
+            repeat(2) { assertTrue(scan(DigestUse.Availability)) }
+            assertVolume(2)
             val first = FutureTask { scan(DigestUse.Availability) }
             val second = FutureTask { scan(DigestUse.Availability) }
             Thread(first).start()
@@ -55,9 +81,9 @@ class LegacySabrIntegrityTest : AudioCacheFixture() {
             }
             assertTrue(first.get(5, TimeUnit.SECONDS))
             assertTrue(second.get(5, TimeUnit.SECONDS))
-            assertEquals(1, reads.get())
+            assertVolume(3)
             assertTrue(scan(DigestUse.Open))
-            assertEquals(2, reads.get())
+            assertVolume(4)
         }
     }
 

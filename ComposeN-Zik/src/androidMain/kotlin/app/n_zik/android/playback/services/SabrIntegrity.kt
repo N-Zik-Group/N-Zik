@@ -2,7 +2,9 @@ package app.n_zik.android.playback.services
 
 import java.io.Closeable
 import java.io.DataInputStream
+import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.io.InterruptedIOException
 import java.nio.file.Files
 import java.nio.file.attribute.BasicFileAttributes
@@ -297,7 +299,11 @@ internal fun Cache.verifySabrDigest(
 }
 
 @UnstableApi
-private fun Cache.sabrPayloadMatches(key: String, expectedDigest: String): Boolean {
+internal fun Cache.sabrPayloadMatches(
+    key: String,
+    expectedDigest: String,
+    open: (File) -> InputStream = { it.inputStream() },
+): Boolean {
     if (expectedDigest.length != 64) return false
     val digest = MessageDigest.getInstance("SHA-256")
     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
@@ -305,7 +311,7 @@ private fun Cache.sabrPayloadMatches(key: String, expectedDigest: String): Boole
     for (span in getCachedSpans(key)) {
         val file = span.file ?: return false
         if (span.position != position) return false
-        file.inputStream().buffered().use { input ->
+        open(file).buffered().use { input ->
             var spanBytes = 0L
             while (true) {
                 if (Thread.currentThread().isInterrupted) throw InterruptedIOException("SABR verification was interrupted")
