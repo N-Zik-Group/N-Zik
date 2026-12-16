@@ -31,6 +31,7 @@ import app.n_zik.android.utils.enableYouTubeSyncKey
 import app.n_zik.android.utils.isDiscordBrowsingEnabledKey
 import app.n_zik.android.utils.isDiscordPresenceEnabledKey
 import app.n_zik.android.utils.proxyPasswordEncryptedKey
+import app.n_zik.android.utils.proxyPasswordKey
 import app.n_zik.android.utils.useYtLoginOnlyForBrowseKey
 import app.n_zik.android.utils.ytAccountChannelHandleKey
 import app.n_zik.android.utils.ytAccountEmailKey
@@ -62,6 +63,10 @@ internal object SettingsArchiveCredentials {
     )
     val PROXY_KEYS = listOf(proxyPasswordEncryptedKey)
     val ALL_ENCRYPTED_KEYS = YTB_KEYS + DISCORD_KEYS + LASTFM_KEYS + PROXY_KEYS + listOf("githubBackupIdentity")
+
+    private val reservedKeys = ALL_ENCRYPTED_KEYS.toSet() + proxyPasswordKey
+
+    fun isCredential(key: String) = key in reservedKeys
 
     fun scalarType(key: String): String = when (key) {
         enableYouTubeLoginKey, enableYouTubeSyncKey, useYtLoginOnlyForBrowseKey,

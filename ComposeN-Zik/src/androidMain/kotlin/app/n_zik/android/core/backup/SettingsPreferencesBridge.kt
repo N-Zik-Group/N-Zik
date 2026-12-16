@@ -86,7 +86,7 @@ internal object SettingsPreferencesBridge {
             if (ThemeStoreLibrary.isPublicationPreference(key)) {
                 return@mapNotNull RescueSettingsCsv.publicationRecord(key, value)
             }
-            if (key == proxyPasswordKey || key == proxyPasswordEncryptedKey || RemovedSettingsMigration.isRemovedKey(key) ||
+            if (SettingsArchiveCredentials.isCredential(key) || RemovedSettingsMigration.isRemovedKey(key) ||
                 ProfileCacheLocationMigration.isRequestKey(key) ||
                 MaintenanceStateStore.isStorageCleanupKey(key) || ThemeStoreLibrary.isDownloadPreference(key)
             ) return@mapNotNull null
@@ -94,7 +94,7 @@ internal object SettingsPreferencesBridge {
         }.toMutableList()
         val snapshot = JSONArray()
         GlassProfilePreferences.preferences(context, profileId).all.forEach { (key, value) ->
-            if (value != null) snapshot.put(JSONArray().put(value::class.simpleName).put(key).put(value))
+            if (value != null && !SettingsArchiveCredentials.isCredential(key)) snapshot.put(JSONArray().put(value::class.simpleName).put(key).put(value))
         }
         // Carry an empty snapshot too, so a fresh/default store restores without stale overrides.
         entries.add(Triple(GLASS_RECORD_TYPE, GLASS_PREFERENCES, snapshot.toString()))

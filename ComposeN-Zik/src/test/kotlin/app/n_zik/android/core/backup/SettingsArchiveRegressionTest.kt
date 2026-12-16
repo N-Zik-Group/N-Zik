@@ -52,6 +52,29 @@ class SettingsArchiveRegressionTest {
     }
 
     @Test
+    fun `inactive profile exports only selected vault entries`() {
+        val inactive = context.getSharedPreferences("preferences_work", Context.MODE_PRIVATE)
+        val reserved = SettingsArchiveCredentials.ALL_ENCRYPTED_KEYS + proxyPasswordKey
+        inactive.edit().clear().apply {
+            reserved.forEach { putString(it, "legacy") }
+            putString("ordinary", "keep")
+        }.commit()
+        secure.edit().putString(ytCookieKey, "selected")
+            .putString(SettingsArchiveCredentials.DISCORD_KEYS.first(), "excluded").commit()
+        fun exported() = file.inputStream().use { RescueFiles.readSettingsCsv(it) }
+        RescueFiles.exportSettings(context, uri, Result.success(secure), profile = "work").getOrThrow()
+        assertTrue(exported().any { it.second == "ordinary" && it.third == "keep" })
+        assertFalse(exported().any { it.second in reserved })
+        val skipped = RescueFiles.exportSettings(
+            context, uri, Result.failure(IllegalStateException()), includeYtb = true, includeProxy = true, profile = "work",
+        ).getOrThrow()
+        assertTrue(skipped.encryptedSkipped)
+        assertFalse(exported().any { it.second in reserved })
+        RescueFiles.exportSettings(context, uri, Result.success(secure), includeYtb = true, profile = "work").getOrThrow()
+        assertEquals(listOf(ytCookieKey to "selected"), exported().filter { it.second in reserved }.map { it.second to it.third })
+    }
+
+    @Test
     fun `expiry is local until an accepted cookie is saved`() {
         plain.edit().putBoolean(ytCookieExpiredKey, true).commit()
         assertFalse(SettingsPreferencesBridge.export(context, plain).any { it.second == ytCookieExpiredKey })
