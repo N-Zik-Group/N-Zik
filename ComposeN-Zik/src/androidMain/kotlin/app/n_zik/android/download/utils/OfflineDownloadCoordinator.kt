@@ -79,11 +79,11 @@ internal class OfflineDownloadCoordinator(
         }
         try {
             var copied = 0
-            for (item in targets) {
-                if (!requestAllowed() || owner != ProfileDownloadCommands.capture(context)) break
+            ledger.forEachReady(targets, MediaItem::mediaId) { item ->
+                if (!requestAllowed() || owner != ProfileDownloadCommands.capture(context)) return@forEachReady
                 val id = item.mediaId
                 fun mayCopy() = requestAllowed() && synchronized(offlineLock) { id in admission.pending }
-                if (!mayCopy()) continue
+                if (!mayCopy()) return@forEachReady
                 val accepted = ledger.withDownloadCommand(owner, id) {
                     if (!mayCopy()) return@withDownloadCommand false
                     promoteOfflineDownload(

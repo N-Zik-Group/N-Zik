@@ -14,8 +14,11 @@ internal fun canStartManualDownload(state: Int?): Boolean =
     canAutoDownloadInState(state) || state == Download.STATE_STOPPED
 
 @UnstableApi
-internal fun Map<String, Download>.unavailableBatchDownloadIds(): Set<String> =
-    values.asSequence().filterNot { canStartManualDownload(it.state) }.mapTo(HashSet()) { it.request.id }
+internal fun Map<String, Download>.unavailableBatchDownloadIds(
+    recovering: Map<String, Download> = emptyMap(),
+): Set<String> = values.asSequence()
+    .filterNot { canStartManualDownload(it.state) || recovering[it.request.id] === it }
+    .mapTo(HashSet()) { it.request.id }
 
 @UnstableApi
 internal fun Map<String, Download>.completedDownloadRequestIds(): Set<String> = values.asSequence()

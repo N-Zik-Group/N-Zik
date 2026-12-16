@@ -13,6 +13,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 import app.n_zik.android.R
@@ -26,6 +27,7 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.canStartManualDownload
+import app.n_zik.android.download.utils.withDownloadBatch
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
 import app.n_zik.android.utils.asMediaItem
@@ -66,28 +68,29 @@ internal suspend fun processPlaylistBatch(
         return
     }
     val submitted = mutableSetOf<String>()
-    MyDownloadHelper.startBatchDownload(eligible.size)
-    try {
-        Database.awaitWriteBatch(retries = 1) {
-            for (songItem in eligible) {
-                if (!requestAllowed()) break
-                if (!isNetworkConnected(context)) {
-                    Toaster.noInternet()
-                    break
+    MyDownloadHelper.withDownloadBatch(owner, eligible.size, { submitted.size }) { batch ->
+        try {
+            Database.awaitWriteBatch(retries = 1) {
+                // Room schedules writes independently of the caller. Reattach cancellation and batch identity.
+                withContext(batch.job + batch) {
+                    for (songItem in eligible) {
+                        if (!requestAllowed()) break
+                        if (!isNetworkConnected(context)) {
+                            Toaster.noInternet()
+                            break
+                        }
+                        val mediaItem = songItem.asMediaItem
+                        val scheduled = MyDownloadHelper.addDownloadInBatch(context, mediaItem, owner)
+                        if (scheduled) submitted += songItem.key
+                    }
                 }
-                val mediaItem = songItem.asMediaItem
-                val scheduled = MyDownloadHelper.addDownloadInBatch(context, mediaItem, owner)
-                if (scheduled) submitted += songItem.key
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Timber.tag("PlaylistSongList").e(error, "Unable to submit playlist downloads")
+            Toaster.e(R.string.downloads_failed)
         }
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (error: Exception) {
-        Timber.tag("PlaylistSongList").e(error, "Unable to submit playlist downloads")
-        Toaster.e(R.string.downloads_failed)
-    } finally {
-        if (submitted.isEmpty()) MyDownloadHelper.resetBatch()
-        else MyDownloadHelper.skipBatchCompleted(eligible.size - submitted.size)
     }
 }
 

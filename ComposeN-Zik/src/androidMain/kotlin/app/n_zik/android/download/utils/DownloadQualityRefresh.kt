@@ -87,37 +87,37 @@ internal suspend fun MyDownloadHelper.submitQualityRefresh(
     if (targets.isEmpty()) return null
 
     Timber.tag("MyDownloadHelper").i("updateDownloads: re-downloading ${targets.size} downloads with $quality")
-    startBatchDownload(targets.size)
-
     val submitted = mutableListOf<DownloadRequest>()
     try {
-        for (songId in targets) {
-            if (!isNetworkConnected(context)) {
-                if (submitted.isNotEmpty()) break
-                Toaster.noInternet()
-                return null
+        return withDownloadBatch(owner, targets.size, { submitted.size }) { batch ->
+            withContext(batch) {
+                for (songId in targets) {
+                    if (!isNetworkConnected(context)) {
+                        if (submitted.isNotEmpty()) break
+                        Toaster.noInternet()
+                        return@withContext null
+                    }
+                    if (owner != ProfileDownloadCommands.capture(context) || quality != downloadQualityFormat) {
+                        if (submitted.isNotEmpty()) break
+                        Toaster.e(R.string.downloads_failed)
+                        return@withContext null
+                    }
+                    val request = try {
+                        submitTitle(songId)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        Timber.tag("MyDownloadHelper").w(error, "Unable to submit a re-download request")
+                        null
+                    }
+                    if (request == null) continue
+                    submitted += request
+                }
+                submitted.size
             }
-            if (owner != ProfileDownloadCommands.capture(context) || quality != downloadQualityFormat) {
-                if (submitted.isNotEmpty()) break
-                Toaster.e(R.string.downloads_failed)
-                return null
-            }
-            val request = try {
-                submitTitle(songId)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                Timber.tag("MyDownloadHelper").w(error, "Unable to submit a re-download request")
-                null
-            }
-            if (request == null) continue
-            submitted += request
         }
     } finally {
-        if (submitted.isEmpty()) {
-            resetBatch()
-        } else {
-            skipBatchCompleted(targets.size - submitted.size)
+        if (submitted.isNotEmpty()) {
             scope.launch {
                 for (request in submitted) {
                     try {
@@ -131,5 +131,4 @@ internal suspend fun MyDownloadHelper.submitQualityRefresh(
             }
         }
     }
-    return submitted.size
 }

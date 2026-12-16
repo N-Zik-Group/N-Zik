@@ -36,8 +36,8 @@ import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.MyDownloadHelper.DOWNLOAD_NOTIFICATION_CHANNEL_ID
 import app.n_zik.android.download.utils.MyDownloadHelper.batchCompleted
 import app.n_zik.android.download.utils.MyDownloadHelper.batchTotal
-import app.n_zik.android.download.utils.MyDownloadHelper.incrementBatchCompleted
-import app.n_zik.android.download.utils.MyDownloadHelper.resetBatch
+import app.n_zik.android.download.utils.MyDownloadHelper.completeBatchAttempt
+import app.n_zik.android.download.utils.MyDownloadHelper.resetIdleBatch
 import app.n_zik.android.download.utils.cacheKey
 import app.n_zik.android.download.utils.downloadDisplayName
 import app.n_zik.android.download.utils.isPendingStartupTransfer
@@ -294,25 +294,6 @@ class MyDownloadService : DownloadService(
         return MyDownloadHelper.stageQualityReplacement(this, target, request)
     }
 
-    private fun releaseRejectedCommand(intent: Intent?) {
-        when (intent?.action) {
-            ACTION_ADD_DOWNLOAD -> {
-                @Suppress("DEPRECATION")
-                val request = intent.getParcelableExtra<DownloadRequest>(KEY_DOWNLOAD_REQUEST) ?: return
-                if (intent.hasExtra(DOWNLOAD_REPLACEMENT_QUALITY_EXTRA)) {
-                    if (MyDownloadHelper.releaseRejectedQualityReplacement(request)) MyDownloadHelper.skipBatchCompleted(1)
-                } else {
-                    MyDownloadHelper.releaseDownloadAdd(request)
-                }
-            }
-            ACTION_REMOVE_DOWNLOAD -> {
-                val mediaId = intent.getStringExtra(KEY_CONTENT_ID) ?: return
-                val token = intent.getStringExtra(DOWNLOAD_REMOVE_TOKEN_EXTRA) ?: return
-                MyDownloadHelper.releaseDownloadRemoval(mediaId, token)
-            }
-        }
-    }
-
     private fun Intent.intersectsCleanup(): Boolean {
         val cache = MyDownloadHelper.boundDownloadCache() ?: return false
         return when (action) {
@@ -395,7 +376,7 @@ class MyDownloadService : DownloadService(
                 MyDownloadHelper.downloads.value[stagedSongId]?.request?.cacheKey == download.request.cacheKey
             if (download.state == Download.STATE_COMPLETED && stagePublished) {
                 completedCount++
-                incrementBatchCompleted()
+                completeBatchAttempt(download.request)
                 WaveformExtractor.deleteWaveform(context, stagedSongId ?: download.request.id)
                 lastName = Util.fromUtf8Bytes(download.request.data)
             } else if (download.state == Download.STATE_REMOVING && stagedSongId == null) {
@@ -403,6 +384,7 @@ class MyDownloadService : DownloadService(
             } else if (download.state == Download.STATE_FAILED ||
                 download.state == Download.STATE_COMPLETED && !stagePublished
             ) {
+                completeBatchAttempt(download.request)
                 failedCount++
                 lastName = Util.fromUtf8Bytes(download.request.data)
 
@@ -424,6 +406,10 @@ class MyDownloadService : DownloadService(
                     Toaster.e(downloadFailureToastRes(httpCode, specificCause))
                 }
             }
+        }
+
+        override fun onDownloadRemoved(downloadManager: DownloadManager, download: Download) {
+            completeBatchAttempt(download.request)
         }
 
         override fun onIdle(downloadManager: DownloadManager) {
@@ -459,7 +445,7 @@ class MyDownloadService : DownloadService(
             if (hasPaused || downloads.isEmpty()) {
                 NotificationManagerCompat.from(context).cancel(FOREGROUND_NOTIFICATION_ID)
             }
-            if (downloads.isEmpty()) resetBatch()
+            if (downloads.isEmpty()) resetIdleBatch()
         }
     }
 

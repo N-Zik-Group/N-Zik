@@ -277,6 +277,9 @@ class MyDownloadHelperCommandOrderTest {
         try {
             every { ProfileDownloadCommands.capture(context) } returns owner
             every { owner.isPaused(context) } returns false
+            val progress = BatchDownloadProgress()
+            every { helper.batchProgress } returns progress
+            every { helper.startBatchDownload(2) } answers { progress.startBatchDownload(2) }
             every { helper.downloadQualityFormat } returns quality
             every { isNetworkConnected(context) } answers { online }
             coEvery { preloadDownloadMetadata(context, any(), any()) } just Runs
@@ -291,7 +294,7 @@ class MyDownloadHelperCommandOrderTest {
             assertEquals(1, result)
             assertEquals(listOf(submitted.id), attempted)
             verify(exactly = 1) { helper.startBatchDownload(2) }
-            verify(exactly = 1) { helper.skipBatchCompleted(1) }
+            assertEquals(1, progress.batchCompleted)
             verify(exactly = 0) { helper.resetBatch() }
             coVerify(exactly = 1) { preloadDownloadMetadata(context, any(), any()) }
             coVerify(exactly = 1) { preloadDownloadMetadata(context, submitted, owner) }

@@ -46,6 +46,7 @@ internal class DownloadManagerBinding(
     private val ledger: DownloadCommandLedger,
     private val progressTracker: DownloadProgressTracker,
 ) {
+    private val recovery = DownloadCorruptionRecovery(helper, ledger)
     private val retiredCacheCleanup = DownloadRetiredCacheCleanup(coroutineScope)
 
     private val resolvedDownloadFormats = ConcurrentHashMap<DownloadRequest, DownloadStreamFormat>()
@@ -216,7 +217,7 @@ internal class DownloadManagerBinding(
 
             val manager = downloadManager
             if (commandOwner != null && !protected) {
-                DownloadCorruptionRecovery(helper, ledger).observe(cache, coroutineScope, startupManager, isOwnerCurrent)
+                recovery.observe(cache, coroutineScope, startupManager, isOwnerCurrent)
                 offlinePause.observe(context.applicationContext, manager, commandOwner, isOwnerCurrent, coroutineScope)
             }
             coroutineScope.launch {
@@ -226,7 +227,7 @@ internal class DownloadManagerBinding(
                 helper.getDownloads()
                 // File checks cost one stat per span and must stay off Media3's application looper.
                 if (!protected) coroutineScope.launch(NzikDispatchers.DATA) {
-                    val manager = downloadManager
+                    startupManager.first { it != null }
                     val verified = revalidateCompletedDownloads(context, manager, isOwnerCurrent)
                     if (commandOwner != null) {
                         for ((download, length) in verified) {
@@ -242,7 +243,6 @@ internal class DownloadManagerBinding(
                             }
                         }
                         // Completed rows never emit a fresh transfer callback after process death.
-                        startupManager.first { it != null }
                         for (download in verified.keys) {
                             if (!isOwnerCurrent()) break
                             try {
@@ -309,31 +309,21 @@ internal class DownloadManagerBinding(
         helper.restoreDownloadsOnForeground(context, startupManager)
 
     /** Checks completed spans and SABR digests off the application looper at startup. */
-    fun revalidateCompletedDownloads(
+    suspend fun revalidateCompletedDownloads(
         context: Context,
         downloadManager: DownloadManager,
         isOwnerCurrent: () -> Boolean,
     ): Map<Download, Long> {
         val cache = helper.downloadCache
         val completed = helper.downloads.value.values.filter { it.state == Download.STATE_COMPLETED }
-        val (verified, unreadable) = DownloadValidator.verifyCompletedDownloads(cache, completed, isOwnerCurrent)
+        val (verified, damaged) = DownloadValidator.verifyCompletedDownloads(cache, completed, isOwnerCurrent)
             ?: return emptyMap()
-        val stale = synchronized(helper) {
-            if (!isOwnerCurrent()) return emptyMap()
-            val activeCommands = ledger.activeCommandIds()
-            val candidates = completed.filter { attempt ->
-                attempt !in verified && attempt !in unreadable && helper.downloads.value[attempt.request.id] === attempt &&
-                    attempt.request.id !in activeCommands
-            }
-            if (candidates.isNotEmpty()) {
-                val attemptsById = candidates.associateBy { it.request.id }
-                helper.downloads.update { map -> map.filterNot { (id, current) -> attemptsById[id] === current } }
-                candidates.forEach { downloadManager.removeDownload(it.request.id) }
-            }
-            candidates
+        StartupDownloadAccounting(context, helper, damaged.size) {
+            isOwnerCurrent() && helper.boundDownloadCache() === cache
+        }.track(coroutineScope, damaged) { attempt, identity ->
+            recovery.retireAtStartup(downloadManager, cache, attempt, identity, isOwnerCurrent)
         }
-        val staleCount = recordDownloadRevalidation(context, stale)
-        if (staleCount > 0) helper.pendingStaleStartupCount.value = staleCount
+        if (!isOwnerCurrent() || helper.boundDownloadCache() !== cache) return emptyMap()
         return verified
     }
 

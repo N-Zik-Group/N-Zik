@@ -13,6 +13,10 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import kotlinx.coroutines.CoroutineName
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -96,12 +100,13 @@ object MyDownloadHelper {
     /** Defers the stale-download toast until the app window has focus. */
     internal val pendingStaleStartupCount = MutableStateFlow(0)
 
-    private val batchProgress = BatchDownloadProgress()
+    internal val batchProgress = BatchDownloadProgress()
     val batchTotal: Int get() = batchProgress.batchTotal
     val batchCompleted: Int get() = batchProgress.batchCompleted
     val isBatchActive: Boolean get() = batchProgress.isBatchActive
 
     private val commandLedger = DownloadCommandLedger(this, coroutineScope)
+    internal val recoveringDownloads get() = commandLedger.recovering
     private val managerBinding = DownloadManagerBinding(this, coroutineScope, commandLedger, progressTracker)
     internal val observedNetworkBlock get() = managerBinding.networkPause?.observedNetworkBlock
     internal val offlinePause get() = managerBinding.offlinePause
@@ -117,14 +122,42 @@ object MyDownloadHelper {
         return downloads.value[songId]?.state == Download.STATE_COMPLETED
     }
 
+    internal fun launchMediaBatch(
+        owner: ProfileDownloadCommands,
+        start: (() -> Unit)?,
+        submit: suspend () -> Unit,
+    ) {
+        val job = coroutineScope.launch(start = CoroutineStart.LAZY) { submit() }
+        synchronized(this) {
+            start?.invoke()
+            batchProgress.register(job, owner, online = start != null)
+        }
+        job.invokeOnCompletion { synchronized(this) { batchProgress.finish(job, 0) } }
+        job.start()
+    }
+
+    internal suspend fun finishMediaBatch(accepted: Int) {
+        val job = currentCoroutineContext().job
+        synchronized(this) { batchProgress.finish(job, accepted) }
+    }
+
+    internal suspend fun forEachReadySong(songs: List<Song>, submit: suspend (Song) -> Unit) =
+        commandLedger.forEachReady(songs, Song::id, submit)
+
     @Synchronized
     fun startBatchDownload(total: Int) = batchProgress.startBatchDownload(total)
 
     @Synchronized
-    fun incrementBatchCompleted() = batchProgress.incrementBatchCompleted()
+    internal fun completeBatchAttempt(request: DownloadRequest) = batchProgress.complete(request)
 
     @Synchronized
-    fun skipBatchCompleted(count: Int) = batchProgress.skipBatchCompleted(count)
+    internal fun resetIdleBatch() = batchProgress.resetIfIdle()
+
+    @Synchronized
+    internal fun cancelBatchSubmissions(owner: ProfileDownloadCommands?) {
+        batchProgress.cancel(owner)
+        commandLedger.cancelBatchAdds(owner)
+    }
 
     @Synchronized
     fun resetBatch() = batchProgress.resetBatch()
@@ -172,7 +205,10 @@ object MyDownloadHelper {
         managerBinding.isNotificationCancellationPending(id)
 
     internal fun cancelNotificationDownloads(context: Context, owner: ProfileDownloadCommands) =
-        managerBinding.cancelNotificationDownloads(context, owner) { offline.cancelOfflineDownloadCopies(owner) }
+        managerBinding.cancelNotificationDownloads(context, owner) {
+            cancelBatchSubmissions(owner)
+            offline.cancelOfflineDownloadCopies(owner)
+        }
 
     internal suspend fun restoreDownloadsOnForeground(context: Context) =
         managerBinding.restoreDownloadsOnForeground(context)
@@ -181,7 +217,7 @@ object MyDownloadHelper {
         startPendingStartupTransfers(context, owner, manager)
 
     /** Checks completed spans and SABR digests off the application looper at startup. */
-    internal fun revalidateCompletedDownloads(
+    internal suspend fun revalidateCompletedDownloads(
         context: Context,
         downloadManager: DownloadManager,
         isOwnerCurrent: () -> Boolean = { true },
@@ -232,7 +268,10 @@ object MyDownloadHelper {
     internal fun resumeDownloadCommands(context: Context, owner: ProfileDownloadCommands) =
         offline.resumeDownloadCommands(context, owner)
 
-    internal fun cancelOfflineDownloadsForExit() = offline.cancelOfflineDownloadsForExit()
+    internal fun cancelOfflineDownloadsForExit() {
+        cancelBatchSubmissions(null)
+        offline.cancelOfflineDownloadsForExit()
+    }
 
     internal fun hasOfflineDownloadCopies(owner: ProfileDownloadCommands): Boolean = offline.hasOfflineDownloadCopies(owner)
 

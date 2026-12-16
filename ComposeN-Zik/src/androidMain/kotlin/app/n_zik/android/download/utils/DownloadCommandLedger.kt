@@ -2,6 +2,7 @@ package app.n_zik.android.download.utils
 
 import java.io.Closeable
 import java.util.UUID
+import java.util.WeakHashMap
 
 import android.content.Context
 import androidx.media3.datasource.cache.Cache
@@ -11,6 +12,12 @@ import androidx.media3.exoplayer.offline.DownloadRequest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -34,6 +41,18 @@ internal class DownloadCommandLedger(
 
     private val downloadCommandLocks = mutableMapOf<Pair<ProfileDownloadCommands, String>, DownloadCommandLock>()
     private val pendingDownloadAdds = mutableMapOf<Pair<ProfileDownloadCommands, String>, String>()
+
+    private val queuedBatchAdds = mutableMapOf<String, Pair<ProfileDownloadCommands, DownloadRequest>>()
+
+    fun cancelBatchAdds(owner: ProfileDownloadCommands?) = synchronized(helper) {
+        val queued = queuedBatchAdds.filterValues { owner == null || it.first == owner }
+        for ((token, entry) in queued) {
+            queuedBatchAdds.remove(token)
+            pendingQualityReplacements.remove(entry.first to entry.second.id, token)
+            releaseDownloadAdd(entry.second)
+            helper.batchProgress.cancelQueuedAttempt(token)
+        }
+    }
 
     private data class RestartReservation(val token: String, val lease: Closeable, val corrupt: Download? = null) {
         val removalDone = corrupt?.let { CompletableDeferred<Unit>() }
@@ -101,9 +120,67 @@ internal class DownloadCommandLedger(
         }
     }
 
-    fun activeCommandIds(): Set<String> = synchronized(helper) {
-        (pendingDownloadAdds.keys + pendingQualityReplacements.keys + pendingDownloadRemovals.keys)
-            .mapTo(mutableSetOf()) { it.second }
+    private val checks = mutableMapOf<Download, CompletableDeferred<Boolean>>()
+    val recovering = MutableStateFlow<Map<String, Download>>(emptyMap())
+
+    // A scan can still hold this exact row when an observer has already retired it.
+    private val retiredChecks = WeakHashMap<Download, Boolean>()
+
+    /** Null gives the caller ownership. Wait for a concurrent observer outside the helper lock. */
+    fun startOrJoinCheck(attempt: Download): Deferred<Boolean>? = synchronized(helper) {
+        checks[attempt] ?: if (beginCheck(attempt)) null else CompletableDeferred(retiredChecks[attempt] == true)
+    }
+
+    fun beginCheck(attempt: Download): Boolean = synchronized(helper) {
+        val id = attempt.request.id
+        if (helper.downloads.value[id] !== attempt || attempt in checks) return@synchronized false
+        checks[attempt] = CompletableDeferred()
+        recovering.update { it + (id to attempt) }
+        true
+    }
+
+    fun finishCheck(attempt: Download, retired: Boolean) {
+        val pending = synchronized(helper) {
+            val id = attempt.request.id
+            recovering.update { if (it[id] === attempt) it - id else it }
+            if (retired) retiredChecks[attempt] = true
+            checks.remove(attempt)
+        }
+        pending?.complete(retired)
+    }
+
+    /** Drain ready tracks in order, then resume on whichever reader or removal finishes first. */
+    suspend fun <T> forEachReady(
+        items: List<T>,
+        idOf: (T) -> String,
+        submit: suspend (T) -> Unit,
+    ) {
+        val pending = linkedMapOf<String, Pair<T, Deferred<*>>>()
+        suspend fun offer(item: T) {
+            currentCoroutineContext().ensureActive()
+            val id = idOf(item)
+            val signal = synchronized(helper) {
+                checks[helper.downloads.value[id]] ?: restartReservations[id]?.removalDone
+            }
+            if (signal == null) submit(item) else pending[id] = item to signal
+        }
+        for (item in items) offer(item)
+        while (pending.isNotEmpty()) {
+            val (id, accepted) = select<Pair<String, Boolean>> {
+                pending.forEach { (id, entry) ->
+                    entry.second.onAwait { result -> id to (result != false) }
+                }
+            }
+            val item = pending.remove(id) ?: continue
+            if (accepted) offer(item.first)
+        }
+    }
+
+    suspend fun awaitBatchRecovery(id: String): Boolean {
+        val check = synchronized(helper) { checks[helper.downloads.value[id]] }
+        if (check?.await() == false) return false
+        awaitCorruptRemoval(id)
+        return true
     }
 
     fun hasActiveCommand(id: String): Boolean = synchronized(helper) {
@@ -151,8 +228,10 @@ internal class DownloadCommandLedger(
         mediaId: String,
         token: String,
         skipExisting: Boolean,
+        batchRequest: DownloadRequest? = null,
     ): Boolean = synchronized(helper) {
         if (skipExisting && isDownloadAlreadyRequested(owner, mediaId)) return@synchronized false
+        if (batchRequest != null) queuedBatchAdds[token] = owner to batchRequest
         pendingDownloadAdds[owner to mediaId] = token
         true
     }
@@ -165,6 +244,7 @@ internal class DownloadCommandLedger(
     ): DownloadRequest? = synchronized(helper) {
         val token = downloadAddToken(request.data)
         if (token != null && pendingDownloadAdds[owner to request.id] != token) return@synchronized null
+        if (token != null) queuedBatchAdds.remove(token)
         val previous = helper.downloads.value[request.id]
         val removalPending = pendingDownloadRemovals[owner to request.id] != null
         if (previous == null || removalPending) {
@@ -213,6 +293,7 @@ internal class DownloadCommandLedger(
     fun releaseCorruptRemovals() = synchronized(helper) {
         restartReservations.entries.removeAll { (_, reservation) ->
             if (reservation.corrupt == null) false else {
+                reservation.removalDone?.cancel()
                 reservation.release()
                 true
             }
@@ -242,6 +323,7 @@ internal class DownloadCommandLedger(
             key in pendingQualityReplacements || !helper.isSongDownloaded(request.id)
         ) return@synchronized false
         pendingDownloadAdds[key] = token
+        queuedBatchAdds[token] = owner to request
         pendingQualityReplacements[key] = token
         true
     }
@@ -253,7 +335,9 @@ internal class DownloadCommandLedger(
         if (pendingDownloadAdds[key] != token || key in pendingDownloadRemovals || !helper.isSongDownloaded(request.id)) {
             return@synchronized false
         }
-        pendingQualityReplacements.remove(key, token)
+        if (!pendingQualityReplacements.remove(key, token)) return@synchronized false
+        queuedBatchAdds.remove(token)
+        true
     }
 
     fun releaseRejectedQualityReplacement(request: DownloadRequest): Boolean = synchronized(helper) {
@@ -261,17 +345,20 @@ internal class DownloadCommandLedger(
         val key = pendingQualityReplacements.entries.firstOrNull { it.key.second == request.id && it.value == token }?.key
             ?: return@synchronized false
         pendingQualityReplacements.remove(key)
+        queuedBatchAdds.remove(token)
         pendingDownloadAdds.remove(key, token)
         forgetDownloadMetadata(key.first, request)
         true
     }
 
-    fun releaseDownloadAdd(request: DownloadRequest): Unit = synchronized(helper) {
-        val token = downloadAddToken(request.data) ?: return@synchronized
+    fun releaseDownloadAdd(request: DownloadRequest): Boolean = synchronized(helper) {
+        val token = downloadAddToken(request.data) ?: return@synchronized false
         val key = pendingDownloadAdds.entries.firstOrNull { it.key.second == request.id && it.value == token }?.key
-            ?: return@synchronized
+            ?: return@synchronized false
+        queuedBatchAdds.remove(token)
         pendingDownloadAdds.remove(key)
         forgetDownloadMetadata(key.first, request)
+        true
     }
 
     /** Orders independent service removal actions with helper commands for the same song. */
