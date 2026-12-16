@@ -1,5 +1,7 @@
 package app.n_zik.android.components.tab
 
+import java.io.InputStream
+
 import android.net.Uri
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -8,51 +10,39 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.util.fastFilter
 import androidx.compose.ui.util.fastMap
-import app.n_zik.android.R
-import app.n_zik.android.exception.InvalidHeaderException
 import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import timber.log.Timber
+
+import app.n_zik.android.R
+import app.n_zik.android.appContext
+import app.n_zik.android.components.ImportFromFile
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.csvYouTubePlaylistSource
 import app.n_zik.android.core.database.podcastSourceBrowseId
 import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.appContext
 import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
+import app.n_zik.android.core.utils.DurationUtils
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.core.utils.csv.SongCSV
+import app.n_zik.android.exception.InvalidHeaderException
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.tab.toolbar.Descriptive
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
-import app.n_zik.android.utils.formatAsDuration
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.formatAsDuration
 import app.n_zik.android.utils.playlist.importCsvSongs
 import app.n_zik.android.utils.playlist.importSongsToPlaylist
-import app.n_zik.android.utils.playlistYouTubeAccount
-import app.n_zik.android.utils.youtubePlaylistPushId
 import app.n_zik.android.utils.playlist.saveImportedPlaylistSort
+import app.n_zik.android.utils.playlistYouTubeAccount
 import app.n_zik.android.utils.preferences
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.first
-import app.n_zik.android.components.ImportFromFile
-import app.n_zik.android.core.utils.DurationUtils
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.core.utils.csv.SongCSV
+import app.n_zik.android.utils.youtubePlaylistPushId
 import app.n_zik.android.withoutUntrustedExplicitClearPrefix
-import java.io.InputStream
-import timber.log.Timber
 
-/**
- * Import songs from custom CSV file.
- *
- * If song is assigned to a playlist,
- * this will handle adding that song
- * to corresponding playlist upon process.
- *
- * This is the template of CSV file:
- *
- * | PlaylistBrowseId | PlaylistName | MediaId | Title | Artists | Duration | ThumbnailUrl | PodcastBrowseId (optional) |
- * | --- | --- | --- | --- | --- | --- | --- |
- * | 1 | Awesome Playlist | dQw4w9WgXcQ | A song | Anonymous | 212 | https://... |
- */
+/** Imports valid CSV rows into their source playlists or one selected destination. */
 class ImportSongsFromCSV(
     launcher: ManagedActivityResultLauncher<Array<String>, Uri?>
 ) : ImportFromFile(launcher), MenuIcon, Descriptive {
@@ -61,26 +51,19 @@ class ImportSongsFromCSV(
         private fun parseFromCsvFile( inputStream: InputStream ): List<SongCSV> =
             csvReader { skipEmptyLine = true }
                       .readAllWithHeader(inputStream)
-                      .also { rows ->       // Verify all headers
+                      .also { rows ->
                           val validHeaders = setOf( "PlaylistBrowseId", "Duration", "PlaylistName", "MediaId", "Title", "Artists", "ThumbnailUrl" )
-                          // Check if headers in this CSV file contains at least all [validHeaders]
                           if( !rows.firstOrNull()?.keys.orEmpty().containsAll( validHeaders ) )
                               throw InvalidHeaderException( "Unsupported format" )
                       }
-                      .fastMap { row ->      // Experimental, revert back to [map] if needed
+                      .fastMap { row ->
 
-                          // An older CSV format uses "PlaylistBrowseId" as playlistId,
-                          // this is wrong and must be correct to empty string before inserting
-//
-                          // to the database
+                          // Legacy exports used numeric local IDs here.
                           var browseId = row["PlaylistBrowseId"].orEmpty()
                           if( browseId.toLongOrNull() != null )
                               browseId = ""
 
-                          // For backward compatibility, one CSV format exports duration
-                          // in human-readable format "00:00" while another format exports it
-//
-                          // in seconds.
+                          // Legacy durations can be formatted or expressed in seconds.
                           val rawDuration = row["Duration"].orEmpty()
                           val convertedDuration =
                               if( rawDuration.isBlank() )
@@ -101,11 +84,14 @@ class ImportSongsFromCSV(
                               podcastBrowseId = podcastSourceBrowseId(row["PodcastBrowseId"]),
                           )
                       }
-                      .toList()        // Make it immutable
 
-        private fun processSongs( songs: List<SongCSV>, likeImported: Boolean = false ): Map<Pair<String, String>, List<Song>> =
+        internal fun processSongs(
+            songs: List<SongCSV>,
+            singleTarget: Boolean,
+            likeImported: Boolean = false,
+        ): Map<Pair<String, String>, List<Song>> =
             songs.fastFilter { it.songId.isNotBlank() }
-                 .groupBy { it.playlistName to it.playlistBrowseId }
+                 .groupBy { if (singleTarget) "" to "" else it.playlistName to it.playlistBrowseId }
                  .mapValues { (_, songs) ->
                      songs.fastMap {
                          Song(
@@ -135,7 +121,7 @@ class ImportSongsFromCSV(
             }
             val straySongs = mutableListOf<Song>()
             val playlists = linkedMapOf<Playlist, List<Song>>()
-            processSongs(parseFromCsvFile(input), likeImported).forEach { (identity, songs) ->
+            processSongs(parseFromCsvFile(input), target != null, likeImported).forEach { (identity, songs) ->
                 val (name, sourceId) = identity
                 if (name.isBlank()) {
                     straySongs.addAll(songs)
@@ -152,7 +138,7 @@ class ImportSongsFromCSV(
             }
             if (!ProfileWorkOwner.isBound(context, owner)) return false
             if (target != null) {
-                return importSongsToPlaylist(target, straySongs + playlists.values.flatten(), owner, likeImported) {
+                return importSongsToPlaylist(target, straySongs, owner, likeImported) {
                     target.youtubePlaylistPushId() == null || playlistYouTubeAccount() == account
                 }
             }
@@ -170,11 +156,8 @@ class ImportSongsFromCSV(
             rememberLauncherForActivityResult(
                 ActivityResultContracts.OpenDocument()
             ) { uri ->
-                // [uri] must be non-null (meaning path exists) in order to work
                 uri ?: return@rememberLauncherForActivityResult
 
-                // Run in background to prevent UI thread
-                // from freezing due to large file.
                 NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
                     try {
                         val imported = checkNotNull(appContext().contentResolver.openInputStream(uri)).use { input ->
@@ -206,5 +189,3 @@ class ImportSongsFromCSV(
         @Composable
         get() = stringResource( messageId )
 }
-
-
