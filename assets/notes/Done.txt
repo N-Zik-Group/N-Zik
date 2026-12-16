@@ -2824,3 +2824,12 @@ Fixed:
 - fix(player): prevent a previous profile's edited artist from appearing in session metadata
   - SessionArtworkPlayer hides a matching stale manual credit and its artist links after a profile switch. Active playback shows the localized unknown artist label until a fresh name arrives.
   - Removed the unused session credit override. SessionArtworkPlayerTest now checks service notifications for linked and edited credits, duplicate callbacks and late results.
+Refactor:
+- refactor(mobile): remove unused imports and private arguments
+  - Removed unused imports from Player, PlayerArtworkLayers and DiscordRPC's GatewayWebSocket.
+  - Simplified monthGrid, sendPausedPresence and UpdateScreenContent and their callers. The public UpdateScreen navigation signature stays compatible.
+Other:
+- chore(checks): automate phase 1 checks for Kotlin and Android resources
+  - Run phase1.py locally or in Android checks to scan Kotlin sources, tests and initialized submodules with Detekt and ktlint. Android Lint checks unused Debug resources. The line check starts at 501 lines.
+  - Compare findings with reviewed exceptions and report stale entries separately. Check analyzer file counts and probe diagnostics before publishing a local result.
+  - Keep the analysis tools outside regular builds. Regression tests cover the six cleanup cases, submodule discovery, declaration matching and incomplete reports.
