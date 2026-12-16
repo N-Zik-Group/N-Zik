@@ -2800,3 +2800,18 @@ Fixed:
   - HomeWidgetReceiver continues updating other widget instances after a host error. PlaylistWidgetRefreshWorker retries failed updates and failed attempts to clear content from the previous profile.
 - fix(playlists): preserve CSV row order when adding tracks to one playlist
   - ImportSongsFromCSV keeps interleaved and unassigned tracks in file order for a single destination. Multi-playlist imports retain their source groups.
+- fix(backup): keep legacy credentials out of ordinary settings exports
+  - SettingsPreferencesBridge excludes credential keys from plain preferences, including those of inactive profiles.
+  - Only selected groups from the secure store can supply credentials to manual, Rescue and automatic backups.
+- fix(import): validate profile changes before writing and preserve session expiry
+  - ProfileStateArchive checks the merged registry and any new destination before installation, including imports without a profile archive.
+  - A database restore resets the live session while preserving the expired YouTube cookie flag until a replacement is accepted.
+- fix(downloads): prepare manual retries off the main thread
+  - DownloadCommandLedger checks the index and cache on the DATA dispatcher, then verifies ownership and pending commands before admission.
+  - The service releases rejected attempts without dropping newer requests or blocking the next command in the queue.
+- fix(downloads): include marked copies in confirmed cleanup
+  - ActiveDownloadCleanup checks marked files even when their index row is missing after a failed replacement.
+  - Cleanup rechecks ownership, file identity, playback and reader reservations before removal. Tracking is scoped to the storage owner.
+- fix(widgets): refresh Quick picks when availability changes
+  - HomeWidgetReceiver checks playable tracks before reusing artwork and retries if connectivity changes during publication.
+  - Quick picks uses the same song order for the widget and its playback queue. Empty selections are cached briefly for widgets only.
