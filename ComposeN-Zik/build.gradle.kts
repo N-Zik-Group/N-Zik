@@ -1,4 +1,3 @@
-import com.android.build.gradle.internal.api.BaseVariantOutputImpl
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.text.SimpleDateFormat
@@ -116,6 +115,9 @@ android {
 
     androidComponents {
         onVariants { variant ->
+            variant.outputs.forEach { output ->
+                output.outputFileName.set("$APP_NAME-${variant.buildType}.apk")
+            }
             val localization = tasks.register<GenerateLocalizedResources>(
                 "generate${variant.name.replaceFirstChar { it.uppercaseChar() }}LocalizedResources"
             ) {
@@ -322,16 +324,8 @@ android {
         }
     }
 
-    applicationVariants.all {
-        outputs.map { it as BaseVariantOutputImpl }
-            .forEach { output ->
-                val typeName = buildType.name
-                output.outputFileName = "$APP_NAME-$typeName.apk"
-            }
-    }
-
     sourceSets.all {
-        kotlin.srcDirs("src/$name/kotlin")
+        kotlin.directories.add("src/$name/kotlin")
     }
 
     compileOptions {
