@@ -1,8 +1,9 @@
 package app.n_zik.android.components.ui.screens.rescue
 
+import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.net.Uri
-import androidx.core.content.edit
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -51,7 +52,7 @@ internal fun RescueThemesCard(profiles: Map<String, String>, guardWrite: (() -> 
     val context = LocalContext.current
     val profile = profiles.keys.singleOrNull()
     val recent = remember(context) {
-        context.getSharedPreferences("rescueThemeArchives", android.content.Context.MODE_PRIVATE)
+        context.getSharedPreferences("rescueThemeArchives", Context.MODE_PRIVATE)
     }
     var previous by remember(profile) {
         mutableStateOf(profile?.let { recent.getString(it, null) }?.let(Uri::parse))
@@ -68,15 +69,22 @@ internal fun RescueThemesCard(profiles: Map<String, String>, guardWrite: (() -> 
         }
     }
 
-    fun rememberExport(uri: Uri) {
+    suspend fun rememberExport(uri: Uri) {
         val id = profile ?: return
-        try {
-            context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            recent.edit { putString(id, uri.toString()) }
-            previous = uri
-        } catch (error: SecurityException) {
-            Timber.tag("Rescue").d(error, "Theme archive provider did not grant persistent read access")
+        val resolver = context.contentResolver
+        val remembered = withContext(NzikDispatchers.DATA) {
+            rememberRescueExport(
+                recent, id, uri.toString(),
+                readGrant = { value ->
+                    resolver.persistedUriPermissions.firstOrNull {
+                        it.uri.toString() == value && it.isReadPermission
+                    }?.persistedTime
+                },
+                take = { resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) },
+                release = { resolver.releasePersistableUriPermission(Uri.parse(it), Intent.FLAG_GRANT_READ_URI_PERMISSION) },
+            )
         }
+        if (remembered) previous = uri
     }
 
     RescueSectionCard(stringResource(R.string.recovery_theme_backup_title), R.drawable.ui) {
@@ -116,6 +124,58 @@ internal fun RescueThemesCard(profiles: Map<String, String>, guardWrite: (() -> 
     }
 }
 
+private val rescueGrantLock = Any()
+
+internal fun rememberRescueExport(
+    recent: SharedPreferences,
+    profile: String,
+    uri: String,
+    readGrant: (String) -> Long?,
+    take: () -> Unit,
+    release: (String) -> Unit,
+): Boolean = synchronized(rescueGrantLock) {
+    fun releaseIfOwned(value: String, acquired: Long?) {
+        if (acquired == null || acquired < 0 || value in recent.all.values) return
+        try {
+            if (readGrant(value) == acquired) release(value)
+        } catch (error: SecurityException) {
+            Timber.tag("Rescue").d("Archive read grant could not be released")
+        }
+    }
+
+    val previous = recent.getString(profile, null)
+    val ownerKey = "owned:$uri"
+    val oldTime = recent.getLong(ownerKey, -1)
+    val acquired = try {
+        if (readGrant(uri) == null) {
+            take()
+            readGrant(uri) ?: return@synchronized false
+        } else null
+    } catch (error: SecurityException) {
+        Timber.tag("Rescue").d("Archive provider denied persistent read access")
+        return@synchronized false
+    }
+    val replaced = previous?.takeIf { it != uri }
+    val oldGrant = replaced?.let { recent.getLong("owned:$it", -1) }
+    val shared = replaced != null && recent.all.any { (key, value) -> key != profile && value == replaced }
+    val saved = recent.edit().putString(profile, uri).apply {
+        if (acquired != null) putLong(ownerKey, acquired)
+        if (replaced != null && !shared) remove("owned:$replaced")
+    }.commit()
+    if (!saved) {
+        // A failed commit still changed SharedPreferences in memory.
+        recent.edit().putString(profile, previous).apply {
+            if (oldTime < 0) remove(ownerKey) else putLong(ownerKey, oldTime)
+            if (replaced != null && oldGrant != null && oldGrant >= 0) putLong("owned:$replaced", oldGrant)
+        }.commit()
+        releaseIfOwned(uri, acquired)
+        Timber.tag("Rescue").w("Could not save recent theme archive")
+        return@synchronized false
+    }
+    if (replaced != null && !shared) releaseIfOwned(replaced, oldGrant)
+    true
+}
+
 private enum class RescueThemeAction { Import, Export, Restore }
 
 @Composable
@@ -124,7 +184,7 @@ private fun RescueThemesDialog(
     profiles: Map<String, String>,
     initialArchive: Uri?,
     guardWrite: (() -> Unit) -> Unit,
-    onArchiveUsed: (Uri) -> Unit,
+    onArchiveUsed: suspend (Uri) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
