@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - '.github/phase1/**'
+      - '.github/maintenance/**'
       - '.github/scripts/**'
       - '.github/tests/**'
       - '.github/workflows/android-checks.yml'
@@ -68,4 +68,4 @@ jobs:
             --tests '*ProfileStorageCleanupTargetTest' \
             --tests '*AutoRealHandlerSelectionTest'
       - name: Check Kotlin hygiene and unused Android resources
-        run: python3 -B .github/scripts/phase1.py
+        run: python3 -B .github/scripts/check_maintenance.py

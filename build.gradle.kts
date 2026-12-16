@@ -13,18 +13,18 @@ plugins {
     alias(libs.plugins.kotlin.jvm) apply false
 }
 
-val phase1Tools = configurations.create("phase1Tools") {
+val maintenanceTools = configurations.create("maintenanceTools") {
     isCanBeConsumed = false
     isTransitive = false
 }
 
 dependencies {
-    add(phase1Tools.name, variantOf(libs.phase1.detekt) { classifier("all") })
-    add(phase1Tools.name, variantOf(libs.phase1.ktlint) { classifier("all") })
+    add(maintenanceTools.name, variantOf(libs.maintenance.detekt) { classifier("all") })
+    add(maintenanceTools.name, variantOf(libs.maintenance.ktlint) { classifier("all") })
 }
 
-tasks.register<Sync>("preparePhase1Tools") {
+tasks.register<Sync>("prepareMaintenanceTools") {
     group = "verification"
-    from(phase1Tools)
-    into(layout.buildDirectory.dir("phase1/tools"))
+    from(maintenanceTools)
+    into(layout.buildDirectory.dir("maintenance/tools"))
 }

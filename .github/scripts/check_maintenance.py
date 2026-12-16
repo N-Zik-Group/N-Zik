@@ -13,8 +13,8 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
-CONFIG = ROOT / ".github/phase1"
-OUTPUT = ROOT / "build/phase1"
+CONFIG = ROOT / ".github/maintenance"
+OUTPUT = ROOT / "build/maintenance"
 
 
 def git(directory, *args):
@@ -204,7 +204,7 @@ private fun UpdateScreenContent(navController: Any) = 0
         ("UnusedPrivateMember", 9), ("UnusedPrivateMember", 10), ("UnusedPrivateMember", 11),
         ("UnusedParameter", 9), ("UnusedParameter", 10), ("UnusedParameter", 11),
     }
-    probe = "PhaseOneProbe.kt"
+    probe = "MaintenanceProbe.kt"
     with (directory / probe).open("x", encoding="utf-8") as file:
         file.write(source)
     staged = {**counts, probe: len(source.splitlines())}
@@ -276,7 +276,7 @@ def reference(file):
                 or not all(isinstance(value, str) and value.strip() for value in row)
                 or row[0] not in RULES or Path(row[1]).is_absolute() or ".." in Path(row[1]).parts
                 or any(c in row[1] for c in "*?\\:")):
-            raise ValueError(f"Invalid phase 1 exception: {row}")
+            raise ValueError(f"Invalid maintenance exception: {row}")
         entries[tuple(row[:3])] += 1
     return entries
 
@@ -305,8 +305,8 @@ def run():
     with tempfile.TemporaryDirectory(dir=OUTPUT) as temp:
         directory = Path(temp)
         counts = stage(directory)
-        subprocess.run([wrapper, "--no-daemon", "--max-workers=1", "--no-parallel", "-Pphase1",
-                        "preparePhase1Tools", ":ComposeN-Zik:lintDebug"], cwd=ROOT, check=True)
+        subprocess.run([wrapper, "--no-daemon", "--max-workers=1", "--no-parallel", "-Pmaintenance",
+                        "prepareMaintenanceTools", ":ComposeN-Zik:lintDebug"], cwd=ROOT, check=True)
         findings = list(lint_findings(lint))
         findings.extend(long_files(counts))
         findings.extend(scan(directory, counts))
@@ -331,5 +331,5 @@ if __name__ == "__main__":
     try:
         sys.exit(run())
     except (OSError, ValueError, KeyError, ET.ParseError, subprocess.CalledProcessError) as error:
-        print(f"Phase 1 incomplete: {error}", file=sys.stderr)
+        print(f"Maintenance checks incomplete: {error}", file=sys.stderr)
         sys.exit(2)

@@ -15,13 +15,13 @@ import xml.etree.ElementTree as ET
 # Windows drops empty GIT_CONFIG_VALUE_* entries when earlier tests restore
 # os.environ. Pass the original environment explicitly to fixture subprocesses.
 GIT_ENV = os.environ.copy()
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "phase1.py"
-SPEC = importlib.util.spec_from_file_location("phase1", SCRIPT)
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "check_maintenance.py"
+SPEC = importlib.util.spec_from_file_location("check_maintenance", SCRIPT)
 checks = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(checks)
 
 
-class PhaseOneTest(unittest.TestCase):
+class MaintenanceTest(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)

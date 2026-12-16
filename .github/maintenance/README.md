@@ -1,16 +1,16 @@
-# Mobile phase 1
+# Mobile maintenance checks
 
 From the Mobile root, after the normal Android setup (initialized submodules,
 release notes, SDK and JDK 21 on PATH), run:
 
 ```sh
-python -B .github/scripts/phase1.py
+python -B .github/scripts/check_maintenance.py
 ```
 
 Use Python 3.10 or later. Run one check at a time. The wrapper resolves two
 standalone CLI jars pinned in the version catalog and runs Debug Android Lint
 with one Gradle worker. The script runs Detekt and ktlint sequentially on a
-temporary copy under `build/phase1/`. It never formats or deletes sources.
+temporary copy under `build/maintenance/`. It never formats or deletes sources.
 Ordinary assembly has no dependency on the analysis tools.
 
 ## Reading the result
@@ -18,7 +18,7 @@ Ordinary assembly has no dependency on the analysis tools.
 - Exit 0 means no new candidates. Exit 1 means new candidates need review.
   Exit 2 means incomplete analysis. Fix missing tools, submodules, build
   errors or reports before interpreting results.
-- Read `build/phase1/report.json` for relative paths, lines and known and
+- Read `build/maintenance/report.json` for relative paths, lines and known and
   new candidates. Raw XML and CLI logs stay next to the report.
   Detekt diagnostics include best-effort enclosing declarations. The check
   compares file counts from each pinned CLI log with the staged inventory

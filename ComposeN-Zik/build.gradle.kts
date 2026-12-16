@@ -105,12 +105,12 @@ kotlin {
 }
 
 android {
-    if (providers.gradleProperty("phase1").isPresent) {
+    if (providers.gradleProperty("maintenance").isPresent) {
         lint {
             checkOnly += "UnusedResources"
             checkDependencies = true
             xmlReport = true
-            xmlOutput = rootProject.layout.buildDirectory.file("phase1/lint.xml").get().asFile
+            xmlOutput = rootProject.layout.buildDirectory.file("maintenance/lint.xml").get().asFile
             htmlReport = false
         }
     }
