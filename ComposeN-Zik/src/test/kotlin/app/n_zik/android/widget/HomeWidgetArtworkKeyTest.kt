@@ -31,6 +31,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -43,6 +45,7 @@ import org.robolectric.shadows.ShadowSystemClock
 
 import app.n_zik.android.R
 import app.n_zik.android.components.ui.screens.home.quickpicks.HomeShortcut
+import app.n_zik.android.components.ui.screens.home.quickpicks.invalidateWidgetSelection
 import app.n_zik.android.components.ui.screens.home.quickpicks.WidgetShortcutSnapshot
 import app.n_zik.android.components.ui.screens.home.quickpicks.widgetShortcutSnapshot
 import app.n_zik.android.components.ui.screens.home.quickpicks.HomeAccountIdentity
@@ -87,6 +90,75 @@ class HomeWidgetArtworkKeyTest {
         for (type in listOf("favorites", "downloaded")) {
             assertEquals(Color.RED, widgetIcon(context, type, key.accent).getPixel(0, 0))
             assertEquals(Color.BLUE, widgetIcon(context, type, next.accent).getPixel(0, 0))
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    // Join the refresh after invalidating the pending reload inside the host callback.
+    fun `failed redaction retries a skipped reload only while the widget remains installed`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val manager = mockk<AppWidgetManager>()
+        val access = ComponentName(context, QuickAccessWidgetReceiver::class.java)
+        var installed = true
+        var remove = false
+        every { manager.getAppWidgetIds(any()) } returns intArrayOf()
+        every { manager.getAppWidgetIds(access) } answers { if (installed) intArrayOf(41) else intArrayOf() }
+        every { manager.getAppWidgetOptions(41) } returns Bundle()
+        every { manager.updateAppWidget(41, any<RemoteViews>()) } answers {
+            invalidateWidgetSelection()
+            if (remove) installed = false
+            throw IllegalStateException("Host unavailable")
+        }
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        try {
+            mockkStatic(::widgetArtworkPalette)
+            every { widgetArtworkPalette(context, any()) } returns DefaultDarkColorPalette
+            assertFalse(publishHomeWidgets(context, manager))
+            remove = true
+            assertTrue(publishHomeWidgets(context, manager))
+            assertFalse(installed)
+        } finally {
+            unmockkStatic(::widgetArtworkPalette)
+            Dispatchers.resetMain()
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    // Wait for each publication before checking the Android host calls.
+    fun `a failed first id does not suppress later updates or get hidden by success`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val manager = mockk<AppWidgetManager>()
+        val access = ComponentName(context, QuickAccessWidgetReceiver::class.java)
+        val published = mutableListOf<Int>()
+        every { manager.getAppWidgetIds(any()) } returns intArrayOf()
+        every { manager.getAppWidgetIds(access) } returns intArrayOf(41, 42)
+        every { manager.getAppWidgetOptions(any()) } returns Bundle()
+        var failing = true
+        every { manager.updateAppWidget(any<Int>(), any<RemoteViews>()) } answers {
+            val id = firstArg<Int>()
+            if (id == 41 && failing) throw IllegalStateException("Host unavailable")
+            published.add(id)
+            Unit
+        }
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        try {
+            mockkStatic(::widgetShortcutSnapshot, ::widgetBadges, ::widgetArtworkPalette)
+            every { widgetArtworkPalette(context, any()) } returns DefaultDarkColorPalette
+            coEvery { widgetBadges(context, emptyList()) } returns emptyList()
+            coEvery { widgetShortcutSnapshot(context, false) } returns WidgetShortcutSnapshot(emptyList(), 0L)
+            assertFalse(publishHomeWidgets(context, manager))
+            assertEquals(listOf(42, 42), published)
+            published.clear()
+            failing = false
+            assertTrue(publishHomeWidgets(context, manager))
+            assertEquals(listOf(41, 42), published)
+        } finally {
+            every { manager.getAppWidgetIds(access) } returns intArrayOf()
+            publishHomeWidgets(context, manager)
+            unmockkStatic(::widgetShortcutSnapshot, ::widgetBadges, ::widgetArtworkPalette)
+            Dispatchers.resetMain()
         }
     }
 

@@ -8,10 +8,13 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withContext
+import timber.log.Timber
+
 import app.n_zik.android.core.backup.awaitLibraryReadyForWork
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import kotlinx.coroutines.withContext
 
 /** Refreshes installed library widgets after a startup recovery, even across process restarts. */
 internal class PlaylistWidgetRefreshWorker(context: Context, params: WorkerParameters) :
@@ -22,11 +25,18 @@ internal class PlaylistWidgetRefreshWorker(context: Context, params: WorkerParam
         if (!context.awaitLibraryReadyForWork() || Database.isClosed) return Result.retry()
 
         return withContext(NzikDispatchers.DATA) {
-            val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(ComponentName(context, PlaylistWidgetReceiver::class.java))
-            publishHomeWidgets(context, manager)
-            PlaylistWidgetManager.refreshIdleWidgets(context, manager, ids)
-            Result.success()
+            try {
+                val manager = AppWidgetManager.getInstance(context)
+                val ids = manager.getAppWidgetIds(ComponentName(context, PlaylistWidgetReceiver::class.java))
+                val complete = publishHomeWidgets(context, manager)
+                if (ids.isNotEmpty()) PlaylistWidgetManager.refreshIdleWidgets(context, manager, ids)
+                if (complete) Result.success() else Result.retry()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag("PlaylistWidget").w("Refresh failed (%s)", error.javaClass.simpleName)
+                Result.retry()
+            }
         }
     }
 

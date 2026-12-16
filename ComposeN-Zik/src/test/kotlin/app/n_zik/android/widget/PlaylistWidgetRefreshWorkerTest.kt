@@ -1,5 +1,7 @@
 package app.n_zik.android.widget
 
+import java.io.IOException
+
 import android.app.Application
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -11,11 +13,6 @@ import androidx.work.ListenableWorker
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import app.n_zik.android.MainApplication
-import app.n_zik.android.core.backup.LibraryStartup
-import app.n_zik.android.core.backup.LibraryStartupException
-import app.n_zik.android.core.backup.LibraryStartupState
-import app.n_zik.android.core.database.Database
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -24,7 +21,7 @@ import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
-import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -39,6 +36,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.MainApplication
+import app.n_zik.android.core.backup.LibraryStartup
+import app.n_zik.android.core.backup.LibraryStartupException
+import app.n_zik.android.core.backup.LibraryStartupState
+import app.n_zik.android.core.database.Database
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -110,6 +113,32 @@ class PlaylistWidgetRefreshWorkerTest {
 
         assertTrue(result.await() is ListenableWorker.Result.Success)
         coVerify(exactly = 1) { PlaylistWidgetManager.refreshIdleWidgets(context, widgetManager, currentIds) }
+    }
+
+    @Test
+    // Join the worker directly to inspect WorkManager's result.
+    fun `worker retries a transient Home failure then succeeds when widgets are removed`() = runBlocking {
+        coEvery { app.awaitLibraryReady() } returns Unit
+        every { widgetManager.getAppWidgetIds(any()) } returns intArrayOf()
+        val access = ComponentName(context, QuickAccessWidgetReceiver::class.java)
+        every { widgetManager.getAppWidgetIds(access) } returns intArrayOf(21)
+        every { PlaylistWidgetManager.currentPlayer(context, any()) } throws IllegalStateException("Unavailable")
+        val worker = PlaylistWidgetRefreshWorker(context, mockk<WorkerParameters>(relaxed = true))
+
+        assertTrue(worker.doWork() is ListenableWorker.Result.Retry)
+        verify(atLeast = 1) { PlaylistWidgetManager.currentPlayer(context, any()) }
+        every { widgetManager.getAppWidgetIds(access) } returns intArrayOf()
+        assertTrue(worker.doWork() is ListenableWorker.Result.Success)
+        coVerify(exactly = 0) { PlaylistWidgetManager.refreshIdleWidgets(any(), any(), any()) }
+    }
+
+    @Test(expected = CancellationException::class)
+    // Propagate worker cancellation to the JUnit thread.
+    fun `worker does not convert cancellation into retry`() = runBlocking {
+        coEvery { app.awaitLibraryReady() } returns Unit
+        every { widgetManager.getAppWidgetIds(any()) } throws CancellationException("Stopped")
+        PlaylistWidgetRefreshWorker(context, mockk<WorkerParameters>(relaxed = true)).doWork()
+        Unit
     }
 
     @Test

@@ -33,7 +33,6 @@ import app.n_zik.android.components.ui.screens.home.quickpicks.widgetSelectionFr
 import app.n_zik.android.components.ui.screens.home.quickpicks.widgetShortcutSnapshot
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.core.backup.LibraryStartupException
 import app.n_zik.android.core.backup.isLibraryReady
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.repository.QuickPicksRepository
@@ -152,8 +151,11 @@ internal suspend fun publishHomeWidgets(
     playbackUpdate: Boolean = false,
     timingUpdates: MutableList<WidgetTimingUpdate>? = null,
 ) = withContext(NzikDispatchers.DATA) {
-    refreshInstalledHomeWidgets(context, manager, playbackUpdate = playbackUpdate, timingUpdates = timingUpdates, ready = true)
-    Unit
+    val complete = refreshInstalledHomeWidgets(
+        context, manager, playbackUpdate = playbackUpdate, timingUpdates = timingUpdates, ready = true,
+    )
+    if (!complete && playbackUpdate) PlaylistWidgetRefreshWorker.schedule(context)
+    complete
 }
 
 private suspend fun refreshInstalledHomeWidgets(
@@ -163,6 +165,22 @@ private suspend fun refreshInstalledHomeWidgets(
     playbackUpdate: Boolean = false,
     timingUpdates: MutableList<WidgetTimingUpdate>? = null,
     ready: Boolean = context.isLibraryReady(),
+): Boolean = try {
+    refreshHomeContent(context, manager, requested, playbackUpdate, timingUpdates, ready)
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (error: Exception) {
+    Timber.tag("HomeWidget").w("Cannot refresh widgets (%s)", error.javaClass.simpleName)
+    false
+}
+
+private suspend fun refreshHomeContent(
+    context: Context,
+    manager: AppWidgetManager,
+    requested: HomeWidget?,
+    playbackUpdate: Boolean,
+    timingUpdates: MutableList<WidgetTimingUpdate>?,
+    ready: Boolean,
 ): Boolean {
     val profile = getActiveProfile(context)
     val scope = context.homeWidgetScope()
@@ -171,18 +189,26 @@ private suspend fun refreshInstalledHomeWidgets(
     fun accessCurrent() = revision == widgetContentRevision && current()
 
     // A previous load may still own either mutex when the account changes.
+    var retry = false
     val pending = HomeWidget.entries.filter { widget ->
-        widget.redactIfStale(context, manager, profile, scope, ::current) || requested == null || requested == widget
+        val cleared = widget.redactIfStale(context, manager, profile, scope, ::current)
+        if (cleared == Publication.RETRY) retry = true
+        cleared != Publication.SKIPPED || requested == null || requested == widget
     }
     if (!ready) return false
     var published = false
     for (widget in pending) {
-        if (!current()) return false
+        if (!current()) return true
         val valid = if (widget == HomeWidget.ACCESS) ::accessCurrent else ::current
-        if (widget.publish(context, manager, playbackUpdate, timingUpdates, profile, scope, valid)) published = true
+        when (widget.publish(context, manager, playbackUpdate, timingUpdates, profile, scope, valid)) {
+            Publication.PUBLISHED -> published = true
+            Publication.RETRY -> retry = true
+            Publication.SKIPPED -> Unit
+        }
     }
+    if (!current()) return true
     if (published && !playbackUpdate) requestPlayerUpdate(context)
-    return true
+    return !retry
 }
 
 internal data class HomeWidgetScope(
@@ -214,6 +240,8 @@ internal data class HomeWidgetShelf(
     }
 }
 
+private enum class Publication { SKIPPED, PUBLISHED, RETRY }
+
 private enum class HomeWidget(private val receiver: Class<out HomeWidgetReceiver>) {
     ACCESS(QuickAccessWidgetReceiver::class.java),
     PICKS(QuickPicksWidgetReceiver::class.java);
@@ -224,22 +252,48 @@ private enum class HomeWidget(private val receiver: Class<out HomeWidgetReceiver
     fun installed(context: Context, manager: AppWidgetManager): IntArray =
         manager.getAppWidgetIds(ComponentName(context, receiver))
 
+    private suspend fun publishEach(
+        context: Context,
+        manager: AppWidgetManager,
+        ids: IntArray,
+        current: () -> Boolean,
+        update: suspend (Int) -> Unit,
+    ): Publication {
+        var failed = false
+        for (id in ids) {
+            if (!current()) return Publication.SKIPPED
+            try {
+                update(id)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag("HomeWidget").w("Cannot publish %s (%s)", name, error.javaClass.simpleName)
+                if (id in installed(context, manager)) failed = true
+            }
+        }
+        return when {
+            !current() -> Publication.SKIPPED
+            failed -> Publication.RETRY
+            else -> Publication.PUBLISHED
+        }
+    }
+
     suspend fun redactIfStale(
         context: Context,
         manager: AppWidgetManager,
         profile: String,
         scope: HomeWidgetScope,
         current: () -> Boolean,
-    ): Boolean {
+    ): Publication {
         val key = shelf?.key
-        if (key?.profile == profile && key.scope == scope) return false
+        if (key?.profile == profile && key.scope == scope) return Publication.SKIPPED
         val ids = installed(context, manager)
-        if (!current() || ids.isEmpty()) return false
+        if (!current() || ids.isEmpty()) return Publication.SKIPPED
         shelf = null
-        try {
+        return try {
             val player = PlaylistWidgetManager.currentPlayer(context, profile)
             val palette = widgetArtworkPalette(context, player.artworkColors)
-            ids.forEach { id ->
+            publishEach(context, manager, ids, { shelf == null && current() }) { id ->
                 manager.publishPlaybackWidget(id, manager.getAppWidgetOptions(id), null, { shelf == null && current() }) { options ->
                     homeWidgetViews(context, options, palette, emptyList(), this == PICKS, player)
                 }
@@ -248,8 +302,8 @@ private enum class HomeWidget(private val receiver: Class<out HomeWidgetReceiver
             throw cancelled
         } catch (error: Exception) {
             Timber.tag("HomeWidget").w("Cannot clear %s (%s)", name, error.javaClass.simpleName)
+            if (current() && installed(context, manager).any { it in ids }) Publication.RETRY else Publication.SKIPPED
         }
-        return true
     }
 
     suspend fun publish(
@@ -260,12 +314,12 @@ private enum class HomeWidget(private val receiver: Class<out HomeWidgetReceiver
         profile: String,
         scope: HomeWidgetScope,
         current: () -> Boolean,
-    ): Boolean = mutex.withLock {
-        if (!current()) return@withLock false
+    ): Publication = mutex.withLock {
+        if (!current()) return@withLock Publication.SKIPPED
         val ids = installed(context, manager)
         if (ids.isEmpty()) {
             shelf = null
-            return@withLock false
+            return@withLock Publication.SKIPPED
         }
         try {
             val player = PlaylistWidgetManager.currentPlayer(context, profile)
@@ -279,15 +333,16 @@ private enum class HomeWidget(private val receiver: Class<out HomeWidgetReceiver
                 val selection = if (this == ACCESS) widgetShortcutSnapshot(context, recommendationsOnly = false) else null
                 val shortcuts = songs?.map { HomeShortcut("quickPick", it.id, it.title, it.thumbnailUrl) }
                     ?: requireNotNull(selection).items.take(QUICK_ACCESS_SIZE)
-                if (!current()) return@withLock false
+                if (!current()) return@withLock Publication.SKIPPED
                 val cards = widgetCards(context, profile, shortcuts, key.accent)
-                if (cards.size != shortcuts.size) return@withLock false
+                if (!current()) return@withLock Publication.SKIPPED
+                if (cards.size != shortcuts.size) return@withLock Publication.RETRY
                 HomeWidgetShelf(
                     key, shortcuts, prepareHomeWidgetItems(context, cards, songs?.map { it.cleanArtistsText() }),
                     selection?.timestamp,
                 )
             }
-            if (!current()) return@withLock false
+            if (!current()) return@withLock Publication.SKIPPED
             val badges = widgetBadges(context, content.shortcuts)
             val decorated = withContext(NzikDispatchers.MEDIA) {
                 content.items.mapIndexed { index, item ->
@@ -299,9 +354,9 @@ private enum class HomeWidget(private val receiver: Class<out HomeWidgetReceiver
                     }
                 }
             }
-            if (!current()) return@withLock false
+            if (!current()) return@withLock Publication.SKIPPED
             shelf = content
-            ids.forEach { id ->
+            publishEach(context, manager, ids, { shelf === content && current() }) { id ->
                 manager.publishPlaybackWidget(
                     id, manager.getAppWidgetOptions(id), timingUpdates,
                     stillCurrent = { shelf === content && current() },
@@ -309,16 +364,11 @@ private enum class HomeWidget(private val receiver: Class<out HomeWidgetReceiver
                     homeWidgetViews(context, options, palette, decorated, this == PICKS, player)
                 }
             }
-            true
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: LibraryStartupException) {
-            Timber.tag("HomeWidget").w("Library unavailable, deferring widget refresh")
-            PlaylistWidgetRefreshWorker.schedule(context)
-            false
         } catch (error: Exception) {
             Timber.tag("HomeWidget").w("Could not update %s (%s)", name, error.javaClass.simpleName)
-            false
+            if (current()) Publication.RETRY else Publication.SKIPPED
         }
     }
 }
