@@ -22,6 +22,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 import app.n_zik.android.components.glass.glassBlurKey
+import app.n_zik.android.core.profiles.invalidateProfileStorageIdentity
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.getActiveProfile
@@ -107,6 +108,30 @@ class ThemeCollectionArchiveTest : ThemeArchiveFixture() {
     }
 
     @Test
+    // The JUnit fixture exports the archive through a suspend API.
+    fun `direct restore rejects a replaced profile and discards staging`() = runBlocking {
+        val target = getActiveProfile(context)
+        val saved = theme("12345678-1111-2222-3333-123456789015")
+        val archive = File.createTempFile("source-", ".zip", context.cacheDir)
+        try {
+            archive.writeBytes(export(saved))
+            val selection = ThemeCollectionImport(Uri.fromFile(archive), setOf(saved.id))
+            fun stages() = context.cacheDir.listFiles().orEmpty().filter { it.name.startsWith("theme-collection-") }
+            val before = stages()
+            assertThrows(IllegalStateException::class.java) {
+                restoreSelectedThemeCollection(context, target, selection) {
+                    invalidateProfileStorageIdentity(context, target)
+                }
+            }
+            assertEquals(before, stages())
+            assertNull(ThemeStoreLibrary(profileDataPrefs(context, target)).download(saved.id))
+            assertEquals(ThemeCollectionResult(1, 0), restoreSelectedThemeCollection(context, target, selection))
+        } finally {
+            archive.delete()
+        }
+    }
+
+    @Test
     fun selectedCollectionRestoresIntoChosenProfileOnly() = runBlocking {
         val target = "theme-restore-test-profile"
         val active = getActiveProfile(context)
@@ -114,7 +139,8 @@ class ThemeCollectionArchiveTest : ThemeArchiveFixture() {
         val archive = kotlin.io.path.createTempFile(context.cacheDir.toPath(), suffix = ".zip").toFile()
         try {
             archive.writeBytes(export(saved))
-            val restored = restoreSelectedThemeCollection(context, target, ThemeCollectionImport(Uri.fromFile(archive), setOf(saved.id)))
+            val selection = ThemeCollectionImport(Uri.fromFile(archive), setOf(saved.id))
+            val restored = prepareSelectedThemeCollection(context, target, selection).use { it.install() }
             assertEquals(ThemeCollectionResult(1, 0), restored)
             assertEquals(saved.id, ThemeStoreLibrary(profileDataPrefs(context, target)).download(saved.id)?.id)
             assertNull(ThemeStoreLibrary(profileDataPrefs(context, active)).download(saved.id))

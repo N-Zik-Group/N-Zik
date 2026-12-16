@@ -35,6 +35,7 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -52,10 +53,18 @@ internal fun restoreSelectedThemeCollection(
     context: Context,
     target: String,
     selection: ThemeCollectionImport,
-): ThemeCollectionResult =
-    checkNotNull(context.contentResolver.openInputStream(selection.source)).use {
-        restoreThemeCollection(context, it, ThemeStoreLibrary(profileDataPrefs(context, target)), selection.ids)
+    ensureActive: () -> Unit = {},
+): ThemeCollectionResult {
+    check(getActiveProfile(context) == target)
+    val owner = checkNotNull(profileStorageIdentity(context, target))
+    return prepareSelectedThemeCollection(context, target, selection).use { prepared ->
+        DatabaseRestoreJournal.withProfileStorageMutation(context) {
+            ensureActive()
+            check(getActiveProfile(context) == owner.id && profileStorageIdentity(context, target) == owner)
+            prepared.install()
+        }
     }
+}
 
 internal class ThemeCollectionBackupState(
     val canSubmit: Boolean,
@@ -181,8 +190,7 @@ internal fun rememberThemeCollectionBackup(
         scope.launch {
             try {
                 val result = withContext(NzikDispatchers.DATA) {
-                    check(getActiveProfile(context) == profile)
-                    restoreSelectedThemeCollection(context, profile, selection)
+                    restoreSelectedThemeCollection(context, profile, selection) { ensureActive() }
                 }
                 Toaster.s(context.getString(R.string.theme_backup_import_success, result.imported, result.skipped))
                 complete()

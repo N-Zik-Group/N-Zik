@@ -184,10 +184,11 @@ internal fun prepareSelectedThemeCollection(
     target: String,
     selection: ThemeCollectionImport,
 ): PreparedThemeCollection {
-    val archive = checkNotNull(context.contentResolver.openInputStream(selection.source)).use {
-        stageThemeCollection(context, it, CollectionZipLimit)
-    }
+    var staged: File? = null
     try {
+        val archive = checkNotNull(context.contentResolver.openInputStream(selection.source)).use {
+            stageThemeCollection(context, it, CollectionZipLimit).also { file -> staged = file }
+        }
         val library = ThemeStoreLibrary(profileDataPrefs(context, target))
         val validated = ZipFile(archive).use { validateThemeCollectionRestore(it, library, selection.ids) }
         return PreparedThemeCollection(archive) { zip ->
@@ -196,7 +197,7 @@ internal fun prepareSelectedThemeCollection(
             ThemeCollectionResult(imported, selection.ids.size - imported)
         }
     } catch (error: Throwable) {
-        archive.delete()
+        staged?.delete()
         throw error
     }
 }
