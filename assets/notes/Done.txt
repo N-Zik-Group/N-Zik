@@ -2744,3 +2744,25 @@ Fixed:
   - PlaylistQuickPickSource checks current names and artwork and drops missing local targets.
 - fix(youtube): skip stale album bookmarks and artist follows
   - YouTubeLibraryPush rechecks the target and current consent before sending. Sync defaults remain unchanged.
+- fix(downloads): verify damaged downloads before removing them at startup
+  - DownloadValidator checks file coverage, legacy byte counts and SABR digests. Inconclusive storage errors leave the download intact.
+  - DownloadCorruptionRecovery checks the current profile, cache and indexed attempt again after readers release the file. StartupDownloadAccounting reports confirmed losses without delaying healthy files.
+- fix(downloads): keep queue and playlist downloads responsive during repairs
+  - DownloadCommandLedger lets ready tracks proceed while damaged files are in use. Repaired or replaced downloads are skipped when the batch resumes.
+  - PlaylistBatchDownloads checks the exact recovering attempt in the toolbar, selection and confirmation. Online batches wait outside the database writer and offline batches use cached audio.
+  - DownloadSubmission rechecks the playlist session before dispatch. BatchDownloadProgress isolates overlapping batches and ignores duplicate command deliveries. Notification cancellation also invalidates pending additions and quality replacements.
+- fix(auto): refill suggestions after filtering and refresh empty playlist artwork
+  - PlaylistQuickPickSource keeps surviving entries in order and checks additional candidates without extending the cache lifetime.
+  - AutoSuggestedQueueLoader preserves custom artwork and uses the themed fallback when an empty playlist has no cover.
+- fix(rescue): release unused access to replaced theme exports
+  - RescueThemesCard records grants acquired by Rescue and checks other profiles before releasing an older archive. Failed saves preserve the previous selection.
+- fix(themes): prevent a staged collection from reaching a replaced profile
+  - ThemeCollectionBackupUi checks the active profile and storage generation under the mutation lock before installation. ThemeCollectionArchive cleans up staged files on failure.
+- fix(creator): space out checks for submissions awaiting a decision
+  - ThemeStoreAlertWorker delays retries independently for each account and pull request, up to one day. Manual refresh and late decision notifications remain available.
+- fix(youtube): skip episodes removed while a library request is waiting
+  - YouTubeLibraryPush checks the saved playlist, membership and account permissions again before sending. YouTube Music sync remains disabled.
+
+Other:
+- test(playback): measure SABR verification reads on Android API 24 to 26
+  - LegacySabrIntegrityTest counts bytes and reads for 512 KiB and 8 MiB samples under Robolectric. Concurrent checks share a scan and reopening the file triggers a fresh check.
