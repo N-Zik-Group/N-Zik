@@ -93,7 +93,7 @@ object DownloadValidator {
 
     internal data class CompletedVerification(
         val verified: Map<Download, Long>,
-        val unreadable: Set<Download>,
+        val damaged: Map<Download, String?>,
     )
 
     /** Returns null when a cache scan loses its profile owner or is interrupted. */
@@ -102,22 +102,32 @@ object DownloadValidator {
         completed: List<Download>,
         isOwnerCurrent: () -> Boolean,
     ): CompletedVerification? {
-        val unreadable = mutableSetOf<Download>()
+        val damaged = mutableMapOf<Download, String?>()
         val verified = buildMap {
             for (download in completed) {
                 if (!isOwnerCurrent()) return null
                 val key = download.request.cacheKey
-                val length = validatedDownloadLength(cache, key, download.contentLength) ?: continue
                 try {
-                    if (cache.verifySabrDigest(key)) put(download, length)
+                    val length = validatedDownloadLength(cache, key, download.contentLength)
+                    val shortLegacyPrefix = length != null && download.contentLength <= 0L &&
+                        key == download.request.id && download.bytesDownloaded > length &&
+                        ContentMetadata.getContentLength(cache.getContentMetadata(key)) <= 0L
+                    if (length == null || shortLegacyPrefix) {
+                        if (confirmedMissingOrShort(cache, download)) damaged[download] = null
+                        continue
+                    }
+                    val identity = cache.getContentMetadata(key).get(DOWNLOAD_REPRESENTATION_KEY, null as String?)
+                    if (cache.verifySabrDigest(key, identity)) put(download, length)
+                    else if (identity != null) damaged[download] = identity
                 } catch (_: InterruptedIOException) {
                     return null
                 } catch (failure: IOException) {
-                    unreadable.add(download)
+                    Timber.tag("DownloadValidator").w("Unable to read downloaded audio")
+                } catch (failure: SecurityException) {
                     Timber.tag("MyDownloadHelper").w(failure, "Could not revalidate completed audio")
                 }
             }
         }
-        return CompletedVerification(verified, unreadable)
+        return CompletedVerification(verified, damaged)
     }
 }
