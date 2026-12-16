@@ -1,6 +1,6 @@
 # Build & Test Rules
 
-**Version:** 1.16.2 | **Last updated:** 2026-12-03
+**Version:** 1.17.0 | **Last updated:** 2026-12-16
 
 ## Gradle Version Catalog
 
@@ -210,7 +210,7 @@ New features/bug fixes should include at least one test. If no test framework is
 
 ## Code Formatting
 
-- ktlint/detekt are **NOT configured** in this project — no lint task exists; do not search for one
+- Run `python -B .github/scripts/phase1.py` for focused read-only ktlint, Detekt, Android Lint and file size checks. See [Phase 1](../.github/phase1/README.md) for scope and reference maintenance.
 - Use Android Studio auto-format for consistent style
 - Follow existing file formatting patterns
 - No trailing whitespace, newline at end of file

@@ -1,0 +1,10 @@
+build:
+  maxIssues: 2147483647
+style:
+  active: true
+  UnusedParameter:
+    active: true
+  UnusedPrivateMember:
+    active: true
+  UnusedPrivateProperty:
+    active: true

@@ -4,6 +4,7 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - '.github/phase1/**'
       - '.github/scripts/**'
       - '.github/tests/**'
       - '.github/workflows/android-checks.yml'
@@ -57,7 +58,7 @@ jobs:
         run: printf 'N-Zik Android checks\n' > ComposeN-Zik/src/androidMain/res/raw/release_notes.txt
       - name: Assemble Debug and test critical paths
         run: |
-          ./gradlew --no-daemon :ComposeN-Zik:assembleDebug :ComposeN-Zik:testDebugUnitTest \
+          ./gradlew --no-daemon --max-workers=1 :ComposeN-Zik:assembleDebug :ComposeN-Zik:testDebugUnitTest \
             --tests '*StreamUrlCacheTest' \
             --tests '*PlaybackFailureClassificationTest' \
             --tests '*OfflineGateDnsTest' \
@@ -66,3 +67,5 @@ jobs:
             --tests '*SettingsSearchTargetTest' \
             --tests '*ProfileStorageCleanupTargetTest' \
             --tests '*AutoRealHandlerSelectionTest'
+      - name: Check Kotlin hygiene and unused Android resources
+        run: python3 -B .github/scripts/phase1.py
