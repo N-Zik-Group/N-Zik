@@ -156,7 +156,7 @@ class PlaylistDownloadBatchOffMainTest {
 
         assertEquals(listOf("id_1", "id_2", "id_4"), requested)
         verify(exactly = 1) { MyDownloadHelper.startBatchDownload(3) }
-        verify(exactly = 1) { MyDownloadHelper.skipBatchCompleted(1) }
+        assertEquals(1, MyDownloadHelper.batchCompleted)
         assertEquals(3, threads.size)
         threads.forEach { assertNotEquals(callerThread, it) }
         verify(exactly = 0) { cache.removeResource(any()) }
@@ -202,6 +202,7 @@ class PlaylistDownloadBatchOffMainTest {
             secondArg<suspend Database.() -> Unit>().invoke(Database)
         }
         mockkObject(MyDownloadHelper)
+        every { MyDownloadHelper.downloads } returns MutableStateFlow(emptyMap<String, Download>())
         val profile = ProfileStorageIdentity("profile", "generation")
         val owner = ProfileDownloadCommands(profile, profile)
         coEvery { MyDownloadHelper.addDownloadInBatch(context, any(), owner) } coAnswers {
@@ -219,6 +220,7 @@ class PlaylistDownloadBatchOffMainTest {
         withContext(NzikDispatchers.DATA) {
             runAdmittedDownloadBatch(context, tracks, owner, online = true)
         }
+        coVerify(exactly = 2) { MyDownloadHelper.addDownloadInBatch(context, any(), owner) }
 
         verify(exactly = 0) { cache.removeResource(any()) }
         coVerify(exactly = 0) { formats.deleteBySongId(any()) }

@@ -1,22 +1,19 @@
 package app.n_zik.android.components.dialog.media
 
 import android.content.Context
-import kotlinx.coroutines.launch
 
 import androidx.compose.runtime.MutableState
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
 import app.n_zik.android.appContext
-import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.services.ProfileDownloadCommands
-import app.n_zik.android.download.utils.canStartManualDownload
+import app.n_zik.android.download.utils.unavailableBatchDownloadIds
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.components.tab.toolbar.ConfirmDialog
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 @UnstableApi
 abstract class MediaDownloadDialog(
@@ -47,7 +44,8 @@ abstract class MediaDownloadDialog(
     internal fun confirmDownload(owner: ProfileDownloadCommands, requirePlayer: Boolean, online: Boolean) {
         val allSongs = confirmationSongs
         val downloads = MyDownloadHelper.downloads.value
-        val songsToDownload = allSongs.filter { song -> canStartManualDownload(downloads[song.id]?.state) }
+        val excluded = downloads.unavailableBatchDownloadIds(MyDownloadHelper.recoveringDownloads.value)
+        val songsToDownload = allSongs.filterNot { it.id in excluded }
 
         if (songsToDownload.isEmpty()) {
             Toaster.i(R.string.downloads_empty_message)
@@ -61,9 +59,9 @@ abstract class MediaDownloadDialog(
             return
         }
 
-        if (online) onBatchStart(songsToDownload.size)
         onDismiss()
-        NzikDispatchers.fireAndForget(NzikDispatchers.DATA).launch {
+        val start = if (online) ({ onBatchStart(songsToDownload.size) }) else null
+        MyDownloadHelper.launchMediaBatch(owner, start) {
             runAdmittedDownloadBatch(context, songsToDownload, owner, online)
         }
     }
@@ -82,9 +80,12 @@ internal suspend fun runAdmittedDownloadBatch(
         MyDownloadHelper.copyCachedDownloadBatch(context, songs.map(Song::asMediaItem), owner)
         return
     }
-    Database.awaitWriteBatch(retries = 1) {
-        songs.forEach { song ->
-            MyDownloadHelper.addDownloadInBatch(context, song.asMediaItem, owner)
+    var accepted = 0
+    try {
+        MyDownloadHelper.forEachReadySong(songs) { song ->
+            if (MyDownloadHelper.addDownloadInBatch(context, song.asMediaItem, owner)) accepted++
         }
+    } finally {
+        MyDownloadHelper.finishMediaBatch(accepted)
     }
 }

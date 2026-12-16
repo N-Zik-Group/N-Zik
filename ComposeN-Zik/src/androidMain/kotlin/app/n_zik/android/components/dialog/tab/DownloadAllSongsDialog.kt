@@ -32,7 +32,9 @@ class DownloadAllSongsDialog internal constructor(
     private val pendingOwner: MutableState<ProfileDownloadCommands?> = mutableStateOf(null),
     private val requirePlayer: Boolean = true,
     private val allowOffline: Boolean = false,
-    private val unavailableIds: () -> Set<String> = { MyDownloadHelper.downloads.value.unavailableBatchDownloadIds() },
+    private val unavailableIds: () -> Set<String> = {
+        MyDownloadHelper.downloads.value.unavailableBatchDownloadIds(MyDownloadHelper.recoveringDownloads.value)
+    },
 ) : MediaDownloadDialog(pendingSongs, { sourceSongs().filterNot { it.isLocal } }, binder), MenuIcon, Descriptive {
 
     companion object {
@@ -52,12 +54,13 @@ class DownloadAllSongsDialog internal constructor(
             getSongs: () -> List<Song>,
         ): DownloadAllSongsDialog {
             val downloads = MyDownloadHelper.downloads.collectAsStateWithLifecycle()
+            val recovering = MyDownloadHelper.recoveringDownloads.collectAsStateWithLifecycle()
             return DownloadAllSongsDialog(
                 remember { mutableStateOf(null) }, getSongs, LocalPlayerServiceBinder.current,
                 pendingOwner = remember { mutableStateOf(null) },
                 requirePlayer = requirePlayer,
                 allowOffline = allowOffline,
-                unavailableIds = { downloads.value.unavailableBatchDownloadIds() },
+                unavailableIds = { downloads.value.unavailableBatchDownloadIds(recovering.value) },
             )
         }
     }
@@ -73,6 +76,8 @@ class DownloadAllSongsDialog internal constructor(
     override val menuLongClickLabel: String
         @Composable get() = stringResource(messageId)
     override val iconId: Int = ToolbarAction.DOWNLOAD.icon
+    internal fun excludedIds() = unavailableIds()
+
     override val isEnabled: Boolean get() {
         val excluded = unavailableIds()
         return getSongs().any { it.id !in excluded }
@@ -97,9 +102,9 @@ class DownloadAllSongsDialog internal constructor(
         if (songs.isNotEmpty()) {
             openForSongs(songs)
         } else {
-            app.n_zik.android.core.utils.Toaster.toast(
+            Toaster.toast(
                 appTextResources().getString(R.string.downloads_empty_message),
-                type = app.n_zik.android.core.utils.Toaster.Type.INFO
+                type = Toaster.Type.INFO
             )
         }
     }
@@ -136,5 +141,3 @@ class DownloadAllSongsDialog internal constructor(
         confirmDownload(owner, requirePlayer, online)
     }
 }
-
-

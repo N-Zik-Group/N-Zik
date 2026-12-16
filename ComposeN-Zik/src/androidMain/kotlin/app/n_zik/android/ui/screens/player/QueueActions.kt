@@ -71,7 +71,6 @@ internal fun QueueActions(
     locateCurrentWindow: () -> Int,
     selectionResultsReady: Boolean,
     canSelect: () -> Boolean,
-    isDownloadCompleted: (String) -> Boolean,
     hasDownload: (String) -> Boolean,
 ): QueueActionPresentation {
     val exportDialog = ExportSongsToCSVDialog.deferred(
@@ -144,8 +143,9 @@ internal fun QueueActions(
         if (!offlineMode) {
             put(ToolbarAction.DISCOVER, discover)
             put(ToolbarAction.DOWNLOAD, itemSelector.guard(downloadAllDialog) {
+                val excluded = downloadAllDialog.excludedIds()
                 selectedQueueWindows().any {
-                    !it.mediaItem.isLocal && !isDownloadCompleted(it.mediaItem.normalizedSongId)
+                    !it.mediaItem.isLocal && it.mediaItem.normalizedSongId !in excluded
                 }
             })
         }

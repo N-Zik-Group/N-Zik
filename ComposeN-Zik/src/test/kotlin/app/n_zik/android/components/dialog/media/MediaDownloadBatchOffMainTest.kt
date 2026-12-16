@@ -2,18 +2,14 @@ package app.n_zik.android.components.dialog.media
 
 import android.content.Context
 import androidx.media3.common.MediaItem
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.FormatTable
-import app.n_zik.android.download.services.ProfileDownloadCommands
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.models.Song
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import androidx.media3.exoplayer.offline.Download
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.After
@@ -24,6 +20,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.FormatTable
+import app.n_zik.android.download.services.ProfileDownloadCommands
+import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.models.Song
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -44,6 +47,7 @@ class MediaDownloadBatchOffMainTest {
             Song(id = id, title = id, durationText = null, thumbnailUrl = "https://example.com/cover.jpg")
         }
         mockkObject(Database, MyDownloadHelper)
+        every { MyDownloadHelper.downloads } returns MutableStateFlow(emptyMap<String, Download>())
         every { Database.formatTable } returns formats
         coEvery { Database.awaitWriteBatch<Unit>(1, any()) } coAnswers {
             secondArg<suspend Database.() -> Unit>().invoke(Database)

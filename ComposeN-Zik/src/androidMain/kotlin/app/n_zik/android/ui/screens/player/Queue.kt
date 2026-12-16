@@ -287,7 +287,6 @@ fun Queue(
             },
             selectionResultsReady = !queueSearchPending,
             canSelect = { !forceShimmer && !queueSearchPending && rowsOnDisplay.isNotEmpty() },
-            isDownloadCompleted = { it in downloadedIds },
             hasDownload = { it in downloadsMapState },
         )
         val rowActions = QueueRowActions(
