@@ -182,6 +182,7 @@
     <string name="player_like_icon_striped">Ratllat</string>
     <string name="player_progress_both">Ambdós</string>
     <string name="player_progress_mini_player">Reproductor minimitzat</string>
+    <string name="player_progress_mini_player_line">Minimized player (bottom line)</string>
     <string name="settings_action_bar_show_lyrics_button">Mostra el botó de Lletres</string>
     <!-- Player Background -->
     <string name="player_background_black_cherry_cosmos">Cosmos de cirera negra</string>

@@ -182,6 +182,7 @@
     <string name="player_like_icon_striped">Striped</string>
     <string name="player_progress_both">両方</string>
     <string name="player_progress_mini_player">最小化したプレイヤー</string>
+    <string name="player_progress_mini_player_line">最小化されたプレーヤー（ボトムライン）</string>
     <string name="settings_action_bar_show_lyrics_button">歌詞ボタン</string>
     <!-- Player Background -->
     <string name="player_background_black_cherry_cosmos">ブラックチェリーコスモス</string>

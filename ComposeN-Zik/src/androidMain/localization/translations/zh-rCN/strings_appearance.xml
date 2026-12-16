@@ -182,6 +182,7 @@
     <string name="player_like_icon_striped">条纹风格</string>
     <string name="player_progress_both">两者</string>
     <string name="player_progress_mini_player">最小化播放器</string>
+    <string name="player_progress_mini_player_line">最小化的玩家 (底部线)</string>
     <string name="settings_action_bar_show_lyrics_button">显示歌词按钮</string>
     <!-- Player Background -->
     <string name="player_background_black_cherry_cosmos">黑色的渡渡渡鸟宇宙飞龙</string>

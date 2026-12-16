@@ -182,6 +182,7 @@
     <string name="player_like_icon_striped">Stripete</string>
     <string name="player_progress_both">Begge</string>
     <string name="player_progress_mini_player">Minimert spiller</string>
+    <string name="player_progress_mini_player_line">Minimert spiller (nederste linje)</string>
     <string name="settings_action_bar_show_lyrics_button">Tekst-knapp</string>
     <!-- Player Background -->
     <string name="player_background_black_cherry_cosmos">Svart kirsebærkopper</string>

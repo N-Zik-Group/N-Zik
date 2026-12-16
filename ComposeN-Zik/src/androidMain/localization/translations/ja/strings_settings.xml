@@ -629,6 +629,9 @@
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
     <string name="settings_youtube_search_paused_description">検索は、検索履歴が一時停止している間ゲストモードを使用します。履歴が再開されると、あなたの選択は復元されます。</string>
     <string name="settings_youtube_authenticated_search_label">検索にアカウントを使用</string>
+    <string name="settings_youtube_logout_browser_retained">あなたのGoogleアカウントは、組み込みブラウザにサインインを維持することができます。このプロファイルを使用している誰でもパスワードなしでログインすることができます。</string>
+    <string name="settings_youtube_logout_forget">このブラウザのサインインを忘れてください</string>
+    <string name="settings_youtube_logout_forget_description">すべてのYouTubeチャンネルを含む、このブラウザプロファイルのクッキーとサイトデータを消去します。その他のブラウザプロファイルは、サインイン状態を維持します。</string>
     <string name="settings_youtube_logout_confirmation">N-ZikでYouTubeの音楽からログオフしますか？ローカルライブラリとダウンロードはこのデバイスに残ります。</string>
     <string name="settings_youtube_connection_required_description">このオプションを有効にするにはまずYouTubeに接続してください</string>
     <string name="settings_youtube_library_sync_content_description">プレイリスト、アルバム、アーティスト、歴史、などなど</string>
@@ -658,4 +661,11 @@
     <string name="video_subtitle_size_description">ミュージックビデオの字幕のサイズを調整します。</string>
     <string name="video_subtitle_background">字幕の背景</string>
     <string name="video_subtitle_background_description">より良いコントラストのために字幕の後ろに暗い背景を追加します。</string>
+    <string name="glass_top_bar">上部バー</string>
+    <string name="glass_top_bar_description">ステータスバーを含むN-Zikヘッダのスタイルを設定します。ヘッダーが折りたたまれるとエフェクトは消えます。</string>
+    <string name="glass_system_status_bar">ステータスバー</string>
+    <string name="glass_system_status_bar_description">ヘッダーが崩壊したときに、Android のクロックとステータスアイコンの背後に効果を保持します。</string>
+    <string name="glass_system_status_bar_managed">上部バーに含まれています。ステータスバーのスタイルを個別に設定するには、上部バーを無効にします。</string>
+    <string name="glass_system_navigation_bar">Android ナビゲーションバー</string>
+    <string name="glass_system_navigation_bar_description">Android ナビゲーションボタンまたはジェスチャーハンドルの背後にある領域をスタイルします。</string>
 </resources>

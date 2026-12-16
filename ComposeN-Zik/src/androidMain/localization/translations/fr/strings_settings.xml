@@ -630,6 +630,9 @@ Volume BAS : titre précédent</string>
     <string name="settings_youtube_authenticated_search_description">Lorsque cette option est désactivée, les recherches sont effectuées en mode « invité », sans passer par votre compte ; elles n\'apparaissent donc pas dans votre historique de recherche ni dans vos suggestions YouTube.</string>
     <string name="settings_youtube_search_paused_description">Les recherches s\'effectuent en mode invité tant que l\'historique de recherche est suspendu. Votre choix sera rétabli lorsque l\'historique reprendra.</string>
     <string name="settings_youtube_authenticated_search_label">Utiliser le compte pour effectuer des recherches</string>
+    <string name="settings_youtube_logout_browser_retained">Il se peut que votre compte Google reste connecté au navigateur intégré. Toute personne utilisant ce profil pourrait se reconnecter sans mot de passe.</string>
+    <string name="settings_youtube_logout_forget">Oublier cette connexion via le navigateur</string>
+    <string name="settings_youtube_logout_forget_description">Effacez les cookies et les données du site pour ce profil de navigateur, y compris toutes ses chaînes YouTube. Les autres profils de navigateur resteront connectés.</string>
     <string name="settings_youtube_logout_confirmation">Vous souhaitez vous déconnecter de YouTube Music sur N-Zik ? Votre bibliothèque locale et vos téléchargements resteront sur cet appareil.</string>
     <string name="settings_youtube_connection_required_description">Connectez-vous d\'abord à YouTube pour activer cette option</string>
     <string name="settings_youtube_library_sync_content_description">Playlists, albums, artistes, histoire, etc.</string>
@@ -659,4 +662,11 @@ Volume BAS : titre précédent</string>
     <string name="video_subtitle_size_description">Réglez la taille des sous-titres des clips musicaux.</string>
     <string name="video_subtitle_background">Arrière-plan des sous-titres</string>
     <string name="video_subtitle_background_description">Ajoutez un fond sombre derrière les sous-titres pour améliorer le contraste.</string>
+    <string name="glass_top_bar">Barre supérieure</string>
+    <string name="glass_top_bar_description">Personnalisez l\'apparence de l\'en-tête N-Zik dans son intégralité, y compris la barre d\'état. L\'effet disparaît lorsque l\'en-tête est réduit.</string>
+    <string name="glass_system_status_bar">Barre d\'état</string>
+    <string name="glass_system_status_bar_description">Conservez l\'effet derrière l\'horloge Android et les icônes d\'état lorsque l\'en-tête est repliée.</string>
+    <string name="glass_system_status_bar_managed">Inclus dans la barre supérieure. Désactivez la barre supérieure pour personnaliser la barre d\'état séparément.</string>
+    <string name="glass_system_navigation_bar">Barre de navigation Android</string>
+    <string name="glass_system_navigation_bar_description">Personnalisez l\'apparence de la zone située derrière les boutons de navigation Android ou la barre de gestuelle.</string>
 </resources>

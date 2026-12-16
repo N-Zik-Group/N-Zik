@@ -629,6 +629,9 @@
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
     <string name="settings_youtube_search_paused_description">Suchen verwenden den Gastmodus, während der Suchverlauf angehalten wird. Ihre Wahl wird wiederhergestellt, wenn der Verlauf fortfährt.</string>
     <string name="settings_youtube_authenticated_search_label">Konto für Suchen verwenden</string>
+    <string name="settings_youtube_logout_browser_retained">Ihr Google-Konto kann im eingebauten Browser angemeldet bleiben. Jeder, der dieses Profil nutzt, kann sich ohne Passwort wieder anmelden.</string>
+    <string name="settings_youtube_logout_forget">Diesen Browser-Login vergessen</string>
+    <string name="settings_youtube_logout_forget_description">Cookies und Website-Daten für dieses Browserprofil löschen, einschließlich aller YouTube-Kanäle. Andere Browserprofile bleiben angemeldet.</string>
     <string name="settings_youtube_logout_confirmation">Von YouTube Musik in N-Zik abmelden? Ihre lokale Bibliothek und Downloads bleiben auf diesem Gerät erhalten.</string>
     <string name="settings_youtube_connection_required_description">Zuerst mit YouTube verbinden, um diese Option zu aktivieren</string>
     <string name="settings_youtube_library_sync_content_description">Wiedergabelisten, Alben, Künstler, Geschichte, etc.</string>
@@ -658,4 +661,11 @@
     <string name="video_subtitle_size_description">Passen Sie die Größe der Untertitel auf Musikvideos an.</string>
     <string name="video_subtitle_background">Untertitel-Hintergrund</string>
     <string name="video_subtitle_background_description">Fügen Sie einen dunklen Hintergrund hinter Untertiteln für einen besseren Kontrast.</string>
+    <string name="glass_top_bar">Obere Leiste</string>
+    <string name="glass_top_bar_description">Zeichnen Sie den gesamten N-Zik-Header einschließlich der Statusleiste. Der Effekt verschwindet, wenn der Header zusammenbricht.</string>
+    <string name="glass_system_status_bar">Statusleiste</string>
+    <string name="glass_system_status_bar_description">Behalten Sie den Effekt hinter der Android-Uhr und den Statussymbolen, wenn der Header zusammenbricht.</string>
+    <string name="glass_system_status_bar_managed">In der oberen Leiste eingeschlossen. Deaktivieren Sie die Top Leiste, um die Statusleiste separat zu gestalten.</string>
+    <string name="glass_system_navigation_bar">Android-Navigationsleiste</string>
+    <string name="glass_system_navigation_bar_description">Gestalten Sie den Bereich hinter den Android Navigationstasten oder Gestenhandle.</string>
 </resources>

@@ -182,6 +182,7 @@
     <string name="player_like_icon_striped">Gestreepte</string>
     <string name="player_progress_both">Beide</string>
     <string name="player_progress_mini_player">Geminimaliseerde speler</string>
+    <string name="player_progress_mini_player_line">Geminimaliseerde speler (onderste regel)</string>
     <string name="settings_action_bar_show_lyrics_button">Songtekst knop</string>
     <!-- Player Background -->
     <string name="player_background_black_cherry_cosmos">Zwarte Kersen Cosmos</string>

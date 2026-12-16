@@ -182,6 +182,7 @@
     <string name="player_like_icon_striped">Raidoitettu</string>
     <string name="player_progress_both">Molemmat</string>
     <string name="player_progress_mini_player">Pienennetty soitin</string>
+    <string name="player_progress_mini_player_line">Minimoitu pelaaja (alaviiva)</string>
     <string name="settings_action_bar_show_lyrics_button">Sanoitukset painike</string>
     <!-- Player Background -->
     <string name="player_background_black_cherry_cosmos">Mustakirsikkakosmos</string>

@@ -182,6 +182,7 @@
     <string name="player_like_icon_striped">W paski</string>
     <string name="player_progress_both">Oba</string>
     <string name="player_progress_mini_player">Zminimalizowany odtwarzacz</string>
+    <string name="player_progress_mini_player_line">Zminimalizowany gracz (dolna linię)</string>
     <string name="settings_action_bar_show_lyrics_button">Przycisk tekstu</string>
     <!-- Player Background -->
     <string name="player_background_black_cherry_cosmos">Kosmos Czarnej Wiśni</string>

@@ -182,6 +182,7 @@
     <string name="player_like_icon_striped">مخططة</string>
     <string name="player_progress_both">كلاهما</string>
     <string name="player_progress_mini_player">تصغير اللاعب</string>
+    <string name="player_progress_mini_player_line">تصغير اللاعب (الخط السفلي)</string>
     <string name="settings_action_bar_show_lyrics_button">Show Lyrics button</string>
     <!-- Player Background -->
     <string name="player_background_black_cherry_cosmos">كوزموس الكرز الأسود</string>

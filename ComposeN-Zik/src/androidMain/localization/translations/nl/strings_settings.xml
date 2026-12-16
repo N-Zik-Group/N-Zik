@@ -629,6 +629,9 @@
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
     <string name="settings_youtube_search_paused_description">Zoekopdrachten gebruiken gastmodus terwijl de zoekgeschiedenis is onderbroken. Uw keuze zal worden hersteld wanneer de geschiedenis opnieuw wordt opgestart.</string>
     <string name="settings_youtube_authenticated_search_label">Account gebruiken voor zoekopdrachten</string>
+    <string name="settings_youtube_logout_browser_retained">Uw Google-account kan aangemeld blijven bij de ingebouwde browser. Iedereen die dit profiel gebruikt kan mogelijk opnieuw kunnen inloggen zonder een wachtwoord.</string>
+    <string name="settings_youtube_logout_forget">Vergeet deze browser login</string>
+    <string name="settings_youtube_logout_forget_description">Verwijder cookies en site-gegevens voor dit browserprofiel, inclusief alle YouTube-kanalen. Andere browserprofielen blijven aangemeld.</string>
     <string name="settings_youtube_logout_confirmation">Afmelden van YouTube muziek in N-Zik? Uw lokale bibliotheek en downloads blijven op dit apparaat staan.</string>
     <string name="settings_youtube_connection_required_description">Verbind eerst met YouTube om deze optie in te schakelen</string>
     <string name="settings_youtube_library_sync_content_description">Afspeellijsten, albums, artiesten, geschiedenis, enz.</string>
@@ -658,4 +661,11 @@
     <string name="video_subtitle_size_description">Pas de grootte van de ondertitels aan op muziek video\'s.</string>
     <string name="video_subtitle_background">Achtergrond ondertiteling</string>
     <string name="video_subtitle_background_description">Voeg een donkere achtergrond achter ondertitels toe voor beter contrast.</string>
+    <string name="glass_top_bar">Bovenste balk</string>
+    <string name="glass_top_bar_description">Stijl de volledige N-Zik header, inclusief de statusbalk. Het effect verdwijnt wanneer de header instort.</string>
+    <string name="glass_system_status_bar">Status balk</string>
+    <string name="glass_system_status_bar_description">Houd het effect achter de Android klok en status iconen wanneer de header instort.</string>
+    <string name="glass_system_status_bar_managed">Inbegrepen in de bovenste balk. Schakel bovenste balk uit om de statusbalk apart op te maken.</string>
+    <string name="glass_system_navigation_bar">Android navigatiebalk</string>
+    <string name="glass_system_navigation_bar_description">Stijl het gebied achter de Android navigatie knoppen of gebaren hand.</string>
 </resources>

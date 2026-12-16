@@ -629,6 +629,9 @@
     <string name="settings_youtube_authenticated_search_description">When off, searches are sent as a guest, without your account - they stay out of your YouTube search history and suggestions</string>
     <string name="settings_youtube_search_paused_description">Sökningar använder gästläge medan sökhistoriken är pausad. Ditt val kommer att återställas när historiken återupptas.</string>
     <string name="settings_youtube_authenticated_search_label">Använd konto för sökningar</string>
+    <string name="settings_youtube_logout_browser_retained">Ditt Google-konto kan vara inloggad i den inbyggda webbläsaren. Alla som använder den här profilen kan logga in utan lösenord.</string>
+    <string name="settings_youtube_logout_forget">Glöm inloggning till denna webbläsare</string>
+    <string name="settings_youtube_logout_forget_description">Rensa cookies och webbplatsdata för denna webbläsarprofil, inklusive alla dess YouTube-kanaler. Andra webbläsarprofiler kommer att förbli inloggade.</string>
     <string name="settings_youtube_logout_confirmation">Logga ut från YouTube Musik i N-Zik? Ditt lokala bibliotek och nedladdningar kommer att stanna på den här enheten.</string>
     <string name="settings_youtube_connection_required_description">Anslut till YouTube först för att aktivera detta alternativ</string>
     <string name="settings_youtube_library_sync_content_description">Spellistor, album, artister, historia, osv.</string>
@@ -658,4 +661,11 @@
     <string name="video_subtitle_size_description">Justera storleken på undertexter på musikvideor.</string>
     <string name="video_subtitle_background">Undertext bakgrund</string>
     <string name="video_subtitle_background_description">Lägg till en mörk bakgrund bakom undertexter för bättre kontrast.</string>
+    <string name="glass_top_bar">Översta fältet</string>
+    <string name="glass_top_bar_description">Stil hela N-Zik-huvudet, inklusive statusfältet. Effekten försvinner när huvudet kollapsar.</string>
+    <string name="glass_system_status_bar">Statusfält</string>
+    <string name="glass_system_status_bar_description">Håll effekten bakom Android klocka och status ikoner när huvudet kollapsar.</string>
+    <string name="glass_system_status_bar_managed">Ingår i Top bar. Inaktivera Top bar för att styla statusfältet separat.</string>
+    <string name="glass_system_navigation_bar">Android navigeringsfält</string>
+    <string name="glass_system_navigation_bar_description">Styla området bakom Android navigeringsknappar eller gesthandtag.</string>
 </resources>

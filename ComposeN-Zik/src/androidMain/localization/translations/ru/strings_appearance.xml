@@ -182,6 +182,7 @@
     <string name="player_like_icon_striped">В полоску</string>
     <string name="player_progress_both">Оба</string>
     <string name="player_progress_mini_player">Свернутый плеер</string>
+    <string name="player_progress_mini_player_line">Свёрнутый плеер (нижняя строка)</string>
     <string name="settings_action_bar_show_lyrics_button">Кнопка \"Текст\"</string>
     <!-- Player Background -->
     <string name="player_background_black_cherry_cosmos">Черная вишня Космос</string>

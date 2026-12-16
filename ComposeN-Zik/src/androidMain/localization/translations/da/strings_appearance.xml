@@ -182,6 +182,7 @@
     <string name="player_like_icon_striped">Stribet</string>
     <string name="player_progress_both">Begge</string>
     <string name="player_progress_mini_player">Minimeret afspiller</string>
+    <string name="player_progress_mini_player_line">Minimeret spiller (nederste linje)</string>
     <string name="settings_action_bar_show_lyrics_button">Vis Sangtekst-knap</string>
     <!-- Player Background -->
     <string name="player_background_black_cherry_cosmos">Sort kirsebær-kosmos</string>
