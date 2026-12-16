@@ -2766,3 +2766,24 @@ Fixed:
 Other:
 - test(playback): measure SABR verification reads on Android API 24 to 26
   - LegacySabrIntegrityTest counts bytes and reads for 512 KiB and 8 MiB samples under Robolectric. Concurrent checks share a scan and reopening the file triggers a fresh check.
+
+Fixed:
+- fix(downloads): allow manual retries when a saved track has no reliable length
+  - DownloadValidator and PlaybackAudioSource now agree on the expected length. A zero byte count or a contiguous fragment alone cannot establish that a track is complete.
+  - DownloadCommandLedger checks the profile, current attempt and active readers. A retry restores verified audio if its length has returned, or uses a fresh cache key while preserving the original files.
+- fix(backup): keep YouTube session expiry local during settings transfers
+  - SettingsPreferencesBridge ignores archived expiry markers. ImportSettings and Rescue clear the local marker only after saving a replacement cookie successfully.
+- fix(rescue): validate startup settings before applying an archive
+  - RescueSettingRows checks the types of startup and encrypted preferences before committing changes. Legacy proxy passwords go to the encrypted store and are skipped if it is unavailable.
+- fix(themes): preserve publication notifications across settings transfers
+  - RescueSettingsCsv encodes publication IDs as a typed JSON list, including empty sets. The importer skips ambiguous legacy lists and rejects malformed records.
+- fix(auto): refresh folder icons when the profile theme changes
+  - AutoCardArtwork updates previously issued themed folders while keeping real covers and native icons. Track changes leave the profile accent unchanged.
+- fix(widgets): refresh stale Quick access selections on the next update
+  - HomeWidgetReceiver reuses the original selection timestamp from HomeShortcutSource. Playback updates can reuse a fresh selection for up to 60 seconds without changing manual choices.
+- fix(bridge): release unused audio opening locks
+  - AudioSourceMemo shares an opening lock across concurrent requests for the same track and quality. The last caller releases it even after cancellation.
+
+Other:
+- chore(build): update APK naming and Kotlin source directory registration
+  - ComposeN-Zik uses androidComponents.onVariants and kotlin.directories.add while preserving the APK filename and source paths.
