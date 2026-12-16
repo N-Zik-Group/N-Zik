@@ -70,6 +70,16 @@ internal object AutoCardArtwork {
 
     fun decorate(context: Context, profile: String, parent: String, rows: List<MediaItem>): List<MediaItem> {
         if (parent == PlayerServiceModern.ROOT) return rows
+        return decorate(context, profile, rows)
+    }
+
+    /** Retained folders can outlive their parent page, including native root icons. */
+    fun refreshFolders(context: Context, profile: String, folders: MutableMap<String, MediaItem>) {
+        val themed = folders.values.filter { it.mediaMetadata.artworkUri?.let(::handles) == true }
+        decorate(context, profile, themed).forEach { folders[it.mediaId] = it }
+    }
+
+    private fun decorate(context: Context, profile: String, rows: List<MediaItem>): List<MediaItem> {
         val colors by lazy(LazyThreadSafetyMode.NONE) { colors(context) }
         return rows.map { item ->
             val metadata = item.mediaMetadata

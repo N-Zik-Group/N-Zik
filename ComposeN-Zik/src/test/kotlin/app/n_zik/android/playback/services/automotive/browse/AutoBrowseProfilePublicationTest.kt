@@ -2,6 +2,7 @@ package app.n_zik.android.playback.services.automotive.browse
 
 import android.app.Application
 import android.content.Context
+import android.graphics.Color
 import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -34,13 +35,18 @@ import app.n_zik.android.appContext
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.automotive.browse.handlers.BrowseHandler
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
 import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
 import app.n_zik.android.utils.activeProfileKey
+import app.n_zik.android.utils.colorPaletteNameKey
+import app.n_zik.android.utils.customThemeDark_accentKey
 import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.putEnum
 import app.n_zik.android.utils.profilePreferences
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
@@ -355,6 +361,31 @@ class AutoBrowseProfilePublicationTest {
         assertEquals(listOf(updated), tree.retainedChildren(parent))
         tree.releaseBrowser(Unit)
         assertNull(tree.retainedChildren(parent))
+    }
+
+    // JUnit waits for both suspend folder and page lookups.
+    @Test fun `theme change refreshes direct folders even after their page is released`() = runBlocking {
+        val folder = MediaItem.Builder().setMediaId("album/themed").setMediaMetadata(
+            MediaMetadata.Builder().setIsBrowsable(true).setIsPlayable(false).build()
+        ).build()
+        coEvery { handler.getChildren(parent, context, Database, any(), null) } returns listOf(folder)
+        fun accent(color: Int) {
+            context.preferences.edit().putEnum(colorPaletteNameKey, ColorPaletteName.Customized)
+                .putInt(customThemeDark_accentKey, color).apply()
+        }
+        accent(Color.RED)
+        val shown = tree.getChildren(parent, -1, null)
+        tree.retainFolders(shown, "A")
+        assertTrue(tree.refreshChangedArtwork().isEmpty())
+        accent(Color.BLUE)
+        assertEquals(parent, tree.refreshChangedArtwork().single().parentId)
+        val updated = requireNotNull(tree.folder(folder.mediaId, null))
+        assertNotEquals(shown.single().mediaMetadata.artworkUri, updated.mediaMetadata.artworkUri)
+        assertEquals(listOf(updated), tree.retainedChildren(parent))
+        tree.releaseBrowser(Unit)
+        accent(Color.RED)
+        assertTrue(tree.refreshChangedArtwork().isEmpty())
+        assertEquals(shown.single(), tree.folder(folder.mediaId, null))
     }
 
     private fun switchProfile(profile: String) {

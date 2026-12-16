@@ -398,6 +398,7 @@ class AutoBrowseTree(
 
             cache.refreshArtwork(::refreshRows)
             emittedFolders.replaceAll { _, item -> refresh(item) }
+            AutoCardArtwork.refreshFolders(context, profile, emittedFolders)
             val changes = mutableListOf<ArtworkChange>()
             visibleLists.replaceAll { key, items ->
                 val rows = refreshRows(items)
