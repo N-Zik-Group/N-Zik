@@ -52,8 +52,10 @@ internal object StreamingCacheReaders {
     }
 
     /** Reserves a replaced key only after active reads and remembered Bridge sources release it. */
-    fun reserveRetiredIdle(cache: Cache, key: String): Closeable? = synchronized(lock) {
-        if (retirementPins[cache]?.containsKey(key) == true) null else reserveIdle(cache, setOf(key))
+    fun reserveRetiredIdle(cache: Cache, key: String): Closeable? = reserveRetiredIdle(cache, setOf(key))
+
+    fun reserveRetiredIdle(cache: Cache, keys: Set<String>): Closeable? = synchronized(lock) {
+        if (keys.any { retirementPins[cache]?.containsKey(it) == true }) null else reserveIdle(cache, keys)
     }
 
     fun isReading(cache: Cache, key: String): Boolean = synchronized(lock) { readers[cache]?.containsKey(key) == true }

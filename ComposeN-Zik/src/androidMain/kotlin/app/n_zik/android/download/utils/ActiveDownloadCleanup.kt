@@ -1,12 +1,16 @@
 package app.n_zik.android.download.utils
 
+import java.io.Closeable
 import java.io.File
 
 import android.content.Context
+import android.net.Uri
 import android.system.Os
 import android.system.OsConstants
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.cache.Cache
 import androidx.media3.exoplayer.offline.Download
+import androidx.media3.exoplayer.offline.DownloadIndex
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import kotlinx.coroutines.CompletableDeferred
@@ -23,6 +27,7 @@ import app.n_zik.android.core.rescue.ProfileResetSnapshot
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.playback.services.ActiveStreamingCleanup
 import app.n_zik.android.playback.services.StreamingCacheReaders
+import app.n_zik.android.playback.services.isCurrentPlaybackCacheKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 /** Uses only the manager already bound to the confirmed active profile. */
@@ -34,6 +39,8 @@ internal object ActiveDownloadCleanup {
         val request: DownloadRequest,
         val startTime: Long,
         val spans: List<Span>,
+        val cacheOnly: Boolean = false,
+        val markedOwner: String? = null,
     )
 
     data class Target(
@@ -60,7 +67,9 @@ internal object ActiveDownloadCleanup {
         if (owner != null && MyDownloadHelper.hasOfflineDownloadCopies(owner)) return true
         val manager = withContext(NzikDispatchers.UI) { MyDownloadHelper.getDownloadManager(context) }
         return withContext(NzikDispatchers.DATA) {
-            manager.downloadIndex.getDownloads().use { it.moveToNext() }
+            val cache = MyDownloadHelper.getDownloadCache(context)
+            manager.downloadIndex.getDownloads().use { it.moveToNext() } ||
+                cache.keys.any { cache.uncertainOwner(it) != null && cache.getCachedSpans(it).isNotEmpty() }
         }
     }
 
@@ -77,14 +86,16 @@ internal object ActiveDownloadCleanup {
         } ?: return null
         val manager = withContext(NzikDispatchers.UI) { MyDownloadHelper.getDownloadManager(context) }
         val entries = readEntries(context, manager, root)
-        val rootIdentity = if (root.exists()) {
+        return Target(commands, root, rootIdentity(root), entries, currentMediaId)
+    }
+
+    private fun rootIdentity(root: File): Pair<Long, Long>? =
+        if (root.exists()) {
             val stat = Os.lstat(root.path)
             val base = Os.lstat(checkNotNull(root.parentFile).path)
             check(OsConstants.S_ISDIR(stat.st_mode) && stat.st_dev == base.st_dev)
             stat.st_dev to stat.st_ino
         } else null
-        return Target(commands, root, rootIdentity, entries, currentMediaId)
-    }
 
     suspend fun execute(context: Context, target: Target, currentMediaId: () -> String?): Outcome =
         MyDownloadHelper.beginOfflineDownloadCleanup(target.commands).use {
@@ -125,12 +136,10 @@ internal object ActiveDownloadCleanup {
             val manager = MyDownloadHelper.getDownloadManager(context)
             if (!manager.isInitialized) return@withContext Outcome.SKIPPED
             val cache = MyDownloadHelper.getDownloadCache(context)
-            val reserved = confirmed.groupBy { it.cacheKey }
-                .mapNotNull { (key, entries) ->
-                    val ids = entries.map { it.request.id }.toSet()
-                    StreamingCacheReaders.reserveIdle(cache, ids + key)?.let { entries to it }
-                }
-            if (reserved.isEmpty()) return@withContext Outcome.SKIPPED
+            val (copies, indexed) = confirmed.partition { it.cacheOnly }
+            val reserved = indexed.groupBy { it.cacheKey }
+                .mapNotNull { (_, entries) -> reserveIndexed(cache, entries)?.let { entries to it } }
+            if (reserved.isEmpty() && copies.isEmpty()) return@withContext Outcome.SKIPPED
             val idle = CompletableDeferred<Unit>()
             val remaining = mutableSetOf<String>()
             val finished = CompletableDeferred<Boolean>()
@@ -186,7 +195,7 @@ internal object ActiveDownloadCleanup {
                 // entry and any other request sharing its physical cache key.
                 val unchanged = unchangedEntries(target.entries, current.entries, currentMediaId())
                 val eligible = reserved.flatMap { (entries, _) -> entries.filter(unchanged::contains) }
-                if (eligible.isEmpty()) return@withContext Outcome.SKIPPED
+                val retained = copies.filter(unchanged::contains)
 
                 for (entry in eligible) {
                     val id = entry.request.id
@@ -194,23 +203,42 @@ internal object ActiveDownloadCleanup {
                     remaining.add(id)
                     submitted = true
                 }
-                if (withTimeoutOrNull(30_000L) { finished.await() } != true) return@withContext Outcome.FAILED
-
+                if (submitted && withTimeoutOrNull(30_000L) { finished.await() } != true) {
+                    return@withContext Outcome.FAILED
+                }
                 val ids = eligible.map { it.request.id }.toSet()
                 val keys = eligible.map { it.cacheKey }.toSet()
-                withContext(NzikDispatchers.DATA) {
+                val incomplete = withContext(NzikDispatchers.DATA) {
                     val remainingRows = manager.downloadIndex.getDownloads().use { rows ->
                         var found = false
                         while (!found && rows.moveToNext()) found = rows.download.request.id in ids
                         found
                     }
                     val spansRemain = keys.any { cache.getCachedSpans(it).isNotEmpty() }
-                    when {
-                        remainingRows || spansRemain -> Outcome.FAILED
-                        eligible.size != confirmed.size -> Outcome.SKIPPED
-                        else -> Outcome.COMPLETED
+                    remainingRows || spansRemain || eligible.any { it.spans.any { span -> span.file.exists() } }
+                }
+                if (incomplete) return@withContext Outcome.FAILED
+
+                // A legacy cache key can also be the ID reserved for the failed replacement.
+                reserved.forEach { (_, reservation) -> reservation.close() }
+                var removed = 0
+                for (entry in retained) {
+                    if (isPlaying(entry.request, currentMediaId())) continue
+                    val result = withContext(NzikDispatchers.DATA) {
+                        removeCopy(cache, manager.downloadIndex, target.root, entry) {
+                            rootIdentity(target.root) == target.rootIdentity &&
+                                target.commands == ProfileDownloadCommands.capture(context) &&
+                                !LegacyMediaAccess.isProtected(context, target.commands.owner.id, ProfileDataItem.DOWNLOADS)
+                        }
+                    }
+                    when (result) {
+                        Outcome.COMPLETED -> removed++
+                        Outcome.FAILED -> return@withContext Outcome.FAILED
+                        Outcome.SKIPPED -> Unit
                     }
                 }
+
+                if (eligible.size + removed == confirmed.size) Outcome.COMPLETED else Outcome.SKIPPED
             } finally {
                 // The manager can still be deleting after the UI timeout or cancellation.
                 if (!submitted || finished.isCompleted) {
@@ -222,11 +250,22 @@ internal object ActiveDownloadCleanup {
             }
         }
 
+    internal fun reserveIndexed(cache: Cache, entries: List<Entry>): Closeable? {
+        val key = entries.first().cacheKey
+        val keys = entries.map { it.request.id }.toSet() + key
+        if (entries.none { it.markedOwner != null }) return StreamingCacheReaders.reserveIdle(cache, keys)
+        if (entries.any { it.markedOwner != it.request.id }) return null
+        return StreamingCacheReaders.reserveRetiredIdle(cache, keys)
+    }
+
     internal fun unchangedEntries(confirmed: List<Entry>, current: List<Entry>, playing: String?): Set<Entry> {
         val confirmedSet = confirmed.toSet()
         val currentSet = current.toSet()
         val changedKeys = (
-            confirmed.filter { it !in currentSet || isPlaying(it.request, playing) } +
+            confirmed.filter {
+                it !in currentSet || isPlaying(it.request, playing) ||
+                    it.markedOwner != null && isCurrentPlaybackCacheKey(it.cacheKey)
+            } +
                 current.filterNot(confirmedSet::contains)
             ).mapTo(mutableSetOf()) { it.cacheKey }
         return confirmedSet.filterTo(mutableSetOf()) { it.cacheKey !in changedKeys }
@@ -251,19 +290,59 @@ internal object ActiveDownloadCleanup {
         check(root.canonicalFile == root.absoluteFile)
         val cache = MyDownloadHelper.getDownloadCache(context)
         manager.downloadIndex.getDownloads().use { rows ->
-            buildList {
+            buildList<Entry> {
                 while (rows.moveToNext()) {
                     val download = rows.download
                     val request = download.request
-                    val spans = cache.getCachedSpans(request.cacheKey).map { span ->
-                        val file = ActiveStreamingCleanup.normalizeSpanFile(root, checkNotNull(span.file))
-                        Span(file, ProfileResetSnapshot.fingerprint(file))
-                    }
-                    add(Entry(request, download.startTimeMs, spans.sortedBy { it.file.path }))
+                    add(
+                        Entry(
+                            request, download.startTimeMs, spans(cache, request.cacheKey, root),
+                            markedOwner = cache.uncertainOwner(request.cacheKey),
+                        ),
+                    )
                 }
+                addAll(markedEntries(cache, root, mapTo(mutableSetOf()) { it.cacheKey }))
             }.sortedBy { it.request.id }
         }
     }
+
+    internal fun markedEntries(cache: Cache, root: File, indexedKeys: Set<String>): List<Entry> =
+        cache.keys.mapNotNull { key ->
+            if (key in indexedKeys) return@mapNotNull null
+            val id = cache.uncertainOwner(key) ?: return@mapNotNull null
+            val files = spans(cache, key, root)
+            if (files.isEmpty()) return@mapNotNull null
+            // Only carries the logical ID and physical key for selection, never sent to Media3.
+            val request = DownloadRequest.Builder(id, Uri.EMPTY).setCustomCacheKey(key).build()
+            Entry(request, 0L, files, cacheOnly = true)
+        }
+
+    internal fun removeCopy(
+        cache: Cache,
+        index: DownloadIndex,
+        root: File,
+        entry: Entry,
+        isCurrent: () -> Boolean,
+    ): Outcome {
+        require(entry.cacheOnly)
+        val key = entry.cacheKey
+        val removed = cache.removeConfirmedCopy(
+            index, key, entry.request.id,
+            filesMatch = { spans(cache, key, root) == entry.spans },
+            stillConfirmed = { isCurrent() && !isCurrentPlaybackCacheKey(key) },
+        )
+        return when {
+            !removed -> Outcome.SKIPPED
+            cache.getCachedSpans(key).isNotEmpty() || entry.spans.any { it.file.exists() } -> Outcome.FAILED
+            else -> Outcome.COMPLETED
+        }
+    }
+
+    private fun spans(cache: Cache, key: String, root: File): List<Span> =
+        cache.getCachedSpans(key).map { span ->
+            val file = ActiveStreamingCleanup.normalizeSpanFile(root, checkNotNull(span.file))
+            Span(file, ProfileResetSnapshot.fingerprint(file))
+        }.sortedBy { it.file.path }
 
     private fun isPlaying(request: DownloadRequest, mediaId: String?): Boolean {
         if (mediaId == null) return false
