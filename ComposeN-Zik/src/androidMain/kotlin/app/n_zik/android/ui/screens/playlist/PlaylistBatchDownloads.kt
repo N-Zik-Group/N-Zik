@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import kotlinx.coroutines.CancellationException
@@ -22,11 +23,12 @@ import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.components.dialog.tab.requestBatchDownloadRemoval
 import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 import app.n_zik.android.components.ui.collectionToolbarAction
-import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.services.ProfileDownloadCommands
+import app.n_zik.android.download.utils.BatchSubmissionStopped
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.canStartManualDownload
+import app.n_zik.android.download.utils.unavailableBatchDownloadIds
 import app.n_zik.android.download.utils.withDownloadBatch
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
@@ -38,11 +40,13 @@ import app.n_zik.innertube.Innertube
 internal fun List<Innertube.SongItem>.removablePlaylistDownloads(requestIds: Set<String>): Sequence<Innertube.SongItem> =
     asSequence().filter { it.key in requestIds }.distinctBy { it.key }
 
-/**
- * Runs the download batch on the caller's dispatcher so all songs share one scope.
- *
- * @param downloadState `false` queues downloads and `true` removes them.
- */
+@UnstableApi
+private fun List<Innertube.SongItem>.downloadTargets(): List<Innertube.SongItem> {
+    val excluded = MyDownloadHelper.downloads.value.unavailableBatchDownloadIds(MyDownloadHelper.recoveringDownloads.value)
+    return filterNot { it.key in excluded }.distinctBy(Innertube.SongItem::key)
+}
+
+/** Queues a single playlist batch or removes existing requests when downloadState is true. */
 @UnstableApi
 internal suspend fun processPlaylistBatch(
     songs: List<Innertube.SongItem>?,
@@ -60,31 +64,32 @@ internal suspend fun processPlaylistBatch(
         requestBatchDownloadRemoval(context, songs.map(Innertube.SongItem::asMediaItem), owner, requestAllowed = requestAllowed)
         return
     }
-    val downloads = MyDownloadHelper.downloads.value
-    val eligible = songs.filter { canStartManualDownload(downloads[it.key]?.state) }.distinctBy(Innertube.SongItem::key)
+    val eligible = songs.downloadTargets()
     if (eligible.isEmpty()) return
+    val items = eligible.map(Innertube.SongItem::asMediaItem)
     if (!isNetworkConnected(context)) {
-        MyDownloadHelper.copyCachedDownloadBatch(context, eligible.map(Innertube.SongItem::asMediaItem), owner, requestAllowed)
+        MyDownloadHelper.copyCachedDownloadBatch(context, items, owner, requestAllowed)
         return
     }
-    val submitted = mutableSetOf<String>()
-    MyDownloadHelper.withDownloadBatch(owner, eligible.size, { submitted.size }) { batch ->
+    var submitted = 0
+    MyDownloadHelper.withDownloadBatch(owner, items.size, { submitted }, requestAllowed) { batch ->
         try {
-            Database.awaitWriteBatch(retries = 1) {
-                // Room schedules writes independently of the caller. Reattach cancellation and batch identity.
-                withContext(batch.job + batch) {
-                    for (songItem in eligible) {
-                        if (!requestAllowed()) break
-                        if (!isNetworkConnected(context)) {
-                            Toaster.noInternet()
-                            break
-                        }
-                        val mediaItem = songItem.asMediaItem
-                        val scheduled = MyDownloadHelper.addDownloadInBatch(context, mediaItem, owner)
-                        if (scheduled) submitted += songItem.key
+            // Each add queues its own insert. Never hold the Room writer while waiting for recovery.
+            withContext(batch) {
+                MyDownloadHelper.forEachReadyMediaItem(items) { item ->
+                    batch.ensureAllowed()
+                    if (!isNetworkConnected(context)) {
+                        Toaster.noInternet()
+                        throw BatchSubmissionStopped()
                     }
+                    if (!canStartManualDownload(MyDownloadHelper.downloads.value[item.mediaId]?.state)) {
+                        return@forEachReadyMediaItem
+                    }
+                    if (MyDownloadHelper.addDownloadInBatch(context, item, owner)) submitted++
                 }
             }
+        } catch (_: BatchSubmissionStopped) {
+            return@withDownloadBatch
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -122,17 +127,20 @@ internal class PlaylistBatchDownloads(
         playableSelection: () -> List<Innertube.SongItem>,
         ownsBrowse: () -> Boolean,
     ): MenuIcon {
+        val recovering by MyDownloadHelper.recoveringDownloads.collectAsStateWithLifecycle(context = NzikDispatchers.DATA)
+        val excluded = remember(downloadsMapState, recovering) {
+            downloadsMapState.unavailableBatchDownloadIds(recovering)
+        }
         val currentPlayableSelection by rememberUpdatedState(playableSelection)
         return collectionToolbarAction(
             ToolbarControl.DOWNLOAD,
             enabled = !toolbarLoading && actionSongs.any {
-                it.key !in dislikedSongs && canStartManualDownload(downloadsMapState[it.key]?.state)
+                it.key !in dislikedSongs && it.key !in excluded
             },
             dismissMenu = false,
         ) {
             if (!ownsBrowse()) return@collectionToolbarAction
-            val requests = MyDownloadHelper.downloads.value
-            val targets = currentPlayableSelection().filter { canStartManualDownload(requests[it.key]?.state) }
+            val targets = currentPlayableSelection().downloadTargets()
             if (targets.isEmpty()) Toaster.i(R.string.downloads_empty_message) else pendingDownloadSongs = targets
         }
     }
@@ -172,8 +180,7 @@ internal class PlaylistBatchDownloads(
                 dismissOnConfirm = false,
                 onConfirm = {
                     if (!ownsBrowse() || pendingDownloadSongs !== capturedSongs) return@ConfirmationDialog
-                    val requests = MyDownloadHelper.downloads.value
-                    val songs = capturedSongs.filter { canStartManualDownload(requests[it.key]?.state) }
+                    val songs = capturedSongs.downloadTargets()
                     pendingDownloadSongs = null
                     if (songs.isEmpty()) {
                         Toaster.i(R.string.downloads_empty_message)

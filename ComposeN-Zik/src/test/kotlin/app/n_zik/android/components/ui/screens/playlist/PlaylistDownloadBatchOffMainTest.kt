@@ -1,23 +1,15 @@
 package app.n_zik.android.components.ui.screens.playlist
 
+import java.util.concurrent.CopyOnWriteArrayList
+
 import android.content.Context
 import android.net.Uri
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
-import app.n_zik.android.R
-import app.n_zik.android.components.dialog.media.runAdmittedDownloadBatch
-import app.n_zik.android.ui.screens.playlist.processPlaylistBatch
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.FormatTable
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.download.services.ProfileDownloadCommands
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.models.Song
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import androidx.test.core.app.ApplicationProvider
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -27,22 +19,41 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import io.mockk.verify
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.NavigationEndpoint
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.util.concurrent.CopyOnWriteArrayList
 
-/** Covers playlist download commands and their streaming-cache effects in the queued batch. */
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.media.runAdmittedDownloadBatch
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.FormatTable
+import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.download.services.ProfileDownloadCommands
+import app.n_zik.android.download.utils.DownloadCommandLedger
+import app.n_zik.android.download.utils.DownloadSubmission
+import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.models.Song
+import app.n_zik.android.ui.screens.playlist.processPlaylistBatch
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.models.NavigationEndpoint
+
+/** Covers playlist download commands and their streaming-cache effects. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class PlaylistDownloadBatchOffMainTest {
@@ -164,11 +175,145 @@ class PlaylistDownloadBatchOffMainTest {
     }
 
     @Test
+    fun `ready tracks bypass repairs and only removed attempts resume outside the writer`() = runTest {
+        val context = mockk<Context>(relaxed = true)
+        val owner = removalOwner(context)
+        val removed = download("id_1", Download.STATE_COMPLETED)
+        val repaired = download("id_2", Download.STATE_COMPLETED)
+        val replaced = download("id_3", Download.STATE_COMPLETED)
+        val attempts = listOf(removed, repaired, replaced)
+        val transfers = MutableStateFlow(attempts.associateBy { it.request.id })
+        val ledger = DownloadCommandLedger(MyDownloadHelper, this)
+        mockkObject(MyDownloadHelper, NetworkQualityHelper, Database)
+        every { MyDownloadHelper.downloads } returns transfers
+        every { MyDownloadHelper.recoveringDownloads } returns ledger.recovering
+        every { NetworkQualityHelper.isNetworkConnected(context) } returns true
+        coEvery { MyDownloadHelper.forEachReadyMediaItem(any(), any()) } coAnswers {
+            ledger.forEachReady(firstArg<List<MediaItem>>(), MediaItem::mediaId, secondArg<suspend (MediaItem) -> Unit>())
+        }
+        val requested = mutableListOf<String>()
+        coEvery { MyDownloadHelper.addDownloadInBatch(context, any(), owner) } coAnswers {
+            requested += secondArg<MediaItem>().mediaId
+            true
+        }
+        attempts.forEach { assertTrue(ledger.beginCheck(it)) }
+        val batch = launch { processPlaylistBatch(songs(5) + songs(1), context, false) }
+        yield()
+        assertEquals(listOf("id_4", "id_5"), requested)
+        assertTrue(batch.isActive)
+        transfers.value = transfers.value - "id_1" + ("id_3" to download("id_3", Download.STATE_COMPLETED))
+        ledger.finishCheck(repaired, retired = false)
+        ledger.finishCheck(replaced, retired = true)
+        ledger.finishCheck(removed, retired = true)
+        batch.join()
+        assertEquals(listOf("id_4", "id_5", "id_1"), requested)
+        verify(exactly = 1) { MyDownloadHelper.startBatchDownload(5) }
+        assertEquals(2, MyDownloadHelper.batchCompleted)
+        coVerify(exactly = 0) { Database.awaitWriteBatch<Unit>(any(), any()) }
+    }
+
+    @Test
+    fun `cancel and stale browse suppress late recovery dispatch`() = runTest {
+        val context = mockk<Context>(relaxed = true)
+        removalOwner(context)
+        val attempt = download("id_1", Download.STATE_COMPLETED)
+        val transfers = MutableStateFlow(mapOf("id_1" to attempt))
+        val ledger = DownloadCommandLedger(MyDownloadHelper, this)
+        mockkObject(MyDownloadHelper, NetworkQualityHelper)
+        every { MyDownloadHelper.downloads } returns transfers
+        every { MyDownloadHelper.recoveringDownloads } returns ledger.recovering
+        every { NetworkQualityHelper.isNetworkConnected(context) } returns true
+        coEvery { MyDownloadHelper.forEachReadyMediaItem(any(), any()) } coAnswers {
+            ledger.forEachReady(firstArg<List<MediaItem>>(), MediaItem::mediaId, secondArg<suspend (MediaItem) -> Unit>())
+        }
+        assertTrue(ledger.beginCheck(attempt))
+        val cancelled = launch { processPlaylistBatch(songs(1), context, false) }
+        yield()
+        assertTrue(cancelled.isActive)
+        cancelled.cancelAndJoin()
+        var current = true
+        val stale = launch { processPlaylistBatch(songs(1), context, false) { current } }
+        yield()
+        assertTrue(stale.isActive)
+        current = false
+        transfers.value = emptyMap()
+        ledger.finishCheck(attempt, retired = true)
+        stale.join()
+        coVerify(exactly = 0) { MyDownloadHelper.addDownloadInBatch(any(), any(), any()) }
+    }
+
+    @Test
+    fun `loss of network or browse ends the batch without waiting for a blocked track`() = runTest {
+        val context = mockk<Context>(relaxed = true)
+        removalOwner(context)
+        val attempt = download("id_1", Download.STATE_COMPLETED)
+        val ledger = DownloadCommandLedger(MyDownloadHelper, this)
+        mockkObject(MyDownloadHelper, NetworkQualityHelper)
+        every { MyDownloadHelper.downloads } returns MutableStateFlow(mapOf("id_1" to attempt))
+        every { MyDownloadHelper.recoveringDownloads } returns ledger.recovering
+        every { Toaster.noInternet() } just Runs
+        var online = true
+        var loseNetwork = true
+        var current = true
+        every { NetworkQualityHelper.isNetworkConnected(context) } answers { online }
+        coEvery { MyDownloadHelper.forEachReadyMediaItem(any(), any()) } coAnswers {
+            val submit = secondArg<suspend (MediaItem) -> Unit>()
+            ledger.forEachReady(firstArg<List<MediaItem>>(), MediaItem::mediaId) { item ->
+                if (loseNetwork) online = false else current = false
+                submit(item)
+            }
+        }
+        assertTrue(ledger.beginCheck(attempt))
+        val disconnected = launch { processPlaylistBatch(songs(2), context, false) }
+        yield()
+        assertTrue(disconnected.isCompleted)
+        assertFalse(MyDownloadHelper.isBatchActive)
+        online = true
+        loseNetwork = false
+        val stale = launch { processPlaylistBatch(songs(2), context, false) { current } }
+        yield()
+        assertTrue(stale.isCompleted)
+        assertFalse(MyDownloadHelper.isBatchActive)
+        ledger.finishCheck(attempt, retired = false)
+        verify(exactly = 1) { Toaster.noInternet() }
+        coVerify(exactly = 0) { MyDownloadHelper.addDownloadInBatch(any(), any(), any()) }
+    }
+
+    @Test
+    fun `invalidation after reservation releases the add without dispatch`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val owner = removalOwner(context)
+        val ledger = DownloadCommandLedger(MyDownloadHelper, this)
+        val submission = DownloadSubmission(MyDownloadHelper, this, ledger, mockk())
+        mockkObject(MyDownloadHelper, NetworkQualityHelper, Database)
+        every { MyDownloadHelper.downloads } returns MutableStateFlow(emptyMap<String, Download>())
+        every { NetworkQualityHelper.isNetworkConnected(context) } returns true
+        every { Database.asyncTransaction(any(), any()) } just Runs
+        coEvery { MyDownloadHelper.addDownloadInBatch(context, any(), owner) } coAnswers {
+            val metadata = MediaMetadata.Builder().setTitle("Track").setArtist("Artist").build()
+            val item = secondArg<MediaItem>().buildUpon().setMediaMetadata(metadata).build()
+            submission.addDownloadInBatch(context, item, owner)
+        }
+        var invalidated = false
+        processPlaylistBatch(songs(1), context, false) {
+            if (ledger.hasActiveCommand("id_1")) invalidated = true
+            !invalidated
+        }
+        assertTrue(invalidated)
+        assertFalse(ledger.hasActiveCommand("id_1"))
+        assertFalse(MyDownloadHelper.isBatchActive)
+        verify(exactly = 0) { MyDownloadHelper.scheduleDownloadRequest }
+    }
+
+    @Test
     fun `offline playlist offers each eligible id once outside the database writer and Media3 queue`() = runBlocking {
         val context = mockk<Context>(relaxed = true)
         val owner = removalOwner(context)
         mockkObject(NetworkQualityHelper, MyDownloadHelper, Database)
+        val recovering = download("id_1", Download.STATE_COMPLETED)
+        every { MyDownloadHelper.recoveringDownloads } returns MutableStateFlow(mapOf("id_1" to recovering))
         every { MyDownloadHelper.downloads } returns MutableStateFlow(mapOf(
+            "id_1" to recovering,
             "id_3" to download("id_3", Download.STATE_COMPLETED),
         ))
         every { NetworkQualityHelper.isNetworkConnected(context) } returns false

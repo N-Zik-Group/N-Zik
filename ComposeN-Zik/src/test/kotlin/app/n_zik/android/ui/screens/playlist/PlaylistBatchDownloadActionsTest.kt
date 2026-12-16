@@ -3,6 +3,7 @@ package app.n_zik.android.ui.screens.playlist
 import android.app.Application
 import android.content.Context
 import android.net.Uri
+import android.os.Looper
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
@@ -28,10 +29,12 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 import app.n_zik.android.R
@@ -56,6 +59,53 @@ class PlaylistBatchDownloadActionsTest {
     @After
     fun restoreTransfers() {
         MyDownloadHelper.downloads.value = initialTransfers
+    }
+
+    @Test
+    fun `only the exact recovering attempt enables the toolbar and survives selection`() {
+        val track = song("recovering")
+        val healthy = song("healthy")
+        val transfers = listOf(track, healthy).associate { it.key to completedTransfer(it.key) }
+        MyDownloadHelper.downloads.value = transfers
+        val displayed = mutableStateOf(transfers)
+        val recovery = MyDownloadHelper.recoveringDownloads
+        val initial = recovery.value
+        val pending = mutableStateOf<List<Innertube.SongItem>?>(null)
+        val actions = PlaylistBatchDownloads(pending, mutableStateOf(null))
+        val tracks = listOf(track, healthy)
+        lateinit var download: MenuIcon
+        try {
+            val active = mapOf(track.key to transfers.getValue(track.key))
+            recovery.value = active
+            compose.setContent {
+                val action = actions.downloadAction(false, tracks, emptyList(), displayed.value, { tracks }, { true })
+                SideEffect { download = action }
+            }
+            compose.runOnIdle {
+                assertTrue(download.isEnabled)
+                download.onShortClick()
+                assertEquals(listOf(track), pending.value)
+            }
+            fun awaitEnabled(enabled: Boolean) {
+                compose.waitUntil(5_000) {
+                    shadowOf(Looper.getMainLooper()).idle()
+                    recovery.subscriptionCount.value > 0 && download.isEnabled == enabled
+                }
+            }
+            awaitEnabled(true)
+            recovery.value = emptyMap()
+            awaitEnabled(false)
+            recovery.value = active
+            awaitEnabled(true)
+            compose.runOnIdle {
+                val replacement = transfers + (track.key to completedTransfer(track.key))
+                MyDownloadHelper.downloads.value = replacement
+                displayed.value = replacement
+            }
+            compose.runOnIdle { assertFalse(download.isEnabled) }
+        } finally {
+            recovery.value = initial
+        }
     }
 
     @Test

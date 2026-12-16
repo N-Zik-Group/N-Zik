@@ -4,6 +4,7 @@ import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 
 import androidx.media3.exoplayer.offline.DownloadRequest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -12,8 +13,17 @@ import timber.log.Timber
 
 import app.n_zik.android.download.services.ProfileDownloadCommands
 
-internal class BatchSubmission(val job: Job) : AbstractCoroutineContextElement(Key) {
+internal class BatchSubmissionStopped : CancellationException()
+
+internal class BatchSubmission(
+    val job: Job,
+    private val requestAllowed: () -> Boolean,
+) : AbstractCoroutineContextElement(Key) {
     companion object Key : CoroutineContext.Key<BatchSubmission>
+
+    fun ensureAllowed() {
+        if (!requestAllowed()) throw BatchSubmissionStopped()
+    }
 }
 
 internal suspend fun currentBatchJob(): Job =
@@ -23,9 +33,10 @@ internal suspend fun <T> MyDownloadHelper.withDownloadBatch(
     owner: ProfileDownloadCommands,
     total: Int,
     accepted: () -> Int,
+    requestAllowed: () -> Boolean = { true },
     submit: suspend (BatchSubmission) -> T,
 ): T = coroutineScope {
-    val batch = BatchSubmission(coroutineContext.job)
+    val batch = BatchSubmission(coroutineContext.job, requestAllowed)
     synchronized(this@withDownloadBatch) {
         startBatchDownload(total)
         batchProgress.register(batch.job, owner, online = true)

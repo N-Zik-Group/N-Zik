@@ -69,21 +69,26 @@ internal class DownloadSubmission(
         mediaItem: MediaItem,
         owner: ProfileDownloadCommands,
     ): Boolean {
+        val batch = currentCoroutineContext()[BatchSubmission]
         if (!ledger.awaitBatchRecovery(mediaItem.mediaId)) return false
+        batch?.ensureAllowed()
         if (!canStartManualDownload(helper.downloads.value[mediaItem.mediaId]?.state)) return false
         if (!canEnqueueDownload(context, mediaItem, owner)) return false
         if (owner != ProfileDownloadCommands.capture(context)) return false
         if (!isNetworkConnected(context)) {
             Toaster.noInternet()
+            if (batch != null) throw BatchSubmissionStopped()
             return false
         }
         val batchJob = currentBatchJob()
         val scheduled = ledger.withDownloadCommand(owner, mediaItem.mediaId) {
+            batch?.ensureAllowed()
             if (!canStartManualDownload(helper.downloads.value[mediaItem.mediaId]?.state) ||
                 ledger.hasActiveCommand(mediaItem.mediaId) || !canEnqueueDownload(context, mediaItem, owner)
             ) return@withDownloadCommand null
             if (!isNetworkConnected(context)) {
                 Toaster.noInternet()
+                if (batch != null) throw BatchSubmissionStopped()
                 return@withDownloadCommand null
             }
             insertDownloadSong(context, mediaItem, owner)
@@ -134,12 +139,15 @@ internal class DownloadSubmission(
         replacementQuality: DownloadQualityFormat? = null,
         batchJob: Job? = null,
     ): DownloadRequest? = downloadPreparationSemaphore.withPermit {
+        val batch = currentCoroutineContext()[BatchSubmission]
+        batch?.ensureAllowed()
         if (owner != ProfileDownloadCommands.capture(context)) return@withPermit null
         if (skipExisting && ledger.isDownloadAlreadyRequested(owner, mediaItem.mediaId)) return@withPermit null
         val token = UUID.randomUUID().toString()
         val downloadRequest = createDownloadRequest(context, mediaItem, token, replacementQuality)
         if (owner != ProfileDownloadCommands.capture(context)) return@withPermit null
 
+        batch?.ensureAllowed()
         val reserved = synchronized(helper) {
             batchJob?.ensureActive()
             val added = if (replacementQuality == null) {
@@ -155,11 +163,13 @@ internal class DownloadSubmission(
         try {
             // Recovery may have claimed this id between entering the queue and reserving the add.
             ledger.awaitCorruptRemoval(mediaItem.mediaId)
+            batch?.ensureAllowed()
             if (owner != ProfileDownloadCommands.capture(context)) return@withPermit null
             registerDownloadMetadata(owner, mediaItem, downloadRequest, DownloadMetadataJournal(context, owner)) {
                 !ledger.isAttemptRemovalPending(owner, mediaItem.mediaId, token)
             }
             currentCoroutineContext().ensureActive()
+            batch?.ensureAllowed()
             val submission = if (replacementQuality == null) {
                 helper.scheduleDownloadRequest(owner, context, downloadRequest)
             } else {

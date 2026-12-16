@@ -144,6 +144,9 @@ object MyDownloadHelper {
     internal suspend fun forEachReadySong(songs: List<Song>, submit: suspend (Song) -> Unit) =
         commandLedger.forEachReady(songs, Song::id, submit)
 
+    internal suspend fun forEachReadyMediaItem(items: List<MediaItem>, submit: suspend (MediaItem) -> Unit) =
+        commandLedger.forEachReady(items, MediaItem::mediaId, submit)
+
     @Synchronized
     fun startBatchDownload(total: Int) = batchProgress.startBatchDownload(total)
 
