@@ -1,40 +1,38 @@
 package app.n_zik.android.components.import
 
-import app.n_zik.android.core.notifications.ensureProfileChannels
-
 import android.content.Context
 import android.net.Uri
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.currentProfileEntries
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.profileDisplayName
-import app.n_zik.android.utils.readProfileIds
-import app.n_zik.android.utils.resolveProfileDisplayName
-import app.n_zik.android.utils.writeProfileEntriesOrThrow
-import app.n_zik.android.utils.ytCookieExpiredKey
-import app.n_zik.android.MainApplication
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.RestartAppDialog
-import app.n_zik.android.core.backup.DatabaseBackup
-import app.n_zik.android.core.backup.DatabaseRestoreJournal
-import app.n_zik.android.core.backup.ProfileStateArchive
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.components.settings.appearance.preview.ThemeCollectionImport
-import app.n_zik.android.components.settings.appearance.preview.prepareSelectedThemeCollection
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.profileStorageGeneration
-import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.core.rescue.RescueFiles
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
-/** One row of the "import into which profile?" dialog: the stable [id], the name to show, whether it is the active profile, and whether it only exists in the picked file(s) — a profile carried by the import with no local profile yet. */
+import app.n_zik.android.MainApplication
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.common.RestartAppDialog
+import app.n_zik.android.components.settings.appearance.preview.ThemeCollectionImport
+import app.n_zik.android.components.settings.appearance.preview.prepareSelectedThemeCollection
+import app.n_zik.android.core.backup.DatabaseBackup
+import app.n_zik.android.core.backup.DatabaseRestoreJournal
+import app.n_zik.android.core.backup.ProfileStateArchive
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.notifications.ensureProfileChannels
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.profileStorageGeneration
+import app.n_zik.android.core.profiles.profileStorageIdentity
+import app.n_zik.android.core.rescue.RescueFiles
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.DEFAULT_PROFILE_ID
+import app.n_zik.android.utils.archiveProfileEntries
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.profileDisplayName
+import app.n_zik.android.utils.readProfileIds
+import app.n_zik.android.utils.resolveProfileDisplayName
+import app.n_zik.android.utils.writeProfileEntriesOrThrow
+
+/** A local or imported destination identified by stable profile ID. */
 data class ProfileTargetOption(
     val id: String,
     val displayName: String,
@@ -42,15 +40,7 @@ data class ProfileTargetOption(
     val fromFileTag: Boolean,
 )
 
-/**
- * Builds the import target list: every local profile (the base one first), plus every
- * profile carried by the picked file(s) that does not exist locally yet (offered as its
- * own row so the bundle can be imported as-is). [importedProfiles] is the `(id, display
- * name)` list read from the files being imported — the single database/settings tag for a
- * single/both import, or the full profile list of the state file for an all import — each
- * id already validated or absent ([RescueFiles.backupProfileTagOf] /
- * [app.n_zik.android.core.backup.ProfileStateArchive.readArchive]).
- */
+/** Lists local profiles first and appends previously unknown destinations. */
 fun buildProfileTargetOptions(
     context: Context,
     importedProfiles: List<Pair<String, String>>,
@@ -58,11 +48,7 @@ fun buildProfileTargetOptions(
 ): List<ProfileTargetOption> {
     val localIds = (listOf(DEFAULT_PROFILE_ID) + context.readProfileIds()).distinct()
     val known = localIds.toMutableSet()
-    // The base is always local, so it never gets its own "from the file" row — but when
-    // the file explicitly carries the base's renamed name, the base row adopts it (that
-//
-    // is exactly what the base will be named after the import). The raw tag pair of a
-    // single/both import (`id` offered as its own name) is excluded.
+    // A raw file tag does not rename the base profile.
     val baseNameFromFile = importedProfiles
         .firstOrNull { it.first == DEFAULT_PROFILE_ID }
         ?.second
@@ -94,22 +80,7 @@ fun buildProfileTargetOptions(
     return options
 }
 
-/**
- * "Import into which profile?" — rendered as a proper NZik dialog
- * ([app.n_zik.android.components.dialog.backup.ImportTargetProfileDialog]): a radio
- * list of the local profiles (the active one marked) plus the file-tag row when it is
- * unknown. The import button stays disabled until a profile is picked, so an import
- * can never run without an explicit target.
- */
-
-/**
- * Runs the deferred import into the profile selected by the user.
- * into the profile chosen in [app.n_zik.android.components.dialog.backup.ImportTargetProfileDialog].
- *
- * All selected inputs are validated before applying any part. Writes stop on a failure
- * and the caller can retry the remaining parts. The active profile requests a restart
- * after a database replacement or settings publication.
- */
+/** Validates the selected inputs before publishing them in order. */
 object ImportChainRunner {
     internal data class Operation(val id: String, val succeeded: Boolean? = null)
 
@@ -141,7 +112,6 @@ object ImportChainRunner {
         }
     }
 
-    /** The chain body, exposed as a suspend function so its control flow is testable — [start] only moves it off the UI thread. */
     internal suspend fun runChain(
         context: Context,
         target: String,
@@ -195,13 +165,7 @@ object ImportChainRunner {
             }
             val state = stateUri?.let {
                 part = profilesLabel
-                RescueFiles.readProfileState(context, it).also { archive ->
-                    ProfileStateArchive.validate(archive)
-                    val currentIds = context.readProfileIds().toSet()
-                    archive.entries.map { it.first }.filterNot(currentIds::contains).forEach { id ->
-                        RescueFiles.requireUnoccupiedProfileId(context, id)
-                    }
-                }
+                RescueFiles.readProfileState(context, it)
             }
             val preparedThemes = themes?.let {
                 part = themesLabel
@@ -213,8 +177,13 @@ object ImportChainRunner {
                     DatabaseBackup.prepareRestore(context, it, target)
                 }
                 preparedDatabase.use { libraryBackup ->
-                    writing = true
-                    if (hasProfileContent) DatabaseRestoreJournal.withProfileStorageMutation(context) {
+                    DatabaseRestoreJournal.withProfileStorageMutation(context) {
+                        if (state != null || (hasProfileContent && existing == null)) {
+                            part = profilesLabel
+                            ProfileStateArchive.preflight(context, state, target.takeIf { hasProfileContent && existing == null })
+                        }
+                        writing = true
+                        if (!hasProfileContent) return@withProfileStorageMutation
                         part = R.string.profile_title
                         check(profileStorageIdentity(context, target) == existing &&
                             profileStorageGeneration(context, target) == owner.generation) {
@@ -223,7 +192,7 @@ object ImportChainRunner {
                         if (existing == null) {
                             RescueFiles.requireUnoccupiedProfileId(context, target)
                             context.writeProfileEntriesOrThrow(
-                                context.currentProfileEntries() + (target to context.profileDisplayName(target).orEmpty())
+                                context.archiveProfileEntries().toList() + (target to context.profileDisplayName(target).orEmpty())
                             )
                             applied += part
                             ensureProfileChannels(context, target)
@@ -266,11 +235,7 @@ object ImportChainRunner {
 
         withContext(NzikDispatchers.UI) {
             if (importDb && isActive) {
-                // The active profile's live database was just replaced: reset the login
-                // state so the app starts fresh after the restart (the same reset the
-//
-                // immediate import performs).
-                resetLoginStateAfterDatabaseImport(context)
+                resetLoginStateAfterDatabaseImport()
             }
             onCompleted()
             if (importDb || importSettingsPart) {
@@ -289,8 +254,7 @@ object ImportChainRunner {
     }
 }
 
-/** Resets the login state after a live database replacement: the imported database no longer matches the stored session, so the app starts unlogged — and the expired-cookie flag is dropped from the ACTIVE profile's own plain prefs (the per-profile store the flag is written and read in, never the base-only `preferences` file). */
-internal fun resetLoginStateAfterDatabaseImport(context: Context) {
+// Expiry belongs to the persisted cookie and changes only after credential publication.
+internal fun resetLoginStateAfterDatabaseImport() {
     MainApplication.cookieStatus = MainApplication.CookieStatus.NOT_LOGGED_IN
-    context.preferences.edit().remove(ytCookieExpiredKey).apply()
 }

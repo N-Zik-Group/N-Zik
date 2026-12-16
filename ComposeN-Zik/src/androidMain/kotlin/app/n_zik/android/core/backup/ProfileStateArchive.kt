@@ -220,47 +220,78 @@ object ProfileStateArchive {
         require(archive.faces.filterKeys { it in restorable }.values.all(::isValidAvatar))
     }
 
+    private data class Merge(
+        val published: Map<String, String>,
+        val names: Map<String, String>,
+        val faces: Map<String, ByteArray>,
+        val newIds: Set<String>,
+        val resetActive: Boolean,
+        val restoredNames: Int,
+    )
+
+    internal fun preflight(context: Context, archive: Archive?, newTarget: String?) {
+        if (archive != null) {
+            merge(context, archive, newTarget)
+        } else {
+            val target = requireNotNull(newTarget)
+            val entries = context.archiveProfileEntries()
+            check(target !in entries)
+            val published = entries + (target to context.profileDisplayName(target).orEmpty())
+            checkExport(context, published, context.profileDisplayName(DEFAULT_PROFILE_ID), emptyMap())
+        }
+    }
+
+    private fun merge(context: Context, archive: Archive, newTarget: String? = null): Merge {
+        validate(archive)
+        val existing = context.archiveProfileEntries().toMutableMap()
+        if (newTarget != null) {
+            check(newTarget !in existing)
+            RescueFiles.requireUnoccupiedProfileId(context, newTarget)
+            existing[newTarget] = context.profileDisplayName(newTarget).orEmpty()
+        }
+        val active = getActiveProfile(context)
+        val archiveIds = archive.entries.map { it.first }.toSet()
+        val restorable = archiveIds + DEFAULT_PROFILE_ID
+        val taken = sortedSetOf(String.CASE_INSENSITIVE_ORDER, DEFAULT_PROFILE_ID)
+        existing.forEach { (id, name) ->
+            if (id !in archiveIds) {
+                taken.add(name.ifBlank { id })
+                // Profile cards fall back to the ID even when a legacy registry name exists.
+                if (context.profileDisplayName(id) == null) taken.add(id)
+            }
+        }
+        val names = linkedMapOf<String, String>()
+        val incomingBase = archive.names[DEFAULT_PROFILE_ID]
+        val base = if (incomingBase == null) {
+            context.profileDisplayName(DEFAULT_PROFILE_ID)
+        } else {
+            uniqueArchiveName(DEFAULT_PROFILE_ID, incomingBase.trim(), taken).also { names[DEFAULT_PROFILE_ID] = it }
+        }
+        taken.add(base ?: context.getString(R.string.profile_base_name))
+        val published = existing.toMutableMap()
+        archive.entries.forEach { (id, name) ->
+            val resolved = uniqueArchiveName(id, (archive.names[id] ?: name).trim(), taken)
+            published[id] = resolved
+            names[id] = resolved
+        }
+        val faces = archive.faces.filterKeys { it in restorable }
+        val newIds = archiveIds - existing.keys
+        val updateCount = faces.size + newIds.size + 1 + (if (archiveIds.isEmpty()) 0 else 1)
+        require(DatabaseRestoreJournal.isSupportedEntryCount(updateCount))
+        checkExport(context, published, base, faces)
+        newIds.forEach { RescueFiles.requireUnoccupiedProfileId(context, it) }
+        val resetActive = active != DEFAULT_PROFILE_ID && active !in existing && active !in archiveIds
+        return Merge(published, names, faces, newIds, resetActive, archive.names.keys.count { it in restorable })
+    }
+
     /** Merges by stable ID and publishes files and preferences through the restore journal. */
     fun apply(context: Context, archive: Archive, onInstalled: () -> Unit = {}): ApplyResult =
         DatabaseRestoreJournal.withProfileStorageMutation(context) {
-            validate(archive)
             val files = context.filesDir.canonicalFile
+            preflight(context, archive, newTarget = null)
             recover(context)
             RescueFiles.resumeProfileDeletions(context)
-            val existing = context.archiveProfileEntries()
-            val active = getActiveProfile(context)
-            val archiveIds = archive.entries.map { it.first }.toSet()
-            val restorable = archiveIds + DEFAULT_PROFILE_ID
-            val taken = sortedSetOf(String.CASE_INSENSITIVE_ORDER, DEFAULT_PROFILE_ID)
-            existing.forEach { (id, name) ->
-                if (id !in archiveIds) {
-                    taken.add(name.ifBlank { id })
-                    // Profile cards fall back to the ID even when a legacy registry name exists.
-                    if (context.profileDisplayName(id) == null) taken.add(id)
-                }
-            }
-            val names = linkedMapOf<String, String>()
-            val incomingBase = archive.names[DEFAULT_PROFILE_ID]
-            val base = if (incomingBase == null) {
-                context.profileDisplayName(DEFAULT_PROFILE_ID)
-            } else {
-                uniqueArchiveName(DEFAULT_PROFILE_ID, incomingBase.trim(), taken).also { names[DEFAULT_PROFILE_ID] = it }
-            }
-            taken.add(base ?: context.getString(R.string.profile_base_name))
-            val published = existing.toMutableMap()
-            archive.entries.forEach { (id, name) ->
-                val resolved = uniqueArchiveName(id, (archive.names[id] ?: name).trim(), taken)
-                published[id] = resolved
-                names[id] = resolved
-            }
-            val faces = archive.faces.filterKeys { it in restorable }
-            val newIds = archiveIds - existing.keys
-            val updateCount = faces.size + newIds.size + 1 + (if (archiveIds.isEmpty()) 0 else 1)
-            require(DatabaseRestoreJournal.isSupportedEntryCount(updateCount))
-            checkExport(context, published, base, faces)
-            newIds.forEach { RescueFiles.requireUnoccupiedProfileId(context, it) }
-            val resetActive = active != DEFAULT_PROFILE_ID && active !in existing && active !in archiveIds
-
+            val (published, names, faces, newIds, resetActive, restoredNames) = merge(context, archive)
             val stage = files.resolve(".profile-state-prepare-${UUID.randomUUID()}")
             check(stage.mkdir())
             try {
@@ -305,7 +336,7 @@ object ProfileStateArchive {
                 resumePendingNames(context)
                 newIds.forEach { ensureProfileChannels(context, it) }
                 profileFaceUpdateTrigger++
-                ApplyResult(archive.entries.size, faces.size, archive.names.keys.count { it in restorable })
+                ApplyResult(archive.entries.size, faces.size, restoredNames)
             } finally {
                 ProfileResetSnapshot.deleteVerifiedTree(stage)
             }

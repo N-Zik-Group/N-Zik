@@ -197,6 +197,57 @@ class ImportChainRunnerTest {
     }
 
     @Test
+    fun `new destination without profile state cannot overflow the registry`() = runBlocking {
+        val registry = File(files, PROFILE_NAMES_FILE_NAME)
+        val original = (1..256).joinToString("\n") { "local$it" }
+        registry.writeText(original)
+        val db = mockUri()
+        stubDatabase(db, "target")
+
+        ImportChainRunner.runChain(context, "target", db, null, null, onCompleted)
+
+        verify { Toaster.e("Invalid backup") }
+        coVerify(exactly = 0) { ImportDatabase.install(any(), any(), any(), any(), any()) }
+        assertEquals(original, registry.readText())
+    }
+
+    @Test
+    fun `standalone state validates the union before recovery without adding the selected target`() = runBlocking {
+        val registry = File(files, PROFILE_NAMES_FILE_NAME)
+        val original = (1..256).joinToString("\n") { "local$it" }
+        registry.writeText(original)
+        val state = mockUri()
+        val archive = ProfileStateArchive.Archive(listOf("another" to "Another"), emptyMap())
+        every { RescueFiles.readProfileState(context, state) } returns archive
+
+        ImportChainRunner.runChain(context, "unused", null, null, state, onCompleted)
+
+        verify { ProfileStateArchive.preflight(context, archive, null) }
+        verify { Toaster.e("Invalid backup") }
+        verify(exactly = 0) { ProfileStateArchive.apply(any(), any(), any()) }
+        verify(exactly = 0) { RescueFiles.requireUnoccupiedProfileId(context, "unused") }
+        assertEquals(original, registry.readText())
+    }
+
+    @Test
+    fun `merged registry limit includes new target before installation`() = runBlocking {
+        val registry = File(files, PROFILE_NAMES_FILE_NAME)
+        val original = (1..255).joinToString("\n") { "local$it" }
+        registry.writeText(original)
+        val db = mockUri()
+        val state = mockUri()
+        stubDatabase(db, "target")
+        every { RescueFiles.readProfileState(context, state) } returns
+            ProfileStateArchive.Archive(listOf("another" to "Another"), emptyMap())
+
+        ImportChainRunner.runChain(context, "target", db, null, state, onCompleted)
+
+        verify { Toaster.e("Invalid backup") }
+        coVerify(exactly = 0) { ImportDatabase.install(any(), any(), any(), any(), any()) }
+        assertEquals(original, registry.readText())
+    }
+
+    @Test
     fun invalidProfileStateBlocksDatabaseReplacement() = runBlocking {
         val dbUri = mockUri()
         val stateUri = mockUri()
@@ -286,13 +337,13 @@ class ImportChainRunnerTest {
 
         // The replaced live database means the login state is stale: fresh start.
         assertEquals(MainApplication.CookieStatus.NOT_LOGGED_IN, MainApplication.cookieStatus)
-        verify { plainEditor.remove("ytCookieExpired") }
+        verify(exactly = 0) { plainEditor.remove("ytCookieExpired") }
         verify { onCompleted() }
         assertTrue(RestartAppDialog.isActive)
     }
 
     @Test
-    fun aDatabaseImportIntoAnActiveNonBaseProfileResetsTheFlagInTheProfilesOwnPrefs() = runBlocking {
+    fun `database import into an active non base profile preserves expiry`() = runBlocking {
         val dbUri = mockUri()
         // "work" is the active profile: the expired-cookie flag lives in its own
         // preferences_work store, never the base-only "preferences" file.
@@ -309,7 +360,7 @@ class ImportChainRunnerTest {
         ImportChainRunner.runChain(context, "work", dbUri, null, null, onCompleted)
 
         assertEquals(MainApplication.CookieStatus.NOT_LOGGED_IN, MainApplication.cookieStatus)
-        verify { workEditor.remove("ytCookieExpired") }
+        verify(exactly = 0) { workEditor.remove("ytCookieExpired") }
         verify(exactly = 0) { plainEditor.remove("ytCookieExpired") }
         verify { onCompleted() }
         assertTrue(RestartAppDialog.isActive)
