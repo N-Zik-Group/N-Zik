@@ -247,6 +247,15 @@ internal class DownloadCommandLedger(
         if (token != null) queuedBatchAdds.remove(token)
         val previous = helper.downloads.value[request.id]
         val removalPending = pendingDownloadRemovals[owner to request.id] != null
+        if (previous?.state == Download.STATE_STOPPED && previous.stopReason == DOWNLOAD_UNCERTAIN_LENGTH) {
+            val cache = helper.boundDownloadCache() ?: return@synchronized null
+            if (removalPending) return@synchronized null
+            return@synchronized request.retryUncertainDownload(helper, previous, manager, cache) {
+                helper.downloads.value[request.id] === previous && helper.isBoundDownloadOwner(owner) &&
+                    helper.boundDownloadCache() === cache && !helper.isNotificationCancellationPending(request.id) &&
+                    helper.activeCleanup == null
+            }
+        }
         if (previous == null || removalPending) {
             if (removalPending && previous != null) {
                 val cache = helper.boundDownloadCache() ?: return@synchronized null

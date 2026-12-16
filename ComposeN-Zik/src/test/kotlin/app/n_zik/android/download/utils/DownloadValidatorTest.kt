@@ -1,14 +1,22 @@
 package app.n_zik.android.download.utils
 
+import java.io.File
+
 import android.content.Context
+import android.net.Uri
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.cache.NoOpCacheEvictor
-import androidx.media3.datasource.cache.ContentMetadataMutations
-import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.database.StandaloneDatabaseProvider
+import androidx.media3.datasource.cache.ContentMetadataMutations
+import androidx.media3.datasource.cache.NoOpCacheEvictor
+import androidx.media3.datasource.cache.SimpleCache
+import androidx.media3.exoplayer.offline.Download
+import androidx.media3.exoplayer.offline.DownloadProgress
+import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -16,26 +24,10 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.File
-import android.net.Uri
-import androidx.media3.exoplayer.offline.Download
-import androidx.media3.exoplayer.offline.DownloadRequest
-import app.n_zik.android.playback.services.playbackDownloadLength
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 
-/**
- * The download-cache validity check of [DownloadValidator.hasValidDownload] (Phase 1
- * download fix, 2026-10-21): a `STATE_COMPLETED` entry is only playable offline when
- * EVERY span recorded in the index still has its file on disk with the exact length
- * the index claims. The index alone lies — it keeps reporting spans whose files were
- * wiped underneath (the OS/OEM case, documented on Samsung).
- *
- * JUnit 4 + [RobolectricTestRunner] (executed through junit-vintage-engine on the JUnit
- * 5 platform): Robolectric provides the application [Context] a real [SimpleCache]
- * needs for its SQLite index — no mock of the media3 cache, the real library behavior
- * is what is under test.
- */
+import app.n_zik.android.playback.services.playbackDownloadLength
+
+/** Checks the Media3 cache index against actual span files. */
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -56,9 +48,17 @@ class DownloadValidatorTest {
     fun `completed legacy download with unknown length still requires contiguous intact spans`() {
         newCache()
         val request = DownloadRequest.Builder("legacy", Uri.parse("https://example.org/song")).build()
-        fun row(state: Int) = Download(request, state, 0L, 0L, -1L, Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE)
+        fun row(state: Int, bytes: Long = 32L) = Download(
+            request, state, 0L, 0L, -1L, Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE,
+            DownloadProgress().also { it.bytesDownloaded = bytes },
+        )
         val file = commitSpan("legacy", 0L, 32L)
         assertNull(cache.playbackDownloadLength(row(Download.STATE_DOWNLOADING)))
+        val unknown = row(Download.STATE_COMPLETED, 0L)
+        assertNull(cache.playbackDownloadLength(unknown))
+        val scan = requireNotNull(DownloadValidator.verifyCompletedDownloads(cache, listOf(unknown)) { true })
+        assertEquals(listOf(unknown), scan.uncertain)
+        assertTrue(scan.verified.isEmpty() && scan.damaged.isEmpty())
         assertEquals(32L, cache.playbackDownloadLength(row(Download.STATE_COMPLETED)))
         file.writeBytes(ByteArray(16))
         assertNull(cache.playbackDownloadLength(row(Download.STATE_COMPLETED)))

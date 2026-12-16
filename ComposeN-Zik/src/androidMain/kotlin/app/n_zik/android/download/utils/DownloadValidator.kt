@@ -42,6 +42,16 @@ object DownloadValidator {
         return end.takeIf { length == C.LENGTH_UNSET.toLong() || length == end }
     }
 
+    internal fun expectedDownloadLength(cache: Cache, download: Download): Long? {
+        val key = download.request.cacheKey
+        return download.contentLength.takeIf { it > 0L }
+            ?: ContentMetadata.getContentLength(cache.getContentMetadata(key)).takeIf { it > 0L }
+            // Only legacy rows count bytes against the original song key.
+            ?: download.bytesDownloaded.takeIf {
+                it > 0L && download.state == Download.STATE_COMPLETED && key == download.request.id
+            }
+    }
+
     // File.length() alone returns zero for both an empty file and a failed stat.
     internal fun confirmedMissingOrShort(cache: Cache, attempt: Download): Boolean {
         val key = attempt.request.cacheKey
@@ -94,6 +104,7 @@ object DownloadValidator {
     internal data class CompletedVerification(
         val verified: Map<Download, Long>,
         val damaged: Map<Download, String?>,
+        val uncertain: List<Download>,
     )
 
     /** Returns null when a cache scan loses its profile owner or is interrupted. */
@@ -102,18 +113,21 @@ object DownloadValidator {
         completed: List<Download>,
         isOwnerCurrent: () -> Boolean,
     ): CompletedVerification? {
+        val uncertain = mutableListOf<Download>()
         val damaged = mutableMapOf<Download, String?>()
         val verified = buildMap {
             for (download in completed) {
                 if (!isOwnerCurrent()) return null
                 val key = download.request.cacheKey
                 try {
-                    val length = validatedDownloadLength(cache, key, download.contentLength)
-                    val shortLegacyPrefix = length != null && download.contentLength <= 0L &&
-                        key == download.request.id && download.bytesDownloaded > length &&
-                        ContentMetadata.getContentLength(cache.getContentMetadata(key)) <= 0L
-                    if (length == null || shortLegacyPrefix) {
+                    val expected = expectedDownloadLength(cache, download)
+                    val length = validatedDownloadLength(cache, key, expected ?: download.contentLength)
+                    if (length == null) {
                         if (confirmedMissingOrShort(cache, download)) damaged[download] = null
+                        continue
+                    }
+                    if (expected == null) {
+                        uncertain.add(download)
                         continue
                     }
                     val identity = cache.getContentMetadata(key).get(DOWNLOAD_REPRESENTATION_KEY, null as String?)
@@ -128,6 +142,6 @@ object DownloadValidator {
                 }
             }
         }
-        return CompletedVerification(verified, damaged)
+        return CompletedVerification(verified, damaged, uncertain)
     }
 }

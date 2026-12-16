@@ -14,6 +14,7 @@ import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.scheduler.Requirements
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -316,8 +317,13 @@ internal class DownloadManagerBinding(
     ): Map<Download, Long> {
         val cache = helper.downloadCache
         val completed = helper.downloads.value.values.filter { it.state == Download.STATE_COMPLETED }
-        val (verified, damaged) = DownloadValidator.verifyCompletedDownloads(cache, completed, isOwnerCurrent)
+        val (verified, damaged, uncertain) = DownloadValidator.verifyCompletedDownloads(cache, completed, isOwnerCurrent)
             ?: return emptyMap()
+        for (attempt in uncertain) {
+            coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                recovery.offerManualRetry(downloadManager, cache, attempt, isOwnerCurrent)
+            }
+        }
         StartupDownloadAccounting(context, helper, damaged.size) {
             isOwnerCurrent() && helper.boundDownloadCache() === cache
         }.track(coroutineScope, damaged) { attempt, identity ->

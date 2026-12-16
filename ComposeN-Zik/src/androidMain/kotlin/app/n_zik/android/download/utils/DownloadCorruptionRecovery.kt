@@ -65,6 +65,42 @@ internal class DownloadCorruptionRecovery(
         }
     }
 
+    private fun ownsCompletedAttempt(
+        manager: DownloadManager,
+        cache: Cache,
+        attempt: Download,
+        isCurrent: () -> Boolean,
+    ): Boolean {
+        val id = attempt.request.id
+        return attempt.state == Download.STATE_COMPLETED && helper.downloads.value[id] === attempt &&
+            helper.boundDownloadCache() === cache && !ledger.hasActiveCommand(id) &&
+            !helper.isNotificationCancellationPending(id) && helper.activeCleanup == null && isCurrent() &&
+            manager.downloadIndex.getDownload(id).matchesCompletedAttempt(attempt)
+    }
+
+    suspend fun offerManualRetry(
+        manager: DownloadManager,
+        cache: Cache,
+        attempt: Download,
+        isCurrent: () -> Boolean,
+    ) {
+        val id = attempt.request.id
+        fun ownsAttempt() = ownsCompletedAttempt(manager, cache, attempt, isCurrent)
+        try {
+            StreamingCacheReaders.reserveIdleWhenAvailable(cache, attempt.request.cacheKey, ::ownsAttempt)?.use {
+                synchronized(helper) {
+                    if (!ownsAttempt() || DownloadValidator.expectedDownloadLength(cache, attempt) != null) return
+                    val retry = attempt.withStartupState(Download.STATE_STOPPED, DOWNLOAD_UNCERTAIN_LENGTH)
+                    helper.downloads.update { rows -> if (rows[id] === attempt) rows + (id to retry) else rows }
+                }
+            }
+        } catch (_: IOException) {
+            Timber.tag("DownloadRecovery").w("Download index unavailable for retry")
+        } catch (_: SecurityException) {
+            Timber.tag("DownloadRecovery").w("Download inaccessible for retry")
+        }
+    }
+
     private suspend fun reconcileCorruption(
         manager: DownloadManager,
         cache: Cache,
@@ -73,10 +109,7 @@ internal class DownloadCorruptionRecovery(
         isCurrent: () -> Boolean,
     ): Boolean {
         val id = attempt.request.id
-        fun ownsAttempt() = attempt.state == Download.STATE_COMPLETED && helper.downloads.value[id] === attempt &&
-            helper.boundDownloadCache() === cache && !ledger.hasActiveCommand(id) &&
-            !helper.isNotificationCancellationPending(id) && helper.activeCleanup == null && isCurrent() &&
-            manager.downloadIndex.getDownload(id).matchesCompletedAttempt(attempt)
+        fun ownsAttempt() = ownsCompletedAttempt(manager, cache, attempt, isCurrent)
         val lease = try {
             StreamingCacheReaders.reserveIdleWhenAvailable(cache, attempt.request.cacheKey, ::ownsAttempt)
         } catch (_: IOException) {

@@ -39,12 +39,17 @@ import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.SabrIntegrity
 import app.n_zik.android.playback.services.StreamingCacheReaders
+import app.n_zik.android.playback.services.playbackDownloadLength
 import app.n_zik.android.utils.DataStoreUtils
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class StartupDownloadRecoveryTest : DownloadRevalidationFixture() {
+    private fun completeSpan(id: String) = Download(
+        download(id, Download.STATE_COMPLETED).request, Download.STATE_COMPLETED, 0L, 0L, 1000L, 0, 0,
+    )
+
     @Test
     fun `ready tracks bypass readers and later removals resume independently`() = runTest {
         val ledger = DownloadCommandLedger(MyDownloadHelper, this)
@@ -117,7 +122,7 @@ class StartupDownloadRecoveryTest : DownloadRevalidationFixture() {
         commitSpan(healthy)
         val helper = MyDownloadHelper
         helper.downloadCache = cache
-        indexed = listOf(busy, missing, healthy).associateWith { download(it, Download.STATE_COMPLETED) }
+        indexed = listOf(busy, missing, healthy).associateWith(::completeSpan)
         helper.downloads.value = indexed
         val manager = mockk<DownloadManager>(relaxed = true)
         every { manager.downloadIndex.getDownload(any()) } answers { indexed[firstArg<String>()] }
@@ -210,7 +215,9 @@ class StartupDownloadRecoveryTest : DownloadRevalidationFixture() {
         val custom = attempt(other)
         val report = requireNotNull(DownloadValidator.verifyCompletedDownloads(cache, listOf(legacy, custom)) { true })
         assertEquals(setOf(legacy), report.damaged.keys)
-        assertEquals(mapOf(custom to 1000L), report.verified)
+        assertTrue(report.verified.isEmpty())
+        assertEquals(listOf(custom), report.uncertain)
+        assertNull(cache.playbackDownloadLength(custom))
     }
 
     @Test
@@ -275,7 +282,7 @@ class StartupDownloadRecoveryTest : DownloadRevalidationFixture() {
         setupCacheWithSpan("na47wMFfQCo")
         MyDownloadHelper.downloadCache = cache
         MyDownloadHelper.downloads.value = mapOf(
-            "na47wMFfQCo" to download("na47wMFfQCo", Download.STATE_COMPLETED)
+            "na47wMFfQCo" to completeSpan("na47wMFfQCo")
         )
         val manager = mockk<DownloadManager>(relaxed = true)
         indexed = MyDownloadHelper.downloads.value
@@ -326,7 +333,7 @@ class StartupDownloadRecoveryTest : DownloadRevalidationFixture() {
             .set(DOWNLOAD_REPRESENTATION_KEY, "251|audio/webm|1000|sabr:123:$digest"))
         file.writeBytes(ByteArray(1000) { 1 })
         MyDownloadHelper.downloadCache = cache
-        MyDownloadHelper.downloads.value = mapOf(id to download(id, Download.STATE_COMPLETED))
+        MyDownloadHelper.downloads.value = mapOf(id to completeSpan(id))
         val manager = mockk<DownloadManager>(relaxed = true)
         indexed = MyDownloadHelper.downloads.value
         every { manager.downloadIndex.getDownload(any()) } answers { indexed[firstArg<String>()] }
@@ -344,7 +351,7 @@ class StartupDownloadRecoveryTest : DownloadRevalidationFixture() {
         val digest = MessageDigest.getInstance("SHA-256").digest(file.readBytes()).toHexString()
         cache.applyContentMetadataMutations(id, ContentMetadataMutations()
             .set(DOWNLOAD_REPRESENTATION_KEY, "251|audio/webm|1000|sabr:123:$digest"))
-        val entry = download(id, Download.STATE_COMPLETED)
+        val entry = completeSpan(id)
         MyDownloadHelper.downloadCache = cache
         MyDownloadHelper.downloads.value = mapOf(id to entry)
         val manager = mockk<DownloadManager>(relaxed = true)
@@ -398,7 +405,7 @@ class StartupDownloadRecoveryTest : DownloadRevalidationFixture() {
         MyDownloadHelper.downloadCache = cache
         MyDownloadHelper.downloads.value = mapOf(
             "ABXtWqmArUU" to download("ABXtWqmArUU", Download.STATE_COMPLETED),
-            "na47wMFfQCo" to download("na47wMFfQCo", Download.STATE_COMPLETED),
+            "na47wMFfQCo" to completeSpan("na47wMFfQCo"),
             "inProgress1" to download("inProgress1", Download.STATE_DOWNLOADING),
         )
         val manager = mockk<DownloadManager>(relaxed = true)

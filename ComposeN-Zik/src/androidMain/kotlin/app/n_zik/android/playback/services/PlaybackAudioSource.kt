@@ -1,5 +1,7 @@
 package app.n_zik.android.playback.services
 
+import java.io.Closeable
+
 import android.net.Uri
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
@@ -21,7 +23,6 @@ import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.cacheKey
 import app.n_zik.android.enums.AudioQualityFormat
 import app.n_zik.android.models.Format
-import java.io.Closeable
 
 private const val STREAM_REPRESENTATION = "nzik_stream_representation"
 private const val STREAM_QUALITY = "nzik_stream_quality"
@@ -53,12 +54,7 @@ internal fun completedDownload(songId: String): Download? =
 @UnstableApi
 internal fun Cache.playbackDownloadLength(download: Download): Long? {
     val key = download.request.cacheKey
-    val length = download.contentLength.takeIf { it > 0L }
-        ?: ContentMetadata.getContentLength(getContentMetadata(key)).takeIf { it > 0L }
-    // Legacy completed rows may predate both the attempt key and stored content length.
-    val expected = length ?: if (download.state == Download.STATE_COMPLETED && key == download.request.id) {
-        download.bytesDownloaded
-    } else {
+    val expected = DownloadValidator.expectedDownloadLength(this, download) ?: run {
         if (download.state == Download.STATE_COMPLETED &&
             DownloadValidator.validatedDownloadLength(this, key, download.contentLength) == null
         ) SabrIntegrity.reportMissingDownload(this, key)
