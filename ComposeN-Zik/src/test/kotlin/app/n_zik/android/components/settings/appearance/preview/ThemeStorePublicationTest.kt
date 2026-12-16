@@ -14,6 +14,27 @@ import org.robolectric.annotation.Config
 @Config(sdk = [32], application = Application::class)
 class ThemeStorePublicationTest {
     @Test
+    fun `automatic polls back off independently up to one day and recover on reopening`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = context.getSharedPreferences("theme_creator_submissions", Context.MODE_PRIVATE)
+        prefs.edit().putString("42:1", "closed").putString("42:2", "open")
+            .putString("43:1", "open").apply()
+        var now = 100L
+        for (minutes in listOf(15, 30, 60, 120, 240, 480, 960, 1440, 1440)) {
+            recordCreatorCheck(context, 42, 1, CreatorSubmission(1, "Late", "closed"), now)
+            recordCreatorCheck(context, 42, 2, null, now)
+            now += minutes * 60_000L
+            assertEquals(emptySet<Int>(), dueCreatorDecisions(context, 42, now - 1))
+            assertEquals(setOf(1), dueCreatorDecisions(context, 43, now - 1))
+            assertEquals(setOf(1, 2), dueCreatorDecisions(context, 42, now))
+        }
+        recordCreatorCheck(context, 42, 1, null, now)
+        recordCreatorCheck(context, 42, 2, CreatorSubmission(2, "Ready", "open"), now)
+        assertEquals(setOf(2), dueCreatorDecisions(context, 42, now + 120_000L))
+        assertEquals(setOf(1, 2), pendingCreatorDecisions(context, 42))
+    }
+
+    @Test
     fun alertsOnlyOnceForNewThemesFromSubscribedCreators() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val library = ThemeStoreLibrary(context.getSharedPreferences("publication-test", Context.MODE_PRIVATE))

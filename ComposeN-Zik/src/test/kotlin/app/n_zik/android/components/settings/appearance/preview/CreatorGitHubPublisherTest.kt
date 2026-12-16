@@ -37,7 +37,10 @@ class CreatorGitHubPublisherTest {
             Response.Builder().code(if (number == 1) 503 else 200).request(request).protocol(Protocol.HTTP_1_1)
                 .message("Stub").body(body.toResponseBody("application/json".toMediaType())).build()
         }.build()
-        val decisions = pendingCreatorSubmissions(123, setOf(1, 2, 3, 5), null, http)
+        val results = mutableMapOf<Int, String?>()
+        val decisions = pendingCreatorSubmissions(123, setOf(1, 2, 3, 5), null, http,
+            onChecked = { number, result -> results[number] = result?.state })
+        assertEquals(mapOf(1 to null, 2 to null, 3 to null, 5 to "accepted"), results)
         assertEquals(listOf(1, 2, 3, 5), calls)
         assertEquals(listOf(CreatorSubmission(5, "Profile", "accepted")), decisions)
     }

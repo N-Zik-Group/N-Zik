@@ -44,10 +44,11 @@ internal class ThemeStoreAlertWorker internal constructor(
         val library = ThemeStoreLibrary(preferences)
         val needsCatalog = library.hasAutomaticDownloads() || library.hasRestoredStoreUpdates(notificationsEnabled) ||
             (notificationsEnabled && library.hasNotificationSubscriptions())
-        val pending = id?.let { pendingCreatorDecisions(context, it) }.orEmpty()
         val now = System.currentTimeMillis()
+        val pending = id?.let { dueCreatorDecisions(context, it, now) }.orEmpty()
         val lastCheck = preferences.getLong(lastCheckKey, 0L)
-        if ((!needsCatalog && pending.isEmpty()) || now - lastCheck in 0 until minimumCheckSpacingMs) {
+        val catalogDue = needsCatalog && now - lastCheck !in 0 until minimumCheckSpacingMs
+        if (!catalogDue && pending.isEmpty()) {
             return@withLock Result.success()
         }
 
@@ -62,7 +63,7 @@ internal class ThemeStoreAlertWorker internal constructor(
                 failed = true
             }
         }
-        if (needsCatalog) attempt("catalog") {
+        if (catalogDue) attempt("catalog") {
             expireThemeStoreIndex()
             val themes = catalog.refresh()
             if (mayCheck()) {
@@ -72,16 +73,17 @@ internal class ThemeStoreAlertWorker internal constructor(
             }
         }
         if (id != null && pending.isNotEmpty() && mayCheckCreator()) attempt("creator submissions") {
-            val submissions = pendingCreatorSubmissions(id, pending, GitHubAccount.tokenFor(context, id)) {
-                mayCheckCreator() && GitHubAccount.userId(context) == id
-            }
-            if (submissions.size != pending.size) failed = true
-            if (mayCheckCreator() && GitHubAccount.userId(context) == id) {
-                notifyCreatorDecisions(context, id, submissions, owner.id)
-            }
+            pendingCreatorSubmissions(
+                id, pending, GitHubAccount.tokenFor(context, id),
+                onChecked = { number, result ->
+                    if (result != null) notifyCreatorDecisions(context, id, listOf(result), owner.id)
+                    recordCreatorCheck(context, id, number, result, System.currentTimeMillis())
+                },
+                mayCheck = { mayCheckCreator() && GitHubAccount.userId(context) == id },
+            )
         }
         if (failed) Result.retry() else {
-            if (mayCheck()) preferences.edit { putLong(lastCheckKey, now) }
+            if (catalogDue && mayCheck()) preferences.edit { putLong(lastCheckKey, now) }
             Result.success()
         }
     }

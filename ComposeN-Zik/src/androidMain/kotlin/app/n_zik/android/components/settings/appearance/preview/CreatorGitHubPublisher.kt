@@ -140,13 +140,14 @@ internal suspend fun pendingCreatorSubmissions(
     numbers: Set<Int>,
     token: String?,
     http: OkHttpClient = creatorThemeStoreHttp,
+    onChecked: (Int, CreatorSubmission?) -> Unit = { _, _ -> },
     mayCheck: () -> Boolean = { true },
 ): List<CreatorSubmission> = withContext(NzikDispatchers.DATA) {
     buildList {
         for (number in numbers) {
             currentCoroutineContext().ensureActive()
             if (!mayCheck()) break
-            try {
+            val result = try {
                 val url = "https://api.github.com/repos/$creatorThemeStoreRepo/pulls/$number"
                 val pull = creatorHistoryRequest(http, url, token).use {
                     check(it.isSuccessful)
@@ -157,12 +158,17 @@ internal suspend fun pendingCreatorSubmissions(
                 check(base.getString("ref") == "main")
                 check(base.getJSONObject("repo").getString("full_name").equals(creatorThemeStoreRepo, true))
                 check(pull.getInt("number") == number && pull.getString("state") in setOf("open", "closed"))
-                add(checkNotNull(creatorSubmission(pull, id) { pull.getBoolean("merged") }))
+                checkNotNull(creatorSubmission(pull, id) { pull.getBoolean("merged") })
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 Timber.tag("ThemeStore").w("Creator decision unavailable (%s)", error.javaClass.simpleName)
+                null
             }
+            currentCoroutineContext().ensureActive()
+            if (!mayCheck()) break
+            onChecked(number, result)
+            if (result != null) add(result)
         }
     }
 }

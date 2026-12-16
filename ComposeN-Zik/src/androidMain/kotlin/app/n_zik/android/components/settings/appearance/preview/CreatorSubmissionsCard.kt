@@ -180,6 +180,34 @@ internal fun pendingCreatorDecisions(context: Context, id: Long): Set<Int> =
         number?.takeIf { it > 0 && key == "$id:$it" && (state == "open" || state == "closed") }
     }
 
+private const val OPEN_CHECK_MS = 2 * 60_000L
+private const val FIRST_RETRY_MS = 15 * 60_000L
+private const val MAX_RETRY_MS = 24 * 60 * 60_000L
+
+internal fun dueCreatorDecisions(context: Context, id: Long, now: Long): Set<Int> {
+    val preferences = context.getSharedPreferences("theme_creator_submissions", Context.MODE_PRIVATE)
+    return pendingCreatorDecisions(context, id).filterTo(mutableSetOf()) { number ->
+        val key = "$id:$number"
+        val elapsed = now - preferences.getLong("checked:$key", 0L)
+        elapsed !in 0 until preferences.getLong("delay:$key", 0L)
+    }
+}
+
+internal fun recordCreatorCheck(context: Context, id: Long, number: Int, result: CreatorSubmission?, now: Long) {
+    synchronized(creatorDecisionNotificationLock) {
+        val preferences = context.getSharedPreferences("theme_creator_submissions", Context.MODE_PRIVATE)
+        val key = "$id:$number"
+        val state = preferences.getString(key, null)
+        if (state != "closed" && state != "open") return
+        val delay = if (result?.state == "open" && state == "open") {
+            OPEN_CHECK_MS
+        } else {
+            (2 * preferences.getLong("delay:$key", 0L)).coerceIn(FIRST_RETRY_MS, MAX_RETRY_MS)
+        }
+        preferences.edit().putLong("checked:$key", now).putLong("delay:$key", delay).apply()
+    }
+}
+
 internal fun notifyCreatorDecisions(
     context: Context,
     id: Long,
@@ -227,6 +255,10 @@ private fun postCreatorDecisions(context: Context, id: Long, submissions: List<C
         }
         if (old != submission.state || submission.stateDate > recordedDate) {
             preferences.edit().putString(key, submission.state).apply {
+                if (terminalDecision || (old != "open" && submission.state == "open")) {
+                    remove("checked:$key")
+                    remove("delay:$key")
+                }
                 if (submission.stateDate.isNotEmpty()) putString(timestampKey, submission.stateDate)
             }.apply()
         }
