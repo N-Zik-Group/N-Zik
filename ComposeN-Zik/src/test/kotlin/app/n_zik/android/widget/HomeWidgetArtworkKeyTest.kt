@@ -51,6 +51,7 @@ import app.n_zik.android.components.ui.screens.home.quickpicks.widgetShortcutSna
 import app.n_zik.android.components.ui.screens.home.quickpicks.HomeAccountIdentity
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.enums.PlayEventsType
+import app.n_zik.android.models.Song
 import app.n_zik.android.repository.QuickPicksRepository
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.utils.parentalControlEnabledKey
@@ -75,6 +76,11 @@ class HomeWidgetArtworkKeyTest {
         assertNull(access.reuseFor(true, key, now = 499L))
         assertSame(shelf, shelf.reuseFor(true, key, now = 60_500L))
         assertSame(shelf, shelf.reuseFor(true, key.copy()))
+        val online = key.copy(online = true, picks = listOf(Song.makePlaceholder("online")))
+        val picks = shelf.copy(key = online)
+        assertSame(picks, picks.reuseFor(true, online))
+        assertNull(picks.reuseFor(true, online.copy(online = false)))
+        assertNull(picks.reuseFor(true, online.copy(picks = emptyList())))
         assertNull(shelf.reuseFor(false, key))
         assertNull(shelf.reuseFor(true, key.copy(profile = "b")))
         assertNull(shelf.reuseFor(true, key.copy(heart = 2)))
@@ -90,6 +96,52 @@ class HomeWidgetArtworkKeyTest {
         for (type in listOf("favorites", "downloaded")) {
             assertEquals(Color.RED, widgetIcon(context, type, key.accent).getPixel(0, 0))
             assertEquals(Color.BLUE, widgetIcon(context, type, next.accent).getPixel(0, 0))
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    // Wait for the host to receive each selection before inspecting the rendered rows.
+    fun `playback refresh drops unavailable picks`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val manager = mockk<AppWidgetManager>()
+        val component = ComponentName(context, QuickPicksWidgetReceiver::class.java)
+        val publications = mutableListOf<RemoteViews>()
+        every { manager.getAppWidgetIds(any()) } returns intArrayOf()
+        every { manager.getAppWidgetIds(component) } returns intArrayOf(42)
+        every { manager.getAppWidgetOptions(42) } returns Bundle()
+        every { manager.updateAppWidget(42, capture(publications)) } returns Unit
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        try {
+            mockkObject(QuickPicksRepository)
+            mockkStatic(::widgetBadges, ::widgetArtworkPalette)
+            every { widgetArtworkPalette(context, any()) } returns DefaultDarkColorPalette
+            coEvery { widgetBadges(context, any()) } coAnswers {
+                secondArg<List<HomeShortcut>>().map { WidgetBadges(null, false) }
+            }
+            val remote = Song.makePlaceholder("remote").copy(title = "Remote")
+            every { QuickPicksRepository.widgetOnline(context) } returns true
+            coEvery { QuickPicksRepository.widgetSongs(context) } returns listOf(remote)
+            fun rowCount() = publications.last().apply(context, FrameLayout(context))
+                .findViewById<LinearLayout>(R.id.widget_home_rows).childCount
+            assertTrue(publishHomeWidgets(context, manager, playbackUpdate = true))
+            assertTrue(rowCount() > 0)
+            coEvery { QuickPicksRepository.widgetSongs(context) } returns emptyList()
+            assertTrue(publishHomeWidgets(context, manager, playbackUpdate = true))
+            assertEquals(0, rowCount())
+            var online = true
+            every { QuickPicksRepository.widgetOnline(context) } answers { online }
+            every { manager.updateAppWidget(42, capture(publications)) } answers { online = false }
+            assertFalse(publishHomeWidgets(context, manager))
+            assertTrue(publishHomeWidgets(context, manager, playbackUpdate = true))
+            assertEquals(0, rowCount())
+            coVerify(exactly = 4) { QuickPicksRepository.widgetSongs(context) }
+        } finally {
+            every { manager.getAppWidgetIds(component) } returns intArrayOf()
+            publishHomeWidgets(context, manager, playbackUpdate = true)
+            unmockkObject(QuickPicksRepository)
+            unmockkStatic(::widgetBadges, ::widgetArtworkPalette)
+            Dispatchers.resetMain()
         }
     }
 

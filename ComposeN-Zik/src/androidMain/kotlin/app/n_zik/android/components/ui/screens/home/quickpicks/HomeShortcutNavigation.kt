@@ -92,6 +92,10 @@ internal fun NavController.openHomeShortcut(shortcut: HomeShortcut) {
 }
 
 @OptIn(UnstableApi::class)
+internal suspend fun quickPickQueue(app: Context) =
+    QuickPicksRepository.widgetSongs(app).map { it.asMediaItem.fromSurface(PlaybackSurface.QuickPicks) }
+
+@OptIn(UnstableApi::class)
 internal suspend fun NavController.deliverHomeShortcut(
     shortcut: HomeShortcut,
     app: Context,
@@ -113,7 +117,7 @@ internal suspend fun NavController.deliverHomeShortcut(
         val binder = withTimeoutOrNull(10000L) { snapshotFlow(currentBinder).filterNotNull().first() }
             ?: run { Toaster.e(R.string.player_no_song_found); return }
         val items = withContext(NzikDispatchers.DATA) {
-            if (quick) QuickPicksRepository.widgetSongs(app).map { it.asMediaItem.fromSurface(PlaybackSurface.QuickPicks) }
+            if (quick) quickPickQueue(app)
             else shortcutTracks(listOf(shortcut)).map {
                 it.fromSurface(PlaybackSurface.Home, localHomeSection("quick_access"))
             }

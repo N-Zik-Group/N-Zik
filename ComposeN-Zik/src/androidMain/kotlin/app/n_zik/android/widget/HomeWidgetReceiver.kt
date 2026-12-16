@@ -35,6 +35,7 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.backup.isLibraryReady
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.models.Song
 import app.n_zik.android.repository.QuickPicksRepository
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
@@ -223,7 +224,15 @@ private fun Context.homeWidgetScope() = HomeWidgetScope(
     QuickPicksRepository.source(this), preferences.getBoolean(pauseListenHistoryKey, false),
 )
 
-internal data class HomeWidgetArtworkKey(val profile: String, val heart: Int, val accent: Int, val scope: HomeWidgetScope, val revision: Long = 0L)
+internal data class HomeWidgetArtworkKey(
+    val profile: String,
+    val heart: Int,
+    val accent: Int,
+    val scope: HomeWidgetScope,
+    val revision: Long = 0L,
+    val online: Boolean? = null,
+    val picks: List<Song>? = null,
+)
 
 internal data class HomeWidgetShelf(
     val key: HomeWidgetArtworkKey,
@@ -286,7 +295,9 @@ private enum class HomeWidget(private val receiver: Class<out HomeWidgetReceiver
         current: () -> Boolean,
     ): Publication {
         val key = shelf?.key
-        if (key?.profile == profile && key.scope == scope) return Publication.SKIPPED
+        if (key?.profile == profile && key.scope == scope &&
+            (this == ACCESS || key.online == QuickPicksRepository.widgetOnline(context))
+        ) return Publication.SKIPPED
         val ids = installed(context, manager)
         if (!current() || ids.isEmpty()) return Publication.SKIPPED
         shelf = null
@@ -324,25 +335,28 @@ private enum class HomeWidget(private val receiver: Class<out HomeWidgetReceiver
         try {
             val player = PlaylistWidgetManager.currentPlayer(context, profile)
             val palette = widgetArtworkPalette(context, player.artworkColors)
+            val online = if (this == PICKS) QuickPicksRepository.widgetOnline(context) else null
+            fun valid() = current() && (online == null || online == QuickPicksRepository.widgetOnline(context))
+            // Reuse artwork only after applying the same availability checks as a tap.
+            val songs = if (this == PICKS) QuickPicksRepository.widgetSongs(context).take(MAX_WIDGET_SONGS) else null
             val key = HomeWidgetArtworkKey(
                 profile, context.widgetLikedIcon(), palette.accent.toArgb(), scope,
-                if (this == ACCESS) widgetContentRevision else 0L,
+                if (this == ACCESS) widgetContentRevision else 0L, online, songs,
             )
             val content = shelf?.reuseFor(playbackUpdate, key) ?: run {
-                val songs = if (this == PICKS) QuickPicksRepository.widgetSongs(context).take(MAX_WIDGET_SONGS) else null
                 val selection = if (this == ACCESS) widgetShortcutSnapshot(context, recommendationsOnly = false) else null
                 val shortcuts = songs?.map { HomeShortcut("quickPick", it.id, it.title, it.thumbnailUrl) }
                     ?: requireNotNull(selection).items.take(QUICK_ACCESS_SIZE)
-                if (!current()) return@withLock Publication.SKIPPED
+                if (!valid()) return@withLock Publication.RETRY
                 val cards = widgetCards(context, profile, shortcuts, key.accent)
-                if (!current()) return@withLock Publication.SKIPPED
+                if (!valid()) return@withLock Publication.RETRY
                 if (cards.size != shortcuts.size) return@withLock Publication.RETRY
                 HomeWidgetShelf(
                     key, shortcuts, prepareHomeWidgetItems(context, cards, songs?.map { it.cleanArtistsText() }),
                     selection?.timestamp,
                 )
             }
-            if (!current()) return@withLock Publication.SKIPPED
+            if (!valid()) return@withLock Publication.RETRY
             val badges = widgetBadges(context, content.shortcuts)
             val decorated = withContext(NzikDispatchers.MEDIA) {
                 content.items.mapIndexed { index, item ->
@@ -354,16 +368,17 @@ private enum class HomeWidget(private val receiver: Class<out HomeWidgetReceiver
                     }
                 }
             }
-            if (!current()) return@withLock Publication.SKIPPED
+            if (!valid()) return@withLock Publication.RETRY
             shelf = content
-            publishEach(context, manager, ids, { shelf === content && current() }) { id ->
+            val result = publishEach(context, manager, ids, { shelf === content && valid() }) { id ->
                 manager.publishPlaybackWidget(
                     id, manager.getAppWidgetOptions(id), timingUpdates,
-                    stillCurrent = { shelf === content && current() },
+                    stillCurrent = { shelf === content && valid() },
                 ) { options ->
                     homeWidgetViews(context, options, palette, decorated, this == PICKS, player)
                 }
             }
+            if (result == Publication.SKIPPED && shelf === content && current()) Publication.RETRY else result
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {

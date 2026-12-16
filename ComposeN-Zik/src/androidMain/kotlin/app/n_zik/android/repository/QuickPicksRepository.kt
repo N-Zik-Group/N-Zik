@@ -119,9 +119,10 @@ object QuickPicksRepository {
         val pending: Boolean,
         val timestamp: Long = SystemClock.elapsedRealtime(),
     ) {
-        fun usable(owner: Owner) = this.owner == owner &&
-            (pending || songs.isNotEmpty()) &&
-            SystemClock.elapsedRealtime() - timestamp in 0L until (if (pending) 30_000L else CACHE_EXPIRATION)
+        fun usable(owner: Owner, widget: Boolean = false) = this.owner == owner &&
+            (widget || pending || songs.isNotEmpty()) &&
+            SystemClock.elapsedRealtime() - timestamp in 0L until
+                (if (pending || songs.isEmpty()) 30_000L else CACHE_EXPIRATION)
     }
 
     private val snapshots = MutableStateFlow<Snapshot?>(null)
@@ -192,12 +193,14 @@ object QuickPicksRepository {
         return access.availableSongs(retainScannedAutoSongs(context, songs))
     }
 
+    internal fun widgetOnline(context: Context) = NetworkQualityHelper.isNetworkConnected(context)
+
     /** Returns playable widget rows in the same order used to build the tap queue. */
     suspend fun widgetSongs(context: Context): List<Song> = withContext(NzikDispatchers.DATA) {
         context.awaitLibraryReady()
-        fun current() = owner(context, NetworkQualityHelper.isNetworkConnected(context))
+        fun current() = owner(context, widgetOnline(context))
         val expected = current()
-        val songs = availableSongs(context, displaySongs(context, Database, expected))
+        val songs = availableSongs(context, displaySongs(context, Database, expected, widget = true))
         if (expected == current()) songs else emptyList()
     }
 
@@ -207,8 +210,13 @@ object QuickPicksRepository {
         return if (expected == owner(context, NetworkQualityHelper.isNetworkConnected(context))) songs else emptyList()
     }
 
-    private suspend fun displaySongs(context: Context, database: Database, expected: Owner): List<Song> {
-        val loaded = load(context, database, expected)
+    private suspend fun displaySongs(
+        context: Context,
+        database: Database,
+        expected: Owner,
+        widget: Boolean = false,
+    ): List<Song> {
+        val loaded = load(context, database, expected, widget)
         val current = snapshot ?: return loaded
         if (current.owner != expected) return emptyList()
         // Auto cannot insert missing grid slots after publishing a browse response.
@@ -238,15 +246,20 @@ object QuickPicksRepository {
         }
     }
 
-    private suspend fun load(context: Context, database: Database, expected: Owner): List<Song> {
+    private suspend fun load(
+        context: Context,
+        database: Database,
+        expected: Owner,
+        widget: Boolean = false,
+    ): List<Song> {
         fun current() = expected == owner(context, NetworkQualityHelper.isNetworkConnected(context)) &&
             database.FILE_NAME == database.fileNameForProfile(expected.profile)
         if (!current()) return emptyList()
-        snapshot?.takeIf { it.usable(expected) }?.let { return it.songs }
+        snapshot?.takeIf { it.usable(expected, widget) }?.let { return it.songs }
         return loading.withLock {
             if (!current()) return@withLock emptyList()
             val previous = snapshot
-            if (previous != null && previous.usable(expected)) return@withLock previous.songs
+            if (previous != null && previous.usable(expected, widget)) return@withLock previous.songs
             val source = expected.source
             val history = source.select(source.history(database).first(), previousHistory(source))
             val local = source.slots(emptyList(), history, emptyList(), false, expected.online)

@@ -1,5 +1,7 @@
 package app.n_zik.android.playback.services.automotive.browse.handlers
 
+import java.time.Duration
+
 import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
@@ -34,11 +36,13 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowNetworkCapabilities
+import org.robolectric.shadows.ShadowSystemClock
 
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn
 import app.n_zik.android.components.ui.screens.home.quickpicks.currentHomeAccountIdentity
+import app.n_zik.android.components.ui.screens.home.quickpicks.quickPickQueue
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.EventTable
 import app.n_zik.android.core.network.fullOfflineModeKey
@@ -191,6 +195,27 @@ class QuickPicksBrowseHandlerConnectivityTest {
         coVerify(exactly = 1) { Innertube.relatedPage(any(), any()) }
         prefs.edit().putBoolean(parentalControlEnabledKey, true).commit()
         assertTrue(QuickPicksRepository.currentSongs(true).isEmpty())
+    }
+
+    // Bridge the suspend widget and tap paths on the same Robolectric clock.
+    @Test(timeout = 15_000)
+    fun `widget and tap queue drop remote rows on disconnect and refresh expired history`() = runBlocking {
+        val local = Song.makePlaceholder("local:101").copy(title = "First")
+        val second = Song.makePlaceholder("local:102").copy(title = "Second")
+        val remote = Song.makePlaceholder("stream-only").copy(title = "Remote")
+        coEvery { context.scanDeviceLibrary(false) } returns DeviceLibrarySnapshot(songIds = setOf(local.id, second.id))
+        every { eventTable.findSongsMostPlayedBetween(any(), any(), any()) } returns flowOf(listOf(remote, second, local))
+        assertTrue(remote in QuickPicksRepository.widgetSongs(context))
+        setPhysicalOnline(false)
+        val offline = QuickPicksRepository.widgetSongs(context)
+        assertEquals(setOf(second, local), offline.toSet())
+        assertEquals(offline.map { it.id }, quickPickQueue(context).map { it.mediaId })
+        every { eventTable.findSongsMostPlayedBetween(any(), any(), any()) } returns flowOf(listOf(local))
+        assertEquals(offline, QuickPicksRepository.widgetSongs(context))
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(30))
+        assertEquals(listOf(local), QuickPicksRepository.widgetSongs(context))
+        assertEquals(listOf(local.id), quickPickQueue(context).map { it.mediaId })
+        coVerify(exactly = 1) { Innertube.relatedPage(any(), any()) }
     }
 
     // JUnit bridges the suspend widget loader with a bounded offline test.
