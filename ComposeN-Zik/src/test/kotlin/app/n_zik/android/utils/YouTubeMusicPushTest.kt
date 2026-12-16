@@ -12,6 +12,27 @@ import app.n_zik.android.models.Artist
 
 class YouTubeMusicPushTest {
     @Test
+    fun `episodes recheck membership and permission after the throttle`() = runTest {
+        val sent = mutableListOf<String>()
+        val saved = mutableSetOf("removed", "current")
+        val ids = saved.toList()
+        assertTrue(publishSavedEpisodes(
+            ids, 4L, { true }, { saved.remove("removed") }, { 4L },
+            { id, playlist -> playlist == 4L && id in saved },
+        ) { sent += it })
+        assertEquals(listOf("current"), sent)
+        var allowed = true
+        assertFalse(publishSavedEpisodes(ids, 4L, { true }, {}, { 5L }, { _, _ -> true }) { error("redirect") })
+        assertFalse(publishSavedEpisodes(
+            ids, 4L, { allowed }, {}, { 4L }, { _, _ -> allowed = false; true },
+        ) { error("consent revoked") })
+        allowed = true
+        assertFalse(publishSavedEpisodes(
+            ids, 4L, { allowed }, { allowed = false }, { error("owner changed") }, { _, _ -> true },
+        ) { error("owner changed") })
+    }
+
+    @Test
     fun `queued favorites skip removed and redirected targets and guard the final send`() = runTest {
         val link = "https://music.youtube.com/playlist?list=OLAK5uy_"
         val album = Album("album", shareUrl = link + "a", bookmarkedAt = 1L)

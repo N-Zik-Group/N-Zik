@@ -159,7 +159,7 @@ internal suspend fun pushYTMSavedEpisodesWork(
     val context = appContext()
     val owner = ProfileWorkOwner.capture(context) ?: return@withContext false
     val session = playlistYouTubeAccount()
-    fun canPush() = requestAllowed() && ProfileWorkOwner.isBound(context, owner) && playlistYouTubeAccount() == session &&
+    fun canPush() = !Database.isClosed && requestAllowed() && ProfileWorkOwner.isBound(context, owner) && playlistYouTubeAccount() == session &&
         isYouTubeSyncEnabled() && canPushToYTM() && (force || context.preferences.getBoolean(syncPushEpisodeKey, false))
     if (!canPush() || !isNetworkConnected(context)) return@withContext false
 
@@ -177,10 +177,17 @@ internal suspend fun pushYTMSavedEpisodesWork(
 
     val episodes = Database.songPlaylistMapTable.allSongsOf(sePlaylist.id).first()
     val completed = YtMusic.withPlaylistPublisher(session) {
-        for (episode in episodes.filter { isYouTubeSyncVideoId(it.id) }) {
-            PlaylistEditThrottle.throttle("SE")
-            if (!canPush()) return@withPlaylistPublisher false
-            append("SE", episode.id).onSuccess {
+        publishSavedEpisodes(
+            episodes.map { it.id }.filter(::isYouTubeSyncVideoId),
+            sePlaylist.id,
+            ::canPush,
+            throttle = { PlaylistEditThrottle.throttle("SE") },
+            playlistId = {
+                Database.playlistTable.findMusicBookmarkRows("SE", accountKey).first().firstOrNull()?.playlist?.id
+            },
+            contains = { id, playlistId -> Database.songPlaylistMapTable.findById(id, playlistId).first() != null },
+        ) { id ->
+            append("SE", id).onSuccess {
                 success++
             }.onFailure { e ->
                 if (e is CancellationException) throw e
@@ -188,10 +195,29 @@ internal suspend fun pushYTMSavedEpisodesWork(
                 Timber.tag("SyncYTMusicUtils").e("Could not push a saved episode (%s)", e.javaClass.simpleName)
             }
         }
-        true
     }
     coroutineContext[SyncDetailCapture]?.detail = SyncStatusDetail.PushResult(success, failed)
 
     Timber.tag("SyncYTMusicUtils").d("pushYTMSavedEpisodes completed: $success success, $failed failed")
     completed && failed == 0
+}
+
+internal suspend fun publishSavedEpisodes(
+    ids: List<String>,
+    originalPlaylist: Long,
+    allowed: () -> Boolean,
+    throttle: suspend () -> Unit,
+    playlistId: suspend () -> Long?,
+    contains: suspend (String, Long) -> Boolean,
+    send: suspend (String) -> Unit,
+): Boolean {
+    for (id in ids) {
+        if (!allowed()) return false
+        throttle()
+        if (!allowed() || playlistId() != originalPlaylist) return false
+        val saved = contains(id, originalPlaylist)
+        if (!allowed()) return false
+        if (saved) send(id)
+    }
+    return true
 }
