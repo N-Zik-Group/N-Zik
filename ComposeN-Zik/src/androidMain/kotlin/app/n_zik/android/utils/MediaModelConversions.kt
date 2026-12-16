@@ -118,45 +118,6 @@ val Innertube.SongItem.asMediaItem: MediaItem
         )
         .build()
 
-/** Parses artist names from provider entries, including localized separators. */
-fun List<Innertube.Info<*>?>?.parseArtists(): List<String> {
-    if (this == null) return emptyList()
-
-    val conjunctions = ArtistConjunctions.conjunctions
-    val conjunctionPattern = if (conjunctions.isNotEmpty()) {
-        Regex(" (${conjunctions.joinToString("|") { Regex.escape(it) }}) | & | , ", RegexOption.IGNORE_CASE)
-    } else {
-        Regex(" & | , ", RegexOption.IGNORE_CASE)
-    }
-
-    val result = mutableListOf<String>()
-    for (author in this) {
-        val name = author?.name ?: continue
-        val trimmed = name.trim().replace('\u00a0', ' ')
-        // Skip pure separators
-        if (trimmed.matches(Regex("([,&])"))) continue
-        // Skip standalone conjunction words
-        if (conjunctions.any { trimmed.equals(it, ignoreCase = true) }) continue
-        // Skip standalone bullet
-        if (trimmed == "•") continue
-        // Skip view/play/subscriber/likes count patterns
-        if (Regex("\\d[\\d.,]*[kmb]?\\s*(?:views?|plays?|likes?|subscribers?|monthly audience)", RegexOption.IGNORE_CASE).containsMatchIn(trimmed)) continue
-        // Skip duration patterns like "45:38" or "1:23:45"
-        if (Regex("^\\d{1,2}[:.,]\\d{2}([:. ,]\\d{2})?$").matches(trimmed)) continue
-        // Skip year patterns like "2024"
-        if (Regex("^(?:19|20)\\d{2}$").matches(trimmed)) continue
-        // Skip type labels
-        if (trimmed.lowercase() in setOf("song", "video", "single", "album", "episode", "playlist", "podcast")) continue
-        // Check if this name contains multiple artists
-        if (name.contains(conjunctionPattern)) {
-            name.split(conjunctionPattern).map { it.trim() }.filter { it.isNotBlank() }.forEach { result.add(it) }
-        } else {
-            result.add(name)
-        }
-    }
-    return result.distinctBy { it.lowercase() }
-}
-
 /** Matches conjunctions as words to preserve names such as Grand Corps Malade. */
 fun String?.splitArtistNames(): List<String> {
     if (this.isNullOrBlank()) return emptyList()

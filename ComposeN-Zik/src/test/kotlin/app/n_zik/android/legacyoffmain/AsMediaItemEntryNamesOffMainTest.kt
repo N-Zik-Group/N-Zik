@@ -13,22 +13,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * asMediaItem display contract (v8, 2026-09-26): the player / queue shows
- * `mediaMetadata.artist`, built by `SongItem.asMediaItem` / `VideoItem.asMediaItem`
- * from the YTM author entries. One YTM author entry = one artist (one channel):
- * its name must stay whole ("Bigflo & OLi"), never split on "&" / "," /
- * conjunctions — the previous `parseArtists()` split fed "Bigflo, OLi" to the
- * player even though the stored row correctly held "Bigflo & Oli".
- *
- * The "artistNames" extra contains whole display names, including unlinked artists.
- * "artistLinkedNames" is positionally aligned with "artistIds" for Room and the
- * player artist buttons. Older media items without "artistLinkedNames" fall back
- * to "artistNames" when resolving those links.
- *
- * Robolectric + JUnit 4: `asMediaItem` builds a `Bundle` (`bundleOf`), which
- * only works on a Robolectric JVM.
- */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class AsMediaItemEntryNamesOffMainTest {
@@ -85,7 +69,7 @@ class AsMediaItemEntryNamesOffMainTest {
     @Test
     fun songItemAsMediaItemExtrasStayAligned() {
         val media = songItem(listOf(author("Bigflo & OLi", "UC_BIGFLO"))).asMediaItem
-        val extras = media.mediaMetadata.extras!!
+        val extras = requireNotNull(media.mediaMetadata.extras)
         assertEquals(listOf("Bigflo & OLi"), extras.getStringArrayList("artistNames"))
         assertEquals(listOf("UC_BIGFLO"), extras.getStringArrayList("artistIds"))
     }
@@ -94,7 +78,7 @@ class AsMediaItemEntryNamesOffMainTest {
     fun songItemAsMediaItemMultiEntryJoinsWholeNames() {
         val media = songItem(listOf(author("Tanchiky", "UC_A"), author("siromaru", "UC_B"))).asMediaItem
         assertEquals("Tanchiky, siromaru", media.mediaMetadata.artist)
-        val extras = media.mediaMetadata.extras!!
+        val extras = requireNotNull(media.mediaMetadata.extras)
         assertEquals(listOf("Tanchiky", "siromaru"), extras.getStringArrayList("artistNames"))
         assertEquals(listOf("UC_A", "UC_B"), extras.getStringArrayList("artistIds"))
     }
@@ -109,7 +93,7 @@ class AsMediaItemEntryNamesOffMainTest {
     fun videoItemAsMediaItemSkipsJunkEntryNames() {
         val media = videoItem(listOf(author("Bigflo & OLi", "UC_BIGFLO"), author("&", "UC_SEPARATOR"))).asMediaItem
         assertEquals("Bigflo & OLi", media.mediaMetadata.artist)
-        val extras = media.mediaMetadata.extras!!
+        val extras = requireNotNull(media.mediaMetadata.extras)
         assertEquals(listOf("Bigflo & OLi"), extras.getStringArrayList("artistNames"))
         assertEquals(listOf("UC_BIGFLO"), extras.getStringArrayList("artistIds"))
     }
@@ -117,7 +101,7 @@ class AsMediaItemEntryNamesOffMainTest {
     fun mixedTrackAuthorsKeepTheCorrectNameWithTheLinkedId() {
         val authors = listOf(author("Unlinked artist", null), author("Linked artist", "UC_LINKED"))
         for (media in listOf(songItem(authors).asMediaItem, videoItem(authors).asMediaItem)) {
-            val extras = media.mediaMetadata.extras!!
+            val extras = requireNotNull(media.mediaMetadata.extras)
             assertEquals(listOf("Unlinked artist", "Linked artist"), extras.getStringArrayList("artistNames"))
             assertEquals(listOf("UC_LINKED"), extras.getStringArrayList("artistIds"))
             assertEquals(listOf("Linked artist"), extras.getStringArrayList(ARTIST_LINKED_NAMES_EXTRA))

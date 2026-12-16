@@ -9,18 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 
-/**
- * asSong display contract (v7, 2026-09-26): live YTM list displays (artist
- * page, online search, album/playlist pages) convert each SongItem /
- * VideoItem to a Song via asSong. A YTM author entry is one artist (one
- * channel): its name must stay whole in artistsText, never split on
- * "&" / "," / conjunctions.
- *
- * The previous conversion used parseArtists(), which split a single entry
- * name ("Bigflo & OLi" -> "Bigflo, OLi") — the live display showed two
- * artists for one channel even though the stored row (Database.upsert v6)
- * correctly held "Bigflo & Oli".
- */
+/** Keeps each provider channel name intact, including conjunctions and punctuation. */
 class AsSongEntryNamesOffMainTest {
 
     private val conjunctionsBackup = ArtistConjunctions.conjunctions
