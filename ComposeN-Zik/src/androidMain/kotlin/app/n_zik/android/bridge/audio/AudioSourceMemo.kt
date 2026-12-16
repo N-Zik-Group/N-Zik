@@ -2,7 +2,7 @@ package app.n_zik.android.bridge.audio
 
 import java.io.Closeable
 import java.io.IOException
-import java.util.concurrent.ConcurrentHashMap
+
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -10,6 +10,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+
 import app.n_zik.android.bridge.AudioQuality
 import app.n_zik.android.bridge.BridgeContract
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -30,13 +31,33 @@ internal class AudioSourceMemo(
     private val entries = LinkedHashMap<Key, Entry>(0, 0.75f, true)
 
     /** One opening at a time per key: a `HEAD` and a `GET` sent together share one source. */
-    private val keyLocks = ConcurrentHashMap<Key, Mutex>()
+    private class Opening {
+        val mutex = Mutex()
+        var users = 0
+    }
+
+    private val keyLocks = mutableMapOf<Key, Opening>()
+
+    internal val activeKeyCount get() = synchronized(keyLocks) { keyLocks.size }
+
+    private suspend fun withOpening(key: Key, action: suspend () -> AudioOpenResult): AudioOpenResult {
+        val opening = synchronized(keyLocks) {
+            keyLocks.getOrPut(key) { Opening() }.also { it.users++ }
+        }
+        try {
+            return opening.mutex.withLock { action() }
+        } finally {
+            synchronized(keyLocks) {
+                if (--opening.users == 0) keyLocks.remove(key)
+            }
+        }
+    }
 
     /** The remembered source of [trackId] at [quality], or the result of [open], remembered when ready. */
     suspend fun getOrOpen(trackId: String, quality: AudioQuality, open: suspend () -> AudioOpenResult): AudioOpenResult {
         val key = Key(trackId, quality)
-        return keyLocks.computeIfAbsent(key) { Mutex() }.withLock {
-            cached(key)?.let { return@withLock it }
+        return withOpening(key) {
+            cached(key)?.let { return@withOpening it }
             when (val result = open()) {
                 is AudioOpenResult.Ready -> {
                     val download = result.source as? DownloadAudioSource
@@ -44,7 +65,7 @@ internal class AudioSourceMemo(
                         download?.pinUntilRetirement()
                     } catch (e: IOException) {
                         // Retirement or explicit cleanup can win between the head read and memo insertion.
-                        return@withLock AudioOpenResult.UpstreamFailed
+                        return@withOpening AudioOpenResult.UpstreamFailed
                     }
                     val source = MemoizedSource(key, result.source)
                     store(key, Entry(source, clock(), pin))
