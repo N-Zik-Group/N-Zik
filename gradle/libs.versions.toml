@@ -1,4 +1,6 @@
 [versions]
+detektCli = "1.23.8"
+ktlintCli = "1.7.1"
 ucrop = "2.2.11"
 nzikSuffixAppNameDebug = "-debug"
 nzikSuffixAppIdDebug = ".debug"
@@ -89,6 +91,8 @@ carapp = "1.4.0"
 innertubex = "v0.14.0"
 
 [libraries]
+phase1-detekt = { module = "io.gitlab.arturbosch.detekt:detekt-cli", version.ref = "detektCli" }
+phase1-ktlint = { module = "com.pinterest.ktlint:ktlint-cli", version.ref = "ktlintCli" }
 ucrop = { module = "com.github.yalantis:ucrop", version.ref = "ucrop" }
 # Kotlinx
 github-jeziellago-compose-markdown = { module = "com.github.jeziellago:compose-markdown", version.ref = "composeMarkdownVersion" }

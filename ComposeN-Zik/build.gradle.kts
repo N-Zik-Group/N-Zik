@@ -105,6 +105,15 @@ kotlin {
 }
 
 android {
+    if (providers.gradleProperty("phase1").isPresent) {
+        lint {
+            checkOnly += "UnusedResources"
+            checkDependencies = true
+            xmlReport = true
+            xmlOutput = rootProject.layout.buildDirectory.file("phase1/lint.xml").get().asFile
+            htmlReport = false
+        }
+    }
     sourceSets.getByName("main").assets.srcDir("schemas")
     dependenciesInfo {
         // Disables dependency metadata when building APKs.
