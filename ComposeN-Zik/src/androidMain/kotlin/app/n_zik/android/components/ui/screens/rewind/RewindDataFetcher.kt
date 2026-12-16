@@ -302,7 +302,7 @@ internal class RewindDataFetcher(
 
                 val years = yearRows.map { row ->
                     val window = RewindPeriod.Year(row.year).boundaries()
-                    val grid = monthGrid(row.year, monthsByYear[row.year].orEmpty())
+                    val grid = monthGrid(monthsByYear[row.year].orEmpty())
                     RewindHomeYear(
                         year = row.year,
                         minutes = row.playTimeMs / 60_000L,
@@ -322,8 +322,8 @@ internal class RewindDataFetcher(
             }
         }
 
-    /** The 12-slot month grid of [year] (calendar order): months without plays stay at zero so the grid can grey them out. */
-    private fun monthGrid(year: Int, rows: List<RewindYearMonthStat>): List<MonthlyStat> {
+    /** Builds a calendar-ordered grid from one year's [rows], keeping months without plays at zero. */
+    private fun monthGrid(rows: List<RewindYearMonthStat>): List<MonthlyStat> {
         val byMonth = rows.associate { it.month to it }
         return (1..12).map { slot ->
             val row = byMonth[slot]

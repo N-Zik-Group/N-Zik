@@ -88,11 +88,11 @@ import app.n_zik.android.utils.secondary
 
 @Composable
 fun UpdateScreen(navController: NavController, settingsTarget: String = "") {
-    UpdaterGlassScope { UpdateScreenContent(navController, settingsTarget) }
+    UpdaterGlassScope { UpdateScreenContent(settingsTarget) }
 }
 
 @Composable
-private fun UpdateScreenContent(navController: NavController, settingsTarget: String) {
+private fun UpdateScreenContent(settingsTarget: String) {
     val context = LocalContext.current
     val downloadState = if (BuildConfig.IS_AUTOUPDATE) {
         UpdateDownloadManager.downloadState.collectAsStateWithLifecycle().value

@@ -276,7 +276,7 @@ class DiscordPresenceManager(
             if (isPlaying) {
                 sendPlayingPresence(mediaItem, position, duration, lastPlaybackSpeed)
             } else {
-                sendPausedPresence(duration, now, position)
+                sendPausedPresence(now, position)
             }
         }
     }
@@ -288,7 +288,7 @@ class DiscordPresenceManager(
      * Item 6: in advanced mode the details line is rendered from the dedicated pause
      * template (default: "⏸︎ Paused: {song.name}" = current behavior).
      */
-    private suspend fun sendPausedPresence(duration: Long, now: Long, pausedPosition: Long) {
+    private suspend fun sendPausedPresence(now: Long, pausedPosition: Long) {
         if (isStopped) return
         val mediaItem = lastMediaItem ?: return
         val mediaId = mediaItem.mediaId
@@ -404,7 +404,7 @@ class DiscordPresenceManager(
                     sendPlayingPresence(media, lastPosition, lastDuration, lastPlaybackSpeed)
                 }
             } else {
-                discordScope.launch { sendPausedPresence(lastDuration, System.currentTimeMillis(), lastPosition) }
+                discordScope.launch { sendPausedPresence(System.currentTimeMillis(), lastPosition) }
             }
         }
     }
