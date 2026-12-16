@@ -17,6 +17,7 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.source.ForwardingTimeline
 import app.n_zik.android.cleanPrefix
+import app.n_zik.android.utils.ARTIST_LINKED_NAMES_EXTRA
 import app.n_zik.android.utils.cropVideoThumbnailsKey
 import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
 import app.n_zik.android.utils.getActiveProfile
@@ -38,8 +39,7 @@ import androidx.media3.session.MediaConstants.EXTRAS_KEY_IS_EXPLICIT
 class SessionArtworkPlayer(upstream: Player, private val now: () -> Long = { System.currentTimeMillis() }) : ForwardingPlayer(upstream) {
     private val listeners = IdentityHashMap<Player.Listener, Player.Listener>()
     private var profile = getActiveProfile(appContext())
-    private val artistCreditProfile = profile
-    private var artistCredit: Pair<String, SessionArtistCredit>? = null
+    private val identityProfile = profile
     private var square = appContext().preferences.getBoolean(cropVideoThumbnailsKey, true)
     private var expires = now() + 24 * 60 * 60 * 1000L
     private var localArtwork: LocalSessionArtwork? = null
@@ -186,20 +186,6 @@ class SessionArtworkPlayer(upstream: Player, private val now: () -> Long = { Sys
 
     internal fun refreshTrackIdentity() = publishMetadata()
 
-    internal fun artistTrackId(): String? =
-        currentMediaItem?.sessionArtistTrackId()?.takeIf {
-            it.isNotBlank() && getActiveProfile(appContext()) == artistCreditProfile
-        }
-
-    internal fun updateArtistCredit(trackId: String, credit: SessionArtistCredit?) {
-        if (artistTrackId() != trackId) return
-        val updatedCredit = credit?.let { trackId to it }
-        if (artistCredit == updatedCredit) return
-        val previousArtist = mediaMetadata.artist
-        artistCredit = updatedCredit
-        if (previousArtist != mediaMetadata.artist) publishMetadata()
-    }
-
     private fun publishMetadata() {
         val metadata = mediaMetadata
         val events = Player.Events(FlagSet.Builder().add(Player.EVENT_MEDIA_METADATA_CHANGED).build())
@@ -220,18 +206,21 @@ class SessionArtworkPlayer(upstream: Player, private val now: () -> Long = { Sys
     override fun getMediaMetadata(): MediaMetadata {
         val currentItem = currentMediaItem
         val upstream = super.getMediaMetadata()
-        val identity = currentItem?.mediaMetadata?.takeIf {
-            it.extras?.getBoolean(COMMITTED_TRACK_IDENTITY_EXTRA) == true &&
-                getActiveProfile(appContext()) == artistCreditProfile
-        }
-        val metadata = if (identity == null) upstream else upstream.buildUpon()
-            .setTitle(identity.title)
-            .setArtist(identity.artist)
-            .setAlbumTitle(identity.albumTitle)
-            .setExtras(Bundle(upstream.extras ?: Bundle()).apply { identity.extras?.let(::putAll) })
-            .build()
-        rememberArtworkItem(currentItem)
         val activeProfile = getActiveProfile(appContext())
+        val identity = currentItem?.mediaMetadata?.takeIf {
+            it.extras?.getBoolean(COMMITTED_TRACK_IDENTITY_EXTRA) == true
+        }
+        val metadata = when {
+            identity == null -> upstream
+            activeProfile != identityProfile -> upstream.withoutPreviousCredit(identity)
+            else -> upstream.buildUpon()
+                .setTitle(identity.title)
+                .setArtist(identity.artist)
+                .setAlbumTitle(identity.albumTitle)
+                .setExtras(Bundle(upstream.extras ?: Bundle()).apply { identity.extras?.let(::putAll) })
+                .build()
+        }
+        rememberArtworkItem(currentItem)
         val ownsArtwork = (currentItem == null || artworkProfile == profile) && profile == activeProfile
         val hasLoadedTrack = currentItem != null && playbackState != Player.STATE_IDLE
         val mediaId = currentItem?.mediaId
@@ -260,11 +249,6 @@ class SessionArtworkPlayer(upstream: Player, private val now: () -> Long = { Sys
         val clearArtwork = !ownsArtwork || rejectedProvider
         val needsTitleFallback = hasLoadedTrack && SessionMetadataFallbacks.needsFallback(metadata.title)
         val needsArtistFallback = hasLoadedTrack && SessionMetadataFallbacks.needsFallback(metadata.artist)
-        val correctedArtist = currentItem?.takeIf { hasLoadedTrack && artistCreditProfile == activeProfile }?.let { item ->
-            artistCredit?.takeIf { it.first == item.sessionArtistTrackId() }?.second?.resolve(
-                item, metadata, appTextResources().getString(R.string.metadata_unknown_artist),
-            ) { artistId -> appContext().preferences.getString("old_browse_id_$artistId", null) }
-        }?.takeUnless { it == metadata.artist?.toString() }
         if (durationMediaId != mediaId || isCurrentMediaItemLive) {
             durationMediaId = mediaId
             knownDurationMs = null
@@ -294,7 +278,7 @@ class SessionArtworkPlayer(upstream: Player, private val now: () -> Long = { Sys
         val hasReservedDuration = metadata.extras?.containsKey(METADATA_KEY_DURATION) == true
         val recommended = currentItem?.isSmartShuffleRecommendation == true
         val explicit = metadata.sessionExplicit || currentItem?.mediaMetadata?.sessionExplicit == true
-        if (providerArtworkUri == null && !clearArtwork && !needsTitleFallback && !needsArtistFallback && correctedArtist == null && !recommended && !explicit &&
+        if (providerArtworkUri == null && !clearArtwork && !needsTitleFallback && !needsArtistFallback && !recommended && !explicit &&
             declaredDuration == metadata.durationMs && !hasReservedDuration
         ) return metadata
         return metadata.buildUpon().apply {
@@ -305,12 +289,29 @@ class SessionArtworkPlayer(upstream: Player, private val now: () -> Long = { Sys
                 setArtworkUri(providerArtworkUri)
                 setArtworkData(null, null)
             }
-            if (recommended || explicit) applySessionTitle(metadata, recommended, explicit, correctedArtist)
+            if (recommended || explicit) applySessionTitle(metadata, recommended, explicit)
             else if (needsTitleFallback) setTitle(appTextResources().getString(R.string.metadata_unknown_title))
-            if (correctedArtist != null) setArtist(correctedArtist)
-            else if (needsArtistFallback) setArtist(appTextResources().getString(R.string.metadata_unknown_artist))
+            if (needsArtistFallback) setArtist(appTextResources().getString(R.string.metadata_unknown_artist))
         }.build()
     }
+}
+
+private fun MediaMetadata.withoutPreviousCredit(identity: MediaMetadata): MediaMetadata {
+    if (identity.extras?.getBoolean("isArtistModified") != true) return this
+    val previous = identity.artist?.toString()?.takeIf(String::isNotBlank) ?: return this
+    if (artist?.toString() != previous) return this
+    return buildUpon().apply {
+        setArtist(null)
+        if (this@withoutPreviousCredit.subtitle?.toString() == previous) setSubtitle(null)
+        setExtras(this@withoutPreviousCredit.extras?.let { source ->
+            Bundle(source).apply {
+                remove("artistNames")
+                remove("artistIds")
+                remove(ARTIST_LINKED_NAMES_EXTRA)
+                remove("isArtistModified")
+            }
+        })
+    }.build()
 }
 
 internal val MediaMetadata.sessionExplicit: Boolean
@@ -328,13 +329,13 @@ internal fun MediaItem.withSessionDisplayTitle(): MediaItem {
     return buildUpon().setMediaMetadata(displayed).build()
 }
 
-private fun MediaMetadata.Builder.applySessionTitle(metadata: MediaMetadata, recommended: Boolean, explicit: Boolean, correctedArtist: String? = null) {
+private fun MediaMetadata.Builder.applySessionTitle(metadata: MediaMetadata, recommended: Boolean, explicit: Boolean) {
     val title = cleanPrefix(metadata.title?.toString().orEmpty().withoutSmartShuffleSessionPrefix())
         .takeUnless(SessionMetadataFallbacks::needsFallback) ?: appTextResources().getString(R.string.metadata_unknown_title)
     val displayedTitle = sessionTrackTitle(title, explicit, recommended)
     setTitle(displayedTitle)
     if (metadata.displayTitle != null) {
         setDisplayTitle(displayedTitle)
-        setSubtitle(metadata.subtitle ?: correctedArtist ?: metadata.artist)
+        setSubtitle(metadata.subtitle ?: metadata.artist)
     }
 }

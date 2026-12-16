@@ -6,6 +6,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import app.n_zik.android.EXPLICIT_CLEAR_PREFIX
 import app.n_zik.android.core.database.PlaybackTrackRow
+import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
 import app.n_zik.android.renamedSongTitle
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
@@ -29,6 +30,22 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class PlaybackTrackIdentityTest {
+    @Test
+    fun `manual credits win over linked names and leave Listen Together metadata untouched`() {
+        val manual = row.copy(song = row.song.copy(artistsText = "modified:Bigflo & Oli"))
+        val projected = item.withCurrentTrackIdentity(manual) { null }
+        assertEquals("Bigflo & Oli", projected.mediaMetadata.artist)
+        assertEquals(listOf("Bigflo & Oli"), projected.mediaMetadata.extras?.getStringArrayList("artistNames"))
+        assertTrue(projected.mediaMetadata.extras?.getBoolean("isArtistModified") == true)
+        assertSame(projected, projected.withCurrentTrackIdentity(manual) { null })
+
+        val hostMetadata = item.mediaMetadata.buildUpon().setExtras(Bundle().apply {
+            putBoolean(ListenTogetherPlayerBridge.LISTEN_TOGETHER_EXTRA, true)
+        }).build()
+        val host = item.buildUpon().setMediaMetadata(hostMetadata).build()
+        assertSame(host, host.withCurrentTrackIdentity(manual) { null })
+    }
+
     @Test
     fun `an ID-only snapshot adopts the discovered cover without replacing the media source`() {
         val sparse = item.buildUpon().setMediaMetadata(MediaMetadata.EMPTY).build()

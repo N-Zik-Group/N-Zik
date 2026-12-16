@@ -12,7 +12,8 @@ import androidx.media3.exoplayer.source.SinglePeriodTimeline
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.R
 import app.n_zik.android.appContext
-import app.n_zik.android.models.Info
+import app.n_zik.android.core.database.PlaybackTrackRow
+import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
 import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
@@ -26,18 +27,19 @@ import io.mockk.justRun
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
-import io.mockk.verify
+import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 
-/** The session facade publishes the metadata every session surface reads (Android Auto home card, media notification — both go through `session.getPlayer().getMediaMetadata()`): blank title/artist fields must become the localized unknown placeholders, while present metadata and the existing artwork-URI swap are left untouched. */
+/** Verifies metadata shared by notifications and Android Auto. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class SessionArtworkPlayerTest {
@@ -73,8 +75,6 @@ class SessionArtworkPlayerTest {
             .setArtworkUri("https://img.example.com/cover.jpg".toUri())
             .build()
         every { upstream.currentMediaItem } returns MediaItem.Builder().setMediaId(mediaId).build()
-        // A loaded track is treated as "music" only when the player is not IDLE
-        // (paused / buffering / ready — the session surfaces only matter then).
         every { upstream.playbackState } returns Player.STATE_READY
         every { upstream.isCurrentMediaItemLive } returns false
         every { upstream.duration } returns C.TIME_UNSET
@@ -245,12 +245,22 @@ class SessionArtworkPlayerTest {
         assertEquals("Real Artist", metadata.artist.toString())
     }
 
+    private fun MediaItem.projectCredit(stored: String?, linked: String? = null): MediaItem {
+        val row = PlaybackTrackRow(
+            Song(mediaId, "Title", stored, durationText = null, thumbnailUrl = null),
+            listOfNotNull(linked?.let { Artist("UC1234567890123456789012", it) }),
+            emptyList(),
+        )
+        return withCurrentTrackIdentity(row) { null }
+    }
+
     @Test
-    fun `the session republishes exact artist edits without replacing the current media item`() {
+    fun `session listeners receive linked and manual credits from committed identity`() {
         stubAppContext()
         val upstream = upstreamWith("Title", "Old Credit", "stream-abc")
         justRun { upstream.addListener(any()) }
-        val original = upstream.currentMediaItem
+        var current = requireNotNull(upstream.currentMediaItem)
+        every { upstream.currentMediaItem } answers { current }
         val session = SessionArtworkPlayer(upstream)
         val events = mutableListOf<String>()
         session.addListener(object : Player.Listener {
@@ -258,40 +268,92 @@ class SessionArtworkPlayerTest {
                 events += mediaMetadata.artist.toString()
             }
         })
-        val artist = Info("UC1234567890123456789012", "Correct Credit")
-        val credit = SessionArtistCredit("Old Credit", listOf(artist))
 
-        session.updateArtistCredit("different-track", credit)
-        session.updateArtistCredit("stream-abc", credit)
-        session.updateArtistCredit("stream-abc", credit)
-        session.updateArtistCredit("stream-abc", SessionArtistCredit("modified:Manual Credit", listOf(artist)))
+        val service = playbackServiceSpy()
+        try {
+            justRun { service.updateDownloadedState() }
+            justRun { service.updateWidgets() }
+            service.currentMediaItem.value = current
+            current = current.projectCredit("Old Credit", "Bigflo & Oli")
+            service.events.refreshCurrentTrackIdentity(current, session)
+            assertEquals(listOf("Bigflo & Oli"), session.mediaMetadata.extras?.getStringArrayList("artistNames"))
+            current = current.projectCredit("modified:Manual Credit", "Bigflo & Oli")
+            service.events.refreshCurrentTrackIdentity(current, session)
+            service.events.refreshCurrentTrackIdentity(current, session)
 
-        assertEquals(listOf("Correct Credit", "Manual Credit"), events)
-        assertEquals("Manual Credit", session.mediaMetadata.artist.toString())
-        assertEquals(original, session.currentMediaItem)
-        verify(exactly = 0) { upstream.replaceMediaItem(any(), any()) }
+            assertEquals(listOf("Bigflo & Oli", "Manual Credit"), events)
+            assertEquals("Manual Credit", session.mediaMetadata.artist)
+        } finally {
+            service.coroutineScope.cancel()
+        }
     }
 
     @Test
-    fun `a room credit never leaks to a new item or to a new profile`() {
+    fun `a late projection cannot replace or republish the next track`() {
+        stubAppContext()
+        val upstream = upstreamWith("Next Title", "Next Credit", "stream-abc")
+        justRun { upstream.addListener(any()) }
+        val session = SessionArtworkPlayer(upstream)
+        val oldItem = requireNotNull(upstream.currentMediaItem)
+        val nextItem = MediaItem.Builder().setMediaId("different-track").setMediaMetadata(upstream.mediaMetadata).build()
+        val service = playbackServiceSpy()
+        try {
+            service.currentMediaItem.value = oldItem
+            val lateResult = oldItem.projectCredit("modified:Previous Credit")
+            every { upstream.currentMediaItem } returns nextItem
+            service.currentMediaItem.value = nextItem
+            val publications = mutableListOf<MediaMetadata>()
+            session.addListener(object : Player.Listener {
+                override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+                    publications += mediaMetadata
+                }
+            })
+
+            service.events.refreshCurrentTrackIdentity(lateResult, session)
+
+            assertSame(nextItem, service.currentMediaItem.value)
+            assertEquals("Next Credit", session.mediaMetadata.artist)
+            assertEquals(emptyList<MediaMetadata>(), publications)
+        } finally {
+            service.coroutineScope.cancel()
+        }
+    }
+
+    @Test
+    fun `a projected credit stays with the owning profile`() {
         stubAppContext()
         val originalProfile = getActiveProfile(app)
         val upstream = upstreamWith("Title", "Queued Credit", "stream-abc")
         val session = SessionArtworkPlayer(upstream)
-        val credit = SessionArtistCredit("modified:Original Profile Credit", emptyList())
-        session.updateArtistCredit("stream-abc", credit)
-        assertEquals("Original Profile Credit", session.mediaMetadata.artist.toString())
+        val projected = requireNotNull(upstream.currentMediaItem).projectCredit("modified:Original Profile Credit")
+        every { upstream.currentMediaItem } returns projected
+        assertEquals("Original Profile Credit", session.mediaMetadata.artist)
 
-        every { upstream.currentMediaItem } returns MediaItem.Builder().setMediaId("different-track").build()
-        assertEquals("Queued Credit", session.mediaMetadata.artist.toString())
-
-        every { upstream.currentMediaItem } returns MediaItem.Builder().setMediaId("stream-abc").build()
         try {
             setActiveProfile("session-credit-test", app)
-            assertEquals("Queued Credit", session.mediaMetadata.artist.toString())
+            val retained = projected.mediaMetadata.buildUpon().setSubtitle("Original Profile Credit").build()
+            every { upstream.mediaMetadata } returns retained
+            session.refreshArtwork()
+            val hidden = session.mediaMetadata
+            assertEquals(app.getString(R.string.metadata_unknown_artist), hidden.artist)
+            assertNull(hidden.subtitle)
+            assertNull(hidden.extras?.getStringArrayList("artistNames"))
+            assertEquals("Original Profile Credit", retained.artist)
+            every { upstream.mediaMetadata } returns MediaMetadata.Builder().setArtist("Queued Credit").build()
+            session.refreshTrackIdentity()
+            assertEquals("Queued Credit", session.mediaMetadata.artist)
         } finally {
             setActiveProfile(originalProfile, app)
         }
+    }
+
+    @Test
+    fun `missing committed credit uses the localized fallback`() {
+        stubAppContext()
+        val upstream = upstreamWith("Title", "Stale Credit", "stream-abc")
+        val projected = requireNotNull(upstream.currentMediaItem).projectCredit(null)
+        every { upstream.currentMediaItem } returns projected
+        assertEquals(app.getString(R.string.metadata_unknown_artist), SessionArtworkPlayer(upstream).mediaMetadata.artist)
     }
 
     @Test
@@ -323,8 +385,6 @@ class SessionArtworkPlayerTest {
     @Test
     fun `an IDLE player with a loaded untagged track publishes metadata without placeholders`() {
         stubAppContext()
-        // Restored persistent queue with auto-resume off: items loaded, player
-        // IDLE, nothing playing — no "unknown title / unknown artist" may surface.
         val metadata = SessionArtworkPlayer(idleUpstreamWith("stream-abc")).getMediaMetadata()
 
         assertNull(metadata.title)
