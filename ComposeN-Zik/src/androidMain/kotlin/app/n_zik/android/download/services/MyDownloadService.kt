@@ -20,8 +20,10 @@ import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.media3.exoplayer.scheduler.PlatformScheduler
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 import app.n_zik.android.R
@@ -54,7 +56,6 @@ import app.n_zik.android.playback.exceptions.TimeoutException
 import app.n_zik.android.playback.exceptions.UnknownException
 import app.n_zik.android.playback.exceptions.UnplayableException
 import app.n_zik.android.playback.exceptions.VideoIdMismatchException
-import app.n_zik.android.playback.services.StreamingCacheReaders
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.isNetworkConnected
@@ -113,28 +114,43 @@ class MyDownloadService : DownloadService(
             pendingStarts.lastOrNull { it.intent?.action == ACTION_PAUSE_DOWNLOADS }?.intent?.let {
                 if (cleanupPauseOwner == null) cleanupPauseOwner = recordPendingPause(it)
             }
-            val owner = cleanupPauseOwner ?: ProfileDownloadCommands.capture(this@MyDownloadService)
+            val owner = cleanupPauseOwner ?: captureDownloadOwner(this@MyDownloadService)
             val service = this@MyDownloadService
-            val paused = owner != null && owner == ProfileDownloadCommands.capture(service) &&
+            val paused = owner != null && owner == captureDownloadOwner(service) &&
                 owner.isPaused(service) && MyDownloadHelper.isBoundDownloadOwner(owner) &&
                 pendingStarts.lastOrNull { owner.isPlaybackToggle(it.intent) }?.intent?.action != ACTION_RESUME_DOWNLOADS
             initializeDownloadManager(attach = !paused)
-            val lastId = pendingStarts.lastOrNull()?.id
-            while (pendingStarts.isNotEmpty()) {
-                val pending = pendingStarts.removeFirst()
-                if (!paused || legacyStorageProtected) onStartCommand(pending.intent, pending.flags, pending.id)
-                else if (pending.intent?.action != ACTION_RESUME_DOWNLOADS) {
-                    dispatchStart(pending.intent, pending.flags, pending.id)
-                }
+            if (legacyStorageProtected) {
+                pendingStarts.forEach { releaseRejectedCommand(it.intent) }
+                pendingStarts.clear()
+                return@launch
             }
-            if (paused && lastId != null && !legacyStorageProtected) {
-                pausedStop.schedule(MyDownloadHelper.getDownloadManager(service), lastId)
-            }
+            drainStarts(paused)
         }
     }
 
+    private suspend fun drainStarts(paused: Boolean): Int {
+        var result = START_NOT_STICKY
+        var lastId = 0
+        val detachedThrough = if (paused) pendingStarts.lastOrNull()?.id else null
+        while (pendingStarts.isNotEmpty() && lastId != detachedThrough) {
+            // Keep the in-flight command visible to onDestroy while disk work is suspended.
+            val pending = pendingStarts.first()
+            lastId = pending.id
+            if (paused && pending.intent?.action == ACTION_RESUME_DOWNLOADS) {
+                pendingStarts.removeFirst()
+                continue
+            }
+            result = dispatchStart(pending.intent, pending.flags, lastId)
+            pendingStarts.removeFirst()
+        }
+        if (pendingStarts.isNotEmpty()) waitForStartup(isLibraryReady())
+        else if (paused && lastId != 0) pausedStop.schedule(MyDownloadHelper.getDownloadManager(this), lastId)
+        return result
+    }
+
     private fun initializeDownloadManager(attach: Boolean = true) {
-        commands = ProfileDownloadCommands.capture(this)
+        commands = captureDownloadOwner(this)
         legacyStorageProtected = commands == null ||
             LegacyMediaAccess.isProtected(this, getActiveProfile(this), ProfileDataItem.DOWNLOADS)
         if (legacyStorageProtected) {
@@ -157,7 +173,7 @@ class MyDownloadService : DownloadService(
             stopSelfResult(startId)
             return START_NOT_STICKY
         }
-        if (!downloadManagerStarted) {
+        if (!downloadManagerStarted || startupJob?.isActive == true) {
             if (!waitingForeground &&
                 (intent?.getBooleanExtra(KEY_FOREGROUND, false) == true || intent?.action == SCHEDULED_RESTART)
             ) {
@@ -172,15 +188,24 @@ class MyDownloadService : DownloadService(
             if (startupJob?.isActive != true) waitForStartup(isLibraryReady())
             return if (intent == null) START_STICKY else START_REDELIVER_INTENT
         }
-        return dispatchStart(intent, flags, startId)
+        pendingStarts.addLast(PendingStart(intent, flags, startId))
+        var result = START_REDELIVER_INTENT
+        startupJob = NzikDispatchers.fireAndForget(NzikDispatchers.UI).launch(start = CoroutineStart.UNDISPATCHED) {
+            result = drainStarts(paused = false)
+        }
+        if (startupJob?.isActive == true && intent?.getBooleanExtra(KEY_FOREGROUND, false) == true && !waitingForeground) {
+            showDownloadStartupNotification()
+            waitingForeground = true
+        }
+        return result
     }
 
-    private fun dispatchStart(command: Intent?, flags: Int, startId: Int): Int {
+    private suspend fun dispatchStart(command: Intent?, flags: Int, startId: Int): Int {
         // A stale notification must never delete audio, but Media3 still needs its start ID.
         val intent = if (command?.action == ACTION_REMOVE_ALL_DOWNLOADS) {
             Intent(command).setAction(ACTION_INIT)
         } else command
-        if (intent?.data == null && (intent?.action == ACTION_ADD_DOWNLOAD || intent?.action == ACTION_REMOVE_DOWNLOAD)) {
+        if (intent != null && intent.data == null && (intent.action == ACTION_ADD_DOWNLOAD || intent.action == ACTION_REMOVE_DOWNLOAD)) {
             // Unowned starts, including previously redelivered ones, cannot be attributed.
             return rejectStart(intent, startId)
         }
@@ -191,7 +216,7 @@ class MyDownloadService : DownloadService(
         when (intent?.action) {
             ACTION_RESTORE_QUEUE -> {
                 val target = commands
-                if (target != null && target.matches(intent) && target == ProfileDownloadCommands.capture(this) &&
+                if (target != null && target.matches(intent) && target == captureDownloadOwner(this) &&
                     !target.isPaused(this)
                 ) {
                     releaseStartupTransfers(target)
@@ -201,7 +226,10 @@ class MyDownloadService : DownloadService(
             ACTION_CANCEL_ONGOING, ACTION_PAUSE_DOWNLOADS, ACTION_RESUME_DOWNLOADS,
             ACTION_ADD_DOWNLOAD, ACTION_REMOVE_DOWNLOAD, ACTION_SET_STOP_REASON, ACTION_SET_REQUIREMENTS -> {
                 val target = commands
-                if (target == null || !target.matches(intent) || target != ProfileDownloadCommands.capture(this)) {
+                val owner = if (intent.action == ACTION_ADD_DOWNLOAD) {
+                    withContext(NzikDispatchers.DATA) { captureDownloadOwner(this@MyDownloadService) }
+                } else captureDownloadOwner(this)
+                if (target == null || !target.matches(intent) || target != owner) {
                     return rejectStart(intent, startId)
                 }
                 if (intent.intersectsCleanup()) return rejectStart(intent, startId)
@@ -227,7 +255,13 @@ class MyDownloadService : DownloadService(
                         if (request.replacementSongId() != null) return rejectStart(intent, startId)
                         val replacementQuality = intent.getStringExtra(DOWNLOAD_REPLACEMENT_QUALITY_EXTRA)
                         val prepared = if (replacementQuality == null) {
-                            MyDownloadHelper.prepareManualDownload(target, request, MyDownloadHelper.getDownloadManager(this))
+                            MyDownloadHelper.prepareManualDownload(this, target, request, MyDownloadHelper.getDownloadManager(this)) {
+                                target.consumer.id == getActiveProfile(this) && pendingStarts.none {
+                                    val later = it.intent
+                                    later != null && target.matches(later) && (later.action == ACTION_CANCEL_ONGOING ||
+                                        later.action == ACTION_REMOVE_DOWNLOAD && later.getStringExtra(KEY_CONTENT_ID) == request.id)
+                                }
+                            }
                         } else {
                             prepareDownloadReplacement(request, target, replacementQuality)
                         } ?: return rejectStart(intent, startId)
@@ -260,7 +294,7 @@ class MyDownloadService : DownloadService(
         val manager = MyDownloadHelper.getDownloadManager(this)
         val context = applicationContext
         manager.whenInitialized {
-            if (target != ProfileDownloadCommands.capture(context) || target.isPaused(context) ||
+            if (target != captureDownloadOwner(context) || target.isPaused(context) ||
                 !MyDownloadHelper.isBoundDownloadOwner(target)
             ) return@whenInitialized
             for (row in manager.currentDownloads) {
@@ -272,9 +306,12 @@ class MyDownloadService : DownloadService(
         }
     }
 
-    private fun rejectStart(intent: Intent?, startId: Int): Int {
+    private fun rejectStart(intent: Intent, startId: Int): Int {
         releaseRejectedCommand(intent)
-        if (downloadManagerStarted && !dispatchedStart) stopSelfResult(startId)
+        if (downloadManagerStarted && dispatchedStart) {
+            return super.onStartCommand(Intent(intent).setAction(ACTION_INIT), 0, startId)
+        }
+        if (downloadManagerStarted) stopSelfResult(startId)
         return START_NOT_STICKY
     }
 
@@ -292,30 +329,6 @@ class MyDownloadService : DownloadService(
             return null
         }
         return MyDownloadHelper.stageQualityReplacement(this, target, request)
-    }
-
-    private fun Intent.intersectsCleanup(): Boolean {
-        val cache = MyDownloadHelper.boundDownloadCache() ?: return false
-        return when (action) {
-            ACTION_ADD_DOWNLOAD -> {
-                @Suppress("DEPRECATION")
-                val request = getParcelableExtra<DownloadRequest>(KEY_DOWNLOAD_REQUEST)
-                request != null && (
-                    StreamingCacheReaders.isReserved(cache, request.id) ||
-                        StreamingCacheReaders.isReserved(cache, request.customCacheKey ?: request.id)
-                    )
-            }
-            ACTION_REMOVE_DOWNLOAD, ACTION_SET_STOP_REASON -> {
-                val id = getStringExtra(KEY_CONTENT_ID)
-                if (action == ACTION_REMOVE_DOWNLOAD && id != null) return MyDownloadHelper.removalIntersectsCleanup(id)
-                val cacheKey = MyDownloadHelper.downloads.value[id]?.request?.cacheKey
-                StreamingCacheReaders.isReserved(cache, id) ||
-                    cacheKey != null && StreamingCacheReaders.isReserved(cache, cacheKey)
-            }
-            ACTION_SET_REQUIREMENTS ->
-                StreamingCacheReaders.isReserved(cache, null)
-            else -> false
-        }
     }
 
     override fun onDestroy() {

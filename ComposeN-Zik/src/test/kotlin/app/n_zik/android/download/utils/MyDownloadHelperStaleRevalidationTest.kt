@@ -198,7 +198,9 @@ class MyDownloadHelperStaleRevalidationTest : DownloadRevalidationFixture() {
             val retry = async {
                 ledger.withDownloadCommand(owner, id) {
                     assertFalse(StreamingCacheReaders.isReserved(cache, key))
-                    checkNotNull(ledger.prepareManualDownload(owner, replacement.request, manager))
+                    withDownloadBinding(owner, cache) {
+                        checkNotNull(ledger.prepareManualDownload(owner, replacement.request, manager))
+                    }
                 }
             }
             testScheduler.runCurrent()

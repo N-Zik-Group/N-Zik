@@ -19,6 +19,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.StreamingCacheReaders
@@ -28,6 +29,62 @@ import app.n_zik.android.playback.services.playbackDownloadLength
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class UncertainDownloadRetryTest : DownloadRevalidationFixture() {
+    @Test
+    fun `missing marker forgets only the explicitly cleared storage owner`() = runTest {
+        val owner = requireNotNull(ProfileDownloadCommands.capture(context))
+        val id = "shared"
+        setupCacheWithSpan(id)
+        val copies = UncertainDownloadCopies()
+        copies.track(owner.owner, id, id)
+        copies.track(ProfileStorageIdentity("other", "1"), id, id)
+        cache.applyContentMetadataMutations(id, ContentMetadataMutations().set(UNCERTAIN_DOWNLOAD_OWNER, id))
+        cache.removeResource(id)
+        cache.applyContentMetadataMutations(id, ContentMetadataMutations().remove(UNCERTAIN_DOWNLOAD_OWNER))
+        assertNull(cache.uncertainOwner(id))
+        copies.checkReplacement(context, owner, mockk(), cache, this, id) { false }
+        testScheduler.runCurrent()
+        assertEquals(1, copies.pendingTrackCount)
+        copies.track(owner.owner, id, id)
+        assertEquals(2, copies.pendingTrackCount)
+    }
+
+    @Test
+    fun `superseded retry reads index outside caller and monitor then releases both keys`() = runTest {
+        val id = "ABXtWqmArUY"
+        val key = "attempt:$id"
+        val file = setupCacheWithSpan(key)
+        val helper = MyDownloadHelper
+        helper.downloadCache = cache
+        val request = download(id, Download.STATE_COMPLETED).request.withCacheKey(key)
+        val original = Download(request, Download.STATE_COMPLETED, 0L, 0L, -1L, 0, 0)
+        val retry = Download(request, Download.STATE_STOPPED, 0L, 0L, -1L, DOWNLOAD_UNCERTAIN_LENGTH, 0)
+        helper.downloads.value = mapOf(id to retry)
+        val manager = mockk<DownloadManager>(relaxed = true)
+        val caller = Thread.currentThread()
+        val owner = requireNotNull(ProfileDownloadCommands.capture(context))
+        val ledger = DownloadCommandLedger(helper, this)
+        var reads = 0
+        every { manager.downloadIndex.getDownload(id) } answers {
+            assertFalse(Thread.currentThread() === caller)
+            assertTrue(Thread.currentThread().name.startsWith("DefaultDispatcher-worker"))
+            assertFalse(Thread.holdsLock(helper))
+            assertTrue(StreamingCacheReaders.isReserved(cache, key))
+            if (++reads == 1) assertTrue(ledger.reserveDownloadAdd(owner, id, "newer", false))
+            original
+        }
+        assertNull(request.retryUncertainDownload(helper, retry, manager, cache) {
+            !ledger.hasActiveCommand(id)
+        })
+        assertTrue(reads > 0)
+        assertFalse(cache.getContentMetadata(key).contains(UNCERTAIN_DOWNLOAD_OWNER))
+        assertTrue(ledger.hasActiveCommand(id))
+        assertFalse(StreamingCacheReaders.isReserved(cache, key))
+        assertFalse(StreamingCacheReaders.isReserved(cache, id))
+        assertEquals(retry, helper.downloads.value[id])
+        assertTrue(file.exists())
+        verify(exactly = 0) { manager.removeDownload(any()) }
+    }
+
     @Test
     fun `oversize is manual only and failed replacement survives until verified publication after restart`() = runTest {
         val id = "ABXtWqmArUY"
@@ -129,7 +186,7 @@ class UncertainDownloadRetryTest : DownloadRevalidationFixture() {
         assertEquals(DOWNLOAD_UNCERTAIN_LENGTH, retry.stopReason)
         assertFalse(canAutoDownloadInState(retry.state))
         assertTrue(helper.downloads.value.unavailableBatchDownloadIds().isEmpty())
-        fun prepare() = request.retryUncertainDownload(helper, retry, manager, cache) { owner }
+        suspend fun prepare() = request.retryUncertainDownload(helper, retry, manager, cache) { owner }
         StreamingCacheReaders.acquire(cache, key).use { assertNull(prepare()) }
         current = download(id, Download.STATE_COMPLETED)
         assertNull(prepare())

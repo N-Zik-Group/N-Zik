@@ -53,6 +53,9 @@ class BatchDownloadDispatchTest {
     private fun request(id: String) = DownloadRequest.Builder(id, Uri.parse("https://example.com/$id"))
         .setData(encodeDownloadDisplayName(id, UUID.randomUUID().toString())).build()
 
+    private suspend fun DownloadCommandLedger.prepareBound(target: ProfileDownloadCommands, request: DownloadRequest) =
+        withDownloadBinding(target, mockk()) { prepareManualDownload(target, request, manager) }
+
     @Test
     fun `cancel before dispatch invalidates only the matching batch adds`() = runTest {
         val ledger = DownloadCommandLedger(MyDownloadHelper, this)
@@ -68,13 +71,46 @@ class BatchDownloadDispatchTest {
         reserve(owner, manual, false)
         reserve(other, another, true)
         ledger.cancelBatchAdds(owner)
-        assertNull(ledger.prepareManualDownload(owner, batch, manager))
-        assertNotNull(ledger.prepareManualDownload(owner, manual, manager))
-        assertNotNull(ledger.prepareManualDownload(other, another, manager))
+        assertNull(ledger.prepareBound(owner, batch))
+        assertNotNull(ledger.prepareBound(owner, manual))
+        assertNotNull(ledger.prepareBound(other, another))
         val retry = request(batch.id)
         reserve(owner, retry, false)
         ledger.cancelBatchAdds(owner)
-        assertNotNull(ledger.prepareManualDownload(owner, retry, manager))
+        assertNotNull(ledger.prepareBound(owner, retry))
+    }
+
+    @Test
+    fun `superseded queued token completes once and releases only its own metadata`() = runTest {
+        val helper = MyDownloadHelper
+        val ledger = DownloadCommandLedger(helper, this)
+        val old = request("superseded")
+        val next = request(old.id)
+        try {
+            helper.withDownloadBatch(owner, 2, { 2 }) { batch ->
+                for (row in listOf(old, next)) {
+                    val token = requireNotNull(downloadAddToken(row.data))
+                    assertTrue(ledger.reserveDownloadAdd(owner, row.id, token, false, row))
+                    helper.batchProgress.track(batch.job, token)
+                }
+            }
+            assertTrue(prepareDownloadMetadataResume(owner, old, restored = true))
+            assertNull(ledger.prepareBound(owner, old))
+            assertTrue(ledger.releaseDownloadAdd(old))
+            helper.completeBatchAttempt(old)
+            assertFalse(prepareDownloadMetadataResume(owner, old, restored = false))
+            assertTrue(prepareDownloadMetadataResume(owner, next, restored = true))
+            assertFalse(ledger.releaseDownloadAdd(old))
+            assertTrue(prepareDownloadMetadataResume(owner, next, restored = false))
+            assertEquals(1, helper.batchCompleted)
+            assertNotNull(ledger.prepareBound(owner, next))
+            helper.completeBatchAttempt(next)
+            assertEquals(2, helper.batchCompleted)
+        } finally {
+            forgetDownloadMetadata(owner, old)
+            forgetDownloadMetadata(owner, next)
+            helper.resetBatch()
+        }
     }
 
     @Test
@@ -88,7 +124,7 @@ class BatchDownloadDispatchTest {
                 assertTrue(ledger.reserveDownloadAdd(owner, row.id, token, false, row))
                 helper.batchProgress.track(batch.job, token)
             }
-            val prepared = checkNotNull(ledger.prepareManualDownload(owner, row, manager))
+            val prepared = checkNotNull(ledger.prepareBound(owner, row))
             val downloading = Download(prepared, Download.STATE_DOWNLOADING, 0, 0, 100,
                 Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE)
             ledger.acknowledgeDownload(owner, downloading, removed = false)

@@ -12,6 +12,7 @@ import androidx.media3.datasource.cache.Cache
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.currentCoroutineContext
@@ -281,15 +282,23 @@ object MyDownloadHelper {
     internal fun beginOfflineDownloadCleanup(owner: ProfileDownloadCommands, ids: Set<String>? = null): Closeable =
         offline.beginOfflineDownloadCleanup(owner, ids)
 
-    @Synchronized
-    internal fun prepareManualDownload(
+    internal suspend fun prepareManualDownload(
+        context: Context,
         owner: ProfileDownloadCommands,
         request: DownloadRequest,
         manager: DownloadManager,
-    ): DownloadRequest? {
-        // Acquire the offline lock inside the helper monitor, as for offline admission.
-        if (offline.hasCopy(owner, request.id)) return null
-        return commandLedger.prepareManualDownload(owner, request, manager)
+        allowed: () -> Boolean,
+    ): DownloadRequest? = try {
+        commandLedger.prepareManualDownload(owner, request, manager, ownsStorage = {
+            owner == ProfileDownloadCommands.capture(context)
+        }) {
+            !offline.hasCopy(owner, request.id) && allowed()
+        }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        Timber.tag("MyDownloadHelper").w("Manual download preparation failed")
+        null
     }
 
     internal fun stageQualityReplacement(

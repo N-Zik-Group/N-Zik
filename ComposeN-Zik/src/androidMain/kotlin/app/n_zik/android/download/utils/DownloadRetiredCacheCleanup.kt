@@ -14,11 +14,36 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.StreamingCacheReaders
 import app.n_zik.android.playback.services.formatFromRepresentation
 import app.n_zik.android.playback.services.verifySabrDigest
+
+@UnstableApi
+internal fun Cache.uncertainOwner(key: String): String? =
+    getContentMetadata(key).get(UNCERTAIN_DOWNLOAD_OWNER, null as String?)?.takeIf(String::isNotBlank)
+
+@UnstableApi
+internal fun Cache.removeConfirmedCopy(
+    index: DownloadIndex,
+    key: String,
+    id: String,
+    filesMatch: () -> Boolean,
+    stillConfirmed: () -> Boolean,
+): Boolean {
+    val reservation = StreamingCacheReaders.reserveRetiredIdle(this, key) ?: return false
+    return reservation.use {
+        if (!filesMatch()) return@use false
+        var approved = false
+        removeUnreferencedDownloadKey(index, key) {
+            approved = stillConfirmed() && uncertainOwner(key) == id
+            approved
+        }
+        approved
+    }
+}
 
 @UnstableApi
 internal fun recoverAbandonedDownloads(
@@ -34,7 +59,7 @@ internal fun recoverAbandonedDownloads(
         val metadata = cache.getContentMetadata(key)
         val songId = metadata.get(UNCERTAIN_DOWNLOAD_OWNER, null as String?)
         if (songId != null) {
-            uncertainCopies.track(songId, key)
+            uncertainCopies.track(owner.owner, songId, key)
             uncertainCopies.checkReplacement(context, owner, index, cache, scope, songId, isCurrentPlaybackCacheKey)
         } else if (metadata.get(RETIRED_DOWNLOAD_KEY, 0L) == 1L ||
             metadata.get(OFFLINE_DOWNLOAD_RETIRED_KEY, 0L) == 1L ||
@@ -95,18 +120,18 @@ private fun Cache.hasVerifiedReplacement(index: DownloadIndex, id: String, previ
 /** The cache marker survives process death. This lookup avoids rescanning all keys on every completion. */
 @UnstableApi
 internal class UncertainDownloadCopies {
-    private val pending = mutableMapOf<String, MutableSet<String>>()
+    private val pending = mutableMapOf<Pair<ProfileStorageIdentity, String>, MutableSet<String>>()
     internal val pendingTrackCount get() = synchronized(pending) { pending.size }
 
-    fun track(id: String, key: String) {
-        synchronized(pending) { pending.getOrPut(id) { mutableSetOf() }.add(key) }
+    fun track(storage: ProfileStorageIdentity, id: String, key: String) {
+        synchronized(pending) { pending.getOrPut(storage to id) { mutableSetOf() }.add(key) }
     }
 
-    private fun forget(id: String, key: String) {
+    private fun forget(track: Pair<ProfileStorageIdentity, String>, key: String) {
         synchronized(pending) {
-            val keys = pending[id] ?: return
+            val keys = pending[track] ?: return
             keys.remove(key)
-            if (keys.isEmpty()) pending.remove(id)
+            if (keys.isEmpty()) pending.remove(track)
         }
     }
 
@@ -119,12 +144,15 @@ internal class UncertainDownloadCopies {
         id: String,
         isCurrentPlaybackCacheKey: (String) -> Boolean,
     ) {
-        val keys = synchronized(pending) { pending[id]?.toList() } ?: return
+        val track = owner.owner to id
+        val keys = synchronized(pending) { pending[track]?.toList() } ?: return
         for (key in keys) scope.launch {
             try {
-                if (cache.getContentMetadata(key).get(UNCERTAIN_DOWNLOAD_OWNER, null as String?) != id) return@launch
+                val marker = cache.uncertainOwner(key)
+                if (marker == null) forget(track, key)
+                if (marker != id) return@launch
                 removeRetiredDownloadKey(context, owner, index, cache, key, isCurrentPlaybackCacheKey, id)
-                if (cache.getCachedSpans(key).isEmpty()) forget(id, key)
+                if (cache.getCachedSpans(key).isEmpty()) forget(track, key)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {

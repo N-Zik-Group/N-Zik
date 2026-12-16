@@ -49,7 +49,6 @@ internal class DownloadCommandLedger(
     fun cancelBatchAdds(owner: ProfileDownloadCommands?) = synchronized(helper) {
         val queued = queuedBatchAdds.filterValues { owner == null || it.first == owner }
         for ((token, entry) in queued) {
-            queuedBatchAdds.remove(token)
             pendingQualityReplacements.remove(entry.first to entry.second.id, token)
             releaseDownloadAdd(entry.second)
             helper.batchProgress.cancelQueuedAttempt(token)
@@ -71,10 +70,18 @@ internal class DownloadCommandLedger(
     private data class PendingRemoval(
         val token: String,
         val supersededAdd: String?,
-        val indexedAdd: String?,
+        val indexed: DownloadRequest?,
     ) {
         // A staged add may have been promoted by Media3 before the remove command reaches it.
-        fun acknowledges(addToken: String?): Boolean = addToken == indexedAdd || addToken == supersededAdd
+        var retiring: DownloadRequest? = null
+        var completed = false
+        var addRejected = false
+
+        fun acknowledges(addToken: String?): Boolean = addToken != null &&
+            (addToken == indexed?.data?.let(::downloadAddToken) || addToken == supersededAdd)
+
+        fun matches(request: DownloadRequest): Boolean = request == indexed ||
+            (supersededAdd != null && downloadAddToken(request.data) == supersededAdd)
     }
 
     private val pendingDownloadRemovals = mutableMapOf<Pair<ProfileDownloadCommands, String>, PendingRemoval>()
@@ -193,8 +200,15 @@ internal class DownloadCommandLedger(
     fun acknowledgeDownload(owner: ProfileDownloadCommands, download: Download, removed: Boolean): Unit = synchronized(helper) {
         val key = owner to download.request.id
         val token = downloadAddToken(download.request.data)
+        val removal = pendingDownloadRemovals[key]
+        if ((removed || download.state == Download.STATE_REMOVING) && removal?.matches(download.request) == true) {
+            removal.retiring = download.request
+            if (removed) {
+                removal.completed = true
+                pendingDownloadRemovals.remove(key)
+            }
+        }
         if (removed) {
-            if (pendingDownloadRemovals[key]?.acknowledges(token) == true) pendingDownloadRemovals.remove(key)
             if (token != null) pendingDownloadAdds.remove(key, token)
         } else if (download.state != Download.STATE_REMOVING && token != null &&
             pendingDownloadAdds[key] == token
@@ -238,56 +252,100 @@ internal class DownloadCommandLedger(
         true
     }
 
-    /** Restarts failed or incompatible requests by sending REMOVE before Media3 receives ADD. */
-    fun prepareManualDownload(
+    /** Snapshot on the application looper, then revalidate after each blocking preparation. */
+    suspend fun prepareManualDownload(
         owner: ProfileDownloadCommands,
         request: DownloadRequest,
         manager: DownloadManager,
-    ): DownloadRequest? = synchronized(helper) {
+        ownsStorage: () -> Boolean = { true },
+        allowed: () -> Boolean = { true },
+    ): DownloadRequest? {
         val token = downloadAddToken(request.data)
-        if (token != null && pendingDownloadAdds[owner to request.id] != token) return@synchronized null
-        if (token != null) queuedBatchAdds.remove(token)
-        val previous = helper.downloads.value[request.id]
-        val removalPending = pendingDownloadRemovals[owner to request.id] != null
-        if (previous?.state == Download.STATE_STOPPED && previous.stopReason == DOWNLOAD_UNCERTAIN_LENGTH) {
-            val cache = helper.boundDownloadCache() ?: return@synchronized null
-            if (removalPending) return@synchronized null
-            return@synchronized request.retryUncertainDownload(helper, previous, manager, cache) {
-                helper.downloads.value[request.id] === previous && helper.isBoundDownloadOwner(owner) &&
-                    helper.boundDownloadCache() === cache && !helper.isNotificationCancellationPending(request.id) &&
-                    helper.activeCleanup == null
-            }?.also { uncertainCopies.track(request.id, previous.request.cacheKey) }
+        val id = request.id
+        val key = owner to id
+        val previous: Download?
+        val cache: Cache
+        val removal: PendingRemoval?
+        synchronized(helper) {
+            if (pendingDownloadAdds[key] != token || !allowed()) return null
+            removal = pendingDownloadRemovals[key]
+            if (removal != null && removal.supersededAdd == token) return null
+            previous = helper.downloads.value[id]
+            cache = helper.boundDownloadCache() ?: return null
         }
-        if (previous == null || removalPending) {
-            if (removalPending && previous != null) {
-                val cache = helper.boundDownloadCache() ?: return@synchronized null
-                if (!cache.markDownloadRetired(previous.request.cacheKey)) return@synchronized null
+        val context = currentCoroutineContext()
+        fun sameAttempt(): Boolean {
+            val pending = pendingDownloadRemovals[key]
+            val row = helper.downloads.value[id]
+            if (row === previous) return pending === removal ||
+                (row == null && pending == null && removal?.completed == true)
+            return row == null && removal != null && previous != null && removal.retiring == previous.request &&
+                (pending === removal || pending == null && removal.completed)
+        }
+        fun current(): Boolean {
+            context.ensureActive()
+            return pendingDownloadAdds[key] == token && sameAttempt() &&
+                helper.boundDownloadCache() === cache &&
+                helper.isBoundDownloadOwner(owner) && !helper.isNotificationCancellationPending(id) &&
+                helper.activeCleanup == null && id !in restartReservations && allowed()
+        }
+
+        if (previous == null) {
+            val nextKey = downloadAttemptCacheKey(id, token ?: UUID.randomUUID().toString())
+            if (!withContext(NzikDispatchers.DATA) { ownsStorage() }) return null
+            return synchronized(helper) {
+                if (!current() || StreamingCacheReaders.isReserved(cache, id) ||
+                    StreamingCacheReaders.isReserved(cache, nextKey)
+                ) return null
+                if (token != null) queuedBatchAdds.remove(token)
+                request.withCacheKey(nextKey)
             }
-            return@synchronized request.withCacheKey(downloadAttemptCacheKey(request.id, token ?: UUID.randomUUID().toString()))
         }
-        if (!canStartManualDownload(previous.state)) return@synchronized null
-
         val previousKey = previous.request.cacheKey
-        val cache = helper.boundDownloadCache() ?: return@synchronized null
-        val spansPresent = cache.getCachedSpans(previousKey).isNotEmpty()
-        val knownRepresentation = cache.getContentMetadata(previousKey)
-            .get(DOWNLOAD_REPRESENTATION_KEY, null as String?) != null
-        val restart = previous.state == Download.STATE_FAILED ||
-            spansPresent && (!knownRepresentation ||
-                downloadRequestEffectiveQuality(previous.request.data) != downloadRequestEffectiveQuality(request.data))
-        val next = request.withCacheKey(previousKey)
-        if (!restart) return@synchronized next
 
-        val lease = StreamingCacheReaders.reserveIdle(cache, setOf(request.id, previousKey)) ?: return@synchronized null
-        restartReservations[request.id] = RestartReservation(token.orEmpty(), lease)
-        try {
-            helper.songUrlCache.invalidate(request.id)
-            manager.removeDownload(request.id)
-        } catch (error: RuntimeException) {
-            restartReservations.remove(request.id)?.lease?.close()
-            throw error
+        val uncertain = previous.state == Download.STATE_STOPPED && previous.stopReason == DOWNLOAD_UNCERTAIN_LENGTH
+        if (uncertain) {
+            if (removal != null) return null
+            return request.retryUncertainDownload(helper, previous, manager, cache, ownsStorage, onAccepted = {
+                if (token != null) queuedBatchAdds.remove(token)
+                uncertainCopies.track(owner.owner, id, previousKey)
+            }) { current() }
         }
-        next
+        if (removal == null && !canStartManualDownload(previous.state)) return null
+        if (!synchronized(helper) { current() }) return null
+        val restart = withContext(NzikDispatchers.DATA) {
+            val restartRequired = if (removal != null) {
+                if (!cache.markDownloadRetired(previousKey)) return@withContext null
+                false
+            } else {
+                previous.state == Download.STATE_FAILED || cache.getCachedSpans(previousKey).isNotEmpty() &&
+                    (cache.getContentMetadata(previousKey).get(DOWNLOAD_REPRESENTATION_KEY, null as String?) == null ||
+                        downloadRequestEffectiveQuality(previous.request.data) != downloadRequestEffectiveQuality(request.data))
+            }
+            restartRequired.takeIf { ownsStorage() }
+        } ?: return null
+        return synchronized(helper) {
+            if (!current() || StreamingCacheReaders.isReserved(cache, id) ||
+                StreamingCacheReaders.isReserved(cache, previousKey)
+            ) return null
+            if (token != null) queuedBatchAdds.remove(token)
+            if (removal != null) {
+                return request.withCacheKey(downloadAttemptCacheKey(id, token ?: UUID.randomUUID().toString()))
+            }
+            val next = request.withCacheKey(previousKey)
+            if (restart) {
+                val lease = StreamingCacheReaders.reserveIdle(cache, setOf(id, previousKey)) ?: return null
+                restartReservations[id] = RestartReservation(token.orEmpty(), lease)
+                try {
+                    helper.songUrlCache.invalidate(id)
+                    manager.removeDownload(id)
+                } catch (error: RuntimeException) {
+                    restartReservations.remove(id)?.lease?.close()
+                    throw error
+                }
+            }
+            next
+        }
     }
 
     suspend fun awaitCorruptRemoval(id: String) {
@@ -364,10 +422,22 @@ internal class DownloadCommandLedger(
 
     fun releaseDownloadAdd(request: DownloadRequest): Boolean = synchronized(helper) {
         val token = downloadAddToken(request.data) ?: return@synchronized false
-        val key = pendingDownloadAdds.entries.firstOrNull { it.key.second == request.id && it.value == token }?.key
+        val queued = queuedBatchAdds[token]
+        if (queued != null && queued.second.id != request.id) return@synchronized false
+        val key = queued?.let { it.first to request.id }
+            ?: pendingDownloadAdds.entries.firstOrNull { it.key.second == request.id && it.value == token }?.key
+            ?: pendingDownloadRemovals.entries.firstOrNull { (key, removal) ->
+                key.second == request.id && removal.supersededAdd == token && !removal.addRejected
+            }?.key
             ?: return@synchronized false
         queuedBatchAdds.remove(token)
-        pendingDownloadAdds.remove(key)
+        pendingDownloadAdds.remove(key, token)
+        val removal = pendingDownloadRemovals[key]
+        if (removal?.supersededAdd == token) removal.addRejected = true
+        // A rejected first add never reached Media3, so there is no removal callback to wait for.
+        if (removal?.supersededAdd == token && removal.indexed == null && removal.retiring == null &&
+            helper.downloads.value[request.id] == null
+        ) pendingDownloadRemovals.remove(key)
         forgetDownloadMetadata(key.first, request)
         true
     }
@@ -411,7 +481,7 @@ internal class DownloadCommandLedger(
         val pendingAdd = pendingDownloadAdds[key]
         val indexedDownload = helper.downloads.value[mediaId]
         return if (pendingAdd != null || indexedDownload != null) {
-            PendingRemoval(UUID.randomUUID().toString(), pendingAdd, indexedDownload?.request?.data?.let(::downloadAddToken))
+            PendingRemoval(UUID.randomUUID().toString(), pendingAdd, indexedDownload?.request)
         } else null
     }
 

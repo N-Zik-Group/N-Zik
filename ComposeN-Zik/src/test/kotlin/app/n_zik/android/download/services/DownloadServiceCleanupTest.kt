@@ -1,5 +1,6 @@
 package app.n_zik.android.download.services
 
+import java.io.IOException
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
@@ -24,6 +25,7 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
+import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -301,6 +303,41 @@ class DownloadServiceCleanupTest {
         } finally {
             controller.destroy()
             owner.setPaused(context, false)
+        }
+    }
+
+    @Test
+    fun `failed add owner captures release both commands before the next resume`() {
+        owner.setPaused(context, true)
+        val controller = Robolectric.buildService(MyDownloadService::class.java).create()
+        try {
+            val service = controller.get()
+            val request = DownloadRequest.Builder("failed", Uri.parse("https://example.com/failed")).build()
+            mockkObject(ProfileDownloadCommands.Companion)
+            var captures = 0
+            every { ProfileDownloadCommands.capture(service) } answers {
+                when (++captures) {
+                    1 -> throw IllegalStateException("generation")
+                    2 -> throw IOException("storage")
+                    else -> owner
+                }
+            }
+            every { MyDownloadHelper.releaseDownloadAdd(request) } returns false
+            repeat(2) { index ->
+                val intent = owner.intent(context, DownloadService.ACTION_ADD_DOWNLOAD)
+                    .putExtra(DownloadService.KEY_DOWNLOAD_REQUEST, request)
+                service.onStartCommand(intent, 0, index + 1)
+            }
+            service.onStartCommand(owner.intent(context, DownloadService.ACTION_RESUME_DOWNLOADS), 0, 3)
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+            while (manager.downloadsPaused && System.nanoTime() < deadline) {
+                main.idle()
+                Thread.sleep(5)
+            }
+            verify(exactly = 2) { MyDownloadHelper.releaseDownloadAdd(request) }
+            assertFalse(manager.downloadsPaused)
+        } finally {
+            controller.destroy()
         }
     }
 
