@@ -2844,3 +2844,19 @@ Other:
 - test(innertube): verify anonymous album clips in both browse modes
   - InnertubeBrowseExecutionTest checks that clip requests omit credentials and selected account details.
   - Localized recommendations still follow the browse login setting and preserve the original locale.
+Other:
+- chore(checks): extend the read-only organization inventory
+  - organization_layout.py inventories directories and flags naming, ownership and layout issues for review.
+  - Seven reviewed directory groups retain their evidence in layout.known. Changes to their scope or overlapping contents return to review.
+  - Removed the obsolete composeApp release notes exception from .gitignore.
+Refactor:
+- refactor(navigation): consolidate route visibility, navigation controls and tabs
+  - Moved MiniplayerRouteVisibility.kt and its tests into components.navigation and removed the forwarding function.
+  - Expanded route coverage for notifications and Theme Store screens. Moved TabToolBar and NavigationButtonLocals alongside their navigation components.
+  - Grouped TabHeader, ItemSize and toolbar controls under components.tab and updated their callers.
+- refactor(home): normalize the ondevice package
+  - Updated the source and test paths, reflective ProfileLocalSongsKt lookups and maintenance reference to use the same casing.
+- refactor(ui): align artist, queue and playlist files with their screens
+  - Moved the artist header, library action and local songs into components.ui.screens.artist.
+  - Moved queue controls and Smart Shuffle into ui.screens.player with their tests. QueueToolbarControls.kt keeps the existing Queue.kt intact.
+  - Moved PlaylistFilterTest and PlaylistDownloadBatchOffMainTest into ui.screens.playlist alongside the code they exercise.
