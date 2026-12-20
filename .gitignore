@@ -18,7 +18,6 @@
 **APK keystore/
 .DS_Store
 **/res/raw/release_notes.txt
-!composeApp/src/androidDebug/res/raw/release_notes.txt
 
 ###      PROPERTIES
 **local.properties
