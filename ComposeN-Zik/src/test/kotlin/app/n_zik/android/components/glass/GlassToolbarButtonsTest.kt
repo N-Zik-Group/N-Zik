@@ -36,7 +36,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.components.ui.screens.player.Discover
+import app.n_zik.android.ui.screens.player.Discover
 import app.n_zik.android.components.ui.app.MenuStackContent
 import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.ui.components.LocalMenuState

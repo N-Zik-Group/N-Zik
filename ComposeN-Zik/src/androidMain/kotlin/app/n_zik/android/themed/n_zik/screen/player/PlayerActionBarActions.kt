@@ -50,8 +50,8 @@ import app.n_zik.android.components.settings.appearance.preview.LocalThemePrevie
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.shuffleButtonIcon
 import app.n_zik.android.components.tab.toggleExplicitRadio
-import app.n_zik.android.components.ui.screens.player.LocalQueueSmartShuffle
-import app.n_zik.android.components.ui.screens.player.showPlayerSmartShuffle
+import app.n_zik.android.ui.screens.player.LocalQueueSmartShuffle
+import app.n_zik.android.ui.screens.player.showPlayerSmartShuffle
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.utils.Toaster

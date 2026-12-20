@@ -1,4 +1,4 @@
-package app.n_zik.android.components.ui.screens.player
+package app.n_zik.android.ui.screens.player
 
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem

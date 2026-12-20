@@ -63,7 +63,6 @@ import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Search
-import app.n_zik.android.components.ui.screens.player.LocalQueueSmartShuffle
 import app.n_zik.android.compose.persist.persistList
 import app.n_zik.android.compose.persist.persistMap
 import app.n_zik.android.core.database.LikeStateManager

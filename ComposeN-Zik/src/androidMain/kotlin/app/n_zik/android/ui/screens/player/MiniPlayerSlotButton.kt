@@ -39,7 +39,6 @@ import app.n_zik.android.LocalIsShowingVisualizer
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
-import app.n_zik.android.components.ui.screens.player.LocalQueueSmartShuffle
 import app.n_zik.android.components.discoverButtonIconRes
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.components.player.GlassMiniPlayerIconButton

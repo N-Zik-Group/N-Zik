@@ -24,12 +24,6 @@ import app.n_zik.android.components.tab.Locator
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.ui.CollectionFavoritesKind
 import app.n_zik.android.components.ui.rememberCollectionFavoritesButton
-import app.n_zik.android.components.ui.screens.player.DeleteFromQueue
-import app.n_zik.android.components.ui.screens.player.Discover
-import app.n_zik.android.components.ui.screens.player.QueueArrow
-import app.n_zik.android.components.ui.screens.player.QueueSmartShuffle
-import app.n_zik.android.components.ui.screens.player.Repeat
-import app.n_zik.android.components.ui.screens.player.ShuffleQueue
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.enums.QueueLoopType
 import app.n_zik.android.models.Song

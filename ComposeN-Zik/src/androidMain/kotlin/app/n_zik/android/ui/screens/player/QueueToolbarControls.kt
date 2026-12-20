@@ -1,4 +1,4 @@
-package app.n_zik.android.components.ui.screens.player
+package app.n_zik.android.ui.screens.player
 
 import android.annotation.SuppressLint
 import androidx.annotation.OptIn

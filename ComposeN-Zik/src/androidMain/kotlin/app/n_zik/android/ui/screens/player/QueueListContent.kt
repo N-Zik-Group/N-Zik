@@ -48,7 +48,6 @@ import app.n_zik.android.components.search.SearchEmptySpace
 import app.n_zik.android.components.settings.appearance.preview.ThemePreviewSession
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Search
-import app.n_zik.android.components.ui.screens.player.QueueSelectionCheckbox
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.QueueSwipeAction
 import app.n_zik.android.models.Song

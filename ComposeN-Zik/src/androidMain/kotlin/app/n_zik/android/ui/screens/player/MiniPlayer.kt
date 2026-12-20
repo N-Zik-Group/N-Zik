@@ -89,8 +89,6 @@ import app.n_zik.android.components.song.songArtistDisplayLabel
 import app.n_zik.android.components.theme.LocalAmbientArtworkPaint
 import app.n_zik.android.components.theme.LocalNativeSurfaceMix
 import app.n_zik.android.components.theme.LocalPaletteFadeTarget
-import app.n_zik.android.components.ui.screens.player.LocalQueueSmartShuffle
-import app.n_zik.android.components.ui.screens.player.showPlayerSmartShuffle
 import app.n_zik.android.components.ui.shapedPressIndication
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.navigation.LocalMiniPlayerQueueRequest

@@ -1,4 +1,4 @@
-package app.n_zik.android.components.ui.screens.player
+package app.n_zik.android.ui.screens.player
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -29,7 +29,6 @@ import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.smartShuffleInsertionPositions
 import app.n_zik.android.playback.utils.smartShuffleQueueOwner
 import app.n_zik.android.ui.screens.localplaylist.loadLocalPlaylistRecommendations
-import app.n_zik.android.ui.screens.player.QueueToolBarState
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
