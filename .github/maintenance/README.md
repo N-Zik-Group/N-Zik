@@ -54,3 +54,42 @@ entries under `stale` without changing the exit status. Remove obsolete
 entries when fixing an issue. Review
 the reference diff separately, then rerun the command and script tests.
 No run updates the reference.
+
+## Optional Kotlin organization inventory
+
+Run either command from Mobile with initialized submodules.
+
+```sh
+python -B .github/scripts/check_organization.py
+python -B .github/scripts/check_maintenance.py --organization
+```
+
+The first command needs only Git and Python 3.10+. The second runs the inventory
+before normal maintenance, sequentially. Findings and stale entries are advisory
+(exit 0 standalone). Incomplete input or invalid configuration exits 2. A completed
+combined run keeps the maintenance exit code and its separate `report.json`.
+Neither command updates an exception list or changes CI enforcement.
+
+Read the ignored `build/maintenance/organization.json` only after a successful
+inventory. The report lists each eligible path once under `files`, with Gradle
+module and source set totals in `summary`. The same Git walker excludes ignored
+untracked paths and skips output directories before `src`. The latter appear
+under `excluded`. Missing indexed Kotlin files, missing modules and unreadable
+sources invalidate the inventory. Keep the module map aligned with
+`settings.gradle.kts`, including `extensions/innertube` as `:oldtube`.
+
+- `discrepancies` compares the declared package to directory segments below
+  `src/<set>/kotlin` or `java` and reports missing declarations. Check the
+  source before acting. The scanner uses lexical patterns, with limited support
+  for nested comments, escaped names and unusual multiline declarations.
+- `review` needs human judgment. Unknown roots and namespaces, non-app imports
+  of app packages, screen and ViewModel filenames, test packages absent from
+  production in the same module, shared filenames and identical nonempty bytes
+  (SHA-256) are leads. Related paths are samples based on imports and names.
+  Source sets containing "test" are treated as tests. This is not a Gradle
+  dependency graph or a proof of duplication, dead code or necessary moves.
+- `summary.uiRoots` counts conventional screen and ViewModel locations, including
+  existing `ui/screens` domains. The tracked `organization.json` here records
+  individual domain UI and historical test exceptions as [kind, exact path,
+  reason]. Only matching declarations consume an entry. Review `stale` and
+  justify any changes separately. New files never inherit a filename exemption.

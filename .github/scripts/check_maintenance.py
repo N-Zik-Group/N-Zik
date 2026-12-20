@@ -1,5 +1,6 @@
 """Run focused Kotlin and Android checks from the Mobile checkout."""
 
+import argparse
 from collections import Counter
 import hashlib
 import json
@@ -21,7 +22,7 @@ def git(directory, *args):
     return subprocess.check_output(["git", *args], cwd=directory).decode("utf-8")
 
 
-def sources(directory):
+def sources(directory, *, excluded=None):
     paths = git(directory, "ls-files", "-t", "-z", "--cached", "--others",
                 "--exclude-standard", "--", "*.kt").split("\0")
     for entry in sorted(set(paths) - {""}):
@@ -30,6 +31,8 @@ def sources(directory):
         parts = Path(path).parts
         outputs = parts[:parts.index("src")] if "src" in parts else parts
         if {"build", "generated", ".gradle", ".kotlin"}.intersection(outputs):
+            if excluded is not None:
+                excluded.append(source)
             continue
         if status == "S" and not source.is_file():
             raise ValueError(f"Missing sparse checkout source: {source}")
@@ -37,12 +40,14 @@ def sources(directory):
             raise ValueError(f"Unexpected source symlink: {source}")
         if source.is_file():
             yield source
+        elif excluded is not None:
+            raise ValueError(f"Missing Kotlin source: {source}")
     for entry in git(directory, "ls-files", "-s", "-z").split("\0"):
         if entry.startswith("160000 "):
             module = directory / entry.split("\t", 1)[1]
             if not (module / ".git").exists() or git(module, "rev-parse", "--show-prefix").strip():
                 raise ValueError(f"Initialize submodule {module}")
-            yield from sources(module)
+            yield from sources(module, excluded=excluded)
 
 
 AUTO_TESTS = "ComposeN-Zik/src/test/kotlin/app/n_zik/android/playback/services/automotive/models/"
@@ -295,10 +300,15 @@ def long_files(counts):
             for path, size in counts.items() if size > 500]
 
 
-def run():
+def run(*, organization=False):
+    if OUTPUT.resolve() != OUTPUT or OUTPUT.is_symlink():
+        raise ValueError(f"Unsafe maintenance directory: {OUTPUT}")
     OUTPUT.mkdir(parents=True, exist_ok=True)
     report = OUTPUT / "report.json"
     report.unlink(missing_ok=True)
+    if organization:
+        from check_organization import run_inventory
+        run_inventory(ROOT)
     lint = OUTPUT / "lint.xml"
     lint.unlink(missing_ok=True)
     wrapper = ROOT / ("gradlew.bat" if os.name == "nt" else "gradlew")
@@ -328,8 +338,11 @@ def run():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--organization", action="store_true", help="Run the Kotlin inventory first")
+    args = parser.parse_args()
     try:
-        sys.exit(run())
+        sys.exit(run(organization=args.organization))
     except (OSError, ValueError, KeyError, ET.ParseError, subprocess.CalledProcessError) as error:
         print(f"Maintenance checks incomplete: {error}", file=sys.stderr)
         sys.exit(2)
