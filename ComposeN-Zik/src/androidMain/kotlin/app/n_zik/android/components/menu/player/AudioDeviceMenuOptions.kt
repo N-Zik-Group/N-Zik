@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.MenuSectionTitle
+import app.n_zik.android.components.menu.entries.MenuSectionTitle
 import app.n_zik.android.components.theme.paletteDarkness
 import app.n_zik.android.components.ui.buttons.UiRetryButton
 import app.n_zik.android.components.ui.icons.iconBadgeBackground

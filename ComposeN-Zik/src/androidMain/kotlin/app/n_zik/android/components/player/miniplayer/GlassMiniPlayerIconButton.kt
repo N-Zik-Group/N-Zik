@@ -44,7 +44,7 @@ import app.n_zik.android.components.glass.policy.forArea
 import app.n_zik.android.components.glass.policy.glassSurfaceDarkness
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.components.menu.menuToggleSemantics
+import app.n_zik.android.components.menu.entries.menuToggleSemantics
 import app.n_zik.android.components.player.controls.playerControlPressMotion
 import app.n_zik.android.components.ui.icons.nativeControlIndication
 import app.n_zik.android.components.ui.loading.InlineCircularLoader

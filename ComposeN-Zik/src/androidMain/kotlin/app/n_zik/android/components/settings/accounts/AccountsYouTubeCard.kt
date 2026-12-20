@@ -30,7 +30,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.media3.common.util.UnstableApi
-
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.MainApplication
 import app.n_zik.android.MainApplication.CookieStatus
@@ -41,7 +40,7 @@ import app.n_zik.android.components.dialog.common.frame.DialogButton
 import app.n_zik.android.components.dialog.common.presence.DialogPresence
 import app.n_zik.android.components.dialog.settings.stream.invalidateStreamSettings
 import app.n_zik.android.components.glass.menu.CustomModalBottomSheet
-import app.n_zik.android.components.menu.MenuSheetDragHandle
+import app.n_zik.android.components.menu.sheet.MenuSheetDragHandle
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
 import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility

@@ -36,7 +36,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.menuHeaderBackLeading
+import app.n_zik.android.components.menu.entries.menuHeaderBackLeading
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.ui.icons.iconBadgeBackground
@@ -46,6 +46,7 @@ import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.listentogether.JoinRequestPayload
 import app.n_zik.android.listentogether.SuggestionReceivedPayload
 import app.n_zik.android.listentogether.UserInfo
+import app.n_zik.android.ui.components.themed.IconButton as ThemeIconButton
 import app.n_zik.android.ui.styling.artistThumbnailShape
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
@@ -53,7 +54,6 @@ import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.ui.components.themed.IconButton as ThemeIconButton
 
 @Composable
 internal fun ConnectedUsersSection(

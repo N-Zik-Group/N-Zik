@@ -8,10 +8,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.components.menu.ActionSettingEntry
-import app.n_zik.android.components.menu.AnimatedMenuContent
-import app.n_zik.android.components.menu.MenuSectionTitle
-import app.n_zik.android.components.menu.animatedMenuItem
+import app.n_zik.android.components.menu.entries.ActionSettingEntry
+import app.n_zik.android.components.menu.entries.AnimatedMenuContent
+import app.n_zik.android.components.menu.entries.MenuSectionTitle
+import app.n_zik.android.components.menu.entries.animatedMenuItem
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.enums.lyrics.LyricsType
 

@@ -30,7 +30,7 @@ import app.n_zik.android.components.glass.overlay.GlassOverlayHost
 import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
-import app.n_zik.android.components.menu.GlassDropdownMenu
+import app.n_zik.android.components.menu.dropdown.GlassDropdownMenu
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.DefaultLightColorPalette

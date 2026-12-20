@@ -31,8 +31,8 @@ import org.json.JSONArray
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.menuChoiceClick
-import app.n_zik.android.components.menu.menuSelectionSemantics
+import app.n_zik.android.components.menu.entries.menuChoiceClick
+import app.n_zik.android.components.menu.entries.menuSelectionSemantics
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.navigation.header.TabToolBar

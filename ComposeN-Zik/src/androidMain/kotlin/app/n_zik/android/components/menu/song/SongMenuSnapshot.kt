@@ -1,10 +1,10 @@
 package app.n_zik.android.components.menu.song
 
 import androidx.compose.runtime.Composable
-import app.n_zik.android.models.Song
-import app.n_zik.android.components.menu.EntityMenuSnapshot
-import app.n_zik.android.components.menu.ObserveEntityMenuSnapshot
+import app.n_zik.android.components.menu.state.EntityMenuSnapshot
+import app.n_zik.android.components.menu.state.ObserveEntityMenuSnapshot
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.models.Song
 
 /** Keeps retained menu callbacks and the header on the same committed song. */
 internal class SongMenuSnapshot(entry: Song, val profile: String) {

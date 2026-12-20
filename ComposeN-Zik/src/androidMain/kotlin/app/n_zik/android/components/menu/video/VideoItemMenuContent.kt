@@ -9,7 +9,7 @@ import app.n_zik.android.components.dialog.album.ChangeAlbumBrowseIdDialog
 import app.n_zik.android.components.dialog.artist.ChangeArtistBrowseIdDialog
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.MenuSectionTitle
+import app.n_zik.android.components.menu.entries.MenuSectionTitle
 import app.n_zik.android.components.menu.song.trackRadioAction
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.components.tab.toolbar.MenuIcon

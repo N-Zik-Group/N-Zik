@@ -14,14 +14,18 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
+import timber.log.Timber
 import app.n_zik.android.components.navigation.chrome.chromeComposable
-import app.n_zik.android.components.settings.appearance.preview.creators.CREATOR_PROFILE_TARGET_ARGUMENT
 import app.n_zik.android.components.settings.appearance.preview.THEME_STORE_CREATOR_TAB
+import app.n_zik.android.components.settings.appearance.preview.ThemeStoreSection
+import app.n_zik.android.components.settings.appearance.preview.creators.CREATOR_PROFILE_TARGET_ARGUMENT
 import app.n_zik.android.components.settings.appearance.preview.creators.CreatorProfileSettings
 import app.n_zik.android.components.settings.appearance.preview.creators.ThemeStoreCreatorTarget
-import app.n_zik.android.components.settings.appearance.preview.ThemeStoreSection
 import app.n_zik.android.components.settings.appearance.preview.submissions.ThemeSubmissionPage
 import app.n_zik.android.components.settings.common.registry.UPDATER_SETTINGS_TARGET_ARGUMENT
+import app.n_zik.android.components.ui.screens.artist.catalog.ArtistAlbums
+import app.n_zik.android.components.ui.screens.artist.catalog.ArtistPlaylists
+import app.n_zik.android.components.ui.screens.artist.catalog.ArtistVideos
 import app.n_zik.android.components.ui.screens.bridge.BridgeServerScreen
 import app.n_zik.android.components.ui.screens.bridge.BridgeSettingsTargetArgument
 import app.n_zik.android.components.ui.screens.listentogether.ListenTogetherScreen
@@ -32,9 +36,6 @@ import app.n_zik.android.components.ui.screens.settings.SettingsScreen
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.StatisticsType
 import app.n_zik.android.models.Mood
-import app.n_zik.android.themed.n_zik.screen.artist.ArtistAlbums
-import app.n_zik.android.themed.n_zik.screen.artist.ArtistPlaylists
-import app.n_zik.android.themed.n_zik.screen.artist.ArtistVideos
 import app.n_zik.android.ui.screens.history.HistoryScreen
 import app.n_zik.android.ui.screens.localplaylist.LocalPlaylistScreen
 import app.n_zik.android.ui.screens.mood.MoodScreen
@@ -44,7 +45,6 @@ import app.n_zik.android.ui.screens.search.SearchScreen
 import app.n_zik.android.ui.screens.searchresult.SearchResultScreen
 import app.n_zik.android.ui.screens.statistics.StatisticsScreen
 import app.n_zik.android.updater.ui.UpdateScreen
-import timber.log.Timber
 
 @RequiresApi(Build.VERSION_CODES.O)
 @OptIn(

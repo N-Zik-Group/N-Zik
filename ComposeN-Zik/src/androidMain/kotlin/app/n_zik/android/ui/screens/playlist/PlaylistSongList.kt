@@ -42,9 +42,9 @@ import app.n_zik.android.components.dialog.common.presence.RenderAboveMenu
 import app.n_zik.android.components.dialog.playlist.ChangePlaylistBrowseIdDialog
 import app.n_zik.android.components.dialog.playlist.RenamePlaylistAuthorDialog
 import app.n_zik.android.components.dialog.playlist.RenamePlaylistDialog
-import app.n_zik.android.components.menu.isCurrentMenu
-import app.n_zik.android.components.menu.menuAllowsTrack
+import app.n_zik.android.components.menu.actions.isCurrentMenu
 import app.n_zik.android.components.menu.state.LocalMenuState
+import app.n_zik.android.components.menu.state.menuAllowsTrack
 import app.n_zik.android.components.playlist.launchOnlinePlaylistBookmark
 import app.n_zik.android.components.playlist.rememberOnlinePlaylistBookmark
 import app.n_zik.android.components.playlist.rememberPlaylistDownloadStates
@@ -81,6 +81,25 @@ import app.n_zik.android.playback.utils.Shuffler
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.adaptiveThumbnailContent
 import app.n_zik.android.ui.items.rememberSongRowMetadata
+import app.n_zik.android.ui.screens.playlist.actions.OnlinePlaylistActions
+import app.n_zik.android.ui.screens.playlist.actions.rememberOnlinePlaylistAddAction
+import app.n_zik.android.ui.screens.playlist.actions.rememberPlaylistBatchDownloads
+import app.n_zik.android.ui.screens.playlist.header.OnlinePlaylistHeader
+import app.n_zik.android.ui.screens.playlist.loading.PlaylistBrowseScope
+import app.n_zik.android.ui.screens.playlist.loading.completeImportTracks
+import app.n_zik.android.ui.screens.playlist.loading.hasCompleteTracks
+import app.n_zik.android.ui.screens.playlist.loading.isYouTubeMix
+import app.n_zik.android.ui.screens.playlist.loading.rememberPlaylistTrackLoad
+import app.n_zik.android.ui.screens.playlist.tracks.OnlinePlaylistTrackList
+import app.n_zik.android.ui.screens.playlist.tracks.applyFilter
+import app.n_zik.android.ui.screens.playlist.tracks.forPlaylistPlayback
+import app.n_zik.android.ui.screens.playlist.tracks.parentallyAllowedPlaylistTracks
+import app.n_zik.android.ui.screens.playlist.tracks.playPlaylistRow
+import app.n_zik.android.ui.screens.playlist.tracks.playlistDisplayRows
+import app.n_zik.android.ui.screens.playlist.tracks.playlistQueueRows
+import app.n_zik.android.ui.screens.playlist.tracks.shouldShowEmptyTracks
+import app.n_zik.android.ui.screens.playlist.tracks.visiblePlaylistDuration
+import app.n_zik.android.ui.screens.playlist.tracks.visibleRecommendationCount
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.contentTranslationLanguage
@@ -121,16 +140,13 @@ internal fun PlaylistSongList(
     val hapticFeedback = LocalHapticFeedback.current
     val lazyListState = rememberLazyListState()
     val forceSongPlaceholders = forceLoadingShimmerPreview()
-
     val ltGuestLocked = rememberListenTogetherGuestLock()
-
     val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
     val maxQueueSize by rememberPreference(maxSongsInQueueKey, MaxSongs.Unlimited)
 
     fun ownsBrowse(): Boolean = browseScope != null &&
         Innertube.browseSessionGeneration.value == browseScope.generation &&
         ProfileWorkOwner.isBound(context, browseScope.profile)
-
     val isMix = isYouTubeMix(browseId)
     val trackLoad = rememberPlaylistTrackLoad(browseId, browseScope, preview != null, isMix, ::ownsBrowse, browseParams)
     val playlistPage = trackLoad.page
@@ -144,36 +160,26 @@ internal fun PlaylistSongList(
     val search = key(browseId) { Search.detail() }
     val filter = search.filterQuery
     val batchDownloads = rememberPlaylistBatchDownloads(browseId)
-
-    val translateEnabledState = remember {
-        mutableStateOf(false)
-    }
+    val translateEnabledState = remember { mutableStateOf(false) }
     val showTranslateLanguageDialogState = remember { mutableStateOf(false) }
-
     val translator = Translator(NetworkClientFactory.getTranslatorClient())
     val otherLanguageAppState = rememberPreference(otherLanguageAppPlaylistKey, Languages.System)
     val otherLanguageApp by otherLanguageAppState
     val appLang = Locale.getDefault()
     val activeTranslateLang = remember(otherLanguageApp, appLang) {
-        if (otherLanguageApp != Languages.System) otherLanguageApp
-        else contentTranslationLanguage(appLang)
+        if (otherLanguageApp != Languages.System) otherLanguageApp else contentTranslationLanguage(appLang)
     }
     val languageDestination = activeTranslateLang.contentTranslationTarget
     val localPlaylist by rememberOnlinePlaylistBookmark(context, browseId)
-
     val playlistSongIds = remember(playlistSongs) { playlistSongs.map(Innertube.SongItem::key).distinct() }
     val (downloadsMapState, downloadStatesMap) = rememberPlaylistDownloadStates(playlistSongIds)
-
     val excludedDislikedMode by rememberPreference(excludeDislikedSongsKey, DislikeMode.Enabled)
     val storedDislikedSongs by remember {
         Database.songTable
                 .allDisliked()
-                .map { list ->
-                    list.map( Song::id )
-                }
+                .map { list -> list.map(Song::id) }
                 .distinctUntilChanged()
     }.collectAsStateWithLifecycle(emptyList(), context = NzikDispatchers.DATA)
-
     val dislikedSongs = if (excludedDislikedMode.isEnabled) storedDislikedSongs else emptyList()
     val isInitialLoading = playlistPage == null && !initialLoadFailed
     val showSongPlaceholders = forceSongPlaceholders || isInitialLoading
@@ -184,10 +190,8 @@ internal fun PlaylistSongList(
     )
     val storedPlaylist = localPlaylist
     LaunchedEffect(
-        storedPlaylist?.id,
-        storedPlaylist?.browseId,
-        storedPlaylist?.authorBrowseId,
-        storedPlaylist?.authorName,
+        storedPlaylist?.id, storedPlaylist?.browseId,
+        storedPlaylist?.authorBrowseId, storedPlaylist?.authorName,
         sourceOwner,
     ) {
         val ownerName = sourceOwner?.name?.takeIf(String::isNotBlank) ?: return@LaunchedEffect
@@ -203,15 +207,13 @@ internal fun PlaylistSongList(
         isLoading = isInitialLoading,
         url = playlistPage?.playlist?.thumbnail?.url
     )
-
     val likeStatesMap by remember(playlistSongIds) {
         LikeStateManager.getLikeStates(playlistSongIds)
     }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)
     val itemSelector = key(browseId) { ItemSelector<Song>() }
     val recommendationSource = remember(playlistSongs) { playlistSongs.map(Innertube.SongItem::asSong) }
     val collectionShuffle = rememberCollectionSmartShuffle(
-        browseId,
-        recommendationSource,
+        browseId, recommendationSource,
         enabled = preview == null && !showSongPlaceholders && !ltGuestLocked,
         actionEnabled = !itemSelector.isActive,
     )
@@ -393,12 +395,10 @@ internal fun PlaylistSongList(
         ToolbarControl.ADD_TO_PLAYLIST to addAction,
     )
     val toolbarButtons = toolbarOrder.mapNotNull {
-        if (it == ToolbarControl.SMART_SHUFFLE) smartShuffle.action
-        else directToolbarActions[it] ?: overflowActions[it]
+        if (it == ToolbarControl.SMART_SHUFFLE) smartShuffle.action else directToolbarActions[it] ?: overflowActions[it]
     }
 
     batchDownloads.Confirmations(menuState, context, ::ownsBrowse)
-
     val playlistStatesMap by remember(playlistSongIds) {
         PlaylistStateManager.getPlaylistStates(playlistSongIds)
     }.collectAsStateWithLifecycle(emptyMap(), context = NzikDispatchers.DATA)

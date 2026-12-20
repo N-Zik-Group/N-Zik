@@ -88,7 +88,7 @@ import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassContour
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.components.menu.menuToggleSemantics
+import app.n_zik.android.components.menu.entries.menuToggleSemantics
 import app.n_zik.android.components.player.controls.playerInformationControlBackdrop
 import app.n_zik.android.components.player.layout.PlayerReflowPlacement
 import app.n_zik.android.components.player.layout.playerReflowPlacement

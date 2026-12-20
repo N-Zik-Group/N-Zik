@@ -46,7 +46,7 @@ import app.n_zik.android.components.glass.actions.NativeSectionIconAction
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.components.menu.SelectionMenu
+import app.n_zik.android.components.menu.entries.SelectionMenu
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.navigation.header.HeaderActionCanvasSize
 import app.n_zik.android.components.navigation.header.HeaderActionCellSize

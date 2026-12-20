@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import app.n_zik.android.R
-import app.n_zik.android.components.menu.isCurrentMenu
+import app.n_zik.android.components.menu.actions.isCurrentMenu
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.navigation.header.TabToolBar
@@ -211,4 +211,3 @@ internal fun <S, T, K> selectionActionTargets(
     val eligibleByKey = eligible.groupBy(itemKey)
     return selectedKeys.flatMap { eligibleByKey[it].orEmpty() }
 }
-

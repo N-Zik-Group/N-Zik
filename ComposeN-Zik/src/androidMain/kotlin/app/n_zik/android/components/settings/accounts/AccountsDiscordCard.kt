@@ -41,7 +41,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.confirmation.RestartAppDialog
@@ -49,7 +48,7 @@ import app.n_zik.android.components.dialog.common.frame.ButtonRow
 import app.n_zik.android.components.dialog.common.frame.DefaultDialog
 import app.n_zik.android.components.dialog.common.frame.DialogButton
 import app.n_zik.android.components.glass.menu.CustomModalBottomSheet
-import app.n_zik.android.components.menu.MenuSheetDragHandle
+import app.n_zik.android.components.menu.sheet.MenuSheetDragHandle
 import app.n_zik.android.components.settings.common.controls.CardCategoryLabel
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry

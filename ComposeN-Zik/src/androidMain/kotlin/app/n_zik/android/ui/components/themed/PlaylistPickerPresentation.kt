@@ -28,9 +28,9 @@ import app.n_zik.android.components.glass.actions.GlassSectionActions
 import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.MenuHeaderTitle
-import app.n_zik.android.components.menu.menuHeaderBackAction
-import app.n_zik.android.components.menu.menuPageInteraction
+import app.n_zik.android.components.menu.entries.MenuHeaderTitle
+import app.n_zik.android.components.menu.entries.menuHeaderBackAction
+import app.n_zik.android.components.menu.entries.menuPageInteraction
 import app.n_zik.android.components.menu.playlist.PlaylistPickerFeedback
 import app.n_zik.android.components.menu.playlist.PlaylistPickerRead
 import app.n_zik.android.components.menu.playlist.matchesPickerQuery

@@ -60,9 +60,9 @@ import app.n_zik.android.components.glass.toolbar.GlassToolbarRow
 import app.n_zik.android.components.menu.song.SongItemMenu
 import app.n_zik.android.components.menu.sort.Sort
 import app.n_zik.android.components.menu.state.LocalMenuState
-import app.n_zik.android.components.navigation.rail.LocalSideRailContentInsets
-import app.n_zik.android.components.navigation.header.TopOverlayContentPadding
 import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
+import app.n_zik.android.components.navigation.header.TopOverlayContentPadding
+import app.n_zik.android.components.navigation.rail.LocalSideRailContentInsets
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchEmptySpace
 import app.n_zik.android.components.search.SearchHistorySection
@@ -95,6 +95,18 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.themed.HeaderWithIcon
 import app.n_zik.android.ui.items.rememberSongRowArtistCredits
 import app.n_zik.android.ui.items.rememberSongRowMetadataFlow
+import app.n_zik.android.ui.screens.history.activity.HistoryView
+import app.n_zik.android.ui.screens.history.activity.displaySourceTitle
+import app.n_zik.android.ui.screens.history.activity.historyActivities
+import app.n_zik.android.ui.screens.history.local.localHistoryRows
+import app.n_zik.android.ui.screens.history.local.projectLocalHistory
+import app.n_zik.android.ui.screens.history.online.OnlineHistoryRow
+import app.n_zik.android.ui.screens.history.online.historyDownloadState
+import app.n_zik.android.ui.screens.history.online.onlineHistoryRows
+import app.n_zik.android.ui.screens.history.online.rememberYouTubeHistory
+import app.n_zik.android.ui.screens.history.online.showEmptyHistory
+import app.n_zik.android.ui.screens.history.online.showsHistorySort
+import app.n_zik.android.ui.screens.history.online.visibleInOnlineHistory
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.Preference
@@ -139,7 +151,6 @@ fun HistoryList(
         buttonsList += HistoryView.YouTube to stringResource(R.string.sync_youtube_history_title)
     }
     val historyType = if (youtubeHistory.isAvailable) selectedHistoryType else HistoryType.History
-
     val sort = Sort<HistorySortOrder>(Preference.HISTORY_SORT_BY, Preference.HISTORY_SORT_ORDER, historySortMenuOrderKey, "hist")
 
     sort.onDeviceCriterionAvailable = deviceLibraryEnabled()
@@ -152,11 +163,8 @@ fun HistoryList(
     }
     val forceShimmer = forceLoadingShimmerPreview()
     val lazyListState = rememberHistoryListState(view, forceShimmer)
-
     val parentalControlEnabled by rememberPreference(parentalControlEnabledKey, false)
-
     val search = Search(lazyListState, initialVisible = true)
-
     val searchFocus = rememberSettingsSearchFocus(search.isFocused, search.inputValue.isBlank())
 
     val isHistoryPaused by rememberPreference(pauseSearchHistoryKey, false)

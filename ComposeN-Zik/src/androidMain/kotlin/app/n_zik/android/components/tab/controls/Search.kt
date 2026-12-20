@@ -40,7 +40,7 @@ import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.components.menu.state.LocalMenuEntry
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.state.MenuState
-import app.n_zik.android.components.menu.withMenuClick
+import app.n_zik.android.components.menu.state.withMenuClick
 import app.n_zik.android.components.search.SearchHeaderVisibility
 import app.n_zik.android.components.search.SearchMotionDurationMillis
 import app.n_zik.android.components.search.UnifiedSearchBar

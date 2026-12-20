@@ -4,9 +4,9 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.res.stringResource
-import app.n_zik.android.components.menu.AnimatedMenuContent
-import app.n_zik.android.components.menu.MenuSectionTitle
-import app.n_zik.android.components.menu.animatedMenuItem
+import app.n_zik.android.components.menu.entries.AnimatedMenuContent
+import app.n_zik.android.components.menu.entries.MenuSectionTitle
+import app.n_zik.android.components.menu.entries.animatedMenuItem
 
 internal class LyricsMenuSetting(
     val key: Int,

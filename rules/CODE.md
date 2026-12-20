@@ -1,6 +1,6 @@
 # Code Quality Rules
 
-**Version:** 1.17.0 | **Last updated:** 2026-12-20
+**Version:** 1.18.0 | **Last updated:** 2026-12-20
 
 ## Portable theme settings
 
@@ -108,7 +108,8 @@ New app Kotlin files belong under `app.n_zik.android.*`. Follow the owning exten
 | ------------------------------ | -------------------------------------------------- |
 | Generic reusable dialogs       | `components/dialog/common/{responsibility}/`                        |
 | Domain-specific dialogs | `components/dialog/{domain}/` for dialogs shared across screens. Group settings and song dialogs by responsibility under their domain. Mirror dialog packages in tests. Keep screen-only UI in its screen package, such as Rescue profile selection. |
-| Domain menus                   | `components/menu.{domain}/` (+ 4 shared files in `components/menu/` root — FilterMenu, GridMenu, ListMenu, MenuConstants) |
+| Menus | Keep FilterMenu, GridMenu, ListMenu and MenuConstants at the root of `components/menu/`. Group shared controls in `actions/`, `dropdown/`, `entries/`, `sheet/` and `state/`. Keep domain menus in their own subpackages and mirror ownership in tests. |
+| Library screens | Keep album and artist under `components/ui/screens/`, and local playlist, online playlist, history and info under `ui/screens/`. Keep screen entry points at each feature root and group internals by responsibility. |
 | Page-level screens             | `components/ui/screens/{screen}/` (exceptions: `components/onboarding/`, `updater/ui/UpdateScreen`, domain screen packages e.g. `components/musicbrainz/insights/`) |
 | ViewModels                     | co-located with their screen (`components/ui/screens/{screen}/`, or the domain screen package, e.g. `components/musicbrainz/insights/`) |
 | Repositories                   | collocated with their domain package (one repository per domain, e.g. `ShazamRepository` in `recognition/`) |

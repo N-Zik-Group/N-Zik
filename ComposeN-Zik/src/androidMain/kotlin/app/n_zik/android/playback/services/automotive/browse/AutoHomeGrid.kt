@@ -10,7 +10,6 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.session.MediaConstants
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
-
 import app.n_zik.android.components.dialog.settings.home.buildSectionDefs
 import app.n_zik.android.components.ui.screens.home.activity.asShortcut
 import app.n_zik.android.components.ui.screens.home.activity.homeActivityFlow
@@ -39,7 +38,7 @@ import app.n_zik.android.playback.services.automotive.session.contract.AutoMedia
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.repository.QuickPicksRepository
-import app.n_zik.android.ui.screens.history.displaySourceTitle
+import app.n_zik.android.ui.screens.history.activity.displaySourceTitle
 import app.n_zik.android.utils.pauseListenHistoryKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.quickPicksSectionOrderKey

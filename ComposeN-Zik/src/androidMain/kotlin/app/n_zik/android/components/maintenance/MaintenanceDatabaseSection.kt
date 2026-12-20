@@ -1,7 +1,6 @@
 package app.n_zik.android.components.maintenance
 
 import java.util.Locale
-
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
@@ -26,15 +25,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-
 import app.n_zik.android.R
-import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.MenuSectionTitle
+import app.n_zik.android.components.menu.entries.MenuSectionTitle
 import app.n_zik.android.components.settings.common.controls.settingsEntryEnter
 import app.n_zik.android.components.settings.common.controls.settingsEntryExit
 import app.n_zik.android.core.maintenance.MaintenanceDedupState
+import app.n_zik.android.core.metadata.cleanPrefix
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 
 @Composable

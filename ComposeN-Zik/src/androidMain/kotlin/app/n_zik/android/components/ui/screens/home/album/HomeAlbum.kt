@@ -53,8 +53,8 @@ import app.n_zik.android.components.dialog.settings.home.HomeAlbumsSettingsDialo
 import app.n_zik.android.components.glass.actions.GlassFloatingActions
 import app.n_zik.android.components.glass.actions.glassFloatingActionContent
 import app.n_zik.android.components.glass.actions.rememberGlassFloatingActionBackdrop
+import app.n_zik.android.components.menu.actions.isCurrentMenu
 import app.n_zik.android.components.menu.album.AlbumItemMenu
-import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.components.navigation.chrome.sideAwareLandscapeBarsToggleButton

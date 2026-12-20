@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.menuHeaderBackLeading
+import app.n_zik.android.components.menu.entries.menuHeaderBackLeading
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.MenuStyle

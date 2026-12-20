@@ -14,10 +14,10 @@ import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.presence.AboveMenuDialogPresence
 import app.n_zik.android.components.dialog.common.selection.DialogColorPicker
-import app.n_zik.android.components.menu.ActionSettingEntry
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.ToggleSettingEntry
+import app.n_zik.android.components.menu.entries.ActionSettingEntry
+import app.n_zik.android.components.menu.entries.ToggleSettingEntry
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.player.lyrics.karaoke.karaokeClipRectsDebugKey

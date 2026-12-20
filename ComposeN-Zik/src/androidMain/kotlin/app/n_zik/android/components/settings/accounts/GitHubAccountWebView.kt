@@ -38,7 +38,7 @@ import kotlinx.coroutines.delay
 import org.json.JSONObject
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.menu.CustomModalBottomSheet
-import app.n_zik.android.components.menu.MenuSheetDragHandle
+import app.n_zik.android.components.menu.sheet.MenuSheetDragHandle
 import app.n_zik.android.components.settings.accounts.AccountSheetWebView
 import app.n_zik.android.components.ui.loading.InlineCircularLoader
 import app.n_zik.android.core.utils.Toaster

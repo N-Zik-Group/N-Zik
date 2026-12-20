@@ -64,10 +64,10 @@ import app.n_zik.android.ui.items.AlbumItemPlaceholder
 import app.n_zik.android.ui.items.ArtistItem
 import app.n_zik.android.ui.items.ArtistItemPlaceholder
 import app.n_zik.android.ui.items.SongText
-import app.n_zik.android.ui.screens.history.AdditionBadge
-import app.n_zik.android.ui.screens.history.HistoryActivity
-import app.n_zik.android.ui.screens.history.caption
-import app.n_zik.android.ui.screens.history.displaySourceTitle
+import app.n_zik.android.ui.screens.history.activity.AdditionBadge
+import app.n_zik.android.ui.screens.history.activity.HistoryActivity
+import app.n_zik.android.ui.screens.history.activity.caption
+import app.n_zik.android.ui.screens.history.activity.displaySourceTitle
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesOverlay

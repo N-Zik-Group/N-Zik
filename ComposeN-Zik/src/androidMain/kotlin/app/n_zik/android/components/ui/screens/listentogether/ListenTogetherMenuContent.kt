@@ -22,19 +22,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.MenuSectionTitle
-import app.n_zik.android.components.menu.menuToggleSemantics
+import app.n_zik.android.components.menu.entries.MenuSectionTitle
+import app.n_zik.android.components.menu.entries.menuToggleSemantics
 import app.n_zik.android.components.ui.loading.InlineLoader
 import app.n_zik.android.components.ui.toggles.Switch
 import app.n_zik.android.listentogether.ConnectionState
 import app.n_zik.android.listentogether.JoinRequestPayload
 import app.n_zik.android.listentogether.SuggestionReceivedPayload
 import app.n_zik.android.listentogether.UserInfo
+import app.n_zik.android.ui.components.themed.IconButton as ThemeIconButton
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.ui.components.themed.IconButton as ThemeIconButton
 
 internal class LtMenuContent(
     val connectionState: ConnectionState,

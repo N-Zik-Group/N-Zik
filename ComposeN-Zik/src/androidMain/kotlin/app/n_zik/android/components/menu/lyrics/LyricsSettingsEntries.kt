@@ -22,10 +22,10 @@ import app.n_zik.android.components.dialog.common.presence.DialogPresence
 import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.components.glass.actions.NativeIconActionSize
 import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
-import app.n_zik.android.components.menu.ActionSettingEntry
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.SettingIcon
+import app.n_zik.android.components.menu.entries.ActionSettingEntry
+import app.n_zik.android.components.menu.entries.SettingIcon
 import app.n_zik.android.components.ui.icons.iconBadgeBackground
 import app.n_zik.android.components.ui.icons.iconBadgeGlyphColor
 import app.n_zik.android.core.utils.Toaster

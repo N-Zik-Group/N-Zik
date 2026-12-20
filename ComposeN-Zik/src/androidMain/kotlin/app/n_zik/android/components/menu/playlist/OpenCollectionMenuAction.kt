@@ -7,8 +7,8 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import app.n_zik.android.R
-import app.n_zik.android.components.menu.isCurrentMenu
-import app.n_zik.android.components.menu.navigateToMenuEntity
+import app.n_zik.android.components.menu.actions.isCurrentMenu
+import app.n_zik.android.components.menu.actions.navigateToMenuEntity
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.navigation.graph.LibraryBrowseDestination
 import app.n_zik.android.components.navigation.graph.LibraryBrowseKind

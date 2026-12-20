@@ -5,8 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-
-import app.n_zik.android.components.menu.straightBottomMenuShape
+import app.n_zik.android.components.menu.sheet.straightBottomMenuShape
 import app.n_zik.android.components.theme.LocalNativeSurfaceMix
 import app.n_zik.android.components.theme.NativeSurfaceMix
 import app.n_zik.android.enums.ColorPaletteMode

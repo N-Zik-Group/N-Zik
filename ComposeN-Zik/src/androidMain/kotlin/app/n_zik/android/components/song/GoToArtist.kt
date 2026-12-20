@@ -9,8 +9,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.components.menu.isCurrentMenu
-import app.n_zik.android.components.menu.navigateToMenuEntity
+import app.n_zik.android.components.menu.actions.isCurrentMenu
+import app.n_zik.android.components.menu.actions.navigateToMenuEntity
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.MenuIcon

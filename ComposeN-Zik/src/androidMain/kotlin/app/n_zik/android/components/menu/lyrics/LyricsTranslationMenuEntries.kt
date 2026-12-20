@@ -6,11 +6,10 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
-
 import app.n_zik.android.R
-import app.n_zik.android.components.menu.MenuSectionTitle
-import app.n_zik.android.components.menu.ToggleSettingEntry
-import app.n_zik.android.components.menu.animatedMenuItem
+import app.n_zik.android.components.menu.entries.MenuSectionTitle
+import app.n_zik.android.components.menu.entries.ToggleSettingEntry
+import app.n_zik.android.components.menu.entries.animatedMenuItem
 import app.n_zik.android.enums.Languages
 import app.n_zik.android.utils.contentTranslationChoices
 

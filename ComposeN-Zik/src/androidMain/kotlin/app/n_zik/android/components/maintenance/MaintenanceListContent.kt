@@ -30,9 +30,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.MenuSectionTitle
+import app.n_zik.android.components.menu.entries.MenuSectionTitle
 import app.n_zik.android.components.settings.common.controls.settingsEntryEnter
 import app.n_zik.android.components.settings.common.controls.settingsEntryExit
+import app.n_zik.android.components.ui.buttons.UiTextButton as TextButton
 import app.n_zik.android.components.ui.header.clampedLabelMaxWidth
 import app.n_zik.android.components.ui.icons.iconBadgeBackground
 import app.n_zik.android.components.ui.loading.ShimmerSlot
@@ -44,7 +45,6 @@ import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.shimmerEffect
-import app.n_zik.android.components.ui.buttons.UiTextButton as TextButton
 
 /** List detail-line indent: the ListMenu.Entry 32dp icon chip + its 12dp spacing. */
 internal val detailListIndent = 44.dp
@@ -142,14 +142,11 @@ internal fun ColumnScope.MaintenanceListContent(
         icon = { SettingIcon(R.drawable.library, palette.accent) },
         trailingContent = { StatusTrailing(content.libraryStatus, palette.textSecondary, statusColumnWidth, content.readPhase) },
     )
-    // Active profile's settings size (the profile sheet's Settings row source, labeled
-    // "Settings size" like the "Database size" row)
     ListMenu.Entry(
         text = stringResource(R.string.maintenance_settings_size),
         icon = { SettingIcon(R.drawable.settings, palette.accent) },
         trailingContent = { StatusTrailing(content.settingsStatus, palette.textSecondary, statusColumnWidth, content.readPhase) },
     )
-    // DB file size: its own row (separated from the library counts)
     ListMenu.Entry(
         text = stringResource(R.string.maintenance_db_size),
         icon = { SettingIcon(R.drawable.data_migration, palette.accent) },
@@ -162,8 +159,6 @@ internal fun ColumnScope.MaintenanceListContent(
     )
 
     MenuSectionTitle(stringResource(R.string.maintenance_section_caches_downloads))
-    // Cache rows (the Data settings order): image, song, song download - each shows
-    // "<size> used (<pct>%)" in the shared status column
     ListMenu.Entry(
         text = stringResource(R.string.maintenance_image_cache),
         icon = { SettingIcon(R.drawable.image, palette.accent) },
@@ -179,7 +174,6 @@ internal fun ColumnScope.MaintenanceListContent(
         icon = { SettingIcon(R.drawable.download, palette.accent) },
         trailingContent = { StatusTrailing(content.downloadsCacheStatus, palette.textSecondary, statusColumnWidth, content.readPhase) },
     )
-    // Downloads: expandable row (chevron trailing, one line per download underneath)
     ListMenu.Entry(
         text = stringResource(R.string.maintenance_downloads),
         icon = { SettingIcon(R.drawable.download, palette.accent) },
@@ -243,7 +237,6 @@ internal fun ColumnScope.MaintenanceListContent(
     }
 
     MenuSectionTitle(stringResource(R.string.maintenance_section_jobs))
-    // Jobs: expandable row (chevron trailing, ALL the jobs underneath - abnormal in RED)
     ListMenu.Entry(
         text = stringResource(R.string.maintenance_jobs),
         icon = { SettingIcon(R.drawable.calendar, palette.accent) },
@@ -373,8 +366,6 @@ internal fun ColumnScope.MaintenanceListContent(
             }
         },
     )
-    // Debug logs: View + Export live in the entry's trailing slot (the LT pattern) -
-    // shown only while the debug switch is ON
     ListMenu.Entry(
         text = stringResource(R.string.maintenance_debug_logs),
         icon = { SettingIcon(R.drawable.export_outline, palette.accent) },
@@ -383,7 +374,6 @@ internal fun ColumnScope.MaintenanceListContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                // Status dot like every other row (the status here is always neutral)
                 Box(
                     modifier =
                         Modifier

@@ -15,8 +15,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.GridMenu
-import app.n_zik.android.components.menu.MenuSectionTitle
-import app.n_zik.android.components.menu.menuToggleSemantics
+import app.n_zik.android.components.menu.entries.MenuSectionTitle
+import app.n_zik.android.components.menu.entries.menuToggleSemantics
 import app.n_zik.android.listentogether.ConnectionState
 import app.n_zik.android.ui.components.themed.IconButton as ThemeIconButton
 import app.n_zik.android.ui.styling.ColorPalette

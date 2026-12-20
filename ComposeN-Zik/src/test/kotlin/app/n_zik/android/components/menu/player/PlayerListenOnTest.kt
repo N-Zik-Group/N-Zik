@@ -39,7 +39,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.R
-import app.n_zik.android.components.menu.rememberListenOnMenuAction
+import app.n_zik.android.components.menu.actions.rememberListenOnMenuAction
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.tab.toolbar.MenuIcon

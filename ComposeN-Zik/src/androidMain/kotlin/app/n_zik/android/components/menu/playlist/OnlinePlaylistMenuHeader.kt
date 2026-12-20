@@ -34,16 +34,14 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.material.GlassHorizontalSeparator
-import app.n_zik.android.components.menu.MenuBookmarkBadge
-import app.n_zik.android.components.menu.MenuMediaHeader
-import app.n_zik.android.components.menu.MenuMediaHeaderDragHandle
-import app.n_zik.android.components.menu.MenuMetadataText
-import app.n_zik.android.components.menu.menuLikeActionDescription
-import app.n_zik.android.components.menu.openExternalMenuLink
+import app.n_zik.android.components.menu.actions.openExternalMenuLink
+import app.n_zik.android.components.menu.entries.MenuBookmarkBadge
+import app.n_zik.android.components.menu.entries.MenuMetadataText
+import app.n_zik.android.components.menu.entries.menuLikeActionDescription
+import app.n_zik.android.components.menu.sheet.MenuMediaHeader
+import app.n_zik.android.components.menu.sheet.MenuMediaHeaderDragHandle
 import app.n_zik.android.components.playlist.PlaylistBookmarkRequest
 import app.n_zik.android.components.playlist.rememberOnlinePlaylistBookmark
 import app.n_zik.android.components.playlist.toggleOnlinePlaylistBookmark
@@ -59,11 +57,12 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.styling.thumbnailShape
-import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon
+import app.n_zik.android.ui.styling.thumbnailShape
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.ToastRelay
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.conditional

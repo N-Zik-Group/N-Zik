@@ -57,7 +57,7 @@ import app.n_zik.android.components.dialog.common.frame.DialogButton
 import app.n_zik.android.components.dialog.common.frame.DialogFrame
 import app.n_zik.android.components.glass.dialog.GlassDialogIconButton as IconButton
 import app.n_zik.android.components.glass.dialog.glassDialogButtonBackground
-import app.n_zik.android.components.menu.GlassDropdownMenu
+import app.n_zik.android.components.menu.dropdown.GlassDropdownMenu
 import app.n_zik.android.components.settings.common.search.LocalSettingsTargets
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.ui.styling.colorPalette

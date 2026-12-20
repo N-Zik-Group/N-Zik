@@ -13,7 +13,6 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.navigation.NavController
-
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.logs.CopyLogsDialog
 import app.n_zik.android.components.dialog.logs.CrashLogDialog
@@ -24,13 +23,13 @@ import app.n_zik.android.components.glass.material.GlassHorizontalSeparator
 import app.n_zik.android.components.glass.menu.GlassMenuTriggerState
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.maintenance.MaintenanceSheet
-import app.n_zik.android.components.menu.DropdownMenu
+import app.n_zik.android.components.menu.dropdown.DropdownMenu
+import app.n_zik.android.components.menu.entries.menuToggleSemantics
 import app.n_zik.android.components.menu.header.BurgerMenuItem
 import app.n_zik.android.components.menu.header.DebugLogsMenuItem
 import app.n_zik.android.components.menu.header.ExtensionsMenuItem
 import app.n_zik.android.components.menu.header.MaintenanceMenuItem
 import app.n_zik.android.components.menu.header.burgerMenuWidth
-import app.n_zik.android.components.menu.menuToggleSemantics
 import app.n_zik.android.components.ui.screens.rescue.RescueActivity
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.network.fullOfflineModeKey

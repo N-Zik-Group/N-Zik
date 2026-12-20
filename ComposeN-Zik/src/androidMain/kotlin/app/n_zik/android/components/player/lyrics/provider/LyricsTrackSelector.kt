@@ -32,10 +32,11 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 import app.n_zik.android.R
+import app.n_zik.android.components.glass.controls.GlassTextField as TextField
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.LocalListMenuRowOutset
 import app.n_zik.android.components.menu.MenuConstants
+import app.n_zik.android.components.menu.entries.LocalListMenuRowOutset
 import app.n_zik.android.components.menu.state.LocalMenuBack
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.ui.feedback.PressFeedbackHorizontalInset
@@ -53,7 +54,6 @@ import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.lrclib.LrcLib
 import app.n_zik.lrclib.models.Track
-import app.n_zik.android.components.glass.controls.GlassTextField as TextField
 
 private val trackSelectorTextFieldColors: TextFieldColors
     @Composable
@@ -81,10 +81,7 @@ private fun pickedRow(track: Track, lyricsType: LyricsType): Pair<LyricsType, St
 /** Whether picking [track] in [lyricsType] mode would store something the mode can display. */
 internal fun canPick(track: Track, lyricsType: LyricsType): Boolean = pickedRow(track, lyricsType) != null
 
-/**
- * Marks a manual LrcLib choice as edited to prevent an automatic fetch from overwriting it.
- * Stores the choice under the active mode so "Fetch lyrics again" can clear it.
- */
+/** Protects the manual choice from automatic fetches until the active mode is reset. */
 internal fun pickedLyrics(mediaId: String, track: Track, lyricsType: LyricsType): Lyrics? =
     pickedRow(track, lyricsType)?.let { (type, data) ->
         Lyrics(songId = mediaId, type = type.name, data = data, isEdited = true)

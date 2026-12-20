@@ -22,7 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.components.menu.SelectionMenu
+import app.n_zik.android.components.menu.entries.SelectionMenu
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.ui.screens.home.header.GlassHomeFilterChip
 import app.n_zik.android.core.rewind.RewindPlaylists

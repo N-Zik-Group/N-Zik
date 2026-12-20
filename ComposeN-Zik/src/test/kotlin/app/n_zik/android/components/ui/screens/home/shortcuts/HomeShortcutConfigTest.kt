@@ -1,7 +1,6 @@
 package app.n_zik.android.components.ui.screens.home.shortcuts
 
 import java.time.LocalDate
-
 import androidx.media3.common.Player
 import io.mockk.every
 import io.mockk.mockk
@@ -20,10 +19,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-
-import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
-import app.n_zik.android.models.Song
-import app.n_zik.android.ui.screens.history.HistoryActivity
 import app.n_zik.android.components.ui.screens.home.activity.HomeActivityData
 import app.n_zik.android.components.ui.screens.home.activity.homeShortcuts
 import app.n_zik.android.components.ui.screens.home.activity.indicatorPlayer
@@ -31,6 +26,9 @@ import app.n_zik.android.components.ui.screens.home.activity.isCurrentTrack
 import app.n_zik.android.components.ui.screens.home.activity.resolvePins
 import app.n_zik.android.components.ui.screens.home.feed.state.HomeShelfMemory
 import app.n_zik.android.components.ui.screens.home.loading.HomeAccountIdentity
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
+import app.n_zik.android.models.Song
+import app.n_zik.android.ui.screens.history.activity.HistoryActivity
 
 class HomeShortcutConfigTest {
     private val artists = (1..10).map { HomeShortcut("artist", "$it", "Artist $it") }

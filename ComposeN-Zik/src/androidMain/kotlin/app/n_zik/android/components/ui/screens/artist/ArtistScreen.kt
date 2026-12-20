@@ -43,12 +43,13 @@ import kotlinx.coroutines.withContext
 import app.n_zik.android.R
 import app.n_zik.android.components.artist.ArtistFollowButton
 import app.n_zik.android.components.musicbrainz.InfoAndCommunity
-import app.n_zik.android.components.navigation.scaffold.Skeleton
-import app.n_zik.android.components.navigation.dock.artistDockTabs
 import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
+import app.n_zik.android.components.navigation.dock.artistDockTabs
 import app.n_zik.android.components.navigation.header.rememberTopContentInsetProvider
+import app.n_zik.android.components.navigation.scaffold.Skeleton
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.rendering.themePreviewArtistPage
+import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.settings.ui.visibleActions
 import app.n_zik.android.components.ui.collection.CollectionArtworkHeader
@@ -59,6 +60,7 @@ import app.n_zik.android.components.ui.collection.CollectionRetryStatus
 import app.n_zik.android.components.ui.collection.DynamicOrientationLayout
 import app.n_zik.android.components.ui.loading.OfflineContent
 import app.n_zik.android.components.ui.loading.rememberShimmerTransition
+import app.n_zik.android.components.ui.screens.artist.overview.ArtistOverview
 import app.n_zik.android.compose.persist.PersistMapCleanup
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
@@ -88,7 +90,6 @@ import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.ArtistPage
 import app.n_zik.innertube.requests.completeInlineItems
 import app.n_zik.innertube.requests.queue
-import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 
 internal fun artistScreenTabIndex(offlineMode: Boolean, tabIndex: Int): Int =
     if (offlineMode) 1 else tabIndex

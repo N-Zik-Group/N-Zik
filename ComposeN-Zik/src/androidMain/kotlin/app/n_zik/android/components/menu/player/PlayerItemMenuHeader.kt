@@ -20,10 +20,10 @@ import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.flow.distinctUntilChanged
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.material.GlassHorizontalSeparator
-import app.n_zik.android.components.menu.MenuMediaHeader
-import app.n_zik.android.components.menu.MenuMediaHeaderDragHandle
-import app.n_zik.android.components.menu.menuLikeActionDescription
-import app.n_zik.android.components.menu.openExternalMenuLink
+import app.n_zik.android.components.menu.actions.openExternalMenuLink
+import app.n_zik.android.components.menu.entries.menuLikeActionDescription
+import app.n_zik.android.components.menu.sheet.MenuMediaHeader
+import app.n_zik.android.components.menu.sheet.MenuMediaHeaderDragHandle
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song

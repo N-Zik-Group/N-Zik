@@ -1,25 +1,25 @@
 package app.n_zik.android.components.menu.player
 
-import app.n_zik.android.components.menu.MenuSectionTitle
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
-import app.n_zik.android.enums.PlayerTimelineType
-import app.n_zik.android.components.tab.toolbar.Button
-import app.n_zik.android.components.tab.toolbar.Menu
-import app.n_zik.android.components.tab.toolbar.MenuIcon
-import app.n_zik.android.utils.playerTimelineTypeKey
-import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.export.ExportCacheDialog
 import app.n_zik.android.components.dialog.tab.DeleteSongDialog
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.song.localTrackNavigationActions
+import app.n_zik.android.components.menu.entries.MenuSectionTitle
 import app.n_zik.android.components.menu.song.activeRadioAction
+import app.n_zik.android.components.menu.song.localTrackNavigationActions
 import app.n_zik.android.components.menu.song.trackRadioAction
+import app.n_zik.android.components.tab.toolbar.Button
+import app.n_zik.android.components.tab.toolbar.Menu
+import app.n_zik.android.components.tab.toolbar.MenuIcon
+import app.n_zik.android.enums.PlayerTimelineType
 import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.utils.playerTimelineTypeKey
+import app.n_zik.android.utils.rememberPreference
 
 @ExperimentalFoundationApi
 @Composable
@@ -37,16 +37,13 @@ internal fun PlayerItemListMenu(
     val playerTimelineType by rememberPreference(playerTimelineTypeKey, PlayerTimelineType.Wavy)
     ListMenu.Menu(title = null, showDragHandle = false) {
         val lastFmSectionSize = if (showLastFmSection()) 2 else 0
-        // Section: Information
         MenuSectionTitle(stringResource(R.string.common_information_title))
     buttons.getOrNull(0)?.let { if (it is MenuIcon) it.ListMenuItem() }
     comments?.ListMenuItem()
     statsButton()?.takeIf { it.isAvailable }?.ListMenuItem()
 
     if (isLocal()) {
-        // Local songs: 0=info, 1=waves, 2=editMetadata, 3=equalizer, 4=sleep, 5=fav, 6=playlist, 7+=delete/export
-        // The FFmpeg gate is gone (spec-ffmpeg-extension-module): the module is downloaded on
-        // first use, so editMetadata (index 2) is always present and the indexes are fixed
+        // Metadata editing keeps its slot because FFmpeg downloads on first use.
         val playbackStart = LOCAL_PLAYER_PLAYBACK_START
         MenuSectionTitle(stringResource(R.string.library_management_section_title))
         if (playerTimelineType == PlayerTimelineType.AudioWaves) {
@@ -67,13 +64,11 @@ internal fun PlayerItemListMenu(
         MenuSectionTitle(stringResource(R.string.common_navigation_section_title))
         buttons.localTrackNavigationActions().forEach { it.ListMenuItem() }
     } else {
-        // Remote songs: 0=info, 1=waves, 2=rename, 3=author, 4=cover, 5=radio, 6=equalizer, 7=sleep, 8=fav, 9=playlist, 10=refetch, 11+=nav
         MenuSectionTitle(stringResource(R.string.common_playback_section_title))
         buttons.trackRadioAction(offlineMode())?.ListMenuItem()
         buttons.getOrNull(6)?.let { if (it is MenuIcon) it.ListMenuItem() }
         buttons.getOrNull(7)?.let { if (it is MenuIcon) it.ListMenuItem() }
 
-        // Section: Listen Together (room menu, then suggest-to-host for guests in a room)
         if (listenTogetherActions.isNotEmpty()) {
             MenuSectionTitle(stringResource(R.string.listen_together_title))
             listenTogetherActions.forEach { it.ListMenuItem() }

@@ -1,8 +1,4 @@
 package app.n_zik.android.ui.screens.searchresult
-import app.n_zik.android.components.navigation.header.rememberTopContentInsetProvider
-
-import app.n_zik.android.components.search.SearchResultHeaderActions
-import app.n_zik.android.components.search.SearchResultFilterAction
 import android.annotation.SuppressLint
 import android.net.Uri
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -11,7 +7,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,33 +33,28 @@ import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import app.n_zik.android.R
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.components.navigation.scaffold.Skeleton
+import app.n_zik.android.R
+import app.n_zik.android.components.glass.controls.PageButtonFeedback
+import app.n_zik.android.components.menu.dropdown.GlassDropdownMenu
+import app.n_zik.android.components.menu.entries.menuSelectionSemantics
 import app.n_zik.android.components.navigation.dock.searchResultDockTabs
+import app.n_zik.android.components.navigation.header.rememberTopContentInsetProvider
+import app.n_zik.android.components.navigation.scaffold.Skeleton
+import app.n_zik.android.components.search.SearchResultFilterAction
+import app.n_zik.android.components.search.SearchResultHeaderActions
+import app.n_zik.android.enums.ContentType
+import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.ui.components.themed.Title
-
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
+import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.disableScrollingTextKey
+import app.n_zik.android.utils.filterContentTypeKey
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.searchResultScreenTabIndexKey
-import androidx.compose.foundation.text.BasicText
-import app.n_zik.android.ui.styling.typography
-import androidx.compose.material3.Icon
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.glass.controls.PageButtonFeedback
-import app.n_zik.android.components.menu.GlassDropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
-import androidx.compose.material3.Text
-import app.n_zik.android.components.menu.menuSelectionSemantics
-import app.n_zik.android.enums.ContentType
-import androidx.compose.foundation.layout.size
-import app.n_zik.android.utils.Preference
-import app.n_zik.android.utils.filterContentTypeKey
-import app.n_zik.android.ui.styling.uiRoundnessShape
 
 
 fun String.toBooleanArray(): BooleanArray = this.map { it == '1' }.toBooleanArray()
@@ -249,7 +247,3 @@ fun SearchResultScreen(
         }
     }
 }
-
-
-
-

@@ -8,7 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import org.json.JSONArray
 import app.n_zik.android.R
-import app.n_zik.android.components.menu.SelectionMenu
+import app.n_zik.android.components.menu.entries.SelectionMenu
 import app.n_zik.android.components.menu.sort.visibleSortMenuOptions
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.state.MenuState

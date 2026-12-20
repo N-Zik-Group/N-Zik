@@ -33,16 +33,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.flow.first
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.dialog.GlassDialogWindow
 import app.n_zik.android.components.glass.overlay.GlassOverlayPaintScope
 import app.n_zik.android.components.glass.overlay.LocalGlassOverlayPaintScope
-import app.n_zik.android.components.menu.CenteredMenuSheetDragHandle
-import app.n_zik.android.components.menu.ContentMenuSheetDragHandle
-import app.n_zik.android.components.menu.LocalMenuSheetHandleActions
-import app.n_zik.android.components.menu.MenuSheetHandleActions
-import app.n_zik.android.components.menu.straightBottomMenuShape
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.menu.sheet.CenteredMenuSheetDragHandle
+import app.n_zik.android.components.menu.sheet.ContentMenuSheetDragHandle
+import app.n_zik.android.components.menu.sheet.LocalMenuSheetHandleActions
+import app.n_zik.android.components.menu.sheet.MenuSheetHandleActions
+import app.n_zik.android.components.menu.sheet.straightBottomMenuShape
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.topUiRoundnessShape
 
 /** Retains the sheet's anchors and drag handling inside the shared glass window. */

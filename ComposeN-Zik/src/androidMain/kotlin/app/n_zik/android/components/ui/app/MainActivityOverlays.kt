@@ -23,7 +23,7 @@ import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.glass.toast.GlassToastHost
 import app.n_zik.android.components.glass.toast.GlassToastOverlayScene
-import app.n_zik.android.components.menu.menuPageInteraction
+import app.n_zik.android.components.menu.entries.menuPageInteraction
 import app.n_zik.android.components.menu.state.LocalMenuBack
 import app.n_zik.android.components.menu.state.LocalMenuEntry
 import app.n_zik.android.components.menu.state.LocalMenuScrollState

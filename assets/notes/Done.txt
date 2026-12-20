@@ -2919,3 +2919,8 @@ Refactor:
   - Moved 101 Kotlin sources and 67 test files into 22 packages. Grouped shared controls, settings and song editing dialogs by purpose.
   - Updated callers and MockK targets for SongUpdateVideoAuthorKt and SongUpdateOperationsKt.
   - Synchronized the PiP test with Compose state changes and made the data reset test wait for a single visible confirmation button.
+Refactor:
+- refactor(ui): organize Android menus and library screens by responsibility
+  - Moved 81 Kotlin sources and 30 test files. Grouped menu actions, dropdowns, entries, sheets and state while keeping FilterMenu, GridMenu, ListMenu and MenuConstants shared.
+  - Grouped album tracks and selection, artist catalog and overview, playlist actions and loading, and local and online history alongside their tests.
+  - Moved LegacyDisplayPrefixRenderingTest and VideoOrSongInfoScreenLoadOffMainTest beside the information screen tests. Updated callers and the component placement guide.

@@ -36,9 +36,9 @@ import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.components.menu.openExternalMenuLink
+import app.n_zik.android.components.menu.actions.openExternalMenuLink
 import app.n_zik.android.components.menu.state.LocalMenuState
-import app.n_zik.android.components.menu.withMenuClick
+import app.n_zik.android.components.menu.state.withMenuClick
 import app.n_zik.android.components.playlist.PinPlaylist
 import app.n_zik.android.components.playlist.PlaylistSongsSort
 import app.n_zik.android.components.playlist.RefreshPlaylistOnOpening
@@ -81,6 +81,22 @@ import app.n_zik.android.ui.components.themed.ListenOnYouTube
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.ui.components.themed.Synchronize
+import app.n_zik.android.ui.screens.localplaylist.actions.LoadLocalPlaylistCover
+import app.n_zik.android.ui.screens.localplaylist.actions.LocalPlaylistDeletionAction
+import app.n_zik.android.ui.screens.localplaylist.actions.LocalPlaylistToolbar
+import app.n_zik.android.ui.screens.localplaylist.actions.localPlaylistSongMatching
+import app.n_zik.android.ui.screens.localplaylist.actions.localPlaylistSourceLink
+import app.n_zik.android.ui.screens.localplaylist.actions.queueLocalPlaylistSelection
+import app.n_zik.android.ui.screens.localplaylist.actions.rememberLocalPlaylistBookmark
+import app.n_zik.android.ui.screens.localplaylist.actions.rememberLocalPlaylistCoverActions
+import app.n_zik.android.ui.screens.localplaylist.actions.rememberLocalPlaylistImport
+import app.n_zik.android.ui.screens.localplaylist.actions.rememberLocalPlaylistMetadataActions
+import app.n_zik.android.ui.screens.localplaylist.header.LocalPlaylistHeaderContent
+import app.n_zik.android.ui.screens.localplaylist.shuffle.localPlaylistSmartShuffleAction
+import app.n_zik.android.ui.screens.localplaylist.tracks.LocalPlaylistTrackList
+import app.n_zik.android.ui.screens.localplaylist.tracks.observeLocalPlaylist
+import app.n_zik.android.ui.screens.localplaylist.tracks.observeLocalPlaylistTracks
+import app.n_zik.android.ui.screens.localplaylist.tracks.rememberLocalPlaylistSongProjection
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.disableScrollingTextKey
@@ -110,7 +126,6 @@ fun LocalPlaylistSongs(
     onDelete: () -> Unit,
     forceOnDevice: Boolean = false,
 ) {
-    // Essentials
     val context = LocalContext.current
     val forceShimmer = forceLoadingShimmerPreview()
     val glassSettings = rememberGlassSettings()
@@ -119,10 +134,7 @@ fun LocalPlaylistSongs(
     val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
     val uriHandler = LocalUriHandler.current
-
-    // Settings
     val parentalControlEnabled by rememberPreference( parentalControlEnabledKey, false )
-
     val disableScrollingText by rememberPreference( disableScrollingTextKey, false )
     // Full offline mode (spec-full-offline-mode): network toolbar actions removed,
     // the import dialog prunes its network choices; listen_on_yt is EXTERNAL and stays.
@@ -134,7 +146,6 @@ fun LocalPlaylistSongs(
     val recommendationEnabledState = remember { mutableStateOf(false) }
     var isRecommendationEnabled by recommendationEnabledState
 
-    // Non-vital
 
     val preview = LocalThemePreview.current
     val thumbnailUrl = remember(playlistId, preview) {
@@ -150,7 +161,6 @@ fun LocalPlaylistSongs(
     val membershipEditable by membershipEditableState
     if (preview == null && !onDeviceOnly) RefreshPlaylistOnOpening(playlistId, playlist, offlineMode)
     val refreshOnOpen = playlistRefreshOnOpenAction(playlist)
-
     val isRewindPlaylist = playlist?.name?.let(RewindPlaylists::isReservedName) == true
     val canPinPlaylist = !forceOnDevice && !isRewindPlaylist &&
         playlist?.name?.startsWith(MONTHLY_PREFIX, ignoreCase = true) == false
@@ -273,14 +283,12 @@ fun LocalPlaylistSongs(
     val pin = PinPlaylist { pinPlaylist.value }
     val positionLock = remember( sort.sortOrder ) { PositionLock(sort.sortOrder) }
     LaunchedEffect( itemSelector.isActive ) {
-        // Setting this field to true means disable it
         if( itemSelector.isActive )
             positionLock.isFirstIcon = true
     }
     // Either position lock or item selector can be turned on at a time
     LaunchedEffect( positionLock.isFirstIcon ) {
         if( !positionLock.isFirstIcon ) {
-            // Open to move position
             itemSelector.isActive = false
             // Disable smart recommendation, it breaks the index
             isRecommendationEnabled = false

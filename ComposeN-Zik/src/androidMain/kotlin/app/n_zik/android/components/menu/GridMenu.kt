@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.menu.MenuConstants.CONTENT_HORIZONTAL_PADDING
 import app.n_zik.android.components.menu.MenuConstants.CONTENT_TOP_PADDING
+import app.n_zik.android.components.menu.entries.menuEntryClick
+import app.n_zik.android.components.menu.sheet.MenuFrame
 import app.n_zik.android.components.menu.state.LocalMenuScrollState
 import app.n_zik.android.components.ui.icons.iconBadgeBackground
 import app.n_zik.android.ui.styling.colorPalette

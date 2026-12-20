@@ -1,12 +1,12 @@
 package app.n_zik.android.components.menu.playlist
 
-import app.n_zik.android.components.menu.MenuSectionTitle
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
+import app.n_zik.android.components.menu.entries.MenuSectionTitle
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 
 internal data class OnlinePlaylistMenuSection(val title: Int, val actions: List<MenuIcon>)
 

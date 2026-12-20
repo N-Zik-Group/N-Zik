@@ -23,6 +23,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.n_zik.android.components.menu.entries.LocalListMenuRowOutset
+import app.n_zik.android.components.menu.entries.menuEntryClick
+import app.n_zik.android.components.menu.sheet.MenuFrame
 import app.n_zik.android.components.menu.state.LocalMenuScrollState
 import app.n_zik.android.components.ui.feedback.PressFeedbackHorizontalInset
 import app.n_zik.android.components.ui.feedback.horizontalLayoutOutset

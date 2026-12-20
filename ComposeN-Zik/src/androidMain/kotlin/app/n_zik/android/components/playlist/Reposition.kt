@@ -13,7 +13,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.components.menu.isCurrentMenu
+import app.n_zik.android.components.menu.actions.isCurrentMenu
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.tab.toolbar.ConfirmDialog
@@ -103,4 +103,3 @@ internal class Reposition private constructor(
         }
     }
 }
-

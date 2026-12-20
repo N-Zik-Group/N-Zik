@@ -2,33 +2,36 @@ package app.n_zik.android.ui.screens.player.queue
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import app.n_zik.android.components.tab.playback.SmartShuffle
 import app.n_zik.android.components.tab.playback.showSmartShuffleResult
+import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.enums.MaxSongs
 import app.n_zik.android.enums.RecommendationsNumber
-import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.listentogether.listenTogetherGuestLock
-import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.utils.asSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
 import app.n_zik.android.playback.utils.smartShuffleInsertionPositions
 import app.n_zik.android.playback.utils.smartShuffleQueueOwner
-import app.n_zik.android.ui.screens.localplaylist.loadLocalPlaylistRecommendations
+import app.n_zik.android.ui.screens.localplaylist.shuffle.loadLocalPlaylistRecommendations
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -40,9 +43,6 @@ import app.n_zik.android.utils.podcastBrowseId
 import app.n_zik.android.utils.recommendationsNumberKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.innertube.Innertube
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 private const val queueRecommendationOwner = "player-queue"
 internal val LocalQueueSmartShuffle = compositionLocalOf<QueueSmartShuffle?> { null }

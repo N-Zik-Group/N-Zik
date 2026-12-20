@@ -37,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick as semanticsOnClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,7 +47,7 @@ import app.n_zik.android.components.glass.controls.GlassControlOverflowColumn
 import app.n_zik.android.components.glass.material.glassOverflowFade
 import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
-import app.n_zik.android.components.menu.menuPageInteraction
+import app.n_zik.android.components.menu.entries.menuPageInteraction
 import app.n_zik.android.components.settings.common.categories.settingsCardTargetId
 import app.n_zik.android.components.settings.common.registry.SettingsCards
 import app.n_zik.android.components.settings.common.search.LocalSettingsResetScope
@@ -62,14 +63,10 @@ import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.color
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.semiBold
-import androidx.compose.ui.semantics.onClick as semanticsOnClick
 
 internal val LocalSettingsCardGroupTitle = staticCompositionLocalOf<Int?> { null }
 
-/**
- * Animated settings card with an icon header and a content block.
- * Hidden cards collapse to zero height so sibling cards slide instead of jumping.
- */
+/** Hidden cards collapse so their siblings slide without jumping. */
 // Descriptions remain opt-in for collapsible headers; normal section cards retain their layout.
 @Composable
 fun SettingsSectionCard(
@@ -250,9 +247,7 @@ internal fun SettingsSectionHeaderIcon(
 }
 
 
-/**
- * Description line under an entry; red semi-bold when [important].
- */
+/** Emphasizes [important] descriptions in red. */
 @Composable
 fun SettingsDescription(
     text: String,

@@ -69,9 +69,9 @@ import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.components.ui.collection.CollectionSmartShuffle
 import app.n_zik.android.components.ui.collection.collectionTrackRows
-import app.n_zik.android.components.ui.screens.album.albumTrackRows
 import app.n_zik.android.components.ui.screens.album.rememberAlbumSwipeActions
-import app.n_zik.android.components.ui.screens.album.trackIcon
+import app.n_zik.android.components.ui.screens.album.tracks.albumTrackRows
+import app.n_zik.android.components.ui.screens.album.tracks.trackIcon
 import app.n_zik.android.components.ui.swipe.SwipeableContent
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.runtime.appContext

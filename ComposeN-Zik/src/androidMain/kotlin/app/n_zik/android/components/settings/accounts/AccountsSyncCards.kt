@@ -3,16 +3,17 @@ package app.n_zik.android.components.settings.accounts
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
-import app.n_zik.android.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.components.menu.menuPageInteraction
+import app.n_zik.android.R
+import app.n_zik.android.components.menu.entries.menuPageInteraction
+import app.n_zik.android.components.settings.common.controls.SettingsCardSlot
+import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
 import app.n_zik.android.utils.enableYouTubeLoginKey
 import app.n_zik.android.utils.enableYouTubeSyncKey
 import app.n_zik.android.utils.encryptedPreferences
@@ -22,7 +23,6 @@ import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.useLoginForBrowseKey
 import app.n_zik.android.utils.ytCookieExpiredKey
 import app.n_zik.android.utils.ytCookieKey
-import app.n_zik.android.components.settings.common.controls.SettingsCardSlot
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)

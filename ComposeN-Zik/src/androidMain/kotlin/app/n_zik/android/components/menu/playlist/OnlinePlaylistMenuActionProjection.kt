@@ -7,9 +7,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import app.n_zik.android.R
-import app.n_zik.android.components.menu.openExternalMenuLink
+import app.n_zik.android.components.menu.actions.openExternalMenuLink
 import app.n_zik.android.components.menu.state.MenuState
-import app.n_zik.android.components.menu.withMenuClick
+import app.n_zik.android.components.menu.state.withMenuClick
 import app.n_zik.android.components.tab.toolbar.Clickable
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.MenuIcon

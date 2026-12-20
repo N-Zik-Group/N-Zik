@@ -1,7 +1,6 @@
 package app.n_zik.android.components.ui.screens.album
 
 import java.io.IOException
-
 import android.app.Application
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,13 +21,6 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.LocalPlayerAwareWindowInsets
-import app.n_zik.android.R
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.Typography
-import app.n_zik.innertube.requests.AlbumPage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -38,6 +30,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import app.n_zik.android.LocalPlayerAwareWindowInsets
+import app.n_zik.android.R
+import app.n_zik.android.components.ui.screens.album.tracks.albumIncompleteStatus
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.Typography
+import app.n_zik.innertube.requests.AlbumPage
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

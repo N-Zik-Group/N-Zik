@@ -44,25 +44,25 @@ import app.n_zik.android.components.dialog.artist.ChangeArtistBrowseIdDialog
 import app.n_zik.android.components.dialog.artist.ChangeArtistCoverDialog
 import app.n_zik.android.components.dialog.artist.ChangeArtistTitleDialog
 import app.n_zik.android.components.glass.material.GlassHorizontalSeparator
-import app.n_zik.android.components.menu.EntityMenuSnapshot
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.MenuBookmarkBadge
-import app.n_zik.android.components.menu.MenuMediaHeader
-import app.n_zik.android.components.menu.MenuMediaHeaderDragHandle
-import app.n_zik.android.components.menu.MenuMetadataText
-import app.n_zik.android.components.menu.MenuSectionTitle
-import app.n_zik.android.components.menu.MenuSheetSurface
-import app.n_zik.android.components.menu.ObserveEntityMenuSnapshot
-import app.n_zik.android.components.menu.OpenEntityMenuAction
-import app.n_zik.android.components.menu.isCurrentMenu
-import app.n_zik.android.components.menu.menuAllowsTrack
-import app.n_zik.android.components.menu.menuLikeActionDescription
-import app.n_zik.android.components.menu.menuMetadataValue
-import app.n_zik.android.components.menu.openExternalMenuLink
+import app.n_zik.android.components.menu.actions.OpenEntityMenuAction
+import app.n_zik.android.components.menu.actions.isCurrentMenu
+import app.n_zik.android.components.menu.actions.openExternalMenuLink
+import app.n_zik.android.components.menu.entries.MenuBookmarkBadge
+import app.n_zik.android.components.menu.entries.MenuMetadataText
+import app.n_zik.android.components.menu.entries.MenuSectionTitle
+import app.n_zik.android.components.menu.entries.menuLikeActionDescription
+import app.n_zik.android.components.menu.entries.menuMetadataValue
+import app.n_zik.android.components.menu.sheet.MenuMediaHeader
+import app.n_zik.android.components.menu.sheet.MenuMediaHeaderDragHandle
+import app.n_zik.android.components.menu.sheet.MenuSheetSurface
+import app.n_zik.android.components.menu.state.EntityMenuSnapshot
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.state.MenuState
-import app.n_zik.android.components.menu.withMenuGuestLock
+import app.n_zik.android.components.menu.state.ObserveEntityMenuSnapshot
+import app.n_zik.android.components.menu.state.menuAllowsTrack
+import app.n_zik.android.components.menu.state.withMenuGuestLock
 import app.n_zik.android.components.tab.playback.SongShuffler
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.components.tab.toolbar.Clickable
@@ -452,4 +452,3 @@ internal suspend fun Player.playArtistMenuSongs(items: List<MediaItem>, canApply
         throw cancelled
     }
 }
-

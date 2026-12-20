@@ -3,9 +3,9 @@ package app.n_zik.android.components.menu.playlist
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavController
 import app.n_zik.android.R
-import app.n_zik.android.components.menu.OpenEntityMenuAction
-import app.n_zik.android.components.menu.artistMoreFromTitle
-import app.n_zik.android.components.menu.artistSearchMenuAction
+import app.n_zik.android.components.menu.actions.OpenEntityMenuAction
+import app.n_zik.android.components.menu.actions.artistMoreFromTitle
+import app.n_zik.android.components.menu.actions.artistSearchMenuAction
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.MenuIcon

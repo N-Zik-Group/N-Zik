@@ -14,7 +14,7 @@ import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.MenuSectionTitle
+import app.n_zik.android.components.menu.entries.MenuSectionTitle
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.player.background.PLAYER_BLUR_STRENGTH_RANGE
 import app.n_zik.android.components.tab.toolbar.Menu

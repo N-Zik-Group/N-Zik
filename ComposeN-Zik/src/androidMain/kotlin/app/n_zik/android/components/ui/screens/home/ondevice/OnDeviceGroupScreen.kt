@@ -39,13 +39,14 @@ import app.n_zik.android.components.artist.FollowButton
 import app.n_zik.android.components.glass.actions.GlassActionCellHeight
 import app.n_zik.android.components.glass.actions.GlassStandaloneActionSize
 import app.n_zik.android.components.glass.controls.PageButton
-import app.n_zik.android.components.menu.isCurrentMenu
+import app.n_zik.android.components.menu.actions.isCurrentMenu
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.musicbrainz.InfoAndCommunity
 import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchNoResults
 import app.n_zik.android.components.search.matchesCollectionSearch
+import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.settings.ui.visibleActions
 import app.n_zik.android.components.tab.controls.ItemSelector
@@ -99,7 +100,6 @@ import app.n_zik.android.utils.player.enqueueOffMain
 import app.n_zik.android.utils.playerPositionKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.withHistorySource
-import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 
 
 @UnstableApi

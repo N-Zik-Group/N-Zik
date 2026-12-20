@@ -21,27 +21,27 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import kotlinx.coroutines.flow.distinctUntilChanged
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.material.GlassHorizontalSeparator
-import app.n_zik.android.components.menu.MenuBookmarkBadge
-import app.n_zik.android.components.menu.MenuMediaHeader
-import app.n_zik.android.components.menu.MenuMediaHeaderDragHandle
-import app.n_zik.android.components.menu.menuLikeActionDescription
-import app.n_zik.android.components.menu.openExternalMenuLink
+import app.n_zik.android.components.menu.actions.openExternalMenuLink
+import app.n_zik.android.components.menu.entries.MenuBookmarkBadge
+import app.n_zik.android.components.menu.entries.menuLikeActionDescription
+import app.n_zik.android.components.menu.sheet.MenuMediaHeader
+import app.n_zik.android.components.menu.sheet.MenuMediaHeaderDragHandle
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.models.Album
-import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon
+import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.excludeDislikedAlbumsKey
 import app.n_zik.android.utils.rememberPreference
-import kotlinx.coroutines.flow.distinctUntilChanged
 
 @Composable
 internal fun OnlineAlbumMenuHeader(

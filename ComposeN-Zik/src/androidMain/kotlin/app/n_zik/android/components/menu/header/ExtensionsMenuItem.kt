@@ -18,7 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.components.menu.DropdownMenuRowFeedback
+import app.n_zik.android.components.menu.dropdown.DropdownMenuRowFeedback
 import app.n_zik.android.components.ui.header.clampedLabelMaxWidth
 import app.n_zik.android.components.ui.icons.LeadingIconBadge
 import app.n_zik.android.ui.styling.colorPalette

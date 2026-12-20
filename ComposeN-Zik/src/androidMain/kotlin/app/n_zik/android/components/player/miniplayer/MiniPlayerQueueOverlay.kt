@@ -11,7 +11,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -25,16 +24,17 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +48,13 @@ import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
+import kotlinx.coroutines.launch
+import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.components.glass.queue.GlassQueuePanel
+import app.n_zik.android.components.glass.queue.LocalQueuePlayerBackdrop
+import app.n_zik.android.components.glass.queue.NativeQueueRows
+import app.n_zik.android.components.glass.queue.glassQueuePanelBackground
+import app.n_zik.android.components.menu.sheet.MenuDragHandleBar
 import app.n_zik.android.components.player.queue.playerQueueUnderlayCovered
 import app.n_zik.android.components.player.queue.queuePanelAtExpandedEndpoint
 import app.n_zik.android.components.player.queue.queuePanelDragHandle
@@ -56,18 +63,11 @@ import app.n_zik.android.enums.QueueLoopType
 import app.n_zik.android.enums.QueueType
 import app.n_zik.android.ui.screens.player.queue.Queue
 import app.n_zik.android.ui.screens.player.queue.QueueToolBar
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.topUiRoundnessShape
 import app.n_zik.android.utils.queueLoopTypeKey
 import app.n_zik.android.utils.queueTypeKey
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.glass.queue.NativeQueueRows
-import app.n_zik.android.components.glass.queue.GlassQueuePanel
-import app.n_zik.android.components.glass.queue.LocalQueuePlayerBackdrop
-import app.n_zik.android.components.glass.queue.glassQueuePanelBackground
-import app.n_zik.android.components.menu.MenuDragHandleBar
-import app.n_zik.android.ui.styling.topUiRoundnessShape
-import kotlinx.coroutines.launch
 
 /** Shows the resizable queue above the page with its scrim and toolbar. */
 @SuppressLint("SuspiciousIndentation")

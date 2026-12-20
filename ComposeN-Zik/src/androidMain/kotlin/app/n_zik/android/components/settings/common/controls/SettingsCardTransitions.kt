@@ -11,23 +11,20 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import app.n_zik.android.components.glass.material.glassOverflowFade
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassAreaMode
 import app.n_zik.android.components.glass.policy.GlassSettings
-import app.n_zik.android.components.glass.material.glassOverflowFade
 import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.components.glass.policy.mode
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.components.menu.menuPageInteraction
+import app.n_zik.android.components.menu.entries.menuPageInteraction
 
 internal const val SETTINGS_CARD_ENTER_MILLIS = 280
 internal const val SETTINGS_CARD_EXIT_MILLIS = 200
 
-/**
- * Shared enter/exit specs for blocks appearing/disappearing inside the n_zik settings cards.
- * Collapsing to zero height lets surrounding entries and sibling cards slide instead of jumping.
- */
+/** Collapse to zero height so neighboring cards slide without jumping. */
 internal val settingsEntryEnter: EnterTransition =
     expandVertically(animationSpec = tween(SETTINGS_CARD_ENTER_MILLIS)) +
         fadeIn(animationSpec = tween(SETTINGS_CARD_ENTER_MILLIS))

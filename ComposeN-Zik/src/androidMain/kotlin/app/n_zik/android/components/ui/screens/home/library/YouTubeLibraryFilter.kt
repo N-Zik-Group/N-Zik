@@ -4,7 +4,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
-import app.n_zik.android.components.menu.SelectionMenu
+import app.n_zik.android.components.menu.entries.SelectionMenu
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.ui.screens.home.header.GlassHomeFilterChip
 import app.n_zik.android.core.database.PlaylistLinkKind

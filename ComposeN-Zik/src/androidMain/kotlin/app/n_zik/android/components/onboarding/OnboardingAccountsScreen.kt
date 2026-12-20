@@ -39,8 +39,6 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import app.n_zik.lastfm.LastFm
-
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
@@ -48,7 +46,7 @@ import app.n_zik.android.components.dialog.common.confirmation.RestartAppDialog
 import app.n_zik.android.components.glass.menu.CustomModalBottomSheet
 import app.n_zik.android.components.glass.menu.SampledMenuSheet
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.MenuSheetDragHandle
+import app.n_zik.android.components.menu.sheet.MenuSheetDragHandle
 import app.n_zik.android.components.settings.accounts.LastFmLoginContent
 import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn
 import app.n_zik.android.core.runtime.appContext
@@ -71,6 +69,7 @@ import app.n_zik.android.utils.encryptedPreferences
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberEncryptedPreference
 import app.n_zik.android.utils.ytCookieExpiredKey
+import app.n_zik.lastfm.LastFm
 
 /** First-composition behavior of the accounts step, as a pure mapping (unit-tested in [OnboardingAccountsStepActionTest]). */
 enum class OnboardingAccountsStepAction {

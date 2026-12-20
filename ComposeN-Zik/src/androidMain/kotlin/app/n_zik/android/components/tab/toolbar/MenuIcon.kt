@@ -12,7 +12,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.menuToggleSemantics
+import app.n_zik.android.components.menu.entries.menuToggleSemantics
 import app.n_zik.android.components.ui.icons.iconBadgeBackground
 import app.n_zik.android.components.ui.toolbar.toolbarInformation
 import app.n_zik.android.ui.styling.colorPalette

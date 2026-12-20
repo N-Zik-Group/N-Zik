@@ -24,10 +24,8 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.playlist.NewPlaylistDialog
-import app.n_zik.android.components.menu.GridMenu
-import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.isCurrentMenu
-import app.n_zik.android.components.menu.openDestination
+import app.n_zik.android.components.menu.actions.isCurrentMenu
+import app.n_zik.android.components.menu.actions.openDestination
 import app.n_zik.android.components.menu.playlist.LocalPlaylistAddChoice
 import app.n_zik.android.components.menu.playlist.PlaylistActionsRequest
 import app.n_zik.android.components.menu.playlist.rememberPlaylistPickerRead

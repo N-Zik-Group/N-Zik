@@ -23,8 +23,8 @@ import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.menuPageInteraction
-import app.n_zik.android.components.menu.menuToggleClick
+import app.n_zik.android.components.menu.entries.menuPageInteraction
+import app.n_zik.android.components.menu.entries.menuToggleClick
 import app.n_zik.android.components.menu.state.LocalMenuEntry
 import app.n_zik.android.components.menu.state.LocalMenuScrollState
 import app.n_zik.android.components.menu.state.LocalMenuState

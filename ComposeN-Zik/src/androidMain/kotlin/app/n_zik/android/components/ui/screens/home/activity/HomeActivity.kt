@@ -20,27 +20,26 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
-
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.R
+import app.n_zik.android.components.ui.screens.home.feed.state.HomeShelfMemory
+import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
+import app.n_zik.android.components.ui.screens.home.shortcuts.ShortcutConfig
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.PlaylistLinkKind
 import app.n_zik.android.core.database.isPodcastBrowseId
 import app.n_zik.android.core.database.playlistLinkKind
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.RewindPlaylists.rewindDisplayName
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.streaming.isExplicitPlaybackTitle
-import app.n_zik.android.ui.screens.history.HistoryActivity
-import app.n_zik.android.ui.screens.history.historyActivities
+import app.n_zik.android.ui.screens.history.activity.HistoryActivity
+import app.n_zik.android.ui.screens.history.activity.historyActivities
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.pauseListenHistoryKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.HomePage
-import app.n_zik.android.components.ui.screens.home.feed.state.HomeShelfMemory
-import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
-import app.n_zik.android.components.ui.screens.home.shortcuts.ShortcutConfig
 
 // Limit complete daily contexts, never individual tracks within one playlist.
 private const val RECENT_LIMIT = 100

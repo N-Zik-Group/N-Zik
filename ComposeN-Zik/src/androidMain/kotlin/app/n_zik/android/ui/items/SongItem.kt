@@ -46,7 +46,7 @@ import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.feedback.glassGlobalIndication
 import app.n_zik.android.components.glass.queue.GlassSongRowSurface
-import app.n_zik.android.components.menu.MenuMetadataText
+import app.n_zik.android.components.menu.entries.MenuMetadataText
 import app.n_zik.android.components.menu.song.SongItemMenu
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.song.rememberSongDisplayMetadata
@@ -99,15 +99,7 @@ fun SongText(
     }
 }
 
-/**
- * Displays a song row.
- *
- * @param navController Optional: detects whether the current location is a playlist to hide the
- *        playlist indicator.
- * @param showThumbnail Whether to fetch/show the thumbnail; [thumbnailOverlay] is shown
- *        regardless of this value.
- * @param onLongClick Overrides the song's menu when the user holds the item.
- */
+/** A long press opens the song menu unless [onLongClick] overrides it. */
 @UnstableApi
 @ExperimentalFoundationApi
 @Composable
@@ -136,7 +128,6 @@ fun SongItem(
     onMenuDestinationOpened: (() -> Unit)? = null,
     onClick: () -> Unit = {}
 ) {
-    // Essentials
     val preview = LocalThemePreview.current
     val context = LocalContext.current
     val binder = LocalPlayerServiceBinder.current
@@ -194,11 +185,9 @@ fun SongItem(
                            )
     )
  {
-        // Song's thumbnail
         Box(
             Modifier.size( Dimensions.thumbnails.song )
         ) {
-            // Actual thumbnail (from cache or fetch from url)
             if( showThumbnail ) {
                 val isCustomImage = displaySong.thumbnailUrl?.let {
                     it.startsWith("file://") || it.contains("app_covers") || it.startsWith(MODIFIED_PREFIX)
@@ -224,7 +213,6 @@ fun SongItem(
                 }.collectAsStateWithLifecycle(null, context = NzikDispatchers.DATA).value
             } else isLiked
 
-            // Only show icon for liked (true) or disliked (false), NEVER for neutral (null)
             if ( likeState != null )
                 HeaderIconButton(
                     onClick = {},
@@ -237,14 +225,12 @@ fun SongItem(
                 )
         }
 
-        // Song's information
         Column(
             horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.spacedBy( 4.dp ),
             modifier = Modifier.weight( 1f )
         ) {
             Row( verticalAlignment = Alignment.CenterVertically ) {
-                // Show icon if song is recommended by the algorithm
                 if( isRecommended )
                     object: SongIndicator {
                         override val iconId: Int = R.drawable.smart_shuffle
@@ -252,11 +238,8 @@ fun SongItem(
 
                 val showInPlaylistIndicator by rememberPreference( playlistindicatorKey,false )
                 val isInPlaylistScreen = navController != null && NavRoutes.localPlaylist.isHere( navController )
-                // Show icon if song belongs to a playlist,
-                // except when in playlist.
                 if( preview == null && showInPlaylistIndicator && !isInPlaylistScreen ) {
 
-                    // Use pre-computed playlist state if provided, otherwise query database
                     val isExistedInAPlaylist by if (inPlaylist != null) {
                         remember(inPlaylist) { mutableStateOf(inPlaylist) }
                     } else {
@@ -279,7 +262,6 @@ fun SongItem(
                 val title = if (displaySong.isLocal) localTrackTag(displaySong.title)
                     else displaySong.title.takeUnless { it.isBlank() || it == "null" }
                 val safeTitle = title ?: stringResource(R.string.metadata_unknown_title)
-                // Song's name
                 SongText(
                     text = cleanPrefix( safeTitle ),
                     animateChanges = animateMetadataChanges,
@@ -295,7 +277,6 @@ fun SongItem(
                 val artistsText = if (displaySong.isLocal) localTrackTag(displayArtist)
                     else displayArtist.takeUnless { it.isBlank() || it == "null" }
                 val safeArtists = artistsText ?: stringResource(R.string.metadata_unknown_artist)
-                // Song's author
                 SongText(
                     text = safeArtists,
                     animateChanges = animateMetadataChanges,
@@ -307,10 +288,6 @@ fun SongItem(
                                        }
                 )
 
-                /*
-                    Song's duration
-                    If it's "null", show --:-- instead of leaving it empty
-                 */
                 SongText(
                     text = displaySong.durationText ?: "--:--",
                     animateChanges = animateMetadataChanges,
@@ -359,10 +336,3 @@ fun SongItem(
     }
     }
 }
-
-
-
-
-
-
-

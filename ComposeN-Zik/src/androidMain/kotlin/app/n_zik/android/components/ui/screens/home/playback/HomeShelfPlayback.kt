@@ -1,35 +1,34 @@
 package app.n_zik.android.components.ui.screens.home.playback
 
 import androidx.media3.common.MediaItem
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
 import timber.log.Timber
-
-import app.n_zik.android.utils.historySourceType
-import app.n_zik.android.utils.asPodcastMediaItem
+import app.n_zik.android.components.playlist.loadCompletePodcastEpisodes
+import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
+import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.components.playlist.loadCompletePodcastEpisodes
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.models.Mood
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.DislikedExclusion
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeSongs
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.models.Mood
-import app.n_zik.android.ui.screens.playlist.loadPlaylistTrackContinuations
+import app.n_zik.android.ui.screens.playlist.loading.loadPlaylistTrackContinuations
 import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.asPodcastMediaItem
+import app.n_zik.android.utils.historySourceType
 import app.n_zik.android.utils.withHistorySource
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.albumPage
-import app.n_zik.innertube.requests.completeInlineItems
 import app.n_zik.innertube.requests.browseCategory
+import app.n_zik.innertube.requests.completeInlineItems
 import app.n_zik.innertube.requests.playlistPage
-import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
 
 /** Resolve in display order, bounding network work even for a long artist chart. */
 internal suspend fun <T> resolveShelf(

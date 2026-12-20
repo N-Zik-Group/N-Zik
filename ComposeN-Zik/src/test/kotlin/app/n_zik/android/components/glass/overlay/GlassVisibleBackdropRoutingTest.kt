@@ -50,7 +50,7 @@ import app.n_zik.android.components.glass.policy.GlassStore
 import app.n_zik.android.components.glass.policy.glassDialogDimmingKey
 import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.components.glass.policy.glassMenuDimmingKey
-import app.n_zik.android.components.menu.GlassDropdownMenu
+import app.n_zik.android.components.menu.dropdown.GlassDropdownMenu
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette

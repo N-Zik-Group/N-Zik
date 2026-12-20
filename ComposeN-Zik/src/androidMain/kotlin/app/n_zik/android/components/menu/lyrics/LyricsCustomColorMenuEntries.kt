@@ -8,12 +8,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-
 import app.n_zik.android.R
-import app.n_zik.android.components.menu.AnimatedMenuContent
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.SettingIcon
+import app.n_zik.android.components.menu.entries.AnimatedMenuContent
+import app.n_zik.android.components.menu.entries.SettingIcon
 import app.n_zik.android.ui.styling.uiRoundnessShape
 
 @Composable

@@ -31,7 +31,7 @@ import app.n_zik.android.components.dialog.common.input.InputDialog
 import app.n_zik.android.components.glass.controls.GlassTextField as TextField
 import app.n_zik.android.components.glass.menu.SampledMenuSheet
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.menuHeaderBackLeading
+import app.n_zik.android.components.menu.entries.menuHeaderBackLeading
 import app.n_zik.android.components.ui.buttons.UiButton as Button
 import app.n_zik.android.components.ui.buttons.UiIconButton as IconButton
 import app.n_zik.android.ui.styling.colorPalette

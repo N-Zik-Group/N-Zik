@@ -1,14 +1,14 @@
 package app.n_zik.android.components.menu.album
 
-import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
-import app.n_zik.android.components.menu.collectionMenuPickerSongs
-import app.n_zik.android.components.menu.playlist.CollectionImportStatus
-import app.n_zik.android.components.menu.playlist.canImportAlbumCollection
-import app.n_zik.android.models.Song
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import app.n_zik.android.components.menu.playlist.CollectionImportStatus
+import app.n_zik.android.components.menu.playlist.canImportAlbumCollection
+import app.n_zik.android.components.menu.state.collectionMenuPickerSongs
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
+import app.n_zik.android.models.Song
 
 class OnlineAlbumPlaylistActionsTest {
     @Test

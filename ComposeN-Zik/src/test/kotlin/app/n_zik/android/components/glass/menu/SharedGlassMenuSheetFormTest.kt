@@ -42,11 +42,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.components.glass.dialog.GlassDialogOverlayHost
 import app.n_zik.android.components.glass.dialog.GlassModalContent
-import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.components.glass.overlay.GlassMenuHostState
 import app.n_zik.android.components.glass.overlay.GlassOverlayHost
 import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
-import app.n_zik.android.components.menu.GlassDropdownMenu
+import app.n_zik.android.components.glass.policy.glassEnabledKey
+import app.n_zik.android.components.menu.dropdown.GlassDropdownMenu
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

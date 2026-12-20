@@ -1,7 +1,6 @@
 package app.n_zik.android.components.ui.screens.home.activity
 
 import java.time.LocalDate
-
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
@@ -15,20 +14,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewDemo
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.ui.screens.history.HistoryActivity
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.forcePlay
-import app.n_zik.android.utils.fromSurface
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.innertube.requests.HomePage
 import app.n_zik.android.components.ui.screens.home.feed.sections.showHomeHistoryKey
 import app.n_zik.android.components.ui.screens.home.feed.sections.showQuickAccessKey
 import app.n_zik.android.components.ui.screens.home.feed.state.HomeShelfMemory
@@ -44,6 +33,15 @@ import app.n_zik.android.components.ui.screens.home.shortcuts.publishHomeShortcu
 import app.n_zik.android.components.ui.screens.home.shortcuts.rememberShortcutConfig
 import app.n_zik.android.components.ui.screens.home.shortcuts.saveShortcuts
 import app.n_zik.android.components.ui.screens.home.shortcuts.selection
+import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.ui.screens.history.activity.HistoryActivity
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.forcePlay
+import app.n_zik.android.utils.fromSurface
+import app.n_zik.android.utils.rememberPreference
+import app.n_zik.innertube.requests.HomePage
 
 @UnstableApi
 @Composable

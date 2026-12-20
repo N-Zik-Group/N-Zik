@@ -1,14 +1,15 @@
 package app.n_zik.android.ui.screens.localplaylist
 
-import app.n_zik.android.core.metadata.PINNED_PREFIX
-import app.n_zik.android.core.rewind.RewindPlaylists
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.models.Song
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import app.n_zik.android.core.metadata.PINNED_PREFIX
+import app.n_zik.android.core.rewind.RewindPlaylists
+import app.n_zik.android.models.Playlist
+import app.n_zik.android.models.Song
+import app.n_zik.android.ui.screens.localplaylist.tracks.allowsTrackReorder
 
 class LocalPlaylistActionSongsTest {
     @Test

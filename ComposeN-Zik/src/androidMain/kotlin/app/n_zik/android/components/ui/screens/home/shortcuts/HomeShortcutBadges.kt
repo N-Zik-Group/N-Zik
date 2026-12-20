@@ -35,15 +35,12 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
-
 import app.n_zik.android.MainApplication
-import app.n_zik.android.core.metadata.PINNED_PREFIX
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.artistThumbnailShape
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.material.glassImageRim
-import app.n_zik.android.components.menu.MenuBookmarkBadge
+import app.n_zik.android.components.menu.entries.MenuBookmarkBadge
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.components.ui.screens.home.activity.allowedTitle
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.BookmarkStateManager
 import app.n_zik.android.core.database.Database
@@ -52,25 +49,27 @@ import app.n_zik.android.core.database.canEditPlaylistMembership
 import app.n_zik.android.core.database.isPlaylistBookmarked
 import app.n_zik.android.core.database.isYouTubePlaylistSource
 import app.n_zik.android.core.database.playlistBookmarkAliases
+import app.n_zik.android.core.metadata.PINNED_PREFIX
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.styling.thumbnailShape
-import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.themed.NowPlayingSongIndicator
 import app.n_zik.android.ui.items.RenderThumbnail
 import app.n_zik.android.ui.items.ThumbnailRenderer
 import app.n_zik.android.ui.items.rememberPlaylistSongThumbnails
 import app.n_zik.android.ui.items.rememberPlaylistThumbnail
 import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.ui.styling.artistThumbnailShape
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.ui.styling.onOverlay
 import app.n_zik.android.ui.styling.overlay
+import app.n_zik.android.ui.styling.thumbnailShape
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getLikedIcon
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.components.ui.screens.home.activity.allowedTitle
 
 @Immutable
 internal data class ShortcutBadges(

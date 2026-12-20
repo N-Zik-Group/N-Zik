@@ -7,11 +7,10 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
-
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.artistEntryNames
 import app.n_zik.android.core.database.storeAlbumSourceTracks
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.models.Album
@@ -25,16 +24,16 @@ import app.n_zik.android.playback.services.automotive.models.AutoSearchState
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.metadata.mergePageValue
-import app.n_zik.android.ui.screens.playlist.loadPlaylistTrackContinuations
-import app.n_zik.android.ui.screens.playlist.PlaylistContinuationStop
-import app.n_zik.android.ui.screens.playlist.withCurrentPlaylistBrowse
+import app.n_zik.android.ui.screens.playlist.loading.PlaylistContinuationStop
+import app.n_zik.android.ui.screens.playlist.loading.loadPlaylistTrackContinuations
+import app.n_zik.android.ui.screens.playlist.loading.withCurrentPlaylistBrowse
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.withPlaybackAlbum
 import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.PlaylistBrowseRequest
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.AlbumPage
 import app.n_zik.innertube.requests.albumPage
-import app.n_zik.innertube.PlaylistBrowseRequest
 
 class AlbumDetailHandler internal constructor(
     private val loadFallbackPage: suspend (String) -> Innertube.PlaylistOrAlbumPage? = { id ->

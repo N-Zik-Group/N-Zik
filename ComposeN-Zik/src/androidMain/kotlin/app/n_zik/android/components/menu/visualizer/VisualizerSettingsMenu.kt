@@ -32,12 +32,12 @@ import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.presence.DialogPresence
 import app.n_zik.android.components.dialog.common.selection.DialogColorPicker
 import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
-import app.n_zik.android.components.menu.AnimatedMenuContent
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.menu.animatedMenuItem
-import app.n_zik.android.components.menu.menuToggleClick
-import app.n_zik.android.components.menu.menuToggleSemantics
+import app.n_zik.android.components.menu.entries.AnimatedMenuContent
+import app.n_zik.android.components.menu.entries.animatedMenuItem
+import app.n_zik.android.components.menu.entries.menuToggleClick
+import app.n_zik.android.components.menu.entries.menuToggleSemantics
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.settings.common.controls.CoverDimmingSlider

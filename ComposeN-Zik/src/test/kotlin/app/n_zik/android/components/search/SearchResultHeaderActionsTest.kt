@@ -36,19 +36,18 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-
 import app.n_zik.android.R
+import app.n_zik.android.components.glass.menu.GlassMenuTriggerState
+import app.n_zik.android.components.glass.menu.LocalGlassMenuTrigger
+import app.n_zik.android.components.glass.overlay.GlassMenuHostState
+import app.n_zik.android.components.glass.overlay.GlassOverlayHost
+import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassAreaMode
-import app.n_zik.android.components.glass.overlay.GlassMenuHostState
-import app.n_zik.android.components.glass.menu.GlassMenuTriggerState
-import app.n_zik.android.components.glass.overlay.GlassOverlayHost
 import app.n_zik.android.components.glass.policy.GlassSettings
-import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
-import app.n_zik.android.components.glass.menu.LocalGlassMenuTrigger
 import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.components.glass.policy.glassEnabledKey
-import app.n_zik.android.components.menu.GlassDropdownMenu
+import app.n_zik.android.components.menu.dropdown.GlassDropdownMenu
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
