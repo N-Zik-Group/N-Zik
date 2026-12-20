@@ -43,7 +43,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.ui.components.navigation.header.TabToolBar
+import app.n_zik.android.components.navigation.header.TabToolBar
 import app.n_zik.android.ui.components.themed.HeaderIconButton
 import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.ui.styling.Appearance

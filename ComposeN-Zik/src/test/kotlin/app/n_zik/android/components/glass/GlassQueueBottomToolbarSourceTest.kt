@@ -30,8 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import app.n_zik.android.ui.components.navigation.header.TabToolBar
 import app.n_zik.android.ui.components.tab.toolbar.Icon
+import app.n_zik.android.components.navigation.header.TabToolBar
 import app.n_zik.android.ui.screens.player.QueueToolBar
 import app.n_zik.android.ui.screens.player.QueueToolBarState
 import app.n_zik.android.ui.styling.Appearance

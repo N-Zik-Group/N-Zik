@@ -44,8 +44,8 @@ import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.PlayNext
-import app.n_zik.android.ui.components.navigation.header.TabToolBar
 import app.n_zik.android.ui.screens.artist.artistLibraryToolbarAction
+import app.n_zik.android.components.navigation.header.TabToolBar
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

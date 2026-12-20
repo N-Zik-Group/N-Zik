@@ -9,7 +9,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
-import app.n_zik.android.ui.components.navigation.nav.LocalIsManyButtons
+import app.n_zik.android.components.navigation.nav.LocalIsManyButtons
 
 open class Button(
     val iconId: Int,

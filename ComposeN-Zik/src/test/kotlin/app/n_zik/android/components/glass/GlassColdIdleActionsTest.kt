@@ -25,7 +25,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.enums.FontType
-import app.n_zik.android.ui.components.navigation.header.TabToolBar
+import app.n_zik.android.components.navigation.header.TabToolBar
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

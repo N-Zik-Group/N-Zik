@@ -44,7 +44,7 @@ import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.shuffleQueue
 import app.n_zik.android.utils.smoothScrollToTop
 import kotlinx.coroutines.launch
-import app.n_zik.android.ui.components.navigation.header.TabToolBar
+import app.n_zik.android.components.navigation.header.TabToolBar
 import timber.log.Timber
 import app.n_zik.android.core.utils.Toaster
 

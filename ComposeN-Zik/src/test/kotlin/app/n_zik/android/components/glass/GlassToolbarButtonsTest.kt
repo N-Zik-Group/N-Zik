@@ -43,7 +43,7 @@ import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.tab.toolbar.MenuIcon
-import app.n_zik.android.ui.components.navigation.header.TabToolBar
+import app.n_zik.android.components.navigation.header.TabToolBar
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.R
 import org.junit.Assert.assertEquals

@@ -1,4 +1,4 @@
-package app.n_zik.android.ui.components.navigation.header
+package app.n_zik.android.components.navigation.header
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.ExperimentalFoundationApi

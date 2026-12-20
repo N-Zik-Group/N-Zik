@@ -36,10 +36,10 @@ import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackd
 import app.n_zik.android.components.ui.InlineCircularLoader
 import app.n_zik.android.components.ui.nativeControlIndication
 import app.n_zik.android.components.ui.toolbarInformation
-import app.n_zik.android.ui.components.navigation.header.TabToolBar
 import app.n_zik.android.ui.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.tab.toolbar.EllipsisMenuComponent
 import app.n_zik.android.ui.components.tab.toolbar.RenderToolbarButtons
+import app.n_zik.android.components.navigation.header.TabToolBar
 import app.n_zik.android.uiRoundnessShape
 
 /** Individual toolbar controls use the same roundness policy as native short and long actions. */
