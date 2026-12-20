@@ -12,8 +12,8 @@ import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
-import app.n_zik.android.components.settings.appearance.preview.encodeThemeAppearance
-import app.n_zik.android.components.settings.appearance.preview.themePreviewPreferences
+import app.n_zik.android.components.settings.appearance.preview.format.encodeThemeAppearance
+import app.n_zik.android.components.settings.appearance.preview.rendering.themePreviewPreferences
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

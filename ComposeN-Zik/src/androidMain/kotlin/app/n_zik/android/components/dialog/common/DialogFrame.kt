@@ -54,8 +54,8 @@ import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.material.glassMaterial
 import app.n_zik.android.components.glass.dialog.GlassDialogWindow
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewScene
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewScene
 import app.n_zik.android.components.glass.material.glassFilmColor
 import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
 import app.n_zik.android.components.glass.dialog.canHostGlassDialog

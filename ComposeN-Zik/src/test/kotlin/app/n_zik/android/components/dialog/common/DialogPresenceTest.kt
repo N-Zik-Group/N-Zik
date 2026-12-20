@@ -39,8 +39,8 @@ import app.n_zik.android.components.dialog.playlist.NewPlaylistDialog
 import app.n_zik.android.components.dialog.settings.SettingsInputDialog
 import app.n_zik.android.components.dialog.updater.CheckForUpdateDialog
 import app.n_zik.android.components.playlist.PlaylistLinkImportResult
-import app.n_zik.android.components.settings.common.SettingsResetCard
-import app.n_zik.android.components.settings.useLoginForSearchKey
+import app.n_zik.android.components.settings.common.reset.SettingsResetCard
+import app.n_zik.android.components.settings.accounts.useLoginForSearchKey
 import app.n_zik.android.ui.screens.player.components.ManualVideoSearch
 import app.n_zik.android.utils.preferences
 import app.n_zik.innertube.Innertube

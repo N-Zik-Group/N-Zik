@@ -36,7 +36,7 @@ import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.GlassTintSource
 import app.n_zik.android.components.glass.artwork.GlassArtworkContent
 import app.n_zik.android.components.glass.queue.GlassSongRowSurface
-import app.n_zik.android.components.settings.common.SettingsCardSurface
+import app.n_zik.android.components.settings.common.controls.SettingsCardSurface
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

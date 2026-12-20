@@ -49,7 +49,7 @@ import app.n_zik.android.MainActivity.Companion.actions_artists
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.overlay.GlassMenuHostState
-import app.n_zik.android.components.settings.common.SettingsPlayerRestartState
+import app.n_zik.android.components.settings.common.reset.SettingsPlayerRestartState
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.navigation.dock.rememberBottomNavigationImeLift

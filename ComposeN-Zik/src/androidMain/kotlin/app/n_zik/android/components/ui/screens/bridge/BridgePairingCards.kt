@@ -46,8 +46,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
-import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.R

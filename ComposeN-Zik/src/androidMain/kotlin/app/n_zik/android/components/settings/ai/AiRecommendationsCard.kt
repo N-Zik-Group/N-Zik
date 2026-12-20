@@ -1,7 +1,7 @@
 package app.n_zik.android.components.settings.ai
 
 import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,8 +15,8 @@ import app.n_zik.android.utils.recommendationsNumberKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.ValueSelectorDialog
-import app.n_zik.android.components.settings.common.OtherSettingsEntry
-import app.n_zik.android.components.settings.common.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.tab.Search
 
 /** Preserves the original Recommendations settings and actions. */

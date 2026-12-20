@@ -46,7 +46,7 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
 import app.n_zik.android.components.dialog.common.ValueSelectorDialog
 import app.n_zik.android.components.menu.ActionSettingEntry
-import app.n_zik.android.components.settings.common.SettingsEntryVisibility
+import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.MenuFrame

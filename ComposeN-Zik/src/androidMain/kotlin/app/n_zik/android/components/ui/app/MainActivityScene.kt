@@ -58,11 +58,11 @@ import app.n_zik.android.components.menu.video.VideoItemMenu
 import app.n_zik.android.components.navigation.LocalSideRailScrollOrigin
 import app.n_zik.android.components.navigation.dock.FloatingDockEnvironment
 import app.n_zik.android.components.navigation.dock.LocalFloatingDock
-import app.n_zik.android.components.settings.common.LocalSettingsFooterHeight
-import app.n_zik.android.components.settings.common.LocalSettingsPlayerRestart
-import app.n_zik.android.components.settings.common.LocalSettingsPlayerRestartState
-import app.n_zik.android.components.settings.common.SettingsPlayerRestart
-import app.n_zik.android.components.settings.common.SettingsPlayerRestartState
+import app.n_zik.android.components.settings.common.controls.LocalSettingsFooterHeight
+import app.n_zik.android.components.settings.common.reset.LocalSettingsPlayerRestart
+import app.n_zik.android.components.settings.common.reset.LocalSettingsPlayerRestartState
+import app.n_zik.android.components.settings.common.reset.SettingsPlayerRestart
+import app.n_zik.android.components.settings.common.reset.SettingsPlayerRestartState
 import app.n_zik.android.components.theme.appearanceBackground
 import app.n_zik.android.components.ui.screens.home.LocalHomeHeaderMotionRegistry
 import app.n_zik.android.components.ui.screens.home.LocalHomeTopMiniPlayerAnchor

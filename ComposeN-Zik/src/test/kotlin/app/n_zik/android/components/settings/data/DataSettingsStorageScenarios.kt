@@ -50,7 +50,7 @@ import app.n_zik.android.enums.ExoPlayerCacheLocation
 import app.n_zik.android.core.profiles.ProfileCacheLocationMigration
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.components.settings.common.SettingsCardContentPadding
+import app.n_zik.android.components.settings.common.controls.SettingsCardContentPadding
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
@@ -59,8 +59,8 @@ import app.n_zik.android.core.coil.PROFILE_IMAGE_CACHE_CUSTOM_MB
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.components.settings.common.LocalSettingsTargets
-import app.n_zik.android.components.settings.common.SettingsTargetRegistry
+import app.n_zik.android.components.settings.common.search.LocalSettingsTargets
+import app.n_zik.android.components.settings.common.search.SettingsTargetRegistry
 import app.n_zik.android.utils.saveProfileDisplayName
 import app.n_zik.android.utils.coilDiskCacheMaxSizeKey
 import app.n_zik.android.utils.exoPlayerCustomCacheKey

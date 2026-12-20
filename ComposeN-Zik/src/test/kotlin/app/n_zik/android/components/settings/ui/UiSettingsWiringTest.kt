@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.WindowInsets
 
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 
-import app.n_zik.android.components.settings.common.LocalSettingsSearchMessage
+import app.n_zik.android.components.settings.common.search.LocalSettingsSearchMessage
 import app.n_zik.android.components.tab.Search
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier

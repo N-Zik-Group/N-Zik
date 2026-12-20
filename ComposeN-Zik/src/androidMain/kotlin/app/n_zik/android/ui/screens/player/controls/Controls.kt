@@ -1,8 +1,8 @@
 package app.n_zik.android.ui.screens.player.controls
 
 import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewDemo
 import app.n_zik.android.components.player.information.PlayerInformationGlassBlock
 import app.n_zik.android.components.player.information.PlayerInformationGlassRegion
 import app.n_zik.android.ui.saveable.TolerantBoolStateSaver

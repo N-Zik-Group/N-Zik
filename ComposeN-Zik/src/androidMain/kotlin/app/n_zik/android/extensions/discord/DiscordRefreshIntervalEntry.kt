@@ -8,7 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import app.n_zik.android.components.settings.common.SliderSettingsEntry
+import app.n_zik.android.components.settings.common.controls.SliderSettingsEntry
 import app.n_zik.android.utils.rememberEncryptedPreference
 import app.n_zik.android.R
 

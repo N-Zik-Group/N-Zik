@@ -4,7 +4,7 @@ import android.app.Application
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager
-import app.n_zik.android.components.settings.common.resetAdditionalSettingsDefaults
+import app.n_zik.android.components.settings.common.reset.resetAdditionalSettingsDefaults
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.utils.DataStoreUtils
 import io.mockk.every

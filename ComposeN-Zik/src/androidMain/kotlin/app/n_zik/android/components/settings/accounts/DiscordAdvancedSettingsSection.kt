@@ -14,11 +14,11 @@ import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.ValueSelectorDialog
-import app.n_zik.android.components.settings.common.OtherSettingsEntry
-import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.SettingsEntryVisibility
-import app.n_zik.android.components.settings.common.normalizedSettingsText
-import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
+import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
+import app.n_zik.android.components.settings.common.search.normalizedSettingsText
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.extensions.discord.DiscordActivityBuilder
 import app.n_zik.android.extensions.discord.DiscordRefreshIntervalEntry

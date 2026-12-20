@@ -59,7 +59,7 @@ import app.n_zik.android.components.navigation.header.HeaderActionCellSize
 import app.n_zik.android.components.navigation.header.sectionHeaderPadding
 import app.n_zik.android.components.rememberSongRowArtistCredits
 import app.n_zik.android.components.rememberSongRowMetadata
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
 import app.n_zik.android.components.ui.InlineCircularLoader
 import app.n_zik.android.core.database.LikeStateManager

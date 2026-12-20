@@ -6,7 +6,7 @@ import androidx.core.content.edit
 
 import app.n_zik.android.MainApplication
 import app.n_zik.android.appContext
-import app.n_zik.android.components.settings.allowsAccountSearch
+import app.n_zik.android.components.settings.accounts.allowsAccountSearch
 import app.n_zik.android.core.network.client.Store
 import app.n_zik.android.playback.services.streaming.clearStreamCaches
 import app.n_zik.android.utils.autosyncAlbumsKey

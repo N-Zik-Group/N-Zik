@@ -30,7 +30,7 @@ import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.models.Album

@@ -15,10 +15,10 @@ import kotlinx.coroutines.CancellationException
 
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.appearance.preview.ThemeStoreAlertWorker
-import app.n_zik.android.components.settings.common.OtherSettingsEntry
-import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.settings.common.SwitchSettingEntry
-import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.SwitchSettingEntry
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.utils.rememberPreference

@@ -1,7 +1,7 @@
 package app.n_zik.android.components.dialog.settings
 
 import app.n_zik.android.R
-import app.n_zik.android.components.settings.common.SettingsNestedOption
+import app.n_zik.android.components.settings.common.navigation.SettingsNestedOption
 import app.n_zik.android.enums.AlbumSortBy
 import app.n_zik.android.enums.ArtistSortBy
 import app.n_zik.android.enums.PlaylistSortBy

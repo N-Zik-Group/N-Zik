@@ -16,8 +16,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 
 import app.n_zik.android.utils.effectRotationDefault
-import app.n_zik.android.components.settings.common.SearchableSettingsSectionHeading
-import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.R
 import app.n_zik.android.enums.BackgroundProgress
 import app.n_zik.android.enums.PlayerType
@@ -44,23 +44,23 @@ import app.n_zik.android.utils.currentVisualizerKey
 import app.n_zik.android.utils.visualizerLineThicknessRange
 import app.n_zik.android.utils.visualizerSupportsLineThickness
 import app.n_zik.android.utils.visualizerCustomColorKey
-import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.settings.common.ImportantSettingsDescription
-import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.ColorSettingEntry
-import app.n_zik.android.components.settings.common.OtherEnumValueSelectorSettingsEntry
-import app.n_zik.android.components.settings.common.SliderSettingsEntry
-import app.n_zik.android.components.settings.common.CoverDimmingSlider
-import app.n_zik.android.components.settings.common.SettingsEntryVisibility
-import app.n_zik.android.components.settings.common.settingsCardEnter
-import app.n_zik.android.components.settings.common.settingsCardExit
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.ImportantSettingsDescription
+import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
+import app.n_zik.android.components.settings.common.controls.ColorSettingEntry
+import app.n_zik.android.components.settings.common.controls.OtherEnumValueSelectorSettingsEntry
+import app.n_zik.android.components.settings.common.controls.SliderSettingsEntry
+import app.n_zik.android.components.settings.common.controls.CoverDimmingSlider
+import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
+import app.n_zik.android.components.settings.common.controls.settingsCardEnter
+import app.n_zik.android.components.settings.common.controls.settingsCardExit
 import app.n_zik.android.utils.autoHideLyricsButtonsKey
 import app.n_zik.android.utils.autoHideVideoButtonsKey
-import app.n_zik.android.components.settings.common.AutoHideLyricsButtonsTarget
-import app.n_zik.android.components.settings.common.AutoHideVideoButtonsTarget
-import app.n_zik.android.components.settings.common.VideoSubtitlesHeading
-import app.n_zik.android.components.settings.common.VideoSubtitlesTarget
-import app.n_zik.android.components.settings.common.settingsEntrySearchIndex
+import app.n_zik.android.components.settings.common.controls.AutoHideLyricsButtonsTarget
+import app.n_zik.android.components.settings.common.controls.AutoHideVideoButtonsTarget
+import app.n_zik.android.components.settings.common.controls.VideoSubtitlesHeading
+import app.n_zik.android.components.settings.common.controls.VideoSubtitlesTarget
+import app.n_zik.android.components.settings.common.search.settingsEntrySearchIndex
 
 private const val PlayerBehaviorTarget = "appearance.player_behavior_and_visuals"
 private const val BackgroundProgressTarget = "$PlayerBehaviorTarget.background_progress_bar"

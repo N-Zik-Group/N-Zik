@@ -47,11 +47,11 @@ import androidx.navigation.NavController
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.components.navigation.Skeleton
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
-import app.n_zik.android.components.settings.common.SettingsPageTitle
-import app.n_zik.android.components.settings.common.SettingsPageDescription
-import app.n_zik.android.components.settings.common.LocalSettingsTargets
-import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.settings.common.SettingsTargetRegistry
+import app.n_zik.android.components.settings.common.navigation.SettingsPageTitle
+import app.n_zik.android.components.settings.common.navigation.SettingsPageDescription
+import app.n_zik.android.components.settings.common.search.LocalSettingsTargets
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.search.SettingsTargetRegistry
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.core.utils.Toaster

@@ -11,7 +11,7 @@ import androidx.compose.ui.res.stringResource
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.R
-import app.n_zik.android.components.settings.common.SettingsNestedOption
+import app.n_zik.android.components.settings.common.navigation.SettingsNestedOption
 import app.n_zik.android.components.dialog.common.ContentFramedDialog
 import app.n_zik.android.components.dialog.common.ToggleItem
 import app.n_zik.android.components.dialog.common.ToggleListDialog

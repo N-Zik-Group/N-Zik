@@ -36,7 +36,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 import app.n_zik.android.R
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewDemo
 import app.n_zik.android.components.ui.screens.home.quickpicks.HomeActivityData
 import app.n_zik.android.components.ui.screens.home.quickpicks.HomeShortcut
 import app.n_zik.android.components.ui.screens.home.quickpicks.QUICK_ACCESS_SIZE

@@ -1,6 +1,6 @@
 package app.n_zik.android.components.settings.ui
 
-import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -11,10 +11,10 @@ import app.n_zik.android.components.dialog.settings.HomeArtistsSettingsDialog
 import app.n_zik.android.components.dialog.settings.HomePlaylistsSettingsDialog
 import app.n_zik.android.components.dialog.settings.HomeSongsSettingsDialog
 import app.n_zik.android.components.dialog.settings.HomeSectionsSettingsDialog
-import app.n_zik.android.components.settings.common.OtherSettingsEntry
-import app.n_zik.android.components.settings.common.settingsCardEnter
-import app.n_zik.android.components.settings.common.settingsCardExit
-import app.n_zik.android.components.settings.common.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.controls.settingsCardEnter
+import app.n_zik.android.components.settings.common.controls.settingsCardExit
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.R
 

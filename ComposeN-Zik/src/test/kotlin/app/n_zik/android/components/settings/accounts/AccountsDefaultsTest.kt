@@ -6,7 +6,6 @@ import android.content.SharedPreferences
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
-import app.n_zik.android.components.settings.useLoginForSearchKey
 import app.n_zik.android.core.network.client.Store
 import app.n_zik.android.extensions.discord.DiscordAdvancedSettings
 import app.n_zik.android.extensions.lastfm.isLastfmScrobblingEnabledKey

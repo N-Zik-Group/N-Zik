@@ -51,8 +51,8 @@ import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.navigation.Skeleton
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
-import app.n_zik.android.components.settings.common.SettingsDescription
-import app.n_zik.android.components.settings.common.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.SettingsDescription
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.core.navigation.LocalRevealScaffold
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.playback.services.PlayerServiceModern

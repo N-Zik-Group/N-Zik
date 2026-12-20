@@ -46,7 +46,7 @@ import app.n_zik.android.components.player.actions.playerDownloadActionEnabled
 import app.n_zik.android.components.player.actions.playerDownloadActionVisible
 import app.n_zik.android.components.player.controls.rememberPlayerSkipAvailability
 import app.n_zik.android.components.radioButtonIcon
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.shuffleButtonIcon
 import app.n_zik.android.components.tab.toggleExplicitRadio

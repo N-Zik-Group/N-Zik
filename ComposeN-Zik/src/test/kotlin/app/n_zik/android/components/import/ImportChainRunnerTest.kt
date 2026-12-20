@@ -37,10 +37,10 @@ import app.n_zik.android.components.dialog.common.RestartAppDialog
 import app.n_zik.android.core.backup.DatabaseBackup
 import app.n_zik.android.core.backup.ProfileStateArchive
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.components.settings.appearance.preview.PreparedThemeCollection
-import app.n_zik.android.components.settings.appearance.preview.ThemeCollectionImport
-import app.n_zik.android.components.settings.appearance.preview.ThemeCollectionResult
-import app.n_zik.android.components.settings.appearance.preview.prepareSelectedThemeCollection
+import app.n_zik.android.components.settings.appearance.preview.archive.PreparedThemeCollection
+import app.n_zik.android.components.settings.appearance.preview.archive.ThemeCollectionImport
+import app.n_zik.android.components.settings.appearance.preview.archive.ThemeCollectionResult
+import app.n_zik.android.components.settings.appearance.preview.archive.prepareSelectedThemeCollection
 import app.n_zik.android.core.rescue.RescueFiles
 
 // runBlocking preserves the real NzikDispatchers worker hops used by the import chain.

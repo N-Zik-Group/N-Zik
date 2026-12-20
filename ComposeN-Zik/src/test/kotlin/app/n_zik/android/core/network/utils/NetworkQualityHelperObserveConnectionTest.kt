@@ -7,7 +7,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewContext
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewContext
 import app.n_zik.android.core.network.fullOfflineModeKey
 import app.n_zik.android.utils.activeProfileKey
 import app.n_zik.android.utils.preferences

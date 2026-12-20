@@ -1,6 +1,6 @@
 package app.n_zik.android.components.settings.accounts
 
-import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -14,8 +14,8 @@ import app.n_zik.android.utils.syncPushHistoryKey
 import app.n_zik.android.utils.syncPushPlaylistKey
 import app.n_zik.android.utils.syncPushSongLikeKey
 import app.n_zik.android.R
-import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 
 /** Owns the SyncPushCard controls. */
 @Composable

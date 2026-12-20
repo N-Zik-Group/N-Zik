@@ -3,8 +3,8 @@ package app.n_zik.android.ui.screens.searchresult
 import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.fromSurface
 import app.n_zik.android.utils.player.playNextFromSwipe
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
-import app.n_zik.android.components.settings.appearance.preview.themePreviewSearchPage
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.themePreviewSearchPage
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.Dp

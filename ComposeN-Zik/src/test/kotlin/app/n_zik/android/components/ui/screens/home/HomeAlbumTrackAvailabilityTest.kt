@@ -16,8 +16,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewScene
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewSession
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewScene
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewSession
 import app.n_zik.android.core.ondevice.DEVICE_ALBUM_PREFIX
 import app.n_zik.android.models.Album
 

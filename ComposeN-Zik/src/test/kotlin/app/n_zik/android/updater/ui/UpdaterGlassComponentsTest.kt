@@ -11,7 +11,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.onRoot
 import androidx.compose.foundation.ScrollState
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.components.settings.common.SettingsBottomPanel
+import app.n_zik.android.components.settings.common.navigation.SettingsBottomPanel
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column

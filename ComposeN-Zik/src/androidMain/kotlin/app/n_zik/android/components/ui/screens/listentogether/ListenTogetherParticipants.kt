@@ -41,7 +41,7 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.settings.common.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.components.ui.screens.profiles.ProfileAvatarFrame
 import app.n_zik.android.enums.MenuStyle

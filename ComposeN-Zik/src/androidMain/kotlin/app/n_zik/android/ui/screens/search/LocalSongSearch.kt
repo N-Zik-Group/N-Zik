@@ -49,11 +49,11 @@ import app.n_zik.android.components.search.SearchResultsViewport
 import app.n_zik.android.components.search.UnifiedSearchBar
 import app.n_zik.android.components.search.filterSearchHistory
 import app.n_zik.android.components.search.rememberSearchHistory
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
-import app.n_zik.android.components.settings.common.SettingsSearchBarPadding
-import app.n_zik.android.components.settings.common.rememberSettingsSearchFocus
-import app.n_zik.android.components.settings.common.settingsSearchContentVisibility
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewDemo
+import app.n_zik.android.components.settings.common.search.SettingsSearchBarPadding
+import app.n_zik.android.components.settings.common.search.rememberSettingsSearchFocus
+import app.n_zik.android.components.settings.common.search.settingsSearchContentVisibility
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager

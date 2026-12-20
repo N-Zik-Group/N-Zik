@@ -40,7 +40,7 @@ import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.playlist.PlaylistSongsSort
 import app.n_zik.android.components.playlist.rememberPlaylistDownloadStates
 import app.n_zik.android.components.playlist.removeStoredPlaylistSongs
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewSession
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewSession
 import app.n_zik.android.components.shuffleButtonIcon
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Search

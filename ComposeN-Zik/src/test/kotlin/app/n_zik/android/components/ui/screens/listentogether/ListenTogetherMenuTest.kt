@@ -21,10 +21,10 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.components.settings.ListenTogetherSettingsCard
-import app.n_zik.android.components.settings.ServerChooserSheet
-import app.n_zik.android.components.settings.UsernameSheet
-import app.n_zik.android.components.settings.common.searchSettingsEntries
+import app.n_zik.android.components.settings.accounts.ListenTogetherSettingsCard
+import app.n_zik.android.components.settings.accounts.ServerChooserSheet
+import app.n_zik.android.components.settings.accounts.UsernameSheet
+import app.n_zik.android.components.settings.common.search.searchSettingsEntries
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.listentogether.ConnectionState
 import app.n_zik.android.listentogether.ListenTogetherEvent

@@ -25,6 +25,18 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import app.n_zik.android.components.settings.appearance.preview.archive.BundledThemeId
+import app.n_zik.android.components.settings.appearance.preview.catalog.StoreFileNotFound
+import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
+import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
+import app.n_zik.android.components.settings.appearance.preview.catalog.themeStoreCatalog
+import app.n_zik.android.components.settings.appearance.preview.downloads.ThemeDownloadNotification
+import app.n_zik.android.components.settings.appearance.preview.downloads.downloadForOffline
+import app.n_zik.android.components.settings.appearance.preview.gallery.withPreviewWrites
+import app.n_zik.android.components.settings.appearance.preview.store.SavedTheme
+import app.n_zik.android.components.settings.appearance.preview.store.StoreSupport
+import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
+import app.n_zik.android.components.settings.appearance.preview.store.supportAt
 
 internal class ThemeStoreDownloadWorker internal constructor(
     context: Context,

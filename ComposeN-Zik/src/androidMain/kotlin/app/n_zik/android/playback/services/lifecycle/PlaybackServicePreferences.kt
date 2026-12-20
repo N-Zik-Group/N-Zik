@@ -11,7 +11,7 @@ import timber.log.Timber
 
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.queue.PlaybackPersistentQueue
-import app.n_zik.android.components.settings.useLoginForSearchKey
+import app.n_zik.android.components.settings.accounts.useLoginForSearchKey
 import app.n_zik.android.utils.pauseSearchHistoryKey
 import app.n_zik.android.components.theme.dynamicThemeRespectBrightnessKey
 import app.n_zik.android.core.network.fullOfflineModeKey

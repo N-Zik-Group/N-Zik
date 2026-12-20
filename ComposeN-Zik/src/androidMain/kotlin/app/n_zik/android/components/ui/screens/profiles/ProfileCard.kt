@@ -43,7 +43,7 @@ import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.controls.PageIconButton
 import app.n_zik.android.components.glass.controls.glassChipBackground
 import app.n_zik.android.components.maintenance.formatBytes
-import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry
+import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
 import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.profiles.ProfileDataItem

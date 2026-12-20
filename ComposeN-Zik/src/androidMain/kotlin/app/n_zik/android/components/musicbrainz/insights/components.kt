@@ -34,7 +34,7 @@ import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.shimmerEffect
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.settings.common.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.typography
 import app.n_zik.android.utils.semiBold
 import kotlin.math.roundToInt

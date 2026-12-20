@@ -1,5 +1,6 @@
 package app.n_zik.android.ui.screens.localplaylist
 
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.utils.enqueue
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -51,7 +52,7 @@ import app.n_zik.android.components.playlist.canEditPlaylistMembershipInView
 import app.n_zik.android.components.playlist.launchPlaylistSourceRefresh
 import app.n_zik.android.components.playlist.playlistRefreshOnOpenAction
 import app.n_zik.android.components.search.SearchEmptyFeedback
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewAssets
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewAssets
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.selectionActionTargets
 import app.n_zik.android.components.tab.Locator
@@ -135,7 +136,7 @@ fun LocalPlaylistSongs(
 
     // Non-vital
 
-    val preview = app.n_zik.android.components.settings.appearance.preview.LocalThemePreview.current
+    val preview = LocalThemePreview.current
     val thumbnailUrl = remember(playlistId, preview) {
         mutableStateOf(if (preview == null) "" else android.net.Uri.fromFile(ThemePreviewAssets.file(appContext(), "tide.jpg")).toString())
     }

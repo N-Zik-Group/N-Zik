@@ -8,8 +8,8 @@ import app.n_zik.android.components.glass.policy.GlassRenderer
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.GlassTintSource
 import app.n_zik.android.components.glass.policy.glassRenderer
-import app.n_zik.android.components.settings.common.SettingsCardRegistryEntry
-import app.n_zik.android.components.settings.common.SettingsEntryTarget
+import app.n_zik.android.components.settings.common.registry.SettingsCardRegistryEntry
+import app.n_zik.android.components.settings.common.index.SettingsEntryTarget
 
 /** One inventory supplies global results, subgroup breadcrumbs and lazy-list destinations. */
 internal data class GlassSearchOption(

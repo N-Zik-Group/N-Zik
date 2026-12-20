@@ -9,7 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.n_zik.android.R
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewSession
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewSession
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.utils.YouTubeArtistProvenance
 import app.n_zik.android.utils.autoSyncToolbutton

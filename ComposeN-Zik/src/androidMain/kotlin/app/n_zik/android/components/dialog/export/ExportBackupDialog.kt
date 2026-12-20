@@ -40,8 +40,8 @@ import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.ContentFramedDialog
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.DialogFrame
-import app.n_zik.android.components.settings.appearance.preview.rememberThemeCollectionBackup
-import app.n_zik.android.components.settings.common.SettingsEntryVisibility
+import app.n_zik.android.components.settings.appearance.preview.archive.rememberThemeCollectionBackup
+import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
 import app.n_zik.android.typography
 import app.n_zik.android.uiRoundnessShape
 

@@ -36,8 +36,8 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.InputDialog
 import app.n_zik.android.components.glass.controls.GlassTextField as TextField
 import app.n_zik.android.components.glass.controls.PageButton as Button
-import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.settings.common.settingsCardAlignedInset
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.settingsCardAlignedInset
 import app.n_zik.android.components.ui.InlineLoader
 import app.n_zik.android.components.ui.UiIconButton as IconButton
 import app.n_zik.android.typography

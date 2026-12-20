@@ -1,13 +1,13 @@
 package app.n_zik.android.components.settings.general
 
-import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.settings.AppShortcutsSettingsDialog
-import app.n_zik.android.components.settings.common.OtherSettingsEntry
-import app.n_zik.android.components.settings.common.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 
 /** App Shortcuts card: single entry opening the shortcuts settings dialog. */
 @Composable

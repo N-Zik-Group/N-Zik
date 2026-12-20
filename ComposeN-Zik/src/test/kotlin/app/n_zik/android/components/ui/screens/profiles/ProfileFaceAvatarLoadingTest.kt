@@ -21,11 +21,11 @@ import app.n_zik.android.ui.styling.Typography
 import app.n_zik.android.utils.FaceAvatar
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.components.settings.appearance.preview.CreatorAvatar
-import app.n_zik.android.components.settings.appearance.preview.CreatorMedia
-import app.n_zik.android.components.settings.appearance.preview.CreatorProfile
-import app.n_zik.android.components.settings.appearance.preview.StoreAuthor
-import app.n_zik.android.components.settings.appearance.preview.ThemeStoreCatalog
+import app.n_zik.android.components.settings.appearance.preview.creators.CreatorAvatar
+import app.n_zik.android.components.settings.appearance.preview.creators.CreatorMedia
+import app.n_zik.android.components.settings.appearance.preview.creators.CreatorProfile
+import app.n_zik.android.components.settings.appearance.preview.catalog.StoreAuthor
+import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.coil.staticImagePlaceholderVectors
 import app.n_zik.android.core.network.fullOfflineModeKey

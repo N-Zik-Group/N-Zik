@@ -6,7 +6,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.google.protobuf.MessageLite
 import app.n_zik.android.appTextResources
-import app.n_zik.android.components.settings.common.resetListenTogetherSettingsDefaults
+import app.n_zik.android.components.settings.common.reset.resetListenTogetherSettingsDefaults
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.utils.DataStoreUtils
 import io.mockk.every

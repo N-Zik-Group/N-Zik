@@ -16,9 +16,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 import app.n_zik.android.R
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewScene
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewSession
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewScene
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewSession
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
 

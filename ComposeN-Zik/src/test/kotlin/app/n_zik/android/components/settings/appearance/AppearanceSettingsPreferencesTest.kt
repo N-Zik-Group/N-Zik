@@ -3,8 +3,8 @@ package app.n_zik.android.components.settings.appearance
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.components.settings.common.AllSettingsEntryTargets
-import app.n_zik.android.components.settings.common.SettingsCards
+import app.n_zik.android.components.settings.common.search.AllSettingsEntryTargets
+import app.n_zik.android.components.settings.common.registry.SettingsCards
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface

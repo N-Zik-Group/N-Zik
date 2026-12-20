@@ -40,8 +40,8 @@ import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.components.glass.controls.PageButton as Button
 import app.n_zik.android.components.navigation.Skeleton
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
-import app.n_zik.android.components.settings.ListenTogetherSettingsCard
-import app.n_zik.android.components.settings.common.SettingsPageDescription
+import app.n_zik.android.components.settings.accounts.ListenTogetherSettingsCard
+import app.n_zik.android.components.settings.common.navigation.SettingsPageDescription
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.listentogether.ConnectionState
@@ -51,7 +51,7 @@ import app.n_zik.android.listentogether.LISTEN_TOGETHER_JOIN_BLOCKED_REASON
 import app.n_zik.android.listentogether.ListenTogetherManager
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.components.settings.common.SettingsPageTitle
+import app.n_zik.android.components.settings.common.navigation.SettingsPageTitle
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.DataStoreUtils

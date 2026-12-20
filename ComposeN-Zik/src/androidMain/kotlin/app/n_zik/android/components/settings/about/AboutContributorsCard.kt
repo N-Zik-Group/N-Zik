@@ -9,7 +9,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,11 +23,11 @@ import app.n_zik.android.extensions.contributors.ShowTranslators
 import app.n_zik.android.extensions.contributors.countDevelopers
 import app.n_zik.android.extensions.contributors.countTranslators
 import app.n_zik.android.R
-import app.n_zik.android.components.settings.common.ModernSettingsEntry
-import app.n_zik.android.components.settings.common.SettingsDescription
-import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.settings.common.settingsCardEnter
-import app.n_zik.android.components.settings.common.settingsCardExit
+import app.n_zik.android.components.settings.common.controls.ModernSettingsEntry
+import app.n_zik.android.components.settings.common.controls.SettingsDescription
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.settingsCardEnter
+import app.n_zik.android.components.settings.common.controls.settingsCardExit
 
 /** Preserves the original About Contributors content. */
 @Composable

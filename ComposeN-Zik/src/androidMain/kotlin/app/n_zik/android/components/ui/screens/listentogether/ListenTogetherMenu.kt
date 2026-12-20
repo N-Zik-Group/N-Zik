@@ -28,8 +28,8 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.menuPageInteraction
-import app.n_zik.android.components.settings.ServerChooserSheet
-import app.n_zik.android.components.settings.UsernameSheet
+import app.n_zik.android.components.settings.accounts.ServerChooserSheet
+import app.n_zik.android.components.settings.accounts.UsernameSheet
 import app.n_zik.android.core.navigation.screenEnter
 import app.n_zik.android.core.navigation.screenExit
 import app.n_zik.android.core.navigation.screenPopEnter

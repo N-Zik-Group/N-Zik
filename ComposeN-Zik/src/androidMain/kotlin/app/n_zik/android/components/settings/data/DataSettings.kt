@@ -1,7 +1,7 @@
 package app.n_zik.android.components.settings.data
 
-import app.n_zik.android.components.settings.common.settingsTopContentPadding
-import app.n_zik.android.components.settings.common.RestartPlayerService
+import app.n_zik.android.components.settings.common.navigation.settingsTopContentPadding
+import app.n_zik.android.components.settings.common.reset.RestartPlayerService
 
 import kotlin.math.roundToInt
 import androidx.compose.foundation.background
@@ -35,16 +35,16 @@ import app.n_zik.android.components.dialog.backup.ImportBackupDialog
 import app.n_zik.android.components.dialog.export.ExportBackupDialog
 import app.n_zik.android.components.search.SearchHistorySection
 import app.n_zik.android.components.search.SearchHistoryStore
-import app.n_zik.android.components.settings.common.filterSettingsSearchHistory
+import app.n_zik.android.components.settings.common.search.filterSettingsSearchHistory
 import app.n_zik.android.components.search.rememberSearchHistory
-import app.n_zik.android.components.settings.common.SettingsCardSlot
-import app.n_zik.android.components.settings.common.settingsPlayerRestartRequest
-import app.n_zik.android.components.settings.common.SettingsPageDescription
-import app.n_zik.android.components.settings.common.rememberSettingsSearchFocus
-import app.n_zik.android.components.settings.common.settingsSearchContent
-import app.n_zik.android.components.settings.common.settingsSearchDescription
-import app.n_zik.android.components.settings.common.settingsSearchTitle
-import app.n_zik.android.components.settings.common.visibleCardTitleRes
+import app.n_zik.android.components.settings.common.controls.SettingsCardSlot
+import app.n_zik.android.components.settings.common.reset.settingsPlayerRestartRequest
+import app.n_zik.android.components.settings.common.navigation.SettingsPageDescription
+import app.n_zik.android.components.settings.common.search.rememberSettingsSearchFocus
+import app.n_zik.android.components.settings.common.search.settingsSearchContent
+import app.n_zik.android.components.settings.common.search.settingsSearchDescription
+import app.n_zik.android.components.settings.common.search.settingsSearchTitle
+import app.n_zik.android.components.settings.common.registry.visibleCardTitleRes
 import app.n_zik.android.components.tab.Search
 
 /** Coordinates the Data cards, page search and the existing history deep link. */

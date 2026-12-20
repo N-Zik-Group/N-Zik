@@ -31,10 +31,10 @@ import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassAreaMode
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewContext
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewScene
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewSession
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewContext
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewScene
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewSession
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.enums.PlayerActionBarWidth
 import app.n_zik.android.enums.PlayerTimelineSize

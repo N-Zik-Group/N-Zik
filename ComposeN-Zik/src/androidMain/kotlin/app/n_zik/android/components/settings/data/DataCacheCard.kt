@@ -2,8 +2,8 @@ package app.n_zik.android.components.settings.data
 
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.RestartAppDialog
-import app.n_zik.android.components.settings.common.settingsSearchTarget
-import app.n_zik.android.components.settings.common.searchSettingsEntries
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
+import app.n_zik.android.components.settings.common.search.searchSettingsEntries
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -30,9 +30,9 @@ import app.n_zik.android.components.dialog.common.InputNumericDialog
 import app.n_zik.android.components.dialog.common.ValueSelectorDialog
 import app.n_zik.android.components.image.ORIGINAL_IMAGE_QUALITY_KEY
 import app.n_zik.android.components.image.readOriginalImageQuality
-import app.n_zik.android.components.settings.common.OtherSettingsEntry
-import app.n_zik.android.components.settings.common.SettingsDescription
-import app.n_zik.android.components.settings.common.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.controls.SettingsDescription
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.core.coil.PROFILE_IMAGE_CACHE_CUSTOM_MB
 import app.n_zik.android.core.coil.ImageCacheFactory

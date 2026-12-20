@@ -24,7 +24,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-import app.n_zik.android.components.settings.common.settingsEntrySearchIndex
+import app.n_zik.android.components.settings.common.search.settingsEntrySearchIndex
 import app.n_zik.android.enums.BackgroundProgress
 
 @RunWith(RobolectricTestRunner::class)

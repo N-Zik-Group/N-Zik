@@ -1,8 +1,8 @@
 package app.n_zik.android.components.settings.appearance
 
 import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.settings.common.SearchableSettingsSectionHeading
-import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.BorderStroke
@@ -39,15 +39,15 @@ import app.n_zik.android.utils.defaultLyricsCoverDimmingOpacity
 import app.n_zik.android.utils.lyricsCoverDimmingEnabledKey
 import app.n_zik.android.utils.lyricsCoverDimmingOpacityKey
 import app.n_zik.android.utils.lyricsCustomColorKey
-import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.CoverDimmingSlider
-import app.n_zik.android.components.settings.common.SettingsEntryVisibility
-import app.n_zik.android.components.settings.common.OtherSettingsEntry
-import app.n_zik.android.components.settings.common.OtherEnumValueSelectorSettingsEntry
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
+import app.n_zik.android.components.settings.common.controls.CoverDimmingSlider
+import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.controls.OtherEnumValueSelectorSettingsEntry
 import androidx.compose.ui.platform.testTag
-import app.n_zik.android.components.settings.common.settingsCardEnter
-import app.n_zik.android.components.settings.common.settingsCardExit
+import app.n_zik.android.components.settings.common.controls.settingsCardEnter
+import app.n_zik.android.components.settings.common.controls.settingsCardExit
 
 @OptIn(ExperimentalAnimationApi::class)
 @UnstableApi

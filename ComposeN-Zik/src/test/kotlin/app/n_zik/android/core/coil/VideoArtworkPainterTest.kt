@@ -34,8 +34,8 @@ import app.n_zik.android.utils.setActiveProfile
 import app.n_zik.android.appContext
 import app.n_zik.android.components.player.artwork.ArtworkColorSnapshot
 import app.n_zik.android.components.player.artwork.SharedArtworkColors
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewAssets
-import app.n_zik.android.components.settings.appearance.preview.rememberThemePreviewAppearance
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewAssets
+import app.n_zik.android.components.settings.appearance.preview.rendering.rememberThemePreviewAppearance
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions

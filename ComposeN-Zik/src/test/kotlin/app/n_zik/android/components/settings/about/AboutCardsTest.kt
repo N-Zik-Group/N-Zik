@@ -6,10 +6,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.onNodeWithTag
-import app.n_zik.android.components.settings.common.SettingsCards
-import app.n_zik.android.components.settings.common.AboutSettingsEntryTargets
-import app.n_zik.android.components.settings.common.LocalSettingsTargets
-import app.n_zik.android.components.settings.common.SettingsTargetRegistry
+import app.n_zik.android.components.settings.common.registry.SettingsCards
+import app.n_zik.android.components.settings.common.index.AboutSettingsEntryTargets
+import app.n_zik.android.components.settings.common.search.LocalSettingsTargets
+import app.n_zik.android.components.settings.common.search.SettingsTargetRegistry
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.junit4.createComposeRule

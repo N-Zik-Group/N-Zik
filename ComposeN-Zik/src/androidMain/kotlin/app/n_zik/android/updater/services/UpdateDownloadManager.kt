@@ -21,7 +21,7 @@ import app.n_zik.android.R
 import app.n_zik.android.core.notifications.ensureAppNotificationChannel
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.core.network.client.NetworkClientFactory
-import app.n_zik.android.components.settings.common.hasAutoUpdate
+import app.n_zik.android.components.settings.common.updates.hasAutoUpdate
 import kotlinx.coroutines.CancellationException
 import app.n_zik.android.utils.checkBetaUpdatesKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers

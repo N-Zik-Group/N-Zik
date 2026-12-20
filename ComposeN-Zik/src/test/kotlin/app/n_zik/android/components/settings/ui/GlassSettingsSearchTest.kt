@@ -31,10 +31,10 @@ import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.components.glass.policy.glassJellyEnabledKey
 import app.n_zik.android.components.glass.policy.glassRippleEnabledKey
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.components.settings.common.SettingsTargetId
-import app.n_zik.android.components.settings.common.SettingsTargetHighlighted
-import app.n_zik.android.components.settings.common.locationDescription
-import app.n_zik.android.components.settings.common.searchSettingsEntries
+import app.n_zik.android.components.settings.common.search.SettingsTargetId
+import app.n_zik.android.components.settings.common.search.SettingsTargetHighlighted
+import app.n_zik.android.components.settings.common.search.locationDescription
+import app.n_zik.android.components.settings.common.search.searchSettingsEntries
 import app.n_zik.android.components.search.SearchHistoryStore
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.policy.GlassArea
@@ -146,7 +146,7 @@ class GlassSettingsSearchTest {
         val targets = GlassSearchOptions.map { it.target }
         assertEquals(targets.size, targets.map { it.id }.toSet().size)
         GlassSearchOptions.forEach { option ->
-            val results = app.n_zik.android.components.settings.common.searchSettingsEntries(context, context.getString(option.target.labelRes))
+            val results = searchSettingsEntries(context, context.getString(option.target.labelRes))
             assertTrue("Missing ${option.target.id}", results.any { it.id == option.target.id })
             val location = option.target.locationDescription(context)
             assertTrue(location.startsWith("${context.getString(R.string.settings_title)} › ${context.getString(R.string.glass_effect_title)}"))

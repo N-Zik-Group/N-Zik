@@ -1,6 +1,6 @@
 package app.n_zik.android.ui.screens.search
 
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.navigation.rememberTopContentInsetProvider
 
 import app.n_zik.android.privacy.PermissionFeature

@@ -39,7 +39,7 @@ import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackd
 import app.n_zik.android.components.glass.controls.glassChipBackground
 import app.n_zik.android.components.glass.material.LocalGlassBackdrop
 import app.n_zik.android.components.search.UnifiedSearchBar
-import app.n_zik.android.components.settings.common.SettingsCardSurface
+import app.n_zik.android.components.settings.common.controls.SettingsCardSurface
 import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.components.ui.screens.profiles.ProfileCardSurface
 import app.n_zik.android.ui.styling.Appearance

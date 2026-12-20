@@ -31,9 +31,9 @@ import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.controls.PageButton as Button
 import app.n_zik.android.components.glass.material.glassAwareContentSize
-import app.n_zik.android.components.settings.common.OtherSettingsEntry
-import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.settings.common.settingsCardAlignedInset
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.settingsCardAlignedInset
 import app.n_zik.android.components.ui.InlineLoader
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.listentogether.ConnectionState

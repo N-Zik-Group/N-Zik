@@ -62,7 +62,7 @@ import app.n_zik.android.components.glass.menu.CustomModalBottomSheet
 import app.n_zik.android.components.menu.MenuSheetDragHandle
 import app.n_zik.android.components.glass.menu.SampledMenuSheet
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.settings.LastFmLoginContent
+import app.n_zik.android.components.settings.accounts.LastFmLoginContent
 import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn
 import app.n_zik.android.extensions.discord.DiscordLoginAndGetToken
 import app.n_zik.android.extensions.lastfm.lastfmAvatarUrlKey

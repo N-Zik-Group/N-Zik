@@ -60,7 +60,7 @@ import app.n_zik.android.components.player.queue.rememberPlayerQueueArtists
 import app.n_zik.android.components.player.queue.rememberPlayerQueueSnapshot
 import app.n_zik.android.components.rememberSongRowMetadata
 import app.n_zik.android.components.search.SearchEmptyFeedback
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.compose.persist.persistList

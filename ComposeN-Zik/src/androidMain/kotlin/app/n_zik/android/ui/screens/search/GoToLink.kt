@@ -27,9 +27,9 @@ import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.InputTextField
-import app.n_zik.android.components.settings.common.SettingsDescription
-import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.settings.common.settingsCardAlignedInset
+import app.n_zik.android.components.settings.common.controls.SettingsDescription
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.settingsCardAlignedInset
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.components.navigation.onlinePlaylistBrowseIdFromLink
 import app.n_zik.android.components.navigation.onlinePlaylistRoute

@@ -1,6 +1,6 @@
 package app.n_zik.android.components.settings.about
 
-import app.n_zik.android.components.settings.common.settingsTopContentPadding
+import app.n_zik.android.components.settings.common.navigation.settingsTopContentPadding
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -12,11 +12,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
-import app.n_zik.android.components.settings.common.SettingsPageTitle
+import app.n_zik.android.components.settings.common.navigation.SettingsPageTitle
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.settings.common.SettingsCardSlot
-import app.n_zik.android.components.settings.common.SettingsPageDescription
+import app.n_zik.android.components.settings.common.controls.SettingsCardSlot
+import app.n_zik.android.components.settings.common.navigation.SettingsPageDescription
 
 /** About page with autonomous information, support and contributor cards. */
 @Suppress("UNUSED_PARAMETER") // Retained navigation signature for existing callers.

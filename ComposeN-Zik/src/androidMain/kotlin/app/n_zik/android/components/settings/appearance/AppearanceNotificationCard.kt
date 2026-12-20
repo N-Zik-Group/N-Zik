@@ -1,6 +1,6 @@
 package app.n_zik.android.components.settings.appearance
 
-import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.runtime.Composable
@@ -15,11 +15,11 @@ import app.n_zik.android.utils.notificationPlayerFirstIconKey
 import app.n_zik.android.utils.notificationPlayerSecondIconKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.components.tab.Search
-import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.settings.common.OtherEnumValueSelectorSettingsEntry
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.OtherEnumValueSelectorSettingsEntry
 import androidx.compose.ui.platform.testTag
-import app.n_zik.android.components.settings.common.settingsCardEnter
-import app.n_zik.android.components.settings.common.settingsCardExit
+import app.n_zik.android.components.settings.common.controls.settingsCardEnter
+import app.n_zik.android.components.settings.common.controls.settingsCardExit
 
 @OptIn(ExperimentalAnimationApi::class)
 @UnstableApi

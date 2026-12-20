@@ -64,8 +64,8 @@ import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBa
 import app.n_zik.android.components.glass.material.LocalGlassBackdrop
 import app.n_zik.android.components.glass.material.capture.LocalGlassMaterialSource
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewContext
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewScene
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewContext
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewScene
 import app.n_zik.android.utils.playerActionBarFollowsTimelineKey
 import app.n_zik.android.utils.playerActionBarWidthKey
 import app.n_zik.android.utils.playerTimelineSizeKey

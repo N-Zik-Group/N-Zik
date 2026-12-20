@@ -39,8 +39,8 @@ import kotlinx.coroutines.withContext
 
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.settings.common.OtherSettingsEntry
-import app.n_zik.android.components.settings.common.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.modules.FfmpegModule
 import app.n_zik.android.modules.ModuleCatalog

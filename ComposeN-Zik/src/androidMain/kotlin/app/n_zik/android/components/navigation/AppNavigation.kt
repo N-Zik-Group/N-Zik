@@ -2,7 +2,7 @@ package app.n_zik.android.components.navigation
 
 import app.n_zik.android.components.glass.policy.LocalGlassScope
 import app.n_zik.android.components.glass.policy.glassScopeForRoute
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.ui.screens.home.HomeTopContentCover

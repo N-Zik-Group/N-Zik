@@ -36,7 +36,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 
 import app.n_zik.android.components.glass.policy.GlassScope
 import app.n_zik.android.components.glass.policy.LocalGlassScope
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.R
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.HomeScreenTabs

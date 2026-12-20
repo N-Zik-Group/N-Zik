@@ -28,8 +28,8 @@ import timber.log.Timber
 import app.n_zik.android.core.notifications.installAppNotificationChannels
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.components.image.PickedImageEditor
-import app.n_zik.android.components.settings.searchPolicyListener
-import app.n_zik.android.components.settings.applyUseLoginForSearch
+import app.n_zik.android.components.settings.accounts.applyUseLoginForSearch
+import app.n_zik.android.components.settings.accounts.searchPolicyListener
 import app.n_zik.android.core.backup.DatabaseBackup
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.backup.LibraryStartup

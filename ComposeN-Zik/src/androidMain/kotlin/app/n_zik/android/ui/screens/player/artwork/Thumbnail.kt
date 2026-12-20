@@ -3,7 +3,7 @@
 
 package app.n_zik.android.ui.screens.player.artwork
 
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import androidx.compose.runtime.CompositionLocalProvider
 import app.n_zik.android.components.glass.overlay.LocalGlassOverlayArtworkBackdrop
 import app.n_zik.android.components.glass.policy.GlassScope

@@ -4,7 +4,7 @@ import android.content.SharedPreferences
 import timber.log.Timber
 
 import app.n_zik.android.components.settings.accounts.parseGitHubBackupIdentity
-import app.n_zik.android.components.settings.appearance.preview.ThemeStoreLibrary
+import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
 import app.n_zik.android.core.backup.SettingsArchiveCredentials
 import app.n_zik.android.core.backup.SettingsPreferencesBridge
 import app.n_zik.android.core.migration.RemovedSettingsMigration

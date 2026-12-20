@@ -43,7 +43,7 @@ import app.n_zik.android.components.glass.policy.LocalGlassArtworkColor
 import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.components.settings.common.SettingsCardSurface
+import app.n_zik.android.components.settings.common.controls.SettingsCardSurface
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

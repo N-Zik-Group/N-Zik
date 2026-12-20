@@ -25,7 +25,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
-import app.n_zik.android.components.settings.useLoginForSearchKey
+import app.n_zik.android.components.settings.accounts.useLoginForSearchKey
 import app.n_zik.android.compose.persist.persist
 import app.n_zik.android.utils.activeProfileKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers

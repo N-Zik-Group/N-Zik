@@ -9,9 +9,9 @@ import app.n_zik.android.utils.disableClosingPlayerSwipingDownKey
 import app.n_zik.android.utils.keepPlayerMinimizedKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.R
-import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 
 /** Player Controls card: minimized player and swipe behavior. */
 @Composable

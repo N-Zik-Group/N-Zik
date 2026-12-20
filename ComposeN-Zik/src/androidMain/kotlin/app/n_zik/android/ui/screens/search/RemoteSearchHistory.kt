@@ -19,7 +19,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.search.SearchHistorySection
-import app.n_zik.android.components.settings.useLoginForSearchKey
+import app.n_zik.android.components.settings.accounts.useLoginForSearchKey
 import app.n_zik.android.components.ui.InlineLoader
 import app.n_zik.android.components.ui.screens.CollectionRetryStatus
 import app.n_zik.android.core.youtube.rememberYouTubeAction

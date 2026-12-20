@@ -11,7 +11,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 
-import app.n_zik.android.components.settings.appearance.preview.themePreviewOnlinePlaylist
+import app.n_zik.android.components.settings.appearance.preview.rendering.themePreviewOnlinePlaylist
 import app.n_zik.android.compose.persist.persist
 import app.n_zik.innertube.requests.PlaylistPage
 

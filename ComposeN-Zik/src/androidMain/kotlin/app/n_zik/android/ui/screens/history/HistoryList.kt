@@ -75,8 +75,8 @@ import app.n_zik.android.components.search.SearchResultsViewport
 import app.n_zik.android.components.search.filterSearchHistory
 import app.n_zik.android.components.search.matchesCollectionSearch
 import app.n_zik.android.components.search.rememberSearchHistory
-import app.n_zik.android.components.settings.common.rememberSettingsSearchFocus
-import app.n_zik.android.components.settings.common.settingsSearchDescription
+import app.n_zik.android.components.settings.common.search.rememberSettingsSearchFocus
+import app.n_zik.android.components.settings.common.search.settingsSearchDescription
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.core.database.Database

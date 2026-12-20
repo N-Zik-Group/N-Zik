@@ -21,8 +21,8 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.setActiveProfile
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.accounts.AccountsSettingsContent
-import app.n_zik.android.components.settings.common.LocalSettingsCardSlots
-import app.n_zik.android.components.settings.common.SettingsCardSlots
+import app.n_zik.android.components.settings.common.controls.LocalSettingsCardSlots
+import app.n_zik.android.components.settings.common.controls.SettingsCardSlots
 import app.n_zik.android.components.settings.other.OtherSettingsContent
 import app.n_zik.android.components.tab.Search
 import io.mockk.mockk

@@ -18,7 +18,7 @@ import app.n_zik.android.components.glass.policy.inScope
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.menu.LocalMenuSheetSurface
-import app.n_zik.android.components.settings.common.SettingsCardSurface
+import app.n_zik.android.components.settings.common.controls.SettingsCardSurface
 import app.n_zik.android.uiRoundnessShape
 
 /** The existing media statistics card shares the Details card policy and native layout. */

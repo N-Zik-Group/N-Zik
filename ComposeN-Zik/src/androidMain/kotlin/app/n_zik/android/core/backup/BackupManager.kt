@@ -18,10 +18,10 @@ import timber.log.Timber
 
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.components.dialog.backup.BackupContent
-import app.n_zik.android.components.settings.appearance.preview.BundledThemeId
-import app.n_zik.android.components.settings.appearance.preview.ThemeStoreLibrary
-import app.n_zik.android.components.settings.appearance.preview.themeStoreCatalog
-import app.n_zik.android.components.settings.appearance.preview.writeThemeCollectionArchive
+import app.n_zik.android.components.settings.appearance.preview.archive.BundledThemeId
+import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
+import app.n_zik.android.components.settings.appearance.preview.catalog.themeStoreCatalog
+import app.n_zik.android.components.settings.appearance.preview.archive.writeThemeCollectionArchive
 import app.n_zik.android.core.network.fullOfflineModeKey
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner

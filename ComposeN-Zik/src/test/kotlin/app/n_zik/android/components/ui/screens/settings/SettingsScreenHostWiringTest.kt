@@ -47,7 +47,7 @@ import app.n_zik.android.MainApplication
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.policy.GlassQuality
 import app.n_zik.android.components.glass.policy.GlassStore
-import app.n_zik.android.components.settings.common.hasAutoUpdate
+import app.n_zik.android.components.settings.common.updates.hasAutoUpdate
 import app.n_zik.android.core.navigation.SettingsBackNavigation
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.enums.NavRoutes
@@ -117,7 +117,7 @@ class SettingsScreenHostWiringTest {
         // The host composes the global page; the debug build has
         // IS_AUTOUPDATE=false, whose blocked Update row marquee is an infinite
         // animation that would keep the frozen clock from ever settling.
-        mockkStatic("app.n_zik.android.components.settings.common.SettingsAutoUpdateKt")
+        mockkStatic("app.n_zik.android.components.settings.common.updates.SettingsAutoUpdateKt")
         every { hasAutoUpdate() } returns true
         Updater.githubRelease = null
         every { navController.navigate(any<String>()) } just runs

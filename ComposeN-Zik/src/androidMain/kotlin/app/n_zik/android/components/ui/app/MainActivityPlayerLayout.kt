@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.State
 import androidx.compose.ui.unit.Density
 
-import app.n_zik.android.components.settings.common.SettingsFooterMiniPlayerGap
+import app.n_zik.android.components.settings.common.controls.SettingsFooterMiniPlayerGap
 import app.n_zik.android.components.navigation.dock.FloatingDockDimensions
 import app.n_zik.android.components.navigation.dock.classicDockGeometry
 import app.n_zik.android.components.navigation.dock.floatingDockGeometry

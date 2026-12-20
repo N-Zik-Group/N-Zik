@@ -5,7 +5,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import app.n_zik.android.components.settings.common.SettingsDialogSearchScope
+import app.n_zik.android.components.settings.common.search.SettingsDialogSearchScope
 
 interface Dialog {
 

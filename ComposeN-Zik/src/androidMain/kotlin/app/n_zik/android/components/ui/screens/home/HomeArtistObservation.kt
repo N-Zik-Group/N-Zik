@@ -15,8 +15,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 
 import app.n_zik.android.components.Sort
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewSession
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewDemo
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewSession
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.sortDisliked

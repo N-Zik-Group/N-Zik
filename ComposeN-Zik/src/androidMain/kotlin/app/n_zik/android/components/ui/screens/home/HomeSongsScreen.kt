@@ -59,7 +59,7 @@ import app.n_zik.android.components.glass.actions.rememberGlassFloatingActionBac
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.song.PeriodSelector
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.LikeComponent

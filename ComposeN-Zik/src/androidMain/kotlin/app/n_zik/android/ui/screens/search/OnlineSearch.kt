@@ -60,7 +60,7 @@ import app.n_zik.android.components.search.UnifiedSearchBar
 import app.n_zik.android.components.search.filterSearchHistory
 import app.n_zik.android.components.search.hasContent
 import app.n_zik.android.components.search.rememberSearchHistory
-import app.n_zik.android.components.settings.common.SettingsSearchBarPadding
+import app.n_zik.android.components.settings.common.search.SettingsSearchBarPadding
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.SearchDisplayOrder
 import app.n_zik.android.ui.components.LocalMenuState

@@ -36,7 +36,7 @@ import app.n_zik.android.utils.semiBold
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.components.dialog.common.ContentFramedDialog
 import app.n_zik.android.components.dialog.common.DialogFrame
-import app.n_zik.android.components.settings.common.settingsPlayerRestartRequest
+import app.n_zik.android.components.settings.common.reset.settingsPlayerRestartRequest
 import app.n_zik.android.utils.streamClientRestartNeededKey
 import android.content.Context
 

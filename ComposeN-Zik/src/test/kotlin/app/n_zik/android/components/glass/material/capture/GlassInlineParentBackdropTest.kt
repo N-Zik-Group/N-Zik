@@ -47,7 +47,7 @@ import app.n_zik.android.components.glass.backdrop.backdrops.rememberCombinedBac
 import app.n_zik.android.components.glass.material.GlassMaterialContainerScope
 import app.n_zik.android.components.glass.material.glassMaterial
 import app.n_zik.android.components.search.UnifiedSearchBar
-import app.n_zik.android.components.settings.common.SettingsCardSurface
+import app.n_zik.android.components.settings.common.controls.SettingsCardSurface
 import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.components.ui.screens.profiles.ProfileCardSurface
 import app.n_zik.android.ui.styling.Appearance

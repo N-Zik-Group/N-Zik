@@ -1,6 +1,6 @@
 package app.n_zik.android.components.settings.network
 
-import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import androidx.compose.ui.Modifier
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -11,9 +11,9 @@ import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
 import androidx.compose.ui.platform.LocalContext
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.settings.common.SettingsResetEntry
-import app.n_zik.android.components.settings.common.SETTINGS_CARD_ENTER_MILLIS
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.reset.SettingsResetEntry
+import app.n_zik.android.components.settings.common.controls.SETTINGS_CARD_ENTER_MILLIS
 
 @Composable
 internal fun NetworkResetCard(query: String, onRestartRequired: () -> Unit) {

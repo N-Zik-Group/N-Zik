@@ -25,7 +25,7 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.utils.player.enqueueOffMain
 import android.content.Context
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewSession
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewSession
 import app.n_zik.android.components.ui.CollectionSmartShuffle
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.components.MenuState

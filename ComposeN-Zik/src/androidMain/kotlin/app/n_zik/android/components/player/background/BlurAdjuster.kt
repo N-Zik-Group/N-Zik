@@ -22,7 +22,7 @@ import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.components.ui.sliders.SliderControl
-import app.n_zik.android.components.settings.common.SwitchSettingEntry
+import app.n_zik.android.components.settings.common.controls.SwitchSettingEntry
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.utils.blurStrengthKey
 import app.n_zik.android.utils.playerBackdropKey

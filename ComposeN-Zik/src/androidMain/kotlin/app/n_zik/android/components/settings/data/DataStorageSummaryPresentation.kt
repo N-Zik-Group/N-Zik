@@ -36,8 +36,8 @@ import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.RestartAppDialog
 import app.n_zik.android.components.glass.controls.glassChipBackground
-import app.n_zik.android.components.settings.common.OtherSettingsEntry
-import app.n_zik.android.components.settings.common.SettingsEntryVisibility
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
 import app.n_zik.android.core.profiles.LegacySeparationStatus
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.isProcessStorageProfile

@@ -39,7 +39,7 @@ import app.n_zik.android.components.glass.material.LocalGlassBackdrop
 import app.n_zik.android.components.glass.material.glassMoodCardBackground
 import app.n_zik.android.components.search.SearchBarBubble
 import app.n_zik.android.components.search.SearchBarBubbleButton
-import app.n_zik.android.components.settings.common.SettingsCardSurface
+import app.n_zik.android.components.settings.common.controls.SettingsCardSurface
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

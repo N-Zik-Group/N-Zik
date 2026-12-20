@@ -9,7 +9,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.components.settings.common.SettingsPlayerRestart
+import app.n_zik.android.components.settings.common.reset.SettingsPlayerRestart
 import app.n_zik.android.components.ui.screens.rewind.withRewindCaptures
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.coil.ImageCacheFactory

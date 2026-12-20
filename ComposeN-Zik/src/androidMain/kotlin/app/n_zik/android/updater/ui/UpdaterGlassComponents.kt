@@ -32,7 +32,7 @@ import app.n_zik.android.components.glass.controls.PageButton
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassContour
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.components.settings.common.SettingsCardSurface
+import app.n_zik.android.components.settings.common.controls.SettingsCardSurface
 import app.n_zik.android.uiRoundnessShape
 
 /** Updater is a settings destination, including its bottom actions and overlays. */

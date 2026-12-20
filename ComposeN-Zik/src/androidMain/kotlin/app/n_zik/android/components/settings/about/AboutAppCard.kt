@@ -37,15 +37,15 @@ import app.n_zik.android.drawable.APP_ICON_IMAGE_BITMAP
 import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.settings.common.SettingsCardSurface
-import app.n_zik.android.components.settings.common.settingsCardEnter
-import app.n_zik.android.components.settings.common.settingsCardExit
+import app.n_zik.android.components.settings.common.controls.SettingsCardSurface
+import app.n_zik.android.components.settings.common.controls.settingsCardEnter
+import app.n_zik.android.components.settings.common.controls.settingsCardExit
 import app.n_zik.android.surfaceColor
 import app.n_zik.android.typography
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.updater.models.UpdateEndpoints
-import app.n_zik.android.components.settings.common.AboutAuthorSettingsTarget
-import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.index.AboutAuthorSettingsTarget
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 
 /** Preserves the original About App content. */
 @Composable

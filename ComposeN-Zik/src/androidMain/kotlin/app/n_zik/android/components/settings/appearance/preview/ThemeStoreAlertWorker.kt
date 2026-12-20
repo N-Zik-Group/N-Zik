@@ -13,6 +13,17 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.n_zik.android.components.settings.accounts.GitHubAccount
+import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
+import app.n_zik.android.components.settings.appearance.preview.catalog.expireThemeStoreIndex
+import app.n_zik.android.components.settings.appearance.preview.catalog.themeStoreCatalog
+import app.n_zik.android.components.settings.appearance.preview.creators.dueCreatorDecisions
+import app.n_zik.android.components.settings.appearance.preview.creators.notifyCreatorDecisions
+import app.n_zik.android.components.settings.appearance.preview.creators.pendingCreatorSubmissions
+import app.n_zik.android.components.settings.appearance.preview.creators.recordCreatorCheck
+import app.n_zik.android.components.settings.appearance.preview.downloads.bindRestoredDownloads
+import app.n_zik.android.components.settings.appearance.preview.downloads.downloadAutomaticUpdates
+import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
+import app.n_zik.android.components.settings.appearance.preview.submissions.notifyThemeStoreAlerts
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.profileDataPrefs

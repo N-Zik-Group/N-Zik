@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.enums.MusicAnimationType
 import app.n_zik.android.utils.DisposableListener
 import app.n_zik.android.utils.nowPlayingIndicatorKey

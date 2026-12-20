@@ -16,9 +16,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 import app.n_zik.android.R
-import app.n_zik.android.components.settings.common.SettingsCards
-import app.n_zik.android.components.settings.common.searchSettingsEntries
-import app.n_zik.android.components.settings.common.visibleCardTitleRes
+import app.n_zik.android.components.settings.common.registry.SettingsCards
+import app.n_zik.android.components.settings.common.search.searchSettingsEntries
+import app.n_zik.android.components.settings.common.registry.visibleCardTitleRes
 import app.n_zik.android.components.settings.other.proxyModeLabel
 
 @RunWith(RobolectricTestRunner::class)

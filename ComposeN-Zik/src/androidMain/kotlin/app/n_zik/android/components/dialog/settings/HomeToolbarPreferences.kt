@@ -7,7 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import app.n_zik.android.components.navigation.dock.DockToolbarPreferences
-import app.n_zik.android.components.settings.appearance.preview.PortableControlList
+import app.n_zik.android.components.settings.appearance.preview.format.PortableControlList
 import app.n_zik.android.utils.preferences
 
 internal val homeToolbarLockedIds = setOf("sort", "sync", "position_lock")

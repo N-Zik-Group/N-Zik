@@ -1,8 +1,8 @@
 package app.n_zik.android.components.settings.appearance
 
 
-import app.n_zik.android.components.settings.common.SearchableSettingsSectionHeading
-import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.background
@@ -58,14 +58,14 @@ import androidx.compose.foundation.layout.Row
 import app.n_zik.android.utils.thumbnailSizeDpKey
 import app.n_zik.android.utils.thumbnailRoundnessDpKey
 import androidx.compose.foundation.shape.RoundedCornerShape
-import app.n_zik.android.components.settings.common.SettingsEntryVisibility
-import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.OtherEnumValueSelectorSettingsEntry
-import app.n_zik.android.components.settings.common.SliderSettingsEntry
+import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
+import app.n_zik.android.components.settings.common.controls.OtherEnumValueSelectorSettingsEntry
+import app.n_zik.android.components.settings.common.controls.SliderSettingsEntry
 import androidx.compose.ui.platform.testTag
-import app.n_zik.android.components.settings.common.settingsCardEnter
-import app.n_zik.android.components.settings.common.settingsCardExit
+import app.n_zik.android.components.settings.common.controls.settingsCardEnter
+import app.n_zik.android.components.settings.common.controls.settingsCardExit
 import app.n_zik.android.core.settings.DEFAULT_THUMBNAIL_SIZE_DP
 import kotlin.math.round
 

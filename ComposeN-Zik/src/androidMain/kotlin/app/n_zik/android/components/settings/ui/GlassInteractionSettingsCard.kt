@@ -16,11 +16,11 @@ import app.n_zik.android.components.glass.policy.glassRippleEnabledKey
 import app.n_zik.android.components.glass.policy.glassRippleIntensityKey
 import app.n_zik.android.components.glass.policy.glassRippleSizeKey
 import app.n_zik.android.components.glass.policy.glassProfileDefaults
-import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.SettingsEntryVisibility
-import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.settings.common.SliderSettingsEntry
-import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
+import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.SliderSettingsEntry
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import kotlin.math.roundToInt
 
 /** Shared by onboarding and settings; optical presets leave these interaction choices intact. */

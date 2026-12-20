@@ -1,7 +1,7 @@
 package app.n_zik.android.components.dialog.common
 
 import androidx.compose.runtime.Composable
-import app.n_zik.android.components.settings.common.SettingsDialogSearchScope
+import app.n_zik.android.components.settings.common.search.SettingsDialogSearchScope
 
 /** Dialog whose body explicitly supplies its shared frame and footer slots. */
 interface ContentFramedDialog : Dialog {

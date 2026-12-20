@@ -18,8 +18,8 @@ import androidx.navigation.NavController
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewDemo
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.ui.screens.history.HistoryActivity

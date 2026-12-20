@@ -12,7 +12,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 import app.n_zik.android.MainApplication
-import app.n_zik.android.components.settings.useLoginForSearchKey
+import app.n_zik.android.components.settings.accounts.useLoginForSearchKey
 import app.n_zik.android.core.network.client.Store
 import app.n_zik.android.utils.autosyncLikesKey
 import app.n_zik.android.utils.enableYouTubeLoginKey

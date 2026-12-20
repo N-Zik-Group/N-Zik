@@ -1,6 +1,6 @@
 package app.n_zik.android.components.settings.appearance
 
-import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.layout.Column
@@ -31,15 +31,15 @@ import app.n_zik.android.utils.rotatingAlbumCoverKey
 import app.n_zik.android.utils.textoutlineKey
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.enums.ShakeSensitivityTheme
-import app.n_zik.android.components.settings.common.SettingsEntryVisibility
-import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.OtherEnumValueSelectorSettingsEntry
+import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
+import app.n_zik.android.components.settings.common.controls.OtherEnumValueSelectorSettingsEntry
 import androidx.compose.ui.platform.testTag
-import app.n_zik.android.components.settings.common.settingsCardEnter
-import app.n_zik.android.components.settings.common.settingsCardExit
-import app.n_zik.android.components.settings.common.playerBackgroundColorLabel
-import app.n_zik.android.components.settings.common.animatedGradientLabel
+import app.n_zik.android.components.settings.common.controls.settingsCardEnter
+import app.n_zik.android.components.settings.common.controls.settingsCardExit
+import app.n_zik.android.components.settings.common.controls.playerBackgroundColorLabel
+import app.n_zik.android.components.settings.common.controls.animatedGradientLabel
 
 @OptIn(ExperimentalAnimationApi::class)
 @UnstableApi

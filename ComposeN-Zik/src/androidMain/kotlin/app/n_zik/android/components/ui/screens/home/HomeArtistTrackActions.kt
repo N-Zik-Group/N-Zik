@@ -17,7 +17,7 @@ import timber.log.Timber
 
 import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
 import app.n_zik.android.components.menu.isCurrentMenu
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewSession
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewSession
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.SongShuffler
 import app.n_zik.android.components.ui.CollectionSmartShuffle

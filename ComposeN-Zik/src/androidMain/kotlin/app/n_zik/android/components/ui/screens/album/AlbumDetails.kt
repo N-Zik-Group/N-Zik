@@ -1,7 +1,7 @@
 package app.n_zik.android.components.ui.screens.album
 
 import app.n_zik.android.core.sync.showFavoriteChange
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 
 import app.n_zik.android.components.glass.controls.GlassDescriptionTranslate
 import androidx.compose.runtime.Composable

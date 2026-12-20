@@ -23,7 +23,7 @@ import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.components.navigation.LocalAppHeaderContentInset
 import app.n_zik.android.components.navigation.LocalAppHeaderOverlayInset
 import app.n_zik.android.components.onboarding.OnboardingGlassScreen
-import app.n_zik.android.components.settings.common.LocalSettingsSearchMessage
+import app.n_zik.android.components.settings.common.search.LocalSettingsSearchMessage
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

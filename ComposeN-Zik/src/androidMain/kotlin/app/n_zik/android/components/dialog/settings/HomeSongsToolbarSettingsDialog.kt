@@ -1,7 +1,7 @@
 package app.n_zik.android.components.dialog.settings
 
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.components.settings.appearance.preview.PortableControlList
+import app.n_zik.android.components.settings.appearance.preview.format.PortableControlList
 import android.content.Context
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,7 +35,7 @@ import app.n_zik.android.components.dialog.common.ToggleItem
 import app.n_zik.android.components.dialog.common.ToggleListDialog
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.ui.ToolbarAction
-import app.n_zik.android.components.settings.common.SettingsNestedOption
+import app.n_zik.android.components.settings.common.navigation.SettingsNestedOption
 
 object HomeSongsToolbarSettingsDialog : ContentFramedDialog {
 

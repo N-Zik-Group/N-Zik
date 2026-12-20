@@ -51,6 +51,7 @@ import app.n_zik.android.components.playlist.rememberPlaylistDownloadStates
 import app.n_zik.android.components.radioButtonIcon
 import app.n_zik.android.components.rememberSongRowMetadata
 import app.n_zik.android.components.search.SearchEmptyFeedback
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.settings.ui.visibleActions
@@ -110,7 +111,7 @@ internal fun PlaylistSongList(
     browseScope: PlaylistBrowseScope?,
     browseParams: String? = null,
 ) {
-    val preview = app.n_zik.android.components.settings.appearance.preview.LocalThemePreview.current
+    val preview = LocalThemePreview.current
     val binder = LocalPlayerServiceBinder.current
     val currentBinder by rememberUpdatedState(binder)
     val rowActionScope = rememberCoroutineScope()

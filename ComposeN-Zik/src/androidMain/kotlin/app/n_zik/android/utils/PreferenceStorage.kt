@@ -7,7 +7,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import timber.log.Timber
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewContext
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewContext
 import app.n_zik.android.core.migration.RemovedSettingsMigration
 
 inline fun <reified T : Enum<T>> SharedPreferences.getEnum(

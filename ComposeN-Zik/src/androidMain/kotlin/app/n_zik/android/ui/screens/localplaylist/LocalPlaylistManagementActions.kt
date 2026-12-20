@@ -32,7 +32,7 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.playlist.resetPlaylistThumbnail
 import android.content.Context
 import androidx.compose.runtime.MutableState
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewSession
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewSession
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.ui.components.MenuState

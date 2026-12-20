@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.Dp
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.dialogInputEnabled
 import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
-import app.n_zik.android.components.settings.common.LocalSettingsTargets
+import app.n_zik.android.components.settings.common.search.LocalSettingsTargets
 
 /** Fade through one body so its lazy list and drag state are never attached to two pages at once. */
 @Stable

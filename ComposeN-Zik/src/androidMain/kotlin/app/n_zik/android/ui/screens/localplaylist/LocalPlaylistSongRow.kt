@@ -32,7 +32,7 @@ import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.playlist.playlistMembershipSwipeAction
 import app.n_zik.android.components.search.SearchEmptySpace
 import app.n_zik.android.components.search.SearchNoResults
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewSession
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewSession
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.DownloadedStateMedia

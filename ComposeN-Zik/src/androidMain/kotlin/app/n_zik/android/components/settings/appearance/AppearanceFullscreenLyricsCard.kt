@@ -1,6 +1,6 @@
 package app.n_zik.android.components.settings.appearance
 
-import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -32,10 +32,10 @@ import app.n_zik.android.utils.showthumbnailKey
 import app.n_zik.android.utils.timelineExpandedKey
 import app.n_zik.android.utils.titleExpandedKey
 import app.n_zik.android.components.tab.Search
-import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
 import androidx.compose.ui.platform.testTag
-import app.n_zik.android.components.settings.common.SettingsEntryVisibility
+import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
 
 @UnstableApi
 @Composable

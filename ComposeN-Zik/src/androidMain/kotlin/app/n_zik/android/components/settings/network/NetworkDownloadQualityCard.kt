@@ -5,9 +5,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
 
 import app.n_zik.android.R
-import app.n_zik.android.components.settings.DownloadQualityEntry
-import app.n_zik.android.components.settings.UpdateDownloadsButton
-import app.n_zik.android.components.settings.common.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 
 @UnstableApi
 @Composable

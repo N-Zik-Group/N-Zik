@@ -12,11 +12,11 @@ import androidx.core.content.edit
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
-import app.n_zik.android.components.settings.common.SettingsResetEntry
-import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.settings.common.settingsCardEnter
-import app.n_zik.android.components.settings.common.settingsCardExit
-import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.reset.SettingsResetEntry
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.settingsCardEnter
+import app.n_zik.android.components.settings.common.controls.settingsCardExit
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.core.network.client.Store
 import app.n_zik.android.core.utils.Toaster

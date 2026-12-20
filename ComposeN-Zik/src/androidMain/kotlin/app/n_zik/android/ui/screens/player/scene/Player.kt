@@ -54,7 +54,7 @@ import app.n_zik.android.components.player.artwork.PlayerArtworkPageKeys
 import app.n_zik.android.components.player.miniplayer.isPlayerHorizontalSwipeEnabled
 import app.n_zik.android.components.player.artwork.rememberPlayerArtworkPagerState
 import app.n_zik.android.components.player.queue.rememberPlayerQueueDuration
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.PlayerType
 import app.n_zik.android.enums.QueueLoopType

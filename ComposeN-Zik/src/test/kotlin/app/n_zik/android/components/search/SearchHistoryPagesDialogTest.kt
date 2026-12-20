@@ -27,8 +27,8 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.pauseSearchHistoryKey
 import app.n_zik.android.utils.setActiveProfile
 import app.n_zik.android.R
-import app.n_zik.android.components.settings.common.OrganizedSettingsCategories
-import app.n_zik.android.components.settings.common.normalizedSettingsText
+import app.n_zik.android.components.settings.common.registry.OrganizedSettingsCategories
+import app.n_zik.android.components.settings.common.search.normalizedSettingsText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse

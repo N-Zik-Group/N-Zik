@@ -26,7 +26,7 @@ import app.n_zik.android.utils.streamClientWebEnabledKey
 import app.n_zik.android.utils.streamClientWebCreatorEnabledKey
 import app.n_zik.android.utils.streamClientMobileEnabledKey
 import app.n_zik.android.utils.streamClientAndroidEnabledKey
-import app.n_zik.android.components.settings.common.settingsPlayerRestartRequest
+import app.n_zik.android.components.settings.common.reset.settingsPlayerRestartRequest
 import app.n_zik.android.utils.streamClientRestartNeededKey
 import app.n_zik.android.utils.streamClientsOrderKey
 import org.json.JSONArray

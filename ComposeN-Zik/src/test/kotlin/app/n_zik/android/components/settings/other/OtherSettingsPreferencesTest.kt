@@ -3,7 +3,7 @@ package app.n_zik.android.components.settings.other
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.components.settings.common.SettingsCards
+import app.n_zik.android.components.settings.common.registry.SettingsCards
 import app.n_zik.android.R
 import app.n_zik.android.utils.isKeepScreenOnEnabledKey
 import app.n_zik.android.utils.isProxyEnabledKey

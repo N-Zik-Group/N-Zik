@@ -118,6 +118,20 @@ import app.n_zik.android.utils.LocalPlaybackPositionClock
 import app.n_zik.android.utils.navigationBarPositionKey
 import app.n_zik.android.utils.playerPositionKey
 import app.n_zik.android.utils.rememberPlaybackPositionClock
+import app.n_zik.android.components.settings.appearance.preview.archive.defaultThemeAppearanceDocument
+import app.n_zik.android.components.settings.appearance.preview.capture.CaptureGallery
+import app.n_zik.android.components.settings.appearance.preview.capture.ThemePreviewProgressDialog
+import app.n_zik.android.components.settings.appearance.preview.capture.ThemePreviewProgressNotification
+import app.n_zik.android.components.settings.appearance.preview.gallery.GalleryActions
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewAppearance
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewAssets
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewDemo
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewInsetFrame
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewScene
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewSession
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewViewport
+import app.n_zik.android.components.settings.appearance.preview.rendering.rememberThemePreviewProgressAppearance
 
 open class ThemePreviewActivity : ComponentActivity() {
     private lateinit var player: ExoPlayer

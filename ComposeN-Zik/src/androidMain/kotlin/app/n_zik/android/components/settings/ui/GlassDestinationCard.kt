@@ -13,7 +13,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import app.n_zik.android.components.glass.policy.topBarOwnsStatus
-import app.n_zik.android.components.settings.common.OtherInfoSettingsEntry
+import app.n_zik.android.components.settings.common.controls.OtherInfoSettingsEntry
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
@@ -24,9 +24,9 @@ import app.n_zik.android.components.glass.policy.GlassScope
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.GlassStore
 import app.n_zik.android.components.glass.policy.contextMode
-import app.n_zik.android.components.settings.common.OtherEnumValueSelectorSettingsEntry
-import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.controls.OtherEnumValueSelectorSettingsEntry
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 
 internal enum class GlassDestinationGroup(@StringRes val title: Int, val icon: Int, @StringRes val summary: Int) {
     Navigation(R.string.glass_effect_destination_navigation, R.drawable.menu, R.string.glass_effect_navigation_summary),

@@ -2,7 +2,7 @@ package app.n_zik.android.components.dialog.song
 
 import androidx.compose.runtime.Composable
 
-import app.n_zik.android.components.settings.appearance.preview.ThemeStoreDraftDialog
+import app.n_zik.android.components.settings.appearance.preview.submissions.ThemeStoreDraftDialog
 
 internal enum class LyricsEditorStage { Actions, Editor, RestoreDraft }
 

@@ -1,6 +1,6 @@
 package app.n_zik.android.themed.n_zik.screen.player
 
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.thumbnailShape
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.listentogether.guestLockedAlpha

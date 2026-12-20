@@ -2,7 +2,7 @@ package app.n_zik.android.components.settings.data
 
 import androidx.compose.foundation.layout.WindowInsets
 import app.n_zik.android.LocalPlayerAwareWindowInsets
-import app.n_zik.android.components.settings.common.LocalSettingsSearchMessage
+import app.n_zik.android.components.settings.common.search.LocalSettingsSearchMessage
 import java.time.Duration
 import android.app.Application
 import android.content.Context
@@ -118,7 +118,7 @@ class DataSettingsWiringTest {
         Dependencies.init(application)
         mockkObject(Database, ImageCacheFactory)
         val events = mockk<EventTable>()
-        every { events.countAll() } returns flowOf(0L)
+        every { events.countHistoryEntries() } returns flowOf(0L)
         every { Database.eventTable } returns events
         every { ImageCacheFactory.getDiskCache() } returns mockk { every { size } returns 0L }
         every { ImageCacheFactory.getCacheSize() } returns 0L
@@ -262,7 +262,7 @@ class DataSettingsWiringTest {
     @Test fun `clearing listening history waits for the write and reports failure without success`() {
         val writeResult = CompletableDeferred<Unit>()
         val failures = AtomicInteger()
-        every { Database.eventTable.countAll() } returns flowOf(1L)
+        every { Database.eventTable.countHistoryEntries() } returns flowOf(1L)
         coEvery { Database.awaitWriteBatch<Unit>(any(), any()) } coAnswers { writeResult.await() }
         mockkObject(Toaster)
         try {

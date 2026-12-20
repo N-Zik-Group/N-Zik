@@ -39,7 +39,7 @@ import app.n_zik.android.components.glass.controls.GlassFilterChip
 import app.n_zik.android.components.glass.actions.GlassSectionAction
 import app.n_zik.android.components.glass.actions.GlassSectionActions
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
-import app.n_zik.android.components.settings.common.SettingsDescription
+import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.ui.chipsViewport
 import app.n_zik.android.components.ui.screens.rewind.slides.rewindCount
 import app.n_zik.android.enums.SortOrder

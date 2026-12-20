@@ -7,9 +7,9 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
-import app.n_zik.android.components.settings.appearance.preview.themePreviewHomePage
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewDemo
+import app.n_zik.android.components.settings.appearance.preview.rendering.themePreviewHomePage
 import app.n_zik.android.compose.persist.persist
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.enums.Countries

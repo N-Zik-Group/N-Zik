@@ -30,7 +30,7 @@ import app.n_zik.android.BuildConfig
 import app.n_zik.android.MainActivity
 import app.n_zik.android.components.dialog.updater.CheckForUpdateDialog
 import app.n_zik.android.components.dialog.updater.NewUpdateAvailableDialog
-import app.n_zik.android.components.settings.common.hasAutoUpdate
+import app.n_zik.android.components.settings.common.updates.hasAutoUpdate
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.updater.models.CheckUpdateState
 import app.n_zik.android.utils.checkBetaUpdatesKey

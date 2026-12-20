@@ -14,8 +14,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-import app.n_zik.android.components.settings.common.AllSettingsEntryTargets
-import app.n_zik.android.components.settings.common.SettingsCards
+import app.n_zik.android.components.settings.common.search.AllSettingsEntryTargets
+import app.n_zik.android.components.settings.common.registry.SettingsCards
 import app.n_zik.android.R
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication

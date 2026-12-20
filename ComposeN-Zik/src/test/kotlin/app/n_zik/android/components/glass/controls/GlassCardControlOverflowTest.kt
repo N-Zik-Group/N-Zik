@@ -51,10 +51,10 @@ import app.n_zik.android.components.glass.actions.GlassActionGroup
 import app.n_zik.android.components.glass.actions.GlassActionGroupItem
 import app.n_zik.android.components.glass.feedback.GlassRippleProvider
 import app.n_zik.android.components.glass.material.glassOverflowFade
-import app.n_zik.android.components.settings.common.SettingsCardSurface
-import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.settings.common.settingsCardOverflowEnter
-import app.n_zik.android.components.settings.common.settingsCardOverflowExit
+import app.n_zik.android.components.settings.common.controls.SettingsCardSurface
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.settingsCardOverflowEnter
+import app.n_zik.android.components.settings.common.controls.settingsCardOverflowExit
 import app.n_zik.android.components.ui.screens.profiles.ProfileCardSurface
 import app.n_zik.android.components.ui.toggles.Switch
 import app.n_zik.android.ui.styling.Appearance

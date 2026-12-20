@@ -11,8 +11,8 @@ import timber.log.Timber
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.RestartAppDialog
-import app.n_zik.android.components.settings.appearance.preview.ThemeCollectionImport
-import app.n_zik.android.components.settings.appearance.preview.prepareSelectedThemeCollection
+import app.n_zik.android.components.settings.appearance.preview.archive.ThemeCollectionImport
+import app.n_zik.android.components.settings.appearance.preview.archive.prepareSelectedThemeCollection
 import app.n_zik.android.core.backup.DatabaseBackup
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.backup.ProfileStateArchive

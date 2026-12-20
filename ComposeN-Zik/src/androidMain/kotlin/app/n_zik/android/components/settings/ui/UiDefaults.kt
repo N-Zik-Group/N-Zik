@@ -101,7 +101,7 @@ import app.n_zik.android.components.dialog.settings.LocalPlaylistSortSettingsDia
 import app.n_zik.android.components.dialog.settings.LocalPlaylistToolbarSettingsDialog
 import app.n_zik.android.components.dialog.settings.resetInterfaceToolbarSettings
 import app.n_zik.android.components.dialog.settings.HomeSectionsSettingsDialog
-import app.n_zik.android.components.settings.common.resetInterfaceReaderDefaults
+import app.n_zik.android.components.settings.common.reset.resetInterfaceReaderDefaults
 import app.n_zik.android.components.theme.DYNAMIC_THEME_RESPECT_BRIGHTNESS_DEFAULT
 import app.n_zik.android.components.theme.dynamicThemeRespectBrightnessKey
 

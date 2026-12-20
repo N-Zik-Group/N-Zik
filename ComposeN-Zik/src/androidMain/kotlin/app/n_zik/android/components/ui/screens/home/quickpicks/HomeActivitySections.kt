@@ -46,7 +46,7 @@ import app.n_zik.android.components.dialog.common.DialogActionList
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.glass.material.glassMoodCardBackground
 import app.n_zik.android.components.glass.queue.glassNowPlayingRow
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.ui.shapedPressIndication
 import app.n_zik.android.models.Song
 import app.n_zik.android.typography

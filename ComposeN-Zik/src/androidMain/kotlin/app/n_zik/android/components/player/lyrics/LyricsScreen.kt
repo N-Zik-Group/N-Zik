@@ -14,7 +14,7 @@ import app.n_zik.android.components.player.lyrics.provider.LyricsProviderPrefere
 import app.n_zik.android.components.player.lyrics.provider.LyricsTrackSelector
 import app.n_zik.android.components.player.lyrics.rendering.LyricsRenderer
 import app.n_zik.android.components.player.lyrics.rendering.rememberLyricsArtwork
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.player.artwork.LocalPlayerCoverOverlay
 import app.n_zik.android.components.player.artwork.coverDimmingAlpha
 

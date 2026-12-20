@@ -26,9 +26,9 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.SettingsChoiceRadio
-import app.n_zik.android.components.settings.common.CardCategoryLabel
-import app.n_zik.android.components.settings.common.LocalSettingsCardRowOutset
-import app.n_zik.android.components.settings.common.settingsCardRowHorizontalPadding
+import app.n_zik.android.components.settings.common.controls.CardCategoryLabel
+import app.n_zik.android.components.settings.common.controls.LocalSettingsCardRowOutset
+import app.n_zik.android.components.settings.common.controls.settingsCardRowHorizontalPadding
 import app.n_zik.android.components.ui.horizontalLayoutOutset
 import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.components.ui.screens.profiles.faceSourceIcon

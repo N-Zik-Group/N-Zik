@@ -1,8 +1,8 @@
 package app.n_zik.android.components.settings.appearance
 
-import app.n_zik.android.components.settings.common.LocalSettingsPlayerRestartState
-import app.n_zik.android.components.settings.common.RestartPlayerService
-import app.n_zik.android.components.settings.common.SettingsPlayerRestartState
+import app.n_zik.android.components.settings.common.reset.LocalSettingsPlayerRestartState
+import app.n_zik.android.components.settings.common.reset.RestartPlayerService
+import app.n_zik.android.components.settings.common.reset.SettingsPlayerRestartState
 import androidx.compose.foundation.layout.WindowInsets
 
 import app.n_zik.android.LocalPlayerAwareWindowInsets
@@ -25,8 +25,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.test.performScrollTo
-import app.n_zik.android.components.settings.common.LocalSettingsTargets
-import app.n_zik.android.components.settings.common.SettingsTargetRegistry
+import app.n_zik.android.components.settings.common.search.LocalSettingsTargets
+import app.n_zik.android.components.settings.common.search.SettingsTargetRegistry
 import app.n_zik.android.utils.showTotalTimeQueueKey
 import app.n_zik.android.utils.showRemainingSongTimeKey
 import app.n_zik.android.utils.showSkipTimeButtonsKey

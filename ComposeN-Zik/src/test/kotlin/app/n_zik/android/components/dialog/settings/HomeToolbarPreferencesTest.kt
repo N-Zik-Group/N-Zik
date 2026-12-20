@@ -2,7 +2,7 @@ package app.n_zik.android.components.dialog.settings
 
 import android.app.Application
 import android.content.Context
-import app.n_zik.android.components.settings.appearance.preview.PortableControlList
+import app.n_zik.android.components.settings.appearance.preview.format.PortableControlList
 import app.n_zik.android.enums.BuiltInPlaylist
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

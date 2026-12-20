@@ -84,7 +84,7 @@ import app.n_zik.android.components.player.miniplayer.rememberMiniPlayerSheetGes
 import app.n_zik.android.components.player.background.rememberPlayerColorFade
 import app.n_zik.android.components.rememberSongRowArtistCredits
 import app.n_zik.android.components.rememberSongRowMetadata
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.song.songArtistDisplayLabel
 import app.n_zik.android.components.theme.LocalAmbientArtworkPaint
 import app.n_zik.android.components.theme.LocalNativeSurfaceMix

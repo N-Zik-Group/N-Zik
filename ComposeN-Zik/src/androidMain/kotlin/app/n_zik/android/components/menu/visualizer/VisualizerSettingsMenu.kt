@@ -58,8 +58,8 @@ import app.n_zik.android.utils.visualizerLineThicknessRange
 import app.n_zik.android.utils.visualizerSupportsLineThickness
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.settings.common.SliderSettingsEntry
-import app.n_zik.android.components.settings.common.CoverDimmingSlider
+import app.n_zik.android.components.settings.common.controls.SliderSettingsEntry
+import app.n_zik.android.components.settings.common.controls.CoverDimmingSlider
 import app.n_zik.android.uiRoundnessShape
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.GridItemSpan

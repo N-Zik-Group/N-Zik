@@ -1,6 +1,16 @@
 package app.n_zik.android.components.settings.other
 
-import app.n_zik.android.components.settings.common.settingsTopContentPadding
+import app.n_zik.android.components.settings.common.controls.SettingsCardSlot
+import app.n_zik.android.components.settings.common.controls.SettingsDescription
+import app.n_zik.android.components.settings.common.controls.settingsCardEnter
+import app.n_zik.android.components.settings.common.controls.settingsCardExit
+import app.n_zik.android.components.settings.common.navigation.settingsTopContentPadding
+import app.n_zik.android.components.settings.common.registry.visibleCardTitleRes
+import app.n_zik.android.components.settings.common.search.filterSettingsSearchHistory
+import app.n_zik.android.components.settings.common.search.rememberSettingsSearchFocus
+import app.n_zik.android.components.settings.common.search.settingsSearchContent
+import app.n_zik.android.components.settings.common.search.settingsSearchDescription
+import app.n_zik.android.components.settings.common.search.settingsSearchTitle
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -31,20 +41,7 @@ import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.search.SearchHistorySection
 import app.n_zik.android.components.search.SearchHistoryStore
-import app.n_zik.android.components.settings.common.filterSettingsSearchHistory
 import app.n_zik.android.components.search.rememberSearchHistory
-import app.n_zik.android.components.settings.ExtensionsSettingsCard
-import app.n_zik.android.components.settings.MaintenanceSettingsCard
-import app.n_zik.android.components.settings.RescueCenterSettingsCard
-import app.n_zik.android.components.settings.common.SettingsCardSlot
-import app.n_zik.android.components.settings.common.SettingsDescription
-import app.n_zik.android.components.settings.common.rememberSettingsSearchFocus
-import app.n_zik.android.components.settings.common.settingsCardEnter
-import app.n_zik.android.components.settings.common.settingsCardExit
-import app.n_zik.android.components.settings.common.settingsSearchContent
-import app.n_zik.android.components.settings.common.settingsSearchDescription
-import app.n_zik.android.components.settings.common.settingsSearchTitle
-import app.n_zik.android.components.settings.common.visibleCardTitleRes
 import app.n_zik.android.components.tab.Search
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first

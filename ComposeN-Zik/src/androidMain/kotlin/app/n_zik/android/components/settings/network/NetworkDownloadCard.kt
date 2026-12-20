@@ -17,12 +17,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
-import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.SETTINGS_CARD_ENTER_MILLIS
-import app.n_zik.android.components.settings.common.SETTINGS_CARD_EXIT_MILLIS
-import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.settings.common.settingsEntrySearchIndex
-import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
+import app.n_zik.android.components.settings.common.controls.SETTINGS_CARD_ENTER_MILLIS
+import app.n_zik.android.components.settings.common.controls.SETTINGS_CARD_EXIT_MILLIS
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.search.settingsEntrySearchIndex
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.utils.allowMobileDownloadsKey
 import app.n_zik.android.utils.autoDownloadSongKey
 import app.n_zik.android.utils.autoDownloadSongWhenAlbumBookmarkedKey

@@ -16,8 +16,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.profile.GlassProfilePreferences
-import app.n_zik.android.components.settings.appearance.preview.ThemeStoreCatalogDirectory
-import app.n_zik.android.components.settings.appearance.preview.reclaimableThemeFiles
+import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalogDirectory
+import app.n_zik.android.components.settings.appearance.preview.gallery.reclaimableThemeFiles
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database

@@ -17,12 +17,12 @@ import org.xml.sax.helpers.DefaultHandler
 import timber.log.Timber
 
 import app.n_zik.android.components.image.PickedImageEditor
-import app.n_zik.android.components.settings.appearance.preview.ThemeStoreCatalogDirectory
-import app.n_zik.android.components.settings.appearance.preview.ThemeStoreLibrary
-import app.n_zik.android.components.settings.appearance.preview.previewName
-import app.n_zik.android.components.settings.appearance.preview.reclaimableThemeFiles
-import app.n_zik.android.components.settings.appearance.preview.themeCatalogMetadataFiles
-import app.n_zik.android.components.settings.appearance.preview.withThemeCatalogMetadata
+import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalogDirectory
+import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
+import app.n_zik.android.components.settings.appearance.preview.gallery.previewName
+import app.n_zik.android.components.settings.appearance.preview.gallery.reclaimableThemeFiles
+import app.n_zik.android.components.settings.appearance.preview.catalog.themeCatalogMetadataFiles
+import app.n_zik.android.components.settings.appearance.preview.catalog.withThemeCatalogMetadata
 import app.n_zik.android.components.ui.screens.rewind.isExpiredRewindCapture
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
 import app.n_zik.android.core.coil.ImageCacheFactory

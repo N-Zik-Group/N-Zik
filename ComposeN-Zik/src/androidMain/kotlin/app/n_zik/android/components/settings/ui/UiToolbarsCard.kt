@@ -20,15 +20,15 @@ import app.n_zik.android.components.dialog.settings.HomeSongsToolbarSettingsDial
 import app.n_zik.android.components.dialog.settings.LocalPlaylistToolbarSettingsDialog
 import app.n_zik.android.components.dialog.settings.OnlinePlaylistToolbarSettingsDialog
 import app.n_zik.android.components.dialog.settings.PodcastToolbarSettingsDialog
-import app.n_zik.android.components.settings.common.CardCategoryLabel
-import app.n_zik.android.components.settings.common.OtherSettingsEntry
-import app.n_zik.android.components.settings.common.SettingsCardSectionDivider
-import app.n_zik.android.components.settings.common.SettingsEntryTarget
-import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.settings.common.searchSettingsEntries
-import app.n_zik.android.components.settings.common.settingsCardEnter
-import app.n_zik.android.components.settings.common.settingsCardExit
-import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.controls.CardCategoryLabel
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.controls.SettingsCardSectionDivider
+import app.n_zik.android.components.settings.common.index.SettingsEntryTarget
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.search.searchSettingsEntries
+import app.n_zik.android.components.settings.common.controls.settingsCardEnter
+import app.n_zik.android.components.settings.common.controls.settingsCardExit
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.tab.Search
 
 private data class ToolbarSettingsEntry(

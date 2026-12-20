@@ -28,8 +28,8 @@ import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.R
 import app.n_zik.android.core.navigation.LocalSettingsBackNavigation
 import app.n_zik.android.core.navigation.SettingsBackNavigation
-import app.n_zik.android.components.settings.common.AllSettingsEntryTargets
-import app.n_zik.android.components.settings.common.isGlassSettingsLink
+import app.n_zik.android.components.settings.common.search.AllSettingsEntryTargets
+import app.n_zik.android.components.settings.common.registry.isGlassSettingsLink
 import io.mockk.verify
 import org.junit.Assert.assertTrue
 import org.robolectric.Shadows

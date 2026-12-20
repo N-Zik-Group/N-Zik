@@ -15,8 +15,8 @@ import app.n_zik.android.components.dialog.backup.BackupContentOption
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.DialogFrame
-import app.n_zik.android.components.settings.common.CardCategoryLabel
-import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.controls.CardCategoryLabel
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 
 @Composable
 internal fun StorageCleanupPicker(

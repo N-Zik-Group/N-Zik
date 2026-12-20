@@ -25,7 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
-import app.n_zik.android.components.settings.common.UPDATER_CHANGELOG_TARGET
+import app.n_zik.android.components.settings.common.registry.UPDATER_CHANGELOG_TARGET
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CardDefaults

@@ -29,11 +29,11 @@ import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.preferences
 import android.content.Context
 import androidx.compose.runtime.State
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewSession
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewSession
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
 import kotlinx.coroutines.flow.flowOf
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewDemo
 
 @Composable
 internal fun observeLocalPlaylist(

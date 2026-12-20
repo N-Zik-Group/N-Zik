@@ -1,7 +1,7 @@
 package app.n_zik.android.components.settings.network
 
 import app.n_zik.android.R
-import app.n_zik.android.components.settings.common.SettingsEntryTarget
+import app.n_zik.android.components.settings.common.index.SettingsEntryTarget
 import app.n_zik.android.utils.followAndroidDataSaverKey
 import app.n_zik.android.utils.isConnectionMeteredEnabledKey
 import app.n_zik.android.utils.saveDataWhileRoamingKey

@@ -8,7 +8,7 @@ import com.github.doyaaaaaken.kotlincsv.dsl.csvWriter
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
-import app.n_zik.android.components.settings.appearance.preview.ThemeStoreLibrary
+import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
 
 internal object RescueSettingsCsv {
     const val PUBLICATIONS = "NzikThemePublicationsV1"

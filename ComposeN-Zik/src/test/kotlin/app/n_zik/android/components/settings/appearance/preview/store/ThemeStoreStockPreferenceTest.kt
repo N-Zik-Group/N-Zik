@@ -1,0 +1,147 @@
+package app.n_zik.android.components.settings.appearance.preview.store
+
+import android.app.Application
+import android.content.Context
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.test.core.app.ApplicationProvider
+import app.n_zik.android.components.glass.profile.GlassProfilePreferences
+import app.n_zik.android.components.settings.appearance.preview.archive.bundledDefaultTheme
+import app.n_zik.android.components.settings.appearance.preview.format.parseThemeAppearance
+import app.n_zik.android.components.settings.appearance.preview.format.stockLibraryToolbarKeys
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewContext
+import app.n_zik.android.components.settings.ui.ToolbarAction
+import app.n_zik.android.components.settings.ui.ToolbarSurface
+import app.n_zik.android.enums.PlayerActionBarWidth
+import app.n_zik.android.utils.SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT
+import app.n_zik.android.utils.actionspacedevenlyKey
+import app.n_zik.android.utils.getEnum
+import app.n_zik.android.utils.m3eAlwaysShowShapesKey
+import app.n_zik.android.utils.miniPlayerButtonOrderKey
+import app.n_zik.android.utils.playerActionBarButtonOrderKey
+import app.n_zik.android.utils.playerActionBarFollowsTimelineKey
+import app.n_zik.android.utils.playerActionBarWidthKey
+import app.n_zik.android.utils.rememberPreference
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], application = Application::class)
+class ThemeStoreStockPreferenceTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun mountedShapePreferenceFollowsStockResetAndUndo() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = context.getSharedPreferences("stock-mounted-shapes", Context.MODE_PRIVATE)
+        val glass = GlassProfilePreferences.preferences(context, "stock-mounted-shapes")
+        val previewContext = ThemePreviewContext(context, prefs)
+        val saved = bundledDefaultTheme(context)
+        val document = saved.document
+        val stock = StoreAppearance(document, document.length, parseThemeAppearance(document).toStoreGroups())
+        val settings = requireNotNull(stock.selectedSettings(
+            requireNotNull(saved.theme), 100, setOf(StoreGroup.Animations), bundled = true,
+        ))
+        lateinit var setEnabled: (Boolean) -> Unit
+        lateinit var undo: () -> Unit
+        var displayed = false
+        compose.setContent {
+            CompositionLocalProvider(LocalContext provides previewContext) {
+                val (enabled, setter) = rememberPreference(m3eAlwaysShowShapesKey, false)
+                displayed = enabled
+                setEnabled = setter
+            }
+        }
+
+        compose.runOnIdle {
+            assertFalse(displayed)
+            assertFalse(prefs.contains(m3eAlwaysShowShapesKey))
+            setEnabled(true)
+        }
+        compose.runOnIdle {
+            assertTrue(displayed)
+            assertTrue(prefs.getBoolean(m3eAlwaysShowShapesKey, false))
+            undo = settings.applyTo(prefs, glass)
+        }
+        compose.runOnIdle {
+            assertFalse(displayed)
+            assertFalse(prefs.contains(m3eAlwaysShowShapesKey))
+            undo()
+        }
+        compose.runOnIdle {
+            assertTrue(displayed)
+            assertTrue(prefs.getBoolean(m3eAlwaysShowShapesKey, false))
+        }
+    }
+
+    @Test
+    fun stockToolbarResetUsesNewDefaultsAndRespectsSelectedSections() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = context.getSharedPreferences("stock-toolbar-reset", Context.MODE_PRIVATE)
+        val glass = GlassProfilePreferences.preferences(context, "stock-toolbar-reset")
+        val saved = bundledDefaultTheme(context)
+        val document = saved.document
+        val stock = StoreAppearance(document, document.length, parseThemeAppearance(document).toStoreGroups())
+        val album = ToolbarSurface.ALBUM_ONLINE
+        val playerTop = ToolbarSurface.PLAYER_TOP
+        val queue = ToolbarSurface.QUEUE
+        val toolbarOrder = """["download","shuffle"]"""
+        val legacyToolbar = stockLibraryToolbarKeys().first()
+        prefs.edit().putString(album.orderKey, toolbarOrder)
+            .putBoolean(album.visibilityKey(ToolbarAction.SHUFFLE), false)
+            .putString(legacyToolbar, """["search"]""")
+            .putString(miniPlayerButtonOrderKey, """["queue"]""")
+            .putString(playerActionBarButtonOrderKey, """["lyrics"]""")
+            .putString(playerActionBarWidthKey, PlayerActionBarWidth.Big.name)
+            .putBoolean(playerActionBarFollowsTimelineKey, true)
+            .putBoolean(actionspacedevenlyKey, false)
+            .putString(playerTop.orderKey, """["audioVideo"]""")
+            .putString(queue.orderKey, """["search"]""").commit()
+
+        val reset = requireNotNull(stock.selectedSettings(requireNotNull(saved.theme), 100, setOf(StoreGroup.Navigation), bundled = true))
+        val undo = reset.applyTo(prefs, glass)
+        assertEquals(album.actions, album.readVisibleActions(prefs))
+        assertFalse(prefs.contains(legacyToolbar))
+        assertEquals("""["queue"]""", prefs.getString(miniPlayerButtonOrderKey, null))
+        assertEquals(PlayerActionBarWidth.Big, prefs.getEnum(playerActionBarWidthKey, PlayerActionBarWidth.Medium))
+        assertFalse(prefs.getBoolean(actionspacedevenlyKey, true))
+        undo()
+        assertEquals(toolbarOrder, prefs.getString(album.orderKey, null))
+        assertFalse(ToolbarAction.SHUFFLE in album.readVisibleActions(prefs))
+        assertTrue(prefs.contains(legacyToolbar))
+
+        val selected = setOf(StoreGroup.PlayerAndQueue)
+        val ordinaryTheme = requireNotNull(stock.selectedSettings(requireNotNull(saved.theme), 100, selected))
+        val undoOrdinary = ordinaryTheme.applyTo(prefs, glass)
+        assertEquals(PlayerActionBarWidth.Big, prefs.getEnum(playerActionBarWidthKey, PlayerActionBarWidth.Medium))
+        assertTrue(prefs.getBoolean(playerActionBarFollowsTimelineKey, false))
+        assertFalse(prefs.getBoolean(actionspacedevenlyKey, true))
+        undoOrdinary()
+
+        val playerReset = requireNotNull(stock.selectedSettings(requireNotNull(saved.theme), 100, selected, bundled = true))
+        val undoPlayerReset = playerReset.applyTo(prefs, glass)
+        assertFalse(prefs.contains(playerTop.orderKey))
+        assertFalse(prefs.contains(queue.orderKey))
+        assertFalse(prefs.contains(miniPlayerButtonOrderKey))
+        assertFalse(prefs.contains(playerActionBarButtonOrderKey))
+        assertFalse(prefs.contains(playerActionBarWidthKey))
+        assertFalse(prefs.contains(playerActionBarFollowsTimelineKey))
+        assertFalse(prefs.contains(actionspacedevenlyKey))
+        assertTrue(prefs.getBoolean(actionspacedevenlyKey, SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT))
+        assertEquals(PlayerActionBarWidth.Medium, prefs.getEnum(playerActionBarWidthKey, PlayerActionBarWidth.Medium))
+        assertEquals(toolbarOrder, prefs.getString(album.orderKey, null))
+        undoPlayerReset()
+        assertEquals(PlayerActionBarWidth.Big, prefs.getEnum(playerActionBarWidthKey, PlayerActionBarWidth.Medium))
+        assertTrue(prefs.getBoolean(playerActionBarFollowsTimelineKey, false))
+        assertFalse(prefs.getBoolean(actionspacedevenlyKey, true))
+        assertEquals("""["lyrics"]""", prefs.getString(playerActionBarButtonOrderKey, null))
+        assertEquals("""["queue"]""", prefs.getString(miniPlayerButtonOrderKey, null))
+    }
+}

@@ -15,8 +15,8 @@ import androidx.media3.datasource.cache.Cache
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.appContext
-import app.n_zik.android.components.settings.common.LocalSettingsPlayerRestart
-import app.n_zik.android.components.settings.common.SettingsPlayerRestart
+import app.n_zik.android.components.settings.common.reset.LocalSettingsPlayerRestart
+import app.n_zik.android.components.settings.common.reset.SettingsPlayerRestart
 import app.n_zik.android.components.settings.data.CleanupResult
 import app.n_zik.android.components.settings.data.captureLibraryStreamingCleanup
 import app.n_zik.android.components.settings.data.cleanConfirmedStreamingFromLibrary

@@ -12,8 +12,8 @@ import kotlinx.coroutines.CoroutineScope
 
 import app.n_zik.android.R
 import app.n_zik.android.components.player.lyrics.provider.LyricsProvider
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
-import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewDemo
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.enums.lyrics.LyricsType

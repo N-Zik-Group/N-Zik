@@ -11,7 +11,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import app.n_zik.android.LocalDownloadHelper
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.models.Info

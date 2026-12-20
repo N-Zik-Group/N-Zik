@@ -21,10 +21,10 @@ import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.InteractiveDialog
 import app.n_zik.android.components.dialog.common.ToggleItem
 import app.n_zik.android.components.dialog.common.ToggleListDialog
-import app.n_zik.android.components.settings.common.OtherSettingsEntry
-import app.n_zik.android.components.settings.common.OrganizedSettingsCategories
-import app.n_zik.android.components.settings.common.SettingsNestedOption
-import app.n_zik.android.components.settings.common.ambiguousSettingsCategoryIds
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.registry.OrganizedSettingsCategories
+import app.n_zik.android.components.settings.common.navigation.SettingsNestedOption
+import app.n_zik.android.components.settings.common.registry.ambiguousSettingsCategoryIds
 import app.n_zik.android.utils.preferences
 
 /** Opens the per-page history choices. */

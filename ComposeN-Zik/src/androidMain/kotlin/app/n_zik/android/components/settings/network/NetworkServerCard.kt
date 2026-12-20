@@ -1,14 +1,14 @@
 package app.n_zik.android.components.settings.network
 
-import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import app.n_zik.android.R
 import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.components.settings.common.SettingsSectionCard
-import app.n_zik.android.components.settings.common.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 
 @Composable
 internal fun NetworkServerCard(query: String, navController: NavController, modifier: Modifier = Modifier) {

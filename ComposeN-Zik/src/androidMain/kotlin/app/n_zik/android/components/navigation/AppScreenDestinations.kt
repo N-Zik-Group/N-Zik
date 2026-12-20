@@ -14,11 +14,13 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
-import app.n_zik.android.components.settings.appearance.preview.CREATOR_PROFILE_TARGET_ARGUMENT
+import app.n_zik.android.components.settings.appearance.preview.creators.CREATOR_PROFILE_TARGET_ARGUMENT
 import app.n_zik.android.components.settings.appearance.preview.THEME_STORE_CREATOR_TAB
-import app.n_zik.android.components.settings.appearance.preview.ThemeStoreCreatorTarget
+import app.n_zik.android.components.settings.appearance.preview.creators.CreatorProfileSettings
+import app.n_zik.android.components.settings.appearance.preview.creators.ThemeStoreCreatorTarget
 import app.n_zik.android.components.settings.appearance.preview.ThemeStoreSection
-import app.n_zik.android.components.settings.common.UPDATER_SETTINGS_TARGET_ARGUMENT
+import app.n_zik.android.components.settings.appearance.preview.submissions.ThemeSubmissionPage
+import app.n_zik.android.components.settings.common.registry.UPDATER_SETTINGS_TARGET_ARGUMENT
 import app.n_zik.android.components.ui.screens.bridge.BridgeServerScreen
 import app.n_zik.android.components.ui.screens.bridge.BridgeSettingsTargetArgument
 import app.n_zik.android.components.ui.screens.listentogether.ListenTogetherScreen
@@ -166,7 +168,7 @@ internal fun NavGraphBuilder.appScreenDestinations(
     ) { entry ->
         val targetKey = entry.arguments?.getString(CREATOR_PROFILE_TARGET_ARGUMENT)
         val target = ThemeStoreCreatorTarget.entries.firstOrNull { it.opensProfileEditor && it.routeKey == targetKey }
-        app.n_zik.android.components.settings.appearance.preview.CreatorProfileSettings(navController, miniPlayer, target)
+        CreatorProfileSettings(navController, miniPlayer, target)
     }
 
     chromeComposable(
@@ -174,7 +176,7 @@ internal fun NavGraphBuilder.appScreenDestinations(
         arguments = listOf(navArgument("themeId") { type = NavType.StringType }),
     ) { entry ->
         val themeId = entry.arguments?.getString("themeId") ?: return@chromeComposable
-        app.n_zik.android.components.settings.appearance.preview.ThemeSubmissionPage(navController, miniPlayer, themeId)
+        ThemeSubmissionPage(navController, miniPlayer, themeId)
     }
 
     chromeComposable(

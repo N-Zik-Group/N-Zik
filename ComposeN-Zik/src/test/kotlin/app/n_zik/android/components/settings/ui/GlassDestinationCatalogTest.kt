@@ -12,7 +12,7 @@ import app.n_zik.android.components.glass.policy.contextMode
 import app.n_zik.android.components.glass.policy.mode
 import app.n_zik.android.components.glass.policy.usesGlassContour
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.components.settings.common.searchSettingsEntries
+import app.n_zik.android.components.settings.common.search.searchSettingsEntries
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

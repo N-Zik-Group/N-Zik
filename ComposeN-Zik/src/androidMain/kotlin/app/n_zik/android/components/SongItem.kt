@@ -1,6 +1,6 @@
 package app.n_zik.android.components
 
-import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.glass.feedback.glassGlobalIndication
 
 import app.n_zik.android.components.ui.insetPressIndication

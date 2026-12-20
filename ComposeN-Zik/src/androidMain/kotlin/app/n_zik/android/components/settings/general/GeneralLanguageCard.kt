@@ -1,7 +1,7 @@
 package app.n_zik.android.components.settings.general
 
 import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.settings.common.settingsSearchTarget
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import androidx.compose.ui.Modifier
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.runtime.Composable
@@ -26,8 +26,8 @@ import app.n_zik.android.utils.appLanguageForLocales
 import app.n_zik.android.utils.localeListForAppLanguage
 import app.n_zik.android.utils.shouldRecreateActivity
 import app.n_zik.android.components.dialog.common.ValueSelectorDialog
-import app.n_zik.android.components.settings.common.OtherSettingsEntry
-import app.n_zik.android.components.settings.common.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 
 /** Language card: app language entry, dialog title shows the current system locale. */
 @Composable

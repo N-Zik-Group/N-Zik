@@ -4,7 +4,7 @@ import app.n_zik.android.utils.preferences
 
 import android.content.Context
 import app.n_zik.android.R
-import app.n_zik.android.components.settings.appearance.preview.prepareCreatorThemeStoreFork
+import app.n_zik.android.components.settings.appearance.preview.creators.prepareCreatorThemeStoreFork
 import app.n_zik.android.components.ui.screens.profiles.profileSecurePrefs
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.profiles.profileDataPrefs

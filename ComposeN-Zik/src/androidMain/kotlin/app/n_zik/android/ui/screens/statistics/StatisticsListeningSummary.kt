@@ -28,7 +28,7 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
-import app.n_zik.android.components.settings.common.SettingsEntry
+import app.n_zik.android.components.settings.common.controls.SettingsEntry
 import app.n_zik.android.utils.color
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.thumbnailShape

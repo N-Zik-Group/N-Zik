@@ -2884,3 +2884,13 @@ Other:
 - test(playback): isolate download, history and guest search fixtures
   - AutoLibraryPodcastBrowseTest now isolates synthetic downloads from the shared cache. RestoredDownloadHttpTest uses a matching network scope for cached URLs.
   - PlayerServiceModernAudioStartupTest isolates local history recording to exercise sync direction. StreamResolverPageCacheTestBase stubs guestSearchItems for video artist lookups.
+Refactor:
+- refactor(settings): organize settings and theme previews by responsibility
+  - Moved 137 Kotlin sources and 79 test files into category, shared settings and preview packages. Updated callers, SettingsAutoUpdateKt mock targets and maintenance paths.
+  - Preserved the Android component and WorkManager class names, both Theme Store screen paths and the shared ThemePreviewFormatKt facade.
+Fixed:
+- fix(settings): hide outgoing controls from accessibility when the exit animation starts
+  - SettingsCardTransitions.kt now applies menuPageInteraction to AnimatedVisibility so disabled Rewind options leave the accessibility tree while fading out.
+Other:
+- test(settings): align account and data fixtures with the settings screens
+  - AccountsSettingsEmbeddingWiringTest supplies explicit Listen Together state. DataSettingsWiringTest stubs countHistoryEntries() to match DataHistoryCard.
