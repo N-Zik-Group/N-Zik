@@ -3,20 +3,20 @@ package app.n_zik.android.components.dialog.common
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.menu.isCurrentMenu
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.navigation.RESET_BROWSE_ALIAS_KEY_PREFIX
 import app.n_zik.android.core.database.trackBrowseIdOrigin
 import app.n_zik.android.core.database.trackBrowseIdOriginKey
 import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.preferences
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
-import timber.log.Timber
 
 internal class BrowseIdSave {
     var saving by mutableStateOf(false)

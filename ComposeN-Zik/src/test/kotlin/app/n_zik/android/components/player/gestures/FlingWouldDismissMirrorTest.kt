@@ -1,21 +1,21 @@
 package app.n_zik.android.components.player.gestures
-
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.VectorConverter
-import androidx.compose.foundation.gestures.DraggableState
-import androidx.compose.runtime.MonotonicFrameClock
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.foundation.gestures.DraggableState
+import androidx.compose.runtime.MonotonicFrameClock
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import app.n_zik.android.components.player.sheet.flingWouldDismiss
 import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
 import app.n_zik.android.ui.screens.player.scene.dismissedAnchor
-import app.n_zik.android.components.flingWouldDismiss
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.test.TestCoroutineScheduler
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Test
 
 /**
  * Pins the [flingWouldDismiss] mirror against the real [PlayerSheetState.performFling] dismiss

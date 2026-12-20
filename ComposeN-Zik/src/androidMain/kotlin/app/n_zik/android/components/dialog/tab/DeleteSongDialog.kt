@@ -1,11 +1,12 @@
 package app.n_zik.android.components.dialog.tab
 
+import java.io.File
+import java.io.IOException
 import android.content.ContentUris
 import android.provider.MediaStore
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
-
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -15,29 +16,27 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import timber.log.Timber
+import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
+import app.n_zik.android.components.menu.state.LocalMenuState
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.themed.DeleteDialog
-import app.n_zik.android.core.utils.Toaster
-import timber.log.Timber
-import java.io.File
-import java.io.IOException
-import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
-import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @UnstableApi
 open class DeleteSongDialog(

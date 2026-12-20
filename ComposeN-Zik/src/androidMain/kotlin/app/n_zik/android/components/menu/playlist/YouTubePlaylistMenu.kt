@@ -1,7 +1,6 @@
 package app.n_zik.android.components.menu.playlist
 
 import java.io.ByteArrayOutputStream
-
 import android.content.ContentResolver
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -27,9 +26,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
@@ -38,9 +37,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.components.dialog.common.DefaultDialog
@@ -49,13 +46,14 @@ import app.n_zik.android.components.dialog.common.DialogFrame
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.media.extractYouTubePlaylistId
 import app.n_zik.android.components.glass.controls.GlassTextField
-import app.n_zik.android.components.ui.NzikCheckbox
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.core.youtube.rememberYouTubeAction
-import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.components.tab.toolbar.Clickable
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.ui.toggles.NzikCheckbox
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.core.youtube.rememberYouTubeAction
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.innertube.YouTubeAction
 import app.n_zik.innertube.YouTubePlaylistEditor

@@ -13,8 +13,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -25,8 +25,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.media3.common.MediaItem
@@ -37,21 +37,20 @@ import androidx.navigation.NavController
 import app.n_zik.android.LocalIsShowingLyrics
 import app.n_zik.android.LocalIsShowingVisualizer
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
-import app.n_zik.android.components.discoverButtonIconRes
-import app.n_zik.android.ui.components.themed.PlaylistsMenu
-import app.n_zik.android.components.player.miniplayer.GlassMiniPlayerIconButton
+import app.n_zik.android.components.glass.queue.LocalEmbeddedQueueMini
+import app.n_zik.android.components.player.actions.PlayerChangingAction
 import app.n_zik.android.components.player.actions.isActivePlayerDownload
 import app.n_zik.android.components.player.actions.playerDownloadActionEnabled
 import app.n_zik.android.components.player.actions.playerDownloadActionVisible
 import app.n_zik.android.components.player.actions.playerDownloadLabelRes
 import app.n_zik.android.components.player.controls.rememberPlayerSkipAvailability
-import app.n_zik.android.components.radioButtonIcon
-import app.n_zik.android.components.shuffleButtonIcon
+import app.n_zik.android.components.player.miniplayer.GlassMiniPlayerIconButton
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.tab.toggleExplicitRadio
+import app.n_zik.android.components.ui.icons.discoverButtonIconRes
+import app.n_zik.android.components.ui.icons.radioButtonIcon
+import app.n_zik.android.components.ui.icons.shuffleButtonIcon
 import app.n_zik.android.core.navigation.LocalMiniPlayerQueueRequest
-import app.n_zik.android.components.glass.queue.LocalEmbeddedQueueMini
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.MiniPlayerButton
@@ -59,22 +58,23 @@ import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.PendingMiniPlayerAction
 import app.n_zik.android.enums.QueueLoopType
 import app.n_zik.android.listentogether.guestLockedAlpha
-import app.n_zik.android.playback.services.audio.AudioOutputManager
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.components.player.actions.PlayerChangingAction
+import app.n_zik.android.playback.services.audio.AudioOutputManager
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.utils.playNextIfAvailable
 import app.n_zik.android.playback.utils.seekPreviousIfAvailable
+import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.ui.screens.player.queue.LocalQueueSmartShuffle
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon
+import app.n_zik.android.utils.DOWNLOAD_STATE_ABSENT
 import app.n_zik.android.utils.autoLoadSongsInQueueKey
 import app.n_zik.android.utils.discoverKey
 import app.n_zik.android.utils.getDislikedIcon
+import app.n_zik.android.utils.getDownloadState
 import app.n_zik.android.utils.getLikedIcon
 import app.n_zik.android.utils.getUnlikedIcon
 import app.n_zik.android.utils.intent
-import app.n_zik.android.utils.DOWNLOAD_STATE_ABSENT
-import app.n_zik.android.utils.getDownloadState
 import app.n_zik.android.utils.isNetworkAvailableComposable
 import app.n_zik.android.utils.isStreamingCached
 import app.n_zik.android.utils.manageDownload
@@ -83,8 +83,8 @@ import app.n_zik.android.utils.saveLyricsStateKey
 import app.n_zik.android.utils.saveVisualizerStateKey
 import app.n_zik.android.utils.showLyricsStateKey
 import app.n_zik.android.utils.showVisualizerStateKey
-import app.n_zik.android.utils.visualizerEnabledKey
 import app.n_zik.android.utils.shuffleQueue
+import app.n_zik.android.utils.visualizerEnabledKey
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalAnimationApi::class, ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalTextApi::class)

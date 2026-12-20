@@ -1,7 +1,6 @@
 package app.n_zik.android.components.navigation.header
 
 import kotlin.math.roundToInt
-
 import android.app.NotificationManager
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -44,20 +43,17 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import kotlinx.coroutines.delay
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.artistThumbnailShape
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.settings.BurgerMenuSettingsDialog
 import app.n_zik.android.components.glass.actions.GlassActionGroup
 import app.n_zik.android.components.glass.actions.GlassActionGroupItem
 import app.n_zik.android.components.glass.actions.GlassActionGroupNativeItem
 import app.n_zik.android.components.glass.actions.GlassActionIconSize
-import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.actions.GlassVerticalActionGroup
 import app.n_zik.android.components.glass.actions.LocalGlassActionCellSize
 import app.n_zik.android.components.glass.material.glassAreaContour
 import app.n_zik.android.components.glass.menu.glassMenuTrigger
+import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassContour
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
@@ -65,17 +61,19 @@ import app.n_zik.android.components.settings.appearance.preview.rendering.LocalT
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.settings.ui.visibleActions
-import app.n_zik.android.components.ui.ToolbarGlyph
 import app.n_zik.android.components.ui.screens.notifications.InboxPreferences
 import app.n_zik.android.components.ui.screens.notifications.InboxReadKey
 import app.n_zik.android.components.ui.screens.notifications.inboxEntries
 import app.n_zik.android.components.ui.screens.notifications.inboxIdentity
 import app.n_zik.android.components.ui.screens.profiles.ProfileAvatarFrame
 import app.n_zik.android.components.ui.screens.profiles.ProfileFaceAvatar
-import app.n_zik.android.components.ui.toolbarInformation
+import app.n_zik.android.components.ui.toolbar.ToolbarGlyph
+import app.n_zik.android.components.ui.toolbar.toolbarInformation
 import app.n_zik.android.core.navigation.currentSearchShortcutRoute
 import app.n_zik.android.core.navigation.shouldShowSearchShortcut
 import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.ui.styling.artistThumbnailShape
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape

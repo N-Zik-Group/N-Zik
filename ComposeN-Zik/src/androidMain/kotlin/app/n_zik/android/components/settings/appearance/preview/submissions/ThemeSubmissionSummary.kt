@@ -1,7 +1,6 @@
 package app.n_zik.android.components.settings.appearance.preview.submissions
 
 import java.io.File
-
 import android.content.Context
 import android.net.Uri
 import android.text.format.Formatter
@@ -23,10 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-
-import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.controls.PageButton
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.settings.appearance.preview.ThemeSettingsCategoryRow
@@ -43,7 +39,9 @@ import app.n_zik.android.components.settings.appearance.preview.store.rememberSt
 import app.n_zik.android.components.settings.common.controls.SettingsCardSectionDivider
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
-import app.n_zik.android.components.ui.NzikCheckbox
+import app.n_zik.android.components.ui.toggles.NzikCheckbox
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 
 @Composable

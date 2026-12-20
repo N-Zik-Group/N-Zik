@@ -16,24 +16,23 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.playlist.canOfferPlaylistDeleteAction
 import app.n_zik.android.components.playlist.launchLocalPlaylistDeletion
 import app.n_zik.android.components.playlist.playlistDeletionConfirmationText
 import app.n_zik.android.components.playlist.removeStoredPlaylistSongs
 import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.toolbar.Descriptive
+import app.n_zik.android.components.tab.toolbar.Dialog
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.components.tab.toolbar.Descriptive
-import app.n_zik.android.components.tab.toolbar.Dialog
-import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 /** Owns the screen's delete toolbar action and its confirmation target. */

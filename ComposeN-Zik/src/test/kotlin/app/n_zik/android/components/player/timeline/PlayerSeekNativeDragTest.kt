@@ -25,21 +25,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.components.glass.policy.GlassSettings
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.PlayerTimelineType
-import app.n_zik.android.extensions.audiobar.views.ProgressPercentage
-import app.n_zik.android.extensions.audiobar.views.SeekBarStaticAudioWaves
-import app.n_zik.android.extensions.audiobar.views.SeekBarVisualizer
-import app.n_zik.android.ui.components.SeekBar
-import app.n_zik.android.ui.components.SeekBarColored
-import app.n_zik.android.ui.components.SeekBarCustom
-import app.n_zik.android.ui.components.SeekBarThin
-import app.n_zik.android.ui.components.SeekBarWaved
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.typographyOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -49,6 +34,21 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.ui.sliders.SeekBar
+import app.n_zik.android.components.ui.sliders.SeekBarColored
+import app.n_zik.android.components.ui.sliders.SeekBarCustom
+import app.n_zik.android.components.ui.sliders.SeekBarThin
+import app.n_zik.android.components.ui.sliders.SeekBarWaved
+import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.PlayerTimelineType
+import app.n_zik.android.extensions.audiobar.views.ProgressPercentage
+import app.n_zik.android.extensions.audiobar.views.SeekBarStaticAudioWaves
+import app.n_zik.android.extensions.audiobar.views.SeekBarVisualizer
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.typographyOf
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)

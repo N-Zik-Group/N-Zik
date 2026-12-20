@@ -9,14 +9,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.ui.iconBadgeBackground
-import app.n_zik.android.components.ui.iconBadgeGlyphColor
+import app.n_zik.android.components.tab.toolbar.Menu
+import app.n_zik.android.components.ui.icons.iconBadgeBackground
+import app.n_zik.android.components.ui.icons.iconBadgeGlyphColor
 import app.n_zik.android.components.ui.toggles.Switch
 import app.n_zik.android.enums.MenuStyle
-import app.n_zik.android.components.tab.toolbar.Menu
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
 
 @Composable

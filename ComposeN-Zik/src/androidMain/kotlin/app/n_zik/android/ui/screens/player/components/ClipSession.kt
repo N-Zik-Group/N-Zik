@@ -2,50 +2,48 @@ package app.n_zik.android.ui.screens.player.components
 
 import java.net.UnknownHostException
 import java.util.Locale
-
 import android.content.Context
 import android.net.ConnectivityManager
 import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.Stable
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.Player
-import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.VideoSize
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.MediaSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
+import app.n_zik.android.R
+import app.n_zik.android.components.menu.state.MenuState
+import app.n_zik.android.playback.services.sabr.SabrBootstrapExpiredException
 import app.n_zik.android.playback.services.video.AutoVideoQuality
-import app.n_zik.android.playback.services.video.VideoThroughput
-import app.n_zik.android.playback.services.video.createPlayerVideoMediaSource
 import app.n_zik.android.playback.services.video.PlayerVideoSource
 import app.n_zik.android.playback.services.video.PlayerVideoStream
-import app.n_zik.android.playback.services.sabr.SabrBootstrapExpiredException
+import app.n_zik.android.playback.services.video.VideoThroughput
+import app.n_zik.android.playback.services.video.createPlayerVideoMediaSource
 import app.n_zik.android.playback.services.video.videoHeightLimit
 import app.n_zik.android.playback.services.video.videoQualityForNetwork
-import app.n_zik.android.R
-import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.isConnectionMetered
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.videoSubtitleLanguageKey
 import app.n_zik.android.utils.videoSubtitlesEnabledKey
 import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.clipCaptions
 import app.n_zik.innertube.requests.CaptionSelectionUnavailable
 import app.n_zik.innertube.requests.ClipCaptions
 import app.n_zik.innertube.requests.ClipCue
+import app.n_zik.innertube.requests.clipCaptions
 
 internal fun Context.clipMetered(): Boolean? {
     val manager = getSystemService(ConnectivityManager::class.java) ?: return null

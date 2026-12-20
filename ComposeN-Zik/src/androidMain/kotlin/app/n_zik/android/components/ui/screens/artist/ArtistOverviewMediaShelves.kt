@@ -16,17 +16,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import app.n_zik.innertube.Innertube
-
 import app.n_zik.android.components.menu.album.OnlineAlbumItemMenu
 import app.n_zik.android.components.menu.artist.OnlineArtistItemMenu
 import app.n_zik.android.components.menu.playlist.OnlinePlaylistItemMenu
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.menu.video.VideoItemMenu
 import app.n_zik.android.components.navigation.onlinePlaylistRoute
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.items.AlbumItem
 import app.n_zik.android.ui.items.AlbumItemPlaceholder
 import app.n_zik.android.ui.items.ArtistItem
@@ -39,6 +37,7 @@ import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.forcePlay
+import app.n_zik.innertube.Innertube
 
 @OptIn(ExperimentalFoundationApi::class)
 @UnstableApi

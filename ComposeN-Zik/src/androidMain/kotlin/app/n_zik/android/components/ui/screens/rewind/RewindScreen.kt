@@ -1,9 +1,6 @@
 package app.n_zik.android.components.ui.screens.rewind
 
 import java.io.File
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
@@ -60,12 +57,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import timber.log.Timber
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.material.LocalGlassImageDecorationsEnabled
-import app.n_zik.android.components.ui.iconBadgeBackground
+import app.n_zik.android.components.ui.icons.iconBadgeBackground
 import app.n_zik.android.components.ui.screens.rewind.slides.RewindActionFeedback
 import app.n_zik.android.components.ui.screens.rewind.slides.RewindColors
 import app.n_zik.android.components.ui.screens.rewind.slides.rewindActionShape
@@ -74,6 +71,7 @@ import app.n_zik.android.core.rewind.GenerateMode
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.generateRewindPlaylist
 import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.DataStoreUtils
 
 internal const val RewindDeckPageCount = 16

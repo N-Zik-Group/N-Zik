@@ -9,21 +9,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
-import app.n_zik.android.R
-import app.n_zik.android.components.menu.isCurrentMenu
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.playback.utils.Shuffler
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.components.tab.toolbar.ConfirmDialog
-import app.n_zik.android.components.tab.toolbar.Descriptive
-import app.n_zik.android.components.tab.toolbar.MenuIcon
-import app.n_zik.android.utils.ToastRelay
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import app.n_zik.android.R
+import app.n_zik.android.components.menu.isCurrentMenu
+import app.n_zik.android.components.menu.state.LocalMenuState
+import app.n_zik.android.components.menu.state.MenuState
+import app.n_zik.android.components.tab.toolbar.ConfirmDialog
+import app.n_zik.android.components.tab.toolbar.Descriptive
+import app.n_zik.android.components.tab.toolbar.MenuIcon
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.playback.utils.Shuffler
+import app.n_zik.android.utils.ToastRelay
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 internal class Reposition private constructor(
     activeState: MutableState<Boolean>,

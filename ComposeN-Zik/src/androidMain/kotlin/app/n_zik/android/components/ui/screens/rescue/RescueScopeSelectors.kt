@@ -18,9 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-
 import app.n_zik.android.R
-import app.n_zik.android.components.ui.chipsViewport
+import app.n_zik.android.components.ui.layout.chipsViewport
 
 @Composable
 internal fun RescueCategorySelector(

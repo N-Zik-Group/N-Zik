@@ -15,26 +15,25 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.components.ui.PressFeedbackHorizontalInset
-import app.n_zik.android.components.ui.horizontalLayoutOutset
-import app.n_zik.android.ui.components.LocalMenuScrollState
+import app.n_zik.android.components.menu.state.LocalMenuScrollState
+import app.n_zik.android.components.ui.feedback.PressFeedbackHorizontalInset
+import app.n_zik.android.components.ui.feedback.horizontalLayoutOutset
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
-
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.styling.uiRoundnessShape
 
 object ListMenu {
 

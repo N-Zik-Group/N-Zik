@@ -1,16 +1,14 @@
 // Adapted from RiPlay (GPL-3.0, license checked at upstream revision f69d6760bd09b29e18591cdc1339d3dd8b6bdf55).
 package app.n_zik.android.components.musicbrainz.insights
 
-import app.n_zik.android.ui.components.ShimmerSlot
-import app.n_zik.android.utils.player.playNextFromSwipe
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -35,31 +33,33 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.components.tab.ItemSize
-import app.n_zik.android.ui.items.AlbumItem
-import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.ui.items.AlbumItemPlaceholder
-import app.n_zik.android.R
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.SongItem
+import app.n_zik.android.R
 import app.n_zik.android.components.menu.album.OnlineAlbumItemMenu
+import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.musicbrainz.KeywordChips
+import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.tab.ItemSize
+import app.n_zik.android.components.ui.loading.ShimmerSlot
+import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager
-import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.ui.items.AlbumItem
+import app.n_zik.android.ui.items.AlbumItemPlaceholder
+import app.n_zik.android.ui.items.SongItem
+import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
+import app.n_zik.android.utils.Preference.HOME_ALBUM_ITEM_SIZE
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.withHistorySource
 import app.n_zik.android.utils.center
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.forcePlay
+import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.utils.Preference.HOME_ALBUM_ITEM_SIZE
-import app.n_zik.android.ui.styling.uiRoundnessShape
+import app.n_zik.android.utils.withHistorySource
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

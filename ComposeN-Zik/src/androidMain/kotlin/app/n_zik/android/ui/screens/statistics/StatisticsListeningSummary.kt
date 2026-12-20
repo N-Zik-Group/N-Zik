@@ -1,15 +1,8 @@
 package app.n_zik.android.ui.screens.statistics
 
-import app.n_zik.android.ui.components.ShimmerSlot
-import app.n_zik.android.components.glass.controls.glassChipBackground
-
-import androidx.compose.ui.draw.clip
-
-import app.n_zik.android.ui.styling.uiRoundnessShape
-
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,19 +12,22 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.components.glass.controls.glassChipBackground
+import app.n_zik.android.components.settings.common.controls.SettingsEntry
+import app.n_zik.android.components.ui.loading.ShimmerSlot
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
-import app.n_zik.android.components.settings.common.controls.SettingsEntry
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.thumbnailShape
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.color
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.ui.styling.thumbnailShape
 
 @Composable
 internal fun StatisticsListeningSummary(title: String?, summary: String?, forceShimmer: Boolean) {

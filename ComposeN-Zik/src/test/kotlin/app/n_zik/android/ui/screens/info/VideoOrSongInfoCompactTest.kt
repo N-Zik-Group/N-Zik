@@ -27,13 +27,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-
 import app.n_zik.android.R
+import app.n_zik.android.components.ui.loading.LocalShimmerClock
+import app.n_zik.android.components.ui.loading.ShimmerClock
 import app.n_zik.android.core.database.ArtistTable
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.enums.FontType
-import app.n_zik.android.ui.components.LocalShimmerClock
-import app.n_zik.android.ui.components.ShimmerClock
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

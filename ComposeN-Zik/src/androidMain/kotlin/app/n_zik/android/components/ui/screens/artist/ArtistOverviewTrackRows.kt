@@ -7,14 +7,14 @@ import androidx.compose.ui.Modifier
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.components.ui.CollectionRecommendationSong
-import app.n_zik.android.components.ui.CollectionSmartShuffle
-import app.n_zik.android.components.ui.CollectionTrackRow
+import app.n_zik.android.components.ui.collection.CollectionRecommendationSong
+import app.n_zik.android.components.ui.collection.CollectionSmartShuffle
+import app.n_zik.android.components.ui.collection.CollectionTrackRow
+import app.n_zik.android.components.ui.swipe.SwipeablePlaylistItem
+import app.n_zik.android.components.ui.swipe.playlistSwipeDownload
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.SwipeablePlaylistItem
-import app.n_zik.android.ui.components.playlistSwipeDownload
+import app.n_zik.android.ui.items.SongItem
 import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.utils.asMediaItem
 

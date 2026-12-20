@@ -48,16 +48,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mikepenz.hypnoticcanvas.shaderBackground
-
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
-import app.n_zik.android.components.glass.material.capture.LocalGlassMaterialSource
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCombinedBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
+import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
+import app.n_zik.android.components.glass.material.capture.LocalGlassMaterialSource
 import app.n_zik.android.components.glass.policy.glassContentCaptureEnabled
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
-import app.n_zik.android.components.ui.iconBadgeBackground
+import app.n_zik.android.components.ui.icons.iconBadgeBackground
 import app.n_zik.android.components.ui.screens.rewind.rewindCaptureMode
 import app.n_zik.android.components.ui.screens.rewind.rewindShareCaptureActive
 import app.n_zik.android.components.ui.screens.rewind.rewindSlideShaders

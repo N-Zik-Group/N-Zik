@@ -2,7 +2,6 @@ package app.n_zik.android.components.dialog.common
 
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
-
 import android.app.Application
 import android.os.Looper
 import androidx.compose.foundation.shape.CircleShape
@@ -40,22 +39,22 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.dialog.media.runAdmittedDownloadBatch
-import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
 import app.n_zik.android.components.dialog.tab.DeleteSongDialog
+import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
+import app.n_zik.android.components.menu.state.LocalMenuState
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.tab.SmartTrash
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.components.ui.screens.home.songs.likedSongsSyncButton
 import app.n_zik.android.components.tab.toolbar.MenuIcon
-import app.n_zik.android.utils.LikedSongsImportOwner
+import app.n_zik.android.components.ui.screens.home.songs.likedSongsSyncButton
+import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
+import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.download.utils.MyDownloadHelper
@@ -63,12 +62,11 @@ import app.n_zik.android.enums.BuiltInPlaylist
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
+import app.n_zik.android.utils.LikedSongsImportOwner
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")

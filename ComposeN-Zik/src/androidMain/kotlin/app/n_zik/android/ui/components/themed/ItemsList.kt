@@ -16,13 +16,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 import app.n_zik.android.R
 import app.n_zik.android.components.search.SearchNoResults
+import app.n_zik.android.components.ui.loading.LazyShimmer
+import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
+import app.n_zik.android.components.ui.loading.rememberShimmerRows
 import app.n_zik.android.compose.persist.persist
-import app.n_zik.android.ui.components.LazyShimmer
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.ui.components.rememberShimmerRows
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.utils.plus

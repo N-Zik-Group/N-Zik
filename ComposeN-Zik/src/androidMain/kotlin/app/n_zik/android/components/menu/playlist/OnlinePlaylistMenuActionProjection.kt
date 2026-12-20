@@ -6,18 +6,17 @@ import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
-
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.openExternalMenuLink
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.menu.withMenuClick
+import app.n_zik.android.components.tab.toolbar.Clickable
+import app.n_zik.android.components.tab.toolbar.Descriptive
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.core.database.PlaylistLinkKind
 import app.n_zik.android.core.database.playlistLinkKind
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.models.Playlist
-import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.components.tab.toolbar.Clickable
-import app.n_zik.android.components.tab.toolbar.Descriptive
-import app.n_zik.android.components.tab.toolbar.MenuIcon
 
 internal fun onlinePlaylistMenuSections(
     context: Context,

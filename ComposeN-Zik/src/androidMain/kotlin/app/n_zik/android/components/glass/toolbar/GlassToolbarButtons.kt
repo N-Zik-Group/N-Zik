@@ -29,9 +29,6 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.glass.policy.GlassArea
-import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.actions.GlassActionCellHeight
 import app.n_zik.android.components.glass.actions.GlassActionCellWidth
 import app.n_zik.android.components.glass.actions.GlassActionGroup
@@ -44,8 +41,6 @@ import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
 import app.n_zik.android.components.glass.controls.LiquidButton
 import app.n_zik.android.components.glass.feedback.glassGlobalIndication
-import app.n_zik.android.components.glass.policy.forArea
-import app.n_zik.android.components.glass.policy.glassSurfaceDarkness
 import app.n_zik.android.components.glass.material.IconContrast
 import app.n_zik.android.components.glass.material.LocalGlassBackdrop
 import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
@@ -56,16 +51,21 @@ import app.n_zik.android.components.glass.material.glassFilmColor
 import app.n_zik.android.components.glass.material.glassMaterial
 import app.n_zik.android.components.glass.material.glassPaneForeground
 import app.n_zik.android.components.glass.material.surfaceBackdropColor
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.forArea
+import app.n_zik.android.components.glass.policy.glassSurfaceDarkness
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.navigation.header.TabToolBar
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.components.tab.toolbar.EllipsisMenuComponent
 import app.n_zik.android.components.tab.toolbar.RenderToolbarButtons
-import app.n_zik.android.components.ui.InlineCircularLoader
-import app.n_zik.android.components.ui.ToolbarGlyph
-import app.n_zik.android.components.ui.nativeControlIndication
-import app.n_zik.android.components.ui.toolbarInformation
+import app.n_zik.android.components.ui.icons.nativeControlIndication
+import app.n_zik.android.components.ui.loading.InlineCircularLoader
+import app.n_zik.android.components.ui.toolbar.ToolbarGlyph
+import app.n_zik.android.components.ui.toolbar.toolbarInformation
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** Individual toolbar controls use the same roundness policy as native short and long actions. */

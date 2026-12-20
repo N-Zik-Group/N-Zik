@@ -27,11 +27,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.settings.SettingsDialogTabRow
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.components.settings.appearance.preview.catalog.StorePreview
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
@@ -44,6 +41,9 @@ import app.n_zik.android.components.settings.appearance.preview.store.StorePrevi
 import app.n_zik.android.components.settings.appearance.preview.store.ThemeCardSurface
 import app.n_zik.android.components.settings.appearance.preview.store.rememberStorePreview
 import app.n_zik.android.components.settings.appearance.preview.submissions.submissionPreviewLabel
+import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
 
 @Composable
 internal fun ThemeGalleryPlaceholder() {

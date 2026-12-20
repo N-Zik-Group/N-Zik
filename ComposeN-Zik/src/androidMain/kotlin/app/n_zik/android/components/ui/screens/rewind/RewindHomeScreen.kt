@@ -4,7 +4,6 @@ import java.time.Month
 import java.time.Year
 import java.time.format.TextStyle
 import java.util.Locale
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,14 +32,13 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.rememberDataStoreBooleanPreference
 

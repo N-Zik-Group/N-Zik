@@ -3,12 +3,11 @@ package app.n_zik.android.components.ui.screens.artist
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
-import app.n_zik.android.ui.components.LocalMenuState
+import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.MenuIcon
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 
 @Composable
 internal fun artistLibraryToolbarAction(

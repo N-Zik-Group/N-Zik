@@ -1,7 +1,6 @@
 package app.n_zik.android.components.ui.app
 
 import java.util.Locale
-
 import android.annotation.SuppressLint
 import android.content.res.Configuration
 import android.os.Build
@@ -21,8 +20,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -39,29 +38,29 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import timber.log.Timber
-
 import app.n_zik.android.MainActivity
 import app.n_zik.android.MainActivity.Companion.action_albums
 import app.n_zik.android.MainActivity.Companion.action_library
 import app.n_zik.android.MainActivity.Companion.action_search
 import app.n_zik.android.MainActivity.Companion.action_songs
 import app.n_zik.android.MainActivity.Companion.actions_artists
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.overlay.GlassMenuHostState
-import app.n_zik.android.components.settings.common.reset.SettingsPlayerRestartState
+import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.navigation.dock.rememberBottomNavigationImeLift
 import app.n_zik.android.components.navigation.nav.GlassNavigationBarHeight
 import app.n_zik.android.components.navigation.sideNavigationOwnsHeader
 import app.n_zik.android.components.player.miniplayer.TOP_NAV_BAR_HEIGHT
+import app.n_zik.android.components.settings.common.reset.SettingsPlayerRestartState
 import app.n_zik.android.components.theme.DYNAMIC_THEME_RESPECT_BRIGHTNESS_DEFAULT
 import app.n_zik.android.components.theme.ProvideAnimatedAppearance
 import app.n_zik.android.components.theme.ambientArtworkPaint
 import app.n_zik.android.components.theme.appearanceBackground
 import app.n_zik.android.components.theme.dynamicThemeRespectBrightnessKey
 import app.n_zik.android.components.theme.startupAppearance
+import app.n_zik.android.components.ui.loading.rememberShimmerClock
 import app.n_zik.android.components.ui.screens.home.screen.OPEN_SEARCH_SHORTCUT
 import app.n_zik.android.core.navigation.MiniPlayerQueueInterceptor
 import app.n_zik.android.core.navigation.rememberScaffoldScrollConnection
@@ -78,22 +77,21 @@ import app.n_zik.android.enums.PlayerPosition
 import app.n_zik.android.extensions.discord.DiscordUiState
 import app.n_zik.android.extensions.pip.setAutoEnterPip
 import app.n_zik.android.extensions.pip.supportsPictureInPicture
-import app.n_zik.android.utils.enablePictureInPictureAutoKey
-import app.n_zik.android.utils.enablePictureInPictureKey
 import app.n_zik.android.playback.services.diagnostics.UiFrameClockDiagnostics
-import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.rememberShimmerClock
 import app.n_zik.android.ui.saveable.TolerantAppearanceStateSaver
 import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
 import app.n_zik.android.ui.screens.player.scene.rememberPlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.InitDownloader
 import app.n_zik.android.utils.animatedGradientKey
 import app.n_zik.android.utils.audioQualityFormatKey
 import app.n_zik.android.utils.colorPaletteModeKey
 import app.n_zik.android.utils.colorPaletteNameKey
 import app.n_zik.android.utils.currentMediaItemIdAsState
+import app.n_zik.android.utils.enablePictureInPictureAutoKey
+import app.n_zik.android.utils.enablePictureInPictureKey
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.playerPositionKey

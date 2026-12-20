@@ -16,7 +16,6 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import app.n_zik.android.components.ui.UiTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -36,12 +35,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
-import app.n_zik.android.components.ui.iconBadgeBackground
+import app.n_zik.android.components.ui.buttons.UiButton
+import app.n_zik.android.components.ui.buttons.UiTextButton
+import app.n_zik.android.components.ui.icons.iconBadgeBackground
+import app.n_zik.android.components.ui.loading.ShimmerSlot
 import app.n_zik.android.modules.FfmpegModule
 import app.n_zik.android.modules.ModuleCatalog
 import app.n_zik.android.modules.ModuleDefinition
@@ -49,9 +49,9 @@ import app.n_zik.android.modules.ModuleManager
 import app.n_zik.android.modules.ModuleRemoteProbe
 import app.n_zik.android.modules.ModuleState
 import app.n_zik.android.modules.ModuleUpdateStatus
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.DOWNLOAD_INDICATOR_SIZE_NORMAL
 import app.n_zik.android.utils.DOWNLOAD_INDICATOR_STROKE_WIDTH
@@ -242,7 +242,7 @@ private fun MarketplaceModuleCard(
 
                     is ModuleState.FAILED -> Column {
                         Text(state.message)
-                        app.n_zik.android.components.ui.UiButton(
+                        UiButton(
                             onClick = { scope.launch { manager.ensureReady(def) } },
                         ) {
                             Text(stringResource(R.string.modules_retry))

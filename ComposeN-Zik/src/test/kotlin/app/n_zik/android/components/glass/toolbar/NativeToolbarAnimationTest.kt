@@ -31,7 +31,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import app.n_zik.android.components.navigation.header.TabToolBar
 import app.n_zik.android.components.tab.toolbar.Button
-import app.n_zik.android.components.ui.ToolbarGlyph
+import app.n_zik.android.components.ui.toolbar.ToolbarGlyph
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)

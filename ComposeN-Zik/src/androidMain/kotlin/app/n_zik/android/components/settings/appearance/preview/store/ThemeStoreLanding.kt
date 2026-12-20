@@ -36,14 +36,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
-import app.n_zik.android.components.AppPullToRefreshBox
 import app.n_zik.android.components.glass.actions.GlassFloatingActions
 import app.n_zik.android.components.glass.actions.glassFloatingActionContent
 import app.n_zik.android.components.glass.actions.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.pullrefresh.AppPullToRefreshBox
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchEmptySpace
 import app.n_zik.android.components.search.UnifiedSearchBar
@@ -68,12 +67,12 @@ import app.n_zik.android.components.settings.appearance.preview.downloads.downlo
 import app.n_zik.android.components.settings.appearance.preview.rememberThemeStoreDownloadQueue
 import app.n_zik.android.components.settings.appearance.preview.submissions.ThemeWithdrawalDialog
 import app.n_zik.android.components.settings.common.navigation.SettingsScrollToTop
+import app.n_zik.android.components.ui.loading.LazyShimmer
+import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
+import app.n_zik.android.components.ui.loading.rememberShimmerRows
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.enums.TransitionEffect
-import app.n_zik.android.ui.components.LazyShimmer
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.ui.components.rememberShimmerRows
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.preferences

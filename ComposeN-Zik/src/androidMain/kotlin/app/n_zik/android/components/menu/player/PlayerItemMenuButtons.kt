@@ -3,16 +3,15 @@ package app.n_zik.android.components.menu.player
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.playlist.OpenCollectionMenuAction
 import app.n_zik.android.components.menu.song.unlinkedTrackMenuArtistNames
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.song.GoToArtist
+import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.utils.podcastBrowseId
 import app.n_zik.android.utils.splitArtistNames
 

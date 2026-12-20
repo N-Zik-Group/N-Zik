@@ -36,8 +36,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import app.n_zik.android.components.player.lyrics.karaoke.KaraokePressShape
-import app.n_zik.android.components.ui.HorizontallyInsetShape
-import app.n_zik.android.components.ui.ShapedPressFeedback
+import app.n_zik.android.components.ui.feedback.HorizontallyInsetShape
+import app.n_zik.android.components.ui.feedback.ShapedPressFeedback
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [33])

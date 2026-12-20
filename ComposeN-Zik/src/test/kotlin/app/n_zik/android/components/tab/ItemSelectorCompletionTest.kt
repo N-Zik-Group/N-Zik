@@ -5,9 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.test.junit4.createComposeRule
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.components.tab.toolbar.MenuIcon
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -16,6 +13,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.components.menu.state.LocalMenuState
+import app.n_zik.android.components.menu.state.MenuState
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

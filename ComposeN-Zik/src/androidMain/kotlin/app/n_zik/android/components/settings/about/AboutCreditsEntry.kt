@@ -6,6 +6,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,28 +17,24 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import androidx.compose.ui.text.TextStyle
-import app.n_zik.android.components.settings.common.controls.ModernSettingsEntry
-import app.n_zik.android.components.settings.common.controls.SettingsDescription
-import app.n_zik.android.components.settings.common.search.settingsSearchTarget
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.components.ShimmerSlot
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.semiBold
+import androidx.compose.ui.unit.dp
 import dev.jeziellago.compose.markdowntext.MarkdownText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import app.n_zik.android.R
+import app.n_zik.android.components.settings.common.controls.ModernSettingsEntry
+import app.n_zik.android.components.settings.common.controls.SettingsDescription
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
+import app.n_zik.android.components.ui.loading.ShimmerSlot
+import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.semiBold
 
 @Composable
 internal fun AboutCreditsEntry() {

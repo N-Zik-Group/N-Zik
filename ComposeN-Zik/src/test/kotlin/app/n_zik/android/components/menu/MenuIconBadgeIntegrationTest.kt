@@ -16,23 +16,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.components.tab.toolbar.MenuIcon
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.ColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.Typography
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.R
-import app.n_zik.android.components.glass.policy.glassEnabledKey
-import app.n_zik.android.components.ui.iconBadgeBackground
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -40,6 +31,15 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import app.n_zik.android.R
+import app.n_zik.android.components.glass.policy.glassEnabledKey
+import app.n_zik.android.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.ui.icons.iconBadgeBackground
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.ColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.Typography
+import app.n_zik.android.utils.preferences
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)

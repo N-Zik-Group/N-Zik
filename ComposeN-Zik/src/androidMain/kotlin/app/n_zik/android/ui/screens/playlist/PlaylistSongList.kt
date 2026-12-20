@@ -4,7 +4,6 @@
 package app.n_zik.android.ui.screens.playlist
 
 import java.util.Locale
-
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -13,8 +12,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -45,26 +44,26 @@ import app.n_zik.android.components.dialog.playlist.RenamePlaylistAuthorDialog
 import app.n_zik.android.components.dialog.playlist.RenamePlaylistDialog
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.menu.menuAllowsTrack
+import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.playlist.launchOnlinePlaylistBookmark
 import app.n_zik.android.components.playlist.rememberOnlinePlaylistBookmark
 import app.n_zik.android.components.playlist.rememberPlaylistDownloadStates
-import app.n_zik.android.components.radioButtonIcon
-import app.n_zik.android.components.rememberSongRowMetadata
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
-import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.settings.ui.visibleActions
-import app.n_zik.android.components.shuffleButtonIcon
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.tab.shuffleMenuQueueApplied
 import app.n_zik.android.components.tab.toggleCollectionRadio
-import app.n_zik.android.components.ui.CollectionFavoritesKind
-import app.n_zik.android.components.ui.collectionToolbarAction
-import app.n_zik.android.components.ui.rememberCollectionFavoritesButton
-import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
+import app.n_zik.android.components.ui.collection.CollectionFavoritesKind
+import app.n_zik.android.components.ui.collection.collectionToolbarAction
+import app.n_zik.android.components.ui.collection.rememberCollectionFavoritesButton
+import app.n_zik.android.components.ui.collection.rememberCollectionSmartShuffle
+import app.n_zik.android.components.ui.icons.radioButtonIcon
+import app.n_zik.android.components.ui.icons.shuffleButtonIcon
+import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager
@@ -78,12 +77,10 @@ import app.n_zik.android.enums.MaxSongs
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.utils.Shuffler
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.adaptiveThumbnailContent
+import app.n_zik.android.ui.items.rememberSongRowMetadata
 import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.withHistorySource
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.contentTranslationLanguage
 import app.n_zik.android.utils.contentTranslationTarget
@@ -96,7 +93,9 @@ import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.utils.player.queueMediaItemsOffMain
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.startPlaylistRowDownload
+import app.n_zik.android.utils.withHistorySource
 import app.n_zik.innertube.Innertube
+import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 
 @ExperimentalTextApi
 @SuppressLint("SuspiciousIndentation")

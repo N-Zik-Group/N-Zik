@@ -15,16 +15,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
-
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-
+import app.n_zik.android.components.ui.loading.ShimmerHost
+import app.n_zik.android.components.ui.loading.rememberShimmerAlpha
+import app.n_zik.android.components.ui.loading.shimmerMotionEnabled
 import app.n_zik.android.core.coil.ArtworkLoadingGroup
 import app.n_zik.android.core.coil.LocalArtworkLoadingGroup
-import app.n_zik.android.ui.components.ShimmerHost
-import app.n_zik.android.ui.components.rememberShimmerAlpha
-import app.n_zik.android.ui.components.shimmerMotionEnabled
 
 internal fun pendingShelfSlots(received: Int, expected: Int, pending: Boolean): Int =
     if (pending) (expected - received).coerceAtLeast(0) else 0

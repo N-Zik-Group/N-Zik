@@ -32,16 +32,15 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
-
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
-import app.n_zik.android.components.glass.controls.PageButton as Button
+import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.navigation.Skeleton
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.settings.accounts.ListenTogetherSettingsCard
 import app.n_zik.android.components.settings.common.navigation.SettingsPageDescription
+import app.n_zik.android.components.settings.common.navigation.SettingsPageTitle
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.listentogether.ConnectionState
@@ -49,13 +48,13 @@ import app.n_zik.android.listentogether.INVITE_ROOM_CODE_KEY
 import app.n_zik.android.listentogether.LISTEN_TOGETHER_BLOCKED_REASON
 import app.n_zik.android.listentogether.LISTEN_TOGETHER_JOIN_BLOCKED_REASON
 import app.n_zik.android.listentogether.ListenTogetherManager
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.components.settings.common.navigation.SettingsPageTitle
 import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.semiBold
+import app.n_zik.android.components.glass.controls.PageButton as Button
 
 private const val TAG = "ListenTogetherScreen"
 internal const val PREF_USERNAME = "listen_together_username"

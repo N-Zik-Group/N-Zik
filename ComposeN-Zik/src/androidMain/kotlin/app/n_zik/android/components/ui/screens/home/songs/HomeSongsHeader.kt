@@ -6,17 +6,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.ui.Alignment
-
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.toolbar.GlassToolbarButtons
 import app.n_zik.android.components.tab.Search
-import app.n_zik.android.components.ui.CollectionSmartShuffleCount
-import app.n_zik.android.enums.BuiltInPlaylist
-import app.n_zik.android.enums.FilterBy
 import app.n_zik.android.components.tab.TabHeader
 import app.n_zik.android.components.tab.toolbar.Button
-import app.n_zik.android.ui.components.themed.HeaderInfo
+import app.n_zik.android.components.ui.collection.CollectionSmartShuffleCount
 import app.n_zik.android.components.ui.screens.home.header.CollapsibleTitleRow
+import app.n_zik.android.enums.BuiltInPlaylist
+import app.n_zik.android.enums.FilterBy
+import app.n_zik.android.ui.components.themed.HeaderInfo
 
 @Composable
 internal fun HomeSongsHeader(

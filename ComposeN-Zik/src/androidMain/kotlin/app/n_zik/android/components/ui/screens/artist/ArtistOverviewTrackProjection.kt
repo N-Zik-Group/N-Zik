@@ -2,14 +2,13 @@ package app.n_zik.android.components.ui.screens.artist
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-
-import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.components.search.matchesCollectionSearch
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
-import app.n_zik.android.components.ui.CollectionSmartShuffle
-import app.n_zik.android.components.ui.CollectionTrackRow
-import app.n_zik.android.components.ui.collectionTrackRows
-import app.n_zik.android.components.ui.trackRows
+import app.n_zik.android.components.ui.collection.CollectionSmartShuffle
+import app.n_zik.android.components.ui.collection.CollectionTrackRow
+import app.n_zik.android.components.ui.collection.collectionTrackRows
+import app.n_zik.android.components.ui.collection.trackRows
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.enums.ContentType
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.screens.searchresult.projectItemsPage

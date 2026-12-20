@@ -1,7 +1,6 @@
 package app.n_zik.android.components.ui.screens.home.feed.sections
 
 import java.util.Locale
-
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.ScrollableDefaults
@@ -34,35 +33,37 @@ import androidx.core.os.ConfigurationCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-
-import app.n_zik.android.utils.localHomeSection
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.fromSurface
-import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.rememberSongRowArtistCredits
-import app.n_zik.android.components.rememberSongRowMetadata
-import app.n_zik.android.components.song.resolveSongDisplayMetadata
-import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.menu.SelectionMenu
 import app.n_zik.android.components.menu.artist.OnlineArtistItemMenu
 import app.n_zik.android.components.menu.playlist.OnlinePlaylistItemMenu
+import app.n_zik.android.components.menu.state.LocalMenuState
+import app.n_zik.android.components.song.resolveSongDisplayMetadata
+import app.n_zik.android.components.ui.loading.ShimmerHost
+import app.n_zik.android.components.ui.screens.home.loading.ProgressiveShelfItem
+import app.n_zik.android.components.ui.screens.home.loading.ShelfPlaceholder
+import app.n_zik.android.components.ui.screens.home.playback.playbackCards
+import app.n_zik.android.components.ui.screens.home.playback.remainingShelfItems
+import app.n_zik.android.components.ui.screens.home.playback.shelfTracks
 import app.n_zik.android.core.database.BookmarkStateManager
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.enums.Countries
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.ShimmerHost
 import app.n_zik.android.ui.items.ArtistItem
 import app.n_zik.android.ui.items.ArtistItemPlaceholder
 import app.n_zik.android.ui.items.PlaylistItem
 import app.n_zik.android.ui.items.PlaylistItemPlaceholder
+import app.n_zik.android.ui.items.SongItem
 import app.n_zik.android.ui.items.SongItemPlaceholder
+import app.n_zik.android.ui.items.rememberSongRowArtistCredits
+import app.n_zik.android.ui.items.rememberSongRowMetadata
 import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
+import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.bold
@@ -70,13 +71,10 @@ import app.n_zik.android.utils.center
 import app.n_zik.android.utils.color
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.forcePlay
+import app.n_zik.android.utils.fromSurface
+import app.n_zik.android.utils.localHomeSection
 import app.n_zik.android.utils.semiBold
 import app.n_zik.innertube.Innertube
-import app.n_zik.android.components.ui.screens.home.loading.ProgressiveShelfItem
-import app.n_zik.android.components.ui.screens.home.loading.ShelfPlaceholder
-import app.n_zik.android.components.ui.screens.home.playback.playbackCards
-import app.n_zik.android.components.ui.screens.home.playback.remainingShelfItems
-import app.n_zik.android.components.ui.screens.home.playback.shelfTracks
 
 @Composable
 private fun RankedChartRow(

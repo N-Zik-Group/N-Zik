@@ -1,7 +1,6 @@
 package app.n_zik.android.components.settings.appearance.preview.store
 
 import java.io.File
-
 import android.graphics.BitmapFactory
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -37,20 +36,20 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import app.n_zik.android.R
 import app.n_zik.android.components.settings.appearance.preview.catalog.StorePreview
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
+import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
+import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 // Same portrait frame as the official catalogue assets.
 internal const val StorePreviewAspectRatio = 780f / 1736f

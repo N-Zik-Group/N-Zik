@@ -16,17 +16,12 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.toArgb
 import timber.log.Timber
-import app.n_zik.android.components.glass.policy.GlassArea
-import app.n_zik.android.components.glass.policy.GlassSettings
-import app.n_zik.android.components.glass.policy.GlassTintSource
-import app.n_zik.android.components.glass.policy.LocalGlassArtworkColor
 import app.n_zik.android.components.glass.artwork.GlassArtworkContent
 import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.LayerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCombinedBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.components.glass.policy.forArea
 import app.n_zik.android.components.glass.material.LocalSwipeMovingContent
 import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
 import app.n_zik.android.components.glass.material.capture.LocalGlassMaterialSource
@@ -37,10 +32,15 @@ import app.n_zik.android.components.glass.material.glassFilmColor
 import app.n_zik.android.components.glass.material.glassMaterial
 import app.n_zik.android.components.glass.material.glassNativeSurfaceTint
 import app.n_zik.android.components.glass.material.surfaceBackdropColor
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.GlassTintSource
+import app.n_zik.android.components.glass.policy.LocalGlassArtworkColor
+import app.n_zik.android.components.glass.policy.forArea
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.components.ui.HorizontallyInsetShape
-import app.n_zik.android.components.ui.PressFeedbackHorizontalInset
+import app.n_zik.android.components.ui.feedback.HorizontallyInsetShape
+import app.n_zik.android.components.ui.feedback.PressFeedbackHorizontalInset
 
 /** Builds the native row input without sampling its containing page. */
 @Composable

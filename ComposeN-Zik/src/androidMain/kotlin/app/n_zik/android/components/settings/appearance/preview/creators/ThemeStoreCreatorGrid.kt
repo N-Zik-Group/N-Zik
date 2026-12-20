@@ -17,7 +17,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-
 import app.n_zik.android.R
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchEmptySpace
@@ -31,10 +30,10 @@ import app.n_zik.android.components.settings.appearance.preview.store.ThemeStore
 import app.n_zik.android.components.settings.appearance.preview.store.matchesStoreSearchTerm
 import app.n_zik.android.components.settings.appearance.preview.store.storeSearchTerm
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
-import app.n_zik.android.components.ui.UiRetryButton
-import app.n_zik.android.ui.components.LazyShimmer
-import app.n_zik.android.ui.components.ShimmerRows
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
+import app.n_zik.android.components.ui.buttons.UiRetryButton
+import app.n_zik.android.components.ui.loading.LazyShimmer
+import app.n_zik.android.components.ui.loading.ShimmerRows
+import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 
 internal fun LazyGridScope.creatorDetailItems(
     authorFade: ShimmerRows,

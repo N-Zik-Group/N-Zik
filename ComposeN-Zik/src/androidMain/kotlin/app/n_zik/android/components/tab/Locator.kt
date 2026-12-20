@@ -12,20 +12,20 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.R
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import timber.log.Timber
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.MenuState
+import app.n_zik.android.R
+import app.n_zik.android.components.menu.state.LocalMenuState
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.DynamicColor
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.utils.currentMediaItemIdAsState
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
-import timber.log.Timber
 
 @UnstableApi
 class Locator private constructor(

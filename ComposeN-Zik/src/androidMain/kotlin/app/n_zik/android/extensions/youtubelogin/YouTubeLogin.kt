@@ -19,9 +19,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -34,17 +34,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.ui.AccountSheetWebView
-import app.n_zik.android.components.ui.InlineCircularLoader
-import app.n_zik.android.components.ui.UiButton
-import app.n_zik.android.components.ui.UiTextButton
 import app.n_zik.android.R
+import app.n_zik.android.components.settings.accounts.AccountSheetWebView
+import app.n_zik.android.components.ui.buttons.UiButton
+import app.n_zik.android.components.ui.buttons.UiTextButton
+import app.n_zik.android.components.ui.loading.InlineCircularLoader
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.encryptedPreferences
 import app.n_zik.android.utils.getActiveProfile

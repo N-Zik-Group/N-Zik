@@ -25,9 +25,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-
 import app.n_zik.android.LocalPlayerAwareWindowInsets
-import app.n_zik.android.ui.components.rememberShimmerTransition
+import app.n_zik.android.components.ui.loading.rememberShimmerTransition
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

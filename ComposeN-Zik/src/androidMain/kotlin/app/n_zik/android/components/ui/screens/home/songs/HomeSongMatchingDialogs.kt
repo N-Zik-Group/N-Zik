@@ -7,19 +7,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.res.stringResource
-
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.components.dialog.common.InProgressDialog
 import app.n_zik.android.components.dialog.search.MatchResultsDialog
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.core.matching.SongMatch
 import app.n_zik.android.core.matching.SongMatchState
 import app.n_zik.android.core.matching.SongMatchStatus
 import app.n_zik.android.core.matching.loadSongMatchFailures
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.MenuState
 
 @Composable
 internal fun HomeSongMatchingDialogs(

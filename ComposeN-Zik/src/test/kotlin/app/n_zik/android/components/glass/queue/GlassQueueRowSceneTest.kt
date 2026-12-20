@@ -47,6 +47,7 @@ import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
 import app.n_zik.android.components.glass.material.LocalGlassBackdrop
 import app.n_zik.android.components.song.EmptySongMetadataRule
+import app.n_zik.android.ui.items.SongItem
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
@@ -264,7 +265,7 @@ class GlassQueueRowSceneTest {
                         CompositionLocalProvider(LocalQueueRowBackdrop provides rowUnderlay) {
                             LazyColumn(Modifier.size(280.dp, 180.dp)) {
                                 items(2) { index ->
-                                    app.n_zik.android.components.SongItem(
+                                    SongItem(
                                         app.n_zik.android.models.Song(if (index == 0) "local:neighbor" else "local:current",
                                             "${EXPLICIT_PREFIX}Current", "Artist", "1:00", null),
                                         showThumbnail = false, isLiked = true, inPlaylist = false,

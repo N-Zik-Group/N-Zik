@@ -2,26 +2,26 @@ package app.n_zik.android.components.playlist
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.utils.rememberPreference
+import kotlinx.coroutines.CancellationException
+import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.components.tab.StatefulMenuIcon
+import app.n_zik.android.components.menu.state.LocalMenuState
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.podcast.repairEditablePodcastOrigins
+import app.n_zik.android.components.tab.StatefulMenuIcon
 import app.n_zik.android.core.database.canRefreshPlaylist
 import app.n_zik.android.core.database.isReadOnlyPlaylistSource
 import app.n_zik.android.core.database.podcastSourceBrowseId
+import app.n_zik.android.models.Playlist
 import app.n_zik.android.utils.playlist.PlaylistRefreshPreferences
-import kotlinx.coroutines.CancellationException
-import timber.log.Timber
+import app.n_zik.android.utils.rememberPreference
 
 /** Toolbar and menu action share the same profile-scoped per-playlist preference. */
 class PlaylistRefreshOnOpenAction(

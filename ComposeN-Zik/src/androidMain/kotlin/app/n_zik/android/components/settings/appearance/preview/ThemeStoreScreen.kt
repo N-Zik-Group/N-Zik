@@ -17,9 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.navigation.Skeleton
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
@@ -31,11 +29,12 @@ import app.n_zik.android.components.settings.appearance.preview.store.StoreTab
 import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLanding
 import app.n_zik.android.components.settings.appearance.preview.store.canonicalStoreTags
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
+import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
 
 internal enum class ThemeStoreSection(val routeKey: String, val label: Int, val downloaded: Boolean = false) {
     New("new", R.string.theme_store_new),

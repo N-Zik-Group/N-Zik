@@ -6,27 +6,27 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.navigation.NavController
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import app.n_zik.android.R
-import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.components.menu.song.unlinkedTrackMenuArtistNames
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.menu.navigateToMenuEntity
+import app.n_zik.android.components.menu.song.unlinkedTrackMenuArtistNames
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.song.artistMenuIdentity
 import app.n_zik.android.components.song.isEditedArtistId
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.core.ondevice.isDeviceArtistId
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.Artist
-import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.splitArtistNames
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 internal fun List<Innertube.Info<NavigationEndpoint.Endpoint.Browse>>?.toAlbumCreditArtists(): List<Artist> =
     orEmpty().mapNotNull { author ->

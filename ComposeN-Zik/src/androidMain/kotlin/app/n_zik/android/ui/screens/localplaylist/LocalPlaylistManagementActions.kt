@@ -1,24 +1,33 @@
 package app.n_zik.android.ui.screens.localplaylist
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.navigation.NavController
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.RenderAboveMenu
-import app.n_zik.android.components.dialog.playlist.ChangePlaylistCoverDialog
 import app.n_zik.android.components.dialog.playlist.ChangePlaylistBrowseIdDialog
+import app.n_zik.android.components.dialog.playlist.ChangePlaylistCoverDialog
 import app.n_zik.android.components.dialog.playlist.RenamePlaylistAuthorDialog
 import app.n_zik.android.components.dialog.playlist.RenamePlaylistDialog
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.playlist.launchSavedPlaylistBookmarkToggle
 import app.n_zik.android.components.podcast.launchSavedPodcastBookmarkToggle
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewSession
+import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.core.database.canBookmarkPlaylist
 import app.n_zik.android.core.database.isPlaylistBookmarked
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.findPlaylistThumbnail
+import app.n_zik.android.core.profiles.playlistThumbnailProfile
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.Playlist
@@ -26,17 +35,8 @@ import app.n_zik.android.ui.components.themed.Bookmark
 import app.n_zik.android.ui.components.themed.Playlist
 import app.n_zik.android.ui.components.themed.ResetThumbnail
 import app.n_zik.android.ui.components.themed.ThumbnailPicker
-import app.n_zik.android.core.profiles.findPlaylistThumbnail
-import app.n_zik.android.core.profiles.playlistThumbnailProfile
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.playlist.resetPlaylistThumbnail
-import android.content.Context
-import androidx.compose.runtime.MutableState
-import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewSession
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.components.tab.toolbar.Button
-import app.n_zik.android.ui.components.MenuState
-import kotlinx.coroutines.CoroutineScope
 
 @Composable
 internal fun rememberLocalPlaylistBookmark(

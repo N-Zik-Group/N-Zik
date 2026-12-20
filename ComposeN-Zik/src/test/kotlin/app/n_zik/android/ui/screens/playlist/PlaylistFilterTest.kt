@@ -1,11 +1,5 @@
 package app.n_zik.android.ui.screens.playlist
 
-import app.n_zik.android.components.ui.CollectionSmartShuffle
-import app.n_zik.android.enums.PlaylistSwipeAction
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.utils.asSong
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.NavigationEndpoint
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -15,6 +9,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.components.ui.collection.CollectionSmartShuffle
+import app.n_zik.android.enums.PlaylistSwipeAction
+import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.asSong
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.models.NavigationEndpoint
 
 /**
  * Issue #606: Mutating the source list made successive searches filter only the previous results.

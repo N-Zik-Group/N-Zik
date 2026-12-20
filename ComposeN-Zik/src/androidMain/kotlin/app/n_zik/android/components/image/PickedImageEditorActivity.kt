@@ -9,17 +9,17 @@ import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.widget.Toolbar
+import com.yalantis.ucrop.UCrop
+import com.yalantis.ucrop.UCropActivity
+import com.yalantis.ucrop.view.UCropView
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.R
-import app.n_zik.android.ui.components.applyInterfaceLayoutDirection
+import app.n_zik.android.components.ui.layout.applyInterfaceLayoutDirection
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import com.yalantis.ucrop.UCrop
-import com.yalantis.ucrop.UCropActivity
-import com.yalantis.ucrop.view.UCropView
 import com.yalantis.ucrop.R as CropR
 
 /** App-owned adapter for Yalantis/uCrop 2.2.11 (Apache-2.0), with isolated session ownership. */

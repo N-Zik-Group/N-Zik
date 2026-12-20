@@ -27,34 +27,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import timber.log.Timber
-
-import app.n_zik.android.utils.localHomeSection
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.fromSurface
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.utils.asMediaItem
-import app.n_zik.android.models.toUiMood
-import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.menu.playlist.LocalPlaylistItemMenu
-import app.n_zik.android.components.rememberSongRowArtistCredits
-import app.n_zik.android.components.rememberSongRowMetadata
+import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
-import app.n_zik.android.core.database.LikeStateManager
-import app.n_zik.android.core.database.PlaylistStateManager
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.models.PlaylistPreview
-import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.ShimmerTransition
-import app.n_zik.android.ui.components.rememberShimmerTransition
-import app.n_zik.android.ui.items.PlaylistItem
-import app.n_zik.android.ui.items.SongItemPlaceholders
-import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.HomePage
+import app.n_zik.android.components.ui.loading.ShimmerTransition
+import app.n_zik.android.components.ui.loading.rememberShimmerTransition
 import app.n_zik.android.components.ui.screens.home.feed.ChipItemColored
 import app.n_zik.android.components.ui.screens.home.feed.MoodCardPlaceholder
 import app.n_zik.android.components.ui.screens.home.feed.MoodItemColored
@@ -67,6 +46,26 @@ import app.n_zik.android.components.ui.screens.home.online.ytmShelfCards
 import app.n_zik.android.components.ui.screens.home.playback.moodTracks
 import app.n_zik.android.components.ui.screens.home.playback.shortcutTracks
 import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
+import app.n_zik.android.core.database.LikeStateManager
+import app.n_zik.android.core.database.PlaylistStateManager
+import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.models.PlaylistPreview
+import app.n_zik.android.models.Song
+import app.n_zik.android.models.toUiMood
+import app.n_zik.android.ui.items.PlaylistItem
+import app.n_zik.android.ui.items.SongItem
+import app.n_zik.android.ui.items.SongItemPlaceholders
+import app.n_zik.android.ui.items.rememberSongRowArtistCredits
+import app.n_zik.android.ui.items.rememberSongRowMetadata
+import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.ui.styling.uiRoundnessShape
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.asMediaItem
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.fromSurface
+import app.n_zik.android.utils.localHomeSection
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.requests.HomePage
 
 @OptIn(ExperimentalFoundationApi::class)
 @UnstableApi

@@ -45,37 +45,37 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
-import app.n_zik.android.ui.components.rememberShimmerRows
-import app.n_zik.android.ui.components.LazyShimmer
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.artist.FollowButton
 import app.n_zik.android.components.dialog.common.RenderAboveMenu
 import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
+import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.matchesCollectionSearch
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
-import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.settings.ui.ordered
-import app.n_zik.android.components.shuffleButtonIcon
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Locator
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.tab.shuffleMenuQueueApplied
-import app.n_zik.android.components.ui.CollectionButtonToolbar
-import app.n_zik.android.components.ui.CollectionFavoritesKind
-import app.n_zik.android.components.ui.CollectionRecommendationSong
-import app.n_zik.android.components.ui.CollectionSmartShuffleCount
-import app.n_zik.android.components.ui.rememberCollectionFavoritesButton
-import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
-import app.n_zik.android.components.ui.trackRows
+import app.n_zik.android.components.ui.collection.CollectionButtonToolbar
+import app.n_zik.android.components.ui.collection.CollectionFavoritesKind
+import app.n_zik.android.components.ui.collection.CollectionRecommendationSong
+import app.n_zik.android.components.ui.collection.CollectionSmartShuffleCount
+import app.n_zik.android.components.ui.collection.rememberCollectionFavoritesButton
+import app.n_zik.android.components.ui.collection.rememberCollectionSmartShuffle
+import app.n_zik.android.components.ui.collection.trackRows
+import app.n_zik.android.components.ui.icons.shuffleButtonIcon
+import app.n_zik.android.components.ui.loading.LazyShimmer
+import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
+import app.n_zik.android.components.ui.loading.rememberShimmerRows
+import app.n_zik.android.components.ui.swipe.SwipeablePlaylistItem
+import app.n_zik.android.components.ui.swipe.playlistSwipeDownload
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager
@@ -88,17 +88,15 @@ import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.utils.Shuffler
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.SwipeablePlaylistItem
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.ui.components.playlistSwipeDownload
 import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.ui.items.FullSongListPlaceholderCount
+import app.n_zik.android.ui.items.SongItem
 import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.disableScrollingTextKey
@@ -113,6 +111,7 @@ import app.n_zik.android.utils.playlistSwipeRightActionKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.withHistorySource
 import app.n_zik.innertube.requests.ArtistPage
+import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 
 @OptIn(ExperimentalMaterial3Api::class)
 @ExperimentalTextApi

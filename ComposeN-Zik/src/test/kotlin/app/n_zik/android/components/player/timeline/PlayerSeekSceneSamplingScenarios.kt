@@ -25,17 +25,16 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-
-import app.n_zik.android.components.glass.policy.GlassSettings
-import app.n_zik.android.components.glass.material.LocalGlassBackdrop
-import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
-import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.components.glass.backdrop.backdrops.LayerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
+import app.n_zik.android.components.glass.material.LocalGlassBackdrop
+import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.components.player.information.PlayerInformationGlassBlock
 import app.n_zik.android.components.player.information.PlayerInformationGlassRegion
-import app.n_zik.android.ui.components.SeekBar
+import app.n_zik.android.components.ui.sliders.SeekBar
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 internal class PlayerSeekSceneSamplingScenarios(

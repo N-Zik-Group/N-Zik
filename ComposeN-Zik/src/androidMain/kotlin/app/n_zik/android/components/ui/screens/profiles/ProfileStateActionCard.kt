@@ -17,13 +17,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.ui.components.ShimmerSlot
-import app.n_zik.android.utils.semiBold
-import app.n_zik.android.components.ui.iconBadgeBackground
+import app.n_zik.android.components.ui.icons.iconBadgeBackground
+import app.n_zik.android.components.ui.loading.ShimmerSlot
+import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.styling.uiRoundnessShape
+import app.n_zik.android.utils.semiBold
 
 /** Action card for profile creation and archive import or export. */
 @Composable

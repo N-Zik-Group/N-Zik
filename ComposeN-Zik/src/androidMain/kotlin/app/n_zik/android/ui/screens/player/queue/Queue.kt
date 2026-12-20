@@ -1,7 +1,5 @@
 package app.n_zik.android.ui.screens.player.queue
 
-import kotlinx.coroutines.flow.flowOf
-
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -37,32 +35,31 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
+import kotlinx.coroutines.flow.flowOf
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import timber.log.Timber
-
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.actions.GlassFloatingActions
+import app.n_zik.android.components.glass.feedback.glassGlobalIndication
 import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.queue.LocalQueueGlassBackdrop
 import app.n_zik.android.components.glass.queue.LocalQueueRowBackdrop
-import app.n_zik.android.components.glass.feedback.glassGlobalIndication
 import app.n_zik.android.components.glass.queue.glassQueueListBackdrop
 import app.n_zik.android.components.glass.queue.glassQueueListBackground
 import app.n_zik.android.components.glass.queue.queueContentBackground
-import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.queue.rememberQueueRowGlassBackdrop
 import app.n_zik.android.components.player.queue.findPlayerQueueWindowIndex
 import app.n_zik.android.components.player.queue.playerQueueBulkSongs
 import app.n_zik.android.components.player.queue.rememberPlayerQueueArtists
 import app.n_zik.android.components.player.queue.rememberPlayerQueueSnapshot
-import app.n_zik.android.components.rememberSongRowMetadata
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.compose.persist.persistList
 import app.n_zik.android.compose.persist.persistMap
 import app.n_zik.android.core.database.LikeStateManager
@@ -76,22 +73,22 @@ import app.n_zik.android.enums.QueueSwipeAction
 import app.n_zik.android.enums.QueueType
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.guestLockedAlpha
-import app.n_zik.android.listentogether.listenTogetherGuestLock as roomGuestLock
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
+import app.n_zik.android.ui.items.rememberSongRowMetadata
 import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.DisposableListener
 import app.n_zik.android.utils.autoLoadSongsInQueueKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.currentMediaItemIdAsState
 import app.n_zik.android.utils.currentWindow
-import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.normalizedSongId
-import app.n_zik.android.utils.player.reportQueueEdit
 import app.n_zik.android.utils.player.QueueEditResult
+import app.n_zik.android.utils.player.enqueueFromSwipe
+import app.n_zik.android.utils.player.reportQueueEdit
 import app.n_zik.android.utils.queueSwipeLeftActionKey
 import app.n_zik.android.utils.queueSwipeRightActionKey
 import app.n_zik.android.utils.queueTypeKey
@@ -100,6 +97,7 @@ import app.n_zik.android.utils.rememberQueueScrollPositionKey
 import app.n_zik.android.utils.shouldBePlaying
 import app.n_zik.android.utils.startPlaylistRowDownload
 import app.n_zik.android.utils.windows
+import app.n_zik.android.listentogether.listenTogetherGuestLock as roomGuestLock
 
 @ExperimentalTextApi
 @SuppressLint("SuspiciousIndentation")

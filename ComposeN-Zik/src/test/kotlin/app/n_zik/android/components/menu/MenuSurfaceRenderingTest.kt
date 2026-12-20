@@ -37,8 +37,8 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -48,27 +48,6 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.R
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.ColorPalette
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.Typography
-import app.n_zik.android.components.tab.toolbar.MenuIcon
-import app.n_zik.android.utils.activeProfileKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.profilePreferences
-import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.components.glass.policy.glassEnabledKey
-import app.n_zik.android.components.glass.policy.GlassStore
-import app.n_zik.android.components.menu.player.VolumeRow
-import app.n_zik.android.components.menu.player.audioOptionSelection
-import app.n_zik.android.components.menu.playlist.menuItemCount
-import app.n_zik.android.components.menu.song.SongMenuSurface
-import app.n_zik.android.components.ui.CollectionToolbar
-import app.n_zik.android.ui.components.themed.HeaderIconButton
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.models.PlaylistPreview
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -79,6 +58,27 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import app.n_zik.android.R
+import app.n_zik.android.components.glass.policy.GlassStore
+import app.n_zik.android.components.glass.policy.glassEnabledKey
+import app.n_zik.android.components.menu.player.VolumeRow
+import app.n_zik.android.components.menu.player.audioOptionSelection
+import app.n_zik.android.components.menu.playlist.menuItemCount
+import app.n_zik.android.components.menu.song.SongMenuSurface
+import app.n_zik.android.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.ui.collection.CollectionToolbar
+import app.n_zik.android.models.Playlist
+import app.n_zik.android.models.PlaylistPreview
+import app.n_zik.android.ui.components.themed.HeaderIconButton
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.ColorPalette
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.Typography
+import app.n_zik.android.utils.activeProfileKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.profilePreferences
+import app.n_zik.android.utils.setActiveProfile
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")

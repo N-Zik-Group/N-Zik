@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
-import app.n_zik.android.ui.components.MenuState
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.tab.toolbar.ConfirmDialog
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.MenuIcon

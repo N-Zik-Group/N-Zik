@@ -6,14 +6,13 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.isCurrentMenu
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isUnmatched
-import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.utils.player.enqueueOffMain

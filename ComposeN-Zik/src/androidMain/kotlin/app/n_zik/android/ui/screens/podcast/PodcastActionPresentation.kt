@@ -12,13 +12,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.tab.Search
-import app.n_zik.android.components.ui.CollectionButtonToolbar
 import app.n_zik.android.components.tab.toolbar.Button
+import app.n_zik.android.components.ui.collection.CollectionButtonToolbar
 import app.n_zik.android.ui.components.themed.HeaderIconButton
+import app.n_zik.android.ui.styling.colorPalette
 
 @Composable
 internal fun DisabledPodcastAction(icon: Int) {

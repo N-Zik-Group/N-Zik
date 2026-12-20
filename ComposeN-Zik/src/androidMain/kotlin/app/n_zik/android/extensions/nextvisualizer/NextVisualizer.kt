@@ -1,19 +1,5 @@
 package app.n_zik.android.extensions.nextvisualizer
 
-import app.n_zik.android.components.glass.policy.GlassScope
-import app.n_zik.android.components.glass.artwork.rememberGlassArtwork
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.coil.rememberDisplayArtworkSource
-import app.n_zik.android.components.glass.feedback.glassGlobalIndication
-
-import app.n_zik.android.privacy.PermissionUsageJournal
-import app.n_zik.android.privacy.PermissionFeature
-import app.n_zik.android.privacy.JournalPermission
-import app.n_zik.android.privacy.PermissionEventKind
-
-import androidx.compose.ui.draw.clip
-
-
 import android.Manifest
 import android.content.Intent
 import android.graphics.Bitmap
@@ -27,10 +13,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.utils.colorPaletteModeKey
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -39,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,71 +33,81 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import app.n_zik.android.components.player.artwork.LocalPlayerCoverOverlay
-import app.n_zik.android.components.player.artwork.LocalPlayerArtworkPaint
-import app.n_zik.android.components.theme.LocalAmbientArtworkPaint
-import app.n_zik.android.components.glass.overlay.glassOverlayCanvasViewport
-import app.n_zik.android.components.glass.policy.rememberGlassSettings
-import app.n_zik.android.components.glass.overlay.GlassOverlayControls
-import app.n_zik.android.components.glass.overlay.GlassOverlayScene
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.R
-import app.n_zik.android.drawable.APP_ICON_BITMAP
-import app.n_zik.android.core.coil.resize
-import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.ui.styling.colorPalette
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import painters.Painter
 import painters.fft.FftBar
 import painters.fft.FftCBar
 import painters.fft.FftCLine
 import painters.fft.FftCWave
-import painters.fft.FlatWave
 import painters.fft.FftLine
 import painters.fft.FftWave
+import painters.fft.FlatWave
 import painters.misc.Icon
 import painters.modifier.Compose
 import painters.modifier.Move
-import painters.modifier.Shake
+import painters.modifier.Rotate
 import painters.modifier.Scale
+import painters.modifier.Shake
 import painters.waveform.WfmAnalog
+import timber.log.Timber
 import utils.VisualizerHelper
 import views.VisualizerView
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.components.glass.overlay.GlassOverlayIconButton as IconButton
+import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.R
+import app.n_zik.android.components.glass.artwork.rememberGlassArtwork
+import app.n_zik.android.components.glass.feedback.glassGlobalIndication
+import app.n_zik.android.components.glass.overlay.GlassOverlayControls
+import app.n_zik.android.components.glass.overlay.GlassOverlayScene
+import app.n_zik.android.components.glass.overlay.glassOverlayCanvasViewport
+import app.n_zik.android.components.glass.overlay.overlayViewportShape
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.menu.state.LocalMenuState
+import app.n_zik.android.components.menu.visualizer.VisualizerSettingsMenu
+import app.n_zik.android.components.player.artwork.LocalPlayerArtworkPaint
+import app.n_zik.android.components.player.artwork.LocalPlayerCoverOverlay
+import app.n_zik.android.components.player.artwork.rememberArtworkDisplayColors
+import app.n_zik.android.components.player.background.rememberPlayerColorFade
+import app.n_zik.android.components.theme.LocalAmbientArtworkPaint
+import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.coil.rememberDisplayArtworkSource
+import app.n_zik.android.core.coil.resize
+import app.n_zik.android.drawable.APP_ICON_BITMAP
+import app.n_zik.android.enums.ColorPaletteMode
+import app.n_zik.android.privacy.JournalPermission
+import app.n_zik.android.privacy.PermissionEventKind
+import app.n_zik.android.privacy.PermissionFeature
+import app.n_zik.android.privacy.PermissionUsageJournal
 import app.n_zik.android.ui.components.themed.SecondaryTextButton
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.thumbnailShape
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.utils.colorPaletteModeKey
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.currentVisualizerKey
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.hasPermission
 import app.n_zik.android.utils.isCompositionLaunched
 import app.n_zik.android.utils.rememberPreference
-
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.utils.showvisthumbnailKey
 import app.n_zik.android.utils.showVisualizerButtonsKey
+import app.n_zik.android.utils.showvisthumbnailKey
+import app.n_zik.android.utils.visualizerCustomColorKey
 import app.n_zik.android.utils.visualizerEnabledKey
-import painters.modifier.Rotate
-import app.n_zik.android.components.glass.overlay.overlayViewportShape
-import app.n_zik.android.ui.styling.thumbnailShape
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
-import timber.log.Timber
-import app.n_zik.android.components.menu.visualizer.VisualizerSettingsMenu
-import app.n_zik.android.components.player.artwork.rememberArtworkDisplayColors
-import app.n_zik.android.components.player.background.rememberPlayerColorFade
-import app.n_zik.android.ui.components.LocalMenuState
-import androidx.compose.foundation.shape.CircleShape
 import app.n_zik.android.utils.visualizerLineThicknessKey
 import app.n_zik.android.utils.visualizerWhiteColorOptionKey
-import app.n_zik.android.utils.visualizerCustomColorKey
+import app.n_zik.android.components.glass.overlay.GlassOverlayIconButton as IconButton
 
 @OptIn(UnstableApi::class)
 @Composable

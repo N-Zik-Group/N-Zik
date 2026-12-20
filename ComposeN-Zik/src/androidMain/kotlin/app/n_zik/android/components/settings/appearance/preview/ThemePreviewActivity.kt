@@ -1,7 +1,6 @@
 package app.n_zik.android.components.settings.appearance.preview
 
 import java.io.File
-
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -56,31 +55,30 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import timber.log.Timber
-
 import app.n_zik.android.LocalIsShowingLyrics
 import app.n_zik.android.LocalIsShowingVisualizer
 import app.n_zik.android.LocalPendingMiniPlayerAction
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.LocalPlayerSheetState
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.CustomBottomSheet
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.artwork.rememberGlassArtworkDisplayColors
 import app.n_zik.android.components.glass.dialog.GlassDialogOverlayHost
-import app.n_zik.android.components.glass.overlay.GlassMenuHostState
 import app.n_zik.android.components.glass.feedback.GlassRippleProvider
+import app.n_zik.android.components.glass.menu.SharedGlassMenuSheet
+import app.n_zik.android.components.glass.overlay.GlassMenuHostState
 import app.n_zik.android.components.glass.overlay.GlassSceneContent
-import app.n_zik.android.components.glass.policy.LocalGlassArtworkColor
 import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
 import app.n_zik.android.components.glass.overlay.LocalGlassPlayerOverlayActive
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.LocalGlassArtworkColor
 import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
-import app.n_zik.android.components.glass.menu.SharedGlassMenuSheet
-import app.n_zik.android.components.glass.artwork.rememberGlassArtworkDisplayColors
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.menu.song.SongItemMenu
+import app.n_zik.android.components.menu.state.LocalMenuState
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.navigation.AppNavigation
 import app.n_zik.android.components.navigation.dock.FloatingDockDimensions
 import app.n_zik.android.components.navigation.dock.FloatingDockEnvironment
@@ -95,29 +93,7 @@ import app.n_zik.android.components.player.miniplayer.MINI_PLAYER_TOP_GAP
 import app.n_zik.android.components.player.miniplayer.TOP_NAV_BAR_HEIGHT
 import app.n_zik.android.components.player.miniplayer.miniPlayerSideInset
 import app.n_zik.android.components.player.miniplayer.miniPlayerTopInset
-import app.n_zik.android.components.theme.ProvideAppearanceAnimationClock
-import app.n_zik.android.components.theme.appearanceBackground
-import app.n_zik.android.components.ui.screens.home.header.HomeTopMiniPlayerAnchorState
-import app.n_zik.android.components.ui.screens.home.header.LocalHomeTopMiniPlayerAnchor
-import app.n_zik.android.compose.persist.LocalPersistMap
-import app.n_zik.android.enums.HomeScreenTabs
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.enums.PendingMiniPlayerAction
-import app.n_zik.android.enums.PlayerPosition
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.screens.player.miniplayer.MiniPlayer
-import app.n_zik.android.ui.screens.player.scene.Player
-import app.n_zik.android.ui.screens.player.scene.collapsedAnchor
-import app.n_zik.android.ui.screens.player.scene.expandedAnchor
-import app.n_zik.android.ui.screens.player.scene.rememberPlayerSheetState
-import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.utils.LocalPlaybackPositionClock
-import app.n_zik.android.utils.navigationBarPositionKey
-import app.n_zik.android.utils.playerPositionKey
-import app.n_zik.android.utils.rememberPlaybackPositionClock
+import app.n_zik.android.components.player.sheet.CustomBottomSheet
 import app.n_zik.android.components.settings.appearance.preview.archive.defaultThemeAppearanceDocument
 import app.n_zik.android.components.settings.appearance.preview.capture.CaptureGallery
 import app.n_zik.android.components.settings.appearance.preview.capture.ThemePreviewProgressDialog
@@ -132,6 +108,28 @@ import app.n_zik.android.components.settings.appearance.preview.rendering.ThemeP
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewSession
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewViewport
 import app.n_zik.android.components.settings.appearance.preview.rendering.rememberThemePreviewProgressAppearance
+import app.n_zik.android.components.theme.ProvideAppearanceAnimationClock
+import app.n_zik.android.components.theme.appearanceBackground
+import app.n_zik.android.components.ui.screens.home.header.HomeTopMiniPlayerAnchorState
+import app.n_zik.android.components.ui.screens.home.header.LocalHomeTopMiniPlayerAnchor
+import app.n_zik.android.compose.persist.LocalPersistMap
+import app.n_zik.android.enums.HomeScreenTabs
+import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.NavigationBarPosition
+import app.n_zik.android.enums.PendingMiniPlayerAction
+import app.n_zik.android.enums.PlayerPosition
+import app.n_zik.android.ui.screens.player.miniplayer.MiniPlayer
+import app.n_zik.android.ui.screens.player.scene.Player
+import app.n_zik.android.ui.screens.player.scene.collapsedAnchor
+import app.n_zik.android.ui.screens.player.scene.expandedAnchor
+import app.n_zik.android.ui.screens.player.scene.rememberPlayerSheetState
+import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.utils.LocalPlaybackPositionClock
+import app.n_zik.android.utils.navigationBarPositionKey
+import app.n_zik.android.utils.playerPositionKey
+import app.n_zik.android.utils.rememberPlaybackPositionClock
 
 open class ThemePreviewActivity : ComponentActivity() {
     private lateinit var player: ExoPlayer

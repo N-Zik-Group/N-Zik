@@ -41,25 +41,23 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
-
 import app.n_zik.android.LocalIsShowingLyrics
 import app.n_zik.android.LocalIsShowingVisualizer
 import app.n_zik.android.LocalPendingMiniPlayerAction
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.LocalPlayerSheetState
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.ThumbnailLayoutControls
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
+import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.player.artwork.PlayerArtworkPageKeys
-import app.n_zik.android.components.player.miniplayer.isPlayerHorizontalSwipeEnabled
 import app.n_zik.android.components.player.artwork.rememberPlayerArtworkPagerState
+import app.n_zik.android.components.player.miniplayer.isPlayerHorizontalSwipeEnabled
 import app.n_zik.android.components.player.queue.rememberPlayerQueueDuration
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.PlayerType
 import app.n_zik.android.enums.QueueLoopType
 import app.n_zik.android.enums.QueueType
-import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
 import app.n_zik.android.ui.screens.player.artwork.AnimatedPlayerBackgroundLayer
 import app.n_zik.android.ui.screens.player.artwork.PlayerArtworkGestures
@@ -81,6 +79,7 @@ import app.n_zik.android.ui.screens.player.overlay.rememberPlayerContentVisibili
 import app.n_zik.android.ui.screens.player.overlay.rememberPlayerOverlayRendering
 import app.n_zik.android.ui.screens.player.queue.PlayerQueuePanel
 import app.n_zik.android.ui.screens.player.stats.StatsForNerds
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.PlayerTrackLinks
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.disablePlayerHorizontalSwipeKey

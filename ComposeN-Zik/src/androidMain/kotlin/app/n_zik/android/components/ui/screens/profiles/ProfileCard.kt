@@ -2,7 +2,6 @@ package app.n_zik.android.components.ui.screens.profiles
 
 import java.io.File
 import java.util.Date
-
 import android.content.Context
 import android.icu.text.RelativeDateTimeFormatter
 import android.text.format.DateFormat
@@ -35,24 +34,23 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.artistThumbnailShape
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.controls.PageIconButton
 import app.n_zik.android.components.glass.controls.glassChipBackground
+import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.maintenance.formatBytes
 import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
-import app.n_zik.android.components.ui.iconBadgeBackground
+import app.n_zik.android.components.ui.icons.iconBadgeBackground
+import app.n_zik.android.components.ui.loading.ShimmerSlot
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.extensions.lastfm.lastfmAvatarUrlKey
 import app.n_zik.android.extensions.lastfm.lastfmSessionKey
 import app.n_zik.android.extensions.lastfm.lastfmUsernameKey
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.ui.styling.artistThumbnailShape
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.FACE_INITIALS_COLOR_COUNT
 import app.n_zik.android.utils.FACE_SOURCE_PROFILE

@@ -18,25 +18,25 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.glass.policy.GlassArea
-import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
 import app.n_zik.android.components.glass.controls.LiquidButton
 import app.n_zik.android.components.glass.feedback.glassGlobalIndication
-import app.n_zik.android.components.glass.policy.forArea
 import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
 import app.n_zik.android.components.glass.material.glassAreaContour
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.forArea
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.navigation.header.HeaderActionCanvasSize
 import app.n_zik.android.components.navigation.header.HeaderActionCellSize
 import app.n_zik.android.components.navigation.header.HeaderNativeActionIconSize
-import app.n_zik.android.components.ui.InlineCircularLoader
-import app.n_zik.android.components.ui.ToolbarGlyph
-import app.n_zik.android.components.ui.nativeControlIndication
-import app.n_zik.android.components.ui.reservedIconActionCanvas
-import app.n_zik.android.components.ui.toolbarInformation
+import app.n_zik.android.components.ui.icons.nativeControlIndication
+import app.n_zik.android.components.ui.icons.reservedIconActionCanvas
+import app.n_zik.android.components.ui.loading.InlineCircularLoader
+import app.n_zik.android.components.ui.toolbar.ToolbarGlyph
+import app.n_zik.android.components.ui.toolbar.toolbarInformation
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** Shared native action seat; the glyph remains independently sized. */

@@ -42,10 +42,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Semaphore
 import sh.calvin.reorderable.rememberReorderableLazyGridState
-
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.settings.HomeArtistsSettingsDialog
 import app.n_zik.android.components.dialog.settings.HomeArtistsToolbarSettingsDialog
 import app.n_zik.android.components.dialog.settings.visibleHomeToolbarIds
@@ -54,13 +52,24 @@ import app.n_zik.android.components.glass.actions.rememberGlassFloatingActionBac
 import app.n_zik.android.components.menu.artist.LocalArtistItemMenu
 import app.n_zik.android.components.menu.playlist.playlistActionsAnchor
 import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
+import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.ItemSize
 import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.toolbar.Button
+import app.n_zik.android.components.tab.toolbar.Randomizer
+import app.n_zik.android.components.ui.loading.rememberShimmerTransition
 import app.n_zik.android.components.ui.screens.home.grid.HomeGridFloatingActions
+import app.n_zik.android.components.ui.screens.home.grid.rememberHomeFilteredGrid
+import app.n_zik.android.components.ui.screens.home.header.HomeCollapsingHeader
+import app.n_zik.android.components.ui.screens.home.header.rememberHomeHeaderConnection
+import app.n_zik.android.components.ui.screens.home.ondevice.DeviceLibraryPullRefresh
+import app.n_zik.android.components.ui.screens.home.screen.HomeChromeLayout
+import app.n_zik.android.components.ui.screens.home.screen.HomePlaceholderCount
 import app.n_zik.android.compose.persist.persistList
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.OfflineMode
@@ -72,14 +81,10 @@ import app.n_zik.android.enums.FilterBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Artist
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.rememberShimmerTransition
-import app.n_zik.android.components.tab.ItemSize
-import app.n_zik.android.components.tab.toolbar.Button
-import app.n_zik.android.components.tab.toolbar.Randomizer
 import app.n_zik.android.ui.items.ArtistItemPlaceholder
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.Preference.HOME_ARTIST_ITEM_SIZE
 import app.n_zik.android.utils.YouTubeArtistProvenance
 import app.n_zik.android.utils.artistTypeKey
@@ -93,12 +98,6 @@ import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showFavoritesArtistKey
 import app.n_zik.android.utils.showHistoryArtistsKey
 import app.n_zik.android.utils.showOnDeviceArtistsKey
-import app.n_zik.android.components.ui.screens.home.grid.rememberHomeFilteredGrid
-import app.n_zik.android.components.ui.screens.home.header.HomeCollapsingHeader
-import app.n_zik.android.components.ui.screens.home.header.rememberHomeHeaderConnection
-import app.n_zik.android.components.ui.screens.home.ondevice.DeviceLibraryPullRefresh
-import app.n_zik.android.components.ui.screens.home.screen.HomeChromeLayout
-import app.n_zik.android.components.ui.screens.home.screen.HomePlaceholderCount
 
 @ExperimentalMaterial3Api
 @UnstableApi

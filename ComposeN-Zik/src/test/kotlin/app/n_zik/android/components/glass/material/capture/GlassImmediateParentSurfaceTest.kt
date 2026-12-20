@@ -29,8 +29,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.policy.GlassSettings
-import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.components.glass.actions.GlassFloatingActionIcon
 import app.n_zik.android.components.glass.actions.GlassFloatingActions
 import app.n_zik.android.components.glass.actions.glassFloatingActionContent
@@ -38,9 +36,11 @@ import app.n_zik.android.components.glass.actions.rememberGlassFloatingActionBac
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
 import app.n_zik.android.components.glass.controls.glassChipBackground
 import app.n_zik.android.components.glass.material.LocalGlassBackdrop
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.components.search.UnifiedSearchBar
 import app.n_zik.android.components.settings.common.controls.SettingsCardSurface
-import app.n_zik.android.components.ui.iconBadgeBackground
+import app.n_zik.android.components.ui.icons.iconBadgeBackground
 import app.n_zik.android.components.ui.screens.profiles.ProfileCardSurface
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

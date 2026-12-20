@@ -1,7 +1,5 @@
 package app.n_zik.android.components.ui.screens.listentogether
 
-import app.n_zik.android.components.menu.menuToggleClick
-
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -22,12 +20,14 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import timber.log.Timber
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.menuPageInteraction
+import app.n_zik.android.components.menu.menuToggleClick
+import app.n_zik.android.components.menu.state.LocalMenuEntry
+import app.n_zik.android.components.menu.state.LocalMenuScrollState
+import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.settings.accounts.ServerChooserSheet
 import app.n_zik.android.components.settings.accounts.UsernameSheet
 import app.n_zik.android.core.navigation.screenEnter
@@ -42,9 +42,7 @@ import app.n_zik.android.listentogether.ListenTogetherClient
 import app.n_zik.android.listentogether.ListenTogetherManager
 import app.n_zik.android.listentogether.ListenTogetherServers
 import app.n_zik.android.listentogether.RoomRole
-import app.n_zik.android.ui.components.LocalMenuEntry
-import app.n_zik.android.ui.components.LocalMenuScrollState
-import app.n_zik.android.ui.components.LocalMenuState
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.utils.rememberDataStoreBooleanPreference

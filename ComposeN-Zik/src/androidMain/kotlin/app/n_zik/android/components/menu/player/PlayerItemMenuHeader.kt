@@ -17,9 +17,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
+import kotlinx.coroutines.flow.distinctUntilChanged
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.glass.material.GlassHorizontalSeparator
 import app.n_zik.android.components.menu.MenuMediaHeader
 import app.n_zik.android.components.menu.MenuMediaHeaderDragHandle
@@ -30,10 +29,11 @@ import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.ui.components.themed.IconButton
+import app.n_zik.android.ui.items.SongItem
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.resolveTrackArtistName
-import kotlinx.coroutines.flow.distinctUntilChanged
 
 @OptIn(ExperimentalFoundationApi::class)
 @UnstableApi

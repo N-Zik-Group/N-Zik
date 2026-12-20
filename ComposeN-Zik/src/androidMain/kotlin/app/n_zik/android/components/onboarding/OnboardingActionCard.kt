@@ -18,20 +18,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.utils.conditional
-import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.components.settings.common.controls.SettingsCardSurface
+import app.n_zik.android.components.ui.icons.iconBadgeBackground
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
+import app.n_zik.android.utils.conditional
+import app.n_zik.android.utils.disableScrollingTextKey
+import app.n_zik.android.utils.rememberPreference
 
 /**
  * Maximum width of an onboarding card action label in dp.

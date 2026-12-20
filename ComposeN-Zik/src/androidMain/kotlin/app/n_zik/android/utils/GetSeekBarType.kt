@@ -1,6 +1,5 @@
 package app.n_zik.android.utils
 
-import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.Spacer
@@ -24,39 +23,40 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.enums.PlayerTimelineType
-import app.n_zik.android.models.ui.UiMedia
-import app.n_zik.android.ui.components.SeekBar
-import app.n_zik.android.ui.components.SeekBarColored
-import app.n_zik.android.ui.components.SeekBarCustom
-import app.n_zik.android.ui.components.SeekBarThin
-import app.n_zik.android.ui.components.SeekBarWaved
-import app.n_zik.android.ui.styling.collapsedPlayerProgressBar
+import kotlinx.coroutines.delay
+import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.components.glass.material.surfaceGlyphColor
 import app.n_zik.android.components.glass.material.surfaceProgressTrackColor
-import app.n_zik.android.themed.n_zik.screen.player.timeline.DurationIndicator
-import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.player.timeline.PENDING_SEEK_POLL_INTERVAL_MS
 import app.n_zik.android.components.player.information.PlayerDurationBounds
+import app.n_zik.android.components.player.information.playerSeekBarBounds
+import app.n_zik.android.components.player.timeline.PENDING_SEEK_POLL_INTERVAL_MS
 import app.n_zik.android.components.player.timeline.PlayerSeekGlass
 import app.n_zik.android.components.player.timeline.PlayerTimelineSlot
-import app.n_zik.android.components.player.information.playerSeekBarBounds
 import app.n_zik.android.components.player.timeline.playerSeekGestureCleanup
 import app.n_zik.android.components.player.timeline.rememberCurrentSeekEndCallback
 import app.n_zik.android.components.player.timeline.rememberCurrentSeekValueCallback
 import app.n_zik.android.components.player.timeline.rememberPlayerSeekIsPlaying
 import app.n_zik.android.components.player.timeline.shouldReleasePendingSeekPosition
 import app.n_zik.android.components.player.timeline.skipBasePosition
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.components.ui.sliders.SeekBar
+import app.n_zik.android.components.ui.sliders.SeekBarColored
+import app.n_zik.android.components.ui.sliders.SeekBarCustom
+import app.n_zik.android.components.ui.sliders.SeekBarThin
+import app.n_zik.android.components.ui.sliders.SeekBarWaved
+import app.n_zik.android.enums.PlayerTimelineType
 import app.n_zik.android.extensions.audiobar.utils.waveformDurationHint
 import app.n_zik.android.extensions.audiobar.views.ProgressPercentage
 import app.n_zik.android.extensions.audiobar.views.SeekBarStaticAudioWaves
 import app.n_zik.android.extensions.audiobar.views.SeekBarVisualizer
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
+import app.n_zik.android.models.ui.UiMedia
+import app.n_zik.android.themed.n_zik.screen.player.timeline.DurationIndicator
+import app.n_zik.android.ui.styling.collapsedPlayerProgressBar
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import kotlinx.coroutines.delay
 
 const val DURATION_INDICATOR_HEIGHT = 20
 

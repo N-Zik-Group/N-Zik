@@ -46,17 +46,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import timber.log.Timber
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.artistThumbnailShape
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DefaultDialog
 import app.n_zik.android.components.dialog.common.DialogActionList
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.InputDialog
-import app.n_zik.android.components.glass.controls.GlassTextField as TextField
 import app.n_zik.android.components.glass.controls.PageButton
 import app.n_zik.android.components.image.PickedImageEditor
 import app.n_zik.android.components.settings.accounts.GitHubAccount
@@ -72,16 +68,19 @@ import app.n_zik.android.components.settings.appearance.preview.submissions.Them
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
+import app.n_zik.android.components.ui.loading.rememberShimmerTransition
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.navigation.currentPageNavigationEntry
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.ui.styling.artistThumbnailShape
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.ui.components.rememberShimmerTransition
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.shimmerEffect
+import app.n_zik.android.components.glass.controls.GlassTextField as TextField
 
 @Composable
 internal fun CreatorProfileEditor(id: Long, login: String, target: ThemeStoreCreatorTarget?, onSaved: () -> Unit) {

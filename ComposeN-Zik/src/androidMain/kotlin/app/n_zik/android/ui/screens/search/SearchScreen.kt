@@ -1,11 +1,5 @@
 package app.n_zik.android.ui.screens.search
 
-import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
-import app.n_zik.android.components.navigation.rememberTopContentInsetProvider
-
-import app.n_zik.android.privacy.PermissionFeature
-import app.n_zik.android.privacy.PermissionUsageJournal
-
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -18,7 +12,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.zIndex
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -37,20 +30,25 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.zIndex
+import androidx.core.content.ContextCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import app.n_zik.android.compose.persist.PersistMapCleanup
 import app.n_zik.android.R
-import app.n_zik.android.components.VoiceSearchUtils
-import app.n_zik.android.components.search.SearchBarBubble
-import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.utils.VoiceSearchState
 import app.n_zik.android.components.navigation.Skeleton
 import app.n_zik.android.components.navigation.dock.searchDockTabs
-import app.n_zik.android.components.VoiceSearchOverlay
+import app.n_zik.android.components.navigation.rememberTopContentInsetProvider
+import app.n_zik.android.components.search.SearchBarBubble
+import app.n_zik.android.components.search.overlay.VoiceSearchOverlay
+import app.n_zik.android.components.search.overlay.VoiceSearchUtils
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.ui.screens.find.MusicAudioSearchOverlay
+import app.n_zik.android.compose.persist.PersistMapCleanup
+import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.utils.Toaster
-import androidx.core.content.ContextCompat
+import app.n_zik.android.privacy.PermissionFeature
+import app.n_zik.android.privacy.PermissionUsageJournal
+import app.n_zik.android.utils.VoiceSearchState
 
 @ExperimentalTextApi
 @ExperimentalFoundationApi

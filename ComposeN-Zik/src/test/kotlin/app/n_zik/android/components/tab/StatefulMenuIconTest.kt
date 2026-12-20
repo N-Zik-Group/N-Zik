@@ -1,10 +1,10 @@
 package app.n_zik.android.components.tab
 
-import app.n_zik.android.ui.components.MenuState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import app.n_zik.android.components.menu.state.MenuState
 
 class StatefulMenuIconTest {
     @Test fun `toggle retains open menu and updates live state on repeated clicks`() {

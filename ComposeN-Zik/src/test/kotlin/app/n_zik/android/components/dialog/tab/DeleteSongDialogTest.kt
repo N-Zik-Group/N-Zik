@@ -5,8 +5,8 @@ import androidx.media3.common.util.UnstableApi
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.MenuState
 
 @UnstableApi
 class DeleteSongDialogTest {

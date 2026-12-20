@@ -2,7 +2,6 @@ package app.n_zik.android.components.settings.privacy
 
 import java.text.DateFormat
 import java.util.Date
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,7 +20,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
@@ -30,23 +28,23 @@ import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.DialogButtonPlacement
 import app.n_zik.android.components.dialog.common.DialogFrame
 import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.settings.common.search.LocalSettingsTargets
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.search.SettingsDialogSearchScope
-import app.n_zik.android.components.settings.common.navigation.SettingsNestedOption
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.navigation.SettingsNestedOption
+import app.n_zik.android.components.settings.common.search.LocalSettingsTargets
+import app.n_zik.android.components.settings.common.search.SettingsDialogSearchScope
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
+import app.n_zik.android.components.ui.loading.LazyShimmer
+import app.n_zik.android.components.ui.loading.rememberShimmerRows
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.privacy.JournalPermission
 import app.n_zik.android.privacy.PermissionEventKind
 import app.n_zik.android.privacy.PermissionFeature
 import app.n_zik.android.privacy.PermissionUsageEvent
 import app.n_zik.android.privacy.PermissionUsageJournal
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.components.LazyShimmer
-import app.n_zik.android.ui.components.rememberShimmerRows
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.secondary

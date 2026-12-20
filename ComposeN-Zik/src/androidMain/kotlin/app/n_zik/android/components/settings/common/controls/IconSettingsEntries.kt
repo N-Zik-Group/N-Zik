@@ -32,18 +32,17 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.ValueSelectorDialog
-import app.n_zik.android.components.ui.horizontalLayoutOutset
-import app.n_zik.android.components.ui.iconBadgeBackground
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.components.ShimmerSlot
+import app.n_zik.android.components.ui.feedback.horizontalLayoutOutset
+import app.n_zik.android.components.ui.icons.iconBadgeBackground
+import app.n_zik.android.components.ui.loading.ShimmerSlot
 import app.n_zik.android.ui.components.themed.HeaderIconButton
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.semiBold

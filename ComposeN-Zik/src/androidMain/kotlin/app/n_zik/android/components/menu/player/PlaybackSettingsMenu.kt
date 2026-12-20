@@ -11,18 +11,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.util.UnstableApi
-
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.MenuSectionTitle
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.player.background.PLAYER_BLUR_STRENGTH_RANGE
+import app.n_zik.android.components.tab.toolbar.Menu
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.components.tab.toolbar.Menu
 import app.n_zik.android.utils.DEFAULT_LOUDNESS_BASE_GAIN
 import app.n_zik.android.utils.bassBoostStrengthLabel
 import app.n_zik.android.utils.bassboostEnabledKey

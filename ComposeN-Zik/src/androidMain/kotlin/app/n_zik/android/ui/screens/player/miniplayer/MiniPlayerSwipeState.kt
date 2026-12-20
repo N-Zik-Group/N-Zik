@@ -5,7 +5,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
-import app.n_zik.android.ui.components.swipeActionThreshold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,15 +14,16 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.media3.common.Player
-import app.n_zik.android.components.player.miniplayer.MiniPlayerSwipeAction
-import app.n_zik.android.components.player.gestures.SwipeActionLatch
-import app.n_zik.android.components.player.miniplayer.miniPlayerSwipeAction
-import app.n_zik.android.core.sync.YouTubeSync
-import app.n_zik.android.enums.MiniPlayerType
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
+import app.n_zik.android.components.player.gestures.SwipeActionLatch
+import app.n_zik.android.components.player.miniplayer.MiniPlayerSwipeAction
+import app.n_zik.android.components.player.miniplayer.miniPlayerSwipeAction
+import app.n_zik.android.components.ui.swipe.swipeActionThreshold
+import app.n_zik.android.core.sync.YouTubeSync
+import app.n_zik.android.enums.MiniPlayerType
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 @OptIn(ExperimentalMaterial3Api::class)
 internal class MiniPlayerSwipeState(

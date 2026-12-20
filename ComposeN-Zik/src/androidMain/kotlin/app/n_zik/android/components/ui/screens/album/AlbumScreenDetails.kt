@@ -2,7 +2,6 @@
 package app.n_zik.android.components.ui.screens.album
 
 import java.util.Locale
-
 import android.net.Uri
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -40,13 +39,9 @@ import dev.rebelonion.translator.Language
 import dev.rebelonion.translator.Translator
 import kotlinx.coroutines.flow.distinctUntilChanged
 import timber.log.Timber
-
-import app.n_zik.android.ui.components.rememberShimmerRows
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.album.ChangeAlbumAuthorsDialog
 import app.n_zik.android.components.dialog.album.ChangeAlbumCoverDialog
 import app.n_zik.android.components.dialog.album.ChangeAlbumTitleDialog
@@ -60,45 +55,49 @@ import app.n_zik.android.components.glass.actions.glassFloatingActionContent
 import app.n_zik.android.components.glass.actions.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.components.menu.album.albumMenuPlaybackSongs
 import app.n_zik.android.components.menu.playlist.rememberAlbumPlaylistActions
+import app.n_zik.android.components.menu.state.LocalMenuState
+import app.n_zik.android.components.navigation.header.TabToolBar
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.matchesCollectionSearch
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewDemo
-import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
-import app.n_zik.android.components.shuffleButtonIcon
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Locator
 import app.n_zik.android.components.tab.Radio
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.tab.SongShuffler
-import app.n_zik.android.components.ui.CollectionFavoritesKind
-import app.n_zik.android.components.ui.rememberCollectionFavoritesButton
-import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
-import app.n_zik.android.components.ui.screens.CollectionArtworkHeader
-import app.n_zik.android.components.ui.screens.CollectionArtworkShareButton
-import app.n_zik.android.components.ui.screens.DynamicOrientationLayout
-import app.n_zik.android.components.ui.trackRows
+import app.n_zik.android.components.ui.collection.CollectionArtworkHeader
+import app.n_zik.android.components.ui.collection.CollectionArtworkShareButton
+import app.n_zik.android.components.ui.collection.CollectionFavoritesKind
+import app.n_zik.android.components.ui.collection.DynamicOrientationLayout
+import app.n_zik.android.components.ui.collection.rememberCollectionFavoritesButton
+import app.n_zik.android.components.ui.collection.rememberCollectionSmartShuffle
+import app.n_zik.android.components.ui.collection.trackRows
+import app.n_zik.android.components.ui.icons.shuffleButtonIcon
+import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
+import app.n_zik.android.components.ui.loading.rememberShimmerRows
 import app.n_zik.android.compose.persist.PersistMapCleanup
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.core.network.client.NetworkClientFactory
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.enums.AlbumSwipeAction
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.Languages
-import app.n_zik.android.enums.AlbumSwipeAction
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.components.navigation.header.TabToolBar
 import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.px
+import app.n_zik.android.utils.albumSwipeLeftActionKey
+import app.n_zik.android.utils.albumSwipeRightActionKey
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.contentTranslationChoices
 import app.n_zik.android.utils.contentTranslationLanguage
@@ -110,11 +109,10 @@ import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.player.launchMobileCollectionPlayback
 import app.n_zik.android.utils.player.playNextFromSwipe
-import app.n_zik.android.utils.albumSwipeLeftActionKey
-import app.n_zik.android.utils.albumSwipeRightActionKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showFloatingIconKey
 import app.n_zik.innertube.Innertube
+import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 
 private const val ALBUM_SONGS_FIXED_HEADER_ITEMS = 5
 

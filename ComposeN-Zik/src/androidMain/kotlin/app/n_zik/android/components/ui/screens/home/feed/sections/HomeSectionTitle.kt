@@ -24,21 +24,21 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.actions.GlassSectionAction
 import app.n_zik.android.components.glass.actions.GlassSectionActions
 import app.n_zik.android.components.glass.actions.GlassTitleActionRow
 import app.n_zik.android.components.navigation.LocalSideRailContentInsets
 import app.n_zik.android.components.navigation.header.sectionHeaderPadding
-import app.n_zik.android.components.shuffleButtonIcon
+import app.n_zik.android.components.ui.icons.shuffleButtonIcon
+import app.n_zik.android.components.ui.screens.home.feed.state.currentHomeAccountIdentity
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.MaxSongs
 import app.n_zik.android.playback.services.metadata.beginImmediateQueueSelection
 import app.n_zik.android.playback.utils.Shuffler
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -53,7 +53,6 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.remoteHomeSection
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.components.ui.screens.home.feed.state.currentHomeAccountIdentity
 
 internal val homeSectionSpacing = 12.dp
 internal val homeItemInset = 16.dp

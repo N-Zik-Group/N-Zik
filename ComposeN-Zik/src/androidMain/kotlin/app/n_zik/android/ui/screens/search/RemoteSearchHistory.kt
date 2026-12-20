@@ -14,14 +14,13 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.search.SearchHistorySection
 import app.n_zik.android.components.settings.accounts.useLoginForSearchKey
-import app.n_zik.android.components.ui.InlineLoader
-import app.n_zik.android.components.ui.screens.CollectionRetryStatus
+import app.n_zik.android.components.ui.collection.CollectionRetryStatus
+import app.n_zik.android.components.ui.loading.InlineLoader
 import app.n_zik.android.core.youtube.rememberYouTubeAction
 import app.n_zik.android.ui.screens.searchresult.ItemsPageScope
 import app.n_zik.android.utils.coroutines.NzikDispatchers

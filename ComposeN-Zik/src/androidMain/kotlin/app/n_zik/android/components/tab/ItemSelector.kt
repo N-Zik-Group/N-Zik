@@ -11,8 +11,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.isCurrentMenu
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.MenuState
+import app.n_zik.android.components.menu.state.LocalMenuState
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.navigation.header.TabToolBar
 import app.n_zik.android.components.tab.toolbar.Clickable
 import app.n_zik.android.components.tab.toolbar.Descriptive

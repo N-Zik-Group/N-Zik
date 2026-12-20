@@ -1,7 +1,6 @@
 package app.n_zik.android.components.settings.appearance.preview.creators
 
 import java.text.Collator
-
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -10,17 +9,16 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
-
 import app.n_zik.android.R
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchEmptySpace
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.components.settings.appearance.preview.StoreEmptyMessage
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreAuthor
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
 import app.n_zik.android.components.settings.appearance.preview.store.matchesStoreSearchTerm
 import app.n_zik.android.components.settings.appearance.preview.store.storeAuthorSearchTerm
+import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 
 internal fun LazyGridScope.themeStoreFollowing(
     query: () -> String,

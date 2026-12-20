@@ -5,8 +5,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
-import app.n_zik.android.components.SongRowDownloads
-import app.n_zik.android.enums.DownloadedStateMedia
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,6 +13,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.enums.DownloadedStateMedia
+import app.n_zik.android.ui.items.SongRowDownloads
 
 /**
  * Session-scoped Downloads row: [MyDownloadHelper.sessionDownloads] is the

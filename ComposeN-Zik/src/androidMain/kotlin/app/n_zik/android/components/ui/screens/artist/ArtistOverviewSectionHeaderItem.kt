@@ -11,10 +11,9 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import kotlinx.coroutines.CoroutineScope
-
 import app.n_zik.android.R
 import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.components.ui.screens.CollectionRetryStatus
+import app.n_zik.android.components.ui.collection.CollectionRetryStatus
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern

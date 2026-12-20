@@ -3,16 +3,12 @@ package app.n_zik.android
 import android.Manifest
 import android.app.ActivityManager
 import android.content.ComponentName
-import android.view.KeyEvent
-import app.n_zik.android.startup.MainActivityPlayerBinding
-import app.n_zik.android.playback.utils.playNextIfAvailable
-import app.n_zik.android.playback.utils.playPreviousIfAvailable
-import app.n_zik.android.utils.useVolumeKeysToChangeSongKey
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.KeyEvent
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
@@ -44,17 +40,17 @@ import dev.kdrag0n.monet.theme.ColorScheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
-
 import app.n_zik.android.BuildConfig
-import app.n_zik.android.components.onboarding.persistNextOnboardingStep
-import app.n_zik.android.components.onboarding.readOnboardingStep
 import app.n_zik.android.components.glass.material.neutralForeground
 import app.n_zik.android.components.glass.overlay.GlassMenuHostState
+import app.n_zik.android.components.onboarding.persistNextOnboardingStep
+import app.n_zik.android.components.onboarding.readOnboardingStep
 import app.n_zik.android.components.settings.appearance.preview.ThemeStoreAlertWorker
 import app.n_zik.android.components.theme.ActivitySystemBars
 import app.n_zik.android.components.theme.SystemBarAppearance
 import app.n_zik.android.components.theme.configuredApplicationAppearance
 import app.n_zik.android.components.ui.app.MainActivityContent
+import app.n_zik.android.components.ui.layout.InterfaceLayoutDirection
 import app.n_zik.android.components.ui.screens.rescue.LibraryStartupScreen
 import app.n_zik.android.compose.persist.PersistMap
 import app.n_zik.android.compose.persist.PersistMapOwner
@@ -69,17 +65,19 @@ import app.n_zik.android.enums.OnboardingStep
 import app.n_zik.android.enums.PendingMiniPlayerAction
 import app.n_zik.android.intents.MainActivityLibraryIntentCoordinator
 import app.n_zik.android.intents.RewindPlaylistNotificationTarget
-import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.startup.MainActivityStaleDownloadWarning
-import app.n_zik.android.startup.SettingsPlayerRestart
-import app.n_zik.android.startup.initializeLibraryWindow
+import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup
+import app.n_zik.android.playback.utils.playNextIfAvailable
+import app.n_zik.android.playback.utils.playPreviousIfAvailable
 import app.n_zik.android.privacy.PermissionFeature
 import app.n_zik.android.privacy.PermissionUsageJournal
+import app.n_zik.android.startup.MainActivityPlayerBinding
+import app.n_zik.android.startup.MainActivityStaleDownloadWarning
+import app.n_zik.android.startup.SettingsPlayerRestart
 import app.n_zik.android.startup.initializeLaunchPreferences
+import app.n_zik.android.startup.initializeLibraryWindow
 import app.n_zik.android.startup.observeWindowPreferences
 import app.n_zik.android.startup.registerStartupCookieWarning
-import app.n_zik.android.ui.components.InterfaceLayoutDirection
 import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
@@ -92,6 +90,7 @@ import app.n_zik.android.utils.invokeOnReady
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.setDefaultPalette
 import app.n_zik.android.utils.shouldRecreateActivity
+import app.n_zik.android.utils.useVolumeKeysToChangeSongKey
 import app.n_zik.android.widget.saveWidgetPalette
 
 @UnstableApi

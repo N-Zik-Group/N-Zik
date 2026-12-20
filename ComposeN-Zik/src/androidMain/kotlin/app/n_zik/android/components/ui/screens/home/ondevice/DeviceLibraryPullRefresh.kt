@@ -9,11 +9,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import app.n_zik.android.components.AppPullToRefreshBox
+import kotlinx.coroutines.launch
+import app.n_zik.android.components.pullrefresh.AppPullToRefreshBox
 import app.n_zik.android.components.pullrefresh.OfflineGatedPullRefresh
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.utils.getActiveProfile
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun DeviceLibraryPullRefresh(

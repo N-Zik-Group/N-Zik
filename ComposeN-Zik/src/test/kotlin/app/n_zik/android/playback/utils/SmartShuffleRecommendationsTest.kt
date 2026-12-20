@@ -1,19 +1,11 @@
 package app.n_zik.android.playback.utils
 
-import app.n_zik.android.components.ui.collectionTrackRows
-import app.n_zik.android.ui.screens.player.queue.canSeedQueueRecommendations
-import app.n_zik.android.ui.screens.player.queue.showPlayerSmartShuffle
-import app.n_zik.android.ui.screens.player.queue.insertQueueRecommendations
-import app.n_zik.android.utils.withPodcastSource
-
+import kotlin.random.Random
 import android.app.Application
 import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.components.menu.player.playerMenuMediaItem
-import app.n_zik.android.core.database.Converters
-import app.n_zik.android.models.Song
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -23,7 +15,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import kotlin.random.Random
+import app.n_zik.android.components.menu.player.playerMenuMediaItem
+import app.n_zik.android.components.ui.collection.collectionTrackRows
+import app.n_zik.android.core.database.Converters
+import app.n_zik.android.models.Song
+import app.n_zik.android.ui.screens.player.queue.canSeedQueueRecommendations
+import app.n_zik.android.ui.screens.player.queue.insertQueueRecommendations
+import app.n_zik.android.ui.screens.player.queue.showPlayerSmartShuffle
+import app.n_zik.android.utils.withPodcastSource
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)

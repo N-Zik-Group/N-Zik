@@ -1,14 +1,7 @@
 @file:Suppress("OPT_IN_USAGE", "OPT_IN_USAGE_ERROR")
 package app.n_zik.android.themed.n_zik.screen.artist
 
-import app.n_zik.android.ui.components.rememberShimmerRows
-import app.n_zik.android.ui.components.LazyShimmer
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import androidx.annotation.OptIn
-import androidx.compose.ui.draw.clip
-
-import app.n_zik.android.ui.styling.uiRoundnessShape
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,12 +20,38 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import app.n_zik.android.ui.screens.searchresult.rememberItemsPageScope
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withContext
+import timber.log.Timber
 import app.n_zik.android.R
+import app.n_zik.android.components.navigation.Skeleton
+import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.pullrefresh.AppPullToRefreshBox
+import app.n_zik.android.components.ui.loading.LazyShimmer
+import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
+import app.n_zik.android.components.ui.loading.rememberShimmerRows
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.cleanPrefix
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.ui.items.PlaylistItem
+import app.n_zik.android.ui.items.PlaylistItemPlaceholder
+import app.n_zik.android.ui.screens.searchresult.rememberItemsPageScope
+import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.px
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.disableScrollingTextKey
+import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.secondary
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.models.BrowseResponse
@@ -40,27 +59,6 @@ import app.n_zik.innertube.models.SectionListRenderer
 import app.n_zik.innertube.models.getContinuation
 import app.n_zik.innertube.requests.ArtistItemsPage
 import app.n_zik.innertube.utils.completed
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.components.navigation.Skeleton
-import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.ui.items.PlaylistItem
-import app.n_zik.android.ui.items.PlaylistItemPlaceholder
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.ui.styling.px
-import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import kotlinx.coroutines.withContext
-import app.n_zik.android.core.utils.Toaster
-import timber.log.Timber
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
-import app.n_zik.android.components.AppPullToRefreshBox
-import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.secondary
-import kotlinx.coroutines.CancellationException
 
 @OptIn(UnstableApi::class)
 @ExperimentalMaterial3Api

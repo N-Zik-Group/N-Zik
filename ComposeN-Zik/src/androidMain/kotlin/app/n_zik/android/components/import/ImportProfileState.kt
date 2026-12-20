@@ -6,17 +6,17 @@ import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.BuildConfig
-import app.n_zik.android.R
-import app.n_zik.android.components.ImportFromFile
-import app.n_zik.android.core.rescue.RescueFiles
-import app.n_zik.android.core.backup.ProfileStateArchive
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.core.utils.Toaster
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import app.n_zik.android.BuildConfig
+import app.n_zik.android.R
+import app.n_zik.android.components.import.ImportFromFile
+import app.n_zik.android.core.backup.ProfileStateArchive
+import app.n_zik.android.core.rescue.RescueFiles
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.getActiveProfile
 
 /**
  * Accounts import — the profile state (the list + every face) from a single .txt file; a

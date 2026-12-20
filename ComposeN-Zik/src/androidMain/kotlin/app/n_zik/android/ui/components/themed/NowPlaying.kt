@@ -10,10 +10,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.ui.components.MusicAnimation
+import app.n_zik.android.ui.items.MusicAnimation
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.ui.styling.onOverlay
 import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.onOverlay
 
 @OptIn(UnstableApi::class)
 @Composable

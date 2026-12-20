@@ -1,11 +1,11 @@
 package app.n_zik.android.ui.screens.player.queue
 
 import android.app.Application
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,20 +21,6 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.R
-import app.n_zik.android.components.Sort
-import app.n_zik.android.components.player.controls.PlayerTransportIconButton
-import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.enums.AlbumSortBy
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.enums.MenuStyle
-import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.typographyOf
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
@@ -49,6 +35,20 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.R
+import app.n_zik.android.components.menu.sort.Sort
+import app.n_zik.android.components.menu.state.MenuState
+import app.n_zik.android.components.player.controls.PlayerTransportIconButton
+import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.enums.AlbumSortBy
+import app.n_zik.android.enums.FontType
+import app.n_zik.android.enums.MenuStyle
+import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.typographyOf
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class)

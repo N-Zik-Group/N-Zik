@@ -7,13 +7,11 @@ import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.Date
 import java.util.Locale
-
 import android.content.Context
-
 import app.n_zik.android.R
-import app.n_zik.android.components.Sort
 import app.n_zik.android.components.history.historyArtistGroups
 import app.n_zik.android.components.history.historyTitleGroups
+import app.n_zik.android.components.menu.sort.Sort
 import app.n_zik.android.core.database.ext.EventWithSong
 import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.enums.HistorySortOrder

@@ -11,7 +11,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
-
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
 import app.n_zik.android.components.dialog.common.DialogColorPicker
@@ -19,7 +18,10 @@ import app.n_zik.android.components.menu.ActionSettingEntry
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.ToggleSettingEntry
+import app.n_zik.android.components.menu.state.LocalMenuState
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.player.lyrics.karaoke.karaokeClipRectsDebugKey
+import app.n_zik.android.components.tab.toolbar.Menu
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.enums.Languages
 import app.n_zik.android.enums.MenuStyle
@@ -30,9 +32,7 @@ import app.n_zik.android.enums.lyrics.LyricsFontSize
 import app.n_zik.android.enums.lyrics.LyricsHighlight
 import app.n_zik.android.enums.lyrics.LyricsOutline
 import app.n_zik.android.enums.lyrics.LyricsType
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.components.tab.toolbar.Menu
+import app.n_zik.android.utils.autoHideLyricsButtonsKey
 import app.n_zik.android.utils.clickOnLyricsTextKey
 import app.n_zik.android.utils.defaultLyricsCoverDimmingOpacity
 import app.n_zik.android.utils.karaokeRespectAgentPositionKey
@@ -49,7 +49,6 @@ import app.n_zik.android.utils.lyricsIntervalIndicatorKey
 import app.n_zik.android.utils.lyricsOutlineKey
 import app.n_zik.android.utils.lyricsSizeAnimateKey
 import app.n_zik.android.utils.lyricsTypeKey
-import app.n_zik.android.utils.autoHideLyricsButtonsKey
 import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.utils.otherLanguageAppLyricsKey
 import app.n_zik.android.utils.playerEnableLyricsPopupMessageKey

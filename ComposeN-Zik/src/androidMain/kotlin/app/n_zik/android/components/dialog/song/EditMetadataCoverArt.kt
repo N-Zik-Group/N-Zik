@@ -19,17 +19,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.ui.components.ArtworkShimmerSlot
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.glass.dialog.GlassDialogOutlinedButton as OutlinedButton
 import app.n_zik.android.components.glass.dialog.glassDialogButtonBackground
 import app.n_zik.android.components.glass.dialog.glassDialogButtonBorder
+import app.n_zik.android.components.ui.loading.ArtworkShimmerSlot
 import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.shimmerEffect
+import app.n_zik.android.components.glass.dialog.GlassDialogOutlinedButton as OutlinedButton
 
 @Composable
 internal fun EditMetadataCoverArt(

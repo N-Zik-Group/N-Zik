@@ -19,13 +19,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.components.glass.policy.GlassArea
-import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.actions.GlassFloatingActionIcon
 import app.n_zik.android.components.glass.feedback.glassGlobalIndication
 import app.n_zik.android.components.glass.material.glassAreaContour
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
-import app.n_zik.android.components.ui.nativeControlIndication
+import app.n_zik.android.components.ui.icons.nativeControlIndication
 import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** Overlay actions keep their existing slot and glyph sizes instead of adopting a toolbar layout. */

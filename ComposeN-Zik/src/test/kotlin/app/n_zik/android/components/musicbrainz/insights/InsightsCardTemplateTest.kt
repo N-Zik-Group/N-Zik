@@ -2,8 +2,8 @@ package app.n_zik.android.components.musicbrainz.insights
 
 import android.app.Application
 import android.content.Context
-import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,30 +24,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
-import androidx.test.core.app.ApplicationProvider
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import app.n_zik.android.components.song.EmptySongMetadataRule
-import app.n_zik.android.models.Song
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.ui.styling.DefaultLightColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.PureBlackColorPalette
-import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.R
-import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.components.SongItem
-import app.n_zik.android.components.glass.policy.GlassArea
-import app.n_zik.android.components.glass.policy.GlassAreaMode
-import app.n_zik.android.components.glass.policy.GlassStore
-import app.n_zik.android.components.glass.policy.glassEnabledKey
-import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
-import app.n_zik.android.playback.services.PlayerServiceModern
+import androidx.test.core.app.ApplicationProvider
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -59,6 +38,27 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.R
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassAreaMode
+import app.n_zik.android.components.glass.policy.GlassStore
+import app.n_zik.android.components.glass.policy.glassEnabledKey
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.song.EmptySongMetadataRule
+import app.n_zik.android.enums.FontType
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.ui.items.SongItem
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.DefaultLightColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.PureBlackColorPalette
+import app.n_zik.android.ui.styling.typographyOf
+import app.n_zik.android.utils.disableScrollingTextKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.setActiveProfile
 
 @RunWith(RobolectricTestRunner::class)
 // API 32 exercises the real material without Robolectric's API 33 AGSL limitation.

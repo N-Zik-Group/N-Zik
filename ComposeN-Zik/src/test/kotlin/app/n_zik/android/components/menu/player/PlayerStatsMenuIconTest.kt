@@ -1,12 +1,12 @@
 package app.n_zik.android.components.menu.player
 
 import androidx.compose.runtime.mutableStateOf
-import app.n_zik.android.R
-import app.n_zik.android.ui.components.MenuState
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import app.n_zik.android.R
+import app.n_zik.android.components.menu.state.MenuState
 
 class PlayerStatsMenuIconTest {
     @Test

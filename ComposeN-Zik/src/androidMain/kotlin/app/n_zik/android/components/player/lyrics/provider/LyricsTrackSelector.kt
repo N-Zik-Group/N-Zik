@@ -1,6 +1,6 @@
 package app.n_zik.android.components.player.lyrics.provider
 
-import app.n_zik.android.components.ui.LeadingIconBadge
+import kotlin.time.Duration.Companion.seconds
 import android.content.res.Configuration
 import android.widget.Toast
 import androidx.annotation.DrawableRes
@@ -13,10 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
-import app.n_zik.android.components.glass.controls.GlassTextField as TextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TextFieldColors
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -30,30 +29,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.models.Lyrics
+import kotlinx.coroutines.CancellationException
+import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.ui.styling.surfaceColor
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.ui.components.LocalMenuBack
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.themed.IconButton
-import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.GridMenu
+import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.LocalListMenuRowOutset
 import app.n_zik.android.components.menu.MenuConstants
-import app.n_zik.android.components.ui.PressFeedbackHorizontalInset
+import app.n_zik.android.components.menu.state.LocalMenuBack
+import app.n_zik.android.components.menu.state.LocalMenuState
+import app.n_zik.android.components.ui.feedback.PressFeedbackHorizontalInset
+import app.n_zik.android.components.ui.icons.LeadingIconBadge
+import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.MenuStyle
+import app.n_zik.android.enums.lyrics.LyricsType
+import app.n_zik.android.models.Lyrics
+import app.n_zik.android.ui.components.themed.IconButton
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.lrclib.LrcLib
 import app.n_zik.lrclib.models.Track
-import kotlinx.coroutines.CancellationException
-import timber.log.Timber
-import kotlin.time.Duration.Companion.seconds
-import app.n_zik.android.enums.lyrics.LyricsType
+import app.n_zik.android.components.glass.controls.GlassTextField as TextField
 
 private val trackSelectorTextFieldColors: TextFieldColors
     @Composable

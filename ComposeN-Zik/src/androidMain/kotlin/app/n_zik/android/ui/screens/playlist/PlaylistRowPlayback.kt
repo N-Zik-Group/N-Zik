@@ -5,13 +5,12 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-
 import app.n_zik.android.components.menu.menuSongRows
-import app.n_zik.android.components.ui.CollectionSmartShuffle
+import app.n_zik.android.components.ui.collection.CollectionSmartShuffle
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.models.Song
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.cleaned
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.player.playPreparedCollection
 import app.n_zik.android.utils.player.positionedQueueRemainder
 import app.n_zik.innertube.Innertube

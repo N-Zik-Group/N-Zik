@@ -10,11 +10,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 import app.n_zik.android.R
-import app.n_zik.android.components.ImportFromFile
 import app.n_zik.android.components.dialog.common.RestartAppDialog
 import app.n_zik.android.components.image.ownedCoverMutationMutex
+import app.n_zik.android.components.import.ImportFromFile
 import app.n_zik.android.core.backup.DatabaseBackup
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile

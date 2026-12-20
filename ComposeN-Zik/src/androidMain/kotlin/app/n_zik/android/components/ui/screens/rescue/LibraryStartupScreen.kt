@@ -18,8 +18,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.components.ui.LargeLoaderGlyph
-import app.n_zik.android.components.ui.InlineLoader
+import app.n_zik.android.components.ui.loading.InlineLoader
+import app.n_zik.android.components.ui.loading.LargeLoaderGlyph
 import app.n_zik.android.core.backup.LibraryStartupState
 
 @Composable

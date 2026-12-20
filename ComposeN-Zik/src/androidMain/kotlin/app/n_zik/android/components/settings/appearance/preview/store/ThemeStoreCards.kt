@@ -37,12 +37,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.glass.policy.GlassArea
-import app.n_zik.android.components.glass.controls.LiquidButton
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
-import app.n_zik.android.components.glass.policy.forArea
+import app.n_zik.android.components.glass.controls.LiquidButton
 import app.n_zik.android.components.glass.material.glassSettingsCardRim
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.forArea
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassContour
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
@@ -50,13 +49,14 @@ import app.n_zik.android.components.settings.appearance.preview.catalog.StoreThe
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
 import app.n_zik.android.components.settings.appearance.preview.creators.localThemeCreatorName
 import app.n_zik.android.components.settings.common.controls.SettingsCardSurface
-import app.n_zik.android.components.ui.DownloadIconButton
-import app.n_zik.android.components.ui.UiTextButton
+import app.n_zik.android.components.ui.buttons.DownloadIconButton
+import app.n_zik.android.components.ui.buttons.UiTextButton
+import app.n_zik.android.components.ui.loading.ShimmerSlot
+import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.core.network.OfflineMode
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.components.ShimmerSlot
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.shimmerEffect
 

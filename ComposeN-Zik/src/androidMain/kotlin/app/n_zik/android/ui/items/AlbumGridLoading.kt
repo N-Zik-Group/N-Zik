@@ -2,8 +2,8 @@ package app.n_zik.android.ui.items
 
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.ui.unit.Dp
-import app.n_zik.android.ui.components.LazyShimmer
-import app.n_zik.android.ui.components.ShimmerRows
+import app.n_zik.android.components.ui.loading.LazyShimmer
+import app.n_zik.android.components.ui.loading.ShimmerRows
 import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.innertube.Innertube
 

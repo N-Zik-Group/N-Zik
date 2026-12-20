@@ -23,29 +23,28 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import timber.log.Timber
-
-import app.n_zik.android.utils.localHomeSection
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.album.OnlineAlbumItemMenu
 import app.n_zik.android.components.menu.artist.OnlineArtistItemMenu
-import app.n_zik.android.core.database.BookmarkStateManager
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.models.Artist
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.items.AlbumItem
-import app.n_zik.android.ui.items.ArtistItem
-import app.n_zik.android.ui.items.SongItemPlaceholders
-import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.requests.HomePage
+import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.ui.screens.home.feed.YtmSectionItems
 import app.n_zik.android.components.ui.screens.home.feed.sections.HomeSectionTitle
 import app.n_zik.android.components.ui.screens.home.feed.sections.ShelfCardPlaceholders
 import app.n_zik.android.components.ui.screens.home.loading.ProgressiveShelfItem
 import app.n_zik.android.components.ui.screens.home.loading.ShelfPlaceholder
 import app.n_zik.android.components.ui.screens.home.playback.shelfTracks
+import app.n_zik.android.core.database.BookmarkStateManager
+import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.models.Artist
+import app.n_zik.android.ui.items.AlbumItem
+import app.n_zik.android.ui.items.ArtistItem
+import app.n_zik.android.ui.items.SongItemPlaceholders
+import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.ui.styling.uiRoundnessShape
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.localHomeSection
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.requests.HomePage
 
 /** Renders the matching items as soon as the first page containing them arrives. */
 @OptIn(ExperimentalFoundationApi::class)

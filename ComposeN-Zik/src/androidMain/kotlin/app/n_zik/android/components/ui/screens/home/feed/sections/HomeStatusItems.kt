@@ -12,12 +12,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
-import app.n_zik.android.components.OfflineContent
-import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.components.ui.loading.OfflineContent
+import app.n_zik.android.components.ui.screens.home.feed.state.HomeFeedState
 import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.center
 import app.n_zik.android.utils.secondary
-import app.n_zik.android.components.ui.screens.home.feed.state.HomeFeedState
 
 internal fun LazyListScope.homeStatusItems(
     isOnline: Boolean,

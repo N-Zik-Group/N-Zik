@@ -19,7 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.components.ui.insetPressIndication
+import app.n_zik.android.components.ui.feedback.insetPressIndication
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.shimmerEffect
 

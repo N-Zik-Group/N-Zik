@@ -1,6 +1,5 @@
 package app.n_zik.android.components.settings.common.controls
 
-import app.n_zik.android.components.ui.horizontalLayoutOutset
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
@@ -9,14 +8,6 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.onClick as semanticsOnClick
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,43 +17,52 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.material3.Icon
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import app.n_zik.android.utils.color
-import app.n_zik.android.utils.secondary
-import app.n_zik.android.utils.semiBold
-import app.n_zik.android.components.ui.iconBadgeBackground
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.n_zik.android.R
 import app.n_zik.android.components.glass.controls.GlassControlOverflowColumn
 import app.n_zik.android.components.glass.material.glassOverflowFade
 import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.menu.menuPageInteraction
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.ui.styling.surfaceColor
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.styling.uiRoundnessShape
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import app.n_zik.android.R
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import app.n_zik.android.components.settings.common.categories.settingsCardTargetId
 import app.n_zik.android.components.settings.common.registry.SettingsCards
 import app.n_zik.android.components.settings.common.search.LocalSettingsResetScope
 import app.n_zik.android.components.settings.common.search.LocalSettingsTargets
 import app.n_zik.android.components.settings.common.search.settingsTargetHighlightStrength
+import app.n_zik.android.components.ui.feedback.horizontalLayoutOutset
+import app.n_zik.android.components.ui.icons.iconBadgeBackground
+import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.surfaceColor
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
+import app.n_zik.android.utils.color
+import app.n_zik.android.utils.secondary
+import app.n_zik.android.utils.semiBold
+import androidx.compose.ui.semantics.onClick as semanticsOnClick
 
 internal val LocalSettingsCardGroupTitle = staticCompositionLocalOf<Int?> { null }
 

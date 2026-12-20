@@ -48,6 +48,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import kotlinx.coroutines.CancellationException
@@ -56,20 +57,16 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.R
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.menu.album.toAlbumCreditArtists
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewDemo
-import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.settings.ui.ordered
-import app.n_zik.android.components.ui.CollectionButtonToolbar
-import app.n_zik.android.components.ui.screens.CollectionPageStatus
-import app.n_zik.android.components.ui.screens.CollectionRetryStatus
+import app.n_zik.android.components.tab.toolbar.Button
+import app.n_zik.android.components.ui.collection.CollectionButtonToolbar
+import app.n_zik.android.components.ui.collection.CollectionPageStatus
+import app.n_zik.android.components.ui.collection.CollectionRetryStatus
 import app.n_zik.android.compose.persist.PersistMapCleanup
 import app.n_zik.android.compose.persist.persist
 import app.n_zik.android.compose.persist.persistList
@@ -77,27 +74,29 @@ import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.artistEntryNames
 import app.n_zik.android.core.database.storeAlbumSourceTracks
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.utils.PropUtils
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.PlayerPosition
 import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.extensions.musicbrainz.MBMetadataHelper
 import app.n_zik.android.models.Album
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.ui.items.SongItemPlaceholders
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.playerPositionKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.transitionEffectKey
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.AlbumPage
+import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 
 @Composable
 internal fun OnlineAlbumToolbar(

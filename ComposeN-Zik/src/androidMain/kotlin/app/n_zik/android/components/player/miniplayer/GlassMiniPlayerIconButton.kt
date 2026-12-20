@@ -28,31 +28,31 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.glass.policy.GlassArea
-import app.n_zik.android.components.glass.policy.GlassSettings
-import app.n_zik.android.components.glass.controls.LiquidButton
-import app.n_zik.android.components.glass.material.defaultMiniPlayerControlBackdrop
-import app.n_zik.android.components.glass.material.effectiveSurfaceColor
-import app.n_zik.android.components.glass.policy.forArea
-import app.n_zik.android.components.glass.material.glassAreaContour
 import app.n_zik.android.components.glass.backdrop.Backdrop
-import app.n_zik.android.components.glass.material.glassFilmColor
+import app.n_zik.android.components.glass.controls.LiquidButton
 import app.n_zik.android.components.glass.feedback.glassGlobalIndication
 import app.n_zik.android.components.glass.material.IconContrast
+import app.n_zik.android.components.glass.material.defaultMiniPlayerControlBackdrop
+import app.n_zik.android.components.glass.material.effectiveSurfaceColor
+import app.n_zik.android.components.glass.material.glassAreaContour
+import app.n_zik.android.components.glass.material.glassFilmColor
 import app.n_zik.android.components.glass.material.glassPaneForeground
+import app.n_zik.android.components.glass.material.surfaceBackdropColor
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.forArea
 import app.n_zik.android.components.glass.policy.glassSurfaceDarkness
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
-import app.n_zik.android.components.glass.material.surfaceBackdropColor
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
+import app.n_zik.android.components.menu.menuToggleSemantics
 import app.n_zik.android.components.player.controls.playerControlPressMotion
-import app.n_zik.android.components.ui.ToolbarGlyph
-import app.n_zik.android.components.ui.nativeControlIndication
-import app.n_zik.android.components.ui.toolbarInformation
+import app.n_zik.android.components.ui.icons.nativeControlIndication
+import app.n_zik.android.components.ui.loading.InlineCircularLoader
+import app.n_zik.android.components.ui.toolbar.ToolbarGlyph
+import app.n_zik.android.components.ui.toolbar.toolbarInformation
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.components.ui.InlineCircularLoader
-import app.n_zik.android.components.menu.menuToggleSemantics
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

@@ -8,9 +8,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.R
-import app.n_zik.android.components.discoverButtonIconRes
-import app.n_zik.android.components.radioButtonIconRes
-import app.n_zik.android.components.shuffleButtonIconRes
+import app.n_zik.android.components.ui.icons.discoverButtonIconRes
+import app.n_zik.android.components.ui.icons.radioButtonIconRes
+import app.n_zik.android.components.ui.icons.shuffleButtonIconRes
 import app.n_zik.android.enums.NotificationButtons
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.playback.services.notifications.discoverCommandButtonIconRes

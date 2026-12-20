@@ -17,12 +17,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.toolbar.GlassToolbarIcon
 import app.n_zik.android.components.glass.feedback.glassGlobalIndication
-import app.n_zik.android.components.ui.DownloadIconButton
-import app.n_zik.android.components.ui.nativeControlIndication
-import app.n_zik.android.components.ui.reservedIconActionCanvas
-import app.n_zik.android.components.ui.toolbarInformation
+import app.n_zik.android.components.glass.toolbar.GlassToolbarIcon
+import app.n_zik.android.components.ui.buttons.DownloadIconButton
+import app.n_zik.android.components.ui.icons.nativeControlIndication
+import app.n_zik.android.components.ui.icons.reservedIconActionCanvas
+import app.n_zik.android.components.ui.toolbar.toolbarInformation
 import app.n_zik.android.ui.styling.uiRoundnessShape
 
 @OptIn(ExperimentalFoundationApi::class)

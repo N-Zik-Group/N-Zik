@@ -1,6 +1,5 @@
 package app.n_zik.android.components.menu.player
 
-import app.n_zik.android.components.ui.LeadingIconBadge
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -11,9 +10,10 @@ import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
+import app.n_zik.android.components.menu.state.LocalMenuState
+import app.n_zik.android.components.ui.icons.LeadingIconBadge
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.utils.rememberPreference
 

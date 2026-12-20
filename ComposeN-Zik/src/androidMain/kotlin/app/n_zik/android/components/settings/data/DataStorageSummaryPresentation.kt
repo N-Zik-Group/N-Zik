@@ -1,7 +1,6 @@
 package app.n_zik.android.components.settings.data
 
 import java.text.NumberFormat
-
 import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -31,19 +30,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.RestartAppDialog
 import app.n_zik.android.components.glass.controls.glassChipBackground
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
+import app.n_zik.android.components.ui.loading.ShimmerSlot
 import app.n_zik.android.core.profiles.LegacySeparationStatus
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.isProcessStorageProfile
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.utils.DEFAULT_PROFILE_ID
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.shimmerEffect

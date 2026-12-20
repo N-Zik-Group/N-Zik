@@ -4,6 +4,7 @@
 
 package app.n_zik.android.components.player.layout
 
+import kotlin.math.roundToInt
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -26,21 +27,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
-import app.n_zik.android.ui.screens.player.scene.rememberPlayerSheetState
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.Typography
-import app.n_zik.android.components.CustomBottomSheet
-import app.n_zik.android.components.glass.overlay.GlassMenuHostState
-import app.n_zik.android.components.glass.material.GlassNavigationContent
-import app.n_zik.android.components.glass.policy.GlassSettings
-import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
-import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
-import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
-import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.components.navigation.AppHeaderOverlay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -50,7 +36,21 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.math.roundToInt
+import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
+import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
+import app.n_zik.android.components.glass.material.GlassNavigationContent
+import app.n_zik.android.components.glass.overlay.GlassMenuHostState
+import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
+import app.n_zik.android.components.navigation.AppHeaderOverlay
+import app.n_zik.android.components.player.sheet.CustomBottomSheet
+import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
+import app.n_zik.android.ui.screens.player.scene.rememberPlayerSheetState
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.Typography
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32], application = Application::class, qualifiers = "w360dp-h800dp-mdpi")

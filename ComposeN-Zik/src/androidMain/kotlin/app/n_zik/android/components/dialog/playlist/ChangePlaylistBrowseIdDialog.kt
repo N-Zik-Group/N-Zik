@@ -1,7 +1,6 @@
 package app.n_zik.android.components.dialog.playlist
 
 import java.util.UUID
-
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,12 +31,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.R
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.BrowseIdSave
 import app.n_zik.android.components.dialog.common.BrowseIdSearchResultRow
 import app.n_zik.android.components.dialog.common.ButtonRow
@@ -45,30 +39,34 @@ import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.InputDialog
 import app.n_zik.android.components.dialog.common.InteractiveDialog
 import app.n_zik.android.components.dialog.common.rememberBrowseIdSearch
-import app.n_zik.android.components.glass.dialog.GlassDialogIconButton as IconButton
 import app.n_zik.android.components.glass.controls.GlassTextField
 import app.n_zik.android.components.glass.dialog.glassDialogButtonBackground
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.navigation.RETIRED_PLAYLIST_BROWSE_KEY_PREFIX
 import app.n_zik.android.components.playlist.changeStoredPlaylistBrowseId
+import app.n_zik.android.components.tab.toolbar.Descriptive
+import app.n_zik.android.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.ui.loading.LazyShimmer
+import app.n_zik.android.components.ui.loading.rememberShimmerRows
 import app.n_zik.android.core.database.PlaylistLinkKind
 import app.n_zik.android.core.database.UNLINKED_PLAYLIST_ID_PREFIX
 import app.n_zik.android.core.database.playlistLinkKind
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.profileDataPrefs
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Playlist
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.ui.styling.thumbnailShape
-import app.n_zik.android.ui.components.LazyShimmer
-import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.rememberShimmerRows
-import app.n_zik.android.components.tab.toolbar.Descriptive
-import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.searchPage
 import app.n_zik.innertube.utils.from
+import app.n_zik.android.components.glass.dialog.GlassDialogIconButton as IconButton
 
 class ChangePlaylistBrowseIdDialog private constructor(
     activeState: MutableState<Boolean>,

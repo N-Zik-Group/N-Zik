@@ -12,28 +12,27 @@ import androidx.compose.runtime.MutableIntState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.settings.HomeAlbumsToolbarSettingsDialog
 import app.n_zik.android.components.dialog.settings.visibleHomeToolbarIds
 import app.n_zik.android.components.glass.toolbar.GlassToolbarButtons
 import app.n_zik.android.components.menu.playlist.playlistActionsAnchor
 import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Search
-import app.n_zik.android.components.ui.CollectionSmartShuffle
-import app.n_zik.android.components.ui.CollectionSmartShuffleCount
-import app.n_zik.android.enums.AlbumsType
-import app.n_zik.android.enums.FilterBy
-import app.n_zik.android.models.Album
-import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.components.tab.TabHeader
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.components.tab.toolbar.MenuIcon
-import app.n_zik.android.ui.components.themed.HeaderInfo
+import app.n_zik.android.components.ui.collection.CollectionSmartShuffle
+import app.n_zik.android.components.ui.collection.CollectionSmartShuffleCount
 import app.n_zik.android.components.ui.screens.home.grid.HomeCollectionOriginFilter
 import app.n_zik.android.components.ui.screens.home.header.CollapsibleTitleRow
 import app.n_zik.android.components.ui.screens.home.header.GlassHomeChips
+import app.n_zik.android.enums.AlbumsType
+import app.n_zik.android.enums.FilterBy
+import app.n_zik.android.models.Album
+import app.n_zik.android.ui.components.themed.HeaderInfo
 
 @Composable
 internal fun HomeAlbumsHeader(

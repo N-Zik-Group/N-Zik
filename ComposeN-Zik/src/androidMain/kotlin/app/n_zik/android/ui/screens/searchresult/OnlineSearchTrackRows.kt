@@ -8,12 +8,11 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-
-import app.n_zik.android.components.rememberSongRowMetadataFlow
 import app.n_zik.android.enums.ContentType
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.streaming.committedExplicitMarker
 import app.n_zik.android.playback.services.streaming.resolveExplicitMarker
+import app.n_zik.android.ui.items.rememberSongRowMetadataFlow
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.innertube.Innertube
 

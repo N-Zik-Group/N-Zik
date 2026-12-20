@@ -6,11 +6,11 @@ import app.n_zik.android.R
 import app.n_zik.android.components.menu.OpenEntityMenuAction
 import app.n_zik.android.components.menu.artistMoreFromTitle
 import app.n_zik.android.components.menu.artistSearchMenuAction
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.ui.components.MenuState
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.MenuIcon
+import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.models.Playlist
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 

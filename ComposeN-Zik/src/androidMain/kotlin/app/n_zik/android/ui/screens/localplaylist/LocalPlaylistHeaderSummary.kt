@@ -16,12 +16,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.unit.dp
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.ui.InlineCircularLoader
+import app.n_zik.android.components.ui.loading.InlineCircularLoader
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.themed.IconInfo
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.formatAsTime
 
 @Composable

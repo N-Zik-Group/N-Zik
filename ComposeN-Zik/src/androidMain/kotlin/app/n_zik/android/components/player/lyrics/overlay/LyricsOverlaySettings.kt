@@ -8,15 +8,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.MediaMetadata
-
 import app.n_zik.android.R
-import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.components.menu.lyrics.LyricsSettingsMenu
+import app.n_zik.android.components.menu.state.MenuState
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.models.Lyrics
-import app.n_zik.android.ui.components.MenuState
 
 @Composable
 internal fun BoxScope.LyricsOverlaySettings(

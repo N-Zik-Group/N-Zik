@@ -32,13 +32,13 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.R
+import app.n_zik.android.components.glass.dialog.GlassDialogIconButton
+import app.n_zik.android.components.glass.overlay.GlassOverlayIconButton
 import app.n_zik.android.components.glass.policy.GlassQuality
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
-import app.n_zik.android.components.glass.dialog.GlassDialogIconButton
-import app.n_zik.android.components.glass.overlay.GlassOverlayIconButton
 import app.n_zik.android.components.player.miniplayer.GlassMiniPlayerPlayPauseButton
-import app.n_zik.android.components.ui.UiIconButton
+import app.n_zik.android.components.ui.buttons.UiIconButton
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.LocalAppearance
 

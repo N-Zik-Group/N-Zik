@@ -43,18 +43,18 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
 import app.n_zik.android.components.dialog.common.DialogFrame
+import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
+import app.n_zik.android.components.glass.menu.nativeGlassSheetScrimColor
+import app.n_zik.android.components.glass.overlay.GlassMenuHostState
+import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassAreaMode
 import app.n_zik.android.components.glass.policy.GlassRenderer
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
-import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
-import app.n_zik.android.components.glass.menu.nativeGlassSheetScrimColor
-import app.n_zik.android.components.glass.overlay.GlassMenuHostState
-import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
 import app.n_zik.android.components.menu.ListMenu
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.ui.app.AppAppearanceMenu
-import app.n_zik.android.ui.components.MenuState
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

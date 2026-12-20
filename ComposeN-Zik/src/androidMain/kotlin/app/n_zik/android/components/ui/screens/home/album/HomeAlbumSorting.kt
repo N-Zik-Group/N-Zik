@@ -2,9 +2,8 @@
 package app.n_zik.android.components.ui.screens.home.album
 
 import androidx.compose.runtime.Composable
-
-import app.n_zik.android.components.Sort
 import app.n_zik.android.components.dialog.settings.HomeAlbumsSortSettingsDialog
+import app.n_zik.android.components.menu.sort.Sort
 import app.n_zik.android.enums.AlbumSortBy
 import app.n_zik.android.enums.AlbumsType
 import app.n_zik.android.utils.Preference.HOME_ALBUMS_DISLIKED_SORT_BY

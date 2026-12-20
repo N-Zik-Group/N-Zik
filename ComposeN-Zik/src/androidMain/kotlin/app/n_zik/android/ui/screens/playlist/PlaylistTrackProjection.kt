@@ -3,9 +3,9 @@ package app.n_zik.android.ui.screens.playlist
 import app.n_zik.android.components.menu.menuAllowsTrack
 import app.n_zik.android.components.search.matchesCollectionSearch
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
-import app.n_zik.android.components.ui.CollectionSmartShuffle
-import app.n_zik.android.components.ui.CollectionTrackRow
-import app.n_zik.android.components.ui.collectionTrackRows
+import app.n_zik.android.components.ui.collection.CollectionSmartShuffle
+import app.n_zik.android.components.ui.collection.CollectionTrackRow
+import app.n_zik.android.components.ui.collection.collectionTrackRows
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.durationTextToMillis

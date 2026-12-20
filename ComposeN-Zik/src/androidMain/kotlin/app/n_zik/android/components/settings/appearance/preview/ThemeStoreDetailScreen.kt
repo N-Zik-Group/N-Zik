@@ -47,11 +47,7 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.artistThumbnailShape
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.AppPullToRefreshBox
 import app.n_zik.android.components.artist.ArtistFollowButton
 import app.n_zik.android.components.glass.actions.GlassFloatingActions
 import app.n_zik.android.components.glass.actions.glassFloatingActionContent
@@ -59,6 +55,7 @@ import app.n_zik.android.components.glass.actions.rememberGlassFloatingActionBac
 import app.n_zik.android.components.glass.policy.rememberGlassStore
 import app.n_zik.android.components.navigation.Skeleton
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.pullrefresh.AppPullToRefreshBox
 import app.n_zik.android.components.settings.appearance.preview.archive.BundledThemeId
 import app.n_zik.android.components.settings.appearance.preview.archive.rememberBundledDefaultTheme
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
@@ -84,18 +81,20 @@ import app.n_zik.android.components.settings.common.controls.OtherInfoSettingsEn
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.settings.common.navigation.SettingsScrollToTop
-import app.n_zik.android.components.ui.NzikCheckbox
-import app.n_zik.android.components.ui.UiRetryButton
+import app.n_zik.android.components.ui.buttons.UiRetryButton
+import app.n_zik.android.components.ui.loading.rememberShimmerTransition
 import app.n_zik.android.components.ui.screens.home.header.GlassHomeChips
+import app.n_zik.android.components.ui.toggles.NzikCheckbox
 import app.n_zik.android.core.navigation.currentPageNavigationEntry
 import app.n_zik.android.core.navigation.navigationChromeTween
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.components.rememberShimmerTransition
 import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.ui.styling.artistThumbnailShape
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.shimmerEffect

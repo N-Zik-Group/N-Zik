@@ -1,14 +1,12 @@
 package app.n_zik.android.ui.screens.history
 
 import java.time.ZoneOffset
-
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-
-import app.n_zik.android.components.Sort
+import app.n_zik.android.components.menu.sort.Sort
 import app.n_zik.android.core.database.ext.EventWithSong
 import app.n_zik.android.core.database.ext.HistoryAdditionWithSong
 import app.n_zik.android.enums.HistorySortOrder

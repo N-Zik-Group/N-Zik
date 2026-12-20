@@ -2,6 +2,7 @@ package app.n_zik.android.ui.screens.player.queue
 
 import android.annotation.SuppressLint
 import androidx.annotation.OptIn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
@@ -10,43 +11,42 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import app.n_zik.android.ui.styling.colorPalette
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import timber.log.Timber
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.enums.QueueLoopType
-import kotlinx.coroutines.CoroutineScope
+import app.n_zik.android.components.navigation.header.TabToolBar
+import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.toolbar.ConfirmDialog
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.DynamicColor
 import app.n_zik.android.components.tab.toolbar.Icon
 import app.n_zik.android.components.tab.toolbar.MenuIcon
-import app.n_zik.android.components.discoverButtonIconRes
-import app.n_zik.android.components.shuffleButtonIconRes
-import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.components.ui.NzikCheckbox
+import app.n_zik.android.components.ui.icons.discoverButtonIconRes
+import app.n_zik.android.components.ui.icons.shuffleButtonIconRes
+import app.n_zik.android.components.ui.toggles.NzikCheckbox
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.enums.QueueLoopType
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.DisposableListener
 import app.n_zik.android.utils.discoverKey
 import app.n_zik.android.utils.queueLoopTypeKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.shuffleQueue
 import app.n_zik.android.utils.smoothScrollToTop
-import kotlinx.coroutines.launch
-import app.n_zik.android.components.navigation.header.TabToolBar
-import timber.log.Timber
-import app.n_zik.android.core.utils.Toaster
 
 @SuppressLint("ComposableNaming")
 @Composable

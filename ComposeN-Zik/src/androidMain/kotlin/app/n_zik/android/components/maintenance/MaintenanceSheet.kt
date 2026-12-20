@@ -1,7 +1,6 @@
 package app.n_zik.android.components.maintenance
 
 import java.util.Locale
-
 import android.content.Context
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.RowScope
@@ -32,24 +31,22 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.work.WorkInfo
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
-
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.logs.CopyLogsDialog
 import app.n_zik.android.components.dialog.logs.CrashLogDialog
 import app.n_zik.android.components.dialog.logs.DebugLogDialog
 import app.n_zik.android.components.glass.menu.SampledMenuSheet
 import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.ui.UiIconButton as IconButton
 import app.n_zik.android.core.backup.BackupManager
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.downloadDisplayName
 import app.n_zik.android.enums.ExoPlayerDiskCacheMaxSize
 import app.n_zik.android.extensions.discord.DiscordRpcError
 import app.n_zik.android.extensions.discord.DiscordRpcErrorState
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.updater.services.UpdateDownloadManager
 import app.n_zik.android.updater.services.Updater
@@ -58,6 +55,7 @@ import app.n_zik.android.utils.exoPlayerDiskCacheMaxSizeKey
 import app.n_zik.android.utils.percentLabel
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.syncStatus
+import app.n_zik.android.components.ui.buttons.UiIconButton as IconButton
 
 private const val TAG = "MaintenanceSheet"
 

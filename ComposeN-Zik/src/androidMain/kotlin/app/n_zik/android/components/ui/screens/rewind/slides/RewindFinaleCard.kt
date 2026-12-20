@@ -1,7 +1,5 @@
 package app.n_zik.android.components.ui.screens.rewind.slides
 
-import app.n_zik.android.components.glass.feedback.glassGlobalIndication
-
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,7 +31,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.n_zik.android.R
-import app.n_zik.android.components.ui.iconBadgeBackground
+import app.n_zik.android.components.glass.feedback.glassGlobalIndication
+import app.n_zik.android.components.ui.icons.iconBadgeBackground
 import app.n_zik.android.components.ui.screens.rewind.RewindData
 import app.n_zik.android.components.ui.screens.rewind.rewindShareCaptureActive
 

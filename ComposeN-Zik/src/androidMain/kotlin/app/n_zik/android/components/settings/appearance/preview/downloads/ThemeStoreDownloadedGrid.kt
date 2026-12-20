@@ -10,12 +10,9 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-
 import app.n_zik.android.R
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchEmptySpace
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.components.settings.appearance.preview.StoreEmptyMessage
 import app.n_zik.android.components.settings.appearance.preview.StoreSectionHeader
 import app.n_zik.android.components.settings.appearance.preview.ThemeStoreSection
@@ -30,6 +27,8 @@ import app.n_zik.android.components.settings.appearance.preview.store.ThemeStore
 import app.n_zik.android.components.settings.appearance.preview.store.canonicalStoreTags
 import app.n_zik.android.components.settings.appearance.preview.store.matchesStoreSearchTerm
 import app.n_zik.android.components.settings.appearance.preview.store.storeSearchTerm
+import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
+import app.n_zik.android.ui.styling.typography
 
 internal fun LazyGridScope.downloadedThemeItems(
     builtIn: SavedTheme,

@@ -10,10 +10,10 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.test.core.app.ApplicationProvider
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
+import androidx.test.core.app.ApplicationProvider
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -36,15 +36,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.DialogPresenceAnimationScenarios
+import app.n_zik.android.components.menu.state.MenuState
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 

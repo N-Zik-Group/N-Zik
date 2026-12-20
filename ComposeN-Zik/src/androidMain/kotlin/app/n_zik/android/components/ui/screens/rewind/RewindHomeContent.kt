@@ -32,19 +32,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.times
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.glass.controls.GlassFilterChip
 import app.n_zik.android.components.glass.actions.GlassSectionAction
 import app.n_zik.android.components.glass.actions.GlassSectionActions
+import app.n_zik.android.components.glass.controls.GlassFilterChip
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
-import app.n_zik.android.components.ui.chipsViewport
+import app.n_zik.android.components.ui.layout.chipsViewport
 import app.n_zik.android.components.ui.screens.rewind.slides.rewindCount
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.ui.components.themed.HeaderWithIcon
 import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** The page body: a LazyColumn (like QuickPicks) holding the hero, the year rows and the month grid item. */

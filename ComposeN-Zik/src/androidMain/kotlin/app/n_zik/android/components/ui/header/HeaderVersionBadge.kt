@@ -11,21 +11,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.n_zik.android.components.glass.controls.GlassCustomChip
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.ui.icons.iconBadgeBackground
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.bold
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.components.glass.controls.GlassCustomChip
-import app.n_zik.android.components.glass.policy.GlassSettings
-import app.n_zik.android.components.glass.policy.rememberGlassSettings
-import app.n_zik.android.components.ui.iconBadgeBackground
 
 /** Reference title used to measure the width cap for every header badge. */
 internal const val HEADER_BADGE_REF_TITLE = "DEBUG"

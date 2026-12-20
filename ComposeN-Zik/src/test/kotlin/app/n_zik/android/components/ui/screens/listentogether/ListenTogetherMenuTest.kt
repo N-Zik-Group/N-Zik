@@ -20,23 +20,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.R
-import app.n_zik.android.components.settings.accounts.ListenTogetherSettingsCard
-import app.n_zik.android.components.settings.accounts.ServerChooserSheet
-import app.n_zik.android.components.settings.accounts.UsernameSheet
-import app.n_zik.android.components.settings.common.search.searchSettingsEntries
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.listentogether.ConnectionState
-import app.n_zik.android.listentogether.ListenTogetherEvent
-import app.n_zik.android.listentogether.ListenTogetherManager
-import app.n_zik.android.listentogether.RoomRole
-import app.n_zik.android.listentogether.RoomState
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.ColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.Typography
 import io.mockk.every
 import io.mockk.justRun
 import io.mockk.mockk
@@ -53,6 +36,23 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.R
+import app.n_zik.android.components.menu.state.LocalMenuState
+import app.n_zik.android.components.menu.state.MenuState
+import app.n_zik.android.components.settings.accounts.ListenTogetherSettingsCard
+import app.n_zik.android.components.settings.accounts.ServerChooserSheet
+import app.n_zik.android.components.settings.accounts.UsernameSheet
+import app.n_zik.android.components.settings.common.search.searchSettingsEntries
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.listentogether.ConnectionState
+import app.n_zik.android.listentogether.ListenTogetherEvent
+import app.n_zik.android.listentogether.ListenTogetherManager
+import app.n_zik.android.listentogether.RoomRole
+import app.n_zik.android.listentogether.RoomState
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.ColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.Typography
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")

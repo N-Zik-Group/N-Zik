@@ -29,15 +29,14 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-
 import app.n_zik.android.bridge.library.DatabaseLibraryProvider
 import app.n_zik.android.bridge.library.LibraryMapping
 import app.n_zik.android.bridge.library.SongFilter
 import app.n_zik.android.bridge.library.SongSort
 import app.n_zik.android.bridge.library.TrackSupport
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.components.Sort
+import app.n_zik.android.components.menu.sort.Sort
 import app.n_zik.android.components.ui.screens.home.songs.homeSongsFlow
+import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.database.PlaylistSongRef
 import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot

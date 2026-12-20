@@ -9,17 +9,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import kotlinx.coroutines.launch
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.ui.components.LocalMenuState
+import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.MenuIcon
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.utils.LikedSongsImportOwner
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.runLikedSongsToolbarAction
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun likedSongsSyncButton(

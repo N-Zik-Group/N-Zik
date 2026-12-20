@@ -1,7 +1,6 @@
 package app.n_zik.android.components.import
 
 import java.io.InputStream
-
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
@@ -13,10 +12,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 import app.n_zik.android.R
-import app.n_zik.android.components.ImportFromFile
 import app.n_zik.android.components.dialog.common.RestartAppDialog
+import app.n_zik.android.components.import.ImportFromFile
 import app.n_zik.android.components.settings.accounts.GitHubAccount
 import app.n_zik.android.components.ui.screens.profiles.plainProfilePrefs
 import app.n_zik.android.components.ui.screens.profiles.profileSecurePrefs

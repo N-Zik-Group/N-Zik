@@ -6,17 +6,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
+import app.n_zik.android.components.ui.buttons.UiTextButton
+import app.n_zik.android.components.ui.collection.CollectionPageStatus
+import app.n_zik.android.components.ui.collection.CollectionRetryStatus
+import app.n_zik.android.components.ui.loading.OfflineAwareLoader
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.OfflineAwareLoader
-import app.n_zik.android.components.ui.UiTextButton
-import app.n_zik.android.components.ui.screens.CollectionPageStatus
-import app.n_zik.android.components.ui.screens.CollectionRetryStatus
 
 @Composable
 internal fun podcastEpisodeLoadingLabel(loadedEpisodeCount: Int): String {

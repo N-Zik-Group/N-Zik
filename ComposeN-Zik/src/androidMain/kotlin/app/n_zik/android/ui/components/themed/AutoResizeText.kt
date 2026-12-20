@@ -26,8 +26,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
-
-import app.n_zik.android.ui.components.rememberShimmerTransition
+import app.n_zik.android.components.ui.loading.rememberShimmerTransition
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.shimmerEffect
 

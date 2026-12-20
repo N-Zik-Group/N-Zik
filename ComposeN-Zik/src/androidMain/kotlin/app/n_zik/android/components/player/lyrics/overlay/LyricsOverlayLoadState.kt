@@ -10,11 +10,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-
+import app.n_zik.android.components.ui.loading.rememberShimmerTransition
 import app.n_zik.android.enums.lyrics.LyricsAlignment
 import app.n_zik.android.enums.lyrics.LyricsFontSize
 import app.n_zik.android.enums.lyrics.LyricsType
-import app.n_zik.android.ui.components.rememberShimmerTransition
 
 @Composable
 internal fun BoxScope.LyricsOverlayLoadState(

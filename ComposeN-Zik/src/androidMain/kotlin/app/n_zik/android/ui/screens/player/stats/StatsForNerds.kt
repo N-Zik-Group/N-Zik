@@ -3,7 +3,6 @@ package app.n_zik.android.ui.screens.player.stats
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.roundToInt
-
 import android.text.format.Formatter
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
@@ -11,10 +10,10 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,18 +25,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-
-import app.n_zik.android.components.player.artwork.PlayerCoverIdentity
-import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.R
+import app.n_zik.android.components.player.artwork.PlayerCoverIdentity
+import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
+import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.models.Format
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.cache.observePlaybackCacheCoverage
+import app.n_zik.android.playback.services.cache.progressiveCacheCoverage
 import app.n_zik.android.playback.services.streaming.PlaybackSourceType
 import app.n_zik.android.playback.services.streaming.PlaybackTransportKind
-import app.n_zik.android.playback.services.cache.progressiveCacheCoverage
-import app.n_zik.android.R
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.percentLabel
 

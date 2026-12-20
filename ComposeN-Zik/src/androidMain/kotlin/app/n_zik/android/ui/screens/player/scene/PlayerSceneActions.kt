@@ -17,10 +17,10 @@ import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-
 import app.n_zik.android.components.glass.actions.GlassActionCellHeight
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.menu.player.PlayerMenu
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.player.actions.PlayerActionSlot
 import app.n_zik.android.components.player.actions.PlayerBottomActionCellHeight
 import app.n_zik.android.components.settings.ui.ToolbarAction
@@ -29,7 +29,6 @@ import app.n_zik.android.enums.QueueLoopType
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.themed.n_zik.screen.player.ActionBar
 import app.n_zik.android.themed.n_zik.screen.player.playerActionBarActions
-import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.screens.player.artwork.PlayerArtworkTransition
 import app.n_zik.android.ui.screens.player.components.PlayerAudioVideoToggle
 import app.n_zik.android.ui.screens.player.controls.PlayerBottomActionsSurface

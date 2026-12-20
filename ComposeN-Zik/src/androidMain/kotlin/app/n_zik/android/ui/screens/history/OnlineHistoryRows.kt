@@ -12,12 +12,11 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
-import app.n_zik.android.components.ui.HeaderIconAction
+import app.n_zik.android.components.ui.header.HeaderIconAction
+import app.n_zik.android.components.ui.swipe.SwipeablePlaylistItem
+import app.n_zik.android.components.ui.swipe.playlistSwipeDownload
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.HistoryType
 import app.n_zik.android.enums.PlaylistSwipeAction
@@ -25,9 +24,9 @@ import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.streaming.committedExplicitMarker
 import app.n_zik.android.playback.services.streaming.isExplicitForPlayback
-import app.n_zik.android.ui.components.SwipeablePlaylistItem
-import app.n_zik.android.ui.components.playlistSwipeDownload
+import app.n_zik.android.ui.items.SongItem
 import app.n_zik.android.ui.items.SongItemPlaceholder
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.asSong
 import app.n_zik.innertube.requests.HistoryPage
 

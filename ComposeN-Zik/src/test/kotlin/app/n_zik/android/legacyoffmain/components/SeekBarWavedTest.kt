@@ -1,10 +1,10 @@
 package app.n_zik.android.legacyoffmain.components
 
-import app.n_zik.android.ui.components.WAVE_PATH_STEP_PX
-import app.n_zik.android.ui.components.waveSampleXs
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import app.n_zik.android.components.ui.sliders.WAVE_PATH_STEP_PX
+import app.n_zik.android.components.ui.sliders.waveSampleXs
 
 /**
  * gh-606 M11: [waveSampleXs] is the pure (Compose-Path-free) sampling core that

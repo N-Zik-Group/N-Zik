@@ -45,13 +45,13 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import app.n_zik.android.components.SongItem
+import app.n_zik.android.components.glass.feedback.GlassRippleProvider
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
-import app.n_zik.android.components.glass.feedback.GlassRippleProvider
 import app.n_zik.android.components.song.EmptySongMetadataRule
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.models.Song
+import app.n_zik.android.ui.items.SongItem
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.Dimensions

@@ -6,11 +6,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.components.AppPullToRefreshBox
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import app.n_zik.android.components.pullrefresh.AppPullToRefreshBox
+import app.n_zik.android.core.utils.Toaster
 
 /** Duration in ms of the offline engagement that keeps the pull indicator spinning. */
 internal const val OFFLINE_PULL_ENGAGEMENT_MS = 600L

@@ -16,14 +16,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
-
-import app.n_zik.android.ui.components.ShimmerFade
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.material.glassImageShapeIntersection
+import app.n_zik.android.components.ui.loading.ArtworkShimmerPlaceholder
+import app.n_zik.android.components.ui.loading.ShimmerFade
+import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.ui.styling.thumbnailShape
-import app.n_zik.android.ui.components.ArtworkShimmerPlaceholder
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.thumbnailSizeDpKey

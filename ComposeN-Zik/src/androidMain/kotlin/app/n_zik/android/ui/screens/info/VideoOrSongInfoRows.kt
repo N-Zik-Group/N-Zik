@@ -17,14 +17,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-
-import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.R
+import app.n_zik.android.components.ui.loading.ShimmerSlot
 import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 
 @Composable

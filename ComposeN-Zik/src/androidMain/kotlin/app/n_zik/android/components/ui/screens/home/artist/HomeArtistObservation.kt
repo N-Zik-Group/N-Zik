@@ -13,11 +13,11 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
-
-import app.n_zik.android.components.Sort
+import app.n_zik.android.components.menu.sort.Sort
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewDemo
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewSession
 import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.sortDisliked
 import app.n_zik.android.core.database.sortHistory
@@ -30,7 +30,6 @@ import app.n_zik.android.enums.ArtistsType
 import app.n_zik.android.enums.FilterBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Artist
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 internal data class HomeArtistObservation(

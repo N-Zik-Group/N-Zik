@@ -29,9 +29,9 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
@@ -39,24 +39,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.R
-import app.n_zik.android.components.Sort
-import app.n_zik.android.components.song.PeriodSelector
-import app.n_zik.android.components.ui.app.MenuStackContent
-import app.n_zik.android.enums.MenuStyle
-import app.n_zik.android.enums.PlaylistSortBy
-import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.enums.StatisticsType
-import app.n_zik.android.enums.TransitionEffect
-import app.n_zik.android.ui.components.LocalMenuBack
-import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.ColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.Typography
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.Preference
-import app.n_zik.android.utils.homeSongsTopSortMenuOrderKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -65,6 +47,24 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import app.n_zik.android.R
+import app.n_zik.android.components.menu.sort.Sort
+import app.n_zik.android.components.menu.state.LocalMenuBack
+import app.n_zik.android.components.menu.state.MenuState
+import app.n_zik.android.components.song.PeriodSelector
+import app.n_zik.android.components.ui.app.MenuStackContent
+import app.n_zik.android.enums.MenuStyle
+import app.n_zik.android.enums.PlaylistSortBy
+import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.enums.StatisticsType
+import app.n_zik.android.enums.TransitionEffect
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.ColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.Typography
+import app.n_zik.android.utils.Preference
+import app.n_zik.android.utils.homeSongsTopSortMenuOrderKey
+import app.n_zik.android.utils.preferences
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")

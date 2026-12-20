@@ -4,16 +4,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-
-import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.settings.ui.visibleActions
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Radio
-import app.n_zik.android.components.ui.CollectionButtonToolbar
-import app.n_zik.android.models.Song
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.ui.collection.CollectionButtonToolbar
+import app.n_zik.android.models.Song
+import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 
 @Composable
 internal fun ArtistOverviewToolbar(

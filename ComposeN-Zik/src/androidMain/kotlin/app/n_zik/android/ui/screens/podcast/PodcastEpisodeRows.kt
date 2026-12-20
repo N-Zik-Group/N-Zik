@@ -8,18 +8,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.media3.common.MediaItem
 import androidx.navigation.NavController
-
-import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.podcast.PodcastEmptyEpisodes
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
 import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.ui.loading.LazyShimmer
+import app.n_zik.android.components.ui.loading.ShimmerRows
+import app.n_zik.android.components.ui.swipe.SwipeablePlaylistItem
 import app.n_zik.android.core.database.collectionFavoriteSongId
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.LazyShimmer
-import app.n_zik.android.ui.components.ShimmerRows
-import app.n_zik.android.ui.components.SwipeablePlaylistItem
 import app.n_zik.android.ui.items.FullSongListPlaceholderCount
+import app.n_zik.android.ui.items.SongItem
 import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.utils.asPodcastMediaItem
 import app.n_zik.android.utils.asSong

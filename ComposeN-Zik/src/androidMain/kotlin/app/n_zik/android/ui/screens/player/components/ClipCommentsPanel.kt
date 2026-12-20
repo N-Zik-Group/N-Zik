@@ -31,21 +31,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withContext
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.artistThumbnailShape
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.settings.SettingsInputDialog
 import app.n_zik.android.components.glass.controls.GlassDescriptionExpansion
 import app.n_zik.android.components.glass.controls.PageTextButton
 import app.n_zik.android.components.menu.MenuConstants
-import app.n_zik.android.components.ui.insetPressIndication
-import app.n_zik.android.components.ui.screens.CollectionPageStatus
-import app.n_zik.android.components.ui.screens.CollectionRetryStatus
+import app.n_zik.android.components.ui.collection.CollectionPageStatus
+import app.n_zik.android.components.ui.collection.CollectionRetryStatus
+import app.n_zik.android.components.ui.feedback.insetPressIndication
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.youtube.rememberYouTubeActionState
+import app.n_zik.android.ui.styling.artistThumbnailShape
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers

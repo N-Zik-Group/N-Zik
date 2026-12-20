@@ -1,10 +1,5 @@
 package app.n_zik.android.components.settings.other
 
-import app.n_zik.android.ui.components.ShimmerSlot
-import app.n_zik.android.utils.debug.profileDiagnosticsDir
-import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
-import app.n_zik.android.components.settings.common.search.settingsSearchTarget
-
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,38 +30,42 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.exoplayer.offline.Download
-import app.n_zik.android.components.settings.common.controls.ImportantSettingsDescription
-import app.n_zik.android.components.settings.common.controls.LocalSettingsCardRowOutset
-import app.n_zik.android.components.settings.common.controls.settingsCardRowHorizontalPadding
-import app.n_zik.android.components.ui.horizontalLayoutOutset
-import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
-import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
-import app.n_zik.android.utils.logDebugEnabledKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.semiBold
-import app.n_zik.android.core.utils.Toaster
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.components.ui.iconBadgeBackground
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.logs.CopyLogsDialog
 import app.n_zik.android.components.maintenance.MaintenanceHealth
 import app.n_zik.android.components.maintenance.MaintenanceSheet
 import app.n_zik.android.components.maintenance.MaintenanceSnapshot
 import app.n_zik.android.components.maintenance.loadMaintenanceSnapshot
 import app.n_zik.android.components.maintenance.maintenanceHealth
+import app.n_zik.android.components.settings.common.controls.ImportantSettingsDescription
+import app.n_zik.android.components.settings.common.controls.LocalSettingsCardRowOutset
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.settingsCardRowHorizontalPadding
+import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
+import app.n_zik.android.components.ui.feedback.horizontalLayoutOutset
+import app.n_zik.android.components.ui.icons.iconBadgeBackground
+import app.n_zik.android.components.ui.loading.ShimmerSlot
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.extensions.discord.DiscordRpcErrorState
+import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.updater.services.UpdateDownloadManager
-import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.debug.profileDiagnosticsDir
 import app.n_zik.android.utils.debug.purgeDebugLogs
+import app.n_zik.android.utils.logDebugEnabledKey
 import app.n_zik.android.utils.preferences
-import timber.log.Timber
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.semiBold
 
 /** Shows live health and opens the detailed maintenance sheet from Settings. */
 @OptIn(ExperimentalMaterial3Api::class)

@@ -1,11 +1,9 @@
 package app.n_zik.android.components.ui.screens.rescue
 
-import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import android.os.Process
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
-import app.n_zik.android.ui.components.InterfaceLayoutDirection
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -16,12 +14,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kieronquinn.monetcompat.core.MonetCompat
+import timber.log.Timber
+import app.n_zik.android.BuildConfig
+import app.n_zik.android.MainApplication
+import app.n_zik.android.components.ui.layout.InterfaceLayoutDirection
+import app.n_zik.android.core.backup.LibraryStartupState
+import app.n_zik.android.core.rescue.RescueProcess
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.ui.styling.Appearance
@@ -37,12 +42,7 @@ import app.n_zik.android.utils.customColorKey
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.setDefaultPalette
-import app.n_zik.android.BuildConfig
-import app.n_zik.android.MainApplication
-import app.n_zik.android.core.backup.LibraryStartupState
-import app.n_zik.android.core.rescue.RescueProcess
-import com.kieronquinn.monetcompat.core.MonetCompat
-import timber.log.Timber
+import android.graphics.Color as AndroidColor
 
 /**
  * Lightweight Activity that runs in the `:rescue` process.

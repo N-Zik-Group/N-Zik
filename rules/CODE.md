@@ -1,6 +1,6 @@
 # Code Quality Rules
 
-**Version:** 1.16.1 | **Last updated:** 2026-12-05
+**Version:** 1.16.2 | **Last updated:** 2026-12-20
 
 ## Portable theme settings
 
@@ -125,9 +125,9 @@ New app Kotlin files belong under `app.n_zik.android.*`. Follow the owning exten
 | Domain component trees         | `components/import/`, `components/playlist/`, `components/song/`, and `components/musicbrainz/` — per-domain component packages (dialogs and menus have their own rows above) |
 | Core feature packages          | `core/rewind/` (playlist scheduling and generation), `core/youtube/`, `core/backup/`, `core/profiles/`, `core/rescue/`, and `core/coil/` |
 | Updater (in-app)               | `updater/` — `models/` (5 .kt), `services/` (2 .kt), `ui/` (`UpdateScreen`, see the Page-level screens row) |
-| Shared component files         | `components/` root (10 .kt — `CustomBottomSheet`, `VoiceSearchOverlay`, `FolderItem`, `ImportFromFile`, `SongItem`, `Sort`, …) |
+| Shared component files         | Shared controls in `components/ui/` subpackages, media rows in `ui/items/`. Keep feature-specific components with their owners, including `components/player/sheet/`, `components/search/overlay/` and `components/import/`. |
 | Playback utilities             | `playback/utils/` (4 .kt — `Shuffler`, `NZikRadio`, `BitmapProvider`, `SessionBitmapLoader`) |
-| UI header & sliders            | `components/ui/header/` (3 .kt), `components/ui/sliders/` (3 .kt) |
+| UI header & sliders            | `components/ui/header/` for header actions and badges, `components/ui/sliders/` for sliders and seek bars. |
 | Network layer                  | `core/network/`                                    |
 | Services (player, download)    | `playback/services/`, `download/services/`         |
 | Dependency injection           | plain constructor injection (no DI framework in the app module); process-lifetime `Application` access goes through the `object Dependencies` service locator in `MainApplication.kt` |

@@ -2904,3 +2904,8 @@ Refactor:
   - Split GlobalVars.kt into appearance, player binding, application context and preference accessors. Updated callers and static mocks without changing stored keys.
   - Isolated startup profile selection and Android Auto download fixtures so grouped tests no longer share a bound profile, download cache or network observer.
   - Supplied the application context in the playlist rename test and waited for the portrait artwork painter to render after zero-size slots without relaxing size assertions.
+Refactor:
+- refactor(ui): organize shared Android components and tests by responsibility
+  - Moved 55 Kotlin sources and 27 test files into 21 packages. Grouped shared controls under components/ui and media rows under ui/items.
+  - Placed CustomBottomSheet with player sheets and VoiceSearchOverlay with search overlays. Updated callers and test imports while preserving gesture handling and loading transitions.
+  - Updated eight maintenance paths and the component placement guide to match the new packages.

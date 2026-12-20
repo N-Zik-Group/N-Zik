@@ -1,7 +1,6 @@
 package app.n_zik.android.ui.screens.localplaylist
 
 import java.util.concurrent.atomic.AtomicBoolean
-
 import android.app.Application
 import android.os.Looper
 import android.widget.Toast
@@ -38,20 +37,19 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-
 import app.n_zik.android.R
+import app.n_zik.android.components.menu.state.LocalMenuState
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.playlist.PlaylistRemovalResult
 import app.n_zik.android.components.playlist.removeStoredPlaylistSongs
 import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

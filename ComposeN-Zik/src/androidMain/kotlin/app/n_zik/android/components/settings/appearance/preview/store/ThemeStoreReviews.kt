@@ -34,16 +34,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.artistThumbnailShape
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DefaultDialog
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.DialogButtonPlacement
 import app.n_zik.android.components.dialog.common.InputDialog
-import app.n_zik.android.components.glass.controls.GlassTextField as TextField
 import app.n_zik.android.components.glass.controls.PageIconButton
 import app.n_zik.android.components.settings.accounts.GitHubAccount
 import app.n_zik.android.components.settings.accounts.rememberGitHubPublicationAuthorization
@@ -65,14 +61,17 @@ import app.n_zik.android.components.settings.appearance.preview.creators.signedI
 import app.n_zik.android.components.settings.appearance.preview.creators.submitCreatorProfile
 import app.n_zik.android.components.settings.appearance.preview.creators.submitThemeReport
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
-import app.n_zik.android.components.ui.UiTextButton
+import app.n_zik.android.components.ui.buttons.UiTextButton
+import app.n_zik.android.components.ui.loading.ShimmerSlot
+import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.ui.styling.artistThumbnailShape
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.components.ShimmerSlot
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.shimmerEffect
+import app.n_zik.android.components.glass.controls.GlassTextField as TextField
 
 private val pendingReportsByAccount = MutableStateFlow<Map<Long, Set<String>>>(emptyMap())
 

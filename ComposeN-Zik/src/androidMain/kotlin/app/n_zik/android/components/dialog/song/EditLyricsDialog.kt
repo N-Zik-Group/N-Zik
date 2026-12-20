@@ -1,10 +1,6 @@
 package app.n_zik.android.components.dialog.song
 
 import java.io.InputStream
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
-
 import android.content.Context
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -25,29 +21,31 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import timber.log.Timber
-
 import app.n_zik.android.R
-import app.n_zik.android.core.runtime.appTextResources
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.InputDialogConstraints
 import app.n_zik.android.components.dialog.common.LocalRequireNativeDialogWindow
 import app.n_zik.android.components.dialog.common.TextInputDialog
-import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
 import app.n_zik.android.components.glass.dialog.canHostGlassMenuSheet
+import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
 import app.n_zik.android.components.glass.policy.glassRenderer
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.compose.persist.findActivityNullable
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
+import app.n_zik.android.core.runtime.appTextResources
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.models.Lyrics
-import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 internal data class LyricsDraftTarget(val song: String, val owner: ProfileStorageIdentity)

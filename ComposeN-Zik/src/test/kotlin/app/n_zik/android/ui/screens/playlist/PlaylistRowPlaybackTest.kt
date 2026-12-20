@@ -12,8 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-
-import app.n_zik.android.components.ui.CollectionSmartShuffle
+import app.n_zik.android.components.ui.collection.CollectionSmartShuffle
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.player.collectionQueueRemainder
 import app.n_zik.android.utils.player.playCollectionSelection

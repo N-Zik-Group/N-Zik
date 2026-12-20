@@ -39,7 +39,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.feedback.GlassRippleProvider
@@ -49,14 +48,14 @@ import app.n_zik.android.components.menu.song.SongMenuSurface
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.UnifiedSearchBar
 import app.n_zik.android.components.theme.AppearanceMenuSheet
-import app.n_zik.android.components.ui.UiTextButton
+import app.n_zik.android.components.ui.buttons.UiTextButton
+import app.n_zik.android.components.ui.loading.LazyShimmer
+import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
+import app.n_zik.android.components.ui.loading.rememberShimmerRows
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.enums.ContentType
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
-import app.n_zik.android.ui.components.LazyShimmer
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.ui.components.rememberShimmerRows
 import app.n_zik.android.ui.items.VideoItem
 import app.n_zik.android.ui.items.VideoItemPlaceholder
 import app.n_zik.android.ui.screens.searchresult.OnlineSearchTrackRows

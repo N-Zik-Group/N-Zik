@@ -13,8 +13,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import app.n_zik.android.components.ui.FullPageLoader
 import kotlinx.coroutines.delay
+import app.n_zik.android.components.ui.loading.FullPageLoader
 
 /** Keeps the initial service grace period from replaying when returning to Home. */
 @Composable

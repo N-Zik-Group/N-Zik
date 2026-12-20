@@ -10,7 +10,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
 import app.n_zik.android.components.dialog.common.DialogActionList
 import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.ui.components.LocalMenuState
+import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 
 internal class ImportPlaylistFormatDialog(

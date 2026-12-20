@@ -30,14 +30,15 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchEmptySpace
 import app.n_zik.android.components.search.SearchNoResults
+import app.n_zik.android.components.ui.loading.LazyShimmer
+import app.n_zik.android.components.ui.loading.ShimmerRows
+import app.n_zik.android.components.ui.loading.ShimmerSlot
 import app.n_zik.android.components.ui.screens.home.library.rememberAvailableDevicePlaylistSongCounts
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.PlaylistLinkKind
@@ -48,9 +49,7 @@ import app.n_zik.android.enums.PlaylistSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview
-import app.n_zik.android.ui.components.LazyShimmer
-import app.n_zik.android.ui.components.ShimmerRows
-import app.n_zik.android.ui.components.ShimmerSlot
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.coroutines.NzikDispatchers

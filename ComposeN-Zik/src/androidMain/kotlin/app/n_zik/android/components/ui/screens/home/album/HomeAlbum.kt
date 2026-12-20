@@ -46,10 +46,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 import timber.log.Timber
-
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
 import app.n_zik.android.components.dialog.settings.HomeAlbumsSettingsDialog
 import app.n_zik.android.components.glass.actions.GlassFloatingActions
@@ -57,6 +55,7 @@ import app.n_zik.android.components.glass.actions.glassFloatingActionContent
 import app.n_zik.android.components.glass.actions.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.components.menu.album.AlbumItemMenu
 import app.n_zik.android.components.menu.isCurrentMenu
+import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.navigation.FloatingActionSiblingSpace
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.search.SearchEmptyFeedback
@@ -64,10 +63,19 @@ import app.n_zik.android.components.search.SearchNoResults
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.ItemSize
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.tab.SongShuffler
-import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
+import app.n_zik.android.components.tab.toolbar.Randomizer
+import app.n_zik.android.components.ui.collection.rememberCollectionSmartShuffle
+import app.n_zik.android.components.ui.loading.rememberShimmerTransition
 import app.n_zik.android.components.ui.screens.home.grid.rememberHomeFilteredGrid
+import app.n_zik.android.components.ui.screens.home.header.HomeCollapsingHeader
+import app.n_zik.android.components.ui.screens.home.header.rememberHomeHeaderConnection
+import app.n_zik.android.components.ui.screens.home.ondevice.DeviceLibraryPullRefresh
+import app.n_zik.android.components.ui.screens.home.screen.HomeChromeLayout
+import app.n_zik.android.components.ui.screens.home.screen.HomePlaceholderCount
+import app.n_zik.android.components.ui.screens.home.screen.queueHomeCollection
 import app.n_zik.android.compose.persist.persistList
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.OfflineMode
@@ -80,10 +88,6 @@ import app.n_zik.android.enums.FilterBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
 import app.n_zik.android.themed.n_zik.component.playlist.PositionLock
-import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.ui.components.rememberShimmerTransition
-import app.n_zik.android.components.tab.ItemSize
-import app.n_zik.android.components.tab.toolbar.Randomizer
 import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
@@ -91,6 +95,7 @@ import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.Preference.HOME_ALBUM_ITEM_SIZE
 import app.n_zik.android.utils.albumTypeKey
 import app.n_zik.android.utils.autoSyncToolbutton
@@ -109,12 +114,6 @@ import app.n_zik.android.utils.showFavoritesAlbumKey
 import app.n_zik.android.utils.showFloatingIconKey
 import app.n_zik.android.utils.showHistoryAlbumsKey
 import app.n_zik.android.utils.showOnDeviceAlbumsKey
-import app.n_zik.android.components.ui.screens.home.header.HomeCollapsingHeader
-import app.n_zik.android.components.ui.screens.home.header.rememberHomeHeaderConnection
-import app.n_zik.android.components.ui.screens.home.ondevice.DeviceLibraryPullRefresh
-import app.n_zik.android.components.ui.screens.home.screen.HomeChromeLayout
-import app.n_zik.android.components.ui.screens.home.screen.HomePlaceholderCount
-import app.n_zik.android.components.ui.screens.home.screen.queueHomeCollection
 
 @OptIn(ExperimentalMaterial3Api::class)
 @ExperimentalTextApi

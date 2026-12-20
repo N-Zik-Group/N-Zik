@@ -21,9 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.settings.libraryPlaylistChipOrder
 import app.n_zik.android.components.glass.actions.GlassSectionAction
 import app.n_zik.android.components.glass.actions.GlassSectionActions
@@ -42,6 +40,7 @@ import app.n_zik.android.components.menu.playlist.playlistPickerGridFeedback
 import app.n_zik.android.components.search.SearchHeaderVisibility
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.ui.loading.rememberShimmerRows
 import app.n_zik.android.components.ui.screens.home.header.GlassHomeChips
 import app.n_zik.android.components.ui.screens.home.library.HomeLibrarySubfilter
 import app.n_zik.android.components.ui.screens.home.library.HomeLibrarySubfilterRow
@@ -50,7 +49,7 @@ import app.n_zik.android.components.ui.screens.home.library.YouTubeLibraryFilter
 import app.n_zik.android.components.ui.screens.home.library.matchesYouTubeLibraryFilter
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.models.PlaylistPreview
-import app.n_zik.android.ui.components.rememberShimmerRows
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.homePlaylistsOrderKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showPinnedPlaylistsKey

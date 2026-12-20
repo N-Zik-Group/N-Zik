@@ -1,5 +1,6 @@
 package app.n_zik.android.components.ui.screens.home.library
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -11,12 +12,19 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
 import app.n_zik.android.components.menu.isCurrentMenu
+import app.n_zik.android.components.menu.state.MenuState
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewSession
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.SongShuffler
-import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
+import app.n_zik.android.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.ui.collection.CollectionSmartShuffle
+import app.n_zik.android.components.ui.collection.rememberCollectionSmartShuffle
+import app.n_zik.android.components.ui.screens.home.screen.queueHomeCollection
+import app.n_zik.android.components.ui.screens.home.screen.rememberHomeSongAction
 import app.n_zik.android.core.database.podcastSourceBrowseId
 import app.n_zik.android.enums.PlaylistsType
 import app.n_zik.android.models.PlaylistPreview
+import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.isUnmatchedImport
 import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.PlayNext
@@ -24,14 +32,6 @@ import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.utils.player.enqueueOffMain
-import android.content.Context
-import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewSession
-import app.n_zik.android.components.ui.CollectionSmartShuffle
-import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.components.tab.toolbar.MenuIcon
-import app.n_zik.android.components.ui.screens.home.screen.queueHomeCollection
-import app.n_zik.android.components.ui.screens.home.screen.rememberHomeSongAction
 
 internal data class HomeLibraryTrackActions(
     val shuffle: SongShuffler,

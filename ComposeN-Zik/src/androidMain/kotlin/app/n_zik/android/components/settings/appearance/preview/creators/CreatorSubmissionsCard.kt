@@ -1,42 +1,38 @@
 package app.n_zik.android.components.settings.appearance.preview.creators
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.components.ShimmerSlot
-import app.n_zik.android.utils.semiBold
-
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.CancellationException
+import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.core.notifications.THEME_STORE_CREATOR_SUBMISSIONS_CHANNEL_ID
-import app.n_zik.android.core.notifications.ensureStartupNotificationChannel
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DefaultDialog
 import app.n_zik.android.components.dialog.common.DialogButton
@@ -46,10 +42,13 @@ import app.n_zik.android.components.settings.appearance.preview.store.StoreLoadi
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.ui.loading.ShimmerSlot
 import app.n_zik.android.core.network.OfflineMode
-import kotlinx.coroutines.CancellationException
+import app.n_zik.android.core.notifications.THEME_STORE_CREATOR_SUBMISSIONS_CHANNEL_ID
+import app.n_zik.android.core.notifications.ensureStartupNotificationChannel
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.getActiveProfile
-import timber.log.Timber
+import app.n_zik.android.utils.semiBold
 
 @Composable
 internal fun CreatorSubmissionsCard(refreshVersion: Int) {

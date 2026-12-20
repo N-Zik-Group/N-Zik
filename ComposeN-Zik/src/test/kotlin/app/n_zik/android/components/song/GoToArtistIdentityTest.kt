@@ -1,17 +1,17 @@
 package app.n_zik.android.components.song
 
 import androidx.navigation.NavController
-import app.n_zik.android.models.Artist
-import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.MenuState
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.NavigationEndpoint
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import app.n_zik.android.components.menu.state.MenuState
+import app.n_zik.android.models.Artist
+import app.n_zik.android.models.Song
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.models.NavigationEndpoint
 
 class GoToArtistIdentityTest {
     @Test

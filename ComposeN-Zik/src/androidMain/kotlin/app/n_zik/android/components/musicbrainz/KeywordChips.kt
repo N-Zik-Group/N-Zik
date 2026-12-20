@@ -5,21 +5,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import app.n_zik.android.ui.components.ShimmerSlot
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.shimmerEffect
 import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.controls.GlassSuggestionChip
+import app.n_zik.android.components.ui.loading.ShimmerSlot
+import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.semiBold
+import app.n_zik.android.utils.shimmerEffect
 
 /**
  * Displays genre/tag keywords as suggestion chips.

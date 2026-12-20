@@ -3,7 +3,6 @@ package app.n_zik.android.components.settings.appearance.preview.capture
 import java.io.File
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
-
 import android.graphics.Bitmap
 import android.os.Build
 import android.util.Base64
@@ -62,15 +61,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
-
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.ui.components.InterfaceLayoutDirection
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.hideStatusBarKey
-import app.n_zik.android.utils.pauseSearchHistoryKey
-import app.n_zik.android.utils.searchResultScreenTabIndexKey
-import app.n_zik.android.utils.transitionEffectKey
 import app.n_zik.android.components.settings.appearance.preview.PreviewPage
 import app.n_zik.android.components.settings.appearance.preview.gallery.GalleryActions
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewCaptureWindow
@@ -82,6 +72,14 @@ import app.n_zik.android.components.settings.appearance.preview.rendering.ThemeP
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewViewport
 import app.n_zik.android.components.settings.appearance.preview.rendering.rememberThemePreviewAppearance
 import app.n_zik.android.components.settings.appearance.preview.rendering.themePreviewFollowsSystem
+import app.n_zik.android.components.ui.layout.InterfaceLayoutDirection
+import app.n_zik.android.enums.ColorPaletteMode
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.hideStatusBarKey
+import app.n_zik.android.utils.pauseSearchHistoryKey
+import app.n_zik.android.utils.searchResultScreenTabIndexKey
+import app.n_zik.android.utils.transitionEffectKey
 
 internal data class CaptureFrame(
     val scene: ThemePreviewScene,

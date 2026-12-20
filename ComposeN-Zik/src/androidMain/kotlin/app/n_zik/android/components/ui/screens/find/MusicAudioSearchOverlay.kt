@@ -1,7 +1,5 @@
 package app.n_zik.android.components.ui.screens.find
 
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.fromSurface
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
@@ -51,13 +49,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.FmWaveformVisualizer
-import app.n_zik.android.components.searchOverlayAction
-import app.n_zik.android.components.searchOverlayForegroundColor
+import app.n_zik.android.components.search.overlay.FmWaveformVisualizer
+import app.n_zik.android.components.search.overlay.searchOverlayAction
+import app.n_zik.android.components.search.overlay.searchOverlayForegroundColor
 import app.n_zik.android.core.network.utils.isNetworkConnected
 import app.n_zik.android.privacy.JournalPermission
 import app.n_zik.android.privacy.PermissionEventKind
@@ -66,8 +62,11 @@ import app.n_zik.android.privacy.PermissionUsageJournal
 import app.n_zik.android.recognition.AudioRecorder
 import app.n_zik.android.recognition.RecognizedTrack
 import app.n_zik.android.recognition.ShazamRepository
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.fromSurface
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.searchPage
 import app.n_zik.innertube.utils.from

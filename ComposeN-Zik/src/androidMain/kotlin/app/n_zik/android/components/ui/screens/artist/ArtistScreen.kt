@@ -40,11 +40,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.artistThumbnailShape
-import app.n_zik.android.components.OfflineContent
 import app.n_zik.android.components.artist.ArtistFollowButton
 import app.n_zik.android.components.musicbrainz.InfoAndCommunity
 import app.n_zik.android.components.navigation.Skeleton
@@ -53,18 +49,20 @@ import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.navigation.rememberTopContentInsetProvider
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.rendering.themePreviewArtistPage
-import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.settings.ui.visibleActions
-import app.n_zik.android.components.ui.CollectionButtonToolbar
-import app.n_zik.android.components.ui.screens.CollectionArtworkHeader
-import app.n_zik.android.components.ui.screens.CollectionArtworkShareButton
-import app.n_zik.android.components.ui.screens.CollectionPageStatus
-import app.n_zik.android.components.ui.screens.CollectionRetryStatus
-import app.n_zik.android.components.ui.screens.DynamicOrientationLayout
+import app.n_zik.android.components.ui.collection.CollectionArtworkHeader
+import app.n_zik.android.components.ui.collection.CollectionArtworkShareButton
+import app.n_zik.android.components.ui.collection.CollectionButtonToolbar
+import app.n_zik.android.components.ui.collection.CollectionPageStatus
+import app.n_zik.android.components.ui.collection.CollectionRetryStatus
+import app.n_zik.android.components.ui.collection.DynamicOrientationLayout
+import app.n_zik.android.components.ui.loading.OfflineContent
+import app.n_zik.android.components.ui.loading.rememberShimmerTransition
 import app.n_zik.android.compose.persist.PersistMapCleanup
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.utils.PropUtils
@@ -73,13 +71,13 @@ import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.extensions.musicbrainz.MBMetadataHelper
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.components.rememberShimmerTransition
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.ui.screens.searchresult.ItemsPageScope
 import app.n_zik.android.ui.screens.searchresult.rememberItemsPageScope
 import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.ui.styling.artistThumbnailShape
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.playerPositionKey
@@ -90,6 +88,7 @@ import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.ArtistPage
 import app.n_zik.innertube.requests.completeInlineItems
 import app.n_zik.innertube.requests.queue
+import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 
 internal fun artistScreenTabIndex(offlineMode: Boolean, tabIndex: Int): Int =
     if (offlineMode) 1 else tabIndex

@@ -4,7 +4,6 @@ import java.io.File
 import java.io.IOException
 import java.io.InterruptedIOException
 import java.security.MessageDigest
-
 import android.content.Context
 import android.net.Uri
 import androidx.media3.common.MediaItem
@@ -36,15 +35,14 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-
+import app.n_zik.android.components.ui.swipe.toggleSwipeDownload
 import app.n_zik.android.core.maintenance.MaintenanceStateStore
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.download.services.ProfileDownloadCommands
-import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.playback.services.cache.StreamingCacheReaders
+import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
 import app.n_zik.android.playback.services.sabr.downloadAvailable
-import app.n_zik.android.ui.components.toggleSwipeDownload
 
 @UnstableApi
 abstract class DownloadRevalidationFixture {

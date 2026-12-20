@@ -1,14 +1,15 @@
 package app.n_zik.android.extensions.discord
 
 import android.annotation.SuppressLint
+import android.os.Build
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.JsResult
+import android.webkit.WebChromeClient
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.webkit.WebChromeClient
-import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,17 +20,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
-import app.n_zik.android.components.ui.AccountSheetWebView
 import androidx.navigation.NavController
-import app.n_zik.android.core.runtime.context
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import org.json.JSONObject
 import timber.log.Timber
+import app.n_zik.android.components.settings.accounts.AccountSheetWebView
 import app.n_zik.android.core.network.client.NetworkClientFactory
-import android.os.Build
+import app.n_zik.android.core.runtime.context
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 
     /**
      * Get the discord user

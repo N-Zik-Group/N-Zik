@@ -28,24 +28,23 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.MenuSectionTitle
 import app.n_zik.android.components.settings.common.controls.settingsEntryEnter
 import app.n_zik.android.components.settings.common.controls.settingsEntryExit
-import app.n_zik.android.components.ui.UiTextButton as TextButton
 import app.n_zik.android.components.ui.header.clampedLabelMaxWidth
-import app.n_zik.android.components.ui.iconBadgeBackground
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.components.ShimmerSlot
+import app.n_zik.android.components.ui.icons.iconBadgeBackground
+import app.n_zik.android.components.ui.loading.ShimmerSlot
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.shimmerEffect
+import app.n_zik.android.components.ui.buttons.UiTextButton as TextButton
 
 /** List detail-line indent: the ListMenu.Entry 32dp icon chip + its 12dp spacing. */
 internal val detailListIndent = 44.dp

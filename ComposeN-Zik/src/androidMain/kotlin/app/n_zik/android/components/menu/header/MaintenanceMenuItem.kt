@@ -17,14 +17,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.n_zik.android.R
+import app.n_zik.android.components.menu.DropdownMenuRowFeedback
+import app.n_zik.android.components.ui.header.clampedLabelMaxWidth
+import app.n_zik.android.components.ui.icons.LeadingIconBadge
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.R
-import app.n_zik.android.components.menu.DropdownMenuRowFeedback
-import app.n_zik.android.components.ui.LeadingIconBadge
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.ui.header.clampedLabelMaxWidth
 
 /** Opens Maintenance on tap and its settings on long press. */
 @OptIn(ExperimentalFoundationApi::class)

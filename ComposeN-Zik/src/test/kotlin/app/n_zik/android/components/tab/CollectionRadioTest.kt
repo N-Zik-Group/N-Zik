@@ -1,14 +1,14 @@
 package app.n_zik.android.components.tab
 
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.ui.components.MenuState
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import app.n_zik.android.components.menu.state.MenuState
+import app.n_zik.android.playback.services.PlayerServiceModern
 
 @UnstableApi
 class CollectionRadioTest {

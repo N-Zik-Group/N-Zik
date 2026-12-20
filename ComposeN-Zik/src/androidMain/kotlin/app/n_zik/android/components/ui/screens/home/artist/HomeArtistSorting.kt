@@ -2,9 +2,8 @@
 package app.n_zik.android.components.ui.screens.home.artist
 
 import androidx.compose.runtime.Composable
-
-import app.n_zik.android.components.Sort
 import app.n_zik.android.components.dialog.settings.HomeArtistsSortSettingsDialog
+import app.n_zik.android.components.menu.sort.Sort
 import app.n_zik.android.enums.ArtistsType
 import app.n_zik.android.utils.Preference.HOME_ARTISTS_DISLIKED_SORT_BY
 import app.n_zik.android.utils.Preference.HOME_ARTISTS_DISLIKED_SORT_ORDER

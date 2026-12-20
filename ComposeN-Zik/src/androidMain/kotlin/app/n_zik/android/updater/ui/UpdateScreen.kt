@@ -4,7 +4,6 @@ package app.n_zik.android.updater.ui
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -25,7 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
-import app.n_zik.android.components.settings.common.registry.UPDATER_CHANGELOG_TARGET
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CardDefaults
@@ -52,23 +50,23 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import dev.rebelonion.translator.Language
-
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.ValueSelectorDialog
-import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
+import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.glassContentCaptureEnabled
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
-import app.n_zik.android.components.ui.iconBadgeBackground
+import app.n_zik.android.components.settings.common.registry.UPDATER_CHANGELOG_TARGET
+import app.n_zik.android.components.ui.icons.iconBadgeBackground
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.Languages
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape

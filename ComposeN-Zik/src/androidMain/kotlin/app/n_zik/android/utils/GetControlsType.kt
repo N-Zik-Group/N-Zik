@@ -2,7 +2,6 @@
 
 package app.n_zik.android.utils
 
-import androidx.media3.common.Player
 import androidx.annotation.OptIn
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -20,22 +19,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import app.n_zik.android.components.player.background.rememberPlayerBackdropRegionColor
-import app.n_zik.android.components.glass.material.SurfaceForegroundContent
-import app.n_zik.android.components.player.controls.playerTransportLayout
-import app.n_zik.android.components.player.controls.playerTransportBackdrop
-import app.n_zik.android.components.player.controls.PlayerTransportCenter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import app.n_zik.android.components.glass.material.SurfaceForegroundContent
+import app.n_zik.android.components.menu.player.PlaybackSettingsMenu
+import app.n_zik.android.components.menu.state.LocalMenuState
+import app.n_zik.android.components.player.background.rememberPlayerBackdropRegionColor
+import app.n_zik.android.components.player.controls.PlayerTransportCenter
+import app.n_zik.android.components.player.controls.playerTransportBackdrop
+import app.n_zik.android.components.player.controls.playerTransportLayout
+import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.enums.PlayerBackgroundColors
 import app.n_zik.android.enums.PlayerControlsType
 import app.n_zik.android.enums.PlayerPlayButtonType
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.components.menu.player.PlaybackSettingsMenu
 import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
-import app.n_zik.android.enums.MenuStyle
-import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.screens.player.components.controls.ControlsEssential
 import app.n_zik.android.ui.screens.player.components.controls.ControlsModern
 import app.n_zik.android.ui.styling.ColorPalette

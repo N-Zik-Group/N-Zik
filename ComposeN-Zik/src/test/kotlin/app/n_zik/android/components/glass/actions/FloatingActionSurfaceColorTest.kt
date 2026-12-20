@@ -36,12 +36,12 @@ import app.n_zik.android.R
 import app.n_zik.android.components.glass.policy.GlassQuality
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
+import app.n_zik.android.components.ui.buttons.FabItem
+import app.n_zik.android.components.ui.buttons.MultiFabState
+import app.n_zik.android.components.ui.buttons.MultiFloatingActionsButton
+import app.n_zik.android.components.ui.buttons.SmallFloatingActionButtonRow
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.FontType
-import app.n_zik.android.ui.components.FabItem
-import app.n_zik.android.ui.components.MultiFabState
-import app.n_zik.android.ui.components.MultiFloatingActionsButton
-import app.n_zik.android.ui.components.SmallFloatingActionButtonRow
 import app.n_zik.android.ui.components.themed.PrimaryButton
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

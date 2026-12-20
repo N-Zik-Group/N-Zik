@@ -1,7 +1,6 @@
 package app.n_zik.android.components.dialog.album
 
 import java.util.UUID
-
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,12 +30,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-
-import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.R
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.BrowseIdSave
 import app.n_zik.android.components.dialog.common.BrowseIdSearchResultRow
 import app.n_zik.android.components.dialog.common.ButtonRow
@@ -46,27 +40,31 @@ import app.n_zik.android.components.dialog.common.InteractiveDialog
 import app.n_zik.android.components.dialog.common.rememberBrowseIdSearch
 import app.n_zik.android.components.dialog.common.saveEntityBrowseId
 import app.n_zik.android.components.dialog.common.saveTrackBrowseId
-import app.n_zik.android.components.glass.dialog.GlassDialogIconButton as IconButton
 import app.n_zik.android.components.glass.controls.GlassTextField
 import app.n_zik.android.components.glass.dialog.glassDialogButtonBackground
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.song.trackAlbumSearchQuery
+import app.n_zik.android.components.tab.toolbar.Descriptive
+import app.n_zik.android.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.ui.loading.LazyShimmer
+import app.n_zik.android.components.ui.loading.rememberShimmerRows
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.linkTrackAlbumManually
 import app.n_zik.android.core.database.trackBrowseIdOrigin
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.cleanPrefix
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Song
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.ui.styling.thumbnailShape
-import app.n_zik.android.ui.components.LazyShimmer
-import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.ui.components.rememberShimmerRows
-import app.n_zik.android.components.tab.toolbar.Descriptive
-import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.preferences
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.searchPage
 import app.n_zik.innertube.utils.from
+import app.n_zik.android.components.glass.dialog.GlassDialogIconButton as IconButton
 
 class ChangeAlbumBrowseIdDialog private constructor(
     activeState: MutableState<Boolean>,

@@ -1,6 +1,5 @@
 package app.n_zik.android.components.settings.appearance.preview.submissions
 
-import app.n_zik.android.components.ui.UiRetryButton
 import android.app.ActivityManager
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
@@ -26,11 +25,10 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import timber.log.Timber
-
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.profile.GlassProfilePreferences
 import app.n_zik.android.components.glass.policy.defaultGlassQuality
+import app.n_zik.android.components.glass.profile.GlassProfilePreferences
 import app.n_zik.android.components.navigation.Skeleton
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
@@ -44,6 +42,7 @@ import app.n_zik.android.components.settings.appearance.preview.store.StoreSuppo
 import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
 import app.n_zik.android.components.settings.appearance.preview.store.supportAt
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
+import app.n_zik.android.components.ui.buttons.UiRetryButton
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.preferences

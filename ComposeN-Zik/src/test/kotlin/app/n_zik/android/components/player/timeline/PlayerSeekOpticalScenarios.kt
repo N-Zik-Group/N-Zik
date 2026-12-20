@@ -40,23 +40,22 @@ import io.mockk.verify
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.robolectric.Shadows.shadowOf
-
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.components.glass.policy.GlassSettings
-import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
 import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.glass.backdrop.BackdropEffectScope
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
+import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.ui.sliders.SeekBar
+import app.n_zik.android.components.ui.sliders.SeekBarColored
+import app.n_zik.android.components.ui.sliders.SeekBarCustom
+import app.n_zik.android.components.ui.sliders.SeekBarThin
+import app.n_zik.android.components.ui.sliders.SeekBarWaved
 import app.n_zik.android.enums.PlayerTimelineType
 import app.n_zik.android.extensions.audiobar.views.ProgressPercentage
 import app.n_zik.android.extensions.audiobar.views.SeekBarStaticAudioWaves
 import app.n_zik.android.extensions.audiobar.views.SeekBarVisualizer
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.ui.components.SeekBar
-import app.n_zik.android.ui.components.SeekBarColored
-import app.n_zik.android.ui.components.SeekBarCustom
-import app.n_zik.android.ui.components.SeekBarThin
-import app.n_zik.android.ui.components.SeekBarWaved
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 internal class PlayerSeekOpticalScenarios(

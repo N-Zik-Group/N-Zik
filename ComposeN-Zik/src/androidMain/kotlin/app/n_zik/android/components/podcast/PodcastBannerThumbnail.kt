@@ -8,15 +8,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.ui.components.ShimmerFade
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.thumbnailSizeDpKey
+import app.n_zik.android.components.ui.loading.ArtworkShimmerPlaceholder
+import app.n_zik.android.components.ui.loading.ShimmerFade
+import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.settings.DEFAULT_THUMBNAIL_SIZE_DP
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.ui.components.ArtworkShimmerPlaceholder
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
+import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.thumbnailSizeDpKey
 
 /** The large landscape banner keeps its native clips without an image contour. */
 @Composable

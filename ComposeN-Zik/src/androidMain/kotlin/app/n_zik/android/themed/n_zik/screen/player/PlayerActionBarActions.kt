@@ -31,13 +31,11 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
-
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.discoverButtonIconRes
 import app.n_zik.android.components.menu.player.PlayerMenu
 import app.n_zik.android.components.menu.player.PlayerStatsMenuControl
+import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.player.actions.PlayerActionIcon
 import app.n_zik.android.components.player.actions.PlayerActionSlot
 import app.n_zik.android.components.player.actions.PlayerBottomActionCellHeight
@@ -45,13 +43,12 @@ import app.n_zik.android.components.player.actions.PlayerDownloadAction
 import app.n_zik.android.components.player.actions.playerDownloadActionEnabled
 import app.n_zik.android.components.player.actions.playerDownloadActionVisible
 import app.n_zik.android.components.player.controls.rememberPlayerSkipAvailability
-import app.n_zik.android.components.radioButtonIcon
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.settings.ui.ToolbarAction
-import app.n_zik.android.components.shuffleButtonIcon
 import app.n_zik.android.components.tab.toggleExplicitRadio
-import app.n_zik.android.ui.screens.player.queue.LocalQueueSmartShuffle
-import app.n_zik.android.ui.screens.player.queue.showPlayerSmartShuffle
+import app.n_zik.android.components.ui.icons.discoverButtonIconRes
+import app.n_zik.android.components.ui.icons.radioButtonIcon
+import app.n_zik.android.components.ui.icons.shuffleButtonIcon
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.utils.Toaster
@@ -60,8 +57,10 @@ import app.n_zik.android.enums.QueueLoopType
 import app.n_zik.android.listentogether.guestLockedAlpha
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
+import app.n_zik.android.ui.screens.player.queue.LocalQueueSmartShuffle
+import app.n_zik.android.ui.screens.player.queue.showPlayerSmartShuffle
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.DOWNLOAD_STATE_ABSENT
 import app.n_zik.android.utils.autoLoadSongsInQueueKey
 import app.n_zik.android.utils.conditional

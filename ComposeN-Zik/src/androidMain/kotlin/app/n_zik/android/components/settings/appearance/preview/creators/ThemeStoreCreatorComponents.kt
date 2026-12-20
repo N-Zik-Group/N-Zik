@@ -1,7 +1,6 @@
 package app.n_zik.android.components.settings.appearance.preview.creators
 
 import java.io.File
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
@@ -40,10 +39,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.artistThumbnailShape
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.artist.ArtistFollowButton
 import app.n_zik.android.components.glass.controls.PageButton
 import app.n_zik.android.components.glass.material.glassImageRim
@@ -59,13 +55,15 @@ import app.n_zik.android.components.settings.appearance.preview.store.StoreLoadi
 import app.n_zik.android.components.settings.appearance.preview.store.StoreText
 import app.n_zik.android.components.settings.appearance.preview.store.ThemeCardSurface
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
+import app.n_zik.android.components.ui.loading.ShimmerSlot
+import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.components.ui.screens.profiles.ProfileFaceAvatar
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.components.ShimmerSlot
-import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
+import app.n_zik.android.ui.styling.artistThumbnailShape
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.FaceAvatar
 import app.n_zik.android.utils.secondary

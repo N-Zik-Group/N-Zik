@@ -1,6 +1,5 @@
 package app.n_zik.android.ui.screens.player.components
 
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -25,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
@@ -38,36 +38,35 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.actions.GlassActionCellHeight
-import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.feedback.GlassRippleProvider
-import app.n_zik.android.components.glass.policy.GlassScope
-import app.n_zik.android.components.glass.policy.GlassSettings
-import app.n_zik.android.components.glass.material.LocalGlassBackdrop
 import app.n_zik.android.components.glass.feedback.LocalGlassRippleActive
+import app.n_zik.android.components.glass.feedback.glassGroupPressMotion
+import app.n_zik.android.components.glass.feedback.retainGlassButtonGesture
+import app.n_zik.android.components.glass.material.LocalGlassBackdrop
 import app.n_zik.android.components.glass.material.SurfaceForegroundContent
 import app.n_zik.android.components.glass.material.effectiveSurfaceColor
-import app.n_zik.android.components.glass.policy.forArea
 import app.n_zik.android.components.glass.material.glassAreaContour
 import app.n_zik.android.components.glass.material.glassFilmColor
-import app.n_zik.android.components.glass.feedback.glassGroupPressMotion
+import app.n_zik.android.components.glass.material.surfaceGlyphColor
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.forArea
 import app.n_zik.android.components.glass.policy.mode
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
-import app.n_zik.android.components.glass.feedback.retainGlassButtonGesture
-import app.n_zik.android.components.glass.material.surfaceGlyphColor
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.navigation.nav.GlassNavigationTabs
 import app.n_zik.android.components.navigation.nav.LocalGlassTabReplica
 import app.n_zik.android.components.navigation.nav.LocalGlassTabScale
 import app.n_zik.android.components.player.actions.LocalPlayerActionAvailable
 import app.n_zik.android.components.player.actions.LocalPlayerActionToolbarBackdrop
-import app.n_zik.android.components.player.background.LocalPlayerBackdropSampling
 import app.n_zik.android.components.player.actions.LocalPlayerToolbarScrolling
-import app.n_zik.android.components.ui.InlineCircularLoader
+import app.n_zik.android.components.player.background.LocalPlayerBackdropSampling
+import app.n_zik.android.components.ui.loading.InlineCircularLoader
 import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
 
 internal fun GlassSettings.audioVideoTabs(bottomToolbar: Boolean, scrollingToolbar: Boolean): GlassSettings {

@@ -14,15 +14,15 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import timber.log.Timber
-
 import app.n_zik.android.R
+import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.settings.common.controls.CardCategoryLabel
-import app.n_zik.android.components.settings.common.index.ListenTogetherCustomServerTarget
-import app.n_zik.android.components.settings.common.search.LocalSettingsTargets
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.index.ListenTogetherCustomServerTarget
+import app.n_zik.android.components.settings.common.search.LocalSettingsTargets
+import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.ui.screens.listentogether.ListenTogetherBlockedUsersMenu
 import app.n_zik.android.components.ui.screens.listentogether.ListenTogetherLogsMenu
@@ -32,7 +32,6 @@ import app.n_zik.android.listentogether.ListenTogetherClient
 import app.n_zik.android.listentogether.ListenTogetherManager
 import app.n_zik.android.listentogether.ListenTogetherServers
 import app.n_zik.android.listentogether.RoomRole
-import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.rememberDataStoreBooleanPreference
 

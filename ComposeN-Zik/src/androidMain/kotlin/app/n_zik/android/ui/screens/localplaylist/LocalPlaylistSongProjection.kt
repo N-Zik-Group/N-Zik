@@ -8,20 +8,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-
-import app.n_zik.android.components.rememberSongRowMetadata
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
 import app.n_zik.android.compose.persist.persistList
+import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.SongPlaylistMap
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.utils.smartShuffleRecommendationIds
+import app.n_zik.android.ui.items.rememberSongRowMetadata
 import app.n_zik.android.utils.durationTextToMillis
 
 internal data class LocalPlaylistSummary(val songCount: Int, val durationMs: Long, val recommendationCount: Int)

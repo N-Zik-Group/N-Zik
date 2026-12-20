@@ -10,10 +10,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
-import app.n_zik.android.ui.components.ShimmerFade
+import app.n_zik.android.components.ui.loading.ShimmerFade
 import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.coil.thumbnail
 import app.n_zik.android.core.database.isPlaylistBookmarked
-
 import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.ui.items.ItemArtworkPlaceholder
@@ -21,7 +21,6 @@ import app.n_zik.android.ui.items.PlaylistItem
 import app.n_zik.android.ui.items.PlaylistReadOnlyBadge
 import app.n_zik.android.ui.items.rememberPlaylistSongThumbnails
 import app.n_zik.android.ui.styling.thumbnailShape
-import app.n_zik.android.core.coil.thumbnail
 
 @Composable
 fun Playlist(

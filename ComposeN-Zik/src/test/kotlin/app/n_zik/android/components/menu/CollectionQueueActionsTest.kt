@@ -1,5 +1,9 @@
 package app.n_zik.android.components.menu
 
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import android.app.Application
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.snapshots.Snapshot
@@ -7,15 +11,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.models.Song
-import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.components.tab.toolbar.MenuIcon
-import app.n_zik.android.utils.player.MenuQueueEdits
 import io.mockk.mockk
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,13 +21,17 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Before
 import org.junit.Assert.assertFalse
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.components.menu.state.MenuState
+import app.n_zik.android.components.tab.toolbar.MenuIcon
+import app.n_zik.android.models.Song
+import app.n_zik.android.utils.player.MenuQueueEdits
 
 @UnstableApi
 @OptIn(ExperimentalCoroutinesApi::class)

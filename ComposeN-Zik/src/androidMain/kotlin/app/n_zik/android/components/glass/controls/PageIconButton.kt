@@ -8,12 +8,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.material.glassAreaContour
+import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassContour
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.components.ui.UiIconButton
+import app.n_zik.android.components.ui.buttons.UiIconButton
 import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** An inline icon action with the native icon button as its non-Glass fallback. */

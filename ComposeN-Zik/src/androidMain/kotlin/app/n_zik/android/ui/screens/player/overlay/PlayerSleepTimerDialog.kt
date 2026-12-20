@@ -10,9 +10,9 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
 import app.n_zik.android.components.dialog.common.SleepTimerDialog
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.transport.endOfSongRemainingMs
-import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.utils.DisposableListener
 
 @UnstableApi

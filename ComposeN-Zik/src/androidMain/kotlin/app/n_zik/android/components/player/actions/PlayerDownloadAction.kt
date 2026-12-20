@@ -19,14 +19,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.material.surfaceGlyphColor
 import app.n_zik.android.components.glass.material.surfaceProgressTrackColor
-import app.n_zik.android.components.ui.ToolbarGlyph
-import app.n_zik.android.components.ui.toolbarInformation
+import app.n_zik.android.components.ui.toolbar.ToolbarGlyph
+import app.n_zik.android.components.ui.toolbar.toolbarInformation
 import app.n_zik.android.ui.components.themed.DownloadStateIconButton
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.DOWNLOAD_INDICATOR_SIZE_NORMAL
 import app.n_zik.android.utils.DOWNLOAD_INDICATOR_STROKE_WIDTH
 import app.n_zik.android.utils.DOWNLOAD_STATE_ABSENT

@@ -22,17 +22,17 @@ import androidx.navigation.NavController
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.SongItem
-import app.n_zik.android.components.SongRowDownloads
-import app.n_zik.android.components.rowLikeState
 import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.ui.swipe.SwipeablePlaylistItem
+import app.n_zik.android.enums.BuiltInPlaylist
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.enums.SongSortBy
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
-import app.n_zik.android.enums.BuiltInPlaylist
-import app.n_zik.android.ui.components.SwipeablePlaylistItem
+import app.n_zik.android.ui.items.SongItem
+import app.n_zik.android.ui.items.SongRowDownloads
+import app.n_zik.android.ui.items.rowLikeState
+import app.n_zik.android.ui.styling.colorPalette
 
 @UnstableApi
 @ExperimentalFoundationApi

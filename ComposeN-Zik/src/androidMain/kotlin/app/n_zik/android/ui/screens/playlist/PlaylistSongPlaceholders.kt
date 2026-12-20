@@ -1,13 +1,13 @@
 package app.n_zik.android.ui.screens.playlist
 
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.util.fastFilter
-import app.n_zik.android.ui.components.LazyShimmer
-import app.n_zik.android.ui.components.ShimmerRows
+import app.n_zik.android.components.ui.loading.LazyShimmer
+import app.n_zik.android.components.ui.loading.ShimmerRows
 import app.n_zik.android.ui.items.FullSongListPlaceholderCount
 import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.utils.asSong
 import app.n_zik.innertube.Innertube
-import androidx.compose.foundation.lazy.LazyListScope
 
 internal fun LazyListScope.playlistSongPlaceholders(
     rowFade: ShimmerRows,

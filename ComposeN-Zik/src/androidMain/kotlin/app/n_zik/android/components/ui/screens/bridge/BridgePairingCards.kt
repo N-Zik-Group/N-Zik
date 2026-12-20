@@ -1,10 +1,7 @@
 package app.n_zik.android.components.ui.screens.bridge
 
+import java.util.Date
 import java.util.Locale
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.privacy.PermissionUsageJournal
-import app.n_zik.android.privacy.PermissionFeature
-
 import android.Manifest
 import android.content.pm.PackageManager
 import android.text.format.DateFormat
@@ -25,7 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import app.n_zik.android.components.glass.controls.PageButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,11 +41,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
-import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
-import app.n_zik.android.components.settings.common.search.settingsSearchTarget
-import app.n_zik.android.ui.components.ShimmerSlot
-import app.n_zik.android.utils.semiBold
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.bridge.BridgeServerController
 import app.n_zik.android.bridge.BridgeState
@@ -57,17 +53,20 @@ import app.n_zik.android.bridge.pairing.OfferResult
 import app.n_zik.android.bridge.pairing.PairedDevice
 import app.n_zik.android.bridge.pairing.PairingCode
 import app.n_zik.android.bridge.pairing.PairingQrPayload
+import app.n_zik.android.components.dialog.common.ConfirmationDialog
+import app.n_zik.android.components.dialog.common.DialogPresence
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
+import app.n_zik.android.components.ui.loading.ShimmerSlot
+import app.n_zik.android.privacy.PermissionFeature
+import app.n_zik.android.privacy.PermissionUsageJournal
+import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
+import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.shimmerEffect
-import com.journeyapps.barcodescanner.ScanContract
-import com.journeyapps.barcodescanner.ScanOptions
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import java.util.Date
-import timber.log.Timber
+import app.n_zik.android.components.glass.controls.PageButton as Button
 
 private const val TAG = "BridgePairingUi"
 private const val COUNTDOWN_TICK_MS = 1_000L

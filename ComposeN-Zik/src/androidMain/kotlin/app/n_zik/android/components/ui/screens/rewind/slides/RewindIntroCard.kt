@@ -276,7 +276,7 @@ fun RewindIntroCard(
 }
 
 /**
- * Animated listening signature: the voice search [waveform wave][app.n_zik.android.components.VoiceSearchOverlay]
+ * Animated listening signature: the voice search [waveform wave][app.n_zik.android.components.search.overlay.VoiceSearchOverlay]
  * ported to the intro slide. Same triple-sine shape, tapering envelope and double stroke (core
  * line + soft glow), drawn as a black/white pair: the white wave travels one way while the
  * black one travels in the opposite direction (time coefficient sign flipped). Unlike the

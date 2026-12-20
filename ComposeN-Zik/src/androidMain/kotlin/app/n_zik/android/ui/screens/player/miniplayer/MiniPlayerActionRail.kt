@@ -22,20 +22,19 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.player.controls.playButtonNativeColor
 import app.n_zik.android.components.player.miniplayer.GlassMiniPlayerPlayPauseButton
 import app.n_zik.android.components.player.miniplayer.miniPlayerPlayPauseGlyphColor
-import app.n_zik.android.components.player.controls.playButtonNativeColor
 import app.n_zik.android.components.theme.LocalNativeSurfaceMix
-import app.n_zik.android.components.ui.ToolbarGlyph
+import app.n_zik.android.components.ui.toolbar.ToolbarGlyph
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.enums.MiniPlayerButton
 import app.n_zik.android.enums.PendingMiniPlayerAction
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.ui.styling.colorPalette
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

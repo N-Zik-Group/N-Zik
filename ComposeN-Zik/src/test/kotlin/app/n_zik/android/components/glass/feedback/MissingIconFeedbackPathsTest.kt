@@ -45,9 +45,9 @@ import app.n_zik.android.components.glass.policy.GlassQuality
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.components.search.SearchSuggestionEditAction
-import app.n_zik.android.components.ui.UiButton
-import app.n_zik.android.components.ui.UiSmallFloatingActionButton
-import app.n_zik.android.components.ui.UiTextButton
+import app.n_zik.android.components.ui.buttons.UiButton
+import app.n_zik.android.components.ui.buttons.UiSmallFloatingActionButton
+import app.n_zik.android.components.ui.buttons.UiTextButton
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.LocalAppearance
 

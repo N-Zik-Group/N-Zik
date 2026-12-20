@@ -14,18 +14,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.toolbar.GlassToolbarButtons
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.tab.Search
-import app.n_zik.android.components.ui.CollectionSmartShuffle
-import app.n_zik.android.components.ui.CollectionSmartShuffleCount
-import app.n_zik.android.enums.ArtistsType
-import app.n_zik.android.enums.FilterBy
-import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.components.tab.TabHeader
 import app.n_zik.android.components.tab.toolbar.Button
-import app.n_zik.android.ui.components.themed.HeaderInfo
+import app.n_zik.android.components.ui.collection.CollectionSmartShuffle
+import app.n_zik.android.components.ui.collection.CollectionSmartShuffleCount
 import app.n_zik.android.components.ui.screens.home.grid.HomeCollectionOriginFilter
 import app.n_zik.android.components.ui.screens.home.header.CollapsibleTitleRow
 import app.n_zik.android.components.ui.screens.home.header.GlassHomeChips
+import app.n_zik.android.enums.ArtistsType
+import app.n_zik.android.enums.FilterBy
+import app.n_zik.android.ui.components.themed.HeaderInfo
 
 @Composable
 internal fun HomeArtistsHeader(

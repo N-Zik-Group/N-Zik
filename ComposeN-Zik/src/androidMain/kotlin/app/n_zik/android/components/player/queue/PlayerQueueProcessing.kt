@@ -12,21 +12,21 @@ import androidx.compose.runtime.setValue
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.components.rememberSongRowArtistCredits
-import app.n_zik.android.components.song.resolveSongDisplayMetadata
-import app.n_zik.android.components.song.isArtistIdForSong
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.models.Info
-import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.playback.services.session.SessionDurationMetadata
-import app.n_zik.android.playback.services.automotive.session.queue.enrichAutoQueueDurations
-import app.n_zik.android.utils.asSong
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.resolveTrackArtistName
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import app.n_zik.android.components.song.isArtistIdForSong
+import app.n_zik.android.components.song.resolveSongDisplayMetadata
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.models.Info
+import app.n_zik.android.models.Song
+import app.n_zik.android.playback.services.automotive.session.queue.enrichAutoQueueDurations
+import app.n_zik.android.playback.services.isLocal
+import app.n_zik.android.playback.services.session.SessionDurationMetadata
+import app.n_zik.android.ui.items.rememberSongRowArtistCredits
+import app.n_zik.android.utils.asSong
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.resolveTrackArtistName
 
 internal data class PlayerQueueRow(
     val window: Timeline.Window,

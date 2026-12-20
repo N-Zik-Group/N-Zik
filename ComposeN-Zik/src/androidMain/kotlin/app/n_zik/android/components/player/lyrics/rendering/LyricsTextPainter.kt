@@ -40,17 +40,17 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.player.artwork.lyricsThemeColor
 import app.n_zik.android.components.player.lyrics.overlay.LyricsTextShimmer
 import app.n_zik.android.components.player.lyrics.overlay.lyricsReadingFontSize
-import app.n_zik.android.components.ui.shapedPressIndication
+import app.n_zik.android.components.ui.feedback.shapedPressIndication
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.lyrics.LyricsAlignment
 import app.n_zik.android.enums.lyrics.LyricsColor
 import app.n_zik.android.enums.lyrics.LyricsFontSize
 import app.n_zik.android.enums.lyrics.LyricsHighlight
 import app.n_zik.android.enums.lyrics.LyricsOutline
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.conditional
 

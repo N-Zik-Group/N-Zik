@@ -20,15 +20,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
+import app.n_zik.android.components.glass.feedback.glassGlobalIndication
+import app.n_zik.android.components.ui.buttons.DownloadIconButton
+import app.n_zik.android.components.ui.icons.nativeControlIndication
+import app.n_zik.android.components.ui.icons.reservedIconActionCanvas
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.DOWNLOAD_INDICATOR_SIZE_NORMAL
 import app.n_zik.android.utils.DOWNLOAD_INDICATOR_STROKE_WIDTH
 import app.n_zik.android.utils.getDownloadProgress
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.glass.feedback.glassGlobalIndication
-import app.n_zik.android.components.ui.DownloadIconButton
-import app.n_zik.android.components.ui.nativeControlIndication
-import app.n_zik.android.components.ui.reservedIconActionCanvas
-import app.n_zik.android.ui.styling.uiRoundnessShape
 
 @UnstableApi
 @Composable

@@ -14,14 +14,19 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-
 import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
 import app.n_zik.android.components.menu.isCurrentMenu
+import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewSession
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.SongShuffler
-import app.n_zik.android.components.ui.CollectionSmartShuffle
-import app.n_zik.android.components.ui.rememberCollectionSmartShuffle
+import app.n_zik.android.components.tab.toolbar.MenuIcon
+import app.n_zik.android.components.ui.collection.CollectionSmartShuffle
+import app.n_zik.android.components.ui.collection.rememberCollectionSmartShuffle
+import app.n_zik.android.components.ui.screens.home.screen.hasHomeLibraryGroupTracks
+import app.n_zik.android.components.ui.screens.home.screen.loadHomeLibraryGroupItems
+import app.n_zik.android.components.ui.screens.home.screen.queueHomeCollection
+import app.n_zik.android.components.ui.screens.home.screen.rememberHomeSongAction
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.ondevice.isDeviceArtistId
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
@@ -29,8 +34,6 @@ import app.n_zik.android.enums.ArtistsType
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.Enqueue
 import app.n_zik.android.ui.components.themed.PlayNext
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
@@ -39,10 +42,6 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.utils.player.enqueueOffMain
 import app.n_zik.android.utils.withHistorySource
-import app.n_zik.android.components.ui.screens.home.screen.hasHomeLibraryGroupTracks
-import app.n_zik.android.components.ui.screens.home.screen.loadHomeLibraryGroupItems
-import app.n_zik.android.components.ui.screens.home.screen.queueHomeCollection
-import app.n_zik.android.components.ui.screens.home.screen.rememberHomeSongAction
 
 internal data class HomeArtistTrackActions(
     val hasPlaybackTargets: () -> Boolean,

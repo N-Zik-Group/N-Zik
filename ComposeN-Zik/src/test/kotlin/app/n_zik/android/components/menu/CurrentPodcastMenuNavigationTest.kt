@@ -5,8 +5,6 @@ import android.os.Bundle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.ui.components.MenuState
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
@@ -15,6 +13,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.components.menu.state.MenuState
+import app.n_zik.android.enums.NavRoutes
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
