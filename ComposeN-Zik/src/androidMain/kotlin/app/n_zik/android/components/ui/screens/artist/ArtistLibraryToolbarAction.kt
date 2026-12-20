@@ -1,4 +1,4 @@
-package app.n_zik.android.ui.screens.artist
+package app.n_zik.android.components.ui.screens.artist
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
