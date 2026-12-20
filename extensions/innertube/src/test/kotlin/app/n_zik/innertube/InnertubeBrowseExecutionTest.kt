@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -50,7 +51,7 @@ internal class InnertubeBrowseExecutionTest : CatalogueRequestFixture() {
     }
 
     @Test
-    fun `album videos and localized recommendations follow browse mode without forcing login`() = runTest {
+    fun `album videos stay anonymous while localized recommendations follow browse mode`() = runTest {
         val original = Innertube.locale
         for (enabled in listOf(false, true)) {
             Innertube.useLoginForBrowse = enabled
@@ -58,8 +59,13 @@ internal class InnertubeBrowseExecutionTest : CatalogueRequestFixture() {
             Innertube.albumVideoItems("album")
             Innertube.browse(browseId = "related", hl = "en")
             assertEquals(listOf("album", "related"), requests.map { it.payload()["browseId"]?.jsonPrimitive?.content })
-            requests.forEach { assertEquals(enabled, it.header("Authorization") != null) }
-            val client = requests.last().payload().getValue("context").jsonObject.getValue("client").jsonObject
+            val (clips, recommendations) = requests
+            assertNull(clips.header("Cookie"))
+            assertNull(clips.header("Authorization"))
+            assertTrue(clips.header("X-Goog-AuthUser") != selected.authUser)
+            assertNull(clips.header("X-Goog-PageId"))
+            assertEquals(enabled, recommendations.header("Authorization") != null)
+            val client = recommendations.payload().getValue("context").jsonObject.getValue("client").jsonObject
             assertEquals(original.gl, client["gl"]?.jsonPrimitive?.content)
             assertEquals("en", client["hl"]?.jsonPrimitive?.content)
             assertEquals(original, Innertube.locale)
