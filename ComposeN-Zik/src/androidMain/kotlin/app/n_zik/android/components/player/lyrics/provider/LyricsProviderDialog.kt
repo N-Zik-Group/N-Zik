@@ -19,10 +19,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.DefaultDialog
-import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.dialog.common.dialogInputEnabled
+import app.n_zik.android.components.dialog.common.frame.ButtonRow
+import app.n_zik.android.components.dialog.common.frame.DefaultDialog
+import app.n_zik.android.components.dialog.common.frame.DialogButton
+import app.n_zik.android.components.dialog.common.presence.dialogInputEnabled
 import app.n_zik.android.components.ui.toggles.NzikCheckbox
 import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.ui.styling.colorPalette

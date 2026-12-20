@@ -41,8 +41,8 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.common.Player
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
-import app.n_zik.android.components.dialog.common.ValueSelectorDialog
+import app.n_zik.android.components.dialog.common.presence.AboveMenuDialogPresence
+import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.components.menu.ActionSettingEntry
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu

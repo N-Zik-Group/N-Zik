@@ -29,9 +29,9 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import enums.VisualizerWhiteColorOption
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.DialogColorPicker
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.dialog.common.ValueSelectorDialog
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.dialog.common.selection.DialogColorPicker
+import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.components.menu.AnimatedMenuContent
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu

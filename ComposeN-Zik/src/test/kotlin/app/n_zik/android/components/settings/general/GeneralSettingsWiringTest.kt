@@ -1,62 +1,44 @@
 package app.n_zik.android.components.settings.general
 
-import androidx.compose.foundation.layout.WindowInsets
 import android.app.Activity
+import android.app.Application
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.pm.PackageManager
+import android.content.pm.ShortcutManager
+import android.os.Looper
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.test.click
-import androidx.compose.ui.test.performTouchInput
-import app.n_zik.android.compose.persist.findActivityNullable
-import app.n_zik.android.LocalPlayerAwareWindowInsets
-import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.components.tab.controls.Search
-import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.Modifier
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.Column
-import android.app.Application
-import android.content.Context
-import android.content.ContextWrapper
-import android.content.pm.ShortcutManager
-import android.os.Looper
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.isEditable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.Dependencies
-import app.n_zik.android.MainApplication
-import app.n_zik.android.R
-import app.n_zik.android.components.dialog.settings.AppShortcutsSettingsDialog
-import app.n_zik.android.shortcuts.SHORTCUT_ALBUMS_ID
-import app.n_zik.android.shortcuts.appShortcutsEnabledKey
-import app.n_zik.android.shortcuts.launcherShortcutsNeedRetry
-import app.n_zik.android.utils.enablePictureInPictureAutoKey
-import app.n_zik.android.utils.enablePictureInPictureKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.secondsLabel
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -69,24 +51,28 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+import app.n_zik.android.Dependencies
+import app.n_zik.android.LocalPlayerAwareWindowInsets
+import app.n_zik.android.MainApplication
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.settings.navigation.AppShortcutsSettingsDialog
+import app.n_zik.android.components.tab.controls.Search
+import app.n_zik.android.compose.persist.findActivityNullable
+import app.n_zik.android.enums.FontType
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.shortcuts.SHORTCUT_ALBUMS_ID
+import app.n_zik.android.shortcuts.appShortcutsEnabledKey
+import app.n_zik.android.shortcuts.launcherShortcutsNeedRetry
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.typographyOf
+import app.n_zik.android.utils.enablePictureInPictureAutoKey
+import app.n_zik.android.utils.enablePictureInPictureKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.secondsLabel
 
-/**
- * Wiring tests for the n_zik General settings tab (spec-settings-global-page,
- * rows GENERAL_PARITY, GENERAL_SEARCH, ENTRY_DEEPLINK, RESTART_FLAGS, RESET,
- * SHORTCUTS_DIALOG): with an empty search the tab composes its 10 cards; the
- * tab-level search filters the cards through the registry; the `pip` focus
- * scrolls the PiP card into view; toggling a setting that needs a service
- * restart (or tapping the reset) shows the tab-level restart bar, and
- * restarting clears it.
- *
- * JUnit 4 + [RobolectricTestRunner] through the project's junit-vintage-engine
- * on the JUnit 5 platform (`createComposeRule()` only works with JUnit 4),
- * with the plain [Application] so the app's heavy init is skipped. The cards'
- * entry/exit animations are finite, so the clock self-advances and the tests
- * settle with `waitForIdle()`; only the focus-scroll test freezes the clock
- * and pumps it by hand (same harness as
- * [app.n_zik.android.legacyoffmain.ui.screens.settings.BurgerMenuFocusScrollTest]).
- */
+/** Checks general settings search and card wiring. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")
 class GeneralSettingsWiringTest {
@@ -161,11 +147,17 @@ class GeneralSettingsWiringTest {
         }
         val automatic = composeRule.onNodeWithText(context.getString(R.string.settings_enable_pip_auto))
         val position = automatic.fetchSemanticsNode().boundsInRoot.center
+        val master = composeRule.onNodeWithText(context.getString(R.string.settings_enable_pip))
         composeRule.mainClock.autoAdvance = false
-        composeRule.onNodeWithText(context.getString(R.string.settings_enable_pip)).performClick()
+        master.performClick()
         Shadows.shadowOf(Looper.getMainLooper()).idle()
+        composeRule.runOnUiThread {
+            assertFalse(context.preferences.getBoolean(enablePictureInPictureKey, true))
+            Snapshot.sendApplyNotifications()
+        }
         composeRule.mainClock.advanceTimeBy(64)
 
+        master.assertIsOff()
         automatic.assertDoesNotExist()
         composeRule.onRoot().performTouchInput { click(position) }
         assertFalse(context.preferences.getBoolean(enablePictureInPictureAutoKey, false))

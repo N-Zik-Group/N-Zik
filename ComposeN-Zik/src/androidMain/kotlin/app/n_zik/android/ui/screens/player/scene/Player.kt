@@ -46,7 +46,7 @@ import app.n_zik.android.LocalIsShowingVisualizer
 import app.n_zik.android.LocalPendingMiniPlayerAction
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.LocalPlayerSheetState
-import app.n_zik.android.components.dialog.common.ThumbnailLayoutControls
+import app.n_zik.android.components.dialog.player.ThumbnailLayoutControls
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.player.artwork.PlayerArtworkPageKeys

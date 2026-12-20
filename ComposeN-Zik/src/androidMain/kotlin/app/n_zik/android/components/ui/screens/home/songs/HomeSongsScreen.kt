@@ -45,9 +45,9 @@ import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
 import app.n_zik.android.components.dialog.export.rememberCacheExportUi
-import app.n_zik.android.components.dialog.settings.HomeSongsSortSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeSongsToolbarSettingsDialog
-import app.n_zik.android.components.dialog.song.UpdateSongDialog
+import app.n_zik.android.components.dialog.settings.home.HomeSongsSortSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeSongsToolbarSettingsDialog
+import app.n_zik.android.components.dialog.song.update.UpdateSongDialog
 import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
 import app.n_zik.android.components.glass.actions.GlassFloatingActions
@@ -60,12 +60,12 @@ import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.song.PeriodSelector
-import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.components.tab.collection.LikeComponent
+import app.n_zik.android.components.tab.collection.SmartTrash
+import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.components.tab.controls.Locator
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.tab.playback.SmartShuffle
-import app.n_zik.android.components.tab.collection.SmartTrash
 import app.n_zik.android.components.tab.playback.SongShuffler
 import app.n_zik.android.components.tab.playback.showSmartShuffleResult
 import app.n_zik.android.components.tab.toolbar.Descriptive

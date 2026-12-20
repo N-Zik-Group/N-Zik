@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import app.n_zik.android.components.dialog.settings.HomeTabsSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeTabsSettingsDialog
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.enums.HomeScreenTabs
 import app.n_zik.android.utils.enableQuickPicksPageKey
@@ -15,10 +15,7 @@ import app.n_zik.android.utils.rememberPreference
 /** Sentinel passed as [HomeScreen.openTabFromShortcut] when a launcher shortcut requests the search screen instead of a home tab (see MainActivity). */
 internal const val OPEN_SEARCH_SHORTCUT = -2
 
-/**
- * Home tab id for a [HomeScreenTabs] index, or null when [tabIndex] isn't a home tab (e.g. the
- * [OPEN_SEARCH_SHORTCUT] sentinel, or -1/"no shortcut pending").
- */
+/** Returns null for non-tab indices including the search shortcut sentinel. */
 internal fun tabIdForIndex(tabIndex: Int): String? = when (tabIndex) {
     HomeScreenTabs.QuickPics.index -> "quickpicks"
     HomeScreenTabs.Songs.index -> "songs"
@@ -65,12 +62,7 @@ internal fun rememberDefaultHomePageChoices(): List<HomeScreenTabs> {
 internal fun effectiveDefaultHomePage(preferred: HomeScreenTabs, choices: List<HomeScreenTabs>): HomeScreenTabs =
     preferred.takeIf(choices::contains) ?: HomeScreenTabs.Default
 
-/**
- * Resolves the initial home tab index for a launcher shortcut request.
- *
- * The search sentinel is not a tab index: it falls back to the preferred tab,
- * the search screen itself being opened through navigation in [HomeScreen].
- */
+/** Falls back to a real tab when a shortcut requests search. */
 internal fun resolveInitialTabIndex(
     openTabFromShortcut: Int,
     preferredTab: HomeScreenTabs,
@@ -86,50 +78,19 @@ internal fun resolveInitialTabIndex(
     return activeTabIds.indexOf(tabId).takeIf { it >= 0 } ?: defaultIndex
 }
 
-/**
- * One-shot gate for the launcher search shortcut.
- *
- * True while the search sentinel is pending and the search screen has not
- * been opened yet for this launch.
- */
+/** Guards against reopening search after the shortcut is consumed. */
 internal fun shouldOpenSearchFromShortcut(openTabFromShortcut: Int, alreadyConsumed: Boolean): Boolean =
     openTabFromShortcut == OPEN_SEARCH_SHORTCUT && !alreadyConsumed
 
-/**
- * True when [openTabFromShortcut] names an actual home tab (not the search sentinel, not "no
- * shortcut pending") -- used to switch tabs live while [HomeScreen] is already composed, e.g. a
- * shortcut tapped while the app is already running (see MainActivity.shortcutIntentAction).
- * [resolveInitialTabIndex] only ever applies once, at HomeScreen's first composition (its input is
- * a `remember`ed snapshot), and never reacts to a later value on its own.
- */
+/** Distinguishes a tab shortcut from search and absent requests. */
 internal fun shouldSwitchTabFromShortcut(openTabFromShortcut: Int): Boolean =
     openTabFromShortcut != -1 && openTabFromShortcut != OPEN_SEARCH_SHORTCUT
 
-/**
- * Launch-intent action `MainActivity.onCreate` should treat as a pending launcher shortcut.
- *
- * A recreated or restored activity (theme change, settings import, process death) is handed the
- * original launch intent again but has already consumed it. Re-applying it would make the shortcut
- * effect pop the restored back stack to home and drop the screen the user was on.
- */
+/** Avoid replaying a shortcut when the activity is restored. */
 internal fun initialShortcutAction(action: String?, isRestoredInstance: Boolean): String? =
     if (isRestoredInstance) null else action
 
-/**
- * The active home tab ids in the user's configured [order], filtered by the per-tab
- * enable flags.
- *
- * Home always shows at least one tab: when every tab is disabled it falls back to a
- * single quickpicks tab, so the result is never empty. The bottom nav bar is only
- * drawn with two or more buttons, which is why `appNavBarPresentForRoute` takes the
- * size of this list for the home route (issue
- * https://github.com/N-Zik-Group/N-Zik/issues/832).
- *
- * @param order The tab ids in display order, as parsed from `homeTabsOrderKey`.
- * @param offlineMode When true (full offline mode), the quickpicks tab is dropped
- *   unconditionally and the never-empty fallback is the first local tab.
- * @return The active tab ids, never empty.
- */
+/** Filters configured tab order while preserving a usable home screen. */
 fun activeHomeTabIds(
     order: List<String>,
     quickPicks: Boolean,
@@ -152,14 +113,7 @@ fun activeHomeTabIds(
     return if (filtered.isEmpty()) if (offlineMode) listOf("songs") else listOf("quickpicks") else filtered
 }
 
-/**
- * Preserves the tab identity across a full offline flip (both directions): maps the
- * tab id under [tabIndex] in the pre-flip list onto its position in the post-flip
- * list (quickpicks leaves the list on mode-on, so it maps to 0; on mode-off the
- * restored quickpicks shifts every later tab by one, so the same remap applies),
- * returning the target index only when it differs from [tabIndex], or null when the
- * index already lands correctly.
- */
+/** Preserves tab identity across offline mode changes. */
 internal fun forceSwitchHomeTabIndex(
     preFlipTabs: List<String>,
     postFlipTabs: List<String>,

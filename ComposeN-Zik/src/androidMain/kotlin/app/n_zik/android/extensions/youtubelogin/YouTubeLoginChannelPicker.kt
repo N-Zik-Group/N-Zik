@@ -31,10 +31,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.DefaultDialog
-import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.dialog.common.SettingsChoiceRadio
+import app.n_zik.android.components.dialog.common.frame.ButtonRow
+import app.n_zik.android.components.dialog.common.frame.DefaultDialog
+import app.n_zik.android.components.dialog.common.frame.DialogButton
+import app.n_zik.android.components.dialog.common.selection.SettingsChoiceRadio
 import app.n_zik.android.components.ui.buttons.UiButton
 import app.n_zik.android.components.ui.buttons.UiTextButton
 import app.n_zik.android.core.coil.ImageCacheFactory

@@ -17,8 +17,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
+import app.n_zik.android.components.dialog.common.confirmation.ConfirmationDialog
+import app.n_zik.android.components.dialog.common.presence.AboveMenuDialogPresence
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.playlist.canOfferPlaylistDeleteAction
 import app.n_zik.android.components.playlist.launchLocalPlaylistDeletion

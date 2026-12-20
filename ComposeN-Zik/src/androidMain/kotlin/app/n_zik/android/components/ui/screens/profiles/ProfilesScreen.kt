@@ -26,16 +26,16 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
-import app.n_zik.android.components.dialog.common.DefaultDialog
-import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.dialog.common.DialogPresence
+import app.n_zik.android.components.dialog.common.confirmation.ConfirmationDialog
+import app.n_zik.android.components.dialog.common.frame.ButtonRow
+import app.n_zik.android.components.dialog.common.frame.DefaultDialog
+import app.n_zik.android.components.dialog.common.frame.DialogButton
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
 import app.n_zik.android.components.dialog.export.ExportProfileStateDialog
-import app.n_zik.android.components.dialog.settings.SettingsInputDialog
+import app.n_zik.android.components.dialog.settings.shared.SettingsInputDialog
 import app.n_zik.android.components.import.ImportProfileState
-import app.n_zik.android.components.navigation.scaffold.Skeleton
 import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
+import app.n_zik.android.components.navigation.scaffold.Skeleton
 import app.n_zik.android.components.settings.common.navigation.SettingsPageDescription
 import app.n_zik.android.components.settings.common.navigation.SettingsPageTitle
 import app.n_zik.android.core.backup.DatabaseRestoreJournal
@@ -52,8 +52,8 @@ import app.n_zik.android.core.profiles.profileStorageGeneration
 import app.n_zik.android.core.rescue.RescueFiles
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.shortcuts.registerAppShortcuts
-import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.DEFAULT_PROFILE_ID
 import app.n_zik.android.utils.FaceAvatar
 import app.n_zik.android.utils.ProfileFace

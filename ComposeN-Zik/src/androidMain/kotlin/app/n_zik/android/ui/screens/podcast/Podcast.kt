@@ -39,9 +39,9 @@ import timber.log.Timber
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
-import app.n_zik.android.components.dialog.common.RenderAboveMenu
+import app.n_zik.android.components.dialog.common.confirmation.ConfirmationDialog
+import app.n_zik.android.components.dialog.common.presence.AboveMenuDialogPresence
+import app.n_zik.android.components.dialog.common.presence.RenderAboveMenu
 import app.n_zik.android.components.dialog.playlist.ImportPlaylistDialog
 import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
@@ -60,6 +60,7 @@ import app.n_zik.android.components.podcast.PodcastLoadingStatus
 import app.n_zik.android.components.podcast.PodcastPageLoader
 import app.n_zik.android.components.podcast.PodcastPageStatus
 import app.n_zik.android.components.search.SearchEmptyFeedback
+import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.settings.ui.visibleActions
 import app.n_zik.android.components.tab.controls.ItemSelector
@@ -110,7 +111,6 @@ import app.n_zik.android.utils.showFloatingIconKey
 import app.n_zik.android.utils.startPlaylistRowDownload
 import app.n_zik.android.utils.withHistorySource
 import app.n_zik.innertube.Innertube
-import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 
 
 @ExperimentalTextApi

@@ -1,6 +1,6 @@
 # Code Quality Rules
 
-**Version:** 1.16.3 | **Last updated:** 2026-12-20
+**Version:** 1.17.0 | **Last updated:** 2026-12-20
 
 ## Portable theme settings
 
@@ -106,8 +106,8 @@ New app Kotlin files belong under `app.n_zik.android.*`. Follow the owning exten
 
 | Component type                 | Location                                           |
 | ------------------------------ | -------------------------------------------------- |
-| Generic reusable dialogs       | `components/dialog/common/`                        |
-| Domain-specific dialogs | `components/dialog/{domain}/` for dialogs shared across screens. Keep screen-only UI in its screen package, such as Rescue profile selection. |
+| Generic reusable dialogs       | `components/dialog/common/{responsibility}/`                        |
+| Domain-specific dialogs | `components/dialog/{domain}/` for dialogs shared across screens. Group settings and song dialogs by responsibility under their domain. Mirror dialog packages in tests. Keep screen-only UI in its screen package, such as Rescue profile selection. |
 | Domain menus                   | `components/menu.{domain}/` (+ 4 shared files in `components/menu/` root — FilterMenu, GridMenu, ListMenu, MenuConstants) |
 | Page-level screens             | `components/ui/screens/{screen}/` (exceptions: `components/onboarding/`, `updater/ui/UpdateScreen`, domain screen packages e.g. `components/musicbrainz/insights/`) |
 | ViewModels                     | co-located with their screen (`components/ui/screens/{screen}/`, or the domain screen package, e.g. `components/musicbrainz/insights/`) |

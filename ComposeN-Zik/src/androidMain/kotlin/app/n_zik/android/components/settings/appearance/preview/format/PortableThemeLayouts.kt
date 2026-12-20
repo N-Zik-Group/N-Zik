@@ -1,14 +1,17 @@
 package app.n_zik.android.components.settings.appearance.preview.format
 
-import app.n_zik.android.components.dialog.settings.albumsDefaultOrder
-import app.n_zik.android.components.dialog.settings.albumsThemeToggleKeys
-import app.n_zik.android.components.dialog.settings.artistsDefaultOrder
-import app.n_zik.android.components.dialog.settings.artistsThemeToggleKeys
-import app.n_zik.android.components.dialog.settings.buildSectionDefs
-import app.n_zik.android.components.dialog.settings.playlistsDefaultOrder
-import app.n_zik.android.components.dialog.settings.playlistsThemeToggleKeys
-import app.n_zik.android.components.dialog.settings.songsDefaultOrder
-import app.n_zik.android.components.dialog.settings.songsThemeToggleKeys
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import app.n_zik.android.components.dialog.settings.home.albumsDefaultOrder
+import app.n_zik.android.components.dialog.settings.home.albumsThemeToggleKeys
+import app.n_zik.android.components.dialog.settings.home.artistsDefaultOrder
+import app.n_zik.android.components.dialog.settings.home.artistsThemeToggleKeys
+import app.n_zik.android.components.dialog.settings.home.buildSectionDefs
+import app.n_zik.android.components.dialog.settings.home.playlistsDefaultOrder
+import app.n_zik.android.components.dialog.settings.home.playlistsThemeToggleKeys
+import app.n_zik.android.components.dialog.settings.home.songsDefaultOrder
+import app.n_zik.android.components.dialog.settings.home.songsThemeToggleKeys
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.excludeDislikedAlbumsKey
@@ -19,9 +22,6 @@ import app.n_zik.android.utils.homeArtistsOrderKey
 import app.n_zik.android.utils.homePlaylistsOrderKey
 import app.n_zik.android.utils.homeSongsOrderKey
 import app.n_zik.android.utils.quickPicksSectionOrderKey
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonPrimitive
 
 internal fun ThemeFields.homeLayouts(schemaVersion: Int) {
     optional("homeSections") {

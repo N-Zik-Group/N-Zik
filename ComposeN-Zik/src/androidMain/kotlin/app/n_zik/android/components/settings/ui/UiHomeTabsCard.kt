@@ -1,22 +1,22 @@
 package app.n_zik.android.components.settings.ui
 
-import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import app.n_zik.android.components.dialog.settings.HomeAlbumsSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeArtistsSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomePlaylistsSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeSongsSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeSectionsSettingsDialog
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.settings.home.HomeAlbumsSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeArtistsSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomePlaylistsSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeSectionsSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeSongsSettingsDialog
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.controls.settingsCardEnter
 import app.n_zik.android.components.settings.common.controls.settingsCardExit
-import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.tab.controls.Search
-import app.n_zik.android.R
 
 /** Owns the home tab customization actions. */
 @Composable

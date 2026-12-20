@@ -22,7 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.settings.libraryPlaylistChipOrder
+import app.n_zik.android.components.dialog.settings.home.libraryPlaylistChipOrder
 import app.n_zik.android.components.glass.actions.GlassSectionAction
 import app.n_zik.android.components.glass.actions.GlassSectionActions
 import app.n_zik.android.components.glass.policy.isGlassMotionAllowed

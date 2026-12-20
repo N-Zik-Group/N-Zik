@@ -15,8 +15,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
-import app.n_zik.android.components.dialog.common.DialogPresence
+import app.n_zik.android.components.dialog.common.confirmation.ConfirmationDialog
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
 import app.n_zik.android.components.search.SearchHistorySection
 import app.n_zik.android.components.settings.accounts.useLoginForSearchKey
 import app.n_zik.android.components.ui.collection.CollectionRetryStatus

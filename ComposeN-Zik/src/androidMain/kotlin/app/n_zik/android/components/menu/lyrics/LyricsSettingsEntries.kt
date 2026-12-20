@@ -18,8 +18,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.dialog.common.ValueSelectorDialog
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.components.glass.actions.NativeIconActionSize
 import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.components.menu.ActionSettingEntry

@@ -25,10 +25,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.dialog.common.DialogFrame
-import app.n_zik.android.components.dialog.common.DialogPresence
+import app.n_zik.android.components.dialog.common.frame.ButtonRow
+import app.n_zik.android.components.dialog.common.frame.DialogButton
+import app.n_zik.android.components.dialog.common.frame.DialogFrame
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.ui.icons.iconBadgeBackground
 import app.n_zik.android.components.ui.sliders.SliderControl

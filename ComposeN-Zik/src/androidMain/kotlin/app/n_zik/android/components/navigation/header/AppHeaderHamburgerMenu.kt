@@ -15,15 +15,14 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.navigation.NavController
 
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.logs.CopyLogsDialog
 import app.n_zik.android.components.dialog.logs.CrashLogDialog
 import app.n_zik.android.components.dialog.logs.DebugLogDialog
-import app.n_zik.android.components.dialog.settings.BurgerMenuSettingsDialog
+import app.n_zik.android.components.dialog.settings.navigation.BurgerMenuSettingsDialog
 import app.n_zik.android.components.extensions.ExtensionsSheet
-import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.material.GlassHorizontalSeparator
 import app.n_zik.android.components.glass.menu.GlassMenuTriggerState
+import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.maintenance.MaintenanceSheet
 import app.n_zik.android.components.menu.DropdownMenu
 import app.n_zik.android.components.menu.header.BurgerMenuItem
@@ -40,6 +39,7 @@ import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.extensions.pip.isPipSupported
 import app.n_zik.android.extensions.pip.rememberPipHandler
 import app.n_zik.android.shortcuts.ACTION_RESCUE
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.enablePictureInPictureKey

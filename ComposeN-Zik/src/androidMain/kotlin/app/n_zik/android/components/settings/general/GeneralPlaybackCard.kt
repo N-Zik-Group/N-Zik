@@ -10,8 +10,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import app.n_zik.android.utils.secondsLabel
 import androidx.compose.ui.unit.dp
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
+import app.n_zik.android.components.dialog.settings.shared.SettingsInputDialog
+import app.n_zik.android.components.settings.common.controls.CardCategoryLabel
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
+import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.enums.DurationInMinutes
 import app.n_zik.android.enums.PauseBetweenSongs
@@ -29,18 +39,8 @@ import app.n_zik.android.utils.pauseBetweenSongsKey
 import app.n_zik.android.utils.pauseOnHeadphoneDisconnectKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.resumePlaybackWhenDeviceConnectedKey
+import app.n_zik.android.utils.secondsLabel
 import app.n_zik.android.utils.skipMediaOnErrorKey
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.ValueSelectorDialog
-import app.n_zik.android.components.dialog.settings.SettingsInputDialog
-import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
-import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.controls.CardCategoryLabel
-import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
-import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
-import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
-import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 
 /** Playback card: automatic resume/pause, error handling, exclusions and transitions. */
 @Composable

@@ -21,15 +21,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.DialogButton
+import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.backup.BackupContent
 import app.n_zik.android.components.dialog.backup.ImportBackupContentOptions
 import app.n_zik.android.components.dialog.backup.ImportBackupFlow
+import app.n_zik.android.components.dialog.common.frame.ButtonRow
+import app.n_zik.android.components.dialog.common.frame.DialogButton
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import timber.log.Timber
 
 /** Offers an optional backup restore before onboarding continues. */
 @Composable
@@ -49,10 +49,7 @@ fun OnboardingImportScreen(
             modifier = modifier
                 .fillMaxSize()
                 .background(colorPalette().background0)
-                // The flow replaces AppNavigation here: keep the app's edge-to-edge behavior
-                // - background full-bleed, content extends under the nav bar, the top bar is
-                // still cleared; the nav inset is re-applied to the last child (the restart
-                // note), so the final text never lands on the system nav buttons
+                // Match AppNavigation insets while onboarding owns the window.
                 .statusBarsPadding()
                 // Small screens / enlarged fonts: header + both cards + the note can exceed
                 // the viewport, so the whole step scrolls instead of clipping

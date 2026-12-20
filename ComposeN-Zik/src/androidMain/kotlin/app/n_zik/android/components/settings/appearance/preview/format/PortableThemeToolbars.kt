@@ -1,16 +1,16 @@
 package app.n_zik.android.components.settings.appearance.preview.format
 
-import app.n_zik.android.components.dialog.settings.HistorySortSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeAlbumsSortSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeAlbumsToolbarSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeArtistsSortSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeArtistsToolbarSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeLibrarySortSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeLibraryToolbarSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeSongsSortSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeSongsToolbarSettingsDialog
-import app.n_zik.android.components.dialog.settings.LocalPlaylistSortSettingsDialog
-import app.n_zik.android.components.dialog.settings.LocalPlaylistToolbarSettingsDialog
+import app.n_zik.android.components.dialog.settings.collection.HistorySortSettingsDialog
+import app.n_zik.android.components.dialog.settings.collection.LocalPlaylistSortSettingsDialog
+import app.n_zik.android.components.dialog.settings.collection.LocalPlaylistToolbarSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeAlbumsSortSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeAlbumsToolbarSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeArtistsSortSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeArtistsToolbarSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeLibrarySortSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeLibraryToolbarSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeSongsSortSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeSongsToolbarSettingsDialog
 import app.n_zik.android.components.navigation.dock.DockToolbarPreferences
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface

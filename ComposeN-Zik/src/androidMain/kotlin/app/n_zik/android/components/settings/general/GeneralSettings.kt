@@ -1,10 +1,11 @@
 package app.n_zik.android.components.settings.general
 
-import app.n_zik.android.components.settings.common.reset.LocalSettingsResetRestart
-import app.n_zik.android.components.settings.common.reset.settingsPlayerRestartRequest
-import app.n_zik.android.components.settings.common.reset.RestartPlayerService
 import app.n_zik.android.components.settings.common.navigation.settingsTopContentPadding
+import app.n_zik.android.components.settings.common.reset.LocalSettingsResetRestart
+import app.n_zik.android.components.settings.common.reset.RestartPlayerService
+import app.n_zik.android.components.settings.common.reset.settingsPlayerRestartRequest
 
+import kotlin.math.roundToInt
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -26,49 +27,36 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
+import kotlinx.coroutines.flow.first
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.dialog.settings.AppShortcutsSettingsDialog
+import app.n_zik.android.components.dialog.settings.navigation.AppShortcutsSettingsDialog
+import app.n_zik.android.components.search.SearchHistorySection
+import app.n_zik.android.components.search.SearchHistoryStore
+import app.n_zik.android.components.search.rememberSearchHistory
 import app.n_zik.android.components.settings.common.controls.SettingsCardSlot
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
-import androidx.compose.ui.text.input.TextFieldValue
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.pauseSearchHistoryKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.components.search.SearchHistoryStore
-import app.n_zik.android.components.search.SearchHistorySection
+import app.n_zik.android.components.settings.common.registry.visibleCardTitleRes
 import app.n_zik.android.components.settings.common.search.filterSettingsSearchHistory
-import app.n_zik.android.components.search.rememberSearchHistory
 import app.n_zik.android.components.settings.common.search.rememberSettingsSearchFocus
 import app.n_zik.android.components.settings.common.search.settingsSearchContent
 import app.n_zik.android.components.settings.common.search.settingsSearchDescription
 import app.n_zik.android.components.settings.common.search.settingsSearchTitle
-import app.n_zik.android.components.settings.common.registry.visibleCardTitleRes
 import app.n_zik.android.components.tab.controls.Search
-import kotlin.math.roundToInt
-import kotlinx.coroutines.flow.first
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.utils.pauseSearchHistoryKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.rememberPreference
 
-/**
- * General settings tab (host-independent): header, description, per-tab search bar
- * and the 10 cards filtered at the card level by the registry. Owns the
- * The cards share the player restart request and the page-local Activity restart flag.
- *
- * Settings-only focus behavior: focusing the search bar fades out and
- * collapses the title (layout removal, so the bar rises to the top); the
- * description and the cards do a plain alpha fade in place (no layout
- * movement), while the query is empty; the filtered cards act as search
- * results and stay visible once the query is non-empty.
- */
+/** Filters general settings at the card level independently of the host. */
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
 fun GeneralSettings(
     focus: String = "",
 ) {
     val context = LocalContext.current
-    // Settings per-tab: the search bar is static (visible from the very first
-    // frame, no appearance animation), below the description, like the base
-    // settings tabs.
+    // Keep search visible from the first frame.
     val search = Search(initialVisible = true)
     val searchFocus = rememberSettingsSearchFocus(search.isFocused, search.inputValue.isBlank())
 

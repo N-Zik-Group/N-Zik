@@ -29,19 +29,19 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
-import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.RestartAppDialog
-import app.n_zik.android.core.backup.DatabaseBackup
-import app.n_zik.android.core.backup.ProfileStateArchive
-import app.n_zik.android.core.database.Database
+import app.n_zik.android.components.dialog.common.confirmation.RestartAppDialog
 import app.n_zik.android.components.settings.appearance.preview.archive.PreparedThemeCollection
 import app.n_zik.android.components.settings.appearance.preview.archive.ThemeCollectionImport
 import app.n_zik.android.components.settings.appearance.preview.archive.ThemeCollectionResult
 import app.n_zik.android.components.settings.appearance.preview.archive.prepareSelectedThemeCollection
+import app.n_zik.android.core.backup.DatabaseBackup
+import app.n_zik.android.core.backup.ProfileStateArchive
+import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.rescue.RescueFiles
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
 
 // runBlocking preserves the real NzikDispatchers worker hops used by the import chain.
 class ImportChainRunnerTest {

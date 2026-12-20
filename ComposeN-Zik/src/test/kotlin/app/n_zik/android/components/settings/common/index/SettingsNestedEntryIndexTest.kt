@@ -3,20 +3,6 @@ package app.n_zik.android.components.settings.common.index
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.R
-import app.n_zik.android.components.search.SearchHistoryPageDialog
-import app.n_zik.android.components.search.SearchHistoryStore
-import app.n_zik.android.components.dialog.settings.HomeSongsSortSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeSongsToolbarSettingsDialog
-import app.n_zik.android.components.dialog.settings.DockToolbarSettingsDialog
-import app.n_zik.android.components.dialog.settings.LocalPlaylistSortSettingsDialog
-import app.n_zik.android.components.dialog.settings.buildHomeTabDefs
-import app.n_zik.android.components.dialog.settings.buildShortcutDefs
-import app.n_zik.android.components.navigation.dock.artistDockTabs
-import app.n_zik.android.components.navigation.dock.searchDockTabs
-import app.n_zik.android.components.navigation.dock.searchResultDockTabs
-import app.n_zik.android.components.navigation.dock.statisticsDockTabs
-import app.n_zik.android.utils.preferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -25,12 +11,26 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.settings.collection.LocalPlaylistSortSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeSongsSortSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeSongsToolbarSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.buildHomeTabDefs
+import app.n_zik.android.components.dialog.settings.navigation.DockToolbarSettingsDialog
+import app.n_zik.android.components.dialog.settings.navigation.buildShortcutDefs
+import app.n_zik.android.components.navigation.dock.artistDockTabs
+import app.n_zik.android.components.navigation.dock.searchDockTabs
+import app.n_zik.android.components.navigation.dock.searchResultDockTabs
+import app.n_zik.android.components.navigation.dock.statisticsDockTabs
+import app.n_zik.android.components.search.SearchHistoryPageDialog
+import app.n_zik.android.components.search.SearchHistoryStore
 import app.n_zik.android.components.settings.common.registry.categoryId
 import app.n_zik.android.components.settings.common.search.AllSettingsEntryTargets
 import app.n_zik.android.components.settings.common.search.locationDescription
 import app.n_zik.android.components.settings.common.search.parentCard
 import app.n_zik.android.components.settings.common.search.searchResultTitle
 import app.n_zik.android.components.settings.common.search.searchSettingsEntries
+import app.n_zik.android.utils.preferences
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

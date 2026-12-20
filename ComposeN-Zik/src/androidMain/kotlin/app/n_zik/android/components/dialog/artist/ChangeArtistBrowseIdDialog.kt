@@ -31,16 +31,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.BrowseIdSave
-import app.n_zik.android.components.dialog.common.BrowseIdSearchResultRow
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.dialog.common.InputDialog
-import app.n_zik.android.components.dialog.common.InteractiveDialog
-import app.n_zik.android.components.dialog.common.rememberBrowseIdSearch
-import app.n_zik.android.components.dialog.common.saveEntityBrowseId
-import app.n_zik.android.components.dialog.common.saveTrackBrowseId
+import app.n_zik.android.components.dialog.common.browseid.BrowseIdSave
+import app.n_zik.android.components.dialog.common.browseid.BrowseIdSearchResultRow
+import app.n_zik.android.components.dialog.common.browseid.rememberBrowseIdSearch
+import app.n_zik.android.components.dialog.common.browseid.saveEntityBrowseId
+import app.n_zik.android.components.dialog.common.browseid.saveTrackBrowseId
+import app.n_zik.android.components.dialog.common.frame.ButtonRow
+import app.n_zik.android.components.dialog.common.frame.DialogButton
+import app.n_zik.android.components.dialog.common.frame.InteractiveDialog
+import app.n_zik.android.components.dialog.common.input.InputDialog
 import app.n_zik.android.components.glass.controls.GlassTextField
+import app.n_zik.android.components.glass.dialog.GlassDialogIconButton as IconButton
 import app.n_zik.android.components.glass.dialog.glassDialogButtonBackground
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.tab.toolbar.Descriptive
@@ -63,7 +64,6 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.searchPage
 import app.n_zik.innertube.utils.from
-import app.n_zik.android.components.glass.dialog.GlassDialogIconButton as IconButton
 
 class ChangeArtistBrowseIdDialog private constructor(
     activeState: MutableState<Boolean>,

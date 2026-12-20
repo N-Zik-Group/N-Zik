@@ -13,18 +13,20 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.settings.HomeArtistsToolbarSettingsDialog
-import app.n_zik.android.components.dialog.settings.resetInterfaceToolbarSettings
-import app.n_zik.android.components.dialog.settings.storeToolbarVisibility
-import app.n_zik.android.components.settings.appearance.preview.store.StoreGroup
+import app.n_zik.android.components.dialog.settings.home.HomeAlbumsToolbarSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeArtistsToolbarSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeLibraryToolbarSettingsDialog
+import app.n_zik.android.components.dialog.settings.toolbar.resetInterfaceToolbarSettings
+import app.n_zik.android.components.dialog.settings.toolbar.storeToolbarVisibility
 import app.n_zik.android.components.settings.appearance.preview.format.ThemeAppearanceV2
 import app.n_zik.android.components.settings.appearance.preview.format.ThemeCategory
 import app.n_zik.android.components.settings.appearance.preview.format.ThemeCustomToolbarsMinimumVersionCode
-import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewContext
 import app.n_zik.android.components.settings.appearance.preview.format.ThemeSettings
 import app.n_zik.android.components.settings.appearance.preview.format.encodeThemeAppearance
 import app.n_zik.android.components.settings.appearance.preview.format.parseThemeAppearance
 import app.n_zik.android.components.settings.appearance.preview.format.themeAppearancePublicationMinimumVersionCode
+import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewContext
+import app.n_zik.android.components.settings.appearance.preview.store.StoreGroup
 import app.n_zik.android.components.settings.appearance.preview.store.toStoreGroups
 import app.n_zik.android.components.settings.common.index.SettingsNestedEntryTargets
 import app.n_zik.android.components.settings.common.search.searchSettingsEntries
@@ -71,9 +73,9 @@ class CustomToolbarSettingsTest {
 
     @Test fun `home collection toolbar dialogs expose smart shuffle outside the device tab`() {
         val collectionToolbars = listOf(
-            app.n_zik.android.components.dialog.settings.HomeAlbumsToolbarSettingsDialog.portableLists(),
+            HomeAlbumsToolbarSettingsDialog.portableLists(),
             HomeArtistsToolbarSettingsDialog.portableLists(),
-            app.n_zik.android.components.dialog.settings.HomeLibraryToolbarSettingsDialog.portableLists(),
+            HomeLibraryToolbarSettingsDialog.portableLists(),
         )
         for (tabs in collectionToolbars) {
             for ((tab, toolbar) in tabs) {

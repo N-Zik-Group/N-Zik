@@ -44,7 +44,7 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import kotlinx.coroutines.delay
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.settings.BurgerMenuSettingsDialog
+import app.n_zik.android.components.dialog.settings.navigation.BurgerMenuSettingsDialog
 import app.n_zik.android.components.glass.actions.GlassActionGroup
 import app.n_zik.android.components.glass.actions.GlassActionGroupItem
 import app.n_zik.android.components.glass.actions.GlassActionGroupNativeItem

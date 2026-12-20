@@ -1,9 +1,9 @@
 package app.n_zik.android.ui.screens.player.overlay
 
 import androidx.compose.runtime.Composable
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.dialog.common.ThumbnailLayoutControls
-import app.n_zik.android.components.dialog.common.ThumbnailOffsetDialog
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.dialog.player.ThumbnailLayoutControls
+import app.n_zik.android.components.dialog.player.ThumbnailOffsetDialog
 
 @Composable
 internal fun PlayerThumbnailOffsetDialog(

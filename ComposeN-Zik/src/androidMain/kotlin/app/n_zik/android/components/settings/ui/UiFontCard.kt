@@ -1,8 +1,5 @@
 package app.n_zik.android.components.settings.ui
 
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.settings.common.search.normalizedSettingsText
-import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -12,19 +9,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.settingsCardEnter
+import app.n_zik.android.components.settings.common.controls.settingsCardExit
+import app.n_zik.android.components.settings.common.search.normalizedSettingsText
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.utils.applyFontPaddingKey
 import app.n_zik.android.utils.fontTypeKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.useSystemFontKey
-import app.n_zik.android.components.dialog.common.ValueSelectorDialog
-import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
-import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.controls.settingsCardEnter
-import app.n_zik.android.components.settings.common.controls.settingsCardExit
-import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
-import app.n_zik.android.components.tab.controls.Search
-import app.n_zik.android.R
 
 /** Owns the font settings and their local dialogs. */
 @Composable

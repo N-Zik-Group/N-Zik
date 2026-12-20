@@ -25,27 +25,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.dialog.common.DialogFrame
-import app.n_zik.android.components.dialog.export.BackupDetailOption
-import app.n_zik.android.components.settings.appearance.preview.archive.BundledThemeId
-import app.n_zik.android.components.settings.appearance.preview.archive.ThemeCollectionEntry
-import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
-import app.n_zik.android.components.settings.appearance.preview.archive.readRescueThemeArchive
-import app.n_zik.android.components.settings.appearance.preview.archive.restoreRescueThemeArchive
-import app.n_zik.android.components.settings.appearance.preview.catalog.themeStoreCatalog
-import app.n_zik.android.components.settings.appearance.preview.archive.writeRescueThemeArchive
-import app.n_zik.android.components.settings.appearance.preview.archive.writeStagedThemeArchive
-import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.core.network.fullOfflineModeKey
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import es.dmoral.toasty.Toasty
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.common.frame.ButtonRow
+import app.n_zik.android.components.dialog.common.frame.DialogButton
+import app.n_zik.android.components.dialog.common.frame.DialogFrame
+import app.n_zik.android.components.dialog.export.BackupDetailOption
+import app.n_zik.android.components.settings.appearance.preview.archive.BundledThemeId
+import app.n_zik.android.components.settings.appearance.preview.archive.ThemeCollectionEntry
+import app.n_zik.android.components.settings.appearance.preview.archive.readRescueThemeArchive
+import app.n_zik.android.components.settings.appearance.preview.archive.restoreRescueThemeArchive
+import app.n_zik.android.components.settings.appearance.preview.archive.writeRescueThemeArchive
+import app.n_zik.android.components.settings.appearance.preview.archive.writeStagedThemeArchive
+import app.n_zik.android.components.settings.appearance.preview.catalog.themeStoreCatalog
+import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
+import app.n_zik.android.core.network.fullOfflineModeKey
+import app.n_zik.android.core.profiles.profileDataPrefs
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 @Composable
 internal fun RescueThemesCard(profiles: Map<String, String>, guardWrite: (() -> Unit) -> Unit) {

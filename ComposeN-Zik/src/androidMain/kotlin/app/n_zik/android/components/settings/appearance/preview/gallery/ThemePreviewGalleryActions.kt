@@ -1,5 +1,6 @@
 package app.n_zik.android.components.settings.appearance.preview.gallery
 
+import java.io.File
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -28,22 +29,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withContext
+import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.DialogButton
+import app.n_zik.android.components.dialog.common.frame.ButtonRow
+import app.n_zik.android.components.dialog.common.frame.DialogButton
 import app.n_zik.android.components.settings.appearance.preview.capture.CaptureFrame
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.theme.appearanceBackground
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.themed.HeaderWithIcon
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import java.io.File
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.withContext
-import timber.log.Timber
 
 @Composable
 internal fun GalleryActions(

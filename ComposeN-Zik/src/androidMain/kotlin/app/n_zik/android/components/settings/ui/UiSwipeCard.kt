@@ -1,8 +1,5 @@
 package app.n_zik.android.components.settings.ui
 
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
-import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -15,6 +12,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
+import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.settingsCardEnter
+import app.n_zik.android.components.settings.common.controls.settingsCardExit
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.enums.AlbumSwipeAction
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.enums.QueueSwipeAction
@@ -26,14 +34,6 @@ import app.n_zik.android.utils.playlistSwipeRightActionKey
 import app.n_zik.android.utils.queueSwipeLeftActionKey
 import app.n_zik.android.utils.queueSwipeRightActionKey
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.components.dialog.common.ValueSelectorDialog
-import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
-import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.controls.settingsCardEnter
-import app.n_zik.android.components.settings.common.controls.settingsCardExit
-import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
-import app.n_zik.android.components.tab.controls.Search
-import app.n_zik.android.R
 
 /** Owns the swipe settings and their local dialogs. */
 @Composable

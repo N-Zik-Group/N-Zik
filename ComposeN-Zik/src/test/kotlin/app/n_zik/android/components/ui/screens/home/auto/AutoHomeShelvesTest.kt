@@ -13,7 +13,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-import app.n_zik.android.components.dialog.settings.buildSectionDefs
+import app.n_zik.android.components.dialog.settings.home.buildSectionDefs
 import app.n_zik.android.playback.services.automotive.browse.HOME_GROUP
 import app.n_zik.android.playback.services.automotive.browse.PaginationHelper
 import app.n_zik.android.playback.services.automotive.browse.handlers.isAutoHomeBrowsePreference

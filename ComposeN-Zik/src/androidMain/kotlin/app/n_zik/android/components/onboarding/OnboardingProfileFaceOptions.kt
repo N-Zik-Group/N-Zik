@@ -23,7 +23,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.SettingsChoiceRadio
+import app.n_zik.android.components.dialog.common.selection.SettingsChoiceRadio
 import app.n_zik.android.components.settings.common.controls.CardCategoryLabel
 import app.n_zik.android.components.settings.common.controls.LocalSettingsCardRowOutset
 import app.n_zik.android.components.settings.common.controls.settingsCardRowHorizontalPadding
@@ -41,7 +41,7 @@ import app.n_zik.android.utils.FACE_SOURCE_YOUTUBE
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.semiBold
 
-/** The four face sources, in selector order â€” the name source and the avatar
+/** The four face sources, in selector order - the name source and the avatar
  * source share the same options, labels and icons as the settings face card. */
 private val faceSources = listOf(
     FACE_SOURCE_PROFILE,

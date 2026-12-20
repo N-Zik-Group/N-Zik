@@ -31,7 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.RestartAppDialog
+import app.n_zik.android.components.dialog.common.confirmation.RestartAppDialog
 import app.n_zik.android.components.glass.controls.glassChipBackground
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility

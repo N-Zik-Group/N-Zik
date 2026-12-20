@@ -11,9 +11,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
 
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.dialog.common.ValueSelectorDialog
-import app.n_zik.android.components.dialog.settings.HomeSectionsSettingsDialog
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
+import app.n_zik.android.components.dialog.settings.home.HomeSectionsSettingsDialog
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard

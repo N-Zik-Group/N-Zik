@@ -8,7 +8,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
-import app.n_zik.android.components.dialog.common.DialogPresence
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
 import app.n_zik.android.components.dialog.media.YouTubeLinkImportDialog
 import app.n_zik.android.components.dialog.playlist.ImportPlaylistFormatDialog
 import app.n_zik.android.components.playlist.importPlaylistLink

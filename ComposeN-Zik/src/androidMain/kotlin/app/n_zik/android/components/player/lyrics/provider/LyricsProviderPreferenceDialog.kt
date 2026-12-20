@@ -1,9 +1,9 @@
 package app.n_zik.android.components.player.lyrics.provider
 
 import androidx.compose.runtime.Composable
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.enums.lyrics.LyricsType
 import androidx.compose.runtime.MutableState
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.enums.lyrics.LyricsType
 
 @Composable
 internal fun LyricsProviderPreferenceDialog(

@@ -1,5 +1,6 @@
 package app.n_zik.android.components.dialog.backup
 
+import java.util.UUID
 import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -16,10 +17,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.withContext
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
-import app.n_zik.android.components.dialog.common.DialogPresence
+import app.n_zik.android.components.dialog.common.confirmation.ConfirmationDialog
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
 import app.n_zik.android.components.import.ImportChainRunner
 import app.n_zik.android.components.import.ImportDatabase
 import app.n_zik.android.components.import.ImportProfileState
@@ -33,8 +35,6 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.profileDisplayName
 import app.n_zik.android.utils.resolveProfileDisplayName
-import java.util.UUID
-import kotlinx.coroutines.withContext
 
 @Stable
 internal class ImportBackupControls(

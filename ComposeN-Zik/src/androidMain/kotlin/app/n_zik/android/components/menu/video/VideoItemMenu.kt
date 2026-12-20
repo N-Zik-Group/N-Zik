@@ -31,9 +31,9 @@ import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.album.ChangeAlbumBrowseIdDialog
 import app.n_zik.android.components.dialog.artist.ChangeArtistBrowseIdDialog
-import app.n_zik.android.components.dialog.song.ChangeAuthorDialog
-import app.n_zik.android.components.dialog.song.ChangeCoverDialog
-import app.n_zik.android.components.dialog.song.RenameSongDialog
+import app.n_zik.android.components.dialog.song.library.ChangeAuthorDialog
+import app.n_zik.android.components.dialog.song.library.ChangeCoverDialog
+import app.n_zik.android.components.dialog.song.library.RenameSongDialog
 import app.n_zik.android.components.glass.material.GlassHorizontalSeparator
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu

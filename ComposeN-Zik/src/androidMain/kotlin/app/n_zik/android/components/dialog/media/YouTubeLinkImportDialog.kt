@@ -4,30 +4,30 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import app.n_zik.android.components.glass.controls.GlassTextField as TextField
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.core.net.toUri
+import kotlinx.coroutines.launch
 import app.n_zik.android.R
-import app.n_zik.android.utils.semiBold
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.dialog.common.DialogFrame
-import app.n_zik.android.components.dialog.common.InputDialog
-import app.n_zik.android.components.dialog.common.LocalDialogInput
-import app.n_zik.android.components.dialog.common.dialogInputEnabled
+import app.n_zik.android.components.dialog.common.frame.ButtonRow
+import app.n_zik.android.components.dialog.common.frame.DialogButton
+import app.n_zik.android.components.dialog.common.frame.DialogFrame
+import app.n_zik.android.components.dialog.common.input.InputDialog
+import app.n_zik.android.components.dialog.common.presence.LocalDialogInput
+import app.n_zik.android.components.dialog.common.presence.dialogInputEnabled
+import app.n_zik.android.components.glass.controls.GlassTextField as TextField
 import app.n_zik.android.components.playlist.PlaylistLinkImportResult
 import app.n_zik.android.core.utils.Toaster
-import kotlinx.coroutines.launch
-import androidx.core.net.toUri
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.utils.semiBold
 
 /** Keeps a submitted link available until the import succeeds. */
 @Composable

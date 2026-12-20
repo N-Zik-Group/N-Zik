@@ -2,7 +2,7 @@
 package app.n_zik.android.components.ui.screens.home.album
 
 import androidx.compose.runtime.Composable
-import app.n_zik.android.components.dialog.settings.HomeAlbumsSortSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeAlbumsSortSettingsDialog
 import app.n_zik.android.components.menu.sort.Sort
 import app.n_zik.android.enums.AlbumSortBy
 import app.n_zik.android.enums.AlbumsType

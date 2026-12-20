@@ -1,9 +1,9 @@
 package app.n_zik.android.components.settings.accounts
 
-import app.n_zik.android.utils.percentLabel
-import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
 import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
+import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
+import app.n_zik.android.utils.percentLabel
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,13 +17,10 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import app.n_zik.android.components.glass.controls.PageButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import app.n_zik.android.components.glass.dialog.GlassDialogIconButton as IconButton
 import androidx.compose.material3.Text
-import app.n_zik.android.components.glass.controls.GlassTextField as TextField
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -36,12 +33,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import app.n_zik.android.utils.secondsLabel
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.password
 import androidx.compose.ui.semantics.semantics
@@ -49,20 +45,22 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import timber.log.Timber
+import app.n_zik.android.BuildConfig
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.common.input.InputDialog
+import app.n_zik.android.components.glass.controls.GlassTextField as TextField
+import app.n_zik.android.components.glass.controls.PageButton as Button
+import app.n_zik.android.components.glass.dialog.GlassDialogIconButton as IconButton
 import app.n_zik.android.components.glass.menu.SampledMenuSheet
+import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.controls.SliderSettingsEntry
-import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
-import app.n_zik.android.utils.rememberEncryptedPreference
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.BuildConfig
-import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.dialog.common.InputDialog
-import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.extensions.lastfm.isLastfmNowPlayingEnabledKey
 import app.n_zik.android.extensions.lastfm.isLastfmScrobbleEnabledKey
 import app.n_zik.android.extensions.lastfm.isLastfmScrobblingEnabledKey
@@ -72,12 +70,14 @@ import app.n_zik.android.extensions.lastfm.lastfmMinTrackDurationSecondsKey
 import app.n_zik.android.extensions.lastfm.lastfmScrobbleThresholdPercentKey
 import app.n_zik.android.extensions.lastfm.lastfmSessionKey
 import app.n_zik.android.extensions.lastfm.lastfmUsernameKey
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
+import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
+import app.n_zik.android.utils.rememberEncryptedPreference
+import app.n_zik.android.utils.secondsLabel
 import app.n_zik.lastfm.LastFm
-import kotlinx.coroutines.launch
-import timber.log.Timber
 
 internal const val LastFmSettingsLoginTarget = "embedded.lastfm.account_login"
 internal const val LastFmSettingsLogoutTarget = "embedded.lastfm.account_logout"
@@ -100,10 +100,7 @@ internal fun lastFmSettingsSearchFallback(target: String, isVisible: (String) ->
     return prerequisite.takeIf(isVisible) ?: master.takeIf(isVisible)
 }
 
-/**
- * Last.fm settings card shown in the Accounts tab.
- * Renders nothing when the API keys are not configured.
- */
+/** Hidden when Last.fm API keys are unavailable. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LastFmSettingsCard() {
@@ -296,13 +293,7 @@ fun LastFmSettingsCard() {
                         },
                         containerColor = Color.Transparent,
                         modifier = Modifier.statusBarsPadding(),
-                        // Skip PartiallyExpanded: its anchor is a fixed 50% of the window
-                        // height, while the sheet window is not resized by the keyboard
-//
-                        // (SOFT_INPUT_ADJUST_NOTHING on API 30+), so the fields stay hidden
-//
-                        // behind it. The Expanded anchor is content-driven and follows the
-                        // IME insets applied to the sheet content by CustomModalBottomSheet.
+                        // The keyboard can cover fields at the fixed half-height anchor.
                         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
                         shape = (uiRoundnessShape() as? RoundedCornerShape)?.let {
                             RoundedCornerShape(
@@ -313,13 +304,7 @@ fun LastFmSettingsCard() {
                             )
                         } ?: uiRoundnessShape(),
                     ) {
-                        // Cap the content at ~50% of the screen: ListMenu.Menu stretches to
-                        // the full screen height on its own, which would make the Expanded
-//
-                        // sheet cover the whole window. Bounded to half the screen, the
-//
-                        // sheet keeps its current half-screen look at rest while the anchor
-                        // stays content-driven (it grows with the keyboard).
+                        // ListMenu otherwise expands to the full window height.
                         val screenHeightDp = LocalConfiguration.current.screenHeightDp
                         Box(
                             modifier = Modifier
@@ -348,10 +333,7 @@ fun LastFmSettingsCard() {
     )
 }
 
-/**
- * Content of the Last.fm login sheet: username/password fields and the login button.
- * Internal so it can be exercised by the Compose UI test.
- */
+/** Exposes the login form for isolated Compose tests. */
 @Composable
 internal fun LastFmLoginContent(
     onConnected: (sessionKey: String, username: String) -> Unit

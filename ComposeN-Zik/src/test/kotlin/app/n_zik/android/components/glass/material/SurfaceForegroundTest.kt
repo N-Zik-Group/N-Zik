@@ -22,21 +22,21 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.dialog.common.ValueSelectorDialog
-import app.n_zik.android.components.glass.policy.GlassSettings
-import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
+import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
 import app.n_zik.android.components.glass.dialog.GlassDialogOverlayHost
 import app.n_zik.android.components.glass.overlay.GlassMenuHostState
 import app.n_zik.android.components.glass.overlay.GlassOverlayHost
 import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.components.menu.GlassDropdownMenu
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.DefaultLightColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
+import app.n_zik.android.ui.styling.colorPalette
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")

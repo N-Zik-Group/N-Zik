@@ -36,12 +36,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import app.n_zik.android.components.dialog.common.DialogFrame
-import app.n_zik.android.components.glass.policy.GlassArea
-import app.n_zik.android.components.glass.policy.GlassAreaMode
-import app.n_zik.android.components.glass.policy.GlassQuality
-import app.n_zik.android.components.glass.policy.GlassSettings
-import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
+import app.n_zik.android.components.dialog.common.frame.DialogFrame
 import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
 import app.n_zik.android.components.glass.controls.glassExplicitBadgeBackground
@@ -49,6 +44,11 @@ import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBa
 import app.n_zik.android.components.glass.material.capture.LocalGlassMaterialSource
 import app.n_zik.android.components.glass.menu.CustomModalBottomSheet
 import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassAreaMode
+import app.n_zik.android.components.glass.policy.GlassQuality
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.menu.song.SongMenuSurface
 import app.n_zik.android.ui.styling.Appearance
@@ -248,9 +248,7 @@ class GlassMaterialConsistencyTest {
             compose.runOnIdle {
                 assertEquals(expectedEnabled, installedEnabled)
                 assertNotNull(installedSource)
-                // Probe the actual installed source on a fresh bitmap. Native
-                // dialogs have their own window, while the covered activity can
-                // retain stale pixels; neither window crop is the source contract.
+                // Probe a fresh bitmap because a native dialog owns a separate window.
                 val bitmap = ImageBitmap(16, 16)
                 CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), Size(16f, 16f)) {
                     drawRect(Color.Blue)

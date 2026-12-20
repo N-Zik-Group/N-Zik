@@ -32,8 +32,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withContext
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.dialog.settings.SettingsInputDialog
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.dialog.settings.shared.SettingsInputDialog
 import app.n_zik.android.components.glass.controls.GlassDescriptionExpansion
 import app.n_zik.android.components.glass.controls.PageTextButton
 import app.n_zik.android.components.menu.MenuConstants

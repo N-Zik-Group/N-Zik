@@ -1,11 +1,15 @@
 package app.n_zik.android.components.settings.privacy
 
+import java.text.DateFormat
+import java.time.Duration
+import java.util.Date
 import android.app.Application
 import android.content.Context
 import android.os.Looper
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
@@ -16,30 +20,12 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.Dependencies
-import app.n_zik.android.MainApplication
-import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.DIALOG_MOTION_DURATION_MS
-import app.n_zik.android.components.settings.common.search.LocalSettingsTargets
-import app.n_zik.android.components.settings.common.search.SettingsTargetRegistry
-import app.n_zik.android.privacy.JournalPermission
-import app.n_zik.android.privacy.PermissionEventKind
-import app.n_zik.android.privacy.PermissionFeature
-import app.n_zik.android.privacy.PermissionUsageJournal
 import io.mockk.every
 import io.mockk.mockk
 import org.json.JSONArray
@@ -54,9 +40,23 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
-import java.text.DateFormat
-import java.time.Duration
-import java.util.Date
+import app.n_zik.android.Dependencies
+import app.n_zik.android.MainApplication
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.common.presence.DIALOG_MOTION_DURATION_MS
+import app.n_zik.android.components.settings.common.search.LocalSettingsTargets
+import app.n_zik.android.components.settings.common.search.SettingsTargetRegistry
+import app.n_zik.android.enums.FontType
+import app.n_zik.android.privacy.JournalPermission
+import app.n_zik.android.privacy.PermissionEventKind
+import app.n_zik.android.privacy.PermissionFeature
+import app.n_zik.android.privacy.PermissionUsageJournal
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.typographyOf
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.setActiveProfile
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")
@@ -178,9 +178,7 @@ class PermissionUsageDialogTest {
         pumpUntil("journal contents composed") {
             runCatching { composeRule.onNodeWithText(firstText).assertIsDisplayed() }.isSuccess
         }
-        // Visibility can become true partway through DialogFrame's entry scale.
-        // Semantic bounds include that transform; TextLayoutResult stays unscaled.
-        // Deliver the start frame and the complete production motion before comparing them.
+        // Wait for entry scaling to finish before comparing semantic and text layout bounds.
         composeRule.mainClock.advanceTimeByFrame()
         composeRule.mainClock.advanceTimeBy(DIALOG_MOTION_DURATION_MS.toLong())
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(DIALOG_MOTION_DURATION_MS.toLong()))

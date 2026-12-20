@@ -45,9 +45,9 @@ import app.n_zik.android.R
 import app.n_zik.android.components.dialog.album.ChangeAlbumAuthorsDialog
 import app.n_zik.android.components.dialog.album.ChangeAlbumCoverDialog
 import app.n_zik.android.components.dialog.album.ChangeAlbumTitleDialog
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.dialog.common.RenderAboveMenu
-import app.n_zik.android.components.dialog.common.ValueSelectorDialog
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.dialog.common.presence.RenderAboveMenu
+import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
 import app.n_zik.android.components.glass.actions.GlassFloatingActions
@@ -56,16 +56,17 @@ import app.n_zik.android.components.glass.actions.rememberGlassFloatingActionBac
 import app.n_zik.android.components.menu.album.albumMenuPlaybackSongs
 import app.n_zik.android.components.menu.playlist.rememberAlbumPlaylistActions
 import app.n_zik.android.components.menu.state.LocalMenuState
-import app.n_zik.android.components.navigation.header.TabToolBar
 import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
+import app.n_zik.android.components.navigation.header.TabToolBar
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.matchesCollectionSearch
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewDemo
+import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.components.tab.controls.Locator
-import app.n_zik.android.components.tab.playback.Radio
 import app.n_zik.android.components.tab.controls.Search
+import app.n_zik.android.components.tab.playback.Radio
 import app.n_zik.android.components.tab.playback.SongShuffler
 import app.n_zik.android.components.ui.collection.CollectionArtworkHeader
 import app.n_zik.android.components.ui.collection.CollectionArtworkShareButton
@@ -112,7 +113,6 @@ import app.n_zik.android.utils.player.playNextFromSwipe
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showFloatingIconKey
 import app.n_zik.innertube.Innertube
-import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl
 
 private const val ALBUM_SONGS_FIXED_HEADER_ITEMS = 5
 

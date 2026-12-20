@@ -1,8 +1,5 @@
 package app.n_zik.android.components.settings.appearance
 
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
-import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.BorderStroke
@@ -18,11 +15,32 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.dialog.common.selection.DialogColorPicker
+import app.n_zik.android.components.settings.common.controls.CoverDimmingSlider
+import app.n_zik.android.components.settings.common.controls.OtherEnumValueSelectorSettingsEntry
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
+import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.settingsCardEnter
+import app.n_zik.android.components.settings.common.controls.settingsCardExit
+import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
+import app.n_zik.android.components.tab.controls.Search
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.enums.lyrics.LyricsColor
 import app.n_zik.android.utils.clickOnLyricsTextKey
+import app.n_zik.android.utils.defaultLyricsCoverDimmingOpacity
+import app.n_zik.android.utils.lyricsColorKey
+import app.n_zik.android.utils.lyricsCoverDimmingEnabledKey
+import app.n_zik.android.utils.lyricsCoverDimmingOpacityKey
+import app.n_zik.android.utils.lyricsCustomColorKey
 import app.n_zik.android.utils.playerEnableLyricsPopupMessageKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showBackgroundLyricsKey
@@ -30,24 +48,6 @@ import app.n_zik.android.utils.showLyricsStateKey
 import app.n_zik.android.utils.showlyricsthumbnailKey
 import app.n_zik.android.utils.showthumbnailKey
 import app.n_zik.android.utils.thumbnailTapEnabledKey
-import app.n_zik.android.components.tab.controls.Search
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.components.dialog.common.DialogColorPicker
-import app.n_zik.android.enums.lyrics.LyricsColor
-import app.n_zik.android.utils.lyricsColorKey
-import app.n_zik.android.utils.defaultLyricsCoverDimmingOpacity
-import app.n_zik.android.utils.lyricsCoverDimmingEnabledKey
-import app.n_zik.android.utils.lyricsCoverDimmingOpacityKey
-import app.n_zik.android.utils.lyricsCustomColorKey
-import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
-import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.controls.CoverDimmingSlider
-import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
-import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
-import app.n_zik.android.components.settings.common.controls.OtherEnumValueSelectorSettingsEntry
-import androidx.compose.ui.platform.testTag
-import app.n_zik.android.components.settings.common.controls.settingsCardEnter
-import app.n_zik.android.components.settings.common.controls.settingsCardExit
 
 @OptIn(ExperimentalAnimationApi::class)
 @UnstableApi

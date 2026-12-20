@@ -1,7 +1,7 @@
 package app.n_zik.android.components.ui.screens.home.library
 
 import androidx.compose.runtime.Composable
-import app.n_zik.android.components.dialog.settings.HomeLibrarySortSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeLibrarySortSettingsDialog
 import app.n_zik.android.components.menu.sort.Sort
 import app.n_zik.android.enums.PlaylistSortBy
 import app.n_zik.android.enums.PlaylistsType

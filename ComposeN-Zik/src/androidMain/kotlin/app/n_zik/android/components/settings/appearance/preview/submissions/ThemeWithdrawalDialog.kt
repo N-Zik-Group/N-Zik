@@ -9,9 +9,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.components.dialog.common.frame.ButtonRow
+import app.n_zik.android.components.dialog.common.frame.DefaultDialog
+import app.n_zik.android.components.dialog.common.frame.DialogButton
 import app.n_zik.android.components.settings.accounts.GitHubAccount
 import app.n_zik.android.components.settings.accounts.rememberGitHubPublicationAuthorization
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
@@ -23,12 +27,8 @@ import app.n_zik.android.components.settings.appearance.preview.creators.Creator
 import app.n_zik.android.components.settings.appearance.preview.creators.notifyCreatorSubmissionSent
 import app.n_zik.android.components.settings.appearance.preview.creators.submitCreatorProfile
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.DefaultDialog
-import app.n_zik.android.components.dialog.common.DialogButton
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
-import timber.log.Timber
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.getActiveProfile
 
 @Composable
 internal fun ThemeWithdrawalDialog(theme: StoreTheme, profileId: String, dismiss: () -> Unit) {

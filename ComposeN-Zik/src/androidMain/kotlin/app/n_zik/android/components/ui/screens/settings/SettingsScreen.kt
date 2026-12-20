@@ -2,7 +2,6 @@ package app.n_zik.android.components.ui.screens.settings
 
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -12,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
 import androidx.navigation.NavType
@@ -22,7 +22,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import kotlinx.coroutines.withContext
 
-import app.n_zik.android.components.dialog.common.RestartAppDialog
+import app.n_zik.android.components.dialog.common.confirmation.RestartAppDialog
 import app.n_zik.android.components.search.SearchResultsViewport
 import app.n_zik.android.components.settings.about.About
 import app.n_zik.android.components.settings.accounts.AccountsSettings
@@ -30,14 +30,14 @@ import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn
 import app.n_zik.android.components.settings.accounts.isYouTubeLoginEnabled
 import app.n_zik.android.components.settings.ai.AIRecommendationSettings
 import app.n_zik.android.components.settings.appearance.AppearanceSettings
-import app.n_zik.android.components.settings.common.registry.SETTINGS_GLASS_ROUTE
-import app.n_zik.android.components.settings.common.registry.SETTINGS_THEME_STORE_ROUTE
 import app.n_zik.android.components.settings.common.categories.SettingsCategoryPage
 import app.n_zik.android.components.settings.common.navigation.SettingsGlobalPage
-import app.n_zik.android.components.settings.common.registry.SettingsPageItem
 import app.n_zik.android.components.settings.common.navigation.categoryRoute
-import app.n_zik.android.components.settings.common.search.destinationRoute
 import app.n_zik.android.components.settings.common.navigation.settingsShortcutRoute
+import app.n_zik.android.components.settings.common.registry.SETTINGS_GLASS_ROUTE
+import app.n_zik.android.components.settings.common.registry.SETTINGS_THEME_STORE_ROUTE
+import app.n_zik.android.components.settings.common.registry.SettingsPageItem
+import app.n_zik.android.components.settings.common.search.destinationRoute
 import app.n_zik.android.components.settings.data.DataSettings
 import app.n_zik.android.components.settings.general.GeneralSettings
 import app.n_zik.android.components.settings.network.NetworkSettings

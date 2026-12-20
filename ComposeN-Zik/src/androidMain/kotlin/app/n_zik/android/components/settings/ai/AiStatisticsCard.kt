@@ -1,7 +1,5 @@
 package app.n_zik.android.components.settings.ai
 
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,18 +9,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.enums.MaxStatisticsItems
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.utils.maxStatisticsItemsCustomValueKey
 import app.n_zik.android.utils.maxStatisticsItemsKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showStatsListeningTimeKey
-import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.ValueSelectorDialog
-import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
-import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
-import app.n_zik.android.components.tab.controls.Search
 
 /** Preserves the original Statistics settings and actions. */
 @UnstableApi

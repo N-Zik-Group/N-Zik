@@ -7,7 +7,7 @@ import android.content.Context
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.song.LyricsEditorDrafts
+import app.n_zik.android.components.dialog.song.lyrics.LyricsEditorDrafts
 import app.n_zik.android.components.glass.profile.GlassProfilePreferences
 import app.n_zik.android.components.ui.screens.profiles.evictProfileSecurePrefs
 import app.n_zik.android.core.backup.DatabaseRestoreJournal

@@ -34,10 +34,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.InputDialog
+import app.n_zik.android.components.dialog.common.input.InputDialog
+import app.n_zik.android.components.glass.controls.GlassTextField as TextField
+import app.n_zik.android.components.glass.controls.PageButton as Button
 import app.n_zik.android.components.glass.menu.SampledMenuSheet
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.menuHeaderBackLeading
+import app.n_zik.android.components.ui.buttons.UiIconButton as IconButton
 import app.n_zik.android.components.ui.icons.iconBadgeBackground
 import app.n_zik.android.components.ui.screens.listentogether.PREF_USERNAME
 import app.n_zik.android.core.utils.Toaster
@@ -48,9 +51,6 @@ import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.components.glass.controls.GlassTextField as TextField
-import app.n_zik.android.components.glass.controls.PageButton as Button
-import app.n_zik.android.components.ui.buttons.UiIconButton as IconButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

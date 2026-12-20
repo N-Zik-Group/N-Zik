@@ -1,35 +1,34 @@
 package app.n_zik.android.components.settings.common.reset
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.fillMaxWidth
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.dialog.common.RestartAppDialog
-import app.n_zik.android.components.dialog.common.DialogFrame
-import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.dialog.common.ButtonRow
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.material3.Text
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.ui.styling.typography
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import app.n_zik.android.R
-import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.components.dialog.common.confirmation.RestartAppDialog
+import app.n_zik.android.components.dialog.common.frame.ButtonRow
+import app.n_zik.android.components.dialog.common.frame.DialogButton
+import app.n_zik.android.components.dialog.common.frame.DialogFrame
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
 import app.n_zik.android.components.glass.policy.rememberGlassStore
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
@@ -41,10 +40,11 @@ import app.n_zik.android.components.settings.data.readStorageCacheLimits
 import app.n_zik.android.components.settings.data.rememberDataResetAction
 import app.n_zik.android.components.settings.general.applyPlaybackDefaults
 import app.n_zik.android.components.settings.network.applyDownloadDefaults
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.preferences
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.launch
 
 private val resetScopeNames = listOf("general", "ui", "appearance", "ai", "data", "accounts", "network", "other")
 private const val GLASS_RESET_SCOPE = -1

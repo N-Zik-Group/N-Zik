@@ -28,11 +28,11 @@ import app.n_zik.android.R
 import app.n_zik.android.components.dialog.album.ChangeAlbumBrowseIdDialog
 import app.n_zik.android.components.dialog.artist.ChangeArtistBrowseIdDialog
 import app.n_zik.android.components.dialog.export.ExportCacheDialog
-import app.n_zik.android.components.dialog.song.ChangeAuthorDialog
-import app.n_zik.android.components.dialog.song.ChangeCoverDialog
-import app.n_zik.android.components.dialog.song.EditMetadataDialog
-import app.n_zik.android.components.dialog.song.RenameSongDialog
-import app.n_zik.android.components.dialog.song.UpdateSongDialog
+import app.n_zik.android.components.dialog.song.library.ChangeAuthorDialog
+import app.n_zik.android.components.dialog.song.library.ChangeCoverDialog
+import app.n_zik.android.components.dialog.song.library.RenameSongDialog
+import app.n_zik.android.components.dialog.song.metadata.EditMetadataDialog
+import app.n_zik.android.components.dialog.song.update.UpdateSongDialog
 import app.n_zik.android.components.dialog.tab.DeleteSongDialog
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
@@ -49,8 +49,8 @@ import app.n_zik.android.components.song.chooseTrackArtist
 import app.n_zik.android.components.song.rememberGoToAlbum
 import app.n_zik.android.components.song.rememberTrackAlbumLink
 import app.n_zik.android.components.tab.collection.LikeComponent
-import app.n_zik.android.components.tab.playback.Radio
 import app.n_zik.android.components.tab.collection.showAddToFavoritesShortcut
+import app.n_zik.android.components.tab.playback.Radio
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.components.tab.toolbar.Clickable
 import app.n_zik.android.components.tab.toolbar.Descriptive

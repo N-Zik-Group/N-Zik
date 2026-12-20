@@ -37,40 +37,40 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.rememberNavController
-import app.n_zik.lastfm.LastFm
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import app.n_zik.lastfm.LastFm
 
+import app.n_zik.android.BuildConfig
+import app.n_zik.android.MainApplication
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.common.confirmation.RestartAppDialog
+import app.n_zik.android.components.glass.menu.CustomModalBottomSheet
+import app.n_zik.android.components.glass.menu.SampledMenuSheet
+import app.n_zik.android.components.menu.ListMenu
+import app.n_zik.android.components.menu.MenuSheetDragHandle
+import app.n_zik.android.components.settings.accounts.LastFmLoginContent
+import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.settings.ytAccountName
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.extensions.discord.DiscordLoginAndGetToken
+import app.n_zik.android.extensions.lastfm.lastfmAvatarUrlKey
+import app.n_zik.android.extensions.lastfm.lastfmSessionKey
+import app.n_zik.android.extensions.lastfm.lastfmUsernameKey
 import app.n_zik.android.extensions.youtubelogin.YouTubeLogin
 import app.n_zik.android.extensions.youtubelogin.clearSavedYouTubeSession
+import app.n_zik.android.extensions.youtubelogin.restoreVerifiedYouTubeLogin
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.discordAvatarKey
 import app.n_zik.android.utils.discordPersonalAccessTokenKey
 import app.n_zik.android.utils.discordUsernameKey
 import app.n_zik.android.utils.encryptedPreferences
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberEncryptedPreference
-import app.n_zik.android.extensions.youtubelogin.restoreVerifiedYouTubeLogin
 import app.n_zik.android.utils.ytCookieExpiredKey
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.BuildConfig
-import app.n_zik.android.MainApplication
-import app.n_zik.android.R
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.dialog.common.RestartAppDialog
-import app.n_zik.android.components.glass.menu.CustomModalBottomSheet
-import app.n_zik.android.components.menu.MenuSheetDragHandle
-import app.n_zik.android.components.glass.menu.SampledMenuSheet
-import app.n_zik.android.components.menu.ListMenu
-import app.n_zik.android.components.settings.accounts.LastFmLoginContent
-import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn
-import app.n_zik.android.extensions.discord.DiscordLoginAndGetToken
-import app.n_zik.android.extensions.lastfm.lastfmAvatarUrlKey
-import app.n_zik.android.extensions.lastfm.lastfmSessionKey
-import app.n_zik.android.extensions.lastfm.lastfmUsernameKey
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.core.settings.ytAccountName
 
 /** First-composition behavior of the accounts step, as a pure mapping (unit-tested in [OnboardingAccountsStepActionTest]). */
 enum class OnboardingAccountsStepAction {
@@ -81,13 +81,7 @@ enum class OnboardingAccountsStepAction {
     AUTO_ADVANCE
 }
 
-/**
- * All three optional accounts (YouTube, Last.fm, Discord) already connected (e.g.
- * restored by the import step) means there is nothing left to configure: the step
- * is skipped on its own, the same way the skip button would in that state (Discord
- * path: the restart prompt shows after the advance — a Discord token is only live
- * after a restart, which lands on the profile step with the flag unwritten).
- */
+/** Imported credentials can make the optional accounts step redundant. */
 fun accountsStepInitialAction(
     youtubeConnected: Boolean,
     lastFmConnected: Boolean,
@@ -96,61 +90,27 @@ fun accountsStepInitialAction(
     if (youtubeConnected && lastFmConnected && discordConnected) OnboardingAccountsStepAction.AUTO_ADVANCE
     else OnboardingAccountsStepAction.SHOW
 
-/**
- * Step of the first-launch onboarding flow between the import and the profile
- * step: optional account connections (YouTube, Last.fm scrobbling and Discord
- * rich presence) — placed before the clone's identity so the account face
- * sources are already unlocked on the profile step.
- *
- * Reuses the same login components as the Accounts tab ([YouTubeLogin],
- * [LastFmLoginContent], [DiscordLoginAndGetToken] in their sheets), writing to
- * the same encrypted prefs, so onboarding and the Accounts tab observe the same
- * state. A YouTube login applies the same side effects as the Accounts tab
- * (cookie live immediately) and updates the card without a restart.
- *
- * Everything is optional and connecting an account never advances the flow;
- * leaving the step is always through the skip button ("Skip" while nothing is
- * connected, "I'm done" once at least one account is logged in). With a Discord
- * token set, the restart prompt ([RestartAppDialog]) shows after the advance —
- * the presence manager is created when the player service starts, so the fresh
- * token is only picked up on a new launch, and the restart lands on the profile
- * step (the onboarding-complete flag stays unwritten). YouTube and Last.fm never
- * need a restart. The prompt's `Render()` lives in the activity's onboarding
- * container — it must survive the step transition, which a screen-local
- * composition would not.
- *
- * Auto-skip: when ALL THREE accounts are already connected on first composition,
- * the step is skipped on its own — the same way the skip button would in that
- * state ([accountsStepInitialAction]).
- *
- * @param onComplete leave the step — the flow advances to the profile step (the
- *   activity persists it; with a Discord token set the restart prompt shows and
- *   the restart lands on the profile step)
- */
+/** Connects optional accounts between import and profile setup. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OnboardingAccountsScreen(
     modifier: Modifier = Modifier,
     onComplete: () -> Unit,
 ) {
-    // YouTube state — the same secure prefs as the Accounts tab card
+    // YouTube state - the same secure prefs as the Accounts tab card
     var loginYoutube by remember { mutableStateOf(false) }
-    // One-shot read of the login state at first composition (a cookie restored by
-    // the import step, or a returning state): it can only change from this screen
-//
-    // (the login / logoff below flip it explicitly), so a stale read is acceptable
-    // by contract.
+    // Imported credentials may already be available at first composition.
     var ytLoggedIn by remember { mutableStateOf(isYouTubeLoggedIn()) }
     var ytName by remember { mutableStateOf(if (ytLoggedIn) ytAccountName() else "") }
 
-    // Last.fm state — the same encrypted prefs as the Accounts tab card
+    // Last.fm state - the same encrypted prefs as the Accounts tab card
     var lastfmSession by rememberEncryptedPreference(lastfmSessionKey, "")
     var lastfmUsername by rememberEncryptedPreference(lastfmUsernameKey, "")
     var lastfmAvatarUrl by rememberEncryptedPreference(lastfmAvatarUrlKey, "")
     var loginLastfm by remember { mutableStateOf(false) }
     val lastfmCardScope = rememberCoroutineScope()
 
-    // Discord state — the same encrypted prefs as the Accounts tab card
+    // Discord state - the same encrypted prefs as the Accounts tab card
     var discordToken by rememberEncryptedPreference(discordPersonalAccessTokenKey, "")
     var discordUsername by rememberEncryptedPreference(discordUsernameKey, "")
     var discordAvatar by rememberEncryptedPreference(discordAvatarKey, "")
@@ -161,10 +121,7 @@ fun OnboardingAccountsScreen(
     val lastfmConfigured =
         !BuildConfig.LASTFM_API_KEY.isEmpty() && !BuildConfig.LASTFM_API_SECRET.isEmpty()
 
-    // Logoff: the minimal mirror of the Accounts tab logout — the destructive
-    // synced-data clear is skipped because onboarding is a fresh install, there
-//
-    // is nothing synced to wipe
+    // Onboarding sign-out preserves previously synced data.
     fun logOffYouTube() {
         clearSavedYouTubeSession(appContext().encryptedPreferences)
         appContext().preferences.edit().remove(ytCookieExpiredKey).apply()
@@ -174,11 +131,7 @@ fun OnboardingAccountsScreen(
         Timber.tag("Onboarding").i("YouTube logged off from onboarding")
     }
 
-    // All three accounts already connected (restored by the import step, or a
-    // returning state): skip the step the same way the skip button would —
-//
-    // advance to the profile step, then the restart prompt (a Discord token is
-    // only live after a restart; the restart lands on the profile step)
+    // Skip redundant setup when all accounts were restored.
     LaunchedEffect(Unit) {
         if (
             accountsStepInitialAction(ytLoggedIn, lastfmSession.isNotEmpty(), discordToken.isNotEmpty()) ==
@@ -194,13 +147,10 @@ fun OnboardingAccountsScreen(
         modifier = modifier
             .fillMaxSize()
             .background(colorPalette().background0)
-            // The flow replaces AppNavigation here: keep the app's edge-to-edge behavior
-            // - background full-bleed, content extends under the nav bar, the top bar is
-            // still cleared; the nav inset is re-applied to the last child (the skip
-            // button), so the final text never lands on the system nav buttons
+            // Match AppNavigation insets while onboarding owns the window.
             .statusBarsPadding()
             // Small screens / enlarged fonts: header + cards + the skip button can exceed
-            // the viewport — the whole step scrolls instead of clipping
+            // the viewport - the whole step scrolls instead of clipping
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -227,7 +177,7 @@ fun OnboardingAccountsScreen(
         // removed one predates the YouTube card (it only listed Last.fm + Discord)
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Plain Column: three cards at most, no recycling needed — and the screen
+        // Plain Column: three cards at most, no recycling needed - and the screen
         // column scrolls, so a nested lazy list would fight it for the gesture
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OnboardingActionCard(
@@ -292,7 +242,7 @@ fun OnboardingAccountsScreen(
                                 discordToken = ""
                                 discordUsername = ""
                                 discordAvatar = ""
-                                // No restart prompt here either — the user leaves the step
+                                // No restart prompt here either - the user leaves the step
                                 // with the skip button, which re-evaluates the token state
                                 Timber.tag("Onboarding").i("Discord account disconnected, card reset")
                             } else {
@@ -310,15 +260,7 @@ fun OnboardingAccountsScreen(
         // dropped, so the final text stays clear of the system nav buttons
         OnboardingPrimaryButton(
             onClick = {
-                // The accounts step no longer ends the flow — the profile step
-                // follows: advance (the step is persisted), and with a Discord
-//
-                // token set the restart prompt shows after the advance — the
-                // presence manager is created when the player service starts,
-//
-                // so the fresh token is only picked up on a new launch, and the
-//
-                // restart lands on the profile step (flag unwritten)
+                // Persist the profile step before a possible Discord restart.
                 Timber.tag("Onboarding").i(
                     if (discordToken.isNotEmpty()) {
                         "Accounts step skipped with Discord connected, restart requested"
@@ -335,7 +277,7 @@ fun OnboardingAccountsScreen(
         ) {
             Text(
                 // "Skip" while nothing is connected, "I'm done" once at least one
-                // account is logged in — the user leaves the step either way
+                // account is logged in - the user leaves the step either way
                 stringResource(
                     if (ytLoggedIn || lastfmSession.isNotEmpty() || discordToken.isNotEmpty()) R.string.onboarding_accounts_done
                     else R.string.onboarding_accounts_skip
@@ -344,7 +286,7 @@ fun OnboardingAccountsScreen(
         }
     }
 
-    // YouTube login sheet — the same wrapper as the old name step's sheet
+    // YouTube login sheet - the same wrapper as the old name step's sheet
     CustomModalBottomSheet(
         showSheet = loginYoutube,
         onDismissRequest = {
@@ -372,7 +314,7 @@ fun OnboardingAccountsScreen(
         )
     }
 
-    // Last.fm login sheet — the same wrapper as the Accounts tab card
+    // Last.fm login sheet - the same wrapper as the Accounts tab card
     if (lastfmConfigured) {
         SampledMenuSheet(
             showSheet = loginLastfm,
@@ -381,14 +323,7 @@ fun OnboardingAccountsScreen(
             },
             containerColor = Color.Transparent,
             modifier = Modifier.statusBarsPadding(),
-            // Skip PartiallyExpanded: its anchor is a fixed 50% of the window
-            // height, while the sheet window is not resized by the keyboard
-//
-            // (SOFT_INPUT_ADJUST_NOTHING on API 30+), so the fields stay hidden
-            // behind it. The Expanded anchor is content-driven
-//
-            // (fullHeight - sheetHeight) and follows the IME insets applied to
-            // the sheet content by CustomModalBottomSheet.
+            // The keyboard can cover fields at the fixed half-height anchor.
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             shape = (uiRoundnessShape() as? RoundedCornerShape)?.let {
                 RoundedCornerShape(
@@ -415,10 +350,7 @@ fun OnboardingAccountsScreen(
                             lastfmUsername = username
                             lastfmAvatarUrl = ""
                             Timber.tag("Onboarding").i("Last.fm account connected")
-                            // The connection only updates the card — the user leaves the
-                            // step with the skip button. The fetch runs on the
-//
-                            // composition scope, which stays alive on this screen
+                            // Connecting updates the card without advancing the step.
                             lastfmCardScope.launch {
                                 val avatarUrl = LastFm.getUserPicture(username).getOrNull().orEmpty()
                                 if (avatarUrl.isNotEmpty()) lastfmAvatarUrl = avatarUrl
@@ -430,7 +362,7 @@ fun OnboardingAccountsScreen(
         }
     }
 
-    // Discord login sheet — the same wrapper as the Accounts tab card
+    // Discord login sheet - the same wrapper as the Accounts tab card
     CustomModalBottomSheet(
         showSheet = loginDiscord,
         onDismissRequest = {
@@ -456,10 +388,7 @@ fun OnboardingAccountsScreen(
                     "Discord account connected${if (username.isNotEmpty()) " as $username" else ""}"
                 )
                 Toaster.i(R.string.discord_connected_to_discord_account)
-                // The connection only updates the card — the restart prompt is deferred
-                // to the skip button (the restart lands on the profile step — the
-//
-                // onboarding-complete flag stays unwritten until the flow ends)
+                // Defer restart until the user leaves this step.
             }
         )
     }

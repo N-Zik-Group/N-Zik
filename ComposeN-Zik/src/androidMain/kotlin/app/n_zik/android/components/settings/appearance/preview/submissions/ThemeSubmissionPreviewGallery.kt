@@ -22,10 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.dialog.settings.SettingsDialogTabRow
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.components.dialog.settings.shared.SettingsDialogTabRow
 import app.n_zik.android.components.settings.appearance.preview.catalog.StorePreview
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
 import app.n_zik.android.components.settings.appearance.preview.catalog.ThemeStoreCatalog
@@ -33,6 +30,9 @@ import app.n_zik.android.components.settings.appearance.preview.gallery.ThemePre
 import app.n_zik.android.components.settings.appearance.preview.store.StorePreviewImage
 import app.n_zik.android.components.settings.appearance.preview.store.ThemeCardSurface
 import app.n_zik.android.components.settings.appearance.preview.store.rememberStorePreview
+import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
 
 @Composable
 internal fun ThemeSubmissionPreviewViewer(

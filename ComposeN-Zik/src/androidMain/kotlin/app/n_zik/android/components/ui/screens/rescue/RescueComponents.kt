@@ -44,21 +44,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
-import app.n_zik.android.components.dialog.common.DialogFrame
 import es.dmoral.toasty.Toasty
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.common.confirmation.ConfirmationDialog
+import app.n_zik.android.components.dialog.common.frame.DialogFrame
 
-/**
- * The scope categories of the Rescue Center. The selected category decides which action
- * cards are shown; [PER_PROFILE] additionally exposes the profile target as a subcategory.
- */
+/** Determines which recovery actions are available for the selected scope. */
 internal enum class RescueCategory {
     ALL,
     PER_PROFILE
 }
 
-/** Category block transitions: the incoming category expands + fades in (same motion as the settings cards' entry transitions), and the outgoing one is removed instantly — an animated exit would keep both categories on screen at the same time (the old one collapsing below the new one), which reads as overlapping cards. */
+/** Category block transitions: the incoming category expands + fades in (same motion as the settings cards' entry transitions), and the outgoing one is removed instantly - an animated exit would keep both categories on screen at the same time (the old one collapsing below the new one), which reads as overlapping cards. */
 internal val rescueCategoryEnter: EnterTransition =
     expandVertically(animationSpec = tween(400)) + fadeIn(animationSpec = tween(400))
 internal val rescueCategoryExit: ExitTransition =
@@ -95,12 +92,7 @@ internal fun RescueCategoryChip(
     }
 }
 
-/**
- * A self-contained section card (NZik-style frame: rounded card, icon + accent title
- * header) that groups the action cards of one sub-scope (database / settings / …).
- * Deliberately built on MaterialTheme alone — the :rescue process must not depend on
- * app-wide helpers (theme prefs, …) or it risks crashing there.
- */
+/** Groups recovery actions within a category. */
 @Composable
 internal fun RescueSectionCard(
     title: String,

@@ -7,7 +7,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-import app.n_zik.android.components.dialog.settings.readHomeToolbar
+import app.n_zik.android.components.dialog.settings.home.readHomeToolbar
 import app.n_zik.android.themed.n_zik.screen.player.defaultPlayerActionBarTopSlots
 import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
 import app.n_zik.android.utils.miniPlayerButtonOrderKey

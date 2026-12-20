@@ -1,7 +1,5 @@
 package app.n_zik.android.components.settings.data
 
-import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
-import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,27 +17,29 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.enums.ExoPlayerMinTimeForEvent
-import app.n_zik.android.utils.exoPlayerMinTimeForEventKey
-import app.n_zik.android.utils.pauseListenHistoryKey
-import app.n_zik.android.utils.pauseSearchHistoryKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.dialog.common.ValueSelectorDialog
+import app.n_zik.android.components.dialog.common.confirmation.ConfirmationDialog
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.components.search.SearchHistoryPageSettings
 import app.n_zik.android.components.search.SearchHistoryStore
 import app.n_zik.android.components.search.rememberSearchHistoryCount
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.enums.ExoPlayerMinTimeForEvent
+import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.exoPlayerMinTimeForEventKey
+import app.n_zik.android.utils.pauseListenHistoryKey
+import app.n_zik.android.utils.pauseSearchHistoryKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.rememberPreference
 
 /** Owns history preferences and the existing history actions. */
 @UnstableApi

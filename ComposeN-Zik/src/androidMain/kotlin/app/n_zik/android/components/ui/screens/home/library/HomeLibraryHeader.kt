@@ -7,8 +7,8 @@ import androidx.compose.runtime.MutableIntState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.settings.HomeLibraryToolbarSettingsDialog
-import app.n_zik.android.components.dialog.settings.visibleHomeToolbarIds
+import app.n_zik.android.components.dialog.settings.home.HomeLibraryToolbarSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.visibleHomeToolbarIds
 import app.n_zik.android.components.glass.toolbar.GlassToolbarButtons
 import app.n_zik.android.components.menu.playlist.playlistActionsAnchor
 import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction

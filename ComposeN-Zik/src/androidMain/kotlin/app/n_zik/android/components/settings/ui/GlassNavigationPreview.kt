@@ -16,23 +16,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.enums.NavigationBarType
-import app.n_zik.android.utils.enableQuickPicksPageKey
-import app.n_zik.android.utils.homeTabsOrderKey
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.dialog.settings.HomeTabsSettingsDialog
-import app.n_zik.android.components.dialog.settings.buildHomeTabDefs
-import app.n_zik.android.components.glass.policy.GlassSettings
-import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.dialog.settings.home.HomeTabsSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.buildHomeTabDefs
 import app.n_zik.android.components.glass.material.LocalGlassBackdrop
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.forArea
 import app.n_zik.android.components.navigation.nav.GlassNavigationBarHeight
 import app.n_zik.android.components.navigation.nav.GlassNavigationTab
 import app.n_zik.android.components.navigation.nav.GlassNavigationTabs
 import app.n_zik.android.components.ui.screens.home.screen.activeHomeTabIds
 import app.n_zik.android.core.network.OfflineMode
+import app.n_zik.android.enums.NavigationBarPosition
+import app.n_zik.android.enums.NavigationBarType
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.utils.enableQuickPicksPageKey
+import app.n_zik.android.utils.homeTabsOrderKey
+import app.n_zik.android.utils.rememberPreference
 
 @Composable
 internal fun GlassNavigationPreview(config: GlassSettings, modifier: Modifier = Modifier) {

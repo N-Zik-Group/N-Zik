@@ -14,10 +14,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-import app.n_zik.android.components.settings.common.search.AllSettingsEntryTargets
-import app.n_zik.android.components.settings.common.registry.SettingsCards
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.settings.buildSectionDefs
+import app.n_zik.android.components.dialog.settings.home.buildSectionDefs
+import app.n_zik.android.components.settings.common.registry.SettingsCards
+import app.n_zik.android.components.settings.common.search.AllSettingsEntryTargets
 import app.n_zik.android.components.ui.screens.home.shortcuts.HOME_SHORTCUTS_KEY
 import app.n_zik.android.enums.LocalRecommandationsNumber
 import app.n_zik.android.enums.MaxStatisticsItems

@@ -9,8 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.TextFieldValue
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.InputDialogConstraints
-import app.n_zik.android.components.dialog.common.TextInputDialog
+import app.n_zik.android.components.dialog.common.input.InputDialogConstraints
+import app.n_zik.android.components.dialog.common.input.TextInputDialog
 import app.n_zik.android.core.utils.Toaster
 
 abstract class ExportToFileDialog(
@@ -48,7 +48,3 @@ abstract class ExportToFileDialog(
         } finally { hideDialog() }
     }
 }
-
-
-
-

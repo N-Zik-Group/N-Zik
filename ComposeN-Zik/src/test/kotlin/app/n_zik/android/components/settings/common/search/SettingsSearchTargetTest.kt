@@ -32,12 +32,15 @@ import org.robolectric.annotation.Config
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.settings.BurgerMenuSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeArtistsToolbarSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeSongsSortSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeSongsToolbarSettingsDialog
-import app.n_zik.android.components.dialog.settings.PlayerActionBarSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeSectionsSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeArtistsToolbarSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeSectionsSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeSongsSortSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeSongsToolbarSettingsDialog
+import app.n_zik.android.components.dialog.settings.navigation.BurgerMenuSettingsDialog
+import app.n_zik.android.components.dialog.settings.player.PlayerActionBarSettingsDialog
+import app.n_zik.android.components.settings.common.categories.settingsCardTargetId
+import app.n_zik.android.components.settings.common.registry.categoryId
+import app.n_zik.android.components.settings.common.registry.searchSettingsCards
 import app.n_zik.android.enums.AnimatedGradient
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.enums.FontType
@@ -65,9 +68,6 @@ import app.n_zik.android.utils.showTotalTimeQueueKey
 import app.n_zik.android.utils.showlyricsthumbnailKey
 import app.n_zik.android.utils.showthumbnailKey
 import app.n_zik.android.utils.skipSilenceKey
-import app.n_zik.android.components.settings.common.categories.settingsCardTargetId
-import app.n_zik.android.components.settings.common.registry.categoryId
-import app.n_zik.android.components.settings.common.registry.searchSettingsCards
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")

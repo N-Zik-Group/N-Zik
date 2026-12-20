@@ -1,5 +1,6 @@
 package app.n_zik.android.components.settings.ui
 
+import app.n_zik.android.components.dialog.settings.navigation.DockToolbarSettingsDialog
 import app.n_zik.android.components.settings.common.controls.SettingsCardSlot
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.settings.common.controls.settingsCardEnter
@@ -25,15 +26,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -42,34 +43,34 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import kotlinx.coroutines.flow.first
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.settings.collection.HistorySortSettingsDialog
+import app.n_zik.android.components.dialog.settings.collection.LocalPlaylistSortSettingsDialog
+import app.n_zik.android.components.dialog.settings.collection.LocalPlaylistToolbarSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeAlbumsSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeAlbumsSortSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeAlbumsToolbarSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeArtistsSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeArtistsSortSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeArtistsToolbarSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeLibrarySortSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeLibraryToolbarSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomePlaylistsSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeSectionsSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeSongsSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeSongsSortSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeSongsToolbarSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeTabsSettingsDialog
+import app.n_zik.android.components.dialog.settings.toolbar.interfaceToolbarSettingsDialogs
+import app.n_zik.android.components.search.SearchHistorySection
+import app.n_zik.android.components.search.SearchHistoryStore
+import app.n_zik.android.components.search.rememberSearchHistory
+import app.n_zik.android.components.tab.controls.Search
+import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.pauseSearchHistoryKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.dialog.settings.HistorySortSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeAlbumsSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeAlbumsSortSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeAlbumsToolbarSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeArtistsSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeArtistsSortSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeArtistsToolbarSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeLibrarySortSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeLibraryToolbarSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomePlaylistsSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeSongsSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeSongsSortSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeSongsToolbarSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeTabsSettingsDialog
-import app.n_zik.android.components.dialog.settings.LocalPlaylistSortSettingsDialog
-import app.n_zik.android.components.dialog.settings.LocalPlaylistToolbarSettingsDialog
-import app.n_zik.android.components.dialog.settings.interfaceToolbarSettingsDialogs
-import app.n_zik.android.components.dialog.settings.HomeSectionsSettingsDialog
-import app.n_zik.android.components.search.rememberSearchHistory
-import app.n_zik.android.components.search.SearchHistorySection
-import app.n_zik.android.components.search.SearchHistoryStore
-import app.n_zik.android.components.tab.controls.Search
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.R
 
 /** Interface settings orchestration; cards own their preferences and actions. */
 @OptIn(ExperimentalAnimationApi::class)
@@ -178,7 +179,7 @@ internal fun UiSettingsContent(
     onCardPosition: (String, Float) -> Unit = { _, _ -> },
     cardsContainer: @Composable (@Composable () -> Unit) -> Unit = { it() },
 ) {
-    app.n_zik.android.components.dialog.settings.DockToolbarSettingsDialog.Render()
+    DockToolbarSettingsDialog.Render()
     HomeTabsSettingsDialog.Render()
     HomePlaylistsSettingsDialog.Render()
     HomeSongsSettingsDialog.Render()

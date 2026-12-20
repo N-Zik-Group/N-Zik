@@ -12,13 +12,15 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-import app.n_zik.android.components.dialog.settings.defaultHomeTabsOrder
+import app.n_zik.android.components.dialog.settings.home.defaultHomeTabsOrder
 import app.n_zik.android.components.glass.policy.GlassQuality
 import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.components.glass.policy.mode
+import app.n_zik.android.components.settings.ui.ToolbarAction
+import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.theme.dynamicThemeRespectBrightnessKey
-import app.n_zik.android.enums.AlbumSwipeAction
 import app.n_zik.android.core.settings.DefaultColorPaletteMode
+import app.n_zik.android.enums.AlbumSwipeAction
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.enums.FontType
@@ -31,15 +33,17 @@ import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.enums.QueueSwipeAction
 import app.n_zik.android.enums.SearchDisplayOrder
 import app.n_zik.android.enums.TransitionEffect
+import app.n_zik.android.themed.n_zik.screen.player.playerActionBarBottomAudioVideoKey
+import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
+import app.n_zik.android.themed.n_zik.screen.player.resolveLegacyPlayerActionBarTopSlots
+import app.n_zik.android.themed.n_zik.screen.player.resolvePlayerActionBarTopSlots
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.DefaultLightColorPalette
+import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.albumSwipeLeftActionKey
 import app.n_zik.android.utils.albumSwipeRightActionKey
-import app.n_zik.android.utils.m3eAlwaysShowShapesKey
 import app.n_zik.android.utils.applyFontPaddingKey
 import app.n_zik.android.utils.artistThumbnailRoundnessDpKey
-import app.n_zik.android.utils.lyricsCoverDimmingEnabledKey
-import app.n_zik.android.utils.lyricsCoverDimmingOpacityKey
 import app.n_zik.android.utils.clickOnLyricsTextKey
 import app.n_zik.android.utils.colorPaletteModeKey
 import app.n_zik.android.utils.colorPaletteNameKey
@@ -66,6 +70,8 @@ import app.n_zik.android.utils.customThemeLight_textDisabledKey
 import app.n_zik.android.utils.customThemeLight_textSecondaryKey
 import app.n_zik.android.utils.disableNavigationBackStackKey
 import app.n_zik.android.utils.enableQuickPicksPageKey
+import app.n_zik.android.utils.floatActionIconOffsetXkey
+import app.n_zik.android.utils.floatActionIconOffsetYkey
 import app.n_zik.android.utils.fontTypeKey
 import app.n_zik.android.utils.hideStatusBarKey
 import app.n_zik.android.utils.homeTabsOrderKey
@@ -76,6 +82,8 @@ import app.n_zik.android.utils.landscapeControlsKey
 import app.n_zik.android.utils.lyricsAlignmentKey
 import app.n_zik.android.utils.lyricsBackgroundKey
 import app.n_zik.android.utils.lyricsColorKey
+import app.n_zik.android.utils.lyricsCoverDimmingEnabledKey
+import app.n_zik.android.utils.lyricsCoverDimmingOpacityKey
 import app.n_zik.android.utils.lyricsCustomColorKey
 import app.n_zik.android.utils.lyricsFontSizeKey
 import app.n_zik.android.utils.lyricsHighlightKey
@@ -85,7 +93,10 @@ import app.n_zik.android.utils.lyricsSizeAnimateKey
 import app.n_zik.android.utils.lyricsSizeKey
 import app.n_zik.android.utils.lyricsSizeLKey
 import app.n_zik.android.utils.lyricsTypeKey
+import app.n_zik.android.utils.m3eAlwaysShowShapesKey
 import app.n_zik.android.utils.menuStyleKey
+import app.n_zik.android.utils.multiFloatActionIconOffsetXkey
+import app.n_zik.android.utils.multiFloatActionIconOffsetYkey
 import app.n_zik.android.utils.navigationBarPositionKey
 import app.n_zik.android.utils.navigationBarTypeKey
 import app.n_zik.android.utils.playerEnableLyricsPopupMessageKey
@@ -101,27 +112,16 @@ import app.n_zik.android.utils.searchDisplayOrderKey
 import app.n_zik.android.utils.showBackgroundLyricsKey
 import app.n_zik.android.utils.showButtonPlayerMenuKey
 import app.n_zik.android.utils.showFloatingIconKey
+import app.n_zik.android.utils.showFoldersOnDeviceKey
 import app.n_zik.android.utils.showLyricsStateKey
+import app.n_zik.android.utils.showSearchTabKey
 import app.n_zik.android.utils.showSecondLineKey
+import app.n_zik.android.utils.showStatsInNavbarKey
+import app.n_zik.android.utils.showStatsListeningTimeKey
 import app.n_zik.android.utils.showTopActionsBarKey
 import app.n_zik.android.utils.transitionEffectKey
 import app.n_zik.android.utils.uiRoundnessDpKey
 import app.n_zik.android.utils.useSystemFontKey
-import app.n_zik.android.utils.showSearchTabKey
-import app.n_zik.android.utils.showStatsInNavbarKey
-import app.n_zik.android.utils.Preference
-import app.n_zik.android.utils.showFoldersOnDeviceKey
-import app.n_zik.android.utils.showStatsListeningTimeKey
-import app.n_zik.android.utils.floatActionIconOffsetXkey
-import app.n_zik.android.utils.floatActionIconOffsetYkey
-import app.n_zik.android.utils.multiFloatActionIconOffsetXkey
-import app.n_zik.android.utils.multiFloatActionIconOffsetYkey
-import app.n_zik.android.components.settings.ui.ToolbarAction
-import app.n_zik.android.components.settings.ui.ToolbarSurface
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarBottomAudioVideoKey
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
-import app.n_zik.android.themed.n_zik.screen.player.resolveLegacyPlayerActionBarTopSlots
-import app.n_zik.android.themed.n_zik.screen.player.resolvePlayerActionBarTopSlots
 
 internal enum class ThemeCategory { COLORS, PLAYER_AND_QUEUE, NAVIGATION, GLASS }
 internal data object UseThemeDefault

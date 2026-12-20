@@ -30,8 +30,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.dialog.common.ValueSelectorDialog
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.components.glass.controls.GlassDescriptionExpansion
 import app.n_zik.android.components.glass.controls.GlassDescriptionTranslate
 import app.n_zik.android.components.ui.loading.ShimmerSlot

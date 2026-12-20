@@ -6,9 +6,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import kotlinx.coroutines.flow.first
 
-import app.n_zik.android.core.metadata.PINNED_PREFIX
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.settings.libraryPlaylistChipOrder
+import app.n_zik.android.components.dialog.settings.home.libraryPlaylistChipOrder
 import app.n_zik.android.components.ui.screens.home.library.LibraryPlaylistRow
 import app.n_zik.android.components.ui.screens.home.library.YOUTUBE_LIBRARY_FILTER_KEY
 import app.n_zik.android.components.ui.screens.home.library.YouTubeLibraryFilter
@@ -16,6 +15,7 @@ import app.n_zik.android.components.ui.screens.home.library.historyRows
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.PlaylistLinkKind
 import app.n_zik.android.core.database.playlistLinkKind
+import app.n_zik.android.core.metadata.PINNED_PREFIX
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.RewindPlaylists.rewindDisplayName

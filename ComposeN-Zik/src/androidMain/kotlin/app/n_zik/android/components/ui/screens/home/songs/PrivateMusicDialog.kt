@@ -1,7 +1,5 @@
 package app.n_zik.android.components.ui.screens.home.songs
 
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.fromSurface
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
@@ -30,21 +28,23 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import app.n_zik.android.utils.PlaybackSurface
+import app.n_zik.android.utils.fromSurface
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
-import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.dialog.common.DialogFrame
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.dialog.common.InProgressDialog
+import app.n_zik.android.components.dialog.common.confirmation.ConfirmationDialog
+import app.n_zik.android.components.dialog.common.frame.ButtonRow
+import app.n_zik.android.components.dialog.common.frame.DialogButton
+import app.n_zik.android.components.dialog.common.frame.DialogFrame
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.dialog.common.progress.InProgressDialog
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.core.youtube.rememberYouTubeAction
 import app.n_zik.android.models.Song
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.forcePlay
@@ -52,10 +52,10 @@ import app.n_zik.android.utils.loadPrivateTracks
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.uploadPrivateTrack
-import app.n_zik.innertube.uploadSelection
 import app.n_zik.innertube.PrivateTrack
 import app.n_zik.innertube.YouTubeAction
 import app.n_zik.innertube.deletePrivateTrack
+import app.n_zik.innertube.uploadSelection
 
 @Composable
 internal fun privateMusicButton(): MenuIcon? {

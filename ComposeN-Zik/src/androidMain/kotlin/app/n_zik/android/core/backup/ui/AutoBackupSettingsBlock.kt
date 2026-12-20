@@ -1,16 +1,7 @@
 package app.n_zik.android.core.backup.ui
 
-import app.n_zik.android.components.dialog.backup.BackupContent
-import app.n_zik.android.components.dialog.backup.BackupContentOption
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.dialog.common.DialogFrame
-import app.n_zik.android.core.backup.autoBackupSelection
-import app.n_zik.android.core.backup.encodeAutoBackupSelection
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.settings.common.search.settingsSearchTarget
+import java.time.DayOfWeek
+import java.time.format.TextStyle
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -18,6 +9,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -29,19 +22,26 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.ValueSelectorDialog
+import app.n_zik.android.components.dialog.backup.BackupContent
+import app.n_zik.android.components.dialog.backup.BackupContentOption
+import app.n_zik.android.components.dialog.common.frame.ButtonRow
+import app.n_zik.android.components.dialog.common.frame.DialogButton
+import app.n_zik.android.components.dialog.common.frame.DialogFrame
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
+import app.n_zik.android.components.settings.common.controls.ImportantSettingsDescription
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.controls.ImportantSettingsDescription
 import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.core.backup.BackupManager
+import app.n_zik.android.core.backup.autoBackupSelection
+import app.n_zik.android.core.backup.encodeAutoBackupSelection
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.profileDataPrefs
-import java.time.DayOfWeek
-import java.time.format.TextStyle
-import timber.log.Timber
 
 internal val AutoBackupRetentionOptions = listOf(1, 3, 5, 10, 20, -1)
 internal val AutoBackupCustomIntervalValueOptions = (1..60).toList()

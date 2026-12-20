@@ -17,14 +17,26 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
-import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
-import app.n_zik.android.core.metadata.PINNED_PREFIX
 import app.n_zik.android.awaitLibraryReady
-import app.n_zik.android.components.dialog.settings.buildSectionDefs
+import app.n_zik.android.components.dialog.settings.home.buildSectionDefs
 import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn
 import app.n_zik.android.components.ui.screens.home.activity.allowedTitle
+import app.n_zik.android.components.ui.screens.home.activity.asShortcut
+import app.n_zik.android.components.ui.screens.home.feed.sections.homeSectionOrder
+import app.n_zik.android.components.ui.screens.home.feed.state.HomeFeedState
+import app.n_zik.android.components.ui.screens.home.feed.state.currentHomeAccountIdentity
+import app.n_zik.android.components.ui.screens.home.feed.state.mergeHomeFeed
+import app.n_zik.android.components.ui.screens.home.feed.state.shelfKey
+import app.n_zik.android.components.ui.screens.home.loading.HomeAccountIdentity
+import app.n_zik.android.components.ui.screens.home.online.availableShelves
+import app.n_zik.android.components.ui.screens.home.online.genericShelves
+import app.n_zik.android.components.ui.screens.home.online.youtubeShelves
+import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
+import app.n_zik.android.components.ui.screens.home.songs.eligibleTopSongs
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.isPodcastBrowseId
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
+import app.n_zik.android.core.metadata.PINNED_PREFIX
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.RewindPlaylists.rewindDisplayName
@@ -48,18 +60,6 @@ import app.n_zik.innertube.requests.HomePage
 import app.n_zik.innertube.requests.chartsPageComplete
 import app.n_zik.innertube.requests.discoverPage
 import app.n_zik.innertube.requests.relatedPage
-import app.n_zik.android.components.ui.screens.home.activity.asShortcut
-import app.n_zik.android.components.ui.screens.home.feed.sections.homeSectionOrder
-import app.n_zik.android.components.ui.screens.home.feed.state.HomeFeedState
-import app.n_zik.android.components.ui.screens.home.feed.state.currentHomeAccountIdentity
-import app.n_zik.android.components.ui.screens.home.feed.state.mergeHomeFeed
-import app.n_zik.android.components.ui.screens.home.feed.state.shelfKey
-import app.n_zik.android.components.ui.screens.home.loading.HomeAccountIdentity
-import app.n_zik.android.components.ui.screens.home.online.availableShelves
-import app.n_zik.android.components.ui.screens.home.online.genericShelves
-import app.n_zik.android.components.ui.screens.home.online.youtubeShelves
-import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
-import app.n_zik.android.components.ui.screens.home.songs.eligibleTopSongs
 
 internal data class AutoHomeRail(val title: String, val cards: List<HomeShortcut>)
 

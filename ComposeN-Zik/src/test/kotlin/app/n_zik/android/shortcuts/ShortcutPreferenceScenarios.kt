@@ -2,14 +2,14 @@ package app.n_zik.android.shortcuts
 
 import android.content.Context
 import android.content.SharedPreferences
-import app.n_zik.android.utils.currentProfileEntries
-import app.n_zik.android.components.dialog.settings.AppShortcutsSettingsDialog
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import app.n_zik.android.components.dialog.settings.navigation.AppShortcutsSettingsDialog
+import app.n_zik.android.utils.currentProfileEntries
 
 internal class ShortcutPreferenceScenarios(
     private val everyId: String,

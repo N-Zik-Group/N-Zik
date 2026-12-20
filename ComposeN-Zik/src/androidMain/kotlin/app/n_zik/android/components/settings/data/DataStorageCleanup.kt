@@ -26,23 +26,23 @@ import kotlinx.coroutines.withContext
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
-import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.dialog.common.DialogFrame
-import app.n_zik.android.components.dialog.common.DialogPresence
+import app.n_zik.android.components.dialog.common.confirmation.ConfirmationDialog
+import app.n_zik.android.components.dialog.common.frame.ButtonRow
+import app.n_zik.android.components.dialog.common.frame.DialogButton
+import app.n_zik.android.components.dialog.common.frame.DialogFrame
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
 import app.n_zik.android.components.settings.common.controls.CardCategoryLabel
-import app.n_zik.android.components.settings.common.reset.LocalSettingsPlayerRestart
-import app.n_zik.android.components.settings.common.search.LocalSettingsTargets
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.SettingsCardSectionDivider
+import app.n_zik.android.components.settings.common.reset.LocalSettingsPlayerRestart
 import app.n_zik.android.components.settings.common.reset.SettingsPlayerRestart
+import app.n_zik.android.components.settings.common.search.LocalSettingsTargets
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
-import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 

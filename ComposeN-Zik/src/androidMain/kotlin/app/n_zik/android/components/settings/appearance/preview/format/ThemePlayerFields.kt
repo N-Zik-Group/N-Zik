@@ -3,7 +3,8 @@ package app.n_zik.android.components.settings.appearance.preview.format
 import enums.VisualizerWhiteColorOption
 import kotlinx.serialization.json.JsonPrimitive
 
-import app.n_zik.android.components.dialog.settings.playerActionBarThemeIds
+import app.n_zik.android.components.dialog.settings.player.playerActionBarThemeIds
+import app.n_zik.android.components.settings.common.controls.videoSubtitleSizes
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.core.settings.DEFAULT_THUMBNAIL_SIZE_DP
 import app.n_zik.android.enums.AnimatedGradient
@@ -44,12 +45,15 @@ import app.n_zik.android.themed.n_zik.screen.player.emptyPlayerActionBarTopSlot
 import app.n_zik.android.themed.n_zik.screen.player.playerActionBarBottomAudioVideoKey
 import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
 import app.n_zik.android.utils.DEFAULT_HOLD_TO_SPEED_UP_RATE
+import app.n_zik.android.utils.DEFAULT_VIDEO_SUBTITLE_SIZE
 import app.n_zik.android.utils.SPARSE_BOTTOM_ACTIONS_SPACED_EVENLY_DEFAULT
 import app.n_zik.android.utils.VinylSizeKey
 import app.n_zik.android.utils.actionExpandedKey
 import app.n_zik.android.utils.actionspacedevenlyKey
 import app.n_zik.android.utils.albumCoverRotationKey
 import app.n_zik.android.utils.animatedGradientKey
+import app.n_zik.android.utils.autoHideLyricsButtonsKey
+import app.n_zik.android.utils.autoHideVideoButtonsKey
 import app.n_zik.android.utils.backgroundProgressKey
 import app.n_zik.android.utils.blackBackgroundForVisThumbnailKey
 import app.n_zik.android.utils.blackgradientKey
@@ -196,14 +200,10 @@ import app.n_zik.android.utils.titleExpandedKey
 import app.n_zik.android.utils.topPaddingKey
 import app.n_zik.android.utils.transparentBackgroundPlayerActionBarKey
 import app.n_zik.android.utils.transparentbarKey
+import app.n_zik.android.utils.videoSubtitleBackgroundKey
+import app.n_zik.android.utils.videoSubtitleSizeKey
 import app.n_zik.android.utils.visualizerCoverDimmingOpacityKey
 import app.n_zik.android.utils.visualizerCustomColorKey
-import app.n_zik.android.utils.DEFAULT_VIDEO_SUBTITLE_SIZE
-import app.n_zik.android.utils.videoSubtitleBackgroundKey
-import app.n_zik.android.components.settings.common.controls.videoSubtitleSizes
-import app.n_zik.android.utils.autoHideLyricsButtonsKey
-import app.n_zik.android.utils.autoHideVideoButtonsKey
-import app.n_zik.android.utils.videoSubtitleSizeKey
 import app.n_zik.android.utils.visualizerEnabledKey
 import app.n_zik.android.utils.visualizerLineThicknessKey
 import app.n_zik.android.utils.visualizerWhiteColorOptionKey

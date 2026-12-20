@@ -18,20 +18,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 
 import app.n_zik.android.R
-import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.dialog.common.InProgressDialog
+import app.n_zik.android.components.dialog.common.confirmation.ConfirmationDialog
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.dialog.common.progress.InProgressDialog
 import app.n_zik.android.components.dialog.search.MatchResultsDialog
+import app.n_zik.android.components.tab.toolbar.Descriptive
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.core.matching.SongMatch
 import app.n_zik.android.core.matching.SongMatchRequest
 import app.n_zik.android.core.matching.SongMatchStatus
 import app.n_zik.android.core.matching.loadSongMatchFailures
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isUnmatched
-import app.n_zik.android.components.tab.toolbar.Descriptive
-import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 internal data class LocalPlaylistMatchAction(

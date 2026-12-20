@@ -3,7 +3,7 @@ package app.n_zik.android.components.settings.ai
 import android.content.Context
 import androidx.core.content.edit
 
-import app.n_zik.android.components.dialog.settings.HomeSectionsSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeSectionsSettingsDialog
 import app.n_zik.android.components.ui.screens.home.shortcuts.HOME_SHORTCUTS_KEY
 import app.n_zik.android.enums.LocalRecommandationsNumber
 import app.n_zik.android.enums.MaxStatisticsItems

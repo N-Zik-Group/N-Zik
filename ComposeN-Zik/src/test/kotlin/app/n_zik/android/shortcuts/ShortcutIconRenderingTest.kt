@@ -18,7 +18,7 @@ import org.robolectric.annotation.Config
 
 import app.n_zik.android.MainActivity
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.settings.profileShortcutDefs
+import app.n_zik.android.components.dialog.settings.navigation.profileShortcutDefs
 import app.n_zik.android.utils.DEFAULT_PROFILE_ID
 import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
 import app.n_zik.android.utils.saveProfileDisplayName
@@ -45,13 +45,7 @@ class ShortcutIconRenderingTest {
         assertEquals(Icon.TYPE_RESOURCE, icon.type)
     }
 
-    /**
-     * Robolectric's shadow of `ColorDrawable`/`ShapeDrawable` does not faithfully apply
-     * `DrawableCompat.setTint`'s `PorterDuffColorFilter` during `draw()` (verified: the rendered
-     * pixel came back as the drawable's original color, not the requested tint) -- so this only
-     * asserts the reliably-testable part (size). The actual tint rendering is confirmed correct on
-     * a real Pixel emulator (black icons observed directly by the user after this fix).
-     */
+    /** Robolectric drawable shadows do not reliably reproduce platform tinting. */
     @Test
     fun `tintedBitmap renders at the requested size`() {
         val redRectangle = ShapeDrawable(RectShape()).apply { paint.color = Color.RED }
@@ -149,13 +143,7 @@ class ShortcutIconRenderingTest {
         assertEquals(context.getString(R.string.profile_title), shortcutShortLabel(context, SHORTCUT_PROFILES_ID))
     }
 
-    /**
-     * End-to-end: a profile shortcut enabled through the real config CSV is registered with its
-     * display name, the [MainActivity.action_profile] intent action and the stable profile ID
-     * extra, targeting [MainActivity] (spec-profile-shortcuts). The generic « Profiles »
-     * shortcut is not enabled here, so exactly the two enabled ids (rescue + the profile) come
-     * back.
-     */
+    /** Checks registration of a configured profile shortcut through the launcher. */
     @Test
     fun `a live profile shortcut is registered with its label action and profile id extra`() {
         namesFile().writeText("work\n")

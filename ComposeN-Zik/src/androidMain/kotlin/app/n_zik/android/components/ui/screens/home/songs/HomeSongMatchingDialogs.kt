@@ -8,9 +8,9 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
-import app.n_zik.android.components.dialog.common.InProgressDialog
+import app.n_zik.android.components.dialog.common.confirmation.ConfirmationDialog
+import app.n_zik.android.components.dialog.common.presence.AboveMenuDialogPresence
+import app.n_zik.android.components.dialog.common.progress.InProgressDialog
 import app.n_zik.android.components.dialog.search.MatchResultsDialog
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.core.matching.SongMatch

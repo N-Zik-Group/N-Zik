@@ -26,11 +26,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.components.dialog.common.RenderAboveMenu
+import app.n_zik.android.components.dialog.common.presence.RenderAboveMenu
 import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
 import app.n_zik.android.components.dialog.playlist.PlaylistInsertionDialog
 import app.n_zik.android.components.dialog.playlist.canChangePlaylistBrowseId
-import app.n_zik.android.components.dialog.song.UpdateSongDialog
+import app.n_zik.android.components.dialog.song.update.UpdateSongDialog
 import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
 import app.n_zik.android.components.glass.policy.GlassArea
@@ -52,8 +52,8 @@ import app.n_zik.android.components.settings.appearance.preview.rendering.ThemeP
 import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.components.tab.controls.Locator
 import app.n_zik.android.components.tab.controls.Search
-import app.n_zik.android.components.tab.playback.SongShuffler
 import app.n_zik.android.components.tab.controls.selectionActionTargets
+import app.n_zik.android.components.tab.playback.SongShuffler
 import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.core.database.PlaylistLinkKind
 import app.n_zik.android.core.database.canRefreshPlaylist

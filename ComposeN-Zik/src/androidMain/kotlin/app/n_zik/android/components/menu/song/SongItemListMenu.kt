@@ -1,20 +1,20 @@
 package app.n_zik.android.components.menu.song
 
-import app.n_zik.android.components.menu.MenuSectionTitle
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import app.n_zik.android.components.tab.toolbar.Button
-import app.n_zik.android.components.tab.toolbar.Menu
-import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.album.ChangeAlbumBrowseIdDialog
 import app.n_zik.android.components.dialog.artist.ChangeArtistBrowseIdDialog
 import app.n_zik.android.components.dialog.export.ExportCacheDialog
-import app.n_zik.android.components.dialog.song.UpdateSongDialog
+import app.n_zik.android.components.dialog.song.update.UpdateSongDialog
 import app.n_zik.android.components.dialog.tab.DeleteSongDialog
 import app.n_zik.android.components.menu.ListMenu
+import app.n_zik.android.components.menu.MenuSectionTitle
+import app.n_zik.android.components.tab.toolbar.Button
+import app.n_zik.android.components.tab.toolbar.Menu
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.playback.services.isLocal
 
 @ExperimentalFoundationApi
@@ -36,7 +36,7 @@ internal fun SongItemListMenu(
     comments?.ListMenuItem()
 
     if (isLocal()) {
-        // Local songs: editMetadata at index 1 (always present — the FFmpeg module
+        // Local songs: editMetadata at index 1 (always present - the FFmpeg module
         // is downloaded on first use, spec-ffmpeg-extension-module)
         val playbackStart = LOCAL_SONG_PLAYBACK_START
         // Section: Management
@@ -66,7 +66,7 @@ internal fun SongItemListMenu(
         buttons.getOrNull(5)?.let { if (it is MenuIcon) it.ListMenuItem() }
         buttons.getOrNull(6)?.let { if (it is MenuIcon) it.ListMenuItem() }
 
-        // Section: Listen Together (room menu, then suggest-to-host for guests in a room) —
+        // Section: Listen Together (room menu, then suggest-to-host for guests in a room) -
         // pruned in full offline mode (network feature)
         if (listenTogetherActions.isNotEmpty()) {
             MenuSectionTitle(stringResource(R.string.listen_together_title))

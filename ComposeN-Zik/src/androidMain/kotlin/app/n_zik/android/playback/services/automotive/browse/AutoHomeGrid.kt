@@ -11,7 +11,7 @@ import androidx.media3.session.MediaConstants
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 
-import app.n_zik.android.components.dialog.settings.buildSectionDefs
+import app.n_zik.android.components.dialog.settings.home.buildSectionDefs
 import app.n_zik.android.components.ui.screens.home.activity.asShortcut
 import app.n_zik.android.components.ui.screens.home.activity.homeActivityFlow
 import app.n_zik.android.components.ui.screens.home.auto.AutoHomeRail

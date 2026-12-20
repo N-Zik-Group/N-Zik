@@ -15,8 +15,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
 import app.n_zik.android.R
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.components.dialog.settings.SyncStatusDialog
+import app.n_zik.android.components.dialog.settings.sync.SyncStatusDialog
 import app.n_zik.android.components.settings.common.controls.OtherEnumValueSelectorSettingsEntry
 import app.n_zik.android.components.settings.common.controls.OtherInfoSettingsEntry
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
@@ -25,6 +24,7 @@ import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibi
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.controls.SliderSettingsEntry
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.enums.SyncDirection
 import app.n_zik.android.extensions.youtubelogin.resetYouTubeSyncChoices
 import app.n_zik.android.utils.SyncOperation

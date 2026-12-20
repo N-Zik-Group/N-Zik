@@ -44,22 +44,21 @@ import kotlinx.coroutines.isActive
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.DefaultDialog
-import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.dialog.common.RestartAppDialog
+import app.n_zik.android.components.dialog.common.confirmation.RestartAppDialog
+import app.n_zik.android.components.dialog.common.frame.ButtonRow
+import app.n_zik.android.components.dialog.common.frame.DefaultDialog
+import app.n_zik.android.components.dialog.common.frame.DialogButton
 import app.n_zik.android.components.glass.menu.CustomModalBottomSheet
 import app.n_zik.android.components.menu.MenuSheetDragHandle
+import app.n_zik.android.components.settings.common.controls.CardCategoryLabel
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.controls.CardCategoryLabel
 import app.n_zik.android.components.settings.common.controls.SettingsCardSectionHeading
-import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
-import app.n_zik.android.components.settings.common.search.normalizedSettingsText
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.controls.settingsCardEnter
 import app.n_zik.android.components.settings.common.controls.settingsCardExit
+import app.n_zik.android.components.settings.common.search.normalizedSettingsText
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.ui.header.HeaderBadgeBox
@@ -71,6 +70,7 @@ import app.n_zik.android.extensions.discord.DiscordPresenceManager
 import app.n_zik.android.extensions.discord.DiscordRpcError
 import app.n_zik.android.extensions.discord.DiscordRpcErrorState
 import app.n_zik.android.extensions.discord.isDiscordAdvancedModeKey
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
@@ -78,8 +78,8 @@ import app.n_zik.android.utils.discordAvatarKey
 import app.n_zik.android.utils.discordPersonalAccessTokenKey
 import app.n_zik.android.utils.discordUsernameKey
 import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.isDiscordPresenceEnabledKey
 import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
+import app.n_zik.android.utils.isDiscordPresenceEnabledKey
 import app.n_zik.android.utils.rememberEncryptedPreference
 
 @androidx.annotation.OptIn(UnstableApi::class)

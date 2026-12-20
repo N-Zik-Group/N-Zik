@@ -39,8 +39,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.DialogActionList
-import app.n_zik.android.components.dialog.common.DialogButton
+import app.n_zik.android.components.dialog.common.frame.DialogActionList
+import app.n_zik.android.components.dialog.common.frame.DialogButton
 import app.n_zik.android.components.glass.material.glassMoodCardBackground
 import app.n_zik.android.components.glass.queue.glassNowPlayingRow
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview

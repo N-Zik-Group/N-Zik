@@ -14,8 +14,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 
-import app.n_zik.android.components.dialog.common.RestartAppDialog
-import app.n_zik.android.components.dialog.common.SamsungStorageAdviceDialog
+import app.n_zik.android.components.dialog.common.confirmation.RestartAppDialog
+import app.n_zik.android.components.dialog.common.confirmation.SamsungStorageAdviceDialog
 import app.n_zik.android.components.glass.policy.GlassScope
 import app.n_zik.android.components.glass.policy.LocalGlassScope
 import app.n_zik.android.enums.OnboardingStep

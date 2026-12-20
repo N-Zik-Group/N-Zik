@@ -5,11 +5,11 @@ import java.util.Locale
 
 import android.app.Application
 import android.content.res.Configuration
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
@@ -40,20 +40,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-import app.n_zik.android.ui.screens.history.homeSectionLabel
-import app.n_zik.android.utils.localHomeSection
-import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
-import app.n_zik.android.components.dialog.settings.buildSectionDefs
-import app.n_zik.android.enums.FontType
-import app.n_zik.android.models.Song
-import app.n_zik.android.ui.screens.history.HistoryActivity
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.utils.historyEvent
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.NavigationEndpoint
+import app.n_zik.android.components.dialog.settings.home.buildSectionDefs
 import app.n_zik.android.components.ui.screens.home.feed.sections.homeSectionOrder
 import app.n_zik.android.components.ui.screens.home.loading.ProgressiveShelfHost
 import app.n_zik.android.components.ui.screens.home.loading.ProgressiveShelfItem
@@ -64,6 +51,19 @@ import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
 import app.n_zik.android.components.ui.screens.home.shortcuts.ShortcutBadges
 import app.n_zik.android.components.ui.screens.home.shortcuts.ShortcutConfig
 import app.n_zik.android.components.ui.screens.home.shortcuts.ShortcutCover
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
+import app.n_zik.android.enums.FontType
+import app.n_zik.android.models.Song
+import app.n_zik.android.ui.screens.history.HistoryActivity
+import app.n_zik.android.ui.screens.history.homeSectionLabel
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.typographyOf
+import app.n_zik.android.utils.historyEvent
+import app.n_zik.android.utils.localHomeSection
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.models.NavigationEndpoint
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "en-w360dp-h640dp")

@@ -46,14 +46,14 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowContentResolver
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.common.cover.CoverEditTarget
+import app.n_zik.android.components.dialog.common.cover.StagedCoverDialog
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.CoverEditTarget
-import app.n_zik.android.components.dialog.common.StagedCoverDialog
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

@@ -23,7 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.components.dialog.settings.HomeSongsSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeSongsSettingsDialog
 import app.n_zik.android.components.menu.FilterMenu
 import app.n_zik.android.components.menu.originLabelRes
 import app.n_zik.android.components.menu.state.LocalMenuState

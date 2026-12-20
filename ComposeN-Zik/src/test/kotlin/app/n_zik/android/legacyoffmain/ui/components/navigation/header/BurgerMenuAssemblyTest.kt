@@ -39,7 +39,7 @@ import org.robolectric.annotation.Config
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.settings.BurgerMenuSettingsDialog
+import app.n_zik.android.components.dialog.settings.navigation.BurgerMenuSettingsDialog
 import app.n_zik.android.components.navigation.header.ActionBar
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface
@@ -53,24 +53,7 @@ import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.enablePictureInPictureKey
 import app.n_zik.android.utils.preferences
 
-/**
- * Assembly test for the customizable burger menu (spec-customizable-burger-menu, goal C):
- * the real legacy [ActionBar] renders the stored order as menu rows - the default seed
- * shows every item in the default order with the separator between PIP and Settings, a
- * stored per-item toggle off hides its row without shifting the rest, and a runtime
- * condition always beats a stored toggle (full offline mode hides Listen Together even
- * when its stored toggle is on; the rewind master hides Rewind even when its stored
- * toggle is on).
- *
- * JUnit 4 + [RobolectricTestRunner] through the project's junit-vintage-engine on the JUnit 5
- * platform (`createComposeRule()` only works with JUnit 4), with the plain [Application] so
- * the app's heavy init is skipped. The menu is a themed [androidx.compose.material3.DropdownMenu]
- * (non-lazy: every row composes) and overflows the 640dp window, so the row assertions use
- * `assertExists` (a row is not "displayed" when the popup overflows the viewport). The
- * profile face resolves on a background dispatcher and the overflowing labels run an
- * infinite marquee, so the Compose clock is frozen and pumped (same template as
- * `RewindSectionCollageCardTest.composeWaitUntil`).
- */
+/** Declare picture-in-picture support before its first cached lookup. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")
 class BurgerMenuAssemblyTest {
@@ -92,9 +75,7 @@ class BurgerMenuAssemblyTest {
 
     @Before
     fun setUp() {
-        // The PIP row needs the process-wide isPipSupported val (cached on first
-        // access, so the feature must be declared before the composition reads it)
-        // plus the per-profile toggle, which defaults off.
+        // Exercises menu assembly through the real header.
         Shadows.shadowOf(app.packageManager).setSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE, true)
         app.preferences.edit().putBoolean(enablePictureInPictureKey, true).commit()
         // MainApplication is final, so Dependencies.application is a mock wired to this
@@ -122,12 +103,7 @@ class BurgerMenuAssemblyTest {
             .commit()
     }
 
-    /**
-     * Polls [condition] while advancing BOTH the frozen Compose main clock and the
-     * Robolectric main looper - the face resolves on NzikDispatchers.DATA, so clock
-     * advances alone are not guaranteed to pump the resulting recomposition (extends
-     * the `OfflineContentTest.composeWaitUntil` rationale to background-emitted state).
-     */
+    /** Advance both clocks while waiting for asynchronous results. */
     private fun composeWaitUntil(label: String, timeoutMs: Long, condition: () -> Boolean) {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
@@ -140,10 +116,7 @@ class BurgerMenuAssemblyTest {
         assertTrue("[$label] not met within ${timeoutMs}ms", condition())
     }
 
-    /**
-     * Composes the real header (frozen clock: the overflowing labels marquee forever)
-     * and opens the menu through its accessible profile trigger.
-     */
+    /** Freeze the clock to prevent endless marquee animation. */
     private fun openMenu() {
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {

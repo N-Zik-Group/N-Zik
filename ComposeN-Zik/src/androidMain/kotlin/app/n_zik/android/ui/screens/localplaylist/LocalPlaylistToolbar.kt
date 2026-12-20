@@ -13,7 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.components.dialog.settings.LocalPlaylistToolbarSettingsDialog
+import app.n_zik.android.components.dialog.settings.collection.LocalPlaylistToolbarSettingsDialog
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.toolbar.GlassToolbarButtons
 import app.n_zik.android.components.glass.toolbar.GlassToolbarRow

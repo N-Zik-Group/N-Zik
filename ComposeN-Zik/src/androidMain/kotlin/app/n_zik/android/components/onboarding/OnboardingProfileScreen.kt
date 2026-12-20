@@ -3,10 +3,10 @@
 
 package app.n_zik.android.components.onboarding
 
+import app.n_zik.android.components.glass.controls.PageIconButton
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.controls.settingsCardAlignedInset
-import app.n_zik.android.components.glass.controls.PageIconButton
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -27,7 +27,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import app.n_zik.android.components.glass.controls.GlassTextField as TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,78 +46,52 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.utils.DEFAULT_PROFILE_ID
-import app.n_zik.android.utils.disableScrollingTextKey
-import app.n_zik.android.utils.faceAvatarSource
-import app.n_zik.android.utils.faceNameSource
-import app.n_zik.android.utils.isProfileNameValid
-import app.n_zik.android.utils.profileDisplayName
-import app.n_zik.android.utils.readProfileIds
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.resolveProfileDisplayName
-import app.n_zik.android.utils.saveFaceAvatarSource
-import app.n_zik.android.utils.saveFaceNameSource
-import app.n_zik.android.utils.saveProfileDisplayName
-import app.n_zik.android.utils.takenProfileNames
-import app.n_zik.android.core.utils.Toaster
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import timber.log.Timber
 import app.n_zik.android.R
+import app.n_zik.android.components.dialog.common.input.InputDialog
+import app.n_zik.android.components.glass.controls.GlassTextField as TextField
 import app.n_zik.android.components.glass.policy.GlassArea
-import app.n_zik.android.components.ui.screens.profiles.ProfileCardAvatar
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.dialog.common.InputDialog
+import app.n_zik.android.components.image.PickedImageEditor
+import app.n_zik.android.components.image.ProfilePhotoWriteQueue
 import app.n_zik.android.components.ui.screens.profiles.AccountLoginState
+import app.n_zik.android.components.ui.screens.profiles.ProfileCardAvatar
 import app.n_zik.android.components.ui.screens.profiles.loadAccountLoginState
 import app.n_zik.android.components.ui.screens.profiles.profileAvatarSource
 import app.n_zik.android.components.ui.screens.profiles.removeProfileAvatarFile
 import app.n_zik.android.components.ui.screens.profiles.saveProfileAvatarFromUri
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
+import app.n_zik.android.utils.DEFAULT_PROFILE_ID
 import app.n_zik.android.utils.FACE_SOURCE_DISCORD
 import app.n_zik.android.utils.FACE_SOURCE_LASTFM
 import app.n_zik.android.utils.FACE_SOURCE_PROFILE
 import app.n_zik.android.utils.FACE_SOURCE_YOUTUBE
 import app.n_zik.android.utils.ProfileFace
 import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.disableScrollingTextKey
+import app.n_zik.android.utils.faceAvatarSource
+import app.n_zik.android.utils.faceNameSource
+import app.n_zik.android.utils.getActiveProfile
+import app.n_zik.android.utils.isProfileNameValid
+import app.n_zik.android.utils.profileDisplayName
+import app.n_zik.android.utils.readProfileIds
+import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.resolveFaceAvatar
 import app.n_zik.android.utils.resolveFaceName
-import app.n_zik.android.components.image.ProfilePhotoWriteQueue
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.cancelAndJoin
-import app.n_zik.android.components.image.PickedImageEditor
-import app.n_zik.android.utils.getActiveProfile
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import timber.log.Timber
+import app.n_zik.android.utils.resolveProfileDisplayName
+import app.n_zik.android.utils.saveFaceAvatarSource
+import app.n_zik.android.utils.saveFaceNameSource
+import app.n_zik.android.utils.saveProfileDisplayName
+import app.n_zik.android.utils.takenProfileNames
 
-/**
- * Last step of the first-launch onboarding flow: the identity of the base clone â€”
- * its name, the source of the face name shown in the app, its photo and the source
- * of the face avatar (a full mirror of the face card of the settings). The accounts
- * step comes before this one, so the account face sources are already unlocked by a
- * login made there (or a cookie restored by the import).
- *
- * The step writes only into the profile store: the base display name
- * (`profile_preferences.displayName_default`), the face name source
- * (`preferences.faceNameSource`), the face avatar source
- * (`preferences.faceAvatarSource`, plain prefs â€” the active profile is the base during
- * onboarding) and the photo file (`profiles/default/avatar.jpg`, the same helpers as
- * the face card). The no-op rule of the rename flows applies: a name identical to the
- * resolved base name stores nothing; a face source is only written when it differs
- * from the default "profil".
- *
- * The face sources are the same four as the settings face card (same labels and
- * icons); an account source is locked while that account is not logged in (the state
- * is a one-shot read on the DATA dispatcher â€” the secure prefs are keystore-backed,
- * never built in composition). The face preview applies the same pure resolvers as
- * the face chain to the state as typed.
- *
- * Auto-skip: when the import step settled the identity (restored profiles or a custom
- * base name), the step advances on its own ([profileStepInitialAction]).
- *
- * @param onComplete Continue pressed (or the auto-skip fired) â€” the flow completes
- *   (this is the last step).
- */
+/** Configures the base profile identity at the end of onboarding. */
 @Composable
 fun OnboardingProfileScreen(
     modifier: Modifier = Modifier,
@@ -129,10 +102,7 @@ fun OnboardingProfileScreen(
     val defaultName = stringResource(R.string.profile_base_name)
     val scrollingTextDisabled by rememberPreference(disableScrollingTextKey, false)
 
-    // The resolved base name: the field prefill and the no-op guard â€” a name
-    // identical to the resolved name is not stored as a custom name (the resolved
-//
-    // name of the base comes from profile_base_name, never from the store)
+    // Avoid persisting an override when the resolved name is unchanged.
     val resolvedBaseName = remember {
         resolveProfileDisplayName(DEFAULT_PROFILE_ID, app.profileDisplayName(DEFAULT_PROFILE_ID), defaultName)
     }
@@ -142,17 +112,10 @@ fun OnboardingProfileScreen(
     var nameSource by rememberSaveable { mutableStateOf(app.faceNameSource) }
     var avatarSource by rememberSaveable { mutableStateOf(app.faceAvatarSource) }
     var invalidName by remember { mutableStateOf(false) }
-    // Bumped when a photo is saved or removed: re-reads the photo file state and
-    // re-resolves the face preview (the same version-bump pattern as the settings
-//
-    // face card)
+    // Invalidate file-backed previews even when the photo path stays the same.
     var photoVersion by rememberSaveable { mutableStateOf(0) }
 
-    // The account login state + the captured account names / avatars drive the
-    // source locks and the face preview (one-shot read â€” the accounts step comes
-//
-    // before this one, so a login made there is already reflected). Off the main
-    // thread: the secure prefs are keystore-backed, never built in composition.
+    // Account availability determines which preview sources can be selected.
     var account by remember { mutableStateOf<AccountLoginState?>(null) }
     LaunchedEffect(Unit) {
         account = withContext(NzikDispatchers.DATA) { loadAccountLoginState(app, DEFAULT_PROFILE_ID) }
@@ -166,17 +129,11 @@ fun OnboardingProfileScreen(
         }
     }
 
-    // The base clone's photo file â€” re-read only when a pick/delete happened
+    // The base clone's photo file - re-read only when a pick/delete happened
     // (the same guarded remember as the settings face card)
     val profilePhoto = remember(photoVersion) { app.profileAvatarSource(DEFAULT_PROFILE_ID) }
 
-    // The face preview: the pure resolvers (the same ones the face chain uses)
-    // applied to the state AS TYPED â€” the name is not stored until continue, and
-//
-    // the photo only exists on disk once picked. Until the account state loads,
-    // the face renders the deterministic initials of the typed name (the face
-//
-    // always renders something).
+    // Preview unsaved edits with the same resolvers as the profile face.
     val accountState = account
     val previewFace = ProfileFace(
         name = resolveFaceName(
@@ -203,11 +160,7 @@ fun OnboardingProfileScreen(
         ),
     )
 
-    // The import settling the identity (restored profiles or a custom base name)
-    // skips the step; the restored names, sources and photos are kept as-is,
-//
-    // never silently overwritten â€” the base without a custom name keeps the
-    // default.
+    // Keep imported profile identities intact.
     val baseHasCustomName = remember { app.profileDisplayName(DEFAULT_PROFILE_ID)?.isNotBlank() == true }
     val importedProfilesPresent = remember { app.readProfileIds().isNotEmpty() }
     LaunchedEffect(Unit) {
@@ -258,10 +211,7 @@ fun OnboardingProfileScreen(
         // A cleared field keeps the resolved name: the preview renders the resolved
         // face for a blank field, so blank is a no-op, not an invalid name
         val nameChanged = candidate.isNotBlank() && candidate != resolvedBaseName
-        // Same rules as the rename flows: unique among every profile's display
-        // names except the base's own (the name being edited) + file-name safety +
-//
-        // no line breaks
+        // Exclude the edited profile from duplicate name checks.
         if (
             nameChanged && !isProfileNameValid(
                 candidate,
@@ -293,17 +243,9 @@ fun OnboardingProfileScreen(
         modifier = modifier
             .fillMaxSize()
             .background(colorPalette().background0)
-            // The flow replaces AppNavigation here: keep the app's edge-to-edge behavior
-            // - background full-bleed, content extends under the nav bar, the top bar is
-            // still cleared; the nav inset is re-applied to the last child (the card that
-            // holds the continue button), so the final text never lands on the system nav
-            // buttons
+            // Match AppNavigation insets while onboarding owns the window.
             .statusBarsPadding()
-            // Small screens / enlarged fonts: header + the card (preview + name
-            // field + the two source selectors + the photo + the button) can
-//
-            // exceed the viewport â€” the whole step scrolls instead of clipping
-//
+            // Allow scrolling on small displays and with large fonts.
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally

@@ -44,9 +44,9 @@ import kotlinx.coroutines.sync.Semaphore
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.settings.HomeArtistsSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeArtistsToolbarSettingsDialog
-import app.n_zik.android.components.dialog.settings.visibleHomeToolbarIds
+import app.n_zik.android.components.dialog.settings.home.HomeArtistsSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeArtistsToolbarSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.visibleHomeToolbarIds
 import app.n_zik.android.components.glass.actions.glassFloatingActionContent
 import app.n_zik.android.components.glass.actions.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.components.menu.artist.LocalArtistItemMenu

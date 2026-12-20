@@ -5,8 +5,8 @@ import androidx.core.content.edit
 
 import app.n_zik.android.bridge.AutoStopSettings
 import app.n_zik.android.bridge.BridgeServerController
-import app.n_zik.android.components.dialog.settings.PreferredStreamClientDialog
-import app.n_zik.android.components.dialog.settings.StreamClientsSettingsDialog
+import app.n_zik.android.components.dialog.settings.stream.PreferredStreamClientDialog
+import app.n_zik.android.components.dialog.settings.stream.StreamClientsSettingsDialog
 import app.n_zik.android.components.settings.other.applyProxyDefaults
 import app.n_zik.android.core.network.fullOfflineModeKey
 import app.n_zik.android.enums.AudioQualityFormat

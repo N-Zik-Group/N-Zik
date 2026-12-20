@@ -1,9 +1,7 @@
 package app.n_zik.android.components.dialog.backup
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
@@ -27,22 +27,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.dialog.common.InteractiveDialog
+import app.n_zik.android.components.dialog.common.frame.ButtonRow
+import app.n_zik.android.components.dialog.common.frame.DialogButton
+import app.n_zik.android.components.dialog.common.frame.InteractiveDialog
 import app.n_zik.android.components.import.ProfileTargetOption
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.semiBold
 
-/**
- * The "Import into which profile?" dialog (NZik dialog frame, like [ImportBackupDialog]):
- * a radio list of the local profiles (the active one marked) plus the file-tag row
- * when it is unknown. The import button stays disabled until a profile is picked, so
- * an import can never run without an explicit target; the outside tap cancels and
- * reports back to the host, which aborts the pending chain (nothing was written yet).
- */
+/** Lets the user select a local profile as the import target. */
 object ImportTargetProfileDialog : InteractiveDialog {
 
     override val bodyPadding: PaddingValues get() = PaddingValues(0.dp)
@@ -75,7 +69,7 @@ object ImportTargetProfileDialog : InteractiveDialog {
         isActive = true
     }
 
-    // The framework calls hideDialog() on the outside tap — report the cancel so the
+    // The framework calls hideDialog() on the outside tap - report the cancel so the
     // host can abort the pending chain.
     override fun hideDialog() {
         val action = onDismiss

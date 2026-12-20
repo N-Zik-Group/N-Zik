@@ -1,13 +1,12 @@
 package app.n_zik.android.components.dialog.player
 
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.PaddingValues
+import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,10 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardOptions
-import app.n_zik.android.components.ui.sliders.SliderControl
-import app.n_zik.android.components.glass.controls.GlassTextField as TextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,18 +39,19 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.components.dialog.common.frame.ButtonRow
+import app.n_zik.android.components.dialog.common.frame.DialogButton
+import app.n_zik.android.components.dialog.common.frame.InteractiveDialog
 import app.n_zik.android.components.glass.actions.NativeSectionIconAction
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.dialog.common.InteractiveDialog
+import app.n_zik.android.components.glass.controls.GlassTextField as TextField
+import app.n_zik.android.components.ui.sliders.SliderControl
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.bold
 import app.n_zik.android.utils.medium
+import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.semiBold
-import kotlin.math.roundToInt
 
 private const val MAX_LYRICS_OFFSET_MS = 9999
 private val lyricsOffsetRange = -MAX_LYRICS_OFFSET_MS..MAX_LYRICS_OFFSET_MS

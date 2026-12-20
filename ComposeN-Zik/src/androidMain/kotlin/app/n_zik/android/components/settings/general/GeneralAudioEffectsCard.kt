@@ -1,8 +1,5 @@
 package app.n_zik.android.components.settings.general
 
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
-import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,6 +7,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -17,9 +16,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Text
-import app.n_zik.android.components.glass.controls.PageTextButton as TextButton
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -27,36 +23,36 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
+import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
+import app.n_zik.android.components.glass.controls.PageTextButton as TextButton
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
+import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.SliderSettingsEntry
+import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.enums.PresetsReverb
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.uiRoundnessShape
+import app.n_zik.android.utils.DEFAULT_LOUDNESS_BASE_GAIN
 import app.n_zik.android.utils.audioReverbPresetKey
+import app.n_zik.android.utils.bassBoostStrengthLabel
 import app.n_zik.android.utils.bassboostEnabledKey
 import app.n_zik.android.utils.bassboostLevelKey
-import app.n_zik.android.utils.bassBoostStrengthLabel
 import app.n_zik.android.utils.handleAudioFocusEnabledKey
 import app.n_zik.android.utils.loudnessBaseGainKey
-import app.n_zik.android.utils.DEFAULT_LOUDNESS_BASE_GAIN
 import app.n_zik.android.utils.minimumSilenceDurationKey
 import app.n_zik.android.utils.rememberEqualizerLauncher
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.skipSilenceKey
 import app.n_zik.android.utils.volumeBoostLevelKey
 import app.n_zik.android.utils.volumeNormalizationKey
-import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.dialog.common.ValueSelectorDialog
-import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
-import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
-import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
-import app.n_zik.android.components.settings.common.controls.SliderSettingsEntry
-import app.n_zik.android.ui.styling.uiRoundnessShape
 
-/**
- * Audio Effects card: skip silence, loudness, bass boost, reverb, audio focus,
- * equalizer. Owns the player binder + equalizer launcher (the only card that
- * reaches the ExoPlayer).
- */
+/** Owns the player binder and equalizer controls for audio effects. */
 @OptIn(UnstableApi::class)
 @Composable
 fun GeneralAudioEffectsCard(

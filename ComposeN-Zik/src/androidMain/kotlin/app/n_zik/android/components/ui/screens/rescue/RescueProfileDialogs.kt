@@ -3,7 +3,7 @@ package app.n_zik.android.components.ui.screens.rescue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.DialogPresence
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
 import app.n_zik.android.utils.DEFAULT_PROFILE_ID
 
 @Composable

@@ -32,15 +32,21 @@ import kotlinx.coroutines.flow.map
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.dialog.common.DialogFrame
-import app.n_zik.android.components.dialog.common.ToggleItem
-import app.n_zik.android.components.dialog.common.ToggleListDialog
-import app.n_zik.android.components.dialog.common.ValueSelectorDialog
+import app.n_zik.android.components.dialog.common.frame.ButtonRow
+import app.n_zik.android.components.dialog.common.frame.DialogButton
+import app.n_zik.android.components.dialog.common.frame.DialogFrame
+import app.n_zik.android.components.dialog.common.selection.ToggleItem
+import app.n_zik.android.components.dialog.common.selection.ToggleListDialog
+import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.components.search.UnifiedSearchBar
+import app.n_zik.android.components.ui.screens.home.activity.HomeActivityData
+import app.n_zik.android.components.ui.screens.home.activity.allowedTitle
+import app.n_zik.android.components.ui.screens.home.activity.homeActivityFlow
+import app.n_zik.android.components.ui.screens.home.activity.homeShortcuts
+import app.n_zik.android.components.ui.screens.home.feed.state.currentHomeAccountIdentity
+import app.n_zik.android.components.ui.screens.home.loading.HomeAccountIdentity
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -50,12 +56,6 @@ import app.n_zik.android.utils.pauseListenHistoryKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.semiBold
 import app.n_zik.innertube.Innertube
-import app.n_zik.android.components.ui.screens.home.activity.HomeActivityData
-import app.n_zik.android.components.ui.screens.home.activity.allowedTitle
-import app.n_zik.android.components.ui.screens.home.activity.homeActivityFlow
-import app.n_zik.android.components.ui.screens.home.activity.homeShortcuts
-import app.n_zik.android.components.ui.screens.home.feed.state.currentHomeAccountIdentity
-import app.n_zik.android.components.ui.screens.home.loading.HomeAccountIdentity
 
 @Composable
 internal fun ShortcutEditor(

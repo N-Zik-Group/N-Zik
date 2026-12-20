@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.RestartAppDialog
+import app.n_zik.android.components.dialog.common.confirmation.RestartAppDialog
 import app.n_zik.android.components.import.ImportFromFile
 import app.n_zik.android.components.settings.accounts.GitHubAccount
 import app.n_zik.android.components.ui.screens.profiles.plainProfilePrefs
@@ -37,12 +37,7 @@ class ImportSettings private constructor(
 
     companion object {
 
-        /**
-         * Imports a settings CSV into [profile]'s prefs: every row is routed to the
-         * plain or the encrypted editor of that profile (the base profile keeps the
-         * un-suffixed files). [profile] defaults to the active one for the callers
-         * that import straight into the running app (migration, immediate imports).
-         */
+        /** Routes each CSV entry to the plain or encrypted preferences of [profile]. */
         fun onImport( context: Context, inStream: InputStream, profile: String = getActiveProfile(context) ) {
             val target = checkNotNull(profileStorageIdentity(context, profile))
             prepare(context, inStream, target).install(context)
@@ -73,10 +68,7 @@ class ImportSettings private constructor(
             return PreparedSettings(target, plain, encrypted, glass, storage, github, language, SettingsPreferencesBridge.replacesCookie(rows))
         }
 
-        /**
-         * Opens the settings file at [uri] and imports it into [profile]'s prefs.
-         * Throws when the source stream cannot be opened.
-         */
+        /** Throws if the settings stream at [uri] cannot be opened. */
         suspend fun importFile( context: Context, uri: Uri, profile: String ) {
             val inStream = context.contentResolver
                 .openInputStream( uri )
@@ -84,12 +76,7 @@ class ImportSettings private constructor(
             inStream.use { onImport( context, it, profile ) }
         }
 
-        /**
-         * @param onImportComplete immediate mode: the import runs straight into the
-         *   active profile and this callback closes the flow (null = restart prompt)
-         * @param onFilePicked deferred mode: the picked URI is only reported back —
-         *   the import runs later, into the profile chosen in the target dialog
-         */
+        /** Immediate imports target the active profile and signal completion through [onImportComplete]. */
         @Composable
         operator fun invoke(
             context: Context,

@@ -1,27 +1,26 @@
 package app.n_zik.android.components.settings.data
 
-import androidx.compose.foundation.layout.WindowInsets
-import app.n_zik.android.LocalPlayerAwareWindowInsets
-import app.n_zik.android.components.settings.common.search.LocalSettingsSearchMessage
 import java.time.Duration
+import java.util.concurrent.atomic.AtomicInteger
 import android.app.Application
 import android.content.Context
 import android.os.Looper
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isEditable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -40,6 +39,7 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.flowOf
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -51,28 +51,28 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import app.n_zik.android.Dependencies
+import app.n_zik.android.LocalPlayerAwareWindowInsets
+import app.n_zik.android.MainApplication
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.backup.ImportBackupDialog
+import app.n_zik.android.components.dialog.common.confirmation.RestartAppDialog
+import app.n_zik.android.components.dialog.export.ExportBackupDialog
+import app.n_zik.android.components.search.SearchHistoryStore
+import app.n_zik.android.components.settings.common.search.LocalSettingsSearchMessage
+import app.n_zik.android.core.coil.ImageCacheFactory
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.EventTable
+import app.n_zik.android.core.ondevice.DEVICE_LIBRARY_ENABLED_KEY
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.core.ondevice.DEVICE_LIBRARY_ENABLED_KEY
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.Dependencies
-import app.n_zik.android.MainApplication
-import app.n_zik.android.R
-import app.n_zik.android.components.dialog.backup.ImportBackupDialog
-import app.n_zik.android.components.dialog.common.RestartAppDialog
-import app.n_zik.android.components.dialog.export.ExportBackupDialog
-import app.n_zik.android.components.search.SearchHistoryStore
-import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.EventTable
-import app.n_zik.android.core.utils.Toaster
-import kotlinx.coroutines.CompletableDeferred
-import java.util.concurrent.atomic.AtomicInteger
-import org.robolectric.annotation.GraphicsMode
 
 /** Behavioral wiring for the migrated Data page, using semantic selectors. */
 @RunWith(RobolectricTestRunner::class)
@@ -239,10 +239,13 @@ class DataSettingsWiringTest {
         show()
         composeRule.onNodeWithTag("settings.reset.data.action").performScrollTo().performClick()
         assertTrue(context.preferences.getBoolean(DEVICE_LIBRARY_ENABLED_KEY, false))
-        composeRule.onNode(
-            hasText(context.getString(R.string.common_action_reset)) and hasClickAction() and
-                hasAnyAncestor(hasTestTag("dialogFrameFooter")),
-        ).performClick()
+        val confirmation = hasText(context.getString(R.string.common_action_reset)) and hasClickAction() and
+            hasAnyAncestor(hasTestTag("dialogFrameFooter"))
+        composeRule.waitUntil(5_000) {
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            composeRule.onAllNodes(confirmation).fetchSemanticsNodes().size == 1
+        }
+        composeRule.onNode(confirmation).assertIsDisplayed().performClick()
         composeRule.waitUntil(10_000) {
             Shadows.shadowOf(Looper.getMainLooper()).idle()
             !context.preferences.getBoolean(DEVICE_LIBRARY_ENABLED_KEY, true)

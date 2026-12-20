@@ -11,7 +11,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.RestartAppDialog
+import app.n_zik.android.components.dialog.common.confirmation.RestartAppDialog
 import app.n_zik.android.components.image.ownedCoverMutationMutex
 import app.n_zik.android.components.import.ImportFromFile
 import app.n_zik.android.core.backup.DatabaseBackup
@@ -70,12 +70,7 @@ class ImportDatabase private constructor(
             }
         }
 
-        /**
-         * @param onImportComplete immediate mode: the import runs straight into the
-         *   active profile and this callback closes the flow (null = restart prompt)
-         * @param onFilePicked deferred mode: the picked URI is only reported back —
-         *   the import runs later, into the profile chosen in the target dialog
-         */
+        /** Immediate imports target the active profile and signal completion through [onImportComplete]. */
         @Composable
         operator fun invoke(
             context: Context,

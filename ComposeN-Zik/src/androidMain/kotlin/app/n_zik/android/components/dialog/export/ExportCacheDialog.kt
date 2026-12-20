@@ -8,9 +8,9 @@ import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -18,30 +18,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.components.dialog.common.DialogActionList
-import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.dialog.common.FfmpegPreparation
-import app.n_zik.android.components.dialog.common.InProgressDialog
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.common.frame.Dialog
+import app.n_zik.android.components.dialog.common.frame.DialogActionList
+import app.n_zik.android.components.dialog.common.frame.DialogButton
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.dialog.common.progress.FfmpegPreparation
+import app.n_zik.android.components.dialog.common.progress.InProgressDialog
+import app.n_zik.android.components.tab.toolbar.Descriptive
+import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.models.Song
 import app.n_zik.android.modules.FfmpegModule
 import app.n_zik.android.modules.ModuleState
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.R
-import app.n_zik.android.components.tab.toolbar.Descriptive
-import app.n_zik.android.components.tab.toolbar.MenuIcon
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.ToastRelay
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 /** Lyrics sidecar to accompany the cached audio. */
 internal enum class CachedLyricsExport(val label: Int, val legacyType: LyricsType? = null) {
@@ -74,7 +75,7 @@ class ExportCacheDialog private constructor(
     val extension: String = "m4a",
     private val lyricsChoice: MutableState<CachedLyricsExport>,
     private val ffmpegPreparation: FfmpegPreparation,
-) : app.n_zik.android.components.dialog.common.Dialog, MenuIcon, Descriptive {
+) : Dialog, MenuIcon, Descriptive {
 
     private val _isActiveState = activeState
     override var isActive: Boolean
@@ -194,9 +195,7 @@ class ExportCacheDialog private constructor(
             onProgress: (current: Int, total: Int, songTitle: String) -> Unit,
             onComplete: (successCount: Int, failCount: Int) -> Unit
         ) = scope.launch {
-            // The FFmpeg module (spec-ffmpeg-extension-module) must be ready before
-            // ANY FFmpegKit/FFprobeKit touch; onComplete() still runs so the caller's
-            // UI state resets
+            // Prepare the FFmpeg module before any FFmpegKit or FFprobeKit call.
             val moduleState = try {
                 prepareFfmpeg()
             } catch (e: CancellationException) {

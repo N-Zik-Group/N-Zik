@@ -5,7 +5,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.settings.artistsDefaultOrder
+import app.n_zik.android.components.dialog.settings.home.artistsDefaultOrder
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.ondevice.isDeviceArtistId
 import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled

@@ -1,23 +1,32 @@
 package app.n_zik.android.components.settings.appearance
 
-import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
-import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
-import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
+import app.n_zik.android.components.dialog.settings.player.MiniPlayerButtonsSettingsDialog
+import app.n_zik.android.components.settings.common.controls.ImportantSettingsDescription
+import app.n_zik.android.components.settings.common.controls.OtherEnumValueSelectorSettingsEntry
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
+import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.settingsCardEnter
+import app.n_zik.android.components.settings.common.controls.settingsCardExit
+import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.enums.IconLikeType
 import app.n_zik.android.enums.PlayerControlsColors
 import app.n_zik.android.enums.PlayerPlayButtonType
 import app.n_zik.android.enums.PlayerTimelineSize
 import app.n_zik.android.enums.PlayerTimelineType
-import app.n_zik.android.components.dialog.settings.MiniPlayerButtonsSettingsDialog
 import app.n_zik.android.utils.buttonzoomoutKey
 import app.n_zik.android.utils.iconLikeTypeKey
 import app.n_zik.android.utils.lastPlayerPlayButtonTypeKey
@@ -27,19 +36,10 @@ import app.n_zik.android.utils.playerSwapControlsWithTimelineKey
 import app.n_zik.android.utils.playerTimelineSizeKey
 import app.n_zik.android.utils.playerTimelineTypeKey
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.showSkipTimeButtonsKey
 import app.n_zik.android.utils.showRemainingSongTimeKey
+import app.n_zik.android.utils.showSkipTimeButtonsKey
 import app.n_zik.android.utils.showTotalTimeQueueKey
 import app.n_zik.android.utils.transparentbarKey
-import app.n_zik.android.components.tab.controls.Search
-import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
-import app.n_zik.android.components.settings.common.controls.ImportantSettingsDescription
-import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
-import app.n_zik.android.components.settings.common.controls.OtherEnumValueSelectorSettingsEntry
-import androidx.compose.ui.platform.testTag
-import app.n_zik.android.components.settings.common.controls.settingsCardEnter
-import app.n_zik.android.components.settings.common.controls.settingsCardExit
 
 @OptIn(ExperimentalAnimationApi::class)
 @UnstableApi

@@ -5,21 +5,30 @@ import app.n_zik.android.core.settings.defaultProxyPort
 import app.n_zik.android.core.settings.parseProxyPort
 import app.n_zik.android.core.settings.validProxyPorts
 
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.settings.common.search.settingsSearchTarget
-import androidx.compose.ui.Modifier
+import java.net.Proxy
 import androidx.compose.foundation.layout.Column
-import app.n_zik.android.core.network.client.profileProxyEndpoint
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.media3.common.util.UnstableApi
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
+import app.n_zik.android.components.dialog.settings.shared.SettingsInputDialog
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
+import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
+import app.n_zik.android.components.tab.controls.Search
+import app.n_zik.android.core.network.client.profileProxyEndpoint
 import app.n_zik.android.utils.isProxyEnabledKey
 import app.n_zik.android.utils.proxyHostnameKey
 import app.n_zik.android.utils.proxyModeKey
@@ -29,16 +38,7 @@ import app.n_zik.android.utils.proxyUsernameKey
 import app.n_zik.android.utils.regionOverrideKey
 import app.n_zik.android.utils.rememberEncryptedPreference
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.ValueSelectorDialog
-import app.n_zik.android.components.dialog.settings.SettingsInputDialog
-import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
-import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
-import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
-import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.innertube.Innertube
-import java.net.Proxy
 
 @UnstableApi
 @Composable

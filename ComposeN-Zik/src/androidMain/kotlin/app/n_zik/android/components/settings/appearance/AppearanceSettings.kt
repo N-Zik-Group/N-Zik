@@ -1,9 +1,9 @@
 package app.n_zik.android.components.settings.appearance
 
-import app.n_zik.android.components.settings.common.reset.LocalSettingsResetRestart
-import app.n_zik.android.components.settings.common.reset.settingsPlayerRestartRequest
-import app.n_zik.android.components.settings.common.reset.RestartPlayerService
 import app.n_zik.android.components.settings.common.navigation.settingsTopContentPadding
+import app.n_zik.android.components.settings.common.reset.LocalSettingsResetRestart
+import app.n_zik.android.components.settings.common.reset.RestartPlayerService
+import app.n_zik.android.components.settings.common.reset.settingsPlayerRestartRequest
 
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.background
@@ -15,37 +15,37 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.dialog.settings.PlayerActionBarSettingsDialog
-import app.n_zik.android.components.dialog.settings.MiniPlayerButtonsSettingsDialog
-import app.n_zik.android.components.dialog.settings.appearanceToolbarSettingsDialogs
-import androidx.compose.ui.text.input.TextFieldValue
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.pauseSearchHistoryKey
-import app.n_zik.android.components.search.SearchHistoryStore
+import app.n_zik.android.components.dialog.settings.player.MiniPlayerButtonsSettingsDialog
+import app.n_zik.android.components.dialog.settings.player.PlayerActionBarSettingsDialog
+import app.n_zik.android.components.dialog.settings.toolbar.appearanceToolbarSettingsDialogs
 import app.n_zik.android.components.search.SearchHistorySection
-import app.n_zik.android.components.settings.common.search.filterSettingsSearchHistory
+import app.n_zik.android.components.search.SearchHistoryStore
 import app.n_zik.android.components.search.rememberSearchHistory
 import app.n_zik.android.components.settings.common.controls.SettingsCardSlot
-import app.n_zik.android.components.settings.common.search.rememberSettingsSearchFocus
+import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.settings.common.registry.visibleCardTitleRes
+import app.n_zik.android.components.settings.common.search.filterSettingsSearchHistory
+import app.n_zik.android.components.settings.common.search.rememberSettingsSearchFocus
 import app.n_zik.android.components.settings.common.search.settingsSearchContent
 import app.n_zik.android.components.settings.common.search.settingsSearchDescription
 import app.n_zik.android.components.settings.common.search.settingsSearchTitle
-import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.components.tab.controls.Search
-import androidx.compose.runtime.LaunchedEffect
-import app.n_zik.android.components.settings.common.controls.SettingsDescription
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.utils.pauseSearchHistoryKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.rememberPreference
 
 @ExperimentalAnimationApi
 @UnstableApi

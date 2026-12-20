@@ -1,8 +1,8 @@
 package app.n_zik.android.components.settings.common.search
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -26,15 +26,15 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.semantics
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.dialog.common.Dialog
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.ui.styling.uiRoundnessShape
 import kotlinx.coroutines.delay
+import app.n_zik.android.components.dialog.common.frame.Dialog
 import app.n_zik.android.components.settings.common.controls.CardCategoryLabel
 import app.n_zik.android.components.settings.common.controls.SettingsCardSectionDivider
 import app.n_zik.android.components.settings.common.index.SettingsEntryTarget
 import app.n_zik.android.components.settings.common.index.settingsNestedDialog
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 internal val SettingsTargetHighlighted = SemanticsPropertyKey<Boolean>("SettingsTargetHighlighted")
 internal val SettingsTargetId = SemanticsPropertyKey<String>("SettingsTargetId")

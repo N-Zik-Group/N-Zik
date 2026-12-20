@@ -1,5 +1,6 @@
 package app.n_zik.android.components.ui.screens.bridge
 
+import java.util.Locale
 import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -8,10 +9,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
-import app.n_zik.android.components.glass.controls.PageButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,25 +33,25 @@ import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.dialog.common.ValueSelectorDialog
-import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
-import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
-import app.n_zik.android.components.settings.common.search.settingsSearchTarget
-import app.n_zik.android.utils.isIgnoringBatteryOptimizations
-import app.n_zik.android.utils.semiBold
-import app.n_zik.android.core.utils.Toaster
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
+import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.bridge.ActiveDevice
 import app.n_zik.android.bridge.AutoStopSettings
 import app.n_zik.android.bridge.BridgeServerController
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
+import app.n_zik.android.components.glass.controls.PageButton as Button
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
-import java.util.Locale
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.launch
-import timber.log.Timber
+import app.n_zik.android.utils.isIgnoringBatteryOptimizations
+import app.n_zik.android.utils.semiBold
 
 private const val TAG = "BridgeManageUi"
 
@@ -66,7 +66,7 @@ internal fun bridgeAutoStopValueLabel(minutes: Int, resolveString: (Int) -> Stri
     if (minutes == AutoStopSettings.NEVER) resolveString(R.string.bridge_auto_stop_never)
     else String.format(locale, resolveString(R.string.bridge_auto_stop_minutes), minutes)
 
-/** "Connected PC" card of "Manage server": the PC holding the session and Disconnect, which closes its session with `4001 KICKED` without revoking it (contract §6.4) — no confirmation. */
+/** "Connected PC" card of "Manage server": the PC holding the session and Disconnect, which closes its session with `4001 KICKED` without revoking it (contract §6.4) - no confirmation. */
 @Composable
 internal fun ConnectedPcCard(device: ActiveDevice) {
     val palette = colorPalette()
@@ -116,10 +116,7 @@ internal fun ConnectedPcCard(device: ActiveDevice) {
     )
 }
 
-/**
- * "Auto-stop" card: the two settings of contract §11.2, applied live to the running server.
- * Same entries as the N-Zik settings pages (icon entry showing the value, choice dialog).
- */
+/** Applies auto-stop settings to the running server. */
 @Composable
 internal fun AutoStopCard(settings: AutoStopSettings?) {
     val context = LocalContext.current
@@ -190,11 +187,7 @@ private fun AutoStopEntry(
     }
 }
 
-/**
- * Battery optimization warning: shown only while the app is optimized, re-checked on every
- * `ON_RESUME` (the system settings page is a detour). The link asks for the exemption, or opens
- * the optimization list when the request screen does not exist.
- */
+/** Recheck on resume because battery optimization changes outside the app. */
 @Composable
 internal fun BatteryOptimizationWarning() {
     val context = LocalContext.current

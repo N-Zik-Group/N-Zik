@@ -41,19 +41,18 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.dialog.common.InputDialog
-import app.n_zik.android.components.glass.policy.GlassArea
-import app.n_zik.android.components.glass.policy.GlassRenderer
-import app.n_zik.android.components.glass.controls.GlassTextField as TextField
-import app.n_zik.android.components.glass.material.LocalIndependentGlassBackdrop
-import app.n_zik.android.components.glass.controls.PageButton
+import app.n_zik.android.components.dialog.common.input.InputDialog
 import app.n_zik.android.components.glass.backdrop.backdrops.LayerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.components.glass.policy.forArea
+import app.n_zik.android.components.glass.controls.GlassTextField as TextField
+import app.n_zik.android.components.glass.controls.PageButton
+import app.n_zik.android.components.glass.material.LocalIndependentGlassBackdrop
 import app.n_zik.android.components.glass.material.glassAreaContour
 import app.n_zik.android.components.glass.material.glassMaterial
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassRenderer
+import app.n_zik.android.components.glass.policy.forArea
 import app.n_zik.android.components.glass.policy.glassRenderer
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
@@ -63,6 +62,7 @@ import app.n_zik.android.components.settings.appearance.preview.store.storeLoadi
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.navigation.SettingsBottomPanel
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.updater.models.UpdateEndpoints

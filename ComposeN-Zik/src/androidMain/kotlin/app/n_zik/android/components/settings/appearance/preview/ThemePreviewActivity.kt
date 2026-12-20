@@ -61,9 +61,9 @@ import app.n_zik.android.LocalPendingMiniPlayerAction
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.LocalPlayerSheetState
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
-import app.n_zik.android.components.dialog.common.DialogButton
+import app.n_zik.android.components.dialog.common.confirmation.ConfirmationDialog
+import app.n_zik.android.components.dialog.common.frame.ButtonRow
+import app.n_zik.android.components.dialog.common.frame.DialogButton
 import app.n_zik.android.components.glass.artwork.rememberGlassArtworkDisplayColors
 import app.n_zik.android.components.glass.dialog.GlassDialogOverlayHost
 import app.n_zik.android.components.glass.feedback.GlassRippleProvider
@@ -79,13 +79,13 @@ import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.menu.song.SongItemMenu
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.state.MenuState
-import app.n_zik.android.components.navigation.graph.AppNavigation
 import app.n_zik.android.components.navigation.dock.FloatingDockDimensions
 import app.n_zik.android.components.navigation.dock.FloatingDockEnvironment
 import app.n_zik.android.components.navigation.dock.FloatingDockState
 import app.n_zik.android.components.navigation.dock.classicDockGeometry
 import app.n_zik.android.components.navigation.dock.dockHasAttachedMini
 import app.n_zik.android.components.navigation.dock.floatingDockGeometry
+import app.n_zik.android.components.navigation.graph.AppNavigation
 import app.n_zik.android.components.navigation.nav.GlassNavigationBarHeight
 import app.n_zik.android.components.navigation.nav.GlassNavigationPlayerGap
 import app.n_zik.android.components.player.miniplayer.APP_HEADER_HEIGHT

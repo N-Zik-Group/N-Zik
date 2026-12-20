@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.settings.SettingsInputDialog
+import app.n_zik.android.components.dialog.settings.shared.SettingsInputDialog
 
 internal fun isValidCustomItemLimit(input: String): Boolean =
     input.length in 1..9 && input.all(Char::isDigit)

@@ -37,21 +37,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.artistThumbnailShape
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.dialog.settings.buildSectionDefs
+import app.n_zik.android.components.dialog.settings.home.buildSectionDefs
 import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.components.ui.screens.home.feed.sections.displayLabel
 import app.n_zik.android.enums.Countries
 import app.n_zik.android.models.Song
-import app.n_zik.android.ui.styling.thumbnailShape
-import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.items.ItemArtworkPlaceholder
 import app.n_zik.android.ui.items.ItemContainer
 import app.n_zik.android.ui.items.RenderThumbnail
 import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.ui.styling.artistThumbnailShape
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon
+import app.n_zik.android.ui.styling.thumbnailShape
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.getLikedIcon

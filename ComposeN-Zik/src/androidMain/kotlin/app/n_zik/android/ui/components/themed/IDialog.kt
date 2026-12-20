@@ -2,9 +2,9 @@ package app.n_zik.android.ui.components.themed
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.input.KeyboardType
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.dialog.settings.shared.SettingsInputDialog
 import app.n_zik.android.components.tab.toolbar.Dialog
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.dialog.settings.SettingsInputDialog
 
 interface IDialog: Dialog {
 
@@ -20,12 +20,7 @@ interface IDialog: Dialog {
      */
     fun onSet( newValue: String )
 
-    /**
-     * Triggered when user interacts with back button
-     * or with something outside of this menu's scope.
-     *
-     * By default, this will turn off the dialog
-     */
+    /** Handles back presses and outside taps. */
     fun onDismiss() { isActive = false }
 
     @Composable
@@ -47,5 +42,3 @@ interface IDialog: Dialog {
         }
     }
 }
-
-

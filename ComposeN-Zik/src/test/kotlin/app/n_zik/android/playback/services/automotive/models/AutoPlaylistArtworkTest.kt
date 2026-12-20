@@ -30,9 +30,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-import app.n_zik.android.widget.widgetPlaylistCover
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.components.dialog.settings.buildSectionDefs
+import app.n_zik.android.components.dialog.settings.home.buildSectionDefs
 import app.n_zik.android.components.ui.screens.home.auto.AutoHomeRail
 import app.n_zik.android.components.ui.screens.home.auto.autoHomeShelves
 import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
@@ -40,11 +38,13 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongPlaylistMapTable
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.profiles.ownedPlaylistThumbnail
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.automotive.browse.autoHomeGrid
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.preferences
+import app.n_zik.android.widget.widgetPlaylistCover
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

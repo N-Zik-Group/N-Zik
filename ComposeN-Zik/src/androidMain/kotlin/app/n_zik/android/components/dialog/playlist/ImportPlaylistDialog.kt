@@ -19,11 +19,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.dialog.common.InputDialogConstraints
-import app.n_zik.android.components.dialog.common.TextInputDialog
+import app.n_zik.android.components.dialog.common.frame.ButtonRow
+import app.n_zik.android.components.dialog.common.frame.DialogButton
+import app.n_zik.android.components.dialog.common.input.InputDialogConstraints
+import app.n_zik.android.components.dialog.common.input.TextInputDialog
+import app.n_zik.android.components.dialog.common.presence.AboveMenuDialogPresence
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.MenuIcon
@@ -158,5 +158,3 @@ class ImportPlaylistDialog private constructor(
         hideDialog()
     }
 }
-
-

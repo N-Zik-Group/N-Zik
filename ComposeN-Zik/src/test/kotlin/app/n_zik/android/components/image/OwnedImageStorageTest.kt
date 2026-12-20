@@ -1,28 +1,28 @@
 package app.n_zik.android.components.image
 
-import android.content.Context
-import io.mockk.every
-import io.mockk.mockk
-import app.n_zik.android.components.dialog.common.isTemporaryImageUri
-import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
 import java.io.File
 import java.io.IOException
+import android.app.Application
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import io.mockk.every
+import io.mockk.mockk
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
-import android.app.Application
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.net.Uri
-import app.n_zik.android.core.profiles.profileDataPrefs
-import org.junit.Assert.assertEquals
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import app.n_zik.android.components.dialog.common.cover.isTemporaryImageUri
+import app.n_zik.android.core.profiles.profileDataPrefs
+import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, shadows = [PosixAtomicFileShadow::class])

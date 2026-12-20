@@ -2,6 +2,7 @@ package app.n_zik.android.components.ui.app
 
 import kotlin.math.roundToInt
 import android.os.Build
+import androidx.annotation.OptIn as AndroidOptIn
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.Spring
@@ -28,12 +29,13 @@ import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.Player as Media3Player
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import app.n_zik.android.MainActivity
-import app.n_zik.android.components.dialog.song.PlayerLyricsDialogHost
+import app.n_zik.android.components.dialog.song.lyrics.PlayerLyricsDialogHost
 import app.n_zik.android.components.navigation.dock.FloatingDockEnvironment
 import app.n_zik.android.components.navigation.dock.LocalCompactMiniPlayerProgressProvider
 import app.n_zik.android.components.navigation.dock.floatingMiniStandaloneInset
@@ -56,8 +58,6 @@ import app.n_zik.android.utils.disableClosingPlayerSwipingDownKey
 import app.n_zik.android.utils.intent
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.toast.trackToastObstruction
-import androidx.annotation.OptIn as AndroidOptIn
-import androidx.media3.common.Player as Media3Player
 
 @Composable
 @NonRestartableComposable

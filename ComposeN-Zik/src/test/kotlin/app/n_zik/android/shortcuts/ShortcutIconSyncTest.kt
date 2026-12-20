@@ -9,8 +9,8 @@ import org.junit.Test
 
 import app.n_zik.android.MainActivity
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.settings.AppShortcutsSettingsDialog
-import app.n_zik.android.components.dialog.settings.defaultShortcutsOrder
+import app.n_zik.android.components.dialog.settings.navigation.AppShortcutsSettingsDialog
+import app.n_zik.android.components.dialog.settings.navigation.defaultShortcutsOrder
 import app.n_zik.android.components.ui.screens.rescue.RescueActivity
 
 class ShortcutIconSyncTest {

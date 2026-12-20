@@ -2,10 +2,8 @@ package app.n_zik.android.components.settings.common.index
 
 import androidx.annotation.PluralsRes
 
-import app.n_zik.android.components.ui.screens.bridge.BridgeAutoStopTarget
-import app.n_zik.android.components.ui.screens.bridge.BridgePairedDevicesSettingsTarget
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.settings.appearanceToolbarSettingsDialogs
+import app.n_zik.android.components.dialog.settings.toolbar.appearanceToolbarSettingsDialogs
 import app.n_zik.android.components.settings.accounts.DiscordButtonField
 import app.n_zik.android.components.settings.common.controls.AutoHideLyricsButtonsTarget
 import app.n_zik.android.components.settings.common.controls.AutoHideVideoButtonsTarget
@@ -27,6 +25,8 @@ import app.n_zik.android.components.settings.common.reset.SettingsResetRewindTar
 import app.n_zik.android.components.settings.common.search.LocalMusicPermissionTarget
 import app.n_zik.android.components.settings.network.networkPolicyEntries
 import app.n_zik.android.components.settings.ui.interfaceToolbarEntryTargets
+import app.n_zik.android.components.ui.screens.bridge.BridgeAutoStopTarget
+import app.n_zik.android.components.ui.screens.bridge.BridgePairedDevicesSettingsTarget
 import app.n_zik.android.enums.PlayerActionBarWidth
 import app.n_zik.android.enums.PlayerOpeningMode
 

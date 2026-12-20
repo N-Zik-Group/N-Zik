@@ -17,15 +17,15 @@ import org.junit.Assert.assertTrue
 import org.robolectric.Shadows
 
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.settings.HomeArtistsToolbarSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeSongsSortSettingsDialog
-import app.n_zik.android.components.dialog.settings.HomeSongsToolbarSettingsDialog
-import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
-import app.n_zik.android.utils.DataStoreUtils
-import app.n_zik.android.utils.preferences
+import app.n_zik.android.components.dialog.settings.home.HomeArtistsToolbarSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeSongsSortSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeSongsToolbarSettingsDialog
 import app.n_zik.android.components.settings.common.categories.settingsCardTargetId
 import app.n_zik.android.components.settings.common.index.SettingsNestedEntryTargets
 import app.n_zik.android.components.settings.common.registry.categoryId
+import app.n_zik.android.themed.n_zik.screen.player.playerActionBarTopSlotsKey
+import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.utils.preferences
 
 internal class SettingsPlayerSearchScenarios(
     private val composeRule: ComposeContentTestRule,

@@ -19,16 +19,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.ui.components.themed.IconButton
-import app.n_zik.android.components.ui.sliders.SliderControl
+import app.n_zik.android.components.dialog.common.frame.Dialog
 import app.n_zik.android.components.settings.common.controls.SwitchSettingEntry
+import app.n_zik.android.components.ui.sliders.SliderControl
+import app.n_zik.android.ui.components.themed.IconButton
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.utils.blurStrengthKey
 import app.n_zik.android.utils.playerBackdropKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.rotatingAlbumCoverKey
-import app.n_zik.android.components.dialog.common.Dialog
 
 internal val PLAYER_BLUR_STRENGTH_RANGE = 0f..100f
 
@@ -143,5 +143,3 @@ class BlurAdjuster private constructor(
         }
     }
 }
-
-

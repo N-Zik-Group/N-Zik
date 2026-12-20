@@ -1,13 +1,11 @@
 package app.n_zik.android.ui.screens.search
 
-import app.n_zik.android.utils.PlaybackSurface
-import app.n_zik.android.utils.fromSurface
 import android.net.Uri
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,38 +20,31 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
+import kotlinx.coroutines.withContext
+import timber.log.Timber
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.core.runtime.appContext
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.dialog.common.InputTextField
+import app.n_zik.android.components.dialog.common.input.InputTextField
+import app.n_zik.android.components.navigation.graph.onlinePlaylistBrowseIdFromLink
+import app.n_zik.android.components.navigation.graph.onlinePlaylistRoute
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.controls.settingsCardAlignedInset
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.components.navigation.graph.onlinePlaylistBrowseIdFromLink
-import app.n_zik.android.components.navigation.graph.onlinePlaylistRoute
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.intents.remoteAlbumLinkRoute
 import app.n_zik.android.intents.resolveRemoteTrackLink
 import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.forcePlay
+import app.n_zik.android.utils.fromSurface
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
-import kotlinx.coroutines.withContext
-import timber.log.Timber
 
-/**
- * Issue #606 M12 -- `GoToLink`'s deep-link resolution used to run entirely inside
- * `coroutineScope.launch(Dispatchers.Main)`, blocking Main with 2 network calls
- * before ever reaching `navController.navigate`/
- * `forcePlay`. Extracted here, unchanged, so the composable can launch this on
- * `NzikDispatchers.DATA` while each `navController.navigate`/`forcePlay` call stays individually
- * wrapped in `withContext(NzikDispatchers.UI)`, and so it is unit-testable without instantiating
- * the composable. `internal` (not `private`) purely so `GoToLinkResolveOffMainTest` can call it
- * directly -- it adds no new public legacy API.
- */
+/** Keeps deep link resolution off the main thread. */
 internal suspend fun resolveGoToLink(
     uri: Uri,
     navController: NavController,

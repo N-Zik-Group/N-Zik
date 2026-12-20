@@ -30,23 +30,23 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.n_zik.android.components.glass.menu.SampledMenuSheet
-import app.n_zik.android.components.dialog.common.DialogPresence
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
+import app.n_zik.android.components.dialog.common.confirmation.ConfirmationDialog
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.glass.menu.SampledMenuSheet
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.modules.FfmpegModule
 import app.n_zik.android.modules.ModuleCatalog
 import app.n_zik.android.modules.ModuleDefinition
 import app.n_zik.android.modules.ModuleRemoteProbe
 import app.n_zik.android.modules.ModuleState
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import timber.log.Timber
 
 private const val TAG = "ExtensionsSheet"
 
@@ -71,11 +71,7 @@ fun ExtensionsSheet(
     val scope = remember { NzikDispatchers.fireAndForget(NzikDispatchers.UI) }
     val states by manager.states.collectAsStateWithLifecycle(context = NzikDispatchers.DATA)
 
-    // Fallback for modules the manager never reported (fresh process with a
-    // verified module on disk): computed once, off Main. Map.plus gives the
-    // SECOND operand precedence, so the live states must come last: with
-    // "states + initial" the stale sheet-open snapshot would shadow every
-    // download/uninstall until the sheet is reopened.
+    // A fresh process can have verified modules on disk before the manager reports them.
     var initial by remember { mutableStateOf<Map<String, ModuleState>>(emptyMap()) }
     LaunchedEffect(manager) {
         initial = withContext(NzikDispatchers.DATA) {

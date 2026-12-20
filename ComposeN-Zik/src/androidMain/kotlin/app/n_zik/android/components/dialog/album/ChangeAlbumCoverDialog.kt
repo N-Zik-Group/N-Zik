@@ -11,11 +11,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.TextFieldValue
-import app.n_zik.android.models.Album
-import app.n_zik.android.components.dialog.common.CoverEditTarget
-import app.n_zik.android.components.dialog.common.StagedCoverDialog
-import app.n_zik.android.components.image.saveOwnedImage
 import kotlinx.coroutines.CoroutineScope
+import app.n_zik.android.components.dialog.common.cover.CoverEditTarget
+import app.n_zik.android.components.dialog.common.cover.StagedCoverDialog
+import app.n_zik.android.components.image.saveOwnedImage
+import app.n_zik.android.models.Album
 
 class ChangeAlbumCoverDialog private constructor(
     activeState: MutableState<Boolean>,

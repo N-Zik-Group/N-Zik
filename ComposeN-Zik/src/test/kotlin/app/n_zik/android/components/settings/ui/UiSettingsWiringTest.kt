@@ -61,8 +61,8 @@ import app.n_zik.android.Dependencies
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.RestartAppDialog
-import app.n_zik.android.components.dialog.settings.HomeTabsSettingsDialog
+import app.n_zik.android.components.dialog.common.confirmation.RestartAppDialog
+import app.n_zik.android.components.dialog.settings.home.HomeTabsSettingsDialog
 import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.components.search.SearchHistoryStore
 import app.n_zik.android.components.settings.common.search.LocalSettingsSearchMessage

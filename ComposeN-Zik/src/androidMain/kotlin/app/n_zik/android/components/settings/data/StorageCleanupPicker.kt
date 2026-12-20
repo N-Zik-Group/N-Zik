@@ -12,9 +12,9 @@ import androidx.compose.ui.res.stringResource
 
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.backup.BackupContentOption
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.dialog.common.DialogFrame
+import app.n_zik.android.components.dialog.common.frame.ButtonRow
+import app.n_zik.android.components.dialog.common.frame.DialogButton
+import app.n_zik.android.components.dialog.common.frame.DialogFrame
 import app.n_zik.android.components.settings.common.controls.CardCategoryLabel
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 

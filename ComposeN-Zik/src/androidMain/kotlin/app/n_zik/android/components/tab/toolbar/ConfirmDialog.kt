@@ -1,8 +1,8 @@
 package app.n_zik.android.components.tab.toolbar
 
 import androidx.compose.runtime.Composable
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
+import app.n_zik.android.components.dialog.common.confirmation.ConfirmationDialog
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
 
 interface ConfirmDialog: Dialog {
 
@@ -21,12 +21,7 @@ interface ConfirmDialog: Dialog {
      */
     fun onConfirm()
 
-    /**
-     * Triggered when user interacts with back button
-     * or with something outside of this menu's scope.
-     *
-     * By default, this will turn off the dialog
-     */
+    /** Handles back presses and outside taps. */
     fun onDismiss() { isActive = false }
 
     @Composable
@@ -44,5 +39,3 @@ interface ConfirmDialog: Dialog {
         }
     }
 }
-
-

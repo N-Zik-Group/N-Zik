@@ -34,18 +34,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import kotlinx.coroutines.flow.first
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.utils.pauseSearchHistoryKey
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.enableQuickPicksPageKey
-import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.dialog.settings.HomeSectionsSettingsDialog
+import app.n_zik.android.components.dialog.settings.home.HomeSectionsSettingsDialog
 import app.n_zik.android.components.search.SearchHistorySection
 import app.n_zik.android.components.search.SearchHistoryStore
 import app.n_zik.android.components.search.rememberSearchHistory
 import app.n_zik.android.components.tab.controls.Search
+import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.utils.enableQuickPicksPageKey
+import app.n_zik.android.utils.pauseSearchHistoryKey
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.rememberPreference
 
 /** Coordinates AI cards, history and existing deep links. */
 @UnstableApi

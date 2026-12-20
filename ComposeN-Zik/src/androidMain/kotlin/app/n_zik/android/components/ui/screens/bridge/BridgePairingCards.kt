@@ -53,8 +53,9 @@ import app.n_zik.android.bridge.pairing.OfferResult
 import app.n_zik.android.bridge.pairing.PairedDevice
 import app.n_zik.android.bridge.pairing.PairingCode
 import app.n_zik.android.bridge.pairing.PairingQrPayload
-import app.n_zik.android.components.dialog.common.ConfirmationDialog
-import app.n_zik.android.components.dialog.common.DialogPresence
+import app.n_zik.android.components.dialog.common.confirmation.ConfirmationDialog
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.glass.controls.PageButton as Button
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.ui.loading.ShimmerSlot
@@ -66,7 +67,6 @@ import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.shimmerEffect
-import app.n_zik.android.components.glass.controls.PageButton as Button
 
 private const val TAG = "BridgePairingUi"
 private const val COUNTDOWN_TICK_MS = 1_000L

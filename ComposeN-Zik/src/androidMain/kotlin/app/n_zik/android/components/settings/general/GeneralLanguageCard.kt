@@ -1,8 +1,5 @@
 package app.n_zik.android.components.settings.general
 
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.settings.common.search.settingsSearchTarget
-import androidx.compose.ui.Modifier
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -10,24 +7,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.app.LocaleManagerCompat
 import androidx.compose.ui.res.stringResource
+import androidx.core.app.LocaleManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import app.n_zik.android.enums.Languages
-import app.n_zik.android.utils.languageAppKey
-import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.R
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.utils.appLanguageForLocales
-import app.n_zik.android.utils.localeListForAppLanguage
-import app.n_zik.android.utils.shouldRecreateActivity
-import app.n_zik.android.components.dialog.common.ValueSelectorDialog
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.enums.Languages
+import app.n_zik.android.utils.appLanguageForLocales
+import app.n_zik.android.utils.languageAppKey
+import app.n_zik.android.utils.localeListForAppLanguage
+import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.utils.shouldRecreateActivity
 
 /** Language card: app language entry, dialog title shows the current system locale. */
 @Composable

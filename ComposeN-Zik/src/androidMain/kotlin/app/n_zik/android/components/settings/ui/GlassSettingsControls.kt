@@ -28,8 +28,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.DialogColorPicker
-import app.n_zik.android.components.dialog.common.DialogPresence
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.dialog.common.selection.DialogColorPicker
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.GlassTintSource
 import app.n_zik.android.components.glass.policy.glassProfileDefaults
@@ -38,10 +38,10 @@ import app.n_zik.android.components.settings.common.controls.OtherEnumValueSelec
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
 import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
-import app.n_zik.android.components.settings.common.navigation.SettingsPageDescription
-import app.n_zik.android.components.settings.common.navigation.SettingsPageTitle
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.controls.SliderSettingsEntry
+import app.n_zik.android.components.settings.common.navigation.SettingsPageDescription
+import app.n_zik.android.components.settings.common.navigation.SettingsPageTitle
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape

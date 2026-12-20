@@ -1,5 +1,9 @@
 package app.n_zik.android.core.backup
 
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.RandomAccessFile
+import java.util.zip.ZipFile
 import android.app.Application
 import android.content.ContentProvider
 import android.content.ContentValues
@@ -13,28 +17,13 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
-import app.n_zik.android.BuildConfig
-import app.n_zik.android.components.dialog.common.RestartAppDialog
-import app.n_zik.android.components.import.ImportChainRunner
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.utils.writeProfileEntries
-import app.n_zik.android.core.rescue.RescueFiles
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
-import app.n_zik.android.utils.showButtonPlayerDownloadKey
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
-import java.io.File
-import java.io.FileNotFoundException
-import java.io.RandomAccessFile
-import java.util.zip.ZipFile
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -51,6 +40,17 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowContentResolver
+import app.n_zik.android.BuildConfig
+import app.n_zik.android.components.dialog.common.confirmation.RestartAppDialog
+import app.n_zik.android.components.import.ImportChainRunner
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.profiles.profileDataPrefs
+import app.n_zik.android.core.profiles.profileStorageIdentity
+import app.n_zik.android.core.rescue.RescueFiles
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
+import app.n_zik.android.utils.showButtonPlayerDownloadKey
+import app.n_zik.android.utils.writeProfileEntries
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

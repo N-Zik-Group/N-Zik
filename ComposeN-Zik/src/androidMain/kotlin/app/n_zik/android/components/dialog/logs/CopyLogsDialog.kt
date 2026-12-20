@@ -1,7 +1,5 @@
 package app.n_zik.android.components.dialog.logs
 
-import app.n_zik.android.utils.debug.profileDiagnosticsDir
-import androidx.compose.foundation.layout.PaddingValues
 import java.io.File
 import java.io.IOException
 import java.io.Serializable
@@ -9,9 +7,8 @@ import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
@@ -44,30 +43,27 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.common.frame.ButtonRow
+import app.n_zik.android.components.dialog.common.frame.ContentFramedDialog
+import app.n_zik.android.components.dialog.common.frame.DialogButton
+import app.n_zik.android.components.dialog.common.frame.DialogFrame
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.debug.debugLogFiles
+import app.n_zik.android.utils.debug.profileDiagnosticsDir
+import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.logDebugEnabledKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.textCopyToClipboard
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.utils.debug.debugLogFiles
-import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.ContentFramedDialog
-import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.dialog.common.DialogFrame
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.ui.styling.uiRoundnessShape
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 
-/**
- * Reads the log text for the given export [option] from [logsDir]: 0 = debug log, 1 = crash log,
- * 2 = both (each prefixed by a header, separated by a blank line). Returns null when no matching
- * file exists or the option is unknown. Blocking file IO: callers must run it off the Main thread.
- */
+/** Reads debug (0), crash (1) or both logs (2) from [logsDir]. */
 internal fun readLogContent(logsDir: File, option: Int): String? {
     val (debugFile, crashFile) = debugLogFiles(logsDir)
 
@@ -89,11 +85,7 @@ internal fun readLogContent(logsDir: File, option: Int): String? {
     }
 }
 
-/**
- * Runs [read] (blocking file IO) on [NzikDispatchers.DATA] so the log read never happens on the
- * Main thread that delivers the click / activity-result callbacks. [read] is injectable so a test
- * can observe the thread it runs on.
- */
+/** Keeps blocking log reads off the thread delivering the export result. */
 internal suspend fun loadLogContent(
     logsDir: File,
     option: Int,
@@ -353,7 +345,7 @@ internal fun LogExportDialogBody(
             }
         }
 
-        // The selected option's log content, scrollable — the "complete" view
+        // The selected option's log content, scrollable - the "complete" view
         // (empty file / no file answers the standard "Log unavailable" sentence)
         Column(
             modifier = Modifier

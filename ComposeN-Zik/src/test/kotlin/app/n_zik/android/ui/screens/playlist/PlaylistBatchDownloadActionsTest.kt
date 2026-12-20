@@ -37,7 +37,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.DialogPresenceAnimationScenarios
+import app.n_zik.android.components.dialog.common.presence.DialogPresenceAnimationScenarios
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.core.profiles.ProfileStorageIdentity

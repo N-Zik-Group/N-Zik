@@ -13,14 +13,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.utils.semiBold
 import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.dialog.common.DialogFrame
+import app.n_zik.android.components.dialog.common.frame.ButtonRow
+import app.n_zik.android.components.dialog.common.frame.DialogButton
+import app.n_zik.android.components.dialog.common.frame.DialogFrame
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.utils.semiBold
 
 @Composable
 internal fun DataStorageInfoDialog(

@@ -35,11 +35,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.DefaultDialog
-import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.dialog.common.DialogButtonPlacement
-import app.n_zik.android.components.dialog.common.InputDialog
+import app.n_zik.android.components.dialog.common.frame.ButtonRow
+import app.n_zik.android.components.dialog.common.frame.DefaultDialog
+import app.n_zik.android.components.dialog.common.frame.DialogButton
+import app.n_zik.android.components.dialog.common.frame.DialogButtonPlacement
+import app.n_zik.android.components.dialog.common.input.InputDialog
+import app.n_zik.android.components.glass.controls.GlassTextField as TextField
 import app.n_zik.android.components.glass.controls.PageIconButton
 import app.n_zik.android.components.settings.accounts.GitHubAccount
 import app.n_zik.android.components.settings.accounts.rememberGitHubPublicationAuthorization
@@ -71,7 +72,6 @@ import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.shimmerEffect
-import app.n_zik.android.components.glass.controls.GlassTextField as TextField
 
 private val pendingReportsByAccount = MutableStateFlow<Map<Long, Set<String>>>(emptyMap())
 

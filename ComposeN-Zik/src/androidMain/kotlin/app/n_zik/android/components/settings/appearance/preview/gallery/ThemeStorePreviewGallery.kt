@@ -27,7 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.settings.SettingsDialogTabRow
+import app.n_zik.android.components.dialog.settings.shared.SettingsDialogTabRow
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.settings.appearance.preview.catalog.StorePreview
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme

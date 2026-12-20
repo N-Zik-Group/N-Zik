@@ -1,6 +1,6 @@
 package app.n_zik.android.components.settings.network
 
-import app.n_zik.android.components.dialog.common.DialogPresence
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 
 import androidx.compose.foundation.text.BasicText
@@ -15,22 +15,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.components.dialog.common.ValueSelectorDialog
-import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.R
-import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.dialog.common.ConfirmDialog
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.enums.DownloadQualityFormat
-import app.n_zik.android.enums.downloadQualityFormatKey
-import app.n_zik.android.ui.styling.typography
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.isNetworkConnected
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.common.confirmation.ConfirmDialog
+import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.core.utils.Toaster
+import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.enums.DownloadQualityFormat
+import app.n_zik.android.enums.downloadQualityFormatKey
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.isNetworkConnected
+import app.n_zik.android.utils.rememberPreference
 
 /** Download quality selector with the optional effective automatic quality supplied by its host. */
 @Composable

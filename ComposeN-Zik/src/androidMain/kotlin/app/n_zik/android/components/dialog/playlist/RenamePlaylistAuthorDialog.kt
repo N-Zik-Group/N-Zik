@@ -11,10 +11,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
-import app.n_zik.android.R
-import app.n_zik.android.components.dialog.song.StoredRenameDialog
-import app.n_zik.android.models.Playlist
 import kotlinx.coroutines.CoroutineScope
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.song.library.StoredRenameDialog
+import app.n_zik.android.models.Playlist
 
 internal class RenamePlaylistAuthorDialog private constructor(
     active: MutableState<Boolean>,

@@ -38,9 +38,9 @@ import dev.rebelonion.translator.Translator
 import kotlinx.coroutines.flow.emptyFlow
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.LocalRequireNativeDialogWindow
+import app.n_zik.android.components.dialog.common.frame.LocalRequireNativeDialogWindow
 import app.n_zik.android.components.dialog.player.ShowOffsetDialog
-import app.n_zik.android.components.dialog.song.EditLyricsDialog
+import app.n_zik.android.components.dialog.song.lyrics.EditLyricsDialog
 import app.n_zik.android.components.glass.dialog.canHostGlassMenuSheet
 import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
 import app.n_zik.android.components.glass.overlay.OverlayFade
@@ -258,7 +258,7 @@ fun LyricsScreen(
         var lyricsAlignment by rememberPreference(lyricsAlignmentKey, LyricsAlignment.Center)
         var karaokeRespectAgentPosition by rememberPreference(karaokeRespectAgentPositionKey, true)
         var lyricsSizeAnimate by rememberPreference(lyricsSizeAnimateKey, false)
-        // Issue #881 (gh-881): tolerant savers (spec M5) — these slots live in the Player
+        // Issue #881 (gh-881): tolerant savers (spec M5) - these slots live in the Player
         // screen's sub-composition, the subtree most exposed to positional saveable shifts.
         var editedArtistName by rememberSaveable(saver = TolerantStringStateSaver("lyrics.editedArtistName")) { mutableStateOf<String?>(null) }
         var editedTitle by rememberSaveable(saver = TolerantStringStateSaver("lyrics.editedTitle")) { mutableStateOf<String?>(null) }

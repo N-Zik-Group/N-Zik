@@ -1,7 +1,6 @@
 package app.n_zik.android.components.settings.data
 
-import app.n_zik.android.components.dialog.common.RestartAppDialog
-import app.n_zik.android.components.settings.common.search.settingsSearchTarget
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,18 +12,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import app.n_zik.android.components.settings.common.reset.settingsPlayerRestartRequest
-import app.n_zik.android.components.settings.common.reset.showDataResetFeedback
-import app.n_zik.android.R
-import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
-import app.n_zik.android.components.settings.common.reset.SettingsResetEntry
-import app.n_zik.android.components.tab.controls.Search
-import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.utils.getActiveProfile
-import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.common.confirmation.RestartAppDialog
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.reset.SettingsResetEntry
+import app.n_zik.android.components.settings.common.reset.settingsPlayerRestartRequest
+import app.n_zik.android.components.settings.common.reset.showDataResetFeedback
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
+import app.n_zik.android.components.tab.controls.Search
+import app.n_zik.android.utils.coroutines.NzikDispatchers
+import app.n_zik.android.utils.getActiveProfile
 
 @Composable
 internal fun DataResetCard(search: Search) {

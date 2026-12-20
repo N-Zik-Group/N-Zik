@@ -1,19 +1,19 @@
 package app.n_zik.android.components.dialog.export
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -26,24 +26,24 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.core.utils.Toaster
+import timber.log.Timber
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.backup.BackupContent
+import app.n_zik.android.components.dialog.backup.BackupContentOption
+import app.n_zik.android.components.dialog.common.frame.ButtonRow
+import app.n_zik.android.components.dialog.common.frame.ContentFramedDialog
+import app.n_zik.android.components.dialog.common.frame.DialogButton
+import app.n_zik.android.components.dialog.common.frame.DialogFrame
+import app.n_zik.android.components.settings.appearance.preview.archive.rememberThemeCollectionBackup
+import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
 import app.n_zik.android.core.backup.DatabaseBackup
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.profileStorageIdentity
-import timber.log.Timber
-import app.n_zik.android.R
+import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.dialog.backup.BackupContent
-import app.n_zik.android.components.dialog.backup.BackupContentOption
-import app.n_zik.android.components.dialog.common.ButtonRow
-import app.n_zik.android.components.dialog.common.ContentFramedDialog
-import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.dialog.common.DialogFrame
-import app.n_zik.android.components.settings.appearance.preview.archive.rememberThemeCollectionBackup
-import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
 import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.uiRoundnessShape
+import app.n_zik.android.utils.getActiveProfile
 
 object ExportBackupDialog : ContentFramedDialog {
     private var regularInProgress by mutableStateOf(false)
@@ -62,11 +62,7 @@ object ExportBackupDialog : ContentFramedDialog {
     override fun DialogBody() {
         val context = LocalContext.current
 
-        // The flow state survives a rotation mid-dialog (same as the import
-        // counterpart): a rotation must keep the chosen option and the credential
-
-        // toggles — plain remember would reset them and silently change what the
-        // export button exports.
+        // Rotation must preserve the selected backup contents and credential choices.
         var selectedOptions by rememberSaveable { mutableIntStateOf(BackupContent.Database.flag) }
 
         var includeYtbCredentials by rememberSaveable { mutableStateOf(false) }

@@ -2914,3 +2914,8 @@ Refactor:
   - Moved 43 Kotlin sources and 36 test files into 12 packages. Separated navigation routes, page chrome and the side rail from the app scaffold.
   - Grouped tab controls, selection, imports and playback actions while preserving route names and saved toolbar order.
   - Updated source lookups in PredictiveScreenTransitionsTest and SideRailStateTest, three maintenance paths and the component placement guide.
+Refactor:
+- refactor(ui): organize Android dialogs and tests by responsibility
+  - Moved 101 Kotlin sources and 67 test files into 22 packages. Grouped shared controls, settings and song editing dialogs by purpose.
+  - Updated callers and MockK targets for SongUpdateVideoAuthorKt and SongUpdateOperationsKt.
+  - Synchronized the PiP test with Compose state changes and made the data reset test wait for a single visible confirmation button.

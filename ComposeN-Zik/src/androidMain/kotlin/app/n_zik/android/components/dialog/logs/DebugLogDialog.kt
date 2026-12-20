@@ -6,7 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.ContentFramedDialog
+import app.n_zik.android.components.dialog.common.frame.ContentFramedDialog
 
 /** Single-log viewer opened from Maintenance and hosted in the persistent header. */
 object DebugLogDialog : ContentFramedDialog {

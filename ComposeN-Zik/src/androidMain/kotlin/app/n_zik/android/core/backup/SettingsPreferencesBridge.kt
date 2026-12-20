@@ -4,15 +4,15 @@ import android.content.Context
 import android.content.SharedPreferences
 import org.json.JSONArray
 
-import app.n_zik.android.components.dialog.settings.MiniPlayerButtonsSettingsDialog
-import app.n_zik.android.components.dialog.settings.PlayerActionBarSettingsDialog
-import app.n_zik.android.components.glass.profile.GlassProfilePreferences
+import app.n_zik.android.components.dialog.settings.player.MiniPlayerButtonsSettingsDialog
+import app.n_zik.android.components.dialog.settings.player.PlayerActionBarSettingsDialog
 import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.components.glass.policy.validGlassPreferenceValue
-import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
+import app.n_zik.android.components.glass.profile.GlassProfilePreferences
 import app.n_zik.android.components.settings.appearance.preview.format.portablePlainSettingTypes
 import app.n_zik.android.components.settings.appearance.preview.format.stockLibraryToolbarKeys
 import app.n_zik.android.components.settings.appearance.preview.format.stockSortMenuKeys
+import app.n_zik.android.components.settings.appearance.preview.store.ThemeStoreLibrary
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.core.coil.PROFILE_IMAGE_CACHE_CUSTOM_MB
 import app.n_zik.android.core.maintenance.MaintenanceStateStore

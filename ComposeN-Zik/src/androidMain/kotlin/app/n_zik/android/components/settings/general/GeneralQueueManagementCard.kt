@@ -10,6 +10,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
+import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.enums.MaxSongs
 import app.n_zik.android.playback.utils.showDiscoverFeedback
 import app.n_zik.android.utils.autoLoadSongsInQueueKey
@@ -19,15 +28,6 @@ import app.n_zik.android.utils.maxSongsInQueueKey
 import app.n_zik.android.utils.persistentQueueKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.resumePlaybackOnStartKey
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.R
-import app.n_zik.android.components.dialog.common.ValueSelectorDialog
-import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
-import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
-import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
-import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
-import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 
 /** Queue persistence, loading, size limits, and discovery. */
 @Composable

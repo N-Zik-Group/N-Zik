@@ -29,9 +29,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import app.n_zik.android.components.dialog.common.DialogFrame
-import app.n_zik.android.components.glass.policy.GlassSettings
-import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
+import app.n_zik.android.components.dialog.common.frame.DialogFrame
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
 import app.n_zik.android.components.glass.controls.glassChipBackground
 import app.n_zik.android.components.glass.dialog.GlassDialogOverlayHost
@@ -39,6 +37,8 @@ import app.n_zik.android.components.glass.dialog.glassDialogButtonBackground
 import app.n_zik.android.components.glass.material.LocalGlassBackdrop
 import app.n_zik.android.components.glass.overlay.GlassMenuHostState
 import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.components.playlist.LocalPlaylistHeaderSurfaceScope
 import app.n_zik.android.components.playlist.localPlaylistHeaderSurface
 import app.n_zik.android.ui.styling.Appearance

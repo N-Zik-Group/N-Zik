@@ -1,8 +1,5 @@
 package app.n_zik.android.components.settings.ui
 
-import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
-import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,7 +17,24 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.R
+import app.n_zik.android.components.dialog.common.presence.DialogPresence
+import app.n_zik.android.components.dialog.common.selection.ValueSelectorDialog
+import app.n_zik.android.components.dialog.settings.home.HomeTabsSettingsDialog
+import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
+import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
+import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
+import app.n_zik.android.components.settings.common.controls.SliderSettingsEntry
+import app.n_zik.android.components.settings.common.controls.settingsCardEnter
+import app.n_zik.android.components.settings.common.controls.settingsCardExit
+import app.n_zik.android.components.settings.common.index.ArtistRoundnessSettingsTarget
+import app.n_zik.android.components.settings.common.index.InterfaceRoundnessSettingsTarget
+import app.n_zik.android.components.settings.common.index.ThumbnailRoundnessSettingsTarget
+import app.n_zik.android.components.settings.common.search.SearchableSettingsSectionHeading
+import app.n_zik.android.components.settings.common.search.settingsSearchTarget
+import app.n_zik.android.components.tab.controls.Search
+import app.n_zik.android.components.ui.screens.home.screen.effectiveDefaultHomePage
+import app.n_zik.android.components.ui.screens.home.screen.rememberDefaultHomePageChoices
 import app.n_zik.android.enums.HomeScreenTabs
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.enums.MusicAnimationType
@@ -29,8 +43,9 @@ import app.n_zik.android.enums.NavigationBarType
 import app.n_zik.android.enums.PlayerPosition
 import app.n_zik.android.enums.SearchDisplayOrder
 import app.n_zik.android.enums.TransitionEffect
+import app.n_zik.android.ui.styling.BoundedCornerSize
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.artistThumbnailRoundnessDpKey
-import app.n_zik.android.utils.thumbnailRoundnessDpKey
 import app.n_zik.android.utils.disableNavigationBackStackKey
 import app.n_zik.android.utils.hideStatusBarKey
 import app.n_zik.android.utils.indexNavigationTabKey
@@ -44,24 +59,9 @@ import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.rightToLeftInterfaceKey
 import app.n_zik.android.utils.searchDisplayOrderKey
 import app.n_zik.android.utils.showFloatingIconKey
+import app.n_zik.android.utils.thumbnailRoundnessDpKey
 import app.n_zik.android.utils.transitionEffectKey
 import app.n_zik.android.utils.uiRoundnessDpKey
-import app.n_zik.android.components.dialog.common.ValueSelectorDialog
-import app.n_zik.android.components.dialog.settings.HomeTabsSettingsDialog
-import app.n_zik.android.components.ui.screens.home.screen.effectiveDefaultHomePage
-import app.n_zik.android.components.ui.screens.home.screen.rememberDefaultHomePageChoices
-import app.n_zik.android.components.settings.common.index.ArtistRoundnessSettingsTarget
-import app.n_zik.android.components.settings.common.index.ThumbnailRoundnessSettingsTarget
-import app.n_zik.android.components.settings.common.index.InterfaceRoundnessSettingsTarget
-import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
-import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
-import app.n_zik.android.components.settings.common.controls.settingsCardEnter
-import app.n_zik.android.components.settings.common.controls.settingsCardExit
-import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
-import app.n_zik.android.components.settings.common.controls.SliderSettingsEntry
-import app.n_zik.android.components.tab.controls.Search
-import app.n_zik.android.ui.styling.BoundedCornerSize
-import app.n_zik.android.R
 
 /** Owns the interface settings and their local dialogs. */
 @Composable

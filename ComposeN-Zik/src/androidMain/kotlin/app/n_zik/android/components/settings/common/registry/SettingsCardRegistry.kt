@@ -1,9 +1,9 @@
 package app.n_zik.android.components.settings.common.registry
 
 import app.n_zik.android.R
-import app.n_zik.android.components.dialog.settings.PlayerActionBarSettingsDialog
-import app.n_zik.android.components.dialog.settings.appearanceToolbarSettingsDialogs
-import app.n_zik.android.components.dialog.settings.interfaceToolbarSettingsDialogs
+import app.n_zik.android.components.dialog.settings.player.PlayerActionBarSettingsDialog
+import app.n_zik.android.components.dialog.settings.toolbar.appearanceToolbarSettingsDialogs
+import app.n_zik.android.components.dialog.settings.toolbar.interfaceToolbarSettingsDialogs
 import app.n_zik.android.shortcuts.supportsLauncherShortcuts
 import app.n_zik.android.utils.isAtLeastAndroid12
 
