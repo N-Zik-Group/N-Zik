@@ -25,6 +25,9 @@ class OrganizationTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name).resolve()
         self.git("init", "-q")
+        self.write("settings.gradle.kts", "".join(
+            f'include("{module}")\nproject("{module}").projectDir = file("{directory}")\n'
+            for directory, (module, _) in org.MODULES.items()))
         self.config = self.write(".github/maintenance/organization.json", "[]")
         self.write(".gitignore", "ignored/\n/build/\n")
         for directory, (_, namespaces) in org.MODULES.items():
@@ -176,3 +179,220 @@ class OrganizationTest(unittest.TestCase):
         self.git("update-index", "--add", "--cacheinfo", "160000", "1" * 40, "modules/missing")
         with self.assertRaisesRegex(ValueError, "Initialize submodule"):
             self.scan()
+
+    def test_layout_coverage(self):
+        (self.root / "empty/leaf").mkdir(parents=True)
+        (self.root / "ignored/hidden").mkdir(parents=True)
+        self.write("generated/drop.bin", "")
+        self.write("notes.txt", "")
+        self.write("ComposeN-Zik/proguard-rules.pro", "")
+        self.write("ComposeN-Zik/packaging.gradle", "")
+        self.write(".github/workflows/test.yml", "")
+        self.write("modules/discordrpc/assets/new.txt", "")
+        self.write("ComposeN-Zik/src/androidMain/res/values-fr/X.xml", "")
+        self.write(MAIN + "utils/debug/One.kt", "package app.n_zik.android.utils.debug")
+        for i in range(30):
+            self.write(f"bulk/leaf/{i}.bin", "")
+        layout = self.scan()["layout"]
+        dirs = layout["directories"]
+        paths = {f["path"] for f in layout["files"]}
+        self.assertEqual(len(paths), len(layout["files"]))
+        self.assertEqual(dirs["."]["totalFiles"], len(paths))
+        self.assertEqual(dirs["bulk"]["directFiles"], 0)
+        self.assertEqual(dirs["bulk"]["totalFiles"], 30)
+        self.assertTrue(dirs["empty/leaf"]["empty"])
+        self.assertNotIn("ignored", dirs)
+        self.assertNotIn("generated/drop.bin", paths)
+        self.assertIn(".github/workflows/test.yml", paths)
+        self.assertIn("modules/discordrpc/assets/new.txt", paths)
+        self.assertIn(MAIN + "utils/debug/One.kt", paths)
+        counts = layout["summary"]["review"]
+        for rule in ("DenseDirectory", "Singleton", "LooseFile", "EmptyDirectory"):
+            self.assertEqual(counts[rule], 1, rule)
+        for rule in ("PackageCase", "ModuleMapping", "ParallelTrees"):
+            self.assertEqual(counts[rule], 0, rule)
+
+    def write_tree(self, base, *paths):
+        for path in paths:
+            package = path.rsplit("/", 1)[0].replace("/", ".")
+            self.write(base + path, "package app.n_zik.android." + package)
+
+    def test_known_parallel_trees(self):
+        self.write_tree(MAIN, "components/ui/screens/home/Home.kt", "ui/screens/player/Player.kt",
+                        "ui/screens/new/New.kt", "left/foo/bar/A.kt", "right/foo/bar/B.kt")
+        base = TEST + "app/n_zik/android/"
+        self.write_tree(
+            base, "components/navigation/nav/NavTest.kt", "components/navigation/header/HeaderTest.kt",
+            "components/ui/screens/settings/SettingsTest.kt", "ui/screens/player/PlayerTest.kt",
+            "ui/components/IconTest.kt",
+            "legacyoffmain/components/navigation/nav/HorizontalNavigationBarReactivityTest.kt",
+            "legacyoffmain/components/navigation/nav/HorizontalNavigationBarSurfaceRenderingTest.kt",
+            "legacyoffmain/ui/components/navigation/header/BurgerMenuAssemblyTest.kt",
+            "legacyoffmain/ui/screens/settings/AboutCleanWiringTest.kt",
+            "legacyoffmain/ui/screens/settings/BurgerMenuDeepLinkMappingTest.kt",
+            "legacyoffmain/ui/screens/settings/BurgerMenuFocusScrollTest.kt",
+            "legacyoffmain/ui/screens/settings/RewindMasterToggleSettingsTest.kt",
+        )
+        result = self.scan()
+        self.assertEqual(json.dumps(result, sort_keys=True), json.dumps(self.scan(), sort_keys=True))
+        layout = result["layout"]
+        self.assertEqual(result["summary"]["layout"]["known"], {"ParallelTrees": 7})
+        self.assertEqual(len({tuple(i["paths"]) for i in layout["known"]}), 7)
+        for item in layout["known"]:
+            self.assertEqual(item["module"], ":ComposeN-Zik")
+            self.assertTrue(item["knownReason"])
+            self.assertTrue(item["reason"].startswith("Shared two-segment suffix "))
+        self.assertEqual([i["paths"] for i in layout["review"] if i["rule"] == "ParallelTrees"],
+                         [[MAIN + "left/foo/bar", MAIN + "right/foo/bar"]])
+        self.assertTrue(any(i["rule"] == "NoProductionPackage" and "legacyoffmain" in i["path"]
+                            for i in result["review"]))
+
+        self.write_tree(base, "legacyoffmain/components/navigation/nav/ExtraTest.kt")
+        changed = self.scan()["layout"]
+        self.assertEqual(changed["summary"]["known"], {"ParallelTrees": 5})
+        self.assertEqual({i["reason"].split()[-1] for i in changed["review"] if i["rule"] == "ParallelTrees"},
+                         {"foo/bar", "components/navigation", "navigation/nav"})
+
+        self.write_tree(base, "components/ui/screens/shared/FirstTest.kt", "ui/screens/shared/SecondTest.kt")
+        parent = [base + root for root in ("components/ui/screens", "legacyoffmain/ui/screens", "ui/screens")]
+        overlap = self.scan()["layout"]
+        self.assertIn(parent, [i["paths"] for i in overlap["review"] if i["rule"] == "ParallelTrees"])
+        self.assertNotIn(parent, [i["paths"] for i in overlap["known"]])
+
+    def test_parallel_tree_variants_in_one_root(self):
+        self.write_tree(MAIN, "components/ui/screens/ondevice/A.kt", "components/ui/screens/on_device/B.kt",
+                        "ui/screens/player/C.kt")
+        layout = self.scan()["layout"]
+        self.assertEqual(layout["summary"]["review"]["NameVariant"], 1)
+        self.assertEqual(layout["summary"]["known"], {"ParallelTrees": 1})
+
+    def test_parallel_tree_changes(self):
+        left, right = "components/ui/screens/home/A.kt", "ui/screens/player/B.kt"
+        self.write_tree(MAIN, left)
+        self.assertEqual(self.scan()["layout"]["known"], [])
+        self.write_tree(MAIN, right, "other/ui/screens/new/C.kt")
+        layout = self.scan()["layout"]
+        self.assertEqual(layout["known"], [])
+        group, = (i for i in layout["review"] if i["rule"] == "ParallelTrees")
+        self.assertEqual(len(group["paths"]), 3)
+
+    def test_parallel_tree_scope_and_overlap(self):
+        left, right = "components/ui/screens/home/A.kt", "ui/screens/player/B.kt"
+        self.write_tree(MAIN.replace("androidMain", "debug"), left, right)
+        self.write_tree(MAIN, left, right, "ui/screens/new/A.kt")
+        layout = self.scan()["layout"]
+        self.assertEqual(layout["known"], [])
+        self.assertEqual({i["scope"] for i in layout["review"] if i["rule"] == "ParallelTrees"},
+                         {"src/debug/kotlin", "src/androidMain/kotlin"})
+        (self.root / MAIN / "ui/screens/new/A.kt").unlink()
+        self.write_tree(MAIN, "ui/screens/home/C.kt")
+        layout = self.scan()["layout"]
+        self.assertEqual(layout["known"], [])
+        self.assertIn([MAIN + "components/ui/screens/home", MAIN + "ui/screens/home"],
+                      [i["paths"] for i in layout["review"] if i["rule"] == "ParallelTrees"])
+
+    def test_layout_review(self):
+        for folder, name in (("components/navigation/nav", "NavItem"), ("ui/components/navigation/nav", "NavTab"),
+                             ("quickpicks", "HomeFeed"), ("onDevice", "DeviceCard"), ("on_device", "Other"),
+                             ("misc", "DeviceHelper"), ("device", "DeviceTile")):
+            self.write(MAIN + folder + "/" + name + ".kt", "package app.n_zik.android." + folder.replace("/", "."))
+        self.write(MAIN + "utils/Mode.kt", "package app.n_zik.android.utils\nenum class Mode { ON }")
+        self.write(TEST + "app/n_zik/android/DeviceTileTest.kt", "package app.n_zik.android")
+        self.write("build.gradle.kts", 'implementation(project(":innertube"))')
+        settings = self.root / "settings.gradle.kts"
+        settings.write_text(settings.read_text().replace("extensions/innertube", "extensions/old"))
+        counts = self.scan()["layout"]["summary"]["review"]
+        for rule in ("ParallelTrees", "PackageCase", "NameVariant", "LegacyHome", "TestCounterpart",
+                     "ModuleMapping", "OldProjectPath"):
+            self.assertEqual(counts[rule], 1, rule)
+        self.assertEqual(counts["SplitFeature"], 2)
+        self.assertEqual(counts["GenericRole"], 1)
+        self.assertEqual(counts["EnumLocation"], 1)
+
+    def test_layout_output_names_and_grouped_includes(self):
+        self.write("tools/build", "")
+        self.write("tools/generated", "")
+        self.write("tools/cache/generated/skip", "")
+        settings = self.root / "settings.gradle.kts"
+        settings.write_text(settings.read_text().replace('include(":kugou")', 'include (\n ":kugou",\n ":lrclib",\n)')
+                            .replace('include(":lrclib")', ""))
+        layout = self.scan()["layout"]
+        self.assertEqual({f["path"] for f in layout["files"] if f["path"].startswith("tools/")},
+                         {"tools/build", "tools/generated"})
+        self.assertEqual(layout["summary"]["review"]["ModuleMapping"], 0)
+
+    def test_layout_gradle_comments_and_spacing(self):
+        settings = self.root / "settings.gradle.kts"
+        text = settings.read_text().replace('include(":kugou")', 'include(":kugou", // ":gone"\n)')
+        text = text.replace('project(":oldtube").projectDir = file("extensions/innertube")',
+                            'project ( ":oldtube" ).projectDir = file( "extensions/innertube" )')
+        settings.write_text(text + '/*\ninclude(":removed")\nproject(":removed")\n*/\n')
+        self.write("build.gradle.kts", 'val url = "https://example.org" // project(":old")\n'
+                  'implementation(project ( ":missing" ))')
+        leads = self.scan()["layout"]["review"]
+        self.assertFalse(any(r["rule"] == "ModuleMapping" for r in leads))
+        self.assertEqual([(r["path"], r["line"]) for r in leads if r["rule"] == "OldProjectPath"],
+                         [("build.gradle.kts", 2)])
+
+    def test_layout_conventional_and_enum_locations(self):
+        for folder in ("enums", "utils", "playback/utils"):
+            package = "package app.n_zik.android." + folder.replace("/", ".")
+            self.write(MAIN + folder + "/Mode.kt", package + "\n" + (
+                "enum class Mode { ON }" if folder == "enums" else "object Mode"))
+            self.write(MAIN + folder + "/DeviceHelper.kt", package)
+        for i in range(28):
+            self.write(MAIN + f"enums/More{i}.kt", "package app.n_zik.android.enums")
+        self.write(MAIN + "enums/lyrics/Scope.kt", "package app.n_zik.android.enums.lyrics\nenum class Scope { ALL }")
+        for name, code in (("Item", "internal enum class Item(val id: Int) { ON(1) }"),
+                           ("Nested", "class Outer {\nenum class Nested { ON }\n}"),
+                           ("Mixed", "enum class Mixed { ON }\nclass Other")):
+            self.write(MAIN + f"device/{name}.kt", "package app.n_zik.android.device\n" + code)
+        layout = self.scan()["layout"]
+        for folder in ("enums", "utils", "playback/utils"):
+            self.assertEqual(layout["directories"][MAIN + folder]["location"], "conventional")
+        self.assertEqual(layout["summary"]["review"]["DenseDirectory"], 1)
+        self.assertEqual(layout["summary"]["review"]["GenericBucket"], 0)
+        self.assertEqual(layout["summary"]["review"]["GenericRole"], 0)
+        self.assertEqual([r["path"] for r in layout["review"] if r["rule"] == "EnumLocation"],
+                         [MAIN + "device/Item.kt"])
+
+    def test_layout_accepted_only(self):
+        folder = TEST + "painters/misc"
+        path = folder + "/Accepted.kt"
+        self.write(path, "package painters.misc")
+        self.config.write_text(json.dumps([["test", path, "historical"]]))
+        layout = self.scan()["layout"]
+        self.assertEqual(layout["directories"][folder]["directFiles"], 1)
+        self.assertFalse(any(f.get("path") == folder for f in layout["review"]))
+        self.write(folder + "/Other.kt", "package painters.misc")
+        self.assertTrue(any(f.get("path") == folder for f in self.scan()["layout"]["review"]))
+
+    def test_root_package_review(self):
+        for name in ("MiniplayerRouteVisibility", "GlobalVars", "MainActivity", "MainApplication"):
+            self.write(MAIN + name + ".kt", "package app.n_zik.android")
+        self.write(TEST + "app/n_zik/android/GlobalVarsTest.kt", "package app.n_zik.android")
+        paths = {f["path"] for f in self.scan()["layout"]["review"] if f["rule"] == "RootPackageFile"}
+        self.assertEqual(paths, {MAIN + "GlobalVars.kt", MAIN + "MiniplayerRouteVisibility.kt",
+                                 MAIN.replace("androidMain", "main") + "Base.kt"})
+
+    def test_missing_non_source(self):
+        (self.root / "settings.gradle.kts").unlink()
+        with self.assertRaisesRegex(ValueError, "settings.gradle.kts"):
+            self.scan()
+
+    def test_link_is_not_followed(self):
+        with tempfile.TemporaryDirectory() as external:
+            alias = self.root / "alias"
+            if os.name == "nt":
+                subprocess.run(["powershell", "-NoProfile", "-Command",
+                                "New-Item -ItemType Junction -Path alias -Target $env:LINK_TARGET | Out-Null"],
+                               env=dict(os.environ, LINK_TARGET=external), cwd=self.root, check=True)
+            else:
+                alias.symlink_to(external, target_is_directory=True)
+            self.assertTrue(alias.exists())
+            self.check_link_inventory()
+
+    def check_link_inventory(self):
+        layout = self.scan()["layout"]
+        self.assertNotIn("alias", layout["directories"])
+        self.assertFalse(any(f["path"].startswith("alias/") for f in layout["files"]))

@@ -93,3 +93,53 @@ sources invalidate the inventory. Keep the module map aligned with
   individual domain UI and historical test exceptions as [kind, exact path,
   reason]. Only matching declarations consume an entry. Review `stale` and
   justify any changes separately. New files never inherit a filename exemption.
+
+### Repository layout
+
+The same commands include all Git-visible file types and physical directories in
+the checkout and initialized gitlinks. Read `layout.files` and `layout.directories`
+(paths relative to Mobile, including the root dot). Git metadata, ignored
+untracked paths and build, generated, .gradle and .kotlin outputs before src
+are outside scope. Links are leaves. Missing indexed inputs or unsafe Kotlin
+links invalidate coverage. Non-source binaries are inventoried by path only.
+`directFiles` and `childDirectories` count immediate eligible children.
+`totalFiles` includes descendants. Only a physical directory without any entries
+has empty set, even when filters hide all children.
+
+`summary.layout` counts paths and reports separate per-rule totals for
+`layout.review` and `layout.known`. Each known entry retains the original
+evidence and adds `knownReason`. Inspect
+location before considering cleanup. Conventional roots, namespaces, tooling,
+resources, localization, schemas, assets and release trees retain counts without
+package cleanup suggestions. Other leaves with one file and directories with
+30 or more direct files are review prompts. Unknown root files are leads.
+Production files directly under app/n_zik/android are reviewed separately
+except for MainActivity and MainApplication.
+Within a module and source root, variants ignore case and punctuation (-_. and
+space), and parallel nonempty trees share two trailing segments, for example
+components/navigation/nav and ui/components/navigation/nav. Standalone app enums outside the enums tree are review leads. Uppercase package
+segments like onDevice, generic buckets, utilities or enums, Home filenames
+under quickpicks and shared production filename prefixes matching a folder
+are naming or ownership clues. Test counterparts use same-module production
+stems. Literal settings mappings and selected old paths in Gradle, workflow,
+Crowdin and ignore files are lexical checks that cannot resolve dynamic DSLs.
+No lead proves a move is necessary.
+
+After child deduplication, seven reviewed Mobile ParallelTrees groups can
+appear in `layout.known`. The two production ui/screens trees serve distinct
+domains. Six test groups include seven specific legacyoffmain files under
+navigation and settings. The module, source root, directory set and historical
+members must match exactly. New disjoint production domains are allowed.
+A repeated Kotlin or Java filename across roots or a new shared immediate
+subdirectory keeps the detected overlap in review, sometimes as a child lead
+instead of its parent. These path checks do not compare source contents.
+Missing groups generate no entries. This classification has no effect on
+NoProductionPackage, exception matching or stale checks.
+
+Run the suites sequentially before regenerating the report.
+
+~~~sh
+python -B -m unittest discover -s .github/tests -p "test_maintenance*.py"
+python -B -m unittest discover -s .github/tests -p "test_organization*.py"
+python -B .github/scripts/check_organization.py
+~~~

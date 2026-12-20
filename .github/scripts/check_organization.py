@@ -1,4 +1,4 @@
-"""Read-only inventory of Mobile Kotlin source organization."""
+"""Read-only inventory of Mobile repository and Kotlin source organization."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 
+import organization_layout
 from check_maintenance import ROOT, git, sources
 
 APP = ":ComposeN-Zik"
@@ -49,13 +50,17 @@ LITERALS = re.compile(
 BLOCK_MARKER = re.compile(r"/\*|\*/")
 
 
-def mask_non_code(text):
+def mask_non_code(text, *, keep_literals=False):
     """Preserve line numbers and ignore nested Kotlin block comments."""
     parts = []
     pos = 0
     while match := LITERALS.search(text, pos):
         parts.append(text[pos:match.start()])
         end = match.end()
+        if keep_literals and not match[0].startswith("/"):
+            parts.append(match[0])
+            pos = end
+            continue
         if match[0] == "/*":
             depth = 1
             for marker in BLOCK_MARKER.finditer(text, end):
@@ -91,7 +96,7 @@ def owner(package):
     return max(matches)[1] if matches else None
 
 
-def read_source(path, data):
+def read_source(path, data, enums=None):
     parts = PurePosixPath(path).parts
     directory = next((key for key in MODULES if path.startswith(key + "/")), None)
     module = MODULES[directory][0] if directory else None
@@ -107,6 +112,8 @@ def read_source(path, data):
         clean = mask_non_code(text)
     except ValueError as error:
         raise ValueError(f"{path}: {error}") from error
+    if enums is not None and organization_layout.standalone_enum(path, clean):
+        enums.add(path)
     package = None
     imports = []
     for match in HEADER.finditer(clean):
@@ -133,7 +140,12 @@ def screen_root(package):
 
 
 def inventory(root):
-    accepted = exceptions(root / ".github/maintenance/organization.json")
+    tree = organization_layout.collect(root)
+    for required_file in (organization_layout.CONFIG, organization_layout.SETTINGS):
+        if tree[0].get(required_file) != "file":
+            raise ValueError(f"Missing or unsafe inventory input: {required_file}")
+    accepted = exceptions(root / organization_layout.CONFIG)
+    enums = set()
     links = {item.split("\t", 1)[1] for item in git(root, "ls-files", "-s", "-z").split("\0")
              if item.startswith("160000 ")}
     required = {key for key in MODULES if key.startswith("modules/")}
@@ -151,7 +163,7 @@ def inventory(root):
     paths = {source.relative_to(root).as_posix(): source for source in sources(root, excluded=excluded)}
     for path, source in sorted(paths.items()):
         data = source.read_bytes()
-        row, imports[path], declarations = read_source(path, data)
+        row, imports[path], declarations = read_source(path, data, enums)
         files.append(row)
         counts[row["module"] or "<unknown>"][row["sourceSet"] or "<unknown>"] += 1
         names[source.stem].append(path)
@@ -220,7 +232,9 @@ def inventory(root):
                    exceptions=Counter(row["exception"]["kind"] for row in files if "exception" in row),
                    discrepancies=len(discrepancies), review=Counter(item["rule"] for item in review),
                    stale=len(accepted))
-    return dict(summary=summary, files=files, discrepancies=discrepancies, review=review,
+    layout = organization_layout.layout(root, tree, MODULES, files, imports, symbols, enums, mask_non_code)
+    summary["layout"] = layout["summary"]
+    return dict(layout=layout, summary=summary, files=files, discrepancies=discrepancies, review=review,
                 stale=accepted, excluded=sorted(p.relative_to(root).as_posix() for p in excluded))
 
 

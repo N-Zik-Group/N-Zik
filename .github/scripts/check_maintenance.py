@@ -339,7 +339,7 @@ def run(*, organization=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--organization", action="store_true", help="Run the Kotlin inventory first")
+    parser.add_argument("--organization", action="store_true", help="Run the repository organization inventory first")
     args = parser.parse_args()
     try:
         sys.exit(run(organization=args.organization))
