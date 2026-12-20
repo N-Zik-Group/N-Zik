@@ -36,10 +36,10 @@ import org.robolectric.annotation.Config
 
 import app.n_zik.android.core.maintenance.MaintenanceStateStore
 import app.n_zik.android.download.services.ProfileDownloadCommands
-import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
-import app.n_zik.android.playback.services.SabrIntegrity
-import app.n_zik.android.playback.services.StreamingCacheReaders
-import app.n_zik.android.playback.services.playbackDownloadLength
+import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.playback.services.sabr.SabrIntegrity
+import app.n_zik.android.playback.services.cache.StreamingCacheReaders
+import app.n_zik.android.playback.services.streaming.playbackDownloadLength
 import app.n_zik.android.utils.DataStoreUtils
 
 @UnstableApi

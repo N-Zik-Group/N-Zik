@@ -27,7 +27,7 @@ import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.YouTubeArtistProvenance
 import app.n_zik.android.utils.excludeDislikedAlbumsKey

@@ -28,9 +28,9 @@ import app.n_zik.android.download.utils.storeDownloadTechnicalFormat
 import app.n_zik.android.download.utils.publishCachedDownloadFormat
 import app.n_zik.android.download.utils.qualityRefreshTargets
 import app.n_zik.android.enums.DownloadQualityFormat
-import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
-import app.n_zik.android.playback.services.publishStoredRoomFormat
-import app.n_zik.android.playback.services.saveFormatSafe
+import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.playback.services.metadata.publishStoredRoomFormat
+import app.n_zik.android.playback.services.metadata.saveFormatSafe
 import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.unmockkObject

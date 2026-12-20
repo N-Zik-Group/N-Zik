@@ -8,10 +8,10 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 import app.n_zik.android.components.settings.data.captureLibraryStreamingCleanup
-import app.n_zik.android.playback.services.ActiveStreamingCleanup
-import app.n_zik.android.playback.services.ActiveStreamingCleanup.Outcome
+import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup
+import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup.Outcome
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.clearStreamCaches
+import app.n_zik.android.playback.services.streaming.clearStreamCaches
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.normalizedSongId
 

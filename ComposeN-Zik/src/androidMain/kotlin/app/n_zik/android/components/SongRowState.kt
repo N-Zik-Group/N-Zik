@@ -16,7 +16,7 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.hasAvailableStreamingEntry
+import app.n_zik.android.playback.services.cache.hasAvailableStreamingEntry
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.isNetworkAvailableComposable
 import kotlinx.coroutines.flow.Flow

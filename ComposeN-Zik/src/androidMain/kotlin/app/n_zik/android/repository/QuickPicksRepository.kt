@@ -38,7 +38,7 @@ import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.session.retainScannedAutoSongs
+import app.n_zik.android.playback.services.automotive.session.selection.retainScannedAutoSongs
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.isUnmatchedImport
 import app.n_zik.android.utils.asSong

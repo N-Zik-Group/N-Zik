@@ -26,7 +26,7 @@ import app.n_zik.android.download.utils.initDownloadManagerOffMain
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.hasAvailableStreamingEntry
+import app.n_zik.android.playback.services.cache.hasAvailableStreamingEntry
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 

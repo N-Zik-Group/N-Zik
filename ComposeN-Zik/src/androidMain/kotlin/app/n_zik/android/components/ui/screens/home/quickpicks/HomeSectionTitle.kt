@@ -37,7 +37,7 @@ import app.n_zik.android.components.navigation.header.sectionHeaderPadding
 import app.n_zik.android.components.shuffleButtonIcon
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.MaxSongs
-import app.n_zik.android.playback.services.beginImmediateQueueSelection
+import app.n_zik.android.playback.services.metadata.beginImmediateQueueSelection
 import app.n_zik.android.playback.utils.Shuffler
 import app.n_zik.android.typography
 import app.n_zik.android.utils.PlaybackSurface

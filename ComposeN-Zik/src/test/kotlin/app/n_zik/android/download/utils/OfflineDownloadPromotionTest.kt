@@ -32,11 +32,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 import app.n_zik.android.enums.DownloadQualityFormat
-import app.n_zik.android.playback.services.PlaybackRendition
-import app.n_zik.android.playback.services.StreamingCacheReaders
-import app.n_zik.android.playback.services.formatFromRepresentation
-import app.n_zik.android.playback.services.selectPromotionSource
-import app.n_zik.android.playback.services.storeStreamingRendition
+import app.n_zik.android.playback.services.streaming.PlaybackRendition
+import app.n_zik.android.playback.services.cache.StreamingCacheReaders
+import app.n_zik.android.playback.services.streaming.formatFromRepresentation
+import app.n_zik.android.playback.services.download.selectPromotionSource
+import app.n_zik.android.playback.services.streaming.storeStreamingRendition
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)

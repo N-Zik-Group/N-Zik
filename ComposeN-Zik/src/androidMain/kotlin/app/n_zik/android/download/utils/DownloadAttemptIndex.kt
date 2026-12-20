@@ -19,9 +19,9 @@ import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.WritableDownloadIndex
 import timber.log.Timber
 
-import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
-import app.n_zik.android.playback.services.formatFromRepresentation
-import app.n_zik.android.playback.services.matchesSabrDigest
+import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.playback.services.streaming.formatFromRepresentation
+import app.n_zik.android.playback.services.sabr.matchesSabrDigest
 
 internal const val UNCERTAIN_DOWNLOAD_OWNER = "nzik_uncertain_download_owner"
 internal const val RETIRED_DOWNLOAD_KEY = "nzik_download_retired"

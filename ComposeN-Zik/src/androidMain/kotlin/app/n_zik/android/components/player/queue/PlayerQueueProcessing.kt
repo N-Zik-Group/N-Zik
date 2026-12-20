@@ -19,8 +19,8 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.playback.services.SessionDurationMetadata
-import app.n_zik.android.playback.services.automotive.session.enrichAutoQueueDurations
+import app.n_zik.android.playback.services.session.SessionDurationMetadata
+import app.n_zik.android.playback.services.automotive.session.queue.enrichAutoQueueDurations
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.resolveTrackArtistName

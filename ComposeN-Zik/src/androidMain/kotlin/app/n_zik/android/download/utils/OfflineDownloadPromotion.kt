@@ -17,12 +17,12 @@ import kotlinx.coroutines.ensureActive
 import timber.log.Timber
 
 import app.n_zik.android.download.services.ProfileDownloadCommands
-import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
-import app.n_zik.android.playback.services.DownloadCachePromotion
-import app.n_zik.android.playback.services.PlaybackRendition
-import app.n_zik.android.playback.services.StreamingCacheReaders
-import app.n_zik.android.playback.services.matchesSabrDigest
-import app.n_zik.android.playback.services.playbackDownloadLength
+import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.playback.services.download.DownloadCachePromotion
+import app.n_zik.android.playback.services.streaming.PlaybackRendition
+import app.n_zik.android.playback.services.cache.StreamingCacheReaders
+import app.n_zik.android.playback.services.sabr.matchesSabrDigest
+import app.n_zik.android.playback.services.streaming.playbackDownloadLength
 import app.n_zik.android.utils.getActiveProfile
 
 internal const val OFFLINE_DOWNLOAD_STAGE_KEY = "nzik_download_offline_stage"

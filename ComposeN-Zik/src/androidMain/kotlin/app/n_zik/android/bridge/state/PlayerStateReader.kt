@@ -3,7 +3,7 @@ package app.n_zik.android.bridge.state
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.playback.services.sessionArtistTrackId
+import app.n_zik.android.playback.services.session.sessionArtistTrackId
 import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
 
 /** Queue item as read from the player, before its `isLiked` / `isDownloaded` flags are resolved. */

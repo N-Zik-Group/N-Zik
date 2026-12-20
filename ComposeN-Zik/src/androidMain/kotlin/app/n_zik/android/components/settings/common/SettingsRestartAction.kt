@@ -32,7 +32,7 @@ import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.glass.controls.GlassCustomChip
-import app.n_zik.android.playback.services.ActiveStreamingCleanup
+import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.typography
 import java.util.UUID

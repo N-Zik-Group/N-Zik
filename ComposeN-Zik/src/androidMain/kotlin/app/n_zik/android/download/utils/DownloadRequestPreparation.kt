@@ -22,7 +22,7 @@ import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.enums.downloadQualityFormatKey
-import app.n_zik.android.playback.services.downloadQualityToInnerTubeX
+import app.n_zik.android.playback.services.streaming.downloadQualityToInnerTubeX
 import app.n_zik.android.utils.ExternalUris
 import app.n_zik.android.utils.artistTextOrDb
 import app.n_zik.android.utils.asSong

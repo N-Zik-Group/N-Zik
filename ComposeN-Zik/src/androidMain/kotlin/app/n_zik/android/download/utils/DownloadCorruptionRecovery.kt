@@ -15,8 +15,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
-import app.n_zik.android.playback.services.SabrIntegrity
-import app.n_zik.android.playback.services.StreamingCacheReaders
+import app.n_zik.android.playback.services.sabr.SabrIntegrity
+import app.n_zik.android.playback.services.cache.StreamingCacheReaders
 
 /** Rechecks the physical attempt that failed a file or digest check. */
 @UnstableApi

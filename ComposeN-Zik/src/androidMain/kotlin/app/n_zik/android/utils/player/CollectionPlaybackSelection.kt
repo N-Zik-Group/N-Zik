@@ -8,7 +8,7 @@ import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.enums.MaxSongs
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.beginImmediateQueueSelection
+import app.n_zik.android.playback.services.metadata.beginImmediateQueueSelection
 import app.n_zik.android.utils.cleaned
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.forcePlay

@@ -36,9 +36,9 @@ import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.SabrIntegrity
-import app.n_zik.android.playback.services.StreamUrlCache
-import app.n_zik.android.playback.services.downloadAvailable
+import app.n_zik.android.playback.services.sabr.SabrIntegrity
+import app.n_zik.android.playback.services.streaming.StreamUrlCache
+import app.n_zik.android.playback.services.sabr.downloadAvailable
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 /** Process-wide entry point for downloads and the state they publish to the app. */

@@ -13,7 +13,7 @@ import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.listentogether.ListenTogetherManager
 import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
-import app.n_zik.android.playback.services.ActiveStreamingCleanup
+import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile

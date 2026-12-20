@@ -25,9 +25,9 @@ import app.n_zik.android.core.profiles.isProcessStorageProfile
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.rescue.ProfileResetSnapshot
 import app.n_zik.android.download.services.ProfileDownloadCommands
-import app.n_zik.android.playback.services.ActiveStreamingCleanup
-import app.n_zik.android.playback.services.StreamingCacheReaders
-import app.n_zik.android.playback.services.isCurrentPlaybackCacheKey
+import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup
+import app.n_zik.android.playback.services.cache.StreamingCacheReaders
+import app.n_zik.android.playback.services.streaming.isCurrentPlaybackCacheKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 /** Uses only the manager already bound to the confirmed active profile. */

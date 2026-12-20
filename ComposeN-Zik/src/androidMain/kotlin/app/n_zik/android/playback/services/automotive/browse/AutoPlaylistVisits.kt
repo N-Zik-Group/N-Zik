@@ -18,8 +18,8 @@ import app.n_zik.android.core.database.podcastSourceBrowseId
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
+import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.playlist.PlaylistRefreshPreferences
 

@@ -21,12 +21,12 @@ import org.robolectric.annotation.Config
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.models.Format
-import app.n_zik.android.playback.services.ActivePlaybackSourceSessions
-import app.n_zik.android.playback.services.PlaybackAudioSourceInfo
-import app.n_zik.android.playback.services.PlaybackSourceSession
-import app.n_zik.android.playback.services.PlaybackSourceType
-import app.n_zik.android.playback.services.SourcePeriodFixture
-import app.n_zik.android.playback.services.StreamingCacheReaders
+import app.n_zik.android.playback.services.streaming.ActivePlaybackSourceSessions
+import app.n_zik.android.playback.services.streaming.PlaybackAudioSourceInfo
+import app.n_zik.android.playback.services.streaming.PlaybackSourceSession
+import app.n_zik.android.playback.services.streaming.PlaybackSourceType
+import app.n_zik.android.playback.services.streaming.SourcePeriodFixture
+import app.n_zik.android.playback.services.cache.StreamingCacheReaders
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)

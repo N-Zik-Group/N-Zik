@@ -7,10 +7,10 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.core.database.PlaybackTrackRow
-import app.n_zik.android.playback.services.SessionMetadataFallbacks
-import app.n_zik.android.playback.services.SessionMetadataFallbacks.playbackArtistTag
-import app.n_zik.android.playback.services.SessionMetadataFallbacks.playbackTitleTag
-import app.n_zik.android.playback.services.withCurrentTrackIdentity
+import app.n_zik.android.playback.services.session.SessionMetadataFallbacks
+import app.n_zik.android.playback.services.session.SessionMetadataFallbacks.playbackArtistTag
+import app.n_zik.android.playback.services.session.SessionMetadataFallbacks.playbackTitleTag
+import app.n_zik.android.playback.services.metadata.withCurrentTrackIdentity
 import app.n_zik.android.utils.asSong
 import io.mockk.every
 import io.mockk.mockkStatic

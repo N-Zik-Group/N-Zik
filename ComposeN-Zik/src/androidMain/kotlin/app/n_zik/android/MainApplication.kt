@@ -63,7 +63,7 @@ import app.n_zik.android.modules.ModuleUpdateStatus
 import app.n_zik.android.musicbrainz.MBCircuitBreakerPersistence
 import app.n_zik.android.musicbrainz.MBLogger
 import app.n_zik.android.musicbrainz.MusicBrainz
-import app.n_zik.android.playback.services.InnerTubeXPlayer
+import app.n_zik.android.playback.services.streaming.InnerTubeXPlayer
 import app.n_zik.android.utils.DEFAULT_PROFILE_ID
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.debug.installStartupDiagnostics

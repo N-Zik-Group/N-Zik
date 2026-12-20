@@ -21,7 +21,7 @@ import app.n_zik.android.components.tab.Search
 import app.n_zik.android.core.network.client.Store
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.extensions.lastfm.isLastfmScrobblingEnabledKey
-import app.n_zik.android.playback.services.clearStreamCaches
+import app.n_zik.android.playback.services.streaming.clearStreamCaches
 import app.n_zik.android.utils.cancelAllSyncs
 import app.n_zik.android.utils.enableYouTubeLoginKey
 import app.n_zik.android.utils.enableYouTubeSyncKey

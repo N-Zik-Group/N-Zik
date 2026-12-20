@@ -51,7 +51,7 @@ import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Event
 import app.n_zik.android.models.Format
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.hasCompleteStreamingEntry
+import app.n_zik.android.playback.services.cache.hasCompleteStreamingEntry
 
 /**
  * Read-only queries added for the PC bridge library routes (story 6b), run on an in-memory

@@ -26,8 +26,8 @@ import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
 import app.n_zik.android.playback.services.automotive.models.AutoPlaylistArtwork
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
-import app.n_zik.android.playback.services.automotive.session.retainAvailableLocalTracks
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
+import app.n_zik.android.playback.services.automotive.session.selection.retainAvailableLocalTracks
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.withPodcastSourceFallback
 import app.n_zik.android.widget.PlaylistQuickPickSource

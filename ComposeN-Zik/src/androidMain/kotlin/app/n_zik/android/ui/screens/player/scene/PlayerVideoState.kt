@@ -12,7 +12,7 @@ import app.n_zik.android.R
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.playback.services.canResolvePlayerVideo
+import app.n_zik.android.playback.services.video.canResolvePlayerVideo
 import app.n_zik.android.ui.screens.player.components.LocalPlayerMusicVideo
 import app.n_zik.android.ui.screens.player.components.PlayerMusicVideo
 import app.n_zik.android.ui.screens.player.overlay.PlayerOverlayState

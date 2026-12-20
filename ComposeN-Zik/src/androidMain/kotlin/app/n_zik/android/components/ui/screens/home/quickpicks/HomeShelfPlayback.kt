@@ -17,7 +17,7 @@ import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.DislikedExclusion
 import app.n_zik.android.playback.services.automotive.browse.handlers.loadAutoHomeSongs
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.models.Mood
 import app.n_zik.android.ui.screens.playlist.loadPlaylistTrackContinuations

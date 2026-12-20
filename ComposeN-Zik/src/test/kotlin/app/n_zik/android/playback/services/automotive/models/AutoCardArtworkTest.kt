@@ -31,7 +31,7 @@ import org.robolectric.annotation.GraphicsMode
 import app.n_zik.android.R
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.widget.PlaylistWidgetManager

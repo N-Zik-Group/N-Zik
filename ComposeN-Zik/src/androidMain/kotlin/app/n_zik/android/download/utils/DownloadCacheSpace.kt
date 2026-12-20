@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
-import app.n_zik.android.playback.services.SabrIntegrity
+import app.n_zik.android.playback.services.sabr.SabrIntegrity
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 @UnstableApi

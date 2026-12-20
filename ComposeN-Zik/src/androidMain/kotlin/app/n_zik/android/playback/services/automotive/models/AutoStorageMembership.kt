@@ -6,11 +6,11 @@ import androidx.media3.exoplayer.offline.Download
 import kotlinx.coroutines.runInterruptible
 
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.playback.services.DigestUse
-import app.n_zik.android.playback.services.downloadAvailable
-import app.n_zik.android.playback.services.probeCacheEntry
-import app.n_zik.android.playback.services.streamingRendition
-import app.n_zik.android.playback.services.verifiedCompleteStreamingLength
+import app.n_zik.android.playback.services.sabr.DigestUse
+import app.n_zik.android.playback.services.sabr.downloadAvailable
+import app.n_zik.android.playback.services.streaming.probeCacheEntry
+import app.n_zik.android.playback.services.streaming.streamingRendition
+import app.n_zik.android.playback.services.cache.verifiedCompleteStreamingLength
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 /** A streaming copy cannot qualify a song for the downloaded folder. */

@@ -26,8 +26,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 import app.n_zik.android.bridge.AudioQuality
-import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
-import app.n_zik.android.playback.services.StreamingCacheReaders
+import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.playback.services.cache.StreamingCacheReaders
 
 @UnstableApi
 @RunWith(RobolectricTestRunner::class)

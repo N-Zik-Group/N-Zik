@@ -10,7 +10,7 @@ import timber.log.Timber
 
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.utils.cacheKey
-import app.n_zik.android.playback.services.StreamingCacheReaders
+import app.n_zik.android.playback.services.cache.StreamingCacheReaders
 
 @UnstableApi
 internal fun captureDownloadOwner(context: Context): ProfileDownloadCommands? = try {

@@ -11,8 +11,8 @@ import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.exoplayer.offline.Download
 import timber.log.Timber
 
-import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
-import app.n_zik.android.playback.services.verifySabrDigest
+import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.playback.services.sabr.verifySabrDigest
 
 /** Checks physical cache files when the download index may still advertise missing spans. */
 @UnstableApi

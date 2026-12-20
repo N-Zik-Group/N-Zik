@@ -23,12 +23,12 @@ import app.n_zik.android.core.ondevice.deviceTag
 import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
-import app.n_zik.android.playback.services.SessionMetadataFallbacks.playbackArtistTag
-import app.n_zik.android.playback.services.SessionMetadataFallbacks.playbackTitleTag
+import app.n_zik.android.playback.services.session.SessionMetadataFallbacks.playbackArtistTag
+import app.n_zik.android.playback.services.session.SessionMetadataFallbacks.playbackTitleTag
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.playback.services.setStoredModifiedTitleMarker
-import app.n_zik.android.playback.services.storedPlaybackTitle
+import app.n_zik.android.playback.services.streaming.setStoredModifiedTitleMarker
+import app.n_zik.android.playback.services.streaming.storedPlaybackTitle
 import app.n_zik.android.stripExplicitEmoji
 import app.n_zik.android.withoutUntrustedExplicitClearPrefix
 import app.n_zik.innertube.Innertube

@@ -18,7 +18,7 @@ import app.n_zik.android.enums.PlaylistSortBy
 import app.n_zik.android.enums.PlaylistsType
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.PlaylistPreview
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.preferences

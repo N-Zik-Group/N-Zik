@@ -16,10 +16,10 @@ import timber.log.Timber
 
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.download.services.ProfileDownloadCommands
-import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
-import app.n_zik.android.playback.services.StreamingCacheReaders
-import app.n_zik.android.playback.services.formatFromRepresentation
-import app.n_zik.android.playback.services.verifySabrDigest
+import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.playback.services.cache.StreamingCacheReaders
+import app.n_zik.android.playback.services.streaming.formatFromRepresentation
+import app.n_zik.android.playback.services.sabr.verifySabrDigest
 
 @UnstableApi
 internal fun Cache.uncertainOwner(key: String): String? =

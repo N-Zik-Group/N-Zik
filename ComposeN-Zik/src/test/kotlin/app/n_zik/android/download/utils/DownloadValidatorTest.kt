@@ -25,7 +25,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-import app.n_zik.android.playback.services.playbackDownloadLength
+import app.n_zik.android.playback.services.streaming.playbackDownloadLength
 
 /** Checks the Media3 cache index against actual span files. */
 @UnstableApi

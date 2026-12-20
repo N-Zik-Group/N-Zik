@@ -12,8 +12,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.n_zik.android.components.rememberSongRowMetadataFlow
 import app.n_zik.android.enums.ContentType
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.committedExplicitMarker
-import app.n_zik.android.playback.services.resolveExplicitMarker
+import app.n_zik.android.playback.services.streaming.committedExplicitMarker
+import app.n_zik.android.playback.services.streaming.resolveExplicitMarker
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.innertube.Innertube
 

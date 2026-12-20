@@ -5,7 +5,7 @@ import kotlinx.coroutines.ensureActive
 import app.n_zik.android.enums.OnDeviceSongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.isExplicitPlaybackTitle
+import app.n_zik.android.playback.services.streaming.isExplicitPlaybackTitle
 
 internal data class OnDeviceSongsProjectionScope(
     val profile: String,

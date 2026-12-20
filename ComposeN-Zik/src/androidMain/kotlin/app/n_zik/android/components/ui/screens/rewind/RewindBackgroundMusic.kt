@@ -27,7 +27,7 @@ import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.createBackgroundMusicDataSourceFactory
+import app.n_zik.android.playback.services.streaming.createBackgroundMusicDataSourceFactory
 import app.n_zik.android.utils.ExternalUris
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 

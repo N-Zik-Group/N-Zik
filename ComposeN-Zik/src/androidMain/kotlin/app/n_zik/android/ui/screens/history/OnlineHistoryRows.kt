@@ -23,8 +23,8 @@ import app.n_zik.android.enums.HistoryType
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.committedExplicitMarker
-import app.n_zik.android.playback.services.isExplicitForPlayback
+import app.n_zik.android.playback.services.streaming.committedExplicitMarker
+import app.n_zik.android.playback.services.streaming.isExplicitForPlayback
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
 import app.n_zik.android.ui.components.playlistSwipeDownload
 import app.n_zik.android.ui.items.SongItemPlaceholder

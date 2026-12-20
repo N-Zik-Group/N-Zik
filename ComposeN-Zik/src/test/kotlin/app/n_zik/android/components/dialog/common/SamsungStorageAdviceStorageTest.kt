@@ -14,7 +14,7 @@ import app.n_zik.android.MainApplication
 import app.n_zik.android.core.profiles.ProfileCacheLocationMigration
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.playback.services.mediaCacheLocation
+import app.n_zik.android.playback.services.cache.mediaCacheLocation
 import app.n_zik.android.utils.DataStoreUtils
 import io.mockk.every
 import io.mockk.mockk

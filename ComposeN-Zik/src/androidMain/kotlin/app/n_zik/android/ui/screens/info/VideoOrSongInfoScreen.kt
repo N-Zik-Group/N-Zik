@@ -68,7 +68,7 @@ import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.models.Info
-import app.n_zik.android.playback.services.isCanonicalRemotePlaybackKey
+import app.n_zik.android.playback.services.streaming.isCanonicalRemotePlaybackKey
 import app.n_zik.android.thumbnailShape
 import app.n_zik.android.topUiRoundnessShape
 import app.n_zik.android.typography

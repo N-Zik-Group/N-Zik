@@ -9,8 +9,8 @@ import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
 import app.n_zik.android.utils.PlayerTrackLinks
 import app.n_zik.android.utils.alignInfosToDisplayOrder
 import app.n_zik.android.utils.resolveTrackArtistName
-import app.n_zik.android.playback.services.SessionMetadataFallbacks.playbackArtistTag
-import app.n_zik.android.playback.services.SessionMetadataFallbacks.playbackTitleTag
+import app.n_zik.android.playback.services.session.SessionMetadataFallbacks.playbackArtistTag
+import app.n_zik.android.playback.services.session.SessionMetadataFallbacks.playbackTitleTag
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.localTrackTag
 import app.n_zik.android.utils.playerTrackName

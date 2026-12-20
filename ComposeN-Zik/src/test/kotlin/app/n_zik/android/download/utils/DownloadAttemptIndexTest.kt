@@ -17,11 +17,11 @@ import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.test.core.app.ApplicationProvider
 import com.metrolist.innertubex.extraction.AudioQuality
 import app.n_zik.android.enums.DownloadQualityFormat
-import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
-import app.n_zik.android.playback.services.DownloadRepresentationMismatch
-import app.n_zik.android.playback.services.requireMatchingDownloadRepresentation
-import app.n_zik.android.playback.services.verifyCompletedRestoredDownload
-import app.n_zik.android.playback.services.verifyDownloadRange
+import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.playback.services.download.DownloadRepresentationMismatch
+import app.n_zik.android.playback.services.download.requireMatchingDownloadRepresentation
+import app.n_zik.android.playback.services.download.verifyCompletedRestoredDownload
+import app.n_zik.android.playback.services.download.verifyDownloadRange
 import io.mockk.mockk
 import org.junit.After
 import org.junit.Assert.assertEquals

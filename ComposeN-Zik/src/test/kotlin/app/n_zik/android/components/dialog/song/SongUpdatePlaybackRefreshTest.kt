@@ -11,7 +11,7 @@ import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
-import app.n_zik.android.playback.services.provisionalExplicitMarker
+import app.n_zik.android.playback.services.streaming.provisionalExplicitMarker
 import app.n_zik.android.renamedSongTitle
 import io.mockk.every
 import io.mockk.mockk

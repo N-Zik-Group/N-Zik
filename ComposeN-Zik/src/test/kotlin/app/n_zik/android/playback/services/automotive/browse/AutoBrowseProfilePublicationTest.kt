@@ -39,8 +39,8 @@ import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.automotive.browse.handlers.BrowseHandler
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
-import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
+import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.utils.activeProfileKey
 import app.n_zik.android.utils.colorPaletteNameKey
 import app.n_zik.android.utils.customThemeDark_accentKey

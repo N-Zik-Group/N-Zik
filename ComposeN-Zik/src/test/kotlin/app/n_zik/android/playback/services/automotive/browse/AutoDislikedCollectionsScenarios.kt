@@ -20,7 +20,7 @@ import app.n_zik.android.playback.services.automotive.browse.handlers.AlbumDetai
 import app.n_zik.android.playback.services.automotive.browse.handlers.AlbumsBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.ArtistDetailHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.ArtistsBrowseHandler
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.preferences
 

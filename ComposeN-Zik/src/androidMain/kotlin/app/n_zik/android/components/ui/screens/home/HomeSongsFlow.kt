@@ -22,8 +22,8 @@ import app.n_zik.android.enums.SongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.hasAvailableStreamingEntry
-import app.n_zik.android.playback.services.isExplicitPlaybackTitle
+import app.n_zik.android.playback.services.cache.hasAvailableStreamingEntry
+import app.n_zik.android.playback.services.streaming.isExplicitPlaybackTitle
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.isUnmatchedImport
 import app.n_zik.android.utils.durationTextToMillis

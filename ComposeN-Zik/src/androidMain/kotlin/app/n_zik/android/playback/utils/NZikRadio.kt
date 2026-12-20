@@ -27,9 +27,9 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.isExplicitForPlayback
+import app.n_zik.android.playback.services.streaming.isExplicitForPlayback
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.playback.services.publishWithCommittedPlaybackMarkers
+import app.n_zik.android.playback.services.streaming.publishWithCommittedPlaybackMarkers
 import app.n_zik.android.utils.autoLoadSongsInQueueKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.discoverKey

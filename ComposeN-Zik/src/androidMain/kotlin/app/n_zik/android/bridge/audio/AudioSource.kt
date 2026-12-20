@@ -24,12 +24,12 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.exceptions.ExplicitContentException
 import app.n_zik.android.playback.exceptions.UnmatchedSongException
-import app.n_zik.android.playback.services.InnerTubeXPlayer
+import app.n_zik.android.playback.services.streaming.InnerTubeXPlayer
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
-import app.n_zik.android.playback.services.audioQualityToInnerTubeX
-import app.n_zik.android.playback.services.completedDownload
-import app.n_zik.android.playback.services.isExplicitPlaybackTitle
-import app.n_zik.android.playback.services.isInnerTubeSessionChangeCancellation
+import app.n_zik.android.playback.services.streaming.audioQualityToInnerTubeX
+import app.n_zik.android.playback.services.streaming.completedDownload
+import app.n_zik.android.playback.services.streaming.isExplicitPlaybackTitle
+import app.n_zik.android.playback.services.streaming.isInnerTubeSessionChangeCancellation
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import java.io.ByteArrayOutputStream
 import java.io.Closeable

@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
-import app.n_zik.android.playback.services.requireDownloadOnline
+import app.n_zik.android.playback.services.download.requireDownloadOnline
 
 class OfflineDownloadPauseTest {
     @Test

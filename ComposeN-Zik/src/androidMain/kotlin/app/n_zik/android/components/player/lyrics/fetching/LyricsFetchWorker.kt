@@ -30,7 +30,7 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.models.Lyrics
-import app.n_zik.android.playback.services.isCanonicalRemotePlaybackKey
+import app.n_zik.android.playback.services.streaming.isCanonicalRemotePlaybackKey
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.lyrics

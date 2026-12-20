@@ -6,8 +6,8 @@ import androidx.media3.common.MediaMetadata
 import app.n_zik.android.R
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.browsableMediaItem
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
-import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
+import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 
 /** Pages content without counting playback actions as songs. */
 object PaginationHelper {

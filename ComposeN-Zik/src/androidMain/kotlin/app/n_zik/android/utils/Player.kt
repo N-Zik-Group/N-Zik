@@ -26,8 +26,8 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.playback.utils.Shuffler
 import kotlinx.coroutines.withContext
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.playback.services.upsertSongInfo
-import app.n_zik.android.playback.services.launchStoredDurationSelection
+import app.n_zik.android.playback.services.streaming.upsertSongInfo
+import app.n_zik.android.playback.services.metadata.launchStoredDurationSelection
 
 val Player.currentWindow: Timeline.Window?
     get() = if (mediaItemCount == 0) null else currentTimeline.getWindow(currentMediaItemIndex, Timeline.Window())

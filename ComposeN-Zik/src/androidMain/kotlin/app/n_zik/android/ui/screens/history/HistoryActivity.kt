@@ -13,7 +13,7 @@ import app.n_zik.android.core.database.ext.HistoryAdditionWithSong
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.RewindPlaylists.portablePlaylistName
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.isExplicitPlaybackTitle
+import app.n_zik.android.playback.services.streaming.isExplicitPlaybackTitle
 import app.n_zik.android.utils.historySourceType
 
 internal data class PlayOrigin(val page: String?, val section: String?)

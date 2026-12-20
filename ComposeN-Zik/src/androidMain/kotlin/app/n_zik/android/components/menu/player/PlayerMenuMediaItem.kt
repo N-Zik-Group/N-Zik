@@ -8,11 +8,11 @@ import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
-import app.n_zik.android.playback.services.committedExplicitMarker
-import app.n_zik.android.playback.services.isExplicitForPlayback
-import app.n_zik.android.playback.services.provisionalExplicitMarker
-import app.n_zik.android.playback.services.setProvisionalExplicitMarker
-import app.n_zik.android.playback.services.setStoredModifiedTitleMarker
+import app.n_zik.android.playback.services.streaming.committedExplicitMarker
+import app.n_zik.android.playback.services.streaming.isExplicitForPlayback
+import app.n_zik.android.playback.services.streaming.provisionalExplicitMarker
+import app.n_zik.android.playback.services.streaming.setProvisionalExplicitMarker
+import app.n_zik.android.playback.services.streaming.setStoredModifiedTitleMarker
 import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
 
 @UnstableApi

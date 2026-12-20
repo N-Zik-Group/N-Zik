@@ -9,13 +9,13 @@ import androidx.media3.exoplayer.offline.DownloadIndex
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.models.Format
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
-import app.n_zik.android.playback.services.expectedSabrDigest
-import app.n_zik.android.playback.services.matchesSabrDigest
-import app.n_zik.android.playback.services.playbackDownloadFormat
-import app.n_zik.android.playback.services.playbackDownloadLength
-import app.n_zik.android.playback.services.preserveLegacyDownloadFormat
-import app.n_zik.android.playback.services.withStoredDownloadTracking
+import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.playback.services.sabr.expectedSabrDigest
+import app.n_zik.android.playback.services.sabr.matchesSabrDigest
+import app.n_zik.android.playback.services.streaming.playbackDownloadFormat
+import app.n_zik.android.playback.services.streaming.playbackDownloadLength
+import app.n_zik.android.playback.services.metadata.preserveLegacyDownloadFormat
+import app.n_zik.android.playback.services.metadata.withStoredDownloadTracking
 
 @UnstableApi
 internal suspend fun publishCachedDownloadFormat(

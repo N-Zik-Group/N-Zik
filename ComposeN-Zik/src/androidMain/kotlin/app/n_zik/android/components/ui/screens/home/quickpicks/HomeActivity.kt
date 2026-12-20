@@ -30,7 +30,7 @@ import app.n_zik.android.core.database.playlistLinkKind
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.RewindPlaylists.rewindDisplayName
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.isExplicitPlaybackTitle
+import app.n_zik.android.playback.services.streaming.isExplicitPlaybackTitle
 import app.n_zik.android.ui.screens.history.HistoryActivity
 import app.n_zik.android.ui.screens.history.historyActivities
 import app.n_zik.android.utils.coroutines.NzikDispatchers

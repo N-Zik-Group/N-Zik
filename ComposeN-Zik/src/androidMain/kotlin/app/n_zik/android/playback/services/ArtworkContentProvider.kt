@@ -25,6 +25,7 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.runBlocking
 import timber.log.Timber
+import app.n_zik.android.playback.services.artwork.LocalArtworkRules
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.core.backup.isLibraryReady

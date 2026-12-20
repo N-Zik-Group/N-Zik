@@ -21,11 +21,11 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.enums.downloadQualityFormatKey
-import app.n_zik.android.playback.services.DownloadCachePromotion
-import app.n_zik.android.playback.services.isCurrentPlaybackCacheKey
-import app.n_zik.android.playback.services.isExplicitPlaybackTitle
+import app.n_zik.android.playback.services.download.DownloadCachePromotion
+import app.n_zik.android.playback.services.streaming.isCurrentPlaybackCacheKey
+import app.n_zik.android.playback.services.streaming.isExplicitPlaybackTitle
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.playback.services.streamUrlCache
+import app.n_zik.android.playback.services.streaming.streamUrlCache
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.isConnectionMetered

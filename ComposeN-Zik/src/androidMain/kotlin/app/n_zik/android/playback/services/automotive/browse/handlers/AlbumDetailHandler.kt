@@ -24,7 +24,7 @@ import app.n_zik.android.playback.services.automotive.models.AutoParentalControl
 import app.n_zik.android.playback.services.automotive.models.AutoSearchState
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.playback.services.mergePageValue
+import app.n_zik.android.playback.services.metadata.mergePageValue
 import app.n_zik.android.ui.screens.playlist.loadPlaylistTrackContinuations
 import app.n_zik.android.ui.screens.playlist.PlaylistContinuationStop
 import app.n_zik.android.ui.screens.playlist.withCurrentPlaylistBrowse

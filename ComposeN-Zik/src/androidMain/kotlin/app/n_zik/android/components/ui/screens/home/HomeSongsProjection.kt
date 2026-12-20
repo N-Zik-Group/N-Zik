@@ -4,7 +4,7 @@ import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.enums.BuiltInPlaylist
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.isExplicitPlaybackTitle
+import app.n_zik.android.playback.services.streaming.isExplicitPlaybackTitle
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.currentCoroutineContext

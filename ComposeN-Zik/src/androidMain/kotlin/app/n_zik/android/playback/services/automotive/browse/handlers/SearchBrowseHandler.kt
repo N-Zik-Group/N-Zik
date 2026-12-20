@@ -2,7 +2,7 @@ package app.n_zik.android.playback.services.automotive.browse.handlers
 
 import android.content.Context
 import app.n_zik.android.playback.services.automotive.models.AutoAccessPolicy
-import app.n_zik.android.playback.services.automotive.session.AutoPlaybackRequestResolver
+import app.n_zik.android.playback.services.automotive.session.selection.AutoPlaybackRequestResolver
 import app.n_zik.android.playback.services.automotive.browse.isUnmatchedPlaylistImport
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
@@ -21,7 +21,7 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.browsableMediaItem
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
 import app.n_zik.android.playback.services.automotive.models.CancellableAutoMediaItemMapper
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.playback.services.isLocal
 
 import app.n_zik.android.utils.getActiveProfile
@@ -29,7 +29,7 @@ import app.n_zik.android.R
 import app.n_zik.android.appTextResources
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.playback.services.automotive.browse.AutoSearchWindowStore
-import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
+import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 
 class SearchBrowseHandler(
     internal val windows: AutoSearchWindowStore = AutoSearchWindowStore(),

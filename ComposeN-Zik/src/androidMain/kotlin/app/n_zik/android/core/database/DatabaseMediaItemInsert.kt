@@ -25,7 +25,7 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.readMediaItemArtistLinks
 import app.n_zik.android.utils.usableTrackArtistName
-import app.n_zik.android.playback.services.PersistentQueueArtwork
+import app.n_zik.android.playback.services.artwork.PersistentQueueArtwork
 import app.n_zik.android.utils.isUserEditedPlaybackAlbumId
 
 @OptIn(UnstableApi::class)

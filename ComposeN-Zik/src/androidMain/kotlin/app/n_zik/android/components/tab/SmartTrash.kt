@@ -32,9 +32,9 @@ import app.n_zik.android.download.utils.ActiveDownloadCleanup
 import app.n_zik.android.enums.BuiltInPlaylist
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.models.Song
-import app.n_zik.android.playback.services.ActiveStreamingCleanup
+import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.StreamingCacheReaders
+import app.n_zik.android.playback.services.cache.StreamingCacheReaders
 import app.n_zik.android.components.tab.toolbar.ConfirmDialog
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.MenuIcon

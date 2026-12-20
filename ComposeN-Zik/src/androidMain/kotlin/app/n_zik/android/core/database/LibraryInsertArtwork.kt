@@ -8,7 +8,7 @@ import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.appContext
 import app.n_zik.android.core.utils.PropUtils
 import app.n_zik.android.playback.services.ArtworkContentProvider
-import app.n_zik.android.playback.services.PersistentQueueArtwork
+import app.n_zik.android.playback.services.artwork.PersistentQueueArtwork
 import app.n_zik.android.utils.getActiveProfile
 
 @OptIn(UnstableApi::class)

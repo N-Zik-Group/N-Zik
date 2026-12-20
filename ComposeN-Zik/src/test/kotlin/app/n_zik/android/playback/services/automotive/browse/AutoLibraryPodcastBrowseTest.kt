@@ -35,9 +35,9 @@ import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.handlers.PlaylistsBrowseHandler
-import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
-import app.n_zik.android.playback.services.automotive.session.AutoSessionCallback
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
+import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
+import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import io.mockk.every
@@ -67,8 +67,7 @@ class AutoLibraryPodcastBrowseTest {
     private lateinit var callback: AutoSessionCallback
     private lateinit var tree: AutoBrowseTree
     private val handler = PlaylistsBrowseHandler()
-    private val downloads = MyDownloadHelper
-    private val originalDownloads = MyDownloadHelper.downloads
+    private val downloads = mockk<MyDownloadHelper>(relaxed = true)
 
     @Before
     fun setUp() {
@@ -78,7 +77,9 @@ class AutoLibraryPodcastBrowseTest {
         Dependencies.init(application)
         context.preferences.edit().clear().commit()
         DataStoreUtils.prefs(context).edit().clear().commit()
-        downloads.downloads = MutableStateFlow(emptyMap())
+        // These synthetic downloads have no backing files in the process cache.
+        every { downloads.boundDownloadCache() } returns null
+        every { downloads.downloads } returns MutableStateFlow(emptyMap())
         mockkObject(NetworkQualityHelper)
         every { NetworkQualityHelper.isNetworkConnected(any()) } returns true
         onDatabase { DatabaseInitializer.Instance.clearAllTables() }
@@ -95,7 +96,6 @@ class AutoLibraryPodcastBrowseTest {
         onDatabase { DatabaseInitializer.Instance.clearAllTables() }
         context.preferences.edit().clear().commit()
         DataStoreUtils.prefs(context).edit().clear().commit()
-        downloads.downloads = originalDownloads
         unmockkAll()
     }
 
@@ -364,7 +364,7 @@ class AutoLibraryPodcastBrowseTest {
             DownloadRequest.Builder("downloaded", Uri.parse("https://example.test/downloaded")).build(),
             Download.STATE_COMPLETED, 0L, 0L, 0L, Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE,
         )
-        downloads.downloads = MutableStateFlow(mapOf("downloaded" to completed))
+        downloads.downloads.value = mapOf("downloaded" to completed)
         every { NetworkQualityHelper.isNetworkConnected(any()) } returns false
         val groups = browse(AutoSessionConstants.ID_PLAYLISTS_YT)
         assertTrue(groups.any { it.mediaId == AutoSessionConstants.ID_PLAYLISTS_YT_PODCASTS })

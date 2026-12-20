@@ -117,7 +117,7 @@ import app.n_zik.android.ui.saveable.TolerantStringStateSaver
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.LocalPlaybackPositionClock
 import kotlinx.coroutines.flow.emptyFlow
-import app.n_zik.android.playback.services.isCanonicalLocalPlaybackKey
+import app.n_zik.android.playback.services.streaming.isCanonicalLocalPlaybackKey
 import app.n_zik.android.utils.resolvePlayerTrackName
 import app.n_zik.android.utils.resolveTrackArtistName
 import app.n_zik.android.components.dialog.player.ShowOffsetDialog

@@ -19,9 +19,9 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.automotive.browse.handlers.AlbumsBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.ArtistsBrowseHandler
 import app.n_zik.android.playback.services.automotive.browse.handlers.AutoDeviceGroupsBrowseHandler
-import app.n_zik.android.playback.services.automotive.session.AutoMediaIdContract
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants.ID_ALBUMS_ONDEVICE
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants.ID_ARTISTS_ONDEVICE
+import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants.ID_ALBUMS_ONDEVICE
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants.ID_ARTISTS_ONDEVICE
 import app.n_zik.android.utils.homeAlbumsOrderKey
 import app.n_zik.android.utils.homeArtistsOrderKey
 import app.n_zik.android.utils.preferences

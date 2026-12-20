@@ -35,10 +35,10 @@ import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.profiles.waveformsDir
 import app.n_zik.android.download.utils.cacheKey
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
-import app.n_zik.android.playback.services.StreamingCacheReaders
-import app.n_zik.android.playback.services.completeStreamingLength
-import app.n_zik.android.playback.services.completedDownload
-import app.n_zik.android.playback.services.playbackDownloadLength
+import app.n_zik.android.playback.services.cache.StreamingCacheReaders
+import app.n_zik.android.playback.services.cache.completeStreamingLength
+import app.n_zik.android.playback.services.streaming.completedDownload
+import app.n_zik.android.playback.services.streaming.playbackDownloadLength
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
 

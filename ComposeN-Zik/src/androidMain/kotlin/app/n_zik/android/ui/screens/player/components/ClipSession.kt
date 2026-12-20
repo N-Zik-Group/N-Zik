@@ -26,14 +26,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
-import app.n_zik.android.playback.services.AutoVideoQuality
-import app.n_zik.android.playback.services.VideoThroughput
-import app.n_zik.android.playback.services.createPlayerVideoMediaSource
-import app.n_zik.android.playback.services.PlayerVideoSource
-import app.n_zik.android.playback.services.PlayerVideoStream
-import app.n_zik.android.playback.services.SabrBootstrapExpiredException
-import app.n_zik.android.playback.services.videoHeightLimit
-import app.n_zik.android.playback.services.videoQualityForNetwork
+import app.n_zik.android.playback.services.video.AutoVideoQuality
+import app.n_zik.android.playback.services.video.VideoThroughput
+import app.n_zik.android.playback.services.video.createPlayerVideoMediaSource
+import app.n_zik.android.playback.services.video.PlayerVideoSource
+import app.n_zik.android.playback.services.video.PlayerVideoStream
+import app.n_zik.android.playback.services.sabr.SabrBootstrapExpiredException
+import app.n_zik.android.playback.services.video.videoHeightLimit
+import app.n_zik.android.playback.services.video.videoQualityForNetwork
 import app.n_zik.android.R
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.utils.coroutines.NzikDispatchers

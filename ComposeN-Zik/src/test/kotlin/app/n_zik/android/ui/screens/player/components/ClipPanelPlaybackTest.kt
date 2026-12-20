@@ -21,9 +21,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import app.n_zik.android.playback.services.PlayerVideoSource
-import app.n_zik.android.playback.services.PlayerVideoStream
-import app.n_zik.android.playback.services.SabrBootstrapExpiredException
+import app.n_zik.android.playback.services.video.PlayerVideoSource
+import app.n_zik.android.playback.services.video.PlayerVideoStream
+import app.n_zik.android.playback.services.sabr.SabrBootstrapExpiredException
 import app.n_zik.innertube.requests.CaptionSelectionUnavailable
 import app.n_zik.innertube.requests.ClipCaptions
 import app.n_zik.innertube.requests.ClipCue

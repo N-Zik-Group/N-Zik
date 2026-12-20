@@ -6,9 +6,9 @@ import androidx.media3.datasource.cache.ContentMetadataMutations
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.Downloader
 import app.n_zik.android.models.Format
-import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
-import app.n_zik.android.playback.services.DownloadRepresentationMismatch
-import app.n_zik.android.playback.services.DownloadStreamFormat
+import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.playback.services.download.DownloadRepresentationMismatch
+import app.n_zik.android.playback.services.download.DownloadStreamFormat
 import timber.log.Timber
 
 @get:UnstableApi

@@ -38,7 +38,7 @@ import app.n_zik.android.components.player.actions.rememberOverlayButtons
 import app.n_zik.android.components.ui.app.MenuStackContent
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.enums.TransitionEffect
-import app.n_zik.android.playback.services.PlayerVideoStream
+import app.n_zik.android.playback.services.video.PlayerVideoStream
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

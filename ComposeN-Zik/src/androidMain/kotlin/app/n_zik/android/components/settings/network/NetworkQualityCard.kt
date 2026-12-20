@@ -24,7 +24,7 @@ import app.n_zik.android.components.settings.common.videoQualityOptions
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.enums.AudioQualityFormat
 import app.n_zik.android.enums.ImageQualityFormat
-import app.n_zik.android.playback.services.RESTRICTED_VIDEO_HEIGHT
+import app.n_zik.android.playback.services.video.RESTRICTED_VIDEO_HEIGHT
 import app.n_zik.android.utils.DEFAULT_VIDEO_QUALITY
 import app.n_zik.android.utils.audioQualityFormatKey
 import app.n_zik.android.utils.imageQualityFormatKey

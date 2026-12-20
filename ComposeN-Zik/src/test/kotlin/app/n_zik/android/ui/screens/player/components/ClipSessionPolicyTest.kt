@@ -19,8 +19,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.playback.services.PlayerVideoSource
-import app.n_zik.android.playback.services.PlayerVideoStream
+import app.n_zik.android.playback.services.video.PlayerVideoSource
+import app.n_zik.android.playback.services.video.PlayerVideoStream
 
 @RunWith(RobolectricTestRunner::class)
 class ClipSessionPolicyTest {

@@ -5,7 +5,7 @@ import androidx.media3.common.Player
 import app.n_zik.android.utils.forcePlayAtIndex
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
-import app.n_zik.android.playback.services.upsertSongInfo
+import app.n_zik.android.playback.services.streaming.upsertSongInfo
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -71,7 +71,7 @@ class ForcePlayAtIndexDispatchTest {
 
         // upsertSongInfo is called from inside the body, after both the queue conversion and the
         // Main-dispatched playback start, so its caller thread is the join point for the body.
-        mockkStatic("app.n_zik.android.playback.services.StreamResolverKt")
+        mockkStatic("app.n_zik.android.playback.services.streaming.StreamResolverKt")
         var bodyThread: String? = null
         coEvery { upsertSongInfo(any(), any()) } answers {
             bodyThread = Thread.currentThread().name

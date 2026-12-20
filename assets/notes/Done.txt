@@ -2876,3 +2876,11 @@ Other:
 - test(player): isolate the Android context used by long presses
   - SmallActionRoundnessTest now supplies the Robolectric application to appContext() for toolbar messages and releases the mock after each test.
   - Preserved the original corner and interaction assertions.
+Refactor:
+- refactor(playback): organize playback services and Android Auto sessions by responsibility
+  - Moved 133 Kotlin sources and 136 test files into dedicated packages and updated callers, StreamResolverKt mock targets and maintenance paths.
+  - Kept PlayerServiceModern, its notification receiver and ArtworkContentProvider at their original Android component names.
+Other:
+- test(playback): isolate download, history and guest search fixtures
+  - AutoLibraryPodcastBrowseTest now isolates synthetic downloads from the shared cache. RestoredDownloadHttpTest uses a matching network scope for cached URLs.
+  - PlayerServiceModernAudioStartupTest isolates local history recording to exercise sync direction. StreamResolverPageCacheTestBase stubs guestSearchItems for video artist lookups.

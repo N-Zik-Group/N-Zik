@@ -71,10 +71,10 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.enums.ThumbnailCoverType
 import app.n_zik.android.enums.ThumbnailType
-import app.n_zik.android.playback.services.isDnsFailure
+import app.n_zik.android.playback.services.engine.isDnsFailure
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.playback.services.isRawConnectionFailure
-import app.n_zik.android.playback.services.isStreamResolutionOffline
+import app.n_zik.android.playback.services.engine.isRawConnectionFailure
+import app.n_zik.android.playback.services.engine.isStreamResolutionOffline
 import app.n_zik.android.thumbnailShape
 import app.n_zik.android.extensions.nextvisualizer.views.NextVisualizer
 import app.n_zik.android.ui.components.themed.RotateThumbnailCoverAnimation

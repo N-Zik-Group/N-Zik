@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import app.n_zik.android.R
-import app.n_zik.android.playback.services.PlaybackSourceType
+import app.n_zik.android.playback.services.streaming.PlaybackSourceType
 
 class StatsForNerdsSourceTest {
     @Test

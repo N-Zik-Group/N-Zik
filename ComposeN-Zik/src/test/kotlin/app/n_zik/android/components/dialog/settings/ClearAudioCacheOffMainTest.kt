@@ -9,8 +9,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 
-import app.n_zik.android.playback.services.ActiveStreamingCleanup.Outcome
-import app.n_zik.android.playback.services.StreamingCacheReaders
+import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup.Outcome
+import app.n_zik.android.playback.services.cache.StreamingCacheReaders
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 @UnstableApi

@@ -18,7 +18,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 import app.n_zik.android.download.services.ProfileDownloadCommands
-import app.n_zik.android.playback.services.StreamingCacheReaders
+import app.n_zik.android.playback.services.cache.StreamingCacheReaders
 
 @UnstableApi
 internal suspend fun <T> withDownloadBinding(owner: ProfileDownloadCommands, cache: Cache, block: suspend () -> T): T {

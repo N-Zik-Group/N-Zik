@@ -33,11 +33,11 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 
 import app.n_zik.android.enums.PlayerOpeningMode
-import app.n_zik.android.playback.services.SabrBootstrapExpiredException
-import app.n_zik.android.playback.services.canResolvePlayerVideo
-import app.n_zik.android.playback.services.isExpiredUrlError
-import app.n_zik.android.playback.services.resolvePlayerVideo
-import app.n_zik.android.playback.services.videoQualityForNetwork
+import app.n_zik.android.playback.services.sabr.SabrBootstrapExpiredException
+import app.n_zik.android.playback.services.video.canResolvePlayerVideo
+import app.n_zik.android.playback.services.engine.isExpiredUrlError
+import app.n_zik.android.playback.services.video.resolvePlayerVideo
+import app.n_zik.android.playback.services.video.videoQualityForNetwork
 import app.n_zik.android.utils.DEFAULT_VIDEO_QUALITY
 import app.n_zik.android.utils.durationTextToMillis
 import app.n_zik.android.utils.playerLastModeWasVideoKey

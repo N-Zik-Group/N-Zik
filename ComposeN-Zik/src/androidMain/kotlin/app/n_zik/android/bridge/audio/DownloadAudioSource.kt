@@ -10,9 +10,9 @@ import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.exoplayer.offline.Download
 import app.n_zik.android.download.utils.cacheKey
-import app.n_zik.android.playback.services.StreamingCacheReaders
-import app.n_zik.android.playback.services.matchesSabrDigest
-import app.n_zik.android.playback.services.playbackDownloadLength
+import app.n_zik.android.playback.services.cache.StreamingCacheReaders
+import app.n_zik.android.playback.services.sabr.matchesSabrDigest
+import app.n_zik.android.playback.services.streaming.playbackDownloadLength
 import java.io.Closeable
 import java.io.IOException
 

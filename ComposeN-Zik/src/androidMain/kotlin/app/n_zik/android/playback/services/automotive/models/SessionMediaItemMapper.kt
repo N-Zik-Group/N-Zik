@@ -13,7 +13,7 @@ import androidx.media3.session.MediaConstants.EXTRAS_KEY_IS_EXPLICIT
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.hasExplicitPrefix
-import app.n_zik.android.playback.services.setStoredModifiedTitleMarker
+import app.n_zik.android.playback.services.streaming.setStoredModifiedTitleMarker
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
 import app.n_zik.android.utils.cropVideoThumbnailsKey
@@ -28,12 +28,12 @@ import app.n_zik.android.appContext
 import app.n_zik.android.core.coil.thumbnail
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
-import app.n_zik.android.playback.services.LocalArtworkRules
-import app.n_zik.android.playback.services.SessionDurationMetadata
-import app.n_zik.android.playback.services.SessionMetadataFallbacks
+import app.n_zik.android.playback.services.artwork.LocalArtworkRules
+import app.n_zik.android.playback.services.session.SessionDurationMetadata
+import app.n_zik.android.playback.services.session.SessionMetadataFallbacks
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.browsableMediaItem
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import java.io.File

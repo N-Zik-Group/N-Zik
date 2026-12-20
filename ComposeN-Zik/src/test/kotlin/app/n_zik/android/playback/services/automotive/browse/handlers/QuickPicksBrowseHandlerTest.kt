@@ -33,7 +33,7 @@ import app.n_zik.android.download.utils.MyDownloadHelper
 
 import app.n_zik.android.playback.services.automotive.browse.TestApplication
 
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 
 import app.n_zik.innertube.Innertube
 

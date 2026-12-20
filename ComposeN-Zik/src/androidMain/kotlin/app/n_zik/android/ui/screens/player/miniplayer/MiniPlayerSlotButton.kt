@@ -59,7 +59,7 @@ import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.PendingMiniPlayerAction
 import app.n_zik.android.enums.QueueLoopType
 import app.n_zik.android.listentogether.guestLockedAlpha
-import app.n_zik.android.playback.services.AudioOutputManager
+import app.n_zik.android.playback.services.audio.AudioOutputManager
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.components.player.actions.PlayerChangingAction
 import app.n_zik.android.playback.services.isLocal

@@ -32,10 +32,10 @@ import app.n_zik.android.enums.DownloadQualityFormat
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.models.Format
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
-import app.n_zik.android.playback.services.observePlaybackCacheCoverage
-import app.n_zik.android.playback.services.PlaybackSourceType
-import app.n_zik.android.playback.services.PlaybackTransportKind
-import app.n_zik.android.playback.services.progressiveCacheCoverage
+import app.n_zik.android.playback.services.cache.observePlaybackCacheCoverage
+import app.n_zik.android.playback.services.streaming.PlaybackSourceType
+import app.n_zik.android.playback.services.streaming.PlaybackTransportKind
+import app.n_zik.android.playback.services.cache.progressiveCacheCoverage
 import app.n_zik.android.R
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.utils.coroutines.NzikDispatchers

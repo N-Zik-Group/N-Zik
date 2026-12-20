@@ -17,8 +17,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
-import app.n_zik.android.playback.services.StreamingCacheReaders
-import app.n_zik.android.playback.services.verifySabrDigest
+import app.n_zik.android.playback.services.cache.StreamingCacheReaders
+import app.n_zik.android.playback.services.sabr.verifySabrDigest
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 // In-memory only. The index and original cache key stay intact until a manual retry.

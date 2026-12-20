@@ -24,7 +24,7 @@ import app.n_zik.android.playback.services.automotive.browse.AutoRewindDislikedB
 import app.n_zik.android.playback.services.automotive.browse.AutoRewindDislikedBrowseTestFixtures.seedDislikeContainers
 import app.n_zik.android.playback.services.automotive.browse.AutoRewindDislikedBrowseTestFixtures.seedRewindPlaylists
 import app.n_zik.android.playback.services.automotive.browse.AutoRewindDislikedBrowseTestFixtures.seedSongs
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.utils.defaultFolderKey
 import app.n_zik.android.utils.excludeDislikedAlbumsKey
 import app.n_zik.android.utils.excludeDislikedArtistsKey

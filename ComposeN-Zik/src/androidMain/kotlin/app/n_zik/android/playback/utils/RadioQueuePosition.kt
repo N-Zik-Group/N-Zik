@@ -6,7 +6,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 
-import app.n_zik.android.playback.services.playbackWindowUid
+import app.n_zik.android.playback.services.streaming.playbackWindowUid
 
 // Crossfade clones the playlist into a second player, where window UIDs can change.
 internal data class RadioQueueEntry(val index: Int, val item: MediaItem)

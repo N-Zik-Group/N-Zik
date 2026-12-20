@@ -15,15 +15,15 @@ import androidx.media3.exoplayer.offline.DownloaderFactory
 
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.enums.DownloadQualityFormat
-import app.n_zik.android.playback.services.DOWNLOAD_REPRESENTATION_KEY
-import app.n_zik.android.playback.services.DownloadCdnRetry
-import app.n_zik.android.playback.services.DownloadStreamFormat
-import app.n_zik.android.playback.services.StreamingCacheReaders
-import app.n_zik.android.playback.services.createDownloadDataSourceFactory
-import app.n_zik.android.playback.services.downloadQualityToInnerTubeX
-import app.n_zik.android.playback.services.requireDownloadOnline
-import app.n_zik.android.playback.services.verifyCompletedRestoredDownload
-import app.n_zik.android.playback.services.verifyRestoredDownload
+import app.n_zik.android.playback.services.download.DOWNLOAD_REPRESENTATION_KEY
+import app.n_zik.android.playback.services.download.DownloadCdnRetry
+import app.n_zik.android.playback.services.download.DownloadStreamFormat
+import app.n_zik.android.playback.services.cache.StreamingCacheReaders
+import app.n_zik.android.playback.services.download.createDownloadDataSourceFactory
+import app.n_zik.android.playback.services.streaming.downloadQualityToInnerTubeX
+import app.n_zik.android.playback.services.download.requireDownloadOnline
+import app.n_zik.android.playback.services.download.verifyCompletedRestoredDownload
+import app.n_zik.android.playback.services.download.verifyRestoredDownload
 import app.n_zik.android.utils.isConnectionMetered
 
 @UnstableApi

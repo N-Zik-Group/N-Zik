@@ -20,7 +20,7 @@ import app.n_zik.android.models.Artist
 import app.n_zik.android.core.database.storeAlbumSourceMembership
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import androidx.compose.ui.platform.LocalContext
-import app.n_zik.android.playback.services.mergePageValue
+import app.n_zik.android.playback.services.metadata.mergePageValue
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged

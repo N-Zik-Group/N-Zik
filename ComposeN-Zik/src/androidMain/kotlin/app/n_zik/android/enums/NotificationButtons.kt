@@ -10,13 +10,13 @@ import androidx.media3.common.Player.REPEAT_MODE_ONE
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.SessionCommand
 import app.n_zik.android.R
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants.CommandSearch
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants.CommandStartRadio
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants.CommandToggleDownload
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants.CommandToggleLike
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants.CommandToggleDiscover
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants.CommandToggleRepeatMode
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants.CommandToggleShuffle
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants.CommandSearch
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants.CommandStartRadio
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants.CommandToggleDownload
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants.CommandToggleLike
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants.CommandToggleDiscover
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants.CommandToggleRepeatMode
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants.CommandToggleShuffle
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.core.enums.TextView
 

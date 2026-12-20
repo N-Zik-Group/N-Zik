@@ -12,11 +12,11 @@ import app.n_zik.android.components.discoverButtonIconRes
 import app.n_zik.android.components.radioButtonIconRes
 import app.n_zik.android.components.shuffleButtonIconRes
 import app.n_zik.android.enums.NotificationButtons
-import app.n_zik.android.playback.services.automotive.session.AutoSessionConstants
-import app.n_zik.android.playback.services.discoverCommandButtonIconRes
-import app.n_zik.android.playback.services.radioCommandButtonIconRes
-import app.n_zik.android.playback.services.radioCommandButtonLabelRes
-import app.n_zik.android.playback.services.shuffleOkFlashIconRes
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
+import app.n_zik.android.playback.services.notifications.discoverCommandButtonIconRes
+import app.n_zik.android.playback.services.notifications.radioCommandButtonIconRes
+import app.n_zik.android.playback.services.notifications.radioCommandButtonLabelRes
+import app.n_zik.android.playback.services.notifications.shuffleOkFlashIconRes
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])

@@ -62,7 +62,7 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.modules.FfmpegModule
 import app.n_zik.android.modules.ModuleState
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.StreamingCacheReaders
+import app.n_zik.android.playback.services.cache.StreamingCacheReaders
 import app.n_zik.android.R
 import app.n_zik.android.utils.ToastRelay
 

@@ -68,7 +68,7 @@ import app.n_zik.android.enums.OnboardingStep
 import app.n_zik.android.enums.PendingMiniPlayerAction
 import app.n_zik.android.intents.MainActivityLibraryIntentCoordinator
 import app.n_zik.android.intents.RewindPlaylistNotificationTarget
-import app.n_zik.android.playback.services.ActiveStreamingCleanup
+import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.startup.MainActivityStaleDownloadWarning
 import app.n_zik.android.startup.SettingsPlayerRestart
