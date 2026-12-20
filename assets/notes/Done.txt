@@ -2833,3 +2833,14 @@ Other:
   - Run check_maintenance.py locally or in Android checks to scan Kotlin sources, tests and initialized submodules with Detekt and ktlint. Android Lint checks unused Debug resources. The line check starts at 501 lines.
   - Compare findings with reviewed exceptions and report stale entries separately. Check analyzer file counts and probe diagnostics before publishing a local result.
   - Keep the analysis tools outside regular builds. Regression tests cover the six cleanup cases, submodule discovery, declaration matching and incomplete reports.
+- chore(checks): add a read-only Kotlin organization inventory
+  - Run check_organization.py alone or use check_maintenance.py --organization to report package paths, module totals and files for review.
+  - Track exact path exceptions in organization.json. Tests cover stale exceptions, incomplete inputs and advisory findings.
+Refactor:
+- refactor(innertube): align four model paths with their declared packages
+  - Moved MenuModalModels.kt to charts and BrowsePodcastsResponse.kt, PodcastBrowseMenuModels.kt and PodcastNavigationModels.kt to podcasts.
+  - All four files retain their original contents and package declarations.
+Other:
+- test(innertube): verify anonymous album clips in both browse modes
+  - InnertubeBrowseExecutionTest checks that clip requests omit credentials and selected account details.
+  - Localized recommendations still follow the browse login setting and preserve the original locale.
