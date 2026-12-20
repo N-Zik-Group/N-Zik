@@ -3,7 +3,7 @@ package app.n_zik.android.components.ui.screens.artist
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 
-import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.components.search.matchesCollectionSearch
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
 import app.n_zik.android.components.ui.CollectionSmartShuffle

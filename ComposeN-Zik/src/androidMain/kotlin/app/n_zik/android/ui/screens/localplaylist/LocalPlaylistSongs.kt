@@ -28,12 +28,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.MONTHLY_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MONTHLY_PREFIX
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.components.menu.withMenuClick
 import app.n_zik.android.components.menu.openExternalMenuLink
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.dialog.common.RenderAboveMenu
 import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
 import app.n_zik.android.components.dialog.playlist.PlaylistInsertionDialog

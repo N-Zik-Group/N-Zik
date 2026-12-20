@@ -37,6 +37,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowView
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassAreaMode
 import app.n_zik.android.components.glass.policy.GlassSettings
@@ -265,7 +266,7 @@ class GlassQueueRowSceneTest {
                                 items(2) { index ->
                                     app.n_zik.android.components.SongItem(
                                         app.n_zik.android.models.Song(if (index == 0) "local:neighbor" else "local:current",
-                                            "${app.n_zik.android.EXPLICIT_PREFIX}Current", "Artist", "1:00", null),
+                                            "${EXPLICIT_PREFIX}Current", "Artist", "1:00", null),
                                         showThumbnail = false, isLiked = true, inPlaylist = false,
                                         backgroundColor = Color.Transparent,
                                         thumbnailOverlay = { Box(Modifier.size(48.dp).background(Color.Green)) })

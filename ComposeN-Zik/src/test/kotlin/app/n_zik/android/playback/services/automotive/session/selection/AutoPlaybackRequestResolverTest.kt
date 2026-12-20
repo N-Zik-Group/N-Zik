@@ -8,12 +8,12 @@ import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
-import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
@@ -61,7 +61,7 @@ class AutoPlaybackRequestResolverTest {
 
     @Before fun setup() {
         context = RuntimeEnvironment.getApplication()
-        mockkStatic("app.n_zik.android.GlobalVarsKt", "app.n_zik.innertube.requests.QueueKt", "app.n_zik.innertube.requests.SearchPageKt",
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt", "app.n_zik.innertube.requests.QueueKt", "app.n_zik.innertube.requests.SearchPageKt",
             "app.n_zik.android.core.ondevice.DeviceLibraryKt")
         every { appContext() } returns context
         context.preferences.edit().clear().commit()

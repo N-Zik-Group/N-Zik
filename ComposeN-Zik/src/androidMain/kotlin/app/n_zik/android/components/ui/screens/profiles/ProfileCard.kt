@@ -37,8 +37,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
-import app.n_zik.android.artistThumbnailShape
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.artistThumbnailShape
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.controls.PageIconButton
 import app.n_zik.android.components.glass.controls.glassChipBackground
@@ -50,10 +50,10 @@ import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.extensions.lastfm.lastfmAvatarUrlKey
 import app.n_zik.android.extensions.lastfm.lastfmSessionKey
 import app.n_zik.android.extensions.lastfm.lastfmUsernameKey
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.FACE_INITIALS_COLOR_COUNT
 import app.n_zik.android.utils.FACE_SOURCE_PROFILE
 import app.n_zik.android.utils.FaceAvatar

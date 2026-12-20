@@ -1,11 +1,5 @@
-package app.n_zik.android
+package app.n_zik.android.intents
 
-import app.n_zik.android.intents.DeferredLibraryIntents
-import app.n_zik.android.intents.initialLibraryUri
-import app.n_zik.android.intents.PendingLibraryNavigation
-import app.n_zik.android.intents.RewindPlaylistNotificationTarget
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.rewind.RewindPlaylists
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -24,6 +18,10 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.MainActivity
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.rewind.RewindPlaylists
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)

@@ -31,12 +31,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.ui.sliders.CircularSlider
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.formatAsDuration
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 private const val MINUTES_TO_MILLIS = 60 * 1000L
 private const val STEP_MINUTES = 5

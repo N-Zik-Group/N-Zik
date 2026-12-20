@@ -49,8 +49,8 @@ import app.n_zik.android.playback.services.streaming.CachedStreamUrl
 import app.n_zik.android.playback.services.streaming.PlaybackTransportSession
 import app.n_zik.android.playback.services.streaming.StreamNetworkScope
 import app.n_zik.android.playback.services.streaming.captureStreamNetworkScope
-import app.n_zik.android.EXPLICIT_PREFIX
-import app.n_zik.android.appContext
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.core.network.fullOfflineModeKey
@@ -213,7 +213,7 @@ class RestoredDownloadHttpTest {
         val provider = StandaloneDatabaseProvider(context)
         val cache = SimpleCache(temp.newFolder("downloads"), NoOpCacheEvictor(), provider)
         val songs = mockk<SongTable>()
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         mockkObject(Database)
         try {
             every { appContext() } returns context
@@ -251,7 +251,7 @@ class RestoredDownloadHttpTest {
         } finally {
             context.preferences.edit().remove(parentalControlEnabledKey).commit()
             unmockkObject(Database)
-            unmockkStatic("app.n_zik.android.GlobalVarsKt")
+            unmockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
             cache.release()
             provider.close()
         }
@@ -275,7 +275,7 @@ class RestoredDownloadHttpTest {
         val provider = StandaloneDatabaseProvider(context)
         val cache = SimpleCache(temp.newFolder(), NoOpCacheEvictor(), provider)
         val client = OkHttpClient.Builder().callTimeout(5, TimeUnit.SECONDS).build()
-        mockkStatic("app.n_zik.android.GlobalVarsKt", "app.n_zik.android.utils.DataSourceKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt", "app.n_zik.android.utils.DataSourceKt")
         try {
             every { appContext() } returns context
             context.preferences.edit().putBoolean(allowMobileDownloadsKey, true).commit()
@@ -309,7 +309,7 @@ class RestoredDownloadHttpTest {
             context.preferences.edit().remove(allowMobileDownloadsKey).commit()
             unmockkStatic(::captureStreamNetworkScope)
             MyDownloadHelper.songUrlCache.invalidate(videoId)
-            unmockkStatic("app.n_zik.android.GlobalVarsKt", "app.n_zik.android.utils.DataSourceKt")
+            unmockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt", "app.n_zik.android.utils.DataSourceKt")
             client.connectionPool.evictAll()
             cache.release()
             provider.close()

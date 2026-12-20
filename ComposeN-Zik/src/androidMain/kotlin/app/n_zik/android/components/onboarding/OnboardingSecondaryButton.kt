@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.controls.PageButton
 import app.n_zik.android.components.glass.feedback.GlassNativeSurfaceBounds
@@ -19,7 +19,7 @@ import app.n_zik.android.components.glass.material.glassAreaContour
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassContour
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** Permission actions keep their native variant and replace its surface only in Glass. */
 @Composable

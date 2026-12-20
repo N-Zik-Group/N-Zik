@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import androidx.compose.ui.draw.clip
 
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 import android.annotation.SuppressLint
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -43,10 +43,10 @@ import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.compose.persist.persist
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.newReleaseCatalogue
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.core.database.BookmarkStateManager
 import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.HeaderWithIcon
 import app.n_zik.android.ui.items.AlbumItem

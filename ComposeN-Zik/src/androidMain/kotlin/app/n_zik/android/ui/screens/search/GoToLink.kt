@@ -24,8 +24,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.appContext
-import app.n_zik.android.colorPalette
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.InputTextField
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard

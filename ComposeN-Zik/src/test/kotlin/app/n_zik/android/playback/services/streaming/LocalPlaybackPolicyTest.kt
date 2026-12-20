@@ -13,7 +13,7 @@ import androidx.media3.exoplayer.source.ShuffleOrder
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.models.Song
-import app.n_zik.android.renamedSongTitle
+import app.n_zik.android.core.metadata.renamedSongTitle
 import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
 import io.mockk.coEvery
 import io.mockk.every

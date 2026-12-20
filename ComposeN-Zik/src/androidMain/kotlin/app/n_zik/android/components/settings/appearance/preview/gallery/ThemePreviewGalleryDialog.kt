@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.material.LocalIndependentGlassBackdrop
 import app.n_zik.android.components.glass.controls.PageButton
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop

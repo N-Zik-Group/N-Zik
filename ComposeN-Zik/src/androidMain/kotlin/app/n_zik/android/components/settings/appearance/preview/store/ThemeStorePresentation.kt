@@ -38,12 +38,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext

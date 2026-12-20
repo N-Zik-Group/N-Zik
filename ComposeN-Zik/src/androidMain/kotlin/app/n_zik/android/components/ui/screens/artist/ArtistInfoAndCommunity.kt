@@ -14,7 +14,7 @@ import app.n_zik.innertube.requests.ArtistPage
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.extensions.musicbrainz.MBMetadataHelper
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.appTextResources
+import app.n_zik.android.core.runtime.appTextResources
 import app.n_zik.android.R
 import app.n_zik.android.components.musicbrainz.InfoAndCommunity
 import app.n_zik.android.components.ui.screens.album.Translate

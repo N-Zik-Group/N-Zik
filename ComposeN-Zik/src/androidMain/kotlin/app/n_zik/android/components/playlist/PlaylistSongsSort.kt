@@ -2,7 +2,7 @@ package app.n_zik.android.components.playlist
 
 import androidx.compose.ui.draw.clip
 
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.BasicText
@@ -14,7 +14,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.enums.PlaylistSongSortBy
 import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.utils.rememberPreference

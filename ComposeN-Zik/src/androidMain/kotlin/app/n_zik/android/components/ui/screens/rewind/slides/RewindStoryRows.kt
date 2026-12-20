@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 import app.n_zik.android.R
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.components.ui.screens.rewind.RewindData
 import app.n_zik.android.components.ui.screens.rewind.RewindLevel
 

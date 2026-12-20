@@ -25,13 +25,13 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DefaultDialog
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.ui.screens.home.header.GlassHomeChips
 import app.n_zik.android.components.ui.toggles.Switch
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 
 @Composable

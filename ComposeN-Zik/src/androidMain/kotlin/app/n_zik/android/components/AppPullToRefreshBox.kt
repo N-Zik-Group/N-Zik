@@ -54,7 +54,7 @@ import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.pullrefresh.rememberPullRefreshOverlayInsetProvider
 import app.n_zik.android.components.theme.LocalNativeSurfaceMix
 import app.n_zik.android.components.theme.paletteDarkness
-import app.n_zik.android.isPitchBlackSurface
+import app.n_zik.android.ui.styling.isPitchBlackSurface
 
 internal fun pullRefreshNativeInk(fill: Color, darkness: Float, blackCoverage: Float): Color {
     val lightInkFraction = darkness * (1f - blackCoverage)

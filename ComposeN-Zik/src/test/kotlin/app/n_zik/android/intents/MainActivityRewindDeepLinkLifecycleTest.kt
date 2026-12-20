@@ -1,4 +1,4 @@
-package app.n_zik.android
+package app.n_zik.android.intents
 
 import android.content.Context
 import android.content.Intent
@@ -11,6 +11,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.MainActivity
 import app.n_zik.android.components.ui.screens.rewind.RewindReminderWorker
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.utils.DataStoreUtils

@@ -3,7 +3,7 @@ package app.n_zik.android.components.podcast
 import android.os.SystemClock
 import android.util.LruCache
 import app.n_zik.android.R
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.models.Playlist

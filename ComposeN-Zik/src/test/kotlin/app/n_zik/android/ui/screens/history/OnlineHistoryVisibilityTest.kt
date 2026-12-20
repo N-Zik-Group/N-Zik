@@ -12,8 +12,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 
-import app.n_zik.android.EXPLICIT_CLEAR_PREFIX
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.EXPLICIT_CLEAR_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.R
 import app.n_zik.android.enums.HistoryType
 import app.n_zik.android.models.Song

@@ -4,7 +4,7 @@ import androidx.compose.ui.util.fastDistinctBy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.innertube.Innertube

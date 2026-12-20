@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import app.n_zik.android.models.ui.UiMedia
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.extensions.audiobar.utils.WaveformResult

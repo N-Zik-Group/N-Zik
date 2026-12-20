@@ -40,7 +40,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.player.lyrics.fetching.parseLyricsFileLineText
 import app.n_zik.android.components.player.lyrics.translation.rememberLyricsTranslations
 import app.n_zik.android.components.player.lyrics.utils.HtmlDecoder

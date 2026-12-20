@@ -38,7 +38,7 @@ import app.n_zik.android.components.glass.material.LocalGlassBackdrop
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.navigation.header.UnifiedTopNavigationGlass
-import app.n_zik.android.navigationSurfaceColor
+import app.n_zik.android.ui.styling.navigationSurfaceColor
 import kotlin.math.roundToInt
 
 /** The presentation stays outside NavHost; only the current entry's registered tabs change. */

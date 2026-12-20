@@ -2,8 +2,8 @@ package app.n_zik.android.components.ui.screens.home.library
 
 import androidx.compose.runtime.Immutable
 
-import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.components.navigation.onlinePlaylistBrowseIdFromLink
 import app.n_zik.android.core.database.PlaylistHistorySource
 import app.n_zik.android.core.database.PlaylistLinkKind

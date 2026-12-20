@@ -22,7 +22,7 @@ import app.n_zik.android.components.tab.ItemSize
 import app.n_zik.android.ui.items.PlaylistItem
 import app.n_zik.android.ui.items.PlaylistItemPlaceholder
 import app.n_zik.android.ui.items.RenderThumbnail
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 internal fun LazyGridScope.homeLibraryPlaylistGridItems(
     displayedGrid: List<LibraryPlaylistRow>?,

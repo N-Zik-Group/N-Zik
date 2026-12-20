@@ -13,8 +13,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.appTextResources
-import app.n_zik.android.colorPalette
+import app.n_zik.android.core.runtime.appTextResources
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.InputDialogConstraints

@@ -1,6 +1,6 @@
 package app.n_zik.android.ui.screens.podcast
 
-import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.components.search.matchesCollectionSearch
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
 import app.n_zik.android.core.database.collectionFavoriteSongId

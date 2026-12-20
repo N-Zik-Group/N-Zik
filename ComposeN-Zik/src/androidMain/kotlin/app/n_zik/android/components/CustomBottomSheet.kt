@@ -36,9 +36,10 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
-import app.n_zik.android.colorPalette
-import app.n_zik.android.surfaceColor
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
@@ -115,7 +116,7 @@ fun CustomBottomSheet(
     val startInset = { (collapsedStartInsetProvider?.invoke() ?: collapsedStartInset).coerceAtLeast(0.dp) }
     val endInset = { (collapsedEndInsetProvider?.invoke() ?: collapsedEndInset).coerceAtLeast(0.dp) }
     val horizontalPadding = { (collapsedHorizontalPaddingProvider?.invoke() ?: 16.dp).coerceAtLeast(0.dp) }
-    val baseShape = app.n_zik.android.uiRoundnessShape()
+    val baseShape = uiRoundnessShape()
     val layoutDirection = LocalLayoutDirection.current
     val leftInset = if (layoutDirection == LayoutDirection.Rtl) endInset else startInset
     val rightInset = if (layoutDirection == LayoutDirection.Rtl) startInset else endInset

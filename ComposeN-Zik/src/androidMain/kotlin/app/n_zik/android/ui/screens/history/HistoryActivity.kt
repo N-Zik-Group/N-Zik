@@ -7,7 +7,7 @@ import java.time.ZoneId
 import android.content.Context
 
 import app.n_zik.android.R
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.core.database.ext.EventWithSong
 import app.n_zik.android.core.database.ext.HistoryAdditionWithSong
 import app.n_zik.android.core.rewind.RewindPlaylists

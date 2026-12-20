@@ -57,10 +57,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.R
-import app.n_zik.android.appContext
-import app.n_zik.android.colorPalette
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.menu.album.toAlbumCreditArtists
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewDemo
@@ -87,7 +87,7 @@ import app.n_zik.android.enums.PlayerPosition
 import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.extensions.musicbrainz.MBMetadataHelper
 import app.n_zik.android.models.Album
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.ui.items.SongItemPlaceholders
 import app.n_zik.android.utils.coroutines.NzikDispatchers

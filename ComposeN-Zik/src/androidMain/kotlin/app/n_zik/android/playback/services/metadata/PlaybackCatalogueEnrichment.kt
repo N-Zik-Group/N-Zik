@@ -19,8 +19,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
 import timber.log.Timber
 
-import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.appContext
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.song.isArtistIdForSong
 import app.n_zik.android.components.song.searchExactTrackSongs
 import app.n_zik.android.core.database.ArtistMappingReconcile

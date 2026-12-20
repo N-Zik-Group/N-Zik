@@ -29,7 +29,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.menu.DropdownMenuRowFeedback
 import app.n_zik.android.components.menu.menuToggleSemantics
 import app.n_zik.android.components.ui.LeadingIconBadge
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.ui.header.clampedLabelMaxWidth
 import app.n_zik.android.utils.debug.purgeDebugLogs
 

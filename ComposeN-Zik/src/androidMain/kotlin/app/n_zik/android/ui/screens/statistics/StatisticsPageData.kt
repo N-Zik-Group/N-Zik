@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
-import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.core.database.BookmarkStateManager
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.LikeStateManager

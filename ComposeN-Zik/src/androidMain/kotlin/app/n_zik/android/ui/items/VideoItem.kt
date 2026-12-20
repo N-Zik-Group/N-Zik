@@ -4,7 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.Box
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,9 +32,9 @@ import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.medium
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.colorPalette
-import app.n_zik.android.thumbnailShape
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.thumbnailShape
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.shimmerEffect
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.core.coil.ImageCacheFactory

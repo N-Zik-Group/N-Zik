@@ -1,4 +1,4 @@
-package app.n_zik.android
+package app.n_zik.android.core.maintenance
 
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -17,14 +17,13 @@ import org.junit.After
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowProcess
 
+import app.n_zik.android.MainApplication
 import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.core.maintenance.MaintenanceConvergenceState
-import app.n_zik.android.core.maintenance.MaintenanceDbCleanupState
-import app.n_zik.android.core.maintenance.MaintenanceDedupState
-import app.n_zik.android.core.maintenance.MaintenanceStateStore
 import app.n_zik.android.core.migration.ConvergenceSummary
+import app.n_zik.android.core.profiles.bindSelectedProcessStorageProfile
 import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
 import app.n_zik.android.utils.encryptedPreferences
+import app.n_zik.android.utils.getActiveProfile
 
 internal abstract class MaintenanceBootChainTestBase {
     protected val context: Context = ApplicationProvider.getApplicationContext()
@@ -73,6 +72,9 @@ internal abstract class MaintenanceBootChainTestBase {
         every { WorkManager.getInstance(any()) } returns mockk<WorkManager>(relaxed = true)
         mockkObject(ListenTogetherPlayerBridge)
         every { ListenTogetherPlayerBridge.ensureBound(any()) } returns Unit
+        // Boot maintenance must not bind the Robolectric process for later cold launches.
+        mockkStatic(::bindSelectedProcessStorageProfile)
+        every { bindSelectedProcessStorageProfile(any()) } answers { getActiveProfile(firstArg()) }
         ShadowProcess.setProcessName(context.packageName)
         val app = MainApplication()
         ContextWrapper::class.java

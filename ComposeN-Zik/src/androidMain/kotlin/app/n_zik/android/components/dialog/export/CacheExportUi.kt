@@ -19,7 +19,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.components.dialog.common.FfmpegPreparation

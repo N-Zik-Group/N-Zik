@@ -19,8 +19,8 @@ import app.n_zik.android.utils.exoPlayerCacheLocationKey
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.R
-import app.n_zik.android.appContext
-import app.n_zik.android.colorPalette
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.maintenance.formatBytes
 import app.n_zik.android.core.profiles.ProfileCacheLocationMigration
 import app.n_zik.android.core.profiles.downloadsDir
@@ -28,7 +28,7 @@ import app.n_zik.android.core.profiles.mediaCacheDir
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.core.profiles.totalDirectorySize
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.withContext

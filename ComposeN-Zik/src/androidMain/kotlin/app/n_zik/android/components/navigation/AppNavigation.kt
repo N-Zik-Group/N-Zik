@@ -47,7 +47,7 @@ import app.n_zik.android.components.settings.appearance.preview.rendering.LocalT
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.ui.screens.home.header.HomeTopContentCover
-import app.n_zik.android.navigationSurfaceColor
+import app.n_zik.android.ui.styling.navigationSurfaceColor
 import app.n_zik.android.LocalBottomBarOffset
 import app.n_zik.android.components.navigation.dock.LocalFloatingDock
 import app.n_zik.android.components.navigation.dock.PersistentHorizontalNavigation
@@ -67,7 +67,7 @@ import app.n_zik.android.components.glass.material.GlassNavigationContent
 import app.n_zik.android.enums.PlayerPosition
 import app.n_zik.android.utils.playerPositionKey
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.core.navigation.ScreenTransitions
 import app.n_zik.android.core.navigation.LocalSettingsBackNavigation

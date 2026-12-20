@@ -9,7 +9,7 @@ import app.n_zik.android.utils.podcastBrowseId
 import app.n_zik.android.utils.withPodcastSource
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.enums.MaxSongs
 import app.n_zik.android.playback.services.ArtworkContentProvider

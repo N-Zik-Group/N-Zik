@@ -41,7 +41,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.InputDialog
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassRenderer
@@ -63,8 +63,8 @@ import app.n_zik.android.components.settings.appearance.preview.store.storeLoadi
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.navigation.SettingsBottomPanel
-import app.n_zik.android.typography
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.updater.models.UpdateEndpoints
 
 @Composable

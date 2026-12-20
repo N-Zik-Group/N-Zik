@@ -29,7 +29,7 @@ import app.n_zik.android.utils.loudnessBaseGainKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.volumeBoostLevelKey
 import app.n_zik.android.utils.volumeNormalizationKey
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -75,7 +75,7 @@ class PlayerServiceModernAudioSessionTest {
     @Before
     fun setUp() {
         application = ApplicationProvider.getApplicationContext()
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns application
         service = Robolectric.buildService(PlayerServiceModern::class.java).get()
         // Exercise the session integration without starting network, audio or production jobs.

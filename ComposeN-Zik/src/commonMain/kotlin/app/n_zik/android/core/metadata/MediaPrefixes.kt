@@ -1,4 +1,4 @@
-package app.n_zik.android
+package app.n_zik.android.core.metadata
 
 const val PINNED_PREFIX = "pinned:"
 

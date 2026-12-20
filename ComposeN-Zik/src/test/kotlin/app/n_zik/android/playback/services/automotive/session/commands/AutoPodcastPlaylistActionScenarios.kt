@@ -8,17 +8,15 @@ import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import io.mockk.mockk
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.components.ui.screens.home.library.YOUTUBE_LIBRARY_FILTER_KEY
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.onDatabase
 import app.n_zik.android.playback.services.automotive.session.commands.AutoPlaylistActionTestFixtures.seed
@@ -59,9 +57,9 @@ internal fun AutoLibraryPlaylistActionsTest.retainDownloadedEpisodesOffline() = 
         DownloadRequest.Builder(id, Uri.parse("https://example.test/$id")).build(),
         Download.STATE_COMPLETED, 0L, 0L, 0L, Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE,
     )
-    MyDownloadHelper.downloads = MutableStateFlow(mapOf(
+    downloadHelper.downloads.value = mapOf(
         "b-downloaded" to download("b-downloaded"), "c-disliked" to download("c-disliked"),
-    ))
+    )
     online = false
     val rows = callback.onGetChildren(
         mockk<MediaLibrarySession>(), mockk<MediaSession.ControllerInfo>(),

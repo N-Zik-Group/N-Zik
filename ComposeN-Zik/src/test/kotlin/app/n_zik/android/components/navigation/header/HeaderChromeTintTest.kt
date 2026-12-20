@@ -28,7 +28,7 @@ import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.actions.GlassVerticalActionGroup
 import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.components.glass.material.glassMaterial
-import app.n_zik.android.surfaceColor
+import app.n_zik.android.ui.styling.surfaceColor
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

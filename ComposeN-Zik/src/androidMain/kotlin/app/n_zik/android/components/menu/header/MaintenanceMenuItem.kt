@@ -23,7 +23,7 @@ import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.DropdownMenuRowFeedback
 import app.n_zik.android.components.ui.LeadingIconBadge
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.ui.header.clampedLabelMaxWidth
 
 /** Opens Maintenance on tap and its settings on long press. */

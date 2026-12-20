@@ -29,7 +29,7 @@ import app.n_zik.android.components.glass.controls.PageButtonFeedback
 import app.n_zik.android.components.ui.screens.profiles.ProfileAvatarFrame
 import app.n_zik.android.components.ui.screens.rewind.rewindCaptureMode
 import app.n_zik.android.components.ui.screens.rewind.rewindShareCaptureActive
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** Live actions follow UI roundness; exported story frames retain their authored shape. */
 @Composable

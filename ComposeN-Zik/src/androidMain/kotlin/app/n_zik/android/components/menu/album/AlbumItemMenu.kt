@@ -22,7 +22,7 @@ import app.n_zik.innertube.YtMusic
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.Album
@@ -44,14 +44,14 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.parentalControlEnabledKey
-import app.n_zik.android.hasExplicitPrefix
-import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.core.metadata.hasExplicitPrefix
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.R
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.core.ondevice.isDeviceAlbumId
 import app.n_zik.android.core.ondevice.DeviceLibraryResults
 import app.n_zik.android.core.ondevice.isDeviceArtistId
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.dialog.album.ChangeAlbumAuthorsDialog
 import app.n_zik.android.components.dialog.album.ChangeAlbumBrowseIdDialog
 import app.n_zik.android.components.dialog.album.ChangeAlbumCoverDialog

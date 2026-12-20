@@ -3,7 +3,7 @@ package app.n_zik.android.core.migration
 import android.content.Context
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.core.ondevice.isDeviceArtistId
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.R
 import app.n_zik.android.core.database.ArtistTable
 import app.n_zik.android.core.database.Database

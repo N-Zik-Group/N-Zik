@@ -6,7 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-import app.n_zik.android.PINNED_PREFIX
+import app.n_zik.android.core.metadata.PINNED_PREFIX
 import app.n_zik.android.core.database.HomeParentSong
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.enums.PlaylistSortBy

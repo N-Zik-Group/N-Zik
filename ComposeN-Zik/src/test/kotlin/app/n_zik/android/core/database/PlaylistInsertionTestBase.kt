@@ -12,7 +12,7 @@ import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
 
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.utils.playlist.PlaylistInsertionPreferences
 import app.n_zik.android.utils.preferences

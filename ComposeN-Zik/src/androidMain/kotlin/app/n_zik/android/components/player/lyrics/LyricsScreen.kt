@@ -111,7 +111,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.dialog.song.EditLyricsDialog
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.components.glass.overlay.overlayViewportShape
-import app.n_zik.android.thumbnailShape
+import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
 import app.n_zik.android.ui.saveable.TolerantStringStateSaver
 import app.n_zik.android.utils.coroutines.NzikDispatchers

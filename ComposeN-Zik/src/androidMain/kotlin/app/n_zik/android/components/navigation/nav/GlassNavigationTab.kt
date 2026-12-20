@@ -39,8 +39,8 @@ import app.n_zik.android.ui.components.themed.Button
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.colorPalette
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** A single semantic tab plus its noninteractive, magnified drawing replica. */
 @Composable

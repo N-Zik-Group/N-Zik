@@ -1,7 +1,7 @@
 package app.n_zik.android.components.dialog.song
 
 import app.n_zik.android.models.Song
-import app.n_zik.android.renamedSongTitle
+import app.n_zik.android.core.metadata.renamedSongTitle
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 import org.junit.jupiter.api.Assertions.assertEquals

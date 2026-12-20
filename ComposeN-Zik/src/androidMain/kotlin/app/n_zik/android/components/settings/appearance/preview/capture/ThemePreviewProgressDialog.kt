@@ -25,12 +25,12 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.theme.appearanceBackground
-import app.n_zik.android.typography
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 

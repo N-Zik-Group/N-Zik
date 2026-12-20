@@ -28,7 +28,7 @@ import org.junit.Test
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.database.FormatTable
@@ -55,7 +55,7 @@ class SongUpdateStorageResetTest {
 
     @Before
     fun setup() {
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         mockkStatic("app.n_zik.android.utils.ProfilePreferencesKt")
         every { getActiveProfile(any()) } answers { profile }

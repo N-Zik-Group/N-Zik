@@ -45,7 +45,7 @@ import app.n_zik.android.core.navigation.currentPageNavigationEntry
 import app.n_zik.android.components.RegisterSearchOverlayPageBackdrop
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.core.navigation.RevealScaffoldOnPageSelection
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import androidx.compose.ui.graphics.graphicsLayer
 import app.n_zik.android.updater.models.CheckUpdateState
 import app.n_zik.android.enums.NavigationBarPosition

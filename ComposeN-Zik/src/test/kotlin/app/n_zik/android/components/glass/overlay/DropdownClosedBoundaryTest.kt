@@ -57,7 +57,7 @@ import app.n_zik.android.components.menu.GlassDropdownMenu
 import app.n_zik.android.components.menu.dropdownContainerColor
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.hasBlackPaletteSurfaces
+import app.n_zik.android.ui.styling.hasBlackPaletteSurfaces
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

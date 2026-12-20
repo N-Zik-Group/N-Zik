@@ -1,6 +1,6 @@
 package app.n_zik.android.components.dialog.common
 
-import app.n_zik.android.appTextResources
+import app.n_zik.android.core.runtime.appTextResources
 import androidx.annotation.CallSuper
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandIn
@@ -24,8 +24,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
 import org.intellij.lang.annotations.MagicConstant
 import androidx.compose.ui.semantics.password
 import androidx.compose.ui.semantics.semantics

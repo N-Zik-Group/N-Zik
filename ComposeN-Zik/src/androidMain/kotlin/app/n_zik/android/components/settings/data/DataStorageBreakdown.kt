@@ -39,7 +39,7 @@ import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.withContext
 
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.settings.SettingsDialogTabRow
 import app.n_zik.android.components.glass.controls.GlassCustomChip
@@ -59,7 +59,7 @@ import app.n_zik.android.components.settings.other.OtherOnDeviceCard
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.profileStorageIdentity
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.profileDisplayName

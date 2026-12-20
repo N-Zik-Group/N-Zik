@@ -2,7 +2,7 @@ package app.n_zik.android.components.tab.toolbar
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.ColorPalette
 
 /**

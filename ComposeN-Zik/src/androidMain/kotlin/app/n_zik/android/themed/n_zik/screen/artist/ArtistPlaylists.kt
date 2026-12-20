@@ -7,7 +7,7 @@ import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import androidx.annotation.OptIn
 import androidx.compose.ui.draw.clip
 
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -40,7 +40,7 @@ import app.n_zik.innertube.models.SectionListRenderer
 import app.n_zik.innertube.models.getContinuation
 import app.n_zik.innertube.requests.ArtistItemsPage
 import app.n_zik.innertube.utils.completed
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.components.navigation.Skeleton
 import androidx.media3.common.util.UnstableApi
@@ -55,10 +55,10 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.withContext
 import app.n_zik.android.core.utils.Toaster
 import timber.log.Timber
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.components.AppPullToRefreshBox
-import app.n_zik.android.cleanPrefix
-import app.n_zik.android.typography
+import app.n_zik.android.core.metadata.cleanPrefix
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.secondary
 import kotlinx.coroutines.CancellationException
 

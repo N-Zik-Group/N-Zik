@@ -45,7 +45,7 @@ import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.FullGlassOpticsProgress
 import app.n_zik.android.components.glass.queue.GlassQueuePanel
 import app.n_zik.android.components.glass.policy.LocalGlassOpticsEnabled
@@ -61,7 +61,7 @@ import app.n_zik.android.components.player.queue.queuePanelDragHandle
 import app.n_zik.android.components.player.queue.rememberPlayerQueueBackdrop
 import app.n_zik.android.enums.QueueLoopType
 import app.n_zik.android.enums.QueueType
-import app.n_zik.android.topUiRoundnessShape
+import app.n_zik.android.ui.styling.topUiRoundnessShape
 import kotlinx.coroutines.launch
 
 @androidx.annotation.OptIn(UnstableApi::class)

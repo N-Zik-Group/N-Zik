@@ -45,7 +45,7 @@ import kotlinx.coroutines.flow.first
 import app.n_zik.android.utils.pauseSearchHistoryKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.settings.HistorySortSettingsDialog
 import app.n_zik.android.components.dialog.settings.HomeAlbumsSettingsDialog
 import app.n_zik.android.components.dialog.settings.HomeAlbumsSortSettingsDialog

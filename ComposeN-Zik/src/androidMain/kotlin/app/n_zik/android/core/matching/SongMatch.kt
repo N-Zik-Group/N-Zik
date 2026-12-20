@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.backup.isLibraryReady
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.profiles.ProfileStorageIdentity

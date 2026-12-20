@@ -59,9 +59,9 @@ import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.bridge.BridgeServerController
 import app.n_zik.android.bridge.BridgeState
-import app.n_zik.android.colorPalette
-import app.n_zik.android.typography
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull

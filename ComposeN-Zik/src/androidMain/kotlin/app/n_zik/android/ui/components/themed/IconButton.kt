@@ -23,7 +23,7 @@ import app.n_zik.android.components.ui.DownloadIconButton
 import app.n_zik.android.components.ui.nativeControlIndication
 import app.n_zik.android.components.ui.reservedIconActionCanvas
 import app.n_zik.android.components.ui.toolbarInformation
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

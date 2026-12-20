@@ -37,10 +37,10 @@ import kotlinx.coroutines.flow.map
 import timber.log.Timber
 
 import app.n_zik.android.MainApplication
-import app.n_zik.android.PINNED_PREFIX
+import app.n_zik.android.core.metadata.PINNED_PREFIX
 import app.n_zik.android.R
-import app.n_zik.android.artistThumbnailShape
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.artistThumbnailShape
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.material.glassImageRim
 import app.n_zik.android.components.menu.MenuBookmarkBadge
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
@@ -55,8 +55,8 @@ import app.n_zik.android.core.database.playlistBookmarkAliases
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.models.Song
-import app.n_zik.android.thumbnailShape
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.thumbnailShape
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.themed.NowPlayingSongIndicator
 import app.n_zik.android.ui.items.RenderThumbnail
 import app.n_zik.android.ui.items.ThumbnailRenderer
@@ -66,7 +66,7 @@ import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.ui.styling.onOverlay
 import app.n_zik.android.ui.styling.overlay
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getLikedIcon
 import app.n_zik.android.utils.semiBold

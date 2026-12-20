@@ -20,7 +20,7 @@ import app.n_zik.android.utils.persistentQueueKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.listenTogetherGuestLock
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.QueuedMediaItemTable
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
@@ -96,7 +96,7 @@ class AutoRealSessionQueueOwnershipTest {
     fun setUp() {
         context = RuntimeEnvironment.getApplication()
         listenTogetherGuestLock.value = false
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         context.preferences.edit().clear().putBoolean(persistentQueueKey, true).commit()
         mockkObject(NetworkQualityHelper)

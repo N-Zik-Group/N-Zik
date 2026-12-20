@@ -11,9 +11,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.R
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.components.dialog.song.StoredRenameDialog
 import app.n_zik.android.core.ondevice.isDeviceAlbumId
 import app.n_zik.android.core.ondevice.rememberDeviceGroupOriginalName

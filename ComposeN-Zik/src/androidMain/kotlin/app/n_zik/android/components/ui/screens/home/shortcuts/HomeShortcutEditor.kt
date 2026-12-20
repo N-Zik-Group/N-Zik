@@ -32,7 +32,7 @@ import kotlinx.coroutines.flow.map
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.DialogFrame
@@ -41,8 +41,8 @@ import app.n_zik.android.components.dialog.common.ToggleListDialog
 import app.n_zik.android.components.dialog.common.ValueSelectorDialog
 import app.n_zik.android.components.search.UnifiedSearchBar
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.typography
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.encryptedPreferencesUpdateTrigger
 import app.n_zik.android.utils.parentalControlEnabledKey

@@ -3,8 +3,8 @@ package app.n_zik.android.core.coil
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.layout.ContentScale
-import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.utils.cropVideoThumbnailsKey
 import app.n_zik.android.utils.rememberPreference
 

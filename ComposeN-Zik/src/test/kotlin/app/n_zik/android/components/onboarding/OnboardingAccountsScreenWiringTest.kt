@@ -21,7 +21,7 @@ import app.n_zik.android.utils.discordPersonalAccessTokenKey
 import app.n_zik.android.utils.encryptedPreferences
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.RestartAppDialog
-import app.n_zik.android.ytAccountName
+import app.n_zik.android.core.settings.ytAccountName
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -92,7 +92,7 @@ class OnboardingAccountsScreenWiringTest {
         // initialized on the plain test Application)
         mockkStatic("app.n_zik.android.components.settings.accounts.AccountsSettingsKt")
         every { isYouTubeLoggedIn() } returns false
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.settings.PreferenceAccessorsKt")
         every { ytAccountName() } returns ""
     }
 

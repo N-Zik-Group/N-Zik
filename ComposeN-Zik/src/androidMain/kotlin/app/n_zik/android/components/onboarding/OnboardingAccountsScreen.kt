@@ -55,8 +55,8 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
-import app.n_zik.android.appContext
-import app.n_zik.android.colorPalette
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.RestartAppDialog
 import app.n_zik.android.components.glass.menu.CustomModalBottomSheet
 import app.n_zik.android.components.menu.MenuSheetDragHandle
@@ -68,9 +68,9 @@ import app.n_zik.android.extensions.discord.DiscordLoginAndGetToken
 import app.n_zik.android.extensions.lastfm.lastfmAvatarUrlKey
 import app.n_zik.android.extensions.lastfm.lastfmSessionKey
 import app.n_zik.android.extensions.lastfm.lastfmUsernameKey
-import app.n_zik.android.typography
-import app.n_zik.android.uiRoundnessShape
-import app.n_zik.android.ytAccountName
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
+import app.n_zik.android.core.settings.ytAccountName
 
 /** First-composition behavior of the accounts step, as a pure mapping (unit-tested in [OnboardingAccountsStepActionTest]). */
 enum class OnboardingAccountsStepAction {

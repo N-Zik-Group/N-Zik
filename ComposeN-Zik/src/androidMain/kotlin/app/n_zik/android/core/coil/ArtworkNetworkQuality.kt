@@ -2,7 +2,7 @@ package app.n_zik.android.core.coil
 
 import android.content.Context
 import android.os.SystemClock
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory.NetworkQuality
 import app.n_zik.android.core.network.models.NetworkQuality as NZikNetworkQuality
 import app.n_zik.android.core.network.utils.NetworkQualityHelper

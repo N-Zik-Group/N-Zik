@@ -18,7 +18,7 @@ import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.image.PosixAtomicFileShadow
 import app.n_zik.android.components.image.saveOwnedImage
 import app.n_zik.android.playback.services.ArtworkContentProvider
@@ -68,7 +68,7 @@ class LocalArtworkRevisionTest {
 
     @Before
     fun setup() {
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         loader = ImageLoader.Builder(context)
             .allowHardware(false)

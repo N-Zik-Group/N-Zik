@@ -1,4 +1,4 @@
-package app.n_zik.android
+package app.n_zik.android.intents
 
 import android.content.Context
 import android.content.Intent
@@ -13,7 +13,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import app.n_zik.android.intents.profileShortcutTarget
+import app.n_zik.android.MainActivity
 import app.n_zik.android.utils.DEFAULT_PROFILE_ID
 import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
 import app.n_zik.android.utils.getActiveProfile

@@ -32,7 +32,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.dialogInputEnabled
 import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.components.settings.common.search.LocalSettingsTargets

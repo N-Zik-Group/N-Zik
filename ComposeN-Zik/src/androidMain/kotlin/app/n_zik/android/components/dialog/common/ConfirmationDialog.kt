@@ -11,8 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
 
 /**
  * Simple confirm/cancel dialog on the shared [DialogFrame].

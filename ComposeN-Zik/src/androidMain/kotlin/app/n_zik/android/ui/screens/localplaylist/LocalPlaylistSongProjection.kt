@@ -16,7 +16,7 @@ import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.SongPlaylistMap

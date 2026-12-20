@@ -7,7 +7,7 @@ import org.junit.Test
 
 import app.n_zik.android.enums.ContentType
 import app.n_zik.android.models.Song
-import app.n_zik.android.renamedSongTitle
+import app.n_zik.android.core.metadata.renamedSongTitle
 import app.n_zik.android.ui.screens.player.components.mergeManualVideos
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint

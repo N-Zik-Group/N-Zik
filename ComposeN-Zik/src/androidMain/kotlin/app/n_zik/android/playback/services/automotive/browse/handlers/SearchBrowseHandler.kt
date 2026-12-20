@@ -26,7 +26,7 @@ import app.n_zik.android.playback.services.isLocal
 
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.R
-import app.n_zik.android.appTextResources
+import app.n_zik.android.core.runtime.appTextResources
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.playback.services.automotive.browse.AutoSearchWindowStore
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract

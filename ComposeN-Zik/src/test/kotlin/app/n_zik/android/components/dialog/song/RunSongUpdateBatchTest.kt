@@ -29,7 +29,7 @@ import org.junit.Before
 import org.junit.Test
 
 import app.n_zik.android.R
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.ArtistTable
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.FormatTable
@@ -191,7 +191,7 @@ class RunSongUpdateBatchTest {
         every { Toaster.s(any(), any<Long>()) } just runs
         mockkObject(WaveformExtractor)
         every { WaveformExtractor.deleteWaveformOrThrow(any(), any()) } just runs
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns mockk<Context>(relaxed = true)
 
         every { binder.cache } returns cache

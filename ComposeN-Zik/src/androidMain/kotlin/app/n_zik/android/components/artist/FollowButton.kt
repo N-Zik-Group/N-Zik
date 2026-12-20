@@ -31,9 +31,9 @@ import app.n_zik.android.utils.syncPushArtistFollowKey
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.components.ui.toolbarInformation
 import app.n_zik.android.R
-import app.n_zik.android.appContext
-import app.n_zik.android.colorPalette
-import app.n_zik.android.surfaceColor
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.components.glass.actions.GlassActionCellHeight
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassSettings
@@ -50,8 +50,8 @@ import app.n_zik.android.components.glass.policy.glassSurfaceDarkness
 import app.n_zik.android.components.glass.material.TextContrast
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.typography
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.innertube.YtMusic
 import kotlinx.coroutines.CancellationException

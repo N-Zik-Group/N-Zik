@@ -52,7 +52,7 @@ import app.n_zik.android.core.profiles.profileStorageGeneration
 import app.n_zik.android.core.rescue.RescueFiles
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.shortcuts.registerAppShortcuts
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.DEFAULT_PROFILE_ID
 import app.n_zik.android.utils.FaceAvatar

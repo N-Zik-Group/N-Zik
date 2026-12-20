@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassScope
 import app.n_zik.android.components.glass.policy.GlassSettings
@@ -70,8 +70,8 @@ import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.components.tab.toolbar.EllipsisMenuComponent
 import app.n_zik.android.components.tab.toolbar.Icon
 import app.n_zik.android.core.navigation.LocalMiniPlayerQueueRequest
-import app.n_zik.android.topUiRoundnessShape
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.topUiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.toast.trackToastObstruction
 
 /** Only row decorations consult this scope; menus continue using their normal Glass policy. */

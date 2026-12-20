@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.GlassRenderer
 import app.n_zik.android.components.glass.feedback.GlassRippleProvider
 import app.n_zik.android.components.glass.policy.GlassSettings
@@ -40,9 +40,9 @@ import app.n_zik.android.components.glass.policy.glassArtworkColor
 import app.n_zik.android.components.glass.policy.glassRenderer
 import app.n_zik.android.components.navigation.nav.GlassNavigationBarHeight
 import app.n_zik.android.components.navigation.nav.GlassNavigationPlayerGap
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** Simultaneous comparison, using native components with only the local master value changed. */
 @Composable

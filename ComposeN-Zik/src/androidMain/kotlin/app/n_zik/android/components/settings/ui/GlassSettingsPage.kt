@@ -43,7 +43,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.actions.GlassFloatingActions
 import app.n_zik.android.components.glass.policy.GlassQuality
 import app.n_zik.android.components.glass.policy.GlassRenderer

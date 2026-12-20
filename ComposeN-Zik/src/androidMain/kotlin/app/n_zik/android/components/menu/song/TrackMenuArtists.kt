@@ -2,7 +2,7 @@ package app.n_zik.android.components.menu.song
 
 import androidx.compose.runtime.Composable
 import androidx.media3.common.MediaItem
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.components.song.artistMenuIdentity
 import app.n_zik.android.components.song.isEditedArtistId
 import app.n_zik.android.core.database.trackBrowseIdOrigin

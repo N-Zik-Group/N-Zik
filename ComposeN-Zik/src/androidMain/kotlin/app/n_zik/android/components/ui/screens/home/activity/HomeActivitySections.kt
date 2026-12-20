@@ -40,7 +40,7 @@ import androidx.media3.common.Player
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.SongText
 import app.n_zik.android.components.dialog.common.DialogActionList
 import app.n_zik.android.components.dialog.common.DialogButton
@@ -49,7 +49,7 @@ import app.n_zik.android.components.glass.queue.glassNowPlayingRow
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.ui.shapedPressIndication
 import app.n_zik.android.models.Song
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.items.AlbumItem
 import app.n_zik.android.ui.items.AlbumItemPlaceholder
 import app.n_zik.android.ui.items.ArtistItem
@@ -61,7 +61,7 @@ import app.n_zik.android.ui.screens.history.displaySourceTitle
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.favoritesOverlay
 import app.n_zik.android.ui.styling.px
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.conditional

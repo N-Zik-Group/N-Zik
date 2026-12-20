@@ -17,7 +17,7 @@ import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.DualIcon
 import app.n_zik.android.components.tab.toolbar.DynamicColor
@@ -32,7 +32,7 @@ import app.n_zik.android.utils.excludeDislikedAlbumsKey
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.enums.SyncDirection
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.utils.preferences
 import app.n_zik.innertube.YtMusic

@@ -44,10 +44,10 @@ import app.n_zik.android.components.glass.material.glassOverflowFade
 import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.menu.menuPageInteraction
-import app.n_zik.android.colorPalette
-import app.n_zik.android.surfaceColor
-import app.n_zik.android.typography
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.surfaceColor
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.Alignment

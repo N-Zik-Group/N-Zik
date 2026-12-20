@@ -21,7 +21,7 @@ import timber.log.Timber
 
 import app.n_zik.android.MainActivity
 import app.n_zik.android.R
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.components.player.artwork.ArtworkColorSnapshot
 import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
 import app.n_zik.android.components.ui.screens.home.shortcuts.widgetContentRevision

@@ -12,7 +12,7 @@ import androidx.media3.common.Player
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.utils.rememberDataStoreBooleanPreference

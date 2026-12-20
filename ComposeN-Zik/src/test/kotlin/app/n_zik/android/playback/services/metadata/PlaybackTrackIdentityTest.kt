@@ -9,10 +9,10 @@ import app.n_zik.android.playback.services.streaming.PROVISIONAL_EXPLICIT_MARKER
 import app.n_zik.android.playback.services.streaming.committedExplicitMarker
 import app.n_zik.android.playback.services.streaming.provisionalExplicitMarker
 import app.n_zik.android.playback.services.streaming.withoutControllerTitleDecisions
-import app.n_zik.android.EXPLICIT_CLEAR_PREFIX
+import app.n_zik.android.core.metadata.EXPLICIT_CLEAR_PREFIX
 import app.n_zik.android.core.database.PlaybackTrackRow
 import app.n_zik.android.listentogether.ListenTogetherPlayerBridge
-import app.n_zik.android.renamedSongTitle
+import app.n_zik.android.core.metadata.renamedSongTitle
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song

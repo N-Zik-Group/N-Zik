@@ -48,7 +48,7 @@ import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.feedback.retainGlassButtonGesture
 import app.n_zik.android.components.glass.policy.usesGlassContour
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.getDislikedIcon
 import app.n_zik.android.utils.getLikedIcon
 import app.n_zik.android.utils.getUnlikedIcon

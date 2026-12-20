@@ -48,12 +48,12 @@ import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.core.navigation.navigationChromeTween
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
-import app.n_zik.android.typography
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** Boundary jitter tolerated before the header title collapses: without it, subpixel differences between the available and ideal widths could flip the collapsed state on and off between frames. */
 private val APP_TITLE_COLLAPSE_TOLERANCE = 2.dp

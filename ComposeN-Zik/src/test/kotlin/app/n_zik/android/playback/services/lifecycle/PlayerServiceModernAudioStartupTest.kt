@@ -59,7 +59,7 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.profilePreferences
 import app.n_zik.android.MainActivity
 import app.n_zik.android.MainApplication
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.awaitLibraryReady
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.core.backup.LibraryStartup
@@ -91,7 +91,7 @@ class PlayerServiceModernAudioStartupTest {
     @Before
     fun setUp() {
         application = ApplicationProvider.getApplicationContext()
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns application
         service = playbackServiceSpy()
         val audioManager = mockk<AudioManager> {

@@ -30,7 +30,7 @@ import app.n_zik.android.ui.screens.player.scene.PlayerTrackState
 import app.n_zik.android.ui.screens.player.scene.PlayerTransportState
 import app.n_zik.android.ui.screens.player.scene.playerTrackSwipe
 import app.n_zik.android.ui.styling.ColorPalette
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 internal class PlayerArtworkLayers(
     val containerModifier: Modifier,

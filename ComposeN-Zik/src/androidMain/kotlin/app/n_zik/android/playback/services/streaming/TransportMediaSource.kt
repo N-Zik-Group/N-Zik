@@ -54,7 +54,7 @@ import app.n_zik.android.playback.services.sabr.SabrPlaybackDataSource
 import app.n_zik.android.playback.services.sabr.SabrSeekHints
 import app.n_zik.android.playback.services.sabr.chunksWithRenewal
 import app.n_zik.android.playback.services.sabr.publishVerifiedSabr
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ReadOnlyProfileCache

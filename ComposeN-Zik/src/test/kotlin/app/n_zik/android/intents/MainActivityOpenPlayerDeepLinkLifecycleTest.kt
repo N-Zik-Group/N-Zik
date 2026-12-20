@@ -1,17 +1,18 @@
-package app.n_zik.android
-
-import app.n_zik.android.intents.openPlayerTokenFromIntent
-import android.content.Intent
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.Robolectric
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-
+package app.n_zik.android.intents
+
+import android.content.Intent
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+import app.n_zik.android.MainActivity
+
 /**
  * App OFF / app ON lifecycle contract of the "now playing" notification tap
  * (spec-notification-click-opens-player), tested on the real [MainActivity] under

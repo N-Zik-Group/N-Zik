@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.ui.CollectionButtonToolbar
 import app.n_zik.android.components.tab.toolbar.Button

@@ -8,6 +8,7 @@ import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -39,7 +40,7 @@ internal abstract class AutoBrowseRewindDislikedSectionsTestBase {
 
     private var originalDeviceLibraryEnabled: Boolean? = null
     protected lateinit var context: Context
-    protected val downloadHelper: MyDownloadHelper = MyDownloadHelper
+    protected val downloadHelper = mockk<MyDownloadHelper>(relaxed = true)
     protected val playlistsHandler = PlaylistsBrowseHandler()
     protected val songsHandler = SongsBrowseHandler()
     private val albumsHandler = AlbumsBrowseHandler()
@@ -62,7 +63,9 @@ internal abstract class AutoBrowseRewindDislikedSectionsTestBase {
         originalDeviceLibraryEnabled = if (devicePrefs.contains(DEVICE_LIBRARY_ENABLED_KEY))
             devicePrefs.getBoolean(DEVICE_LIBRARY_ENABLED_KEY, false) else null
         devicePrefs.edit().putBoolean(DEVICE_LIBRARY_ENABLED_KEY, true).commit()
-        downloadHelper.getDownloadManager(context)
+        // Browsing fixtures must not start a process-wide Media3 manager or network observer.
+        every { downloadHelper.downloads } returns MutableStateFlow(emptyMap())
+        every { downloadHelper.boundDownloadCache() } returns null
         // Start from a clean chip value: the default order must apply.
         context.preferences.edit().remove(RewindPlaylists.REWIND_PLAYLISTS_FILTER_KEY).apply()
         runBlocking { onDatabase { DatabaseInitializer.Instance.clearAllTables() } }

@@ -60,13 +60,13 @@ import app.n_zik.android.utils.queueLoopTypeKey
 import app.n_zik.android.utils.queueTypeKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.queue.NativeQueueRows
 import app.n_zik.android.components.glass.queue.GlassQueuePanel
 import app.n_zik.android.components.glass.queue.LocalQueuePlayerBackdrop
 import app.n_zik.android.components.glass.queue.glassQueuePanelBackground
 import app.n_zik.android.components.menu.MenuDragHandleBar
-import app.n_zik.android.topUiRoundnessShape
+import app.n_zik.android.ui.styling.topUiRoundnessShape
 import kotlinx.coroutines.launch
 
 /** Shows the resizable queue above the page with its scrim and toolbar. */

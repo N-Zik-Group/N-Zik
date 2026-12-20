@@ -24,14 +24,14 @@ import androidx.media3.session.MediaSession
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.models.QueuedMediaItem
 import app.n_zik.android.models.Song
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.database.PlaybackTrackRow
 import app.n_zik.android.utils.getActiveProfile
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.flow.flowOf
 import app.n_zik.android.utils.persistentQueueKey
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.Converters
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.QueuedMediaItemTable
@@ -80,7 +80,7 @@ class AutoArtworkResumptionSourceTest {
             context.preferences.getBoolean(persistentQueueKey, false)
         } else null
         assertTrue(context.preferences.edit().putBoolean(persistentQueueKey, true).commit())
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         mockkObject(Database)
         queue = mockk()

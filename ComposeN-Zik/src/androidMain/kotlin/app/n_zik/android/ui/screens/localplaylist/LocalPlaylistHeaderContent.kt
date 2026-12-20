@@ -12,7 +12,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.compose.runtime.State
 
 import app.n_zik.android.R
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.components.glass.controls.GlassControlOverflowColumn
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.ui.screens.home.header.GlassHomeChips

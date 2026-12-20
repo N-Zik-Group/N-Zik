@@ -51,7 +51,7 @@ import app.n_zik.android.ui.components.LazyShimmer
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.artist.FollowButton
 import app.n_zik.android.components.dialog.common.RenderAboveMenu
@@ -88,7 +88,7 @@ import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.utils.Shuffler
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.SwipeablePlaylistItem
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview

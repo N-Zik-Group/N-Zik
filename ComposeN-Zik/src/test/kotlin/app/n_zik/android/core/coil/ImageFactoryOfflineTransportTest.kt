@@ -37,7 +37,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 
 /** Verifies the factory's cache-only request against real Coil and OkHttp transport behavior. */
 @OptIn(ExperimentalCoilApi::class)
@@ -97,7 +97,7 @@ class ImageFactoryOfflineTransportTest {
                 ))
             }
             .build()
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         mockkObject(ImageCacheFactory)
         every { ImageCacheFactory.LOADER } returns loader

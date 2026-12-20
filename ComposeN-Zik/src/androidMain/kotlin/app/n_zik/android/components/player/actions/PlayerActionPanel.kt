@@ -64,7 +64,7 @@ import app.n_zik.android.components.player.controls.playerInformationControlBack
 import app.n_zik.android.components.player.queue.PlayerWhatsNextGlassVerticalInset
 import app.n_zik.android.components.player.queue.playerWhatsNextGlassExtraHeight
 import app.n_zik.android.enums.PlayerActionBarWidth
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 internal val PlayerActionPanelHorizontalInset = 6.dp
 private val PlayerActionPanelNativeVerticalInset = 4.dp

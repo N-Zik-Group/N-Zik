@@ -43,8 +43,8 @@ import app.n_zik.android.components.settings.common.navigation.SettingsPageTitle
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.controls.SliderSettingsEntry
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
-import app.n_zik.android.typography
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.percentLabel
 
 @Composable

@@ -6,7 +6,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.backup.BackupManager
 import app.n_zik.android.core.database.migration.From10To11Migration
 import app.n_zik.android.core.database.migration.From11To12Migration

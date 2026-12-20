@@ -7,7 +7,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.R
-import app.n_zik.android.appTextResources
+import app.n_zik.android.core.runtime.appTextResources
 import io.mockk.every
 import io.mockk.mockkStatic
 import org.junit.Assert.assertEquals

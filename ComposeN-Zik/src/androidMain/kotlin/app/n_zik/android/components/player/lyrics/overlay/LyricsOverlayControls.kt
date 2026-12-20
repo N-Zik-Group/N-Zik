@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.overlay.GlassOverlayControls
 import app.n_zik.android.components.glass.overlay.GlassOverlayIconButton as IconButton
-import app.n_zik.android.thumbnailShape
+import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 
 @Composable

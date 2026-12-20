@@ -27,8 +27,8 @@ import timber.log.Timber
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.appContext
-import app.n_zik.android.colorPalette
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.actions.GlassSectionAction
 import app.n_zik.android.components.glass.actions.GlassSectionActions
 import app.n_zik.android.components.glass.actions.GlassTitleActionRow
@@ -39,7 +39,7 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.MaxSongs
 import app.n_zik.android.playback.services.metadata.beginImmediateQueueSelection
 import app.n_zik.android.playback.utils.Shuffler
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.forcePlayFromBeginning

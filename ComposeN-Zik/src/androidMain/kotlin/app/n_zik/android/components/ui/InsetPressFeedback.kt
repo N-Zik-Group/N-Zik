@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import app.n_zik.android.components.glass.feedback.GlassHighlightIndication
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 internal val PressFeedbackHorizontalInset = 6.dp
 

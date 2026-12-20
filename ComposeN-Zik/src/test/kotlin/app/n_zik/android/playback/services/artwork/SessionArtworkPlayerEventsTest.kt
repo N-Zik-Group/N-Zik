@@ -15,7 +15,7 @@ import androidx.media3.session.MediaSession
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.utils.cropVideoThumbnailsKey
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
@@ -55,7 +55,7 @@ class SessionArtworkPlayerEventsTest {
     @Before
     fun setUp() {
         context = RuntimeEnvironment.getApplication()
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         previousCrop = context.preferences.takeIf { it.contains(cropVideoThumbnailsKey) }
             ?.getBoolean(cropVideoThumbnailsKey, true)

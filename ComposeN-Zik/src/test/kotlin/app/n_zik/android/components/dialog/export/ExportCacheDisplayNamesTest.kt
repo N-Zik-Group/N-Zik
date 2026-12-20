@@ -51,7 +51,7 @@ import org.junit.Test
 import org.robolectric.annotation.Config
 import org.robolectric.RobolectricTestRunner
 
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.player.lyrics.fetching.LyricsFileCodec
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.FormatTable
@@ -134,7 +134,7 @@ class ExportCacheDisplayNamesTest {
         val streamingCache = mockk<Cache>()
         val downloadCache = mockk<Cache>()
         val binder = mockk<PlayerServiceModern.Binder>()
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         mockkObject(Database, FfmpegModule, MyDownloadHelper)
         every { Database.formatTable } returns formatTable
@@ -205,7 +205,7 @@ class ExportCacheDisplayNamesTest {
             val formatTable = mockk<FormatTable>()
             var roomLength = bytes.size.toLong()
             every { binder.cache } returns cache
-            mockkStatic("app.n_zik.android.GlobalVarsKt")
+            mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
             every { appContext() } returns context
             mockkObject(Database, FfmpegModule)
             every { Database.formatTable } returns formatTable

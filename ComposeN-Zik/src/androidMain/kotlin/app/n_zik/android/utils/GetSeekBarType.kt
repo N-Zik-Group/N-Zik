@@ -36,7 +36,7 @@ import app.n_zik.android.components.glass.material.surfaceGlyphColor
 import app.n_zik.android.components.glass.material.surfaceProgressTrackColor
 import app.n_zik.android.themed.n_zik.screen.player.timeline.DurationIndicator
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.player.timeline.PENDING_SEEK_POLL_INTERVAL_MS
 import app.n_zik.android.components.player.information.PlayerDurationBounds
 import app.n_zik.android.components.player.timeline.PlayerSeekGlass
@@ -54,7 +54,7 @@ import app.n_zik.android.extensions.audiobar.views.SeekBarStaticAudioWaves
 import app.n_zik.android.extensions.audiobar.views.SeekBarVisualizer
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.delay
 

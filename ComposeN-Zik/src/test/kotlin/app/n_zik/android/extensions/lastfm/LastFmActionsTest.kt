@@ -5,7 +5,7 @@ import android.content.SharedPreferences
 import app.n_zik.android.utils.encryptedPreferences
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.R
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -35,7 +35,7 @@ class LastFmActionsTest {
         context = mockk()
         prefs = mockk()
 
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
 
         mockkStatic("app.n_zik.android.utils.EncryptedPreferencesKt")

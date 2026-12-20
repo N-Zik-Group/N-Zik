@@ -20,9 +20,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.menu.video.VideoItemMenu
 import app.n_zik.android.components.navigation.Skeleton
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
@@ -38,7 +38,7 @@ import app.n_zik.android.ui.items.VideoItemPlaceholder
 import app.n_zik.android.ui.screens.searchresult.ItemsPage
 import app.n_zik.android.ui.screens.searchresult.rememberItemsPageScope
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.forcePlay

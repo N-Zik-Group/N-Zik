@@ -5,7 +5,7 @@ import android.content.Context
 import androidx.compose.runtime.MutableState
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.download.services.ProfileDownloadCommands

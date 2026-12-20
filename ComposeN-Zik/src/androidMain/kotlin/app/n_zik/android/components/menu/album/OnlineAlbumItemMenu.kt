@@ -31,7 +31,7 @@ import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.albumPage
 import kotlinx.coroutines.withContext
 
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.components.navigation.LibraryBrowseKind
 import app.n_zik.android.components.navigation.rememberLibraryBrowseDestination
@@ -50,7 +50,7 @@ import app.n_zik.android.components.tab.toolbar.Menu
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.ui.components.themed.PlaylistsMenu
 import app.n_zik.android.components.menu.playlist.rememberAlbumPlaylistActions
-import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.components.menu.collectionMenuPickerSongs
 import app.n_zik.android.components.menu.player.playerMenuMediaItem
 import app.n_zik.android.components.menu.menuAllowsTrack
@@ -67,8 +67,8 @@ import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.appContext
-import app.n_zik.android.colorPalette
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.album.ChangeAlbumAuthorsDialog
 import app.n_zik.android.components.dialog.album.ChangeAlbumBrowseIdDialog
 import app.n_zik.android.components.dialog.album.ChangeAlbumCoverDialog

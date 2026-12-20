@@ -38,7 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.components.player.background.BlurAdjuster
 import app.n_zik.android.components.player.background.rememberCoverSpin
 import app.n_zik.android.utils.cropVideoThumbnailsKey

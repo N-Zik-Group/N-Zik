@@ -61,7 +61,7 @@ import app.n_zik.android.components.player.actions.PlayerBottomActionCellHeight
 import app.n_zik.android.components.player.actions.playerActionToolbarWidth
 import app.n_zik.android.components.player.background.rememberPlayerBackdropRegionColor
 import app.n_zik.android.components.player.controls.playerActionPanelBounds
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.enums.PlayerActionBarWidth
 import app.n_zik.android.utils.isLandscape
 

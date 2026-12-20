@@ -1,6 +1,6 @@
 package app.n_zik.android.components.menu.album
 
-import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.components.menu.collectionMenuPickerSongs
 import app.n_zik.android.components.menu.playlist.CollectionImportStatus
 import app.n_zik.android.components.menu.playlist.canImportAlbumCollection

@@ -1,6 +1,6 @@
 package app.n_zik.android.modules
 
-import app.n_zik.android.appTextResources
+import app.n_zik.android.core.runtime.appTextResources
 import app.n_zik.android.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job

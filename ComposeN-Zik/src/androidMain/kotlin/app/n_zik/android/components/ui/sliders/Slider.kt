@@ -20,8 +20,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.ExperimentalMaterial3Api
-import app.n_zik.android.colorPalette
-import app.n_zik.android.exactUiRoundnessShape
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.exactUiRoundnessShape
 import kotlin.math.abs
 import kotlin.math.round
 import kotlin.math.roundToInt

@@ -14,7 +14,7 @@ import app.n_zik.android.components.menu.AnimatedMenuContent
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.SettingIcon
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 @Composable
 internal fun LyricsCustomColorListEntry(visible: Boolean, color: Int, onClick: () -> Unit) {

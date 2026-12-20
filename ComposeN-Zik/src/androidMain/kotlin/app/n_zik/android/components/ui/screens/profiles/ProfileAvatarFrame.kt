@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.artistThumbnailShape
+import app.n_zik.android.ui.styling.artistThumbnailShape
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.material.glassEdgeRim

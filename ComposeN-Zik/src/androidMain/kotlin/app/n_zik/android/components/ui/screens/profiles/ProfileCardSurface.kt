@@ -16,7 +16,7 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.onClick as semanticsOnClick
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassAreaMode
 import app.n_zik.android.components.glass.policy.mode
@@ -31,8 +31,8 @@ import app.n_zik.android.components.glass.policy.glassTint
 import app.n_zik.android.components.glass.material.capture.rememberInlineGlassBackdrop
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.surfaceColor
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.surfaceColor
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** Keeps the profile cards' native shadow before their existing click and clip modifiers. */
 @Composable

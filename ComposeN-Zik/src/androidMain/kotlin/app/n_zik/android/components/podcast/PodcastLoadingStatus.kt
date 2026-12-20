@@ -12,7 +12,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.OfflineAwareLoader
 import app.n_zik.android.components.ui.UiTextButton
 import app.n_zik.android.components.ui.screens.CollectionPageStatus

@@ -16,7 +16,7 @@ import app.n_zik.android.utils.center
 import app.n_zik.android.utils.color
 import app.n_zik.android.utils.medium
 import app.n_zik.android.R
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.BoxScope

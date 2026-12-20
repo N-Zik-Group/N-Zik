@@ -1,4 +1,4 @@
-package app.n_zik.android
+package app.n_zik.android.intents
 
 import android.content.Intent
 import org.junit.Assert.assertEquals
@@ -6,8 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import app.n_zik.android.intents.isSelfConsumedShortcutAction
-import app.n_zik.android.intents.profileSwitchTarget
+import app.n_zik.android.MainActivity
 import app.n_zik.android.utils.DEFAULT_PROFILE_ID
 
 class MainActivityProfileShortcutDecisionTest {

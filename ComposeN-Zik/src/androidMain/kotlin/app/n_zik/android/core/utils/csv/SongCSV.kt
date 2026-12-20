@@ -1,7 +1,7 @@
 package app.n_zik.android.core.utils.csv
 
 import com.github.doyaaaaaken.kotlincsv.client.ICsvFileWriter
-import app.n_zik.android.hasExplicitClearPrefix
+import app.n_zik.android.core.metadata.hasExplicitClearPrefix
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.durationTextToMillis
 

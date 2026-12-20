@@ -9,8 +9,8 @@ import kotlinx.coroutines.flow.update
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okio.Path.Companion.toOkioPath
 import timber.log.Timber
-import app.n_zik.android.appContext
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.components.player.artwork.SharedArtworkColors
 import app.n_zik.android.core.coil.ImageCacheFactory.NetworkQuality
 import app.n_zik.android.core.profiles.ProfileDataItem

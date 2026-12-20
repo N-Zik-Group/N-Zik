@@ -11,7 +11,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import app.n_zik.android.LOCAL_KEY_PREFIX
+import app.n_zik.android.core.metadata.LOCAL_KEY_PREFIX
 import app.n_zik.android.components.menu.playlist.importOnlinePlaylist
 import app.n_zik.android.components.tab.ImportSongsFromCSV
 import app.n_zik.android.core.rewind.RewindPlaylists
@@ -25,7 +25,7 @@ import app.n_zik.android.models.Event
 import app.n_zik.android.models.HistoryAddition
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
-import app.n_zik.android.renamedSongTitle
+import app.n_zik.android.core.metadata.renamedSongTitle
 import app.n_zik.android.ui.screens.history.historyActivities
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.pauseListenHistoryKey

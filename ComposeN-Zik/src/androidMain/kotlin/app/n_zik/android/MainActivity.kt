@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.ActivityManager
 import android.content.ComponentName
 import android.view.KeyEvent
+import app.n_zik.android.startup.MainActivityPlayerBinding
 import app.n_zik.android.playback.utils.playNextIfAvailable
 import app.n_zik.android.playback.utils.playPreviousIfAvailable
 import app.n_zik.android.utils.useVolumeKeysToChangeSongKey

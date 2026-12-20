@@ -4,7 +4,7 @@ import java.util.UUID
 
 import androidx.media3.common.MediaItem
 
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.utils.getActiveProfile

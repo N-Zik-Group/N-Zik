@@ -35,8 +35,8 @@ import okhttp3.Request
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.appContext
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.components.image.keepsOriginalArtwork
 import app.n_zik.android.components.player.artwork.ArtworkSource
 import app.n_zik.android.components.player.artwork.SharedArtworkColors
@@ -44,7 +44,7 @@ import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.coilImageCacheDir
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
-import app.n_zik.android.thumbnailShape
+import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.utils.getActiveProfile
 
 @OptIn(ExperimentalCoilApi::class)

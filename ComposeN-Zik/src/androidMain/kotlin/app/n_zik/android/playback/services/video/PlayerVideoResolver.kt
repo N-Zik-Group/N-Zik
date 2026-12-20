@@ -20,8 +20,8 @@ import app.n_zik.android.playback.services.streaming.capturePlaybackTransportSes
 import app.n_zik.android.playback.services.streaming.committedExplicitMarker
 import app.n_zik.android.playback.services.streaming.playbackDataCache
 import app.n_zik.android.playback.services.streaming.resolveExplicitMarker
-import app.n_zik.android.appContext
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile

@@ -2,7 +2,7 @@ package app.n_zik.android.components.dialog.song
 
 import androidx.compose.ui.text.input.TextFieldValue
 
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.models.Song
 
 /** Orders fields once per loaded file so changing a value cannot move its editor. */

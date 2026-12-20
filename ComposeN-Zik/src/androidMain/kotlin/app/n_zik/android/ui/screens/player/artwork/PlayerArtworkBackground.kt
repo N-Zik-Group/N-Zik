@@ -33,7 +33,7 @@ import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.enums.PlayerBackgroundColors
-import app.n_zik.android.surfaceColor
+import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.applyPitchBlack
 import app.n_zik.android.utils.colorPaletteNameKey

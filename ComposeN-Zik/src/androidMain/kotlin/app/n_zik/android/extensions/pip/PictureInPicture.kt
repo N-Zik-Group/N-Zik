@@ -9,7 +9,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import app.n_zik.android.compose.persist.findActivityNullable
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.utils.isAtLeastAndroid12
 import app.n_zik.android.utils.isAtLeastAndroid8
 import timber.log.Timber

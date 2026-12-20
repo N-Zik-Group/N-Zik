@@ -1,4 +1,4 @@
-package app.n_zik.android
+package app.n_zik.android.core.maintenance
 
 import java.util.concurrent.atomic.AtomicBoolean
 import androidx.room.Room
@@ -14,7 +14,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.core.maintenance.MaintenanceStateStore
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])

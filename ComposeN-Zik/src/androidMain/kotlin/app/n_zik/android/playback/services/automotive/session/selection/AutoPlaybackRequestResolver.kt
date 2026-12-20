@@ -11,7 +11,7 @@ import app.n_zik.android.playback.services.automotive.session.artwork.autoQueueL
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.components.ui.screens.home.songs.projectHomeLibrarySongs
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
-import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.fromSurface

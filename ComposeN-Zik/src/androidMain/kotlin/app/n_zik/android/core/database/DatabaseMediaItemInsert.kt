@@ -9,8 +9,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
-import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.core.ondevice.isDeviceAlbumId
 import app.n_zik.android.core.ondevice.isDeviceArtistId
 import app.n_zik.android.core.utils.PropUtils

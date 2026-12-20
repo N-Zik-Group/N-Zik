@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.update
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.appTextResources
+import app.n_zik.android.core.runtime.appTextResources
 
 private const val MAX_LOG_ENTRIES = 500
 private const val TAG = "ListenTogether"

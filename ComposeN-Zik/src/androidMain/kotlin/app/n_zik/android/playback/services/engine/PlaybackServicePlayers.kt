@@ -12,7 +12,7 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.streaming.ActivePlaybackSourceSessions
 import app.n_zik.android.playback.services.streaming.PlaybackSourceSession
 import app.n_zik.android.playback.services.transport.SeekCoalescingPlayer
-import app.n_zik.android.isHandleAudioFocusEnabled
+import app.n_zik.android.core.settings.isHandleAudioFocusEnabled
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.ListenTogetherManager
 import app.n_zik.android.playback.services.diagnostics.CrossfadeAudioDiagnosticsRegistry

@@ -24,8 +24,8 @@ import app.n_zik.android.utils.crossfadeDurationKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.manageDownload
 import app.n_zik.android.R
-import app.n_zik.android.appContext
-import app.n_zik.android.appTextResources
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.runtime.appTextResources
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.DislikeMode
@@ -86,7 +86,7 @@ class PlayerServiceModernNotificationIdentityTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns ApplicationProvider.getApplicationContext<Application>()
         mockkObject(NetworkQualityHelper)
         every { NetworkQualityHelper.isNetworkConnected(any()) } returns true

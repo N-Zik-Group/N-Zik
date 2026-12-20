@@ -17,8 +17,8 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.withContext
 
 import app.n_zik.android.R
-import app.n_zik.android.cleanPrefix
-import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.core.metadata.cleanPrefix
+import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 

@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.Shape
 import app.n_zik.android.components.glass.feedback.GlassNativeSurfaceBounds
 import app.n_zik.android.components.glass.controls.NativeButtonSurfaceProbe
 import app.n_zik.android.components.glass.controls.NativePageButtonFeedback
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** Native Material icon geometry and actions with the application's shared UI shape. */
 @Composable

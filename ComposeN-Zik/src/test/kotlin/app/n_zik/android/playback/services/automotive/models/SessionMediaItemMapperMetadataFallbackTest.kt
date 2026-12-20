@@ -5,7 +5,7 @@ import android.provider.MediaStore
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.models.Song
 import app.n_zik.android.R
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.PlaybackTrackRow
 import app.n_zik.android.playback.services.session.SessionMetadataFallbacks
 import app.n_zik.android.playback.services.session.SessionMetadataFallbacks.playbackArtistTag
@@ -37,7 +37,7 @@ class SessionMediaItemMapperMetadataFallbackTest {
     }
 
     private fun stubAppContext() {
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         app = ApplicationProvider.getApplicationContext<Application>()
         every { appContext() } returns app
     }

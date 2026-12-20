@@ -25,14 +25,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-import app.n_zik.android.MONTHLY_PREFIX
-import app.n_zik.android.PINNED_PREFIX
+import app.n_zik.android.core.metadata.MONTHLY_PREFIX
+import app.n_zik.android.core.metadata.PINNED_PREFIX
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.material.glassImageRim
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.rewind.RewindPlaylists
-import app.n_zik.android.thumbnailShape
+import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.items.rememberPlaylistSongThumbnails
 import app.n_zik.android.ui.styling.overlay
 import app.n_zik.android.ui.items.rememberPlaylistThumbnail

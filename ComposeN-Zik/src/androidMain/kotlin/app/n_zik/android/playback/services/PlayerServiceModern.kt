@@ -63,7 +63,7 @@ import app.n_zik.android.playback.services.session.PlaybackServiceSession
 import app.n_zik.android.playback.services.streaming.ActivePlaybackSourceSessions
 import app.n_zik.android.playback.services.transport.PlaybackServiceCommands
 import app.n_zik.android.playback.services.transport.PlaybackTrackBoundaryControls
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.profiles.ProfileDataDirNames
 import app.n_zik.android.download.utils.MyDownloadHelper

@@ -39,13 +39,13 @@ import kotlinx.coroutines.delay
 import org.json.JSONObject
 
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.menu.CustomModalBottomSheet
 import app.n_zik.android.components.menu.MenuSheetDragHandle
 import app.n_zik.android.components.ui.AccountSheetWebView
 import app.n_zik.android.components.ui.InlineCircularLoader
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 internal const val GITHUB_DEVICE_PAGE = "https://github.com/login/device"
 internal const val GITHUB_PERSONAL_INSTALLATIONS_PAGE = "https://github.com/settings/installations"

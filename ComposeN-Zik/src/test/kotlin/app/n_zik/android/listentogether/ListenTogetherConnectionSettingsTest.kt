@@ -5,7 +5,7 @@ import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.google.protobuf.MessageLite
-import app.n_zik.android.appTextResources
+import app.n_zik.android.core.runtime.appTextResources
 import app.n_zik.android.components.settings.common.reset.resetListenTogetherSettingsDefaults
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.utils.DataStoreUtils
@@ -57,7 +57,7 @@ class ListenTogetherConnectionSettingsTest {
 
     @Before
     fun setUp() {
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appTextResources() } returns context.resources
         mockkObject(NetworkQualityHelper)
         every { NetworkQualityHelper.isNetworkConnected(context) } returns true
@@ -70,7 +70,7 @@ class ListenTogetherConnectionSettingsTest {
     fun tearDown() {
         if (::client.isInitialized) client.disconnect()
         unmockkObject(NetworkQualityHelper)
-        unmockkStatic("app.n_zik.android.GlobalVarsKt")
+        unmockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
     }
 
     @Test

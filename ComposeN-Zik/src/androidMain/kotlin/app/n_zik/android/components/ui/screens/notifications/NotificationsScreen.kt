@@ -46,7 +46,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.navigation.Skeleton
@@ -56,7 +56,7 @@ import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.core.navigation.LocalRevealScaffold
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.LazyShimmer
 import app.n_zik.android.ui.components.NzikSwipeActionBox
 import app.n_zik.android.ui.components.ShimmerSlot
@@ -67,7 +67,7 @@ import app.n_zik.android.ui.components.swipeActionThreshold
 import app.n_zik.android.ui.components.themed.HeaderWithIcon
 import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 internal fun List<StatusBarNotification>.inboxEntries() = filter {

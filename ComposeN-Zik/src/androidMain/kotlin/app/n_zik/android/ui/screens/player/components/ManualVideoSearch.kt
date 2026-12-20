@@ -63,7 +63,7 @@ import app.n_zik.android.ui.screens.searchresult.OnlineSearchTrackRows
 import app.n_zik.android.ui.screens.searchresult.projectItemsPage
 import app.n_zik.android.ui.screens.searchresult.rememberItemsPageScope
 import app.n_zik.android.ui.screens.searchresult.rememberOnlineSearchTrackRows
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers

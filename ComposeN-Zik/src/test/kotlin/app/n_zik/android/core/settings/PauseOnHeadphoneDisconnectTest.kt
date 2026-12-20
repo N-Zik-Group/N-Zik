@@ -1,12 +1,17 @@
-package app.n_zik.android
+package app.n_zik.android.core.settings
 
 import android.content.Context
 import android.content.SharedPreferences
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.utils.pauseOnHeadphoneDisconnectKey
 import app.n_zik.android.utils.preferences
-import io.mockk.*
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkAll
 import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
@@ -20,7 +25,7 @@ class PauseOnHeadphoneDisconnectTest {
         context = mockk(relaxed = true)
         sharedPreferences = mockk(relaxed = true)
 
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
 
         mockkStatic("app.n_zik.android.utils.PreferencesKt")

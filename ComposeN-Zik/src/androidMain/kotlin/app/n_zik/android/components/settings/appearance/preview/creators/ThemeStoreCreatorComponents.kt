@@ -42,8 +42,8 @@ import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.artistThumbnailShape
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.artistThumbnailShape
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.artist.ArtistFollowButton
 import app.n_zik.android.components.glass.controls.PageButton
 import app.n_zik.android.components.glass.material.glassImageRim
@@ -62,11 +62,11 @@ import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.ui.screens.profiles.ProfileFaceAvatar
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.FaceAvatar
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.shimmerEffect

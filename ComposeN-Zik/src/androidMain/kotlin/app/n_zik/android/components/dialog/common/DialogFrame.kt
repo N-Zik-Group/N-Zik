@@ -47,10 +47,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import app.n_zik.android.utils.isLandscape
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.colorPalette
-import app.n_zik.android.surfaceColor
-import app.n_zik.android.typography
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.surfaceColor
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.material.glassMaterial
 import app.n_zik.android.components.glass.dialog.GlassDialogWindow

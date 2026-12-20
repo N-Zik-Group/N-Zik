@@ -5,7 +5,7 @@ import app.n_zik.android.ui.components.rememberShimmerRows
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import androidx.compose.ui.draw.clip
 
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,7 +35,7 @@ import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.models.BrowseEndpoint
 import app.n_zik.innertube.requests.ArtistItemsPage
 import app.n_zik.innertube.utils.completed
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.components.navigation.Skeleton
 
@@ -53,9 +53,9 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import app.n_zik.android.components.menu.album.OnlineAlbumItemMenu
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.components.AppPullToRefreshBox
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.secondary
 
 @ExperimentalMaterial3Api

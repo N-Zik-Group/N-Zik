@@ -1,33 +1,19 @@
-package app.n_zik.android
+package app.n_zik.android.ui.styling
 
-import android.content.Context
-import android.content.res.Resources
-import androidx.core.content.ContextCompat
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import app.n_zik.android.enums.ColorPaletteMode
-import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.ui.styling.ColorPalette
-import app.n_zik.android.ui.styling.BoundedCornerSize
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.ModernBlackColorPalette
-import app.n_zik.android.ui.styling.PureBlackColorPalette
-import app.n_zik.android.utils.colorPaletteModeKey
-import app.n_zik.android.utils.colorPaletteNameKey
-import app.n_zik.android.utils.handleAudioFocusEnabledKey
-import app.n_zik.android.utils.isConnectionMeteredEnabledKey
-import app.n_zik.android.utils.pauseOnHeadphoneDisconnectKey
-import app.n_zik.android.utils.encryptedPreferences
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.utils.ytAccountNameKey
-import app.n_zik.android.utils.ytAccountThumbnailKey
+
 import app.n_zik.android.components.menu.straightBottomMenuShape
 import app.n_zik.android.components.theme.LocalNativeSurfaceMix
 import app.n_zik.android.components.theme.NativeSurfaceMix
+import app.n_zik.android.enums.ColorPaletteMode
+import app.n_zik.android.enums.ColorPaletteName
+import app.n_zik.android.utils.colorPaletteModeKey
+import app.n_zik.android.utils.colorPaletteNameKey
+import app.n_zik.android.utils.rememberPreference
 
 @Composable
 fun typography() = LocalAppearance.current.typography
@@ -97,23 +83,6 @@ fun searchBubbleShape(): Shape {
 @Composable
 fun topUiRoundnessShape(): Shape = straightBottomMenuShape(LocalAppearance.current.uiRoundnessShape)
 
-@Composable
-fun binder() = LocalPlayerServiceBinder.current?.service
-
-fun appContext(): Context = Dependencies.application.applicationContext
-
-/** Resolves text resources using the app language even outside an Activity. */
-fun appTextResources(): Resources = ContextCompat.getContextForLanguage(appContext()).resources
-fun context(): Context = Dependencies.application
-
-// Explicit non-null return: the platform getString() is a nullable type, and the
-// display-name consumers (Rewind deck, onboarding, Accounts card) expect a String
-fun ytAccountName(): String = appContext().encryptedPreferences.getString(ytAccountNameKey, "").orEmpty()
-fun ytAccountThumbnail() = appContext().encryptedPreferences.getString(ytAccountThumbnailKey, "")
-
-fun isConnectionMeteredEnabled() = appContext().preferences.getBoolean(isConnectionMeteredEnabledKey, false)
-fun isHandleAudioFocusEnabled() = appContext().preferences.getBoolean(handleAudioFocusEnabledKey, true)
-fun isPauseOnHeadphoneDisconnectEnabled() = appContext().preferences.getBoolean(pauseOnHeadphoneDisconnectKey, true)
 /** Resolve native fills before Glass applies its own material and opacity. */
 internal fun nativeSurfaceColor(
     base: Color,

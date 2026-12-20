@@ -5,8 +5,8 @@ import java.security.MessageDigest
 import android.net.Uri
 import androidx.collection.LruCache
 
-import app.n_zik.android.appContext
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.core.coil.ImageCacheFactory.NetworkQuality
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions

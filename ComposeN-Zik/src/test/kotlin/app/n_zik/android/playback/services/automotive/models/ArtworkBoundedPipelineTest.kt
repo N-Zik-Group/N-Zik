@@ -8,7 +8,7 @@ import android.net.Uri
 import app.n_zik.android.components.dialog.song.ChangeCoverDialog
 import java.io.RandomAccessFile
 import app.n_zik.android.models.Song
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import android.content.ContentResolver
 import android.content.ContextWrapper
@@ -32,8 +32,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import app.n_zik.android.EXPLICIT_PREFIX
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
 import app.n_zik.android.utils.activeProfileKey
@@ -57,7 +57,7 @@ class ArtworkBoundedPipelineTest {
     @After fun cleanup() = unmockkAll()
 
     private fun context() {
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns RuntimeEnvironment.getApplication()
     }
 

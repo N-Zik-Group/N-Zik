@@ -25,7 +25,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import app.n_zik.android.utils.setActiveProfile
 
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 
 /** Repeated artwork loads must not invalidate every observing painter. */
 @RunWith(RobolectricTestRunner::class)
@@ -48,7 +48,7 @@ class ImageCacheFactoryPlaylistStoreTest {
         other.edit().clear().commit()
         every { context.getSharedPreferences("playlist_thumbnail_store_voyage_legacy", Context.MODE_PRIVATE) } returns other
         setActiveProfile("default", context)
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
     }
 

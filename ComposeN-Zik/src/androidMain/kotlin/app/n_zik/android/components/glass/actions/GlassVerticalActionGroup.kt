@@ -21,7 +21,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.feedback.GlassActionGroupMotionHost
@@ -41,8 +41,8 @@ import app.n_zik.android.components.glass.material.usesGlassSeparator
 import app.n_zik.android.components.glass.menu.GlassMenuTriggerState
 import app.n_zik.android.components.glass.policy.usesGlassContour
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.surfaceColor
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.surfaceColor
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** Connected vertical action cells, sharing one themed surface in both rendering modes. */
 @Composable

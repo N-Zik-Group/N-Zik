@@ -15,7 +15,7 @@ import app.n_zik.android.components.glass.dialog.canHostGlassMenuSheet
 import app.n_zik.android.components.glass.policy.glassRenderer
 import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
-import app.n_zik.android.topUiRoundnessShape
+import app.n_zik.android.ui.styling.topUiRoundnessShape
 
 /**
  * Shared-window host for menus and short forms whose List/Grid content owns its material.

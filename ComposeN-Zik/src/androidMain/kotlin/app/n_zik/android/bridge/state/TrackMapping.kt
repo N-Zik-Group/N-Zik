@@ -1,9 +1,9 @@
 package app.n_zik.android.bridge.state
 
-import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.cleanPrefix
-import app.n_zik.android.hasExplicitClearPrefix
-import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.cleanPrefix
+import app.n_zik.android.core.metadata.hasExplicitClearPrefix
+import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 
 /** Pure conversion from the phone's queue items to the contract's `Track` (§1.1). */

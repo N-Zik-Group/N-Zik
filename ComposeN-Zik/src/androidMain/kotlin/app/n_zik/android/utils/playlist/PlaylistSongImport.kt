@@ -1,7 +1,7 @@
 package app.n_zik.android.utils.playlist
 
 import android.content.SharedPreferences
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.database.PlaylistAddResult

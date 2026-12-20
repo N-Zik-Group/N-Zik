@@ -26,8 +26,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.n_zik.android.ui.components.ShimmerFade
 import app.n_zik.android.R
-import app.n_zik.android.cleanPrefix
-import app.n_zik.android.colorPalette
+import app.n_zik.android.core.metadata.cleanPrefix
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.artwork.GlassArtworkBackdrop
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
@@ -37,7 +37,7 @@ import app.n_zik.android.components.navigation.header.headerActionEndPadding
 import app.n_zik.android.components.ui.HeaderIconAction
 import app.n_zik.android.core.coil.imageLoadingViewport
 import app.n_zik.android.core.coil.rememberImageLoadingViewportPainter
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.ArtworkShimmerPlaceholder
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.AutoResizeText

@@ -48,7 +48,7 @@ import app.n_zik.android.components.player.lyrics.translation.PreparedLyricsRows
 import app.n_zik.android.components.ui.shapedPressIndication
 import app.n_zik.android.enums.lyrics.LyricsAlignment
 import app.n_zik.android.enums.lyrics.LyricsHighlight
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 @Composable
 internal fun KaraokeLyricRow(

@@ -33,7 +33,7 @@ import app.n_zik.android.components.navigation.sideRailScrollOrigin
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.enums.NavigationBarType
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 internal fun glassRailTabsHeight(tabCount: Int): Dp = (tabCount * 64 + 8).dp
 

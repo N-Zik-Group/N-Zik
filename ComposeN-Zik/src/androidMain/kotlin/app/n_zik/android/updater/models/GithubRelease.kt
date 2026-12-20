@@ -1,7 +1,7 @@
 package app.n_zik.android.updater.models
 
 import android.text.format.Formatter
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 

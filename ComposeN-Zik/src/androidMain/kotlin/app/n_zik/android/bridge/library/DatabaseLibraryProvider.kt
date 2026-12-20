@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import timber.log.Timber
 
-import app.n_zik.android.PINNED_PREFIX
+import app.n_zik.android.core.metadata.PINNED_PREFIX
 import app.n_zik.android.bridge.AlbumDto
 import app.n_zik.android.bridge.AlbumLike
 import app.n_zik.android.bridge.ArtistDto

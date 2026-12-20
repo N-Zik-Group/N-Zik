@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.actions.GlassActionCellHeight
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.feedback.GlassRippleProvider
@@ -68,7 +68,7 @@ import app.n_zik.android.components.player.background.LocalPlayerBackdropSamplin
 import app.n_zik.android.components.player.actions.LocalPlayerToolbarScrolling
 import app.n_zik.android.components.ui.InlineCircularLoader
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 internal fun GlassSettings.audioVideoTabs(bottomToolbar: Boolean, scrollingToolbar: Boolean): GlassSettings {
     val tabs = copy(

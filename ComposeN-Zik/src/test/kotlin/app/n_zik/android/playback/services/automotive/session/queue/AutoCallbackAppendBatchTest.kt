@@ -33,7 +33,7 @@ import org.robolectric.annotation.Config
 
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
@@ -57,7 +57,7 @@ class AutoCallbackAppendBatchTest {
 
     @Before fun setUp() {
         val context = RuntimeEnvironment.getApplication()
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         mockkObject(NetworkQualityHelper, Database)
         every { NetworkQualityHelper.isNetworkConnected(any()) } returns false

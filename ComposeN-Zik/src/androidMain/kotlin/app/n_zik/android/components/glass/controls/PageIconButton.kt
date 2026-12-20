@@ -14,7 +14,7 @@ import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassContour
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.ui.UiIconButton
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** An inline icon action with the native icon button as its non-Glass fallback. */
 @Composable

@@ -40,9 +40,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
-import app.n_zik.android.navigationSurfaceColor
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.navigationSurfaceColor
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.toast.trackToastObstruction
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.forArea

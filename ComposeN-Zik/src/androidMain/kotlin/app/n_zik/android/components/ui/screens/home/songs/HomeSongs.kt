@@ -40,7 +40,7 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.LocalSongRowCachedIds
 import app.n_zik.android.components.LocalSongRowDownloads
 import app.n_zik.android.components.Sort

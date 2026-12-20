@@ -46,8 +46,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import kotlinx.coroutines.delay
 
 import app.n_zik.android.R
-import app.n_zik.android.artistThumbnailShape
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.artistThumbnailShape
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.settings.BurgerMenuSettingsDialog
 import app.n_zik.android.components.glass.actions.GlassActionGroup
 import app.n_zik.android.components.glass.actions.GlassActionGroupItem
@@ -76,9 +76,9 @@ import app.n_zik.android.components.ui.toolbarInformation
 import app.n_zik.android.core.navigation.currentSearchShortcutRoute
 import app.n_zik.android.core.navigation.shouldShowSearchShortcut
 import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.surfaceColor
-import app.n_zik.android.typography
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.surfaceColor
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 @Composable
 @OptIn(ExperimentalFoundationApi::class)

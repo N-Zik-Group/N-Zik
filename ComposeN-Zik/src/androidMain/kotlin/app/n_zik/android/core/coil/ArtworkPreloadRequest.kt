@@ -12,7 +12,7 @@ import coil3.size.Precision
 import coil3.size.Scale
 import kotlinx.coroutines.withContext
 
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory.artworkColorSource
 import app.n_zik.android.core.coil.ImageCacheFactory.artworkFileRevision
 import app.n_zik.android.core.coil.ImageCacheFactory.getDownloadDecision

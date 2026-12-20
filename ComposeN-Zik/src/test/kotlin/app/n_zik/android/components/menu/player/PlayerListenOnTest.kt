@@ -20,7 +20,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.R
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.LocalSongRowCachedIds
 import app.n_zik.android.components.LocalSongRowDownloads
 import app.n_zik.android.components.SongRowDownloads

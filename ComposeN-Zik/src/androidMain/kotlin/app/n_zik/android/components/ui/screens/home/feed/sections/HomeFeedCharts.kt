@@ -38,10 +38,10 @@ import androidx.navigation.NavController
 import app.n_zik.android.utils.localHomeSection
 import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.fromSurface
-import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.rememberSongRowArtistCredits
 import app.n_zik.android.components.rememberSongRowMetadata
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
@@ -53,7 +53,7 @@ import app.n_zik.android.core.database.BookmarkStateManager
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.enums.Countries
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.ShimmerHost
 import app.n_zik.android.ui.items.ArtistItem
@@ -62,7 +62,7 @@ import app.n_zik.android.ui.items.PlaylistItem
 import app.n_zik.android.ui.items.PlaylistItemPlaceholder
 import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.bold

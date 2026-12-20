@@ -22,7 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.MenuSectionTitle
 import app.n_zik.android.components.menu.menuToggleSemantics
@@ -32,9 +32,9 @@ import app.n_zik.android.listentogether.ConnectionState
 import app.n_zik.android.listentogether.JoinRequestPayload
 import app.n_zik.android.listentogether.SuggestionReceivedPayload
 import app.n_zik.android.listentogether.UserInfo
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.themed.IconButton as ThemeIconButton
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.semiBold
 
 internal class LtMenuContent(

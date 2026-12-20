@@ -20,8 +20,8 @@ import app.n_zik.android.playback.services.streaming.provisionalExplicitMarker
 import app.n_zik.android.playback.services.streaming.sameStoredModifiedTitleMarker
 import app.n_zik.android.playback.services.streaming.setProvisionalExplicitMarker
 import app.n_zik.android.playback.services.streaming.setStoredModifiedTitleMarker
-import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.components.song.isArtistIdForSong
 import app.n_zik.android.core.database.PlaybackTrackRow
 import app.n_zik.android.core.database.SongTable

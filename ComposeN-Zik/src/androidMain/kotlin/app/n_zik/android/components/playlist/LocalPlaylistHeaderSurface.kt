@@ -20,15 +20,15 @@ import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackd
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.material.glassSettingsCardBackground
 import app.n_zik.android.components.glass.material.glassSettingsCardRim
 import app.n_zik.android.components.glass.policy.glassTint
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.thumbnailShape
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.thumbnailShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 private val LocalPlaylistHeaderInput = staticCompositionLocalOf<Backdrop?> { null }
 

@@ -11,9 +11,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.R
-import app.n_zik.android.appTextResources
+import app.n_zik.android.core.runtime.appTextResources
 import app.n_zik.android.core.migration.NameConvergence
 import app.n_zik.android.models.Song
 import kotlinx.coroutines.CoroutineScope

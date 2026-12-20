@@ -35,9 +35,9 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-import app.n_zik.android.EXPLICIT_PREFIX
-import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.PINNED_PREFIX
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.PINNED_PREFIX
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Playlist
@@ -49,7 +49,7 @@ import app.n_zik.android.utils.podcastBrowseId
 import app.n_zik.android.utils.profilePreferences
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.R
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.AlbumTable
 import app.n_zik.android.core.database.ArtistTable
 import app.n_zik.android.core.database.Database
@@ -88,7 +88,7 @@ class AutoSuggestedQueueLoaderTest {
 
     @Before fun setup() {
         context = RuntimeEnvironment.getApplication()
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         context.preferences.edit().clear().commit()
         context.profilePreferences.edit().remove(activeProfileKey).commit()

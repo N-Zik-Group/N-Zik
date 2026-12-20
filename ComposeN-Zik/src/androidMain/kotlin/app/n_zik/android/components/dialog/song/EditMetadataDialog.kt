@@ -43,8 +43,8 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.appContext
-import app.n_zik.android.appTextResources
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.runtime.appTextResources
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.CoverEditTarget
 import app.n_zik.android.components.dialog.common.DialogButton

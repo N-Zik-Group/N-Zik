@@ -21,7 +21,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassAreaMode
 import app.n_zik.android.components.glass.policy.GlassSettings
@@ -33,7 +33,7 @@ import app.n_zik.android.components.glass.policy.topBarOwnsStatus
 import app.n_zik.android.components.navigation.nav.bottomNavigationBarShape
 import app.n_zik.android.components.navigation.nav.sideNavigationBarShape
 import app.n_zik.android.components.navigation.nav.topNavigationBarShape
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 @Immutable
 internal data class GlassSystemBar(val edge: GlassScreenEdge, val thickness: Int, val mode: GlassAreaMode)

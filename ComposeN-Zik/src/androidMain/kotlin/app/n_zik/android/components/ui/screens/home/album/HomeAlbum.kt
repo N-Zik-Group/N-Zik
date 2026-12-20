@@ -49,7 +49,7 @@ import timber.log.Timber
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
 import app.n_zik.android.components.dialog.settings.HomeAlbumsSettingsDialog
 import app.n_zik.android.components.glass.actions.GlassFloatingActions

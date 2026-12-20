@@ -10,9 +10,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.controls.withInputPalette
-import app.n_zik.android.surfaceColor
+import app.n_zik.android.ui.styling.surfaceColor
 
 interface InputDialog: InteractiveDialog {
 

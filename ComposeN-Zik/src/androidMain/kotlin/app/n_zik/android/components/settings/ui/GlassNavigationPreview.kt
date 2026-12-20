@@ -21,7 +21,7 @@ import app.n_zik.android.enums.NavigationBarType
 import app.n_zik.android.utils.enableQuickPicksPageKey
 import app.n_zik.android.utils.homeTabsOrderKey
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.settings.HomeTabsSettingsDialog
 import app.n_zik.android.components.dialog.settings.buildHomeTabDefs
 import app.n_zik.android.components.glass.policy.GlassSettings

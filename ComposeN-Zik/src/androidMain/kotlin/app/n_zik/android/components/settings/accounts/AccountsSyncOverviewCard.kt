@@ -15,7 +15,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
 import app.n_zik.android.R
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.dialog.settings.SyncStatusDialog
 import app.n_zik.android.components.settings.common.controls.OtherEnumValueSelectorSettingsEntry
 import app.n_zik.android.components.settings.common.controls.OtherInfoSettingsEntry

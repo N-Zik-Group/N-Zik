@@ -3,7 +3,7 @@ package app.n_zik.android.utils.playlist
 import android.app.Application
 import android.content.Context
 import java.io.File
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.findPlaylistThumbnail
@@ -52,7 +52,7 @@ class PlaylistThumbnailTest {
 
     @Before
     fun prepare() {
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         mockkObject(ImageCacheFactory)
         every { ImageCacheFactory.clearCacheForKey(any(), any(), any()) } just Runs

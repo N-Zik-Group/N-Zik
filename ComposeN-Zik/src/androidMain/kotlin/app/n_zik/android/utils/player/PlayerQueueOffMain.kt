@@ -5,8 +5,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
-import app.n_zik.android.appContext
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.metadata.cleanPrefix
 import timber.log.Timber
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer

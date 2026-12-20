@@ -31,15 +31,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.core.coil.imageLoadingViewport
 import app.n_zik.android.core.coil.rememberImageLoadingViewportPainter
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 import com.google.gson.annotations.SerializedName
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.material.glassImageBorder
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.ui.styling.favoritesIcon
-import app.n_zik.android.colorPalette
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
 
 data class Translator(
     @SerializedName( "username" ) val username: String,

@@ -25,7 +25,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaController as Media3Controller
 import app.n_zik.android.playback.services.artwork.SessionArtworkPlayer
 import app.n_zik.android.playback.services.streaming.playbackDataCache
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.utils.coroutines.NzikDispatchers
@@ -85,7 +85,7 @@ class SessionBufferingMetadataTest {
     @Before
     fun setUp() {
         context = RuntimeEnvironment.getApplication()
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         upstream = PublishingPlayer()
         facade = SessionArtworkPlayer(upstream)

@@ -4,7 +4,7 @@ import android.app.Application
 import android.graphics.Bitmap
 import androidx.media3.common.MediaItem
 import app.n_zik.android.models.Song
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import coil3.ImageLoader
@@ -44,7 +44,7 @@ class ArtworkSuspendPipelineStressTest {
 
     @Test
     fun `all automobile mappers and duplicate waiters progress on the same two DATA workers`() {
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns RuntimeEnvironment.getApplication()
         val executor = Executors.newFixedThreadPool(2)
         val dispatcher = executor.asCoroutineDispatcher()

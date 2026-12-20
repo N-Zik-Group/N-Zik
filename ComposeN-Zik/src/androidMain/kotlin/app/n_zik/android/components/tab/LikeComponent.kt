@@ -6,7 +6,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.sync.YouTubeSync
 import app.n_zik.android.core.sync.FavoriteAction
 import app.n_zik.android.models.Song

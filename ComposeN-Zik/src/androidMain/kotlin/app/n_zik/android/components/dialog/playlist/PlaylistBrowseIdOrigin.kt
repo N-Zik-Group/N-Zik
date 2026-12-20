@@ -1,8 +1,8 @@
 package app.n_zik.android.components.dialog.playlist
 
 import android.content.SharedPreferences
-import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.appContext
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.PlaylistLinkKind
 import app.n_zik.android.core.database.UNLINKED_PLAYLIST_ID_PREFIX
 import app.n_zik.android.core.database.playlistLinkKind

@@ -7,7 +7,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.test.junit4.createComposeRule
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import io.mockk.every
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
@@ -31,7 +31,7 @@ class ArtworkResourcePainterTest {
         val application = RuntimeEnvironment.getApplication()
         val track = mutableIntStateOf(0)
         lateinit var painter: Painter
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns application
         try {
             compose.setContent {
@@ -49,7 +49,7 @@ class ArtworkResourcePainterTest {
                 assertEquals(first, painter)
             }
         } finally {
-            unmockkStatic("app.n_zik.android.GlobalVarsKt")
+            unmockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         }
     }
 }

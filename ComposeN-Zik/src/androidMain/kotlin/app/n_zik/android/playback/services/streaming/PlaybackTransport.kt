@@ -18,7 +18,7 @@ import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.cache.verifiedCompleteStreamingLength
 import app.n_zik.android.playback.services.sabr.DigestUse
 import app.n_zik.android.playback.services.sabr.matchesSabrDigest
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.download.utils.cacheKey
 import app.n_zik.android.enums.AudioQualityFormat

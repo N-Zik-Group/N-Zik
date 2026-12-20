@@ -4,8 +4,8 @@ import app.n_zik.android.core.database.canEditPlaylistMembership
 import app.n_zik.android.core.database.isPlaylistBookmarked
 import app.n_zik.android.core.database.isYouTubePlaylistSource
 import app.n_zik.android.R
-import app.n_zik.android.MONTHLY_PREFIX
-import app.n_zik.android.PINNED_PREFIX
+import app.n_zik.android.core.metadata.MONTHLY_PREFIX
+import app.n_zik.android.core.metadata.PINNED_PREFIX
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview

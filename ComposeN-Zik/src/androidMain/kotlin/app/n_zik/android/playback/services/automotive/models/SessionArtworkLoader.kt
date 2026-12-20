@@ -8,7 +8,7 @@ import android.net.Uri
 import app.n_zik.android.utils.cropVideoThumbnailsKey
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.profiles.profileStorageIdentity

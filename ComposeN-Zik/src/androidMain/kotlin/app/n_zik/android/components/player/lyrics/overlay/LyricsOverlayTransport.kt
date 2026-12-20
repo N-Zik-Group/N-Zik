@@ -27,7 +27,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.overlay.GlassOverlayIconButton as IconButton
 import app.n_zik.android.components.player.controls.PlayerTransportControlMotion
 import app.n_zik.android.components.player.controls.playerTransportFeedback
@@ -36,8 +36,8 @@ import app.n_zik.android.components.player.controls.playerTransportIndication
 import app.n_zik.android.components.ui.nativeControlIndication
 import app.n_zik.android.playback.utils.parsePreviousTrackThreshold
 import app.n_zik.android.playback.utils.shouldRestartTrackOnPrevious
-import app.n_zik.android.thumbnailShape
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.thumbnailShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.playNext
 import app.n_zik.android.utils.playPrevious
 

@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 
 import app.n_zik.android.R
-import app.n_zik.android.artistThumbnailShape
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.artistThumbnailShape
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.enums.ArtistSortBy
 import app.n_zik.android.models.Artist
@@ -32,7 +32,7 @@ import app.n_zik.android.ui.items.ArtistItem
 import app.n_zik.android.ui.styling.Typography
 import app.n_zik.android.ui.styling.onOverlay
 import app.n_zik.android.ui.styling.overlay
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.center
 import app.n_zik.android.utils.color
 import app.n_zik.android.utils.formatAsTime

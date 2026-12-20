@@ -40,7 +40,7 @@ import app.n_zik.innertube.YtMusic
 import app.n_zik.innertube.requests.ArtistPage
 import kotlinx.coroutines.withContext
 
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.enums.DislikeMode
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.enums.NavRoutes
@@ -72,9 +72,9 @@ import app.n_zik.android.utils.semiBold
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.appContext
-import app.n_zik.android.artistThumbnailShape
-import app.n_zik.android.colorPalette
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.ui.styling.artistThumbnailShape
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.artist.ChangeArtistBrowseIdDialog
 import app.n_zik.android.components.dialog.artist.ChangeArtistCoverDialog
 import app.n_zik.android.components.dialog.artist.ChangeArtistTitleDialog
@@ -101,7 +101,7 @@ import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.utils.PropUtils
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.playback.utils.Shuffler
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.components.menu.withMenuClick
 import app.n_zik.android.utils.ToastRelay
 import app.n_zik.android.utils.coroutines.NzikDispatchers

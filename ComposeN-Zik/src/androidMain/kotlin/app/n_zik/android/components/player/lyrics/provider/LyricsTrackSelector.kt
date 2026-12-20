@@ -32,8 +32,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.models.Lyrics
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
-import app.n_zik.android.surfaceColor
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.ui.components.LocalMenuBack
 import app.n_zik.android.ui.components.LocalMenuState
@@ -45,7 +45,7 @@ import app.n_zik.android.components.menu.MenuConstants
 import app.n_zik.android.components.ui.PressFeedbackHorizontalInset
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.MenuStyle
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.lrclib.LrcLib

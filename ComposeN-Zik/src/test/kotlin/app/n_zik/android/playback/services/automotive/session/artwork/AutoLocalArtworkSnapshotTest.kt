@@ -27,7 +27,7 @@ import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.profilePreferences
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.coversDir
 import app.n_zik.android.download.utils.MyDownloadHelper
@@ -72,7 +72,7 @@ class AutoLocalArtworkSnapshotTest {
         val application = mockk<MainApplication>()
         every { application.applicationContext } returns context
         Dependencies.init(application)
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         val mediaResolver = mockk<ContentResolver>()
         every {

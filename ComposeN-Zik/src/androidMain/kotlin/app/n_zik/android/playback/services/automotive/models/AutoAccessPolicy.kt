@@ -5,11 +5,11 @@ import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.offline.Download
 import kotlinx.coroutines.runInterruptible
 
-import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.sabr.DigestUse
 import app.n_zik.android.playback.services.PlayerServiceModern

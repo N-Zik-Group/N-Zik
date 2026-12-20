@@ -25,11 +25,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.appTextResources
-import app.n_zik.android.cleanPrefix
-import app.n_zik.android.colorPalette
-import app.n_zik.android.hasExplicitPrefix
-import app.n_zik.android.renamedSongTitle
+import app.n_zik.android.core.runtime.appTextResources
+import app.n_zik.android.core.metadata.cleanPrefix
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.core.metadata.hasExplicitPrefix
+import app.n_zik.android.core.metadata.renamedSongTitle
 import app.n_zik.android.models.Song
 import kotlinx.coroutines.CoroutineScope
 

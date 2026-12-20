@@ -31,7 +31,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.flow.first
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
@@ -50,7 +50,7 @@ import app.n_zik.android.components.glass.material.glassMaterial
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.ui.toggles.rememberSwitchGestureState
 import app.n_zik.android.components.ui.toggles.switchInput
-import app.n_zik.android.exactUiRoundnessShape
+import app.n_zik.android.ui.styling.exactUiRoundnessShape
 
 // Geometry adapted from Kyant LiquidToggle (Apache-2.0), modified for shared NZik material and gestures.
 // https://github.com/Kyant0/AndroidLiquidGlass/blob/kmp/app/src/commonMain/kotlin/com/kyant/backdrop/catalog/components/LiquidToggle.kt

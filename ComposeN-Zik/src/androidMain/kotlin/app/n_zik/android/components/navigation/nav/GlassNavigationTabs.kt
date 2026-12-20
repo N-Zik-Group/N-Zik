@@ -47,7 +47,7 @@ import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.glass.material.glassAreaContour
-import app.n_zik.android.navigationSurfaceColor
+import app.n_zik.android.ui.styling.navigationSurfaceColor
 import app.n_zik.android.components.glass.feedback.InteractiveHighlight
 import app.n_zik.android.components.glass.material.LocalGlassBackdrop
 import app.n_zik.android.components.glass.backdrop.Backdrop
@@ -70,7 +70,7 @@ import app.n_zik.android.components.glass.policy.drawGlassOptics
 import app.n_zik.android.components.glass.policy.glassRenderer
 import app.n_zik.android.components.glass.material.glassSaturation
 import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt

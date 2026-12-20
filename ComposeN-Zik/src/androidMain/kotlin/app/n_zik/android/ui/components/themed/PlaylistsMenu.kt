@@ -9,7 +9,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 import app.n_zik.android.core.database.PlaylistAddResult
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.navigation.LocalPlaylistPickerNavigation
 import app.n_zik.android.core.navigation.navigateToPickedPlaylist
@@ -40,7 +40,7 @@ import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.ondevice.deviceLibraryEnabled
 import app.n_zik.android.utils.showOnDevicePlaylistsKey
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.ui.components.LocalMenuBack
 import app.n_zik.android.models.PlaylistPreview

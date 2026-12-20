@@ -54,7 +54,7 @@ import app.n_zik.android.playback.services.diagnostics.CrossfadeAudioDiagnostics
 import app.n_zik.android.utils.crossfadeDurationKey
 import app.n_zik.android.utils.crossfadeEnabledKey
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.models.Format
 import app.n_zik.android.playback.services.crossfade.CrossfadeAudioSessionTestFixtures.close
 import app.n_zik.android.playback.services.crossfade.CrossfadeAudioSessionTestFixtures.events
@@ -79,7 +79,7 @@ class PlayerServiceModernCrossfadeAudioSessionTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         application = ApplicationProvider.getApplicationContext()
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns application
         service = playbackServiceSpy(scope)
         playbackPlayers = service.players

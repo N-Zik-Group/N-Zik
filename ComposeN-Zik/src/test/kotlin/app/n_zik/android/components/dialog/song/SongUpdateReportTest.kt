@@ -20,7 +20,7 @@ import org.junit.Assert.fail
 import org.junit.Test
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.R
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 
 class SongUpdateReportTest {
     @After
@@ -56,7 +56,7 @@ class SongUpdateReportTest {
         every { context.getString(R.string.song_update_batch_reason_count, "Connection failed", 2) } returns "Connection failed (2)"
         val expected = "Updated: 1; partial: 1; failed: 1\nConnection failed (2)"
         assertEquals(expected, songUpdateBatchMessage(context, reports))
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         mockkObject(Toaster)
         every { Toaster.w(any<String>(), any<Int>()) } just runs

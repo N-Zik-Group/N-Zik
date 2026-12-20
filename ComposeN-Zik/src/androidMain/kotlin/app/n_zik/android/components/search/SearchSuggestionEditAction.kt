@@ -19,7 +19,7 @@ import app.n_zik.android.components.glass.feedback.glassGlobalIndication
 import app.n_zik.android.components.navigation.header.HeaderActionCanvasSize
 import app.n_zik.android.components.ui.nativeControlIndication
 import app.n_zik.android.components.ui.reservedIconActionCanvas
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** A query suggestion keeps its native pencil or presents one independent Glass bubble. */
 @Composable

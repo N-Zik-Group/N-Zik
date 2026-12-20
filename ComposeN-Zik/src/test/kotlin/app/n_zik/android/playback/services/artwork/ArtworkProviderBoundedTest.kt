@@ -14,7 +14,7 @@ import app.n_zik.android.utils.currentProfileEntries
 import app.n_zik.android.utils.writeProfileEntries
 import app.n_zik.android.utils.profilePreferences
 import app.n_zik.android.models.Song
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.profiles.coversDir
 import app.n_zik.android.playback.services.automotive.models.ArtworkBitmapDecoder
 import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper
@@ -211,7 +211,7 @@ class ArtworkProviderBoundedTest {
 
     @Test fun `generic mapped file serves actual pixels only to trusted caller in originating profile`() {
         val app = RuntimeEnvironment.getApplication()
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns app
         val previousEntries = app.currentProfileEntries()
         assertTrue(app.writeProfileEntries(previousEntries + listOf("source-profile" to "Source", "other-profile" to "Other")))

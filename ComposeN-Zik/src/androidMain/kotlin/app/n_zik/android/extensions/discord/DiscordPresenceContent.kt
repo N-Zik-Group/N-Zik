@@ -6,7 +6,7 @@ import app.n_zik.android.R
 import app.n_zik.android.utils.albumTitleOrDb
 import app.n_zik.android.utils.artistTextOrDb
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.utils.isExplicit
 
 internal suspend fun discordMediaInfo(context: Context, mediaItem: MediaItem): DiscordMediaInfo {

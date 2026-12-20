@@ -31,12 +31,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.song.RenameDialog
 import app.n_zik.android.components.glass.dialog.GlassDialogOutlinedButton
 import app.n_zik.android.components.glass.dialog.glassDialogButtonBackground
@@ -53,8 +53,8 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.coversDir
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.isLegacyStorageShared
-import app.n_zik.android.surfaceColor
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.surfaceColor
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import java.io.File
 import kotlinx.coroutines.CancellationException

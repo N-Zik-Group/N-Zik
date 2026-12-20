@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import app.n_zik.android.components.glass.menu.CustomModalBottomSheet
 import androidx.compose.foundation.layout.statusBarsPadding
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

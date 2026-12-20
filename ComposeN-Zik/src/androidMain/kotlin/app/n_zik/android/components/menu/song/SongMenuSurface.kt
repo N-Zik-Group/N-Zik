@@ -18,16 +18,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.material.glassNativeSurfaceTint
 import app.n_zik.android.components.menu.LocalMenuSheetSurface
 import app.n_zik.android.components.menu.MenuMediaHeaderForeground
 import app.n_zik.android.components.menu.menuSheetMaterial
 import app.n_zik.android.components.menu.menuSheetFilmOpacity
-import app.n_zik.android.recessedSurfaceColor
-import app.n_zik.android.surfaceColor
-import app.n_zik.android.topUiRoundnessShape
+import app.n_zik.android.ui.styling.recessedSurfaceColor
+import app.n_zik.android.ui.styling.surfaceColor
+import app.n_zik.android.ui.styling.topUiRoundnessShape
 
 /** Keeps the song header and actions inside one glass surface. */
 @Composable

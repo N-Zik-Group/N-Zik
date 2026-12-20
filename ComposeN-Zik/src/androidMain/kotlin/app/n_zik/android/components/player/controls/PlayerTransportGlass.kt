@@ -64,7 +64,7 @@ import app.n_zik.android.components.glass.policy.inScope
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.feedback.retainGlassButtonGesture
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import androidx.compose.ui.zIndex
 
 /** Native and material branches share the ribbed silhouette without changing ordinary styles. */

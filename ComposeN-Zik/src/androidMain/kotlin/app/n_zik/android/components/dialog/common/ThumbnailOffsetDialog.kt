@@ -14,11 +14,11 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.dialog.glassDialogButtonBackground
-import app.n_zik.android.surfaceColor
+import app.n_zik.android.ui.styling.surfaceColor
 import androidx.compose.ui.graphics.Color
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.components.ui.sliders.SliderControl
 import app.n_zik.android.components.glass.dialog.GlassDialogIconButton as IconButton
 import app.n_zik.android.enums.ThumbnailCoverType

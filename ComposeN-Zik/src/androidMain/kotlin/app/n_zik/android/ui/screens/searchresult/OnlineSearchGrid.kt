@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.Dp
 
 import androidx.compose.ui.draw.clip
 
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -44,15 +44,15 @@ import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.forcePlay
 import app.n_zik.android.utils.startPlaylistRowDownload
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.ui.items.SongItemPlaceholder
 import app.n_zik.android.ui.items.VideoItem
 import app.n_zik.android.ui.items.ItemArtworkPlaceholder
 import app.n_zik.android.ui.items.ItemContainer
-import app.n_zik.android.artistThumbnailShape
-import app.n_zik.android.thumbnailShape
+import app.n_zik.android.ui.styling.artistThumbnailShape
+import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.items.VideoItemPlaceholder
 import app.n_zik.android.components.rememberSongRowArtistCredits
 import app.n_zik.android.components.song.resolveSongDisplayMetadata

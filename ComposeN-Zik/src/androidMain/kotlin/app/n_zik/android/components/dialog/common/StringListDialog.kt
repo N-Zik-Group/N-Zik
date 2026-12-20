@@ -25,13 +25,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.dialog.glassDialogButtonBackground
-import app.n_zik.android.surfaceColor
+import app.n_zik.android.ui.styling.surfaceColor
 import androidx.compose.ui.graphics.Color
 import app.n_zik.android.components.dialog.settings.SettingsInputDialog
-import app.n_zik.android.typography
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** Editable string list with shared add and close footer actions. */
 @Composable

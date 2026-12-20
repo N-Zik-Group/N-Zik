@@ -11,7 +11,7 @@ import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.Dp
 
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -42,8 +42,8 @@ import app.n_zik.innertube.utils.from
 import app.n_zik.android.components.navigation.onlinePlaylistRoute
 import app.n_zik.android.enums.ContentType
 import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.thumbnailShape
-import app.n_zik.android.artistThumbnailShape
+import app.n_zik.android.ui.styling.thumbnailShape
+import app.n_zik.android.ui.styling.artistThumbnailShape
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.R
@@ -58,7 +58,7 @@ import app.n_zik.android.utils.player.enqueueFromSwipe
 import app.n_zik.android.utils.forcePlay
 import app.n_zik.android.utils.startPlaylistRowDownload
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.download.utils.MyDownloadHelper

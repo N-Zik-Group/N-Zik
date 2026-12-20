@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.controls.PageButton as Button
 import app.n_zik.android.components.glass.material.glassAwareContentSize
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
@@ -37,8 +37,8 @@ import app.n_zik.android.components.settings.common.controls.settingsCardAligned
 import app.n_zik.android.components.ui.InlineLoader
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.listentogether.ConnectionState
-import app.n_zik.android.typography
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.semiBold
 
 @Composable

@@ -90,7 +90,7 @@ import app.n_zik.android.components.menu.NativeMenuSheetDragHandle
 import app.n_zik.android.components.menu.menuSheetHandleOverlayIdentity
 import app.n_zik.android.components.menu.rememberNativeMenuSheetDismiss
 import app.n_zik.android.components.menu.straightBottomMenuShape
-import app.n_zik.android.surfaceColor
+import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.utils.hideStatusBarKey
 import app.n_zik.android.utils.rememberPreference
 

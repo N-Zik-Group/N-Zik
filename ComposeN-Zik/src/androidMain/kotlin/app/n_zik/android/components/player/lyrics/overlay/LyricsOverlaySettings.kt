@@ -10,7 +10,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.MediaMetadata
 
 import app.n_zik.android.R
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.components.menu.lyrics.LyricsSettingsMenu
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.utils.Toaster

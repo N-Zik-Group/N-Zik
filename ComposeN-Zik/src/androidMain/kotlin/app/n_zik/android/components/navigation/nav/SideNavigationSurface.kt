@@ -21,8 +21,8 @@ import app.n_zik.android.components.glass.policy.forArea
 import app.n_zik.android.components.glass.material.glassAreaContour
 import app.n_zik.android.components.glass.material.glassMaterial
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.navigationSurfaceColor
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.navigationSurfaceColor
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** One side-panel silhouette for full navigation and header-only rails, with or without Glass. */
 @Composable

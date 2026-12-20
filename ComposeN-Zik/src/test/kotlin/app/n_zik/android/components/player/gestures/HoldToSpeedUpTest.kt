@@ -20,7 +20,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.source.SinglePeriodTimeline
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.playback.services.PlayerServiceModern
@@ -61,7 +61,7 @@ class HoldToSpeedUpTest {
     @Before
     fun setUpArtworkLoader() {
         val context = ApplicationProvider.getApplicationContext<Application>()
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         imageLoader = ImageLoader.Builder(context).diskCache(null).build()
         mockkObject(ImageCacheFactory)
@@ -71,7 +71,7 @@ class HoldToSpeedUpTest {
     @After
     fun tearDownArtworkLoader() {
         unmockkObject(ImageCacheFactory)
-        unmockkStatic("app.n_zik.android.GlobalVarsKt")
+        unmockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         imageLoader.shutdown()
     }
 

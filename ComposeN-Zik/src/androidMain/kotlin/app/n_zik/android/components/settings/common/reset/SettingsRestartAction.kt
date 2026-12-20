@@ -30,11 +30,11 @@ import app.n_zik.android.utils.streamClientRestartNeededKey
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.controls.GlassCustomChip
 import app.n_zik.android.playback.services.cache.ActiveStreamingCleanup
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import java.util.UUID
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility

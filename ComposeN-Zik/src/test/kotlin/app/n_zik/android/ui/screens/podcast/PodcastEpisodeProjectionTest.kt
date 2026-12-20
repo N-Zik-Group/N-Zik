@@ -1,6 +1,6 @@
 package app.n_zik.android.ui.screens.podcast
 
-import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
 import app.n_zik.innertube.Innertube
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test

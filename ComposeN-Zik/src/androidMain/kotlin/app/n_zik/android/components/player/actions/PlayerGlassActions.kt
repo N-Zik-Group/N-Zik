@@ -100,7 +100,7 @@ import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.glass.policy.usesGlassContour
 import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 internal val LocalPlayerActionAvailable = staticCompositionLocalOf { true }
 internal val LocalPlayerToolbarScrolling = staticCompositionLocalOf { false }

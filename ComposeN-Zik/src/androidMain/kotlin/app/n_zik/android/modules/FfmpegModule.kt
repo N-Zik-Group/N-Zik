@@ -1,10 +1,10 @@
 package app.n_zik.android.modules
 
-import app.n_zik.android.appTextResources
+import app.n_zik.android.core.runtime.appTextResources
 import android.os.Build
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import com.arthenica.ffmpegkit.FFmpegKit
 import kotlinx.coroutines.withContext

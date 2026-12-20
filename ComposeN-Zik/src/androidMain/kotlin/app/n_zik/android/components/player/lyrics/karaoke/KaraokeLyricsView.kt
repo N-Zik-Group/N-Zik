@@ -41,7 +41,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.player.artwork.lyricsThemeColor
 import app.n_zik.android.components.player.lyrics.overlay.lyricsReadingFontSize
 import app.n_zik.android.components.player.lyrics.rendering.LyricsIntervalIndicator

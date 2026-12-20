@@ -31,7 +31,7 @@ import app.n_zik.android.components.glass.feedback.retainGlassButtonGesture
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.glass.policy.usesGlassContour
 import app.n_zik.android.components.player.information.playerInformationGlassVisualBounds
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** The bubble, feedback and single seek owner share the original reserved glyph footprint. */
 @Composable

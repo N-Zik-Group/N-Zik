@@ -46,7 +46,7 @@ import app.n_zik.android.ui.screens.player.controls.PlayerHeaderActions
 import app.n_zik.android.ui.screens.player.controls.PlayerLegacyVideoControl
 import app.n_zik.android.ui.screens.player.overlay.PlayerOverlayRendering
 import app.n_zik.android.ui.screens.player.overlay.PlayerOverlayState
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.isLandscape
 import app.n_zik.android.utils.mediaItems
 import app.n_zik.android.utils.positionAndDurationState

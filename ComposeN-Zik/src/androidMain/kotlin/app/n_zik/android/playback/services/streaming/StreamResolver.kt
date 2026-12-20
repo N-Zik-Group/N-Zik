@@ -28,8 +28,8 @@ import app.n_zik.android.playback.services.engine.toStreamResolutionPlaybackExce
 import app.n_zik.android.playback.services.metadata.MetadataPlayerResponseTransport
 import app.n_zik.android.playback.services.metadata.saveFormatSafe
 import app.n_zik.android.playback.services.session.ResolvedSessionDuration
-import app.n_zik.android.LOCAL_KEY_PREFIX
-import app.n_zik.android.appContext
+import app.n_zik.android.core.metadata.LOCAL_KEY_PREFIX
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity

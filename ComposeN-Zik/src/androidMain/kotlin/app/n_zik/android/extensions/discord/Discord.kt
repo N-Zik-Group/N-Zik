@@ -21,7 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import app.n_zik.android.components.ui.AccountSheetWebView
 import androidx.navigation.NavController
-import app.n_zik.android.context
+import app.n_zik.android.core.runtime.context
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

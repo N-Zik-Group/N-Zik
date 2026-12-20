@@ -40,9 +40,9 @@ import timber.log.Timber
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.appTextResources
-import app.n_zik.android.colorPalette
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.runtime.appTextResources
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
@@ -68,7 +68,7 @@ import app.n_zik.android.utils.player.addNextOffMain
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.components.ui.screens.DynamicOrientationLayout
-import app.n_zik.android.artistThumbnailShape
+import app.n_zik.android.ui.styling.artistThumbnailShape
 import app.n_zik.android.utils.formatAsTime
 import app.n_zik.android.utils.medium
 import app.n_zik.android.utils.disableScrollingTextKey
@@ -86,9 +86,9 @@ import app.n_zik.android.core.ondevice.observeDeviceLibrary
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.extensions.musicbrainz.MBMetadataHelper
 import app.n_zik.android.enums.PlayerPosition
-import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.models.Song
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.asMediaItem

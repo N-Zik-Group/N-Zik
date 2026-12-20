@@ -1,6 +1,6 @@
 package app.n_zik.android.components.playlist
 
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.canEditPlaylistMembership
 import app.n_zik.android.core.database.canRefreshPlaylist

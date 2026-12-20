@@ -39,8 +39,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 import app.n_zik.android.R
-import app.n_zik.android.appContext
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.components.glass.material.glassImageRim
 import app.n_zik.android.components.player.artwork.SharedArtworkColors
 import app.n_zik.android.core.coil.ImageCacheFactory.LOADER
@@ -51,7 +51,7 @@ import app.n_zik.android.core.coil.ImageCacheFactory.isLocalArtworkSource
 import app.n_zik.android.core.coil.ImageCacheFactory.requestCacheKey
 import app.n_zik.android.core.coil.ImageCacheFactory.thumbnailRequest
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
-import app.n_zik.android.thumbnailShape
+import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.utils.activeProfileKey
 import app.n_zik.android.core.coil.ImageCacheFactory.artworkStoreVersion
 import app.n_zik.android.utils.coroutines.NzikDispatchers

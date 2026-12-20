@@ -10,7 +10,7 @@ import androidx.room.Query
 import androidx.room.RewriteQueriesToDropUnusedColumns
 import androidx.room.Transaction
 import timber.log.Timber
-import app.n_zik.android.LOCAL_KEY_PREFIX
+import app.n_zik.android.core.metadata.LOCAL_KEY_PREFIX
 
 /**
  * Stores the original import position of songs from Spotify/RiPlay CSV imports.

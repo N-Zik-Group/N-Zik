@@ -33,11 +33,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.ui.components.ShimmerFade
-import app.n_zik.android.MONTHLY_PREFIX
-import app.n_zik.android.PINNED_PREFIX
+import app.n_zik.android.core.metadata.MONTHLY_PREFIX
+import app.n_zik.android.core.metadata.PINNED_PREFIX
 import app.n_zik.android.R
-import app.n_zik.android.cleanPrefix
-import app.n_zik.android.colorPalette
+import app.n_zik.android.core.metadata.cleanPrefix
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.material.glassImageRim
 import app.n_zik.android.components.playlist.rememberOnlinePlaylistBookmark
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
@@ -49,14 +49,14 @@ import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.rewind.RewindPlaylists.rewindDisplayName
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview
-import app.n_zik.android.thumbnailShape
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.thumbnailShape
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.themed.HeaderIconButton
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.ui.styling.onOverlay
 import app.n_zik.android.ui.styling.overlay
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.color
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.medium

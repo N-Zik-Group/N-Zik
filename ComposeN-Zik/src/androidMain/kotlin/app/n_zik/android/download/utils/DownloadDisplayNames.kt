@@ -1,7 +1,7 @@
 package app.n_zik.android.download.utils
 
-import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.enums.DownloadQualityFormat
 import com.metrolist.innertubex.extraction.AudioQuality as InnerTubeXAudioQuality
 

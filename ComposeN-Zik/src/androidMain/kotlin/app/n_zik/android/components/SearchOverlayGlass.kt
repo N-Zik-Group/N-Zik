@@ -13,8 +13,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.colorPalette
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.components.glass.material.effectiveSurfaceColor
 import app.n_zik.android.components.glass.material.glassFilmColor
 import app.n_zik.android.components.glass.material.IconContrast

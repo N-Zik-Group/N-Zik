@@ -69,7 +69,7 @@ import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.shortcuts.registerAppShortcuts
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.settings.SettingsInputDialog
 import app.n_zik.android.components.ui.screens.profiles.profileAvatarSource
 import app.n_zik.android.components.ui.screens.profiles.AccountLoginState
@@ -79,7 +79,7 @@ import app.n_zik.android.components.ui.screens.profiles.saveProfileAvatarFromUri
 import app.n_zik.android.components.ui.screens.profiles.faceSourceIcon
 import app.n_zik.android.components.ui.screens.profiles.faceSourceLabel
 import app.n_zik.android.components.ui.screens.profiles.loadAccountLoginState
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.FACE_SOURCE_DISCORD
 import app.n_zik.android.utils.FACE_SOURCE_LASTFM
 import app.n_zik.android.utils.FACE_SOURCE_PROFILE

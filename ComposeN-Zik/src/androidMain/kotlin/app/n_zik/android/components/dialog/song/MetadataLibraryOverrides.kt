@@ -1,8 +1,8 @@
 package app.n_zik.android.components.dialog.song
 
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.renamedSongTitle
+import app.n_zik.android.core.metadata.renamedSongTitle
 
 internal suspend fun persistMetadataLibraryOverrides(
     request: MetadataSaveRequest,

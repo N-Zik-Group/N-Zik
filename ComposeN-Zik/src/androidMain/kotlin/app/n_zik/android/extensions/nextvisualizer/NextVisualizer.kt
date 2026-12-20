@@ -67,7 +67,7 @@ import app.n_zik.android.R
 import app.n_zik.android.drawable.APP_ICON_BITMAP
 import app.n_zik.android.core.coil.resize
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import painters.Painter
 import painters.fft.FftBar
 import painters.fft.FftCBar
@@ -84,7 +84,7 @@ import painters.modifier.Scale
 import painters.waveform.WfmAnalog
 import utils.VisualizerHelper
 import views.VisualizerView
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.components.glass.overlay.GlassOverlayIconButton as IconButton
 import app.n_zik.android.ui.components.themed.SecondaryTextButton
@@ -100,7 +100,7 @@ import app.n_zik.android.utils.showVisualizerButtonsKey
 import app.n_zik.android.utils.visualizerEnabledKey
 import painters.modifier.Rotate
 import app.n_zik.android.components.glass.overlay.overlayViewportShape
-import app.n_zik.android.thumbnailShape
+import app.n_zik.android.ui.styling.thumbnailShape
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext

@@ -9,19 +9,19 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
-import app.n_zik.android.appContext
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.core.database.ArtistMappingReconcile
 import app.n_zik.android.core.migration.NameConvergence
 import app.n_zik.android.download.services.ProfileDownloadCommands
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
-import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.modifiedTitleMarker
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.modifiedTitleMarker
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.renamedSongTitle
+import app.n_zik.android.core.metadata.renamedSongTitle
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.isGenericReleaseChannel

@@ -14,8 +14,8 @@ import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YouTubePlaylistSuggestions
 import app.n_zik.android.R
 import app.n_zik.android.components.tab.showSmartShuffleResult
-import app.n_zik.android.colorPalette
-import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.enums.RecommendationsNumber
 import app.n_zik.android.models.Song

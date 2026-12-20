@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.artwork.GlassArtworkContent
 import app.n_zik.android.components.glass.material.GlassMaterialContainerColumn
@@ -30,9 +30,9 @@ import app.n_zik.android.components.glass.material.surfaceBackdropColor
 import app.n_zik.android.components.glass.policy.usesGlassContour
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.ui.InlineCircularLoader
-import app.n_zik.android.recessedSurfaceColor
-import app.n_zik.android.surfaceColor
-import app.n_zik.android.topUiRoundnessShape
+import app.n_zik.android.ui.styling.recessedSurfaceColor
+import app.n_zik.android.ui.styling.surfaceColor
+import app.n_zik.android.ui.styling.topUiRoundnessShape
 
 /** A custom media header and its list/grid share one optical surface and outer rim. */
 internal val LocalMenuSheetSurface = staticCompositionLocalOf { false }

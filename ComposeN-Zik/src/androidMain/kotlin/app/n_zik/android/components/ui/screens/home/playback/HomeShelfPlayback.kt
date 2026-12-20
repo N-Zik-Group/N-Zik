@@ -11,7 +11,7 @@ import timber.log.Timber
 import app.n_zik.android.utils.historySourceType
 import app.n_zik.android.utils.asPodcastMediaItem
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.playlist.loadCompletePodcastEpisodes
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.PlayerServiceModern

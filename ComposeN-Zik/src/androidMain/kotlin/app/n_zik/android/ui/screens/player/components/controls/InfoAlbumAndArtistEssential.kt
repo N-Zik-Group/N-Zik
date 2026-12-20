@@ -37,9 +37,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 
-import app.n_zik.android.appContext
-import app.n_zik.android.cleanPrefix
-import app.n_zik.android.colorPalette
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.metadata.cleanPrefix
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.SelectorArtistsDialog
 import app.n_zik.android.components.glass.actions.GlassStandaloneActionSize
@@ -62,9 +62,9 @@ import app.n_zik.android.enums.PlayerControlsType
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.ui.UiMedia
 import app.n_zik.android.R
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.favoritesIcon
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.bold
 import app.n_zik.android.utils.buttonStateKey
 import app.n_zik.android.utils.conditional

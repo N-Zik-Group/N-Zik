@@ -21,14 +21,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.ui.components.ArtworkShimmerSlot
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.dialog.GlassDialogOutlinedButton as OutlinedButton
 import app.n_zik.android.components.glass.dialog.glassDialogButtonBackground
 import app.n_zik.android.components.glass.dialog.glassDialogButtonBorder
 import app.n_zik.android.core.coil.ImageCacheFactory
-import app.n_zik.android.surfaceColor
-import app.n_zik.android.thumbnailShape
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.surfaceColor
+import app.n_zik.android.ui.styling.thumbnailShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.shimmerEffect
 
 @Composable

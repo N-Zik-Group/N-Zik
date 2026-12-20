@@ -21,7 +21,7 @@ import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.network.utils.NetworkQualityHelper.Restriction
-import app.n_zik.android.isConnectionMeteredEnabled
+import app.n_zik.android.core.settings.isConnectionMeteredEnabled
 import app.n_zik.android.utils.allowMobileDownloadsKey
 import app.n_zik.android.utils.followAndroidDataSaverKey
 import app.n_zik.android.utils.preferences

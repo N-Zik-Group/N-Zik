@@ -33,11 +33,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.R
-import app.n_zik.android.appContext
-import app.n_zik.android.cleanPrefix
-import app.n_zik.android.colorPalette
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.metadata.cleanPrefix
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.BrowseIdSave
 import app.n_zik.android.components.dialog.common.BrowseIdSearchResultRow
 import app.n_zik.android.components.dialog.common.ButtonRow
@@ -58,14 +58,14 @@ import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Playlist
-import app.n_zik.android.surfaceColor
-import app.n_zik.android.thumbnailShape
+import app.n_zik.android.ui.styling.surfaceColor
+import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.ui.components.LazyShimmer
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.rememberShimmerRows
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.MenuIcon
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.searchPage
 import app.n_zik.innertube.utils.from

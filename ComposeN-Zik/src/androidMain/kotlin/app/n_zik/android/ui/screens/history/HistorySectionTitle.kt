@@ -8,8 +8,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.colorPalette
-import app.n_zik.android.thumbnailShape
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.utils.shimmerEffect
 import app.n_zik.android.ui.components.themed.Title
 

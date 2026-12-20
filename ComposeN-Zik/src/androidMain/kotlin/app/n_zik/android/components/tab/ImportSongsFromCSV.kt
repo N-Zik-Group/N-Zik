@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.ImportFromFile
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.csvYouTubePlaylistSource
@@ -40,7 +40,7 @@ import app.n_zik.android.utils.playlist.saveImportedPlaylistSort
 import app.n_zik.android.utils.playlistYouTubeAccount
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.youtubePlaylistPushId
-import app.n_zik.android.withoutUntrustedExplicitClearPrefix
+import app.n_zik.android.core.metadata.withoutUntrustedExplicitClearPrefix
 
 /** Imports valid CSV rows into their source playlists or one selected destination. */
 class ImportSongsFromCSV(

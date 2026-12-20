@@ -17,8 +17,8 @@ import timber.log.Timber
 
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
-import app.n_zik.android.appContext
-import app.n_zik.android.appTextResources
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.runtime.appTextResources
 import app.n_zik.android.components.dialog.updater.CheckForUpdateDialog
 import app.n_zik.android.components.dialog.updater.NewUpdateAvailableDialog
 import app.n_zik.android.components.settings.common.updates.hasAutoUpdate

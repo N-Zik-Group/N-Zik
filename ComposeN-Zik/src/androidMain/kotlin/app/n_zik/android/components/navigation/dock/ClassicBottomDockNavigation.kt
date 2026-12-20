@@ -31,10 +31,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
-import app.n_zik.android.navigationSurfaceColor
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.navigationSurfaceColor
 import app.n_zik.android.components.navigation.nav.bottomNavigationBarShape
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.components.navigation.nav.topNavigationBarShape
 import app.n_zik.android.components.navigation.header.LocalUnifiedTopGlassSurface
 import app.n_zik.android.components.ui.screens.home.header.LocalSharedHomeHeaderGlass

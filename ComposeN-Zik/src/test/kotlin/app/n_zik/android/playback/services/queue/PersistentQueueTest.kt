@@ -21,8 +21,8 @@ import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.artwork.PersistentQueueArtwork
 import app.n_zik.android.playback.services.lifecycle.playbackField
-import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.renamedSongTitle
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.renamedSongTitle
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.QueuedMediaItem
 import app.n_zik.android.models.Song
@@ -40,7 +40,7 @@ import app.n_zik.android.core.profiles.coversDir
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper.drawableUri
 import java.io.File
@@ -189,7 +189,7 @@ class PersistentQueueTest {
         try {
             file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
             mockkObject(DatabaseInitializer.Companion)
-            mockkStatic("app.n_zik.android.GlobalVarsKt")
+            mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
             every { DatabaseInitializer.Instance } returns db
             every { appContext() } returns context
             val titleCover = ArtworkContentProvider.uriFor("portable", revision = 17L)
@@ -205,7 +205,7 @@ class PersistentQueueTest {
             Database.transaction { insertIgnore(item, autoFix = false, preparedArtwork = preparedArtwork) }
             assertEquals(MODIFIED_PREFIX + Uri.fromFile(file), db.songTable.findByIdDirect("portable")?.thumbnailUrl)
         } finally {
-            unmockkStatic("app.n_zik.android.GlobalVarsKt")
+            unmockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
             unmockkObject(DatabaseInitializer.Companion)
             bitmap.recycle()
             file.delete()
@@ -347,7 +347,7 @@ class PersistentQueueTest {
         val oldService = service(oldPlayer)
         mockkObject(DatabaseInitializer.Companion)
         mockkObject(NetworkQualityHelper)
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         try {
             every { DatabaseInitializer.Instance } returns db
             every { NetworkQualityHelper.isNetworkConnected(any()) } returns true
@@ -413,7 +413,7 @@ class PersistentQueueTest {
         } finally {
             finishWriteBatch.complete(Unit)
             context.profilePreferences.edit().remove(activeProfileKey).commit()
-            unmockkStatic("app.n_zik.android.GlobalVarsKt")
+            unmockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
             unmockkObject(NetworkQualityHelper)
             unmockkObject(DatabaseInitializer.Companion)
             context.preferences.edit().remove(parentalControlEnabledKey).remove(resumePlaybackOnStartKey)

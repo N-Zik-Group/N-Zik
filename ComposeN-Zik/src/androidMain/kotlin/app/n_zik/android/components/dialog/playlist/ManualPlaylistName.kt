@@ -2,7 +2,7 @@ package app.n_zik.android.components.dialog.playlist
 
 import androidx.annotation.StringRes
 import app.n_zik.android.R
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.core.rewind.RewindPlaylists
 
 /** Rejects user-entered names that would be interpreted as playlist metadata. */

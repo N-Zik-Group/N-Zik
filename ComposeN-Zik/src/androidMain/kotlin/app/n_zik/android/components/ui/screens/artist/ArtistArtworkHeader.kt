@@ -5,13 +5,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.painter.Painter
 
-import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.colorPalette
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.artist.artistStatisticsText
 import app.n_zik.android.components.ui.screens.CollectionArtworkHeader
 import app.n_zik.android.components.ui.screens.CollectionArtworkShareButton
 import app.n_zik.android.models.Artist
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
 import app.n_zik.android.utils.ExternalUris

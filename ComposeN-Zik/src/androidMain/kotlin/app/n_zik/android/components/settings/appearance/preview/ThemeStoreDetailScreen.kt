@@ -49,8 +49,8 @@ import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.artistThumbnailShape
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.artistThumbnailShape
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.AppPullToRefreshBox
 import app.n_zik.android.components.artist.ArtistFollowButton
 import app.n_zik.android.components.glass.actions.GlassFloatingActions
@@ -93,10 +93,10 @@ import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.rememberShimmerTransition
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.shimmerEffect
 

@@ -63,7 +63,7 @@ import androidx.navigation.NavController
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.material.LocalGlassImageDecorationsEnabled
 import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.components.ui.screens.rewind.slides.RewindActionFeedback

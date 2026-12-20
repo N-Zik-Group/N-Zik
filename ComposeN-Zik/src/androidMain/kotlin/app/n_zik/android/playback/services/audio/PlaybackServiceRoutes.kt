@@ -14,7 +14,7 @@ import timber.log.Timber
 
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.extensions.audiovolume.AudioVolumeObserver
-import app.n_zik.android.isPauseOnHeadphoneDisconnectEnabled
+import app.n_zik.android.core.settings.isPauseOnHeadphoneDisconnectEnabled
 import app.n_zik.android.playback.services.diagnostics.PLAYBACK_DIAG_TAG
 import app.n_zik.android.utils.intent
 import app.n_zik.android.utils.isPauseOnVolumeZeroEnabledKey

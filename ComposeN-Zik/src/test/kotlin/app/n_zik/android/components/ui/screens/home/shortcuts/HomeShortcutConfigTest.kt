@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.screens.history.HistoryActivity
 import app.n_zik.android.components.ui.screens.home.activity.HomeActivityData

@@ -34,7 +34,7 @@ import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackd
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.components.glass.controls.glassChipBackground
 import app.n_zik.android.components.ui.header.HeaderBadgeBox
-import app.n_zik.android.surfaceColor
+import app.n_zik.android.ui.styling.surfaceColor
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

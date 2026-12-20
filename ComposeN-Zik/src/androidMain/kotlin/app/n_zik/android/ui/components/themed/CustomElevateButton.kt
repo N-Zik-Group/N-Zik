@@ -29,7 +29,7 @@ import app.n_zik.android.components.glass.policy.inScope
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.player.controls.playerTransportIndication
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import androidx.compose.material3.ripple
 
 @OptIn(ExperimentalFoundationApi::class)

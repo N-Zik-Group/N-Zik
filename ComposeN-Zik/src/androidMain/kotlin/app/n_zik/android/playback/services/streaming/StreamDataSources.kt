@@ -26,7 +26,7 @@ import app.n_zik.android.playback.services.engine.isFatalCustomException
 import app.n_zik.android.playback.services.engine.isPlaybackCancellation
 import app.n_zik.android.playback.services.sabr.DigestUse
 import app.n_zik.android.playback.services.sabr.matchesSabrDigest
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.core.profiles.ReadOnlyProfileCache
 import app.n_zik.android.download.utils.DownloadValidator

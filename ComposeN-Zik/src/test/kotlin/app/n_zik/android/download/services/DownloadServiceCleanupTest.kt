@@ -42,6 +42,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowNetworkCapabilities
 
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.utils.allowMobileDownloadsKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.download.utils.downloadNetworkBlocked
@@ -70,9 +71,9 @@ class DownloadServiceCleanupTest {
     @Before
     fun setup() {
         context.preferences.edit().putBoolean(allowMobileDownloadsKey, true).commit()
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         mockkStatic("app.n_zik.android.core.backup.LibraryStartupWorkerGateKt")
-        every { app.n_zik.android.appContext() } returns context
+        every { appContext() } returns context
         every { any<Context>().isLibraryReady() } returns true
         owner = checkNotNull(ProfileDownloadCommands.capture(context))
         owner.setPaused(context, false)

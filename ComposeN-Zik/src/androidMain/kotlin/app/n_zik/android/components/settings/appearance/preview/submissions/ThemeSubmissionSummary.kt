@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.controls.PageButton
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.settings.appearance.preview.ThemeSettingsCategoryRow
@@ -44,7 +44,7 @@ import app.n_zik.android.components.settings.common.controls.SettingsCardSection
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.ui.NzikCheckbox
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 
 @Composable
 internal fun ThemeSubmissionSummaryPreview(

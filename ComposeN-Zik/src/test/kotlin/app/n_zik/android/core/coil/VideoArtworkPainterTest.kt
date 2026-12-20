@@ -31,7 +31,7 @@ import app.n_zik.android.utils.cropVideoThumbnailsKey
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.player.artwork.ArtworkColorSnapshot
 import app.n_zik.android.components.player.artwork.SharedArtworkColors
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewAssets
@@ -90,7 +90,7 @@ class VideoArtworkPainterTest {
         previousProfile = getActiveProfile(context)
         previousCrop = context.preferences.all[cropVideoThumbnailsKey] as? Boolean
         context.preferences.edit().putBoolean(cropVideoThumbnailsKey, true).commit()
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         loader = ImageLoader.Builder(context).crossfade(true).components {
             add(object : Interceptor {

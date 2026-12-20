@@ -10,7 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 
-import app.n_zik.android.LOCAL_KEY_PREFIX
+import app.n_zik.android.core.metadata.LOCAL_KEY_PREFIX
 import app.n_zik.android.components.tab.ImportSongsFromServices
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.models.Playlist

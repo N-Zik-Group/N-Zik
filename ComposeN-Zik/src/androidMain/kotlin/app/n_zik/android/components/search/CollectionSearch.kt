@@ -1,6 +1,6 @@
 package app.n_zik.android.components.search
 
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.core.database.artistEntryNames
 import app.n_zik.android.models.Song
 import app.n_zik.innertube.Innertube

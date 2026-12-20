@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
+import app.n_zik.android.core.runtime.appTextResources
 import app.n_zik.android.core.notifications.installAppNotificationChannels
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.components.image.PickedImageEditor

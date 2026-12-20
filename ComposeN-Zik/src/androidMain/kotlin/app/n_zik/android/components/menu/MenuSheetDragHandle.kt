@@ -34,12 +34,12 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.material.IconContrast
 import app.n_zik.android.components.glass.overlay.LocalGlassOverlayPaintScope
 import app.n_zik.android.components.glass.material.contrastAgainst
 import app.n_zik.android.components.glass.material.neutralForeground
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 private const val DRAG_HANDLE_TOP_PADDING = 18
 private const val DRAG_HANDLE_BOTTOM_PADDING = 6

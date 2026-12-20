@@ -13,7 +13,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.session.MediaSession
 import app.n_zik.android.utils.activeProfileKey
 import app.n_zik.android.utils.profilePreferences
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.DislikedExclusion
@@ -51,7 +51,7 @@ class AutoSessionCallbackProfileSuspensionTest {
         mockkObject(NetworkQualityHelper)
         every { NetworkQualityHelper.isNetworkConnected(any()) } returns true
         context = RuntimeEnvironment.getApplication()
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         switchProfile("A")
         callback = AutoSessionCallback(context, Database, mockk<MyDownloadHelper>(relaxed = true))
@@ -67,7 +67,7 @@ class AutoSessionCallbackProfileSuspensionTest {
         callback.release()
         context.profilePreferences.edit().remove(activeProfileKey).commit()
         unmockkObject(DislikedExclusion)
-        unmockkStatic("app.n_zik.android.GlobalVarsKt")
+        unmockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
     }
 
     @Test

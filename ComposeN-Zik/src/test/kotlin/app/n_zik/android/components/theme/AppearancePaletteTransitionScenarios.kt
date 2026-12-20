@@ -12,9 +12,9 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import org.junit.Assert.assertEquals
 import org.robolectric.Shadows
 
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.player.artwork.PaletteFade
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.LocalAppearance
 

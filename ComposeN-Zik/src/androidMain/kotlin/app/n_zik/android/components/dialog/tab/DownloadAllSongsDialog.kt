@@ -1,6 +1,6 @@
 package app.n_zik.android.components.dialog.tab
 
-import app.n_zik.android.appTextResources
+import app.n_zik.android.core.runtime.appTextResources
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
@@ -11,7 +11,7 @@ import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Song
 import app.n_zik.android.download.utils.MyDownloadHelper

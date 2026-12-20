@@ -35,7 +35,7 @@ import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.components.glass.dialog.glassDialogButtonBackground
 import app.n_zik.android.components.glass.dialog.GlassDialogButtonFeedback
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.material.IconContrast
 import app.n_zik.android.components.glass.material.TextContrast
 import app.n_zik.android.components.glass.dialog.dialogButtonForegroundSurface
@@ -46,10 +46,10 @@ import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.material.surfaceBackdropColor
 import app.n_zik.android.components.theme.paletteDarkness
 import app.n_zik.android.R
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.medium
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 enum class DialogButtonPlacement { Auto, Start, Center, End }
 

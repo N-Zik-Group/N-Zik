@@ -6,7 +6,7 @@ import app.n_zik.android.playback.services.session.ExplicitForwardingPlayerListe
 import app.n_zik.android.playback.services.session.ResolvedSessionDuration
 import app.n_zik.android.playback.services.session.SessionDurationMetadata
 import app.n_zik.android.playback.services.session.SessionMetadataFallbacks
-import app.n_zik.android.appTextResources
+import app.n_zik.android.core.runtime.appTextResources
 import java.util.IdentityHashMap
 
 import android.media.MediaMetadata.METADATA_KEY_DURATION
@@ -22,7 +22,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.source.ForwardingTimeline
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.utils.ARTIST_LINKED_NAMES_EXTRA
 import app.n_zik.android.utils.cropVideoThumbnailsKey
 import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
@@ -31,7 +31,7 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.android.R
 import app.n_zik.android.BuildConfig
 import timber.log.Timber
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.playback.services.automotive.models.ArtworkRevisions
 import app.n_zik.android.playback.services.automotive.models.SessionMediaItemMapper

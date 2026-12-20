@@ -42,8 +42,8 @@ import kotlinx.coroutines.flow.map
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.artistThumbnailShape
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.artistThumbnailShape
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.menu.album.AlbumItemMenu
 import app.n_zik.android.components.menu.artist.LocalArtistItemMenu
@@ -53,8 +53,8 @@ import app.n_zik.android.enums.MaxStatisticsItems
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.StatisticsCategory
 import app.n_zik.android.enums.StatisticsType
-import app.n_zik.android.thumbnailShape
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.thumbnailShape
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.ButtonsRow
 import app.n_zik.android.ui.components.LazyShimmer
 import app.n_zik.android.ui.components.LocalMenuState
@@ -72,7 +72,7 @@ import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.onOverlay
 import app.n_zik.android.ui.styling.overlay
 import app.n_zik.android.ui.styling.px
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.PlaybackSurface
 import app.n_zik.android.utils.UpdateYoutubeAlbum
 import app.n_zik.android.utils.UpdateYoutubeArtist

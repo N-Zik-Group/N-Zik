@@ -29,7 +29,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.actions.GlassActionCellHeight
@@ -66,7 +66,7 @@ import app.n_zik.android.components.ui.InlineCircularLoader
 import app.n_zik.android.components.ui.ToolbarGlyph
 import app.n_zik.android.components.ui.nativeControlIndication
 import app.n_zik.android.components.ui.toolbarInformation
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** Individual toolbar controls use the same roundness policy as native short and long actions. */
 @Composable

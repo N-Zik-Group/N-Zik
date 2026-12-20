@@ -57,7 +57,7 @@ import app.n_zik.android.LocalPendingMiniPlayerAction
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.LocalPlayerSheetState
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.queue.LocalEmbeddedQueueMini
 import app.n_zik.android.components.glass.material.LocalGlassBackdrop
@@ -102,7 +102,7 @@ import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.enums.PlayerControlsColors
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.surfaceColor
+import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.NzikSwipeActionBox
 import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
@@ -110,7 +110,7 @@ import app.n_zik.android.ui.screens.player.queue.LocalQueueSmartShuffle
 import app.n_zik.android.ui.screens.player.queue.showPlayerSmartShuffle
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.favoritesOverlay
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.asSong
 import app.n_zik.android.utils.backgroundProgressKey
 import app.n_zik.android.utils.colorPaletteModeKey

@@ -28,14 +28,14 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.withContext
 
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.ui.screens.CollectionPageStatus
 import app.n_zik.android.components.ui.screens.home.grid.MoodGridItemColored
 import app.n_zik.android.compose.persist.persist
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.toUiMood
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.LazyShimmer
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.rememberShimmerRows

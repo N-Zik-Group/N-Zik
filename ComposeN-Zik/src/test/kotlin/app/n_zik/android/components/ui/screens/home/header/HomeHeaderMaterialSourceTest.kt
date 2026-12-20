@@ -35,7 +35,7 @@ import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
 import app.n_zik.android.components.glass.controls.glassChipBackground
 import app.n_zik.android.components.navigation.header.HeaderIcon
-import app.n_zik.android.surfaceColor
+import app.n_zik.android.ui.styling.surfaceColor
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

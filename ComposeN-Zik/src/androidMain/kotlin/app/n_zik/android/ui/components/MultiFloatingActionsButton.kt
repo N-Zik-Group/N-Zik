@@ -55,7 +55,7 @@ import app.n_zik.android.utils.multiFloatActionIconOffsetXkey
 import app.n_zik.android.utils.multiFloatActionIconOffsetYkey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.actions.GlassFloatingActionIcon
 import app.n_zik.android.components.glass.actions.glassNativeActionContour
@@ -63,8 +63,8 @@ import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.navigation.FloatingMultiActionSize
 import app.n_zik.android.components.navigation.movableFloatingAction
-import app.n_zik.android.surfaceColor
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.surfaceColor
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 enum class MultiFabState {
     Collapsed, Expanded

@@ -37,7 +37,7 @@ import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.enums.PlayerControlsColors
 import app.n_zik.android.enums.lyrics.LyricsColor
-import app.n_zik.android.nativeSurfaceMix
+import app.n_zik.android.ui.styling.nativeSurfaceMix
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.utils.colorPaletteModeKey

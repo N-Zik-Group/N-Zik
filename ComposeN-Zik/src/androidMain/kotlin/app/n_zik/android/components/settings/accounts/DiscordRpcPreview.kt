@@ -39,8 +39,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import app.n_zik.android.R
-import app.n_zik.android.cleanPrefix
-import app.n_zik.android.colorPalette
+import app.n_zik.android.core.metadata.cleanPrefix
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.controls.GlassCustomChip
 import app.n_zik.android.components.glass.policy.GlassSettings
@@ -57,8 +57,8 @@ import app.n_zik.android.extensions.discord.DiscordAdvancedSettings
 import app.n_zik.android.extensions.discord.DiscordMediaInfo
 import app.n_zik.android.extensions.discord.DiscordStrings
 import app.n_zik.android.extensions.discord.DiscordTemplateRenderer
-import app.n_zik.android.typography
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.albumTitleWithFallback
 import app.n_zik.android.utils.artistTextWithFallback
 import app.n_zik.android.utils.getVersionName

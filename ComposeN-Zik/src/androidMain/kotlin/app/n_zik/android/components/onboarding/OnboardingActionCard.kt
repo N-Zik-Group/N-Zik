@@ -29,9 +29,9 @@ import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.components.settings.common.controls.SettingsCardSurface
-import app.n_zik.android.colorPalette
-import app.n_zik.android.typography
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /**
  * Maximum width of an onboarding card action label in dp.

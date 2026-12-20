@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 
 import app.n_zik.android.MainActivity
 import app.n_zik.android.R
-import app.n_zik.android.appTextResources
+import app.n_zik.android.core.runtime.appTextResources
 import app.n_zik.android.core.notifications.ensureStartupNotificationChannel
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile

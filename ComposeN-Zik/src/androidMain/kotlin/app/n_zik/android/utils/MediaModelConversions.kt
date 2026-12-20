@@ -10,17 +10,17 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaConstants.EXTRAS_KEY_IS_EXPLICIT
 
-import app.n_zik.android.EXPLICIT_PREFIX
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.R
-import app.n_zik.android.appContext
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.core.coil.thumbnail
 import app.n_zik.android.core.database.ArtistMappingReconcile
 import app.n_zik.android.core.database.artistEntryNames
 import app.n_zik.android.core.database.podcastSourceBrowseId
 import app.n_zik.android.core.ondevice.deviceTag
-import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.playback.services.session.SessionMetadataFallbacks.playbackArtistTag
@@ -29,8 +29,8 @@ import app.n_zik.android.playback.services.automotive.models.AutoMediaItemMapper
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.streaming.setStoredModifiedTitleMarker
 import app.n_zik.android.playback.services.streaming.storedPlaybackTitle
-import app.n_zik.android.stripExplicitEmoji
-import app.n_zik.android.withoutUntrustedExplicitClearPrefix
+import app.n_zik.android.core.metadata.stripExplicitEmoji
+import app.n_zik.android.core.metadata.withoutUntrustedExplicitClearPrefix
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.ArtistConjunctions
 import app.n_zik.innertube.models.NavigationEndpoint

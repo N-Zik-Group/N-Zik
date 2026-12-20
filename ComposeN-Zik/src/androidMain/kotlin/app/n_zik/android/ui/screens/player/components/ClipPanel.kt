@@ -42,7 +42,7 @@ import androidx.media3.common.Player
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.AboveMenuDialogPresence
 import app.n_zik.android.components.dialog.common.ValueSelectorDialog
 import app.n_zik.android.components.menu.ActionSettingEntry
@@ -57,7 +57,7 @@ import app.n_zik.android.components.menu.ToggleSettingEntry
 import app.n_zik.android.components.menu.animatedMenuItem
 import app.n_zik.android.components.ui.InlineLoader
 import app.n_zik.android.components.menu.menuEntryClick
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import androidx.compose.ui.draw.clip
 import app.n_zik.android.components.ui.screens.CollectionPageStatus
 import app.n_zik.android.components.ui.screens.CollectionRetryStatus
@@ -65,7 +65,7 @@ import app.n_zik.android.components.ui.app.AppAppearanceMenu
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.components.tab.toolbar.Menu
 import app.n_zik.android.ui.screens.info.VideoOrSongInfoScreen

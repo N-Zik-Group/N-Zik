@@ -4,12 +4,12 @@ import android.net.Uri
 import android.os.Bundle
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.cleanPrefix
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.cleanPrefix
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
 import app.n_zik.android.utils.getActiveProfile
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.PlaybackTrackRow
 import app.n_zik.android.playback.services.PlayerServiceModern

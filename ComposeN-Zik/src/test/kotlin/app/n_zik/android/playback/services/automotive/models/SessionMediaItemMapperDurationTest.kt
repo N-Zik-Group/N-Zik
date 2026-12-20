@@ -5,7 +5,7 @@ import android.media.MediaMetadata.METADATA_KEY_DURATION
 import android.content.Context
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.models.Song
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import io.mockk.every
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
@@ -27,7 +27,7 @@ class SessionMediaItemMapperDurationTest {
     @Before
     fun setUp() {
         val context: Context = RuntimeEnvironment.getApplication()
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
     }
 

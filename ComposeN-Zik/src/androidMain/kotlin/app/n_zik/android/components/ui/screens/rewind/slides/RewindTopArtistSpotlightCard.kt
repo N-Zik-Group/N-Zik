@@ -43,13 +43,13 @@ import app.n_zik.android.components.glass.menu.SampledMenuSheet
 import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.ui.screens.rewind.TopArtist
 import app.n_zik.android.components.ui.screens.rewind.rewindArtistLevel
 import app.n_zik.android.components.ui.screens.rewind.rewindShareCaptureActive
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

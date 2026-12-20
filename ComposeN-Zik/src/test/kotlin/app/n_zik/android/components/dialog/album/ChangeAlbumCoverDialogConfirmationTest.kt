@@ -6,14 +6,14 @@ import android.os.Looper
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.components.image.PickedImageEditor
 import app.n_zik.android.components.image.PreparedImage
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Song
 import app.n_zik.android.models.SongAlbumMap
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.DatabaseInitializer
 import io.mockk.Runs
@@ -48,7 +48,7 @@ class ChangeAlbumCoverDialogConfirmationTest {
         db = Room.inMemoryDatabaseBuilder(context, DatabaseInitializer::class.java)
             .allowMainThreadQueries()
             .build()
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         mockkObject(DatabaseInitializer.Companion, ImageCacheFactory, PickedImageEditor, Toaster)
         every { DatabaseInitializer.Instance } returns db
@@ -59,7 +59,7 @@ class ChangeAlbumCoverDialogConfirmationTest {
     @After
     fun cleanup() {
         unmockkObject(DatabaseInitializer.Companion, ImageCacheFactory, PickedImageEditor, Toaster)
-        unmockkStatic("app.n_zik.android.GlobalVarsKt")
+        unmockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         db.close()
     }
 

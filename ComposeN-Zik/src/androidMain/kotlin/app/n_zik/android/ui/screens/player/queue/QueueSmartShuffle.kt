@@ -20,7 +20,7 @@ import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.enums.MaxSongs
 import app.n_zik.android.enums.RecommendationsNumber
-import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.playback.services.PlayerServiceModern

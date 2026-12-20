@@ -20,7 +20,7 @@ import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.R
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -61,7 +61,7 @@ class UpdateSongDialogConfirmationTest {
     @Before
     fun setup() {
         val context = ApplicationProvider.getApplicationContext<Application>()
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         mockkStatic("app.n_zik.android.utils.ProfilePreferencesKt")
         every { getActiveProfile(any()) } returns "active"

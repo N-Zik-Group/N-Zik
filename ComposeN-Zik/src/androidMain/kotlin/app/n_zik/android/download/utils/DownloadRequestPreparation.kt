@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.components.player.lyrics.fetching.LyricsPreloadInterrupted
 import app.n_zik.android.core.coil.ArtworkPreloadResult
 import app.n_zik.android.core.coil.ImageCacheFactory

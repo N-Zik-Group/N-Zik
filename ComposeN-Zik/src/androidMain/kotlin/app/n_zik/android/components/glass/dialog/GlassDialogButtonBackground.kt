@@ -25,7 +25,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
@@ -51,8 +51,8 @@ import app.n_zik.android.components.glass.policy.usesGlassContour
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.theme.paletteDarkness
 import app.n_zik.android.components.ui.reservedIconActionCanvas
-import app.n_zik.android.surfaceColor
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.surfaceColor
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** Matches the film explicitly supplied by callers that draw their own dialog-action plate. */
 @Composable

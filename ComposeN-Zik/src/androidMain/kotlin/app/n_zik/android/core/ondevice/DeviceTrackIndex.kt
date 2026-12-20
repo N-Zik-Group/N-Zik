@@ -5,13 +5,13 @@ import java.util.UUID
 
 import android.provider.MediaStore
 
-import app.n_zik.android.EXPLICIT_PREFIX
-import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.appContext
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.profileDataPrefs
-import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Format

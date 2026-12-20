@@ -45,7 +45,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.player.miniplayer.GlassMiniPlayerIconButton
 import app.n_zik.android.components.player.miniplayer.GlassMiniPlayerPlayPauseButton
 import app.n_zik.android.ui.styling.Appearance

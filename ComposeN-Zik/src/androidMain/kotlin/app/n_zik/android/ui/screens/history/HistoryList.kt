@@ -57,7 +57,7 @@ import timber.log.Timber
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.OfflineContent
 import app.n_zik.android.components.Sort
 import app.n_zik.android.components.glass.toolbar.GlassToolbarRow

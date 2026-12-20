@@ -7,7 +7,7 @@ import androidx.core.content.edit
 
 import androidx.test.core.app.ApplicationProvider
 
-import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
 
 import app.n_zik.android.enums.PlayEventsType
 

@@ -1,6 +1,6 @@
 package app.n_zik.android.components.menu.album
 
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.innertube.Innertube

@@ -8,7 +8,7 @@ import android.net.Uri
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.image.PickedImageEditor
 import app.n_zik.android.components.image.PosixAtomicFileShadow
 import app.n_zik.android.components.image.PreparedImage
@@ -42,7 +42,7 @@ class ChangePlaylistCoverDialogTest {
 
     @Before
     fun setup() {
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         mockkObject(ImageCacheFactory, PickedImageEditor)
         every { ImageCacheFactory.clearCacheForKey(any(), any(), any()) } just Runs
@@ -51,7 +51,7 @@ class ChangePlaylistCoverDialogTest {
     @After
     fun cleanup() {
         unmockkObject(ImageCacheFactory, PickedImageEditor)
-        unmockkStatic("app.n_zik.android.GlobalVarsKt")
+        unmockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
     }
 
     @Test

@@ -1,7 +1,7 @@
 package app.n_zik.android.bridge.library
 
-import app.n_zik.android.MONTHLY_PREFIX
-import app.n_zik.android.PINNED_PREFIX
+import app.n_zik.android.core.metadata.MONTHLY_PREFIX
+import app.n_zik.android.core.metadata.PINNED_PREFIX
 import app.n_zik.android.bridge.AlbumDto
 import app.n_zik.android.bridge.ArtistDto
 import app.n_zik.android.bridge.PlaylistDto

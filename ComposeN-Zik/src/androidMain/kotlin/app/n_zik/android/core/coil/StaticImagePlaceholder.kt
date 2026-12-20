@@ -31,8 +31,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.roundToIntSize
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.colorPalette
-import app.n_zik.android.navigationSurfaceColor
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.navigationSurfaceColor
 import app.n_zik.android.components.glass.material.IconContrast
 import app.n_zik.android.components.glass.material.contrastAdjustedAccent
 import app.n_zik.android.components.glass.material.contrastAgainst

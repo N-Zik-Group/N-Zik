@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.coroutines.launch
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.artwork.GlassArtworkContent
@@ -80,7 +80,7 @@ import app.n_zik.android.components.glass.menu.glassMenuTrigger
 import app.n_zik.android.components.glass.toolbar.toolbarItemShape
 import app.n_zik.android.components.glass.policy.usesGlassContour
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 private data class GlassGroupMenuMotion(
     val trigger: GlassMenuTriggerState,

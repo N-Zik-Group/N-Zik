@@ -21,10 +21,10 @@ import androidx.media3.exoplayer.offline.Download
 
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.ui.components.themed.IconButton
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.DOWNLOAD_INDICATOR_SIZE_NORMAL
 import app.n_zik.android.utils.DOWNLOAD_INDICATOR_STROKE_WIDTH
 import app.n_zik.android.utils.downloadedStateMedia

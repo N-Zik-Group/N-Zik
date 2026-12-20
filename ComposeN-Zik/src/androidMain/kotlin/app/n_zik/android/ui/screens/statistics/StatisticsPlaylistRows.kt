@@ -17,15 +17,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.navigation.NavController
 import timber.log.Timber
 
-import app.n_zik.android.cleanPrefix
-import app.n_zik.android.colorPalette
+import app.n_zik.android.core.metadata.cleanPrefix
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.menu.playlist.LocalPlaylistItemMenu
 import app.n_zik.android.components.navigation.onlinePlaylistRoute
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.PlaylistPreview
-import app.n_zik.android.thumbnailShape
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.thumbnailShape
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.LazyShimmer
 import app.n_zik.android.ui.components.ShimmerRows
 import app.n_zik.android.ui.components.MenuState
@@ -35,7 +35,7 @@ import app.n_zik.android.ui.items.PlaylistItem
 import app.n_zik.android.ui.items.PlaylistItemPlaceholder
 import app.n_zik.android.ui.items.rememberPlaylistSongThumbnails
 import app.n_zik.android.ui.styling.onOverlay
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.center
 import app.n_zik.android.utils.color
 import app.n_zik.android.utils.semiBold

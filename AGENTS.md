@@ -1,6 +1,6 @@
 # AGENTS.md — NZik
 
-**Version:** 1.19.4 | **Last updated:** 2026-12-20
+**Version:** 1.19.5 | **Last updated:** 2026-12-20
 
 **MANDATORY: Read this file + rules/*.md before any task.**
 
@@ -85,7 +85,7 @@ BMad metadata skills named `bmod-*` describe modules; never invoke them. Discove
 N-Zik/                     ← git repo root (run gradlew/git from here)
 ├── ComposeN-Zik/src/
 │   ├── androidMain/           AndroidManifest.xml + res (themes, drawables, fonts, raw, XML…) + localization/ (source/ and translations/<locale>/) + kotlin/ (`app/n_zik/android/`)
-│   ├── commonMain/            KMP shared logic (effectively one file — `app/n_zik/android/Utils.kt`)
+│   ├── commonMain/            KMP shared logic (effectively one file — `app/n_zik/android/core/metadata/MediaPrefixes.kt`)
 │   ├── main/                  res (drawables, mipmap) + proto/listentogether.proto (protobuf source set for Listen Together)
 │   ├── test/                  Tests
 │   └── debug/                 Per-buildType source set — `debug` holds its own AndroidManifest.xml (the Compose test-harness activity); the other build types have no source set dir (see rules/BUILD.md)

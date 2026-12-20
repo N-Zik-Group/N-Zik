@@ -1,7 +1,7 @@
 package app.n_zik.android.playback.services.video
 
-import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.SongArtistMap
 import app.n_zik.android.core.database.Database

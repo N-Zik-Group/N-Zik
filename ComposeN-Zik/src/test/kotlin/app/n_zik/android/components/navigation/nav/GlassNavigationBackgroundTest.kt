@@ -43,9 +43,9 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.setActiveProfile
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.R
-import app.n_zik.android.surfaceColor
+import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.utils.colorPaletteModeKey
 import app.n_zik.android.components.glass.policy.GlassQuality

@@ -24,9 +24,9 @@ import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.TextInputDialog
 import app.n_zik.android.R
-import app.n_zik.android.appTextResources
-import app.n_zik.android.colorPalette
-import app.n_zik.android.typography
+import app.n_zik.android.core.runtime.appTextResources
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.MenuIcon

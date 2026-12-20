@@ -27,7 +27,7 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
 
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.playlist.playlistMembershipSwipeAction
 import app.n_zik.android.components.search.SearchEmptySpace

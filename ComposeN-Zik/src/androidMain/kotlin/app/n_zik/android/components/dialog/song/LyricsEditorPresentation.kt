@@ -13,13 +13,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.DialogActionList
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.InputDialog
 import app.n_zik.android.components.dialog.common.dialogInputEnabled
 import app.n_zik.android.components.glass.controls.GlassTextField as TextField
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 
 @Composable
 internal fun LyricsEditorActionDialog(

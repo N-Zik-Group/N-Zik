@@ -32,7 +32,7 @@ import kotlinx.coroutines.flow.map
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.search.SearchEmptyFeedback
@@ -51,7 +51,7 @@ import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.ui.components.LazyShimmer
 import app.n_zik.android.ui.components.ShimmerRows
 import app.n_zik.android.ui.components.ShimmerSlot
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.shimmerEffect

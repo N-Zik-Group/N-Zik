@@ -1,7 +1,7 @@
 package app.n_zik.android.core.coil
 
 import android.app.Application
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.player.artwork.SharedArtworkColors
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.utils.getActiveProfile
@@ -33,7 +33,7 @@ class ArtworkCacheInvalidationOrderTest {
     private val disk = mockk<DiskCache>()
 
     @Before fun prepareCaches() {
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns RuntimeEnvironment.getApplication()
         val loader = mockk<ImageLoader>()
         every { loader.memoryCache } returns memory

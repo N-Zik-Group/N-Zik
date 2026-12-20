@@ -6,7 +6,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import kotlinx.coroutines.flow.first
 
-import app.n_zik.android.PINNED_PREFIX
+import app.n_zik.android.core.metadata.PINNED_PREFIX
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.settings.libraryPlaylistChipOrder
 import app.n_zik.android.components.ui.screens.home.library.LibraryPlaylistRow

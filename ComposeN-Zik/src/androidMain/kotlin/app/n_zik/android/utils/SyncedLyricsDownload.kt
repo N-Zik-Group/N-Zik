@@ -2,7 +2,7 @@ package app.n_zik.android.utils
 
 import kotlinx.coroutines.flow.first
 
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.player.lyrics.fetching.LyricsFetchWorker
 import app.n_zik.android.components.player.lyrics.fetching.LyricsPreloadInterrupted
 import app.n_zik.android.components.player.lyrics.provider.LyricsProvider

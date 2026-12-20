@@ -24,11 +24,11 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.backup.BackupContent
 import app.n_zik.android.components.dialog.backup.ImportBackupContentOptions
 import app.n_zik.android.components.dialog.backup.ImportBackupFlow
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import timber.log.Timber
 
 /** Offers an optional backup restore before onboarding continues. */

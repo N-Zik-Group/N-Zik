@@ -4,7 +4,7 @@ import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.glass.material.glassNativeSurfaceTint
-import app.n_zik.android.navigationSurfaceColor
+import app.n_zik.android.ui.styling.navigationSurfaceColor
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color

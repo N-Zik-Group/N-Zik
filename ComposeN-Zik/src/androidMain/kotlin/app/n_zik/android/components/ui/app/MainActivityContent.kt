@@ -46,7 +46,7 @@ import app.n_zik.android.MainActivity.Companion.action_library
 import app.n_zik.android.MainActivity.Companion.action_search
 import app.n_zik.android.MainActivity.Companion.action_songs
 import app.n_zik.android.MainActivity.Companion.actions_artists
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.overlay.GlassMenuHostState
 import app.n_zik.android.components.settings.common.reset.SettingsPlayerRestartState

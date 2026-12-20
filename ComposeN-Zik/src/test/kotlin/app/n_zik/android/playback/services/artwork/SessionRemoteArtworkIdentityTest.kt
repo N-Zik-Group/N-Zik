@@ -33,7 +33,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import app.n_zik.android.utils.cropVideoThumbnailsKey
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.playback.services.automotive.models.ArtworkBitmapDecoder
 import io.mockk.every
 import io.mockk.mockk
@@ -62,7 +62,7 @@ class SessionRemoteArtworkIdentityTest {
         val prefs = context.preferences
         val prior = if (prefs.contains(cropVideoThumbnailsKey)) prefs.getBoolean(cropVideoThumbnailsKey, true) else null
         val source = Bitmap.createBitmap(2400, 1350, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.RED) }
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         mockkObject(NetworkQualityHelper, ImageCacheFactory)
         every { NetworkQualityHelper.isNetworkConnected(any()) } returns true
@@ -125,7 +125,7 @@ class SessionRemoteArtworkIdentityTest {
 
     @Test fun `session facade preserves registered private file artwork identity`() {
         val context = RuntimeEnvironment.getApplication()
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         val file = File.createTempFile("session-private-cover", ".png", context.cacheDir)
         try {
@@ -143,7 +143,7 @@ class SessionRemoteArtworkIdentityTest {
 
     @Test fun `custom song pixels survive browse queue and session metadata with duplicate identity intact`() {
         val context = RuntimeEnvironment.getApplication()
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         val songId = "custom-song-771"
         val file = File(coversDir(context, getActiveProfile(context)), "cover_$songId.jpg")
@@ -205,7 +205,7 @@ class SessionRemoteArtworkIdentityTest {
         val context = RuntimeEnvironment.getApplication()
         val prefs = context.preferences
         val prior = if (prefs.contains(cropVideoThumbnailsKey)) prefs.getBoolean(cropVideoThumbnailsKey, true) else null
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         try {
             prefs.edit().putBoolean(cropVideoThumbnailsKey, true).commit()
@@ -246,7 +246,7 @@ class SessionRemoteArtworkIdentityTest {
 
     @Test fun `offline reuses encoded HIGH pixels without Coil and cached MEDIUM cannot pin online quality`() = runBlocking {
         val context = RuntimeEnvironment.getApplication()
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         mockkObject(NetworkQualityHelper, ImageCacheFactory)
         var online = true

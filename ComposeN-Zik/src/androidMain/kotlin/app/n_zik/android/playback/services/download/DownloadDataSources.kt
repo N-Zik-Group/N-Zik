@@ -45,8 +45,8 @@ import app.n_zik.android.playback.services.streaming.formatFromRepresentation
 import app.n_zik.android.playback.services.streaming.isExplicitPlaybackTitle
 import app.n_zik.android.playback.services.streaming.requireAllowedPlayback
 import app.n_zik.android.playback.services.streaming.withResolvedStream
-import app.n_zik.android.LOCAL_KEY_PREFIX
-import app.n_zik.android.appContext
+import app.n_zik.android.core.metadata.LOCAL_KEY_PREFIX
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.download.utils.downloadNetworkBlocked
 import app.n_zik.android.core.profiles.ScopedTemporaryFiles

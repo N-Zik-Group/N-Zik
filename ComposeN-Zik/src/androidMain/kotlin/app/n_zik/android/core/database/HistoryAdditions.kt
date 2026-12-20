@@ -2,7 +2,7 @@ package app.n_zik.android.core.database
 
 import android.content.Context
 
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.models.HistoryAddition
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.pauseListenHistoryKey

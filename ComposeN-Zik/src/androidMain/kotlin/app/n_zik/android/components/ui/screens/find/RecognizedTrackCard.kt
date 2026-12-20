@@ -25,7 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
 import app.n_zik.android.components.glass.material.capture.LocalGlassMaterialSource
@@ -38,8 +38,8 @@ import app.n_zik.android.components.searchOverlaySurfaceColor
 import app.n_zik.android.components.ui.InlineCircularLoader
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.recognition.RecognizedTrack
-import app.n_zik.android.thumbnailShape
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.thumbnailShape
+import app.n_zik.android.ui.styling.typography
 
 @Composable
 internal fun RecognizedTrackCard(

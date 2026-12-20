@@ -28,7 +28,7 @@ import org.robolectric.annotation.LooperMode
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.playback.services.metadata.beginImmediateQueueSelection
 import app.n_zik.android.playback.services.metadata.bindStoredDurationSelections
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.playback.utils.Shuffler
@@ -49,7 +49,7 @@ class HomeShuffleSelectionTest {
         val filtering = CompletableDeferred<Unit>()
         val completed = CompletableDeferred<Unit>()
         val binding = bindStoredDurationSelections(scope, currentProfile = { "default" }, enrich = { items, _ -> items }) { player }
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         mockkObject(Database)
         try {
             every { appContext() } returns app
@@ -75,7 +75,7 @@ class HomeShuffleSelectionTest {
             scope.cancel()
             pumpUntil { binding.isCompleted }
             unmockkObject(Database)
-            unmockkStatic("app.n_zik.android.GlobalVarsKt")
+            unmockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
             player.release()
         }
     }

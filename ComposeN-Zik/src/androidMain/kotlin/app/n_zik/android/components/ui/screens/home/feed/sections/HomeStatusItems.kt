@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
 import app.n_zik.android.components.OfflineContent
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.center
 import app.n_zik.android.utils.secondary

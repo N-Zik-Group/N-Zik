@@ -4,7 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.n_zik.android.R
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.navigation.RESET_BROWSE_ALIAS_KEY_PREFIX
 import app.n_zik.android.core.database.trackBrowseIdOrigin

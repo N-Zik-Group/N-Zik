@@ -24,7 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.components.dialog.settings.HomeSongsSettingsDialog
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.menu.FilterMenu
 import app.n_zik.android.components.menu.originLabelRes
 import app.n_zik.android.enums.BuiltInPlaylist
@@ -35,7 +35,7 @@ import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.ui.components.themed.CacheSpaceIndicator
 import app.n_zik.android.ui.components.themed.rememberDownloadCacheLimit
 import app.n_zik.android.ui.components.themed.rememberStreamingCacheLimit
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.excludeDislikedSongsKey
 import app.n_zik.android.utils.homeSongsOrderKey
 import app.n_zik.android.utils.rememberPreference

@@ -55,7 +55,7 @@ import app.n_zik.android.components.glass.policy.inScope
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassContour
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.searchBubbleShape
+import app.n_zik.android.ui.styling.searchBubbleShape
 import kotlin.math.roundToInt
 
 /** Vertical breathing room shared by the information plate and overlay canvas clearance. */

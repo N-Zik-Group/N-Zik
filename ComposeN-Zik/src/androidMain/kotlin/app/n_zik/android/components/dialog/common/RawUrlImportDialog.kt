@@ -19,8 +19,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.utils.textCopyFromClipboard
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
-import app.n_zik.android.surfaceColor
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.surfaceColor
 
 /** Clipboard-prefilled URL input that forwards the exact nonempty text to [onImport]. */
 @Composable

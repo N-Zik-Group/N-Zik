@@ -10,7 +10,7 @@ import app.n_zik.android.utils.logDebugEnabledKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.utils.debug.purgeDebugLogs
 
 /**

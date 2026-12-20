@@ -4,7 +4,7 @@ import app.n_zik.android.R
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.Text
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,7 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import app.n_zik.android.components.glass.controls.PageButton
 import app.n_zik.android.components.glass.controls.PageTextButton
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** Shared page policy for Material-compatible actions, including contextual Glass choices. */
 @Composable

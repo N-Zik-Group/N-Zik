@@ -29,11 +29,11 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.innertube.Innertube
 
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.cleanPrefix
 
 import app.n_zik.android.models.Artist
-import app.n_zik.android.artistThumbnailShape
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.artistThumbnailShape
+import app.n_zik.android.ui.styling.typography
 
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.secondary
@@ -43,7 +43,7 @@ import app.n_zik.android.core.coil.ImageCacheFactory
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.ui.components.themed.HeaderIconButton
 import app.n_zik.android.ui.styling.favoritesIcon
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.ui.screens.home.ondevice.OnDeviceCoverBadge
 import app.n_zik.android.core.ondevice.isDeviceArtistId
 import app.n_zik.android.core.database.Database

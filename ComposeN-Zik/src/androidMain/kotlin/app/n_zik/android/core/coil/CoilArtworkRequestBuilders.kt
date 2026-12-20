@@ -4,7 +4,7 @@ import coil3.annotation.ExperimentalCoilApi
 import coil3.decode.DataSource
 import coil3.request.ImageRequest
 
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory.DownloadDecision
 import app.n_zik.android.core.coil.ImageCacheFactory.NetworkQuality
 import app.n_zik.android.core.coil.ImageCacheFactory.PlaylistThumbnailStore

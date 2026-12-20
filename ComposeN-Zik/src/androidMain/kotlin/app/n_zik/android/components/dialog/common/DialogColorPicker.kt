@@ -62,10 +62,10 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toRect
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import kotlinx.coroutines.launch
 import android.graphics.Color as AndroidColor
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import android.graphics.LinearGradient
 import kotlin.math.roundToInt
 

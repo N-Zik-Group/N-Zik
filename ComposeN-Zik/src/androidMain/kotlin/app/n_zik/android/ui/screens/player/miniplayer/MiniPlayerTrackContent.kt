@@ -25,12 +25,12 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.player.information.PlayerTitleBadges
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.playback.utils.isSmartShuffleRecommendation
-import app.n_zik.android.thumbnailShape
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.thumbnailShape
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.themed.HeaderIconButton
 import app.n_zik.android.ui.components.themed.NowPlayingSongIndicator
 import app.n_zik.android.ui.styling.favoritesIcon

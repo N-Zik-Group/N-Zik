@@ -25,7 +25,7 @@ import app.n_zik.android.playback.services.streaming.PlaybackTransportSession
 import app.n_zik.android.playback.services.streaming.PlaybackTransportSessionChangedException
 import app.n_zik.android.playback.services.streaming.capturePlaybackTransportSession
 import app.n_zik.android.playback.services.streaming.remoteMediaDataSourceFactory
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile
 import app.n_zik.innertube.Innertube

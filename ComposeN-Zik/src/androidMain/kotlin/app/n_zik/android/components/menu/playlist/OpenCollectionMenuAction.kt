@@ -4,9 +4,9 @@ import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.R
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.menu.navigateToMenuEntity
 import app.n_zik.android.components.navigation.LibraryBrowseKind

@@ -3,8 +3,8 @@ package app.n_zik.android.core.database
 import android.content.SharedPreferences
 import android.database.SQLException
 import app.n_zik.android.Dependencies
-import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.appContext
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.ondevice.isDeviceAlbumId
 import app.n_zik.android.core.ondevice.isDeviceArtistId
 import app.n_zik.android.models.Album

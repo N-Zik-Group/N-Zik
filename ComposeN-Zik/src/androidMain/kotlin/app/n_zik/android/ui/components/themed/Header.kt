@@ -35,8 +35,8 @@ import app.n_zik.android.utils.bold
 import app.n_zik.android.utils.conditional
 import app.n_zik.android.utils.medium
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.colorPalette
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 

@@ -60,7 +60,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.utils.color
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
 import app.n_zik.android.components.glass.material.glassSettingsCardBackground
@@ -68,7 +68,7 @@ import app.n_zik.android.components.glass.material.glassSettingsCardRim
 import app.n_zik.android.components.glass.policy.glassTint
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 
 internal data class StorageChartSegment(
     val category: StorageCategory,

@@ -2,7 +2,7 @@ package app.n_zik.android.core.rewind
 
 import android.content.Context
 import app.n_zik.android.R
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.utils.DataStoreUtils
 import java.time.LocalDate
 import java.time.ZoneId

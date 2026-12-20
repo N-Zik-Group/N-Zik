@@ -14,7 +14,7 @@ import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.lifecycle.playbackServiceSpy
 import app.n_zik.android.playback.services.metadata.withCurrentTrackIdentity
 import app.n_zik.android.R
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.PlaybackTrackRow
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
@@ -55,7 +55,7 @@ class SessionArtworkPlayerTest {
     }
 
     private fun stubAppContext() {
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         app = ApplicationProvider.getApplicationContext<Application>()
         every { appContext() } returns app
     }

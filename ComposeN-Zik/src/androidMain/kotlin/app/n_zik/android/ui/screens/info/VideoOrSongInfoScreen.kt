@@ -41,13 +41,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
-import app.n_zik.android.LOCAL_KEY_PREFIX
+import app.n_zik.android.core.metadata.LOCAL_KEY_PREFIX
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.R
-import app.n_zik.android.appContext
-import app.n_zik.android.cleanPrefix
-import app.n_zik.android.colorPalette
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.metadata.cleanPrefix
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.OfflineContent
 import app.n_zik.android.components.menu.MenuHeaderTitle
 import app.n_zik.android.components.menu.MenuSheetDragHandle
@@ -69,9 +69,9 @@ import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import app.n_zik.android.models.Info
 import app.n_zik.android.playback.services.streaming.isCanonicalRemotePlaybackKey
-import app.n_zik.android.thumbnailShape
-import app.n_zik.android.topUiRoundnessShape
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.thumbnailShape
+import app.n_zik.android.ui.styling.topUiRoundnessShape
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.ArtworkShimmerPlaceholder
 import app.n_zik.android.ui.components.ArtworkShimmerSlot
 import app.n_zik.android.ui.components.LocalMenuState

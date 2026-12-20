@@ -24,7 +24,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.models.Song
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
@@ -88,7 +88,7 @@ class AutoLegacyPlaybackStateTest {
         LegacySessionShadow.resetPublications()
         context = RuntimeEnvironment.getApplication()
         listenTogetherGuestLock.value = false
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         context.preferences.edit().clear().commit()
         mockkObject(NetworkQualityHelper)

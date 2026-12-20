@@ -57,9 +57,9 @@ import app.n_zik.android.bridge.pairing.OfferResult
 import app.n_zik.android.bridge.pairing.PairedDevice
 import app.n_zik.android.bridge.pairing.PairingCode
 import app.n_zik.android.bridge.pairing.PairingQrPayload
-import app.n_zik.android.colorPalette
-import app.n_zik.android.typography
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.utils.shimmerEffect
 import com.journeyapps.barcodescanner.ScanContract

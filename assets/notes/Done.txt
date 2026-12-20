@@ -2898,3 +2898,9 @@ Refactor:
 - refactor(home): organize Home components, feed and tests by responsibility
   - Moved 113 Kotlin sources and 42 test files into Home subpackages. Updated callers, the HomeSongRecommendationsKt mock target and maintenance paths.
   - Separated Quick picks recommendations from feed sections, shortcuts and playback while preserving all eight ondevice paths and saved shortcut keys.
+Refactor:
+- refactor(app): organize application roots and isolate shared test state
+  - Moved the activity player binding, shared media prefixes and 15 test files to their owning packages. Kept MainActivity and MainApplication at their original Android paths.
+  - Split GlobalVars.kt into appearance, player binding, application context and preference accessors. Updated callers and static mocks without changing stored keys.
+  - Isolated startup profile selection and Android Auto download fixtures so grouped tests no longer share a bound profile, download cache or network observer.
+  - Supplied the application context in the playlist rename test and waited for the portrait artwork painter to render after zero-size slots without relaxing size assertions.

@@ -24,7 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 @RunWith(RobolectricTestRunner::class)
@@ -36,7 +36,7 @@ class SessionMediaItemMapperBitmapCancellationTest {
     @Test fun `cancelling after decode recycles owned bitmap and allows a fresh retry`() {
         // JUnit exposes a synchronous entry point for this coroutine cancellation scenario.
         runBlocking {
-            mockkStatic("app.n_zik.android.GlobalVarsKt")
+            mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
             every { appContext() } returns ApplicationProvider.getApplicationContext<Application>()
             val source = File.createTempFile("nzik-cancel-owned-artwork", ".png")
             val firstBitmap = Bitmap.createBitmap(32, 24, Bitmap.Config.ARGB_8888)

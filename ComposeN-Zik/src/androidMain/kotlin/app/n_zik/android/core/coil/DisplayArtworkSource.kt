@@ -3,8 +3,8 @@ package app.n_zik.android.core.coil
 import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import app.n_zik.android.appContext
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.utils.getActiveProfile
 

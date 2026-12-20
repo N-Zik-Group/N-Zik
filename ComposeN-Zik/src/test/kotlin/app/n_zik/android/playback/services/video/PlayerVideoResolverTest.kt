@@ -20,7 +20,7 @@ import app.n_zik.android.playback.services.sabr.SabrAttestationRejectedException
 import app.n_zik.android.playback.services.sabr.SabrBootstrapExpiredException
 import app.n_zik.android.playback.services.streaming.CommittedExplicitMarker
 import app.n_zik.android.playback.services.streaming.capturePlaybackTransportSession
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.boundProcessStorageIdentity
 import app.n_zik.android.core.profiles.isCurrentProcessStorageProfile

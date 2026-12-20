@@ -8,8 +8,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.res.stringResource
-import app.n_zik.android.EXPLICIT_PREFIX
-import app.n_zik.android.withoutUntrustedExplicitClearPrefix
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
+import app.n_zik.android.core.metadata.withoutUntrustedExplicitClearPrefix
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Playlist
@@ -20,7 +20,7 @@ import app.n_zik.android.utils.formatAsDuration
 import app.n_zik.android.utils.playlistYouTubeAccount
 import app.n_zik.android.utils.splitArtistNames
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.ImportFromFile
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.ProfileWorkOwner

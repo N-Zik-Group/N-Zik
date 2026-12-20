@@ -7,9 +7,9 @@ import androidx.media3.common.MediaMetadata
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.enums.MaxSongs
-import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.models.Song
 import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey

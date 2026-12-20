@@ -24,7 +24,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 
 import app.n_zik.android.appRunningInBackground
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.enums.SwipeAnimationNoThumbnail
 import app.n_zik.android.ui.screens.player.artwork.PlayerArtworkLayers
 import app.n_zik.android.ui.screens.player.artwork.PlayerArtworkRouting
@@ -35,7 +35,7 @@ import app.n_zik.android.ui.screens.player.scene.PlayerQueueObservation
 import app.n_zik.android.ui.screens.player.scene.PlayerSceneBackdrop
 import app.n_zik.android.ui.screens.player.scene.PlayerSceneEnvironment
 import app.n_zik.android.ui.screens.player.scene.PlayerTrackState
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.mediaItems
 
 @UnstableApi

@@ -48,7 +48,7 @@ import app.n_zik.android.utils.semiBold
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.R
 import app.n_zik.android.components.ui.iconBadgeBackground
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.logs.CopyLogsDialog
 import app.n_zik.android.components.maintenance.MaintenanceHealth
 import app.n_zik.android.components.maintenance.MaintenanceSheet
@@ -57,9 +57,9 @@ import app.n_zik.android.components.maintenance.loadMaintenanceSnapshot
 import app.n_zik.android.components.maintenance.maintenanceHealth
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.extensions.discord.DiscordRpcErrorState
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.updater.services.UpdateDownloadManager
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.debug.purgeDebugLogs
 import app.n_zik.android.utils.preferences

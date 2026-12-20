@@ -20,8 +20,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.colorPalette
-import app.n_zik.android.exactUiRoundnessShape
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.exactUiRoundnessShape
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.material.glassAreaContour
 import app.n_zik.android.components.glass.policy.GlassAreaMode

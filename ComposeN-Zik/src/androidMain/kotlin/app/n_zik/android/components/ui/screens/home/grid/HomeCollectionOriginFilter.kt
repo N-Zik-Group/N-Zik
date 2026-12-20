@@ -17,12 +17,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.menu.FilterMenu
 import app.n_zik.android.components.menu.originLabelRes
 import app.n_zik.android.enums.FilterBy
 import app.n_zik.android.ui.components.MenuState
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.components.ui.screens.home.header.GlassHomeFilterChip
 
 @Composable

@@ -33,8 +33,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withContext
 
 import app.n_zik.android.R
-import app.n_zik.android.artistThumbnailShape
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.artistThumbnailShape
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.settings.SettingsInputDialog
 import app.n_zik.android.components.glass.controls.GlassDescriptionExpansion
@@ -46,8 +46,8 @@ import app.n_zik.android.components.ui.screens.CollectionRetryStatus
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.youtube.rememberYouTubeActionState
-import app.n_zik.android.typography
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YouTubeAction

@@ -1,5 +1,6 @@
 package app.n_zik.android.extensions.audiobar
 
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.privacy.PermissionUsageJournal
 import app.n_zik.android.privacy.PermissionFeature
 import app.n_zik.android.privacy.JournalPermission
@@ -65,7 +66,7 @@ object VisualizerCaptureCoordinator {
                         val now = System.currentTimeMillis()
                         if (now - lastJournalAt >= 30_000L && VisualizerHelper.getSharedVisualizer(sessionId)?.enabled == true) {
                             lastJournalAt = now
-                            PermissionUsageJournal.record(app.n_zik.android.appContext(), PermissionFeature.VISUALIZER, JournalPermission.MICROPHONE, PermissionEventKind.USED)
+                            PermissionUsageJournal.record(appContext(), PermissionFeature.VISUALIZER, JournalPermission.MICROPHONE, PermissionEventKind.USED)
                         }
                     } catch (cancelled: CancellationException) {
                         throw cancelled

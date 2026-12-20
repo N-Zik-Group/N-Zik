@@ -63,7 +63,7 @@ import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.thumbnailTypeKey
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassAreaMode
 import app.n_zik.android.components.glass.policy.GlassSettings
@@ -127,7 +127,7 @@ class PlayerLandscapeArtworkSizeTest {
         mockkObject(Database)
         every { Database.songTable } returns songs
         every { Database.formatTable } returns formats
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         artworkCache = MemoryCache.Builder().maxSizeBytes(1_048_576L).build()
         loader = ImageLoader.Builder(context).diskCache(null).memoryCache(artworkCache).build()

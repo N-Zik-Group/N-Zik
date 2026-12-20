@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.models.Artist
 import app.n_zik.android.ui.components.LocalMenuState
 import app.n_zik.android.components.tab.ItemSize
@@ -56,9 +56,9 @@ import app.n_zik.android.ui.items.AlbumItemPlaceholder
 import app.n_zik.android.R
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.artistThumbnailShape
-import app.n_zik.android.colorPalette
-import app.n_zik.android.thumbnailShape
+import app.n_zik.android.ui.styling.artistThumbnailShape
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.thumbnailShape
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.menu.album.OnlineAlbumItemMenu
 import app.n_zik.android.components.menu.artist.OnlineArtistItemMenu
@@ -66,7 +66,7 @@ import app.n_zik.android.components.musicbrainz.KeywordChips
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager
 import app.n_zik.android.musicbrainz.utils.toFlagEmoji
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.withHistorySource
@@ -77,7 +77,7 @@ import app.n_zik.android.utils.forcePlay
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.utils.Preference.HOME_ALBUM_ITEM_SIZE
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

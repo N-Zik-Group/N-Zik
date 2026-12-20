@@ -1,16 +1,16 @@
-package app.n_zik.android
-
-import app.n_zik.android.intents.consumeOpenPlayerExtras
-import app.n_zik.android.intents.openPlayerTokenFromIntent
-import android.content.Intent
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-
+package app.n_zik.android.intents
+
+import android.content.Intent
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+import app.n_zik.android.MainActivity
+
 /**
  * Contract of the consumer side of the "now playing" notification's content intent
  * (spec-notification-click-opens-player — the consumer side is unit-tested here, same

@@ -15,7 +15,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import app.n_zik.android.components.dialog.common.InputDialog
 import app.n_zik.android.components.glass.controls.GlassTextField as TextField
 import app.n_zik.android.ui.components.rememberShimmerTransition
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.shimmerEffect
 
 @Composable

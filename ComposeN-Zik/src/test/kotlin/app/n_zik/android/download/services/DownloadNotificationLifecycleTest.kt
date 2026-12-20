@@ -43,6 +43,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.utils.allowMobileDownloadsKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.getActiveProfile
@@ -143,8 +144,8 @@ class DownloadNotificationLifecycleTest {
 
     @Test
     fun `empty idle clears progress and batch but preserves the profile pause flag`() {
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
-        every { app.n_zik.android.appContext() } returns context
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
+        every { appContext() } returns context
         MyDownloadHelper.startBatchDownload(3)
         val target = checkNotNull(ProfileDownloadCommands.capture(context))
         target.setPaused(context, true)
@@ -190,9 +191,9 @@ class DownloadNotificationLifecycleTest {
 
     @Test
     fun `service startup waits for both cleanups before attaching Media3 and draining starts`() {
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         mockkStatic("app.n_zik.android.core.backup.LibraryStartupWorkerGateKt")
-        every { app.n_zik.android.appContext() } returns context
+        every { appContext() } returns context
         every { any<Context>().isLibraryReady() } returns true
         mockkObject(MyDownloadHelper)
         val policy = OfflineDownloadPause(false)
@@ -238,9 +239,9 @@ class DownloadNotificationLifecycleTest {
 
     private fun verifyServiceResume(cleaning: Boolean) {
         context.preferences.edit().putBoolean(allowMobileDownloadsKey, true).commit()
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         mockkStatic("app.n_zik.android.core.backup.LibraryStartupWorkerGateKt")
-        every { app.n_zik.android.appContext() } returns context
+        every { appContext() } returns context
         every { any<Context>().isLibraryReady() } returns true
         mockkObject(MyDownloadHelper)
         val target = checkNotNull(ProfileDownloadCommands.capture(context))
@@ -292,9 +293,9 @@ class DownloadNotificationLifecycleTest {
 
     @Test
     fun `service-only restart releases eligible work for its bound unpaused owner`() {
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         mockkStatic("app.n_zik.android.core.backup.LibraryStartupWorkerGateKt")
-        every { app.n_zik.android.appContext() } returns context
+        every { appContext() } returns context
         every { any<Context>().isLibraryReady() } returns true
         mockkObject(MyDownloadHelper)
         val owner = checkNotNull(ProfileDownloadCommands.capture(context))
@@ -360,9 +361,9 @@ class DownloadNotificationLifecycleTest {
 
     @Test
     fun `cancel is routed through the bound profile and legacy remove all cannot dispatch it`() {
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         mockkStatic("app.n_zik.android.core.backup.LibraryStartupWorkerGateKt")
-        every { app.n_zik.android.appContext() } returns context
+        every { appContext() } returns context
         every { any<Context>().isLibraryReady() } returns true
         mockkObject(MyDownloadHelper)
         val owner = checkNotNull(ProfileDownloadCommands.capture(context))
@@ -421,10 +422,10 @@ class DownloadNotificationLifecycleTest {
 
     @Test
     fun `stale remove all preserves startup commands and updates Media3 start bookkeeping`() {
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         mockkStatic("app.n_zik.android.MainApplicationKt")
         mockkStatic("app.n_zik.android.core.backup.LibraryStartupWorkerGateKt")
-        every { app.n_zik.android.appContext() } returns context
+        every { appContext() } returns context
         val readiness = CompletableDeferred<Unit>()
         every { any<Context>().isLibraryReady() } answers { readiness.isCompleted }
         coEvery { any<Context>().awaitLibraryReady() } coAnswers { readiness.await() }

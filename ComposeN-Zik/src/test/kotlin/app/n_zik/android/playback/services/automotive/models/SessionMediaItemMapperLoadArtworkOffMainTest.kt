@@ -5,7 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.models.Song
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
 import coil3.ImageLoader
 import coil3.asImage
@@ -40,7 +40,7 @@ class SessionMediaItemMapperLoadArtworkOffMainTest {
     @After fun tearDown() = unmockkAll()
 
     private fun context() {
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns ApplicationProvider.getApplicationContext<Application>()
     }
 

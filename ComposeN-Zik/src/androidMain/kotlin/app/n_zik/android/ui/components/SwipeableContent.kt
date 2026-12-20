@@ -37,7 +37,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.material.LocalSwipeMovingContent
 import app.n_zik.android.components.ui.ObserveSwipeActionSettling
 import app.n_zik.android.components.ui.SwipeActionGate
@@ -50,7 +50,7 @@ import app.n_zik.android.enums.DownloadedStateMedia
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.enums.QueueSwipeAction
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.DOWNLOAD_INDICATOR_SIZE_SWIPE
 import app.n_zik.android.utils.DOWNLOAD_INDICATOR_STROKE_WIDTH
 import app.n_zik.android.utils.DOWNLOAD_STATE_ABSENT

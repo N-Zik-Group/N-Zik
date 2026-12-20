@@ -33,7 +33,7 @@ import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.backup.BackupContent
 import app.n_zik.android.components.dialog.backup.BackupContentOption
 import app.n_zik.android.components.dialog.common.ButtonRow
@@ -42,8 +42,8 @@ import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.DialogFrame
 import app.n_zik.android.components.settings.appearance.preview.archive.rememberThemeCollectionBackup
 import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
-import app.n_zik.android.typography
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 object ExportBackupDialog : ContentFramedDialog {
     private var regularInProgress by mutableStateOf(false)

@@ -1,6 +1,6 @@
 package app.n_zik.android.components.history
 
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.core.database.ext.EventWithSong
 import app.n_zik.android.enums.SortOrder
 

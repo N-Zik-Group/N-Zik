@@ -13,13 +13,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.controls.GlassFilterChip
 import app.n_zik.android.enums.BuiltInPlaylist
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.utils.colorPaletteModeKey
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 @Composable
 fun <E> ButtonsRow(

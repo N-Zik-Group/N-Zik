@@ -11,7 +11,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.playlist.replacePlaylistLocalAddition
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.canEditStoredPlaylistMembership

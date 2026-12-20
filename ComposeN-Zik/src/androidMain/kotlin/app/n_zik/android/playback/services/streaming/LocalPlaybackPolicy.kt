@@ -14,17 +14,17 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
-import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.encodeModifiedSongTitle
-import app.n_zik.android.hasExplicitClearPrefix
-import app.n_zik.android.hasExplicitPrefix
-import app.n_zik.android.modifiedTitleMarker
+import app.n_zik.android.core.metadata.encodeModifiedSongTitle
+import app.n_zik.android.core.metadata.hasExplicitClearPrefix
+import app.n_zik.android.core.metadata.hasExplicitPrefix
+import app.n_zik.android.core.metadata.modifiedTitleMarker
 import app.n_zik.android.playback.exceptions.ExplicitContentException
 import app.n_zik.android.utils.EXPLICIT_BUNDLE_TAG
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.isExplicit
-import app.n_zik.android.withoutUntrustedExplicitClearPrefix
+import app.n_zik.android.core.metadata.withoutUntrustedExplicitClearPrefix
 
 private val canonicalRemoteId = Regex("[A-Za-z0-9_-]{11}")
 private const val STORED_MODIFIED_TITLE_MARKER_EXTRA = "storedModifiedTitleMarker"

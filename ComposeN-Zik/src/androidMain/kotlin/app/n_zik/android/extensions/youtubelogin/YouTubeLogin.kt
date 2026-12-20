@@ -39,7 +39,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.ui.AccountSheetWebView
 import app.n_zik.android.components.ui.InlineCircularLoader
 import app.n_zik.android.components.ui.UiButton

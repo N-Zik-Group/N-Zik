@@ -1,4 +1,4 @@
-package app.n_zik.android
+package app.n_zik.android.startup
 
 import android.content.ComponentName
 import android.content.Context
@@ -12,6 +12,7 @@ import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
+import app.n_zik.android.MainActivity
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.intent

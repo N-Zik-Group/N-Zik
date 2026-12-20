@@ -42,9 +42,9 @@ import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.searchResultScreenTabIndexKey
 import androidx.compose.foundation.text.BasicText
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import androidx.compose.material3.Icon
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.controls.PageButtonFeedback
 import app.n_zik.android.components.menu.GlassDropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -56,7 +56,7 @@ import app.n_zik.android.enums.ContentType
 import androidx.compose.foundation.layout.size
 import app.n_zik.android.utils.Preference
 import app.n_zik.android.utils.filterContentTypeKey
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 
 fun String.toBooleanArray(): BooleanArray = this.map { it == '1' }.toBooleanArray()

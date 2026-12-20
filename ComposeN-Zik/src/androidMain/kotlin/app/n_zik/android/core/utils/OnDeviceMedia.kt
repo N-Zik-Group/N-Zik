@@ -43,7 +43,7 @@ import app.n_zik.android.enums.OnDeviceSongSortBy
 import app.n_zik.android.enums.SortOrder
 import app.n_zik.android.models.Format
 import app.n_zik.android.models.Song
-import app.n_zik.android.withoutUntrustedExplicitClearPrefix
+import app.n_zik.android.core.metadata.withoutUntrustedExplicitClearPrefix
 import app.n_zik.android.modules.FfmpegModule
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX
 import app.n_zik.android.utils.isAtLeastAndroid10

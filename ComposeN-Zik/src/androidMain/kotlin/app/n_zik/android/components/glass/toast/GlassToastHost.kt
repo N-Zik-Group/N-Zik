@@ -72,7 +72,7 @@ import app.n_zik.android.components.glass.policy.mode
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.material.surfaceBackdropColor
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.toast.BottomNavigationToastPlacement
 import app.n_zik.android.utils.toast.GlassToastDispatcher
 import app.n_zik.android.utils.toast.GlassToastMessage

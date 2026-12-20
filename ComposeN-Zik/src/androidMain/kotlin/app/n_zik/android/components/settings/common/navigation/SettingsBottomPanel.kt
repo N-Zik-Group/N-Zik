@@ -8,7 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.material.GlassMaterialContainerScope
 import app.n_zik.android.components.glass.material.GlassScreenEdge
@@ -22,7 +22,7 @@ import app.n_zik.android.components.glass.material.glassMaterial
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.navigation.nav.bottomNavigationBarShape
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.components.settings.common.controls.SettingsCardSurface
 import app.n_zik.android.components.settings.common.registry.SettingsCards
 

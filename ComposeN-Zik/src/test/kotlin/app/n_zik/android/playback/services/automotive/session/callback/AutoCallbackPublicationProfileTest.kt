@@ -22,7 +22,7 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.profilePreferences
 import app.n_zik.android.utils.readProfileEntries
 import app.n_zik.android.utils.writeProfileEntries
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.QueuedMediaItemTable
@@ -76,7 +76,7 @@ class AutoCallbackPublicationProfileTest {
         context = RuntimeEnvironment.getApplication()
         originalProfiles = context.readProfileEntries()
         check(context.writeProfileEntries(listOf("A" to "A", "B" to "B")))
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         switchProfile("A")
         mockkObject(Database, DislikedExclusion)

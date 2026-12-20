@@ -26,7 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.DialogFrame
@@ -34,8 +34,8 @@ import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.components.ui.sliders.SliderControl
-import app.n_zik.android.typography
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.percentLabel
 import app.n_zik.android.utils.semiBold
 

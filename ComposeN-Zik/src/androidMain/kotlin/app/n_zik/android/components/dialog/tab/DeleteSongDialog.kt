@@ -32,7 +32,7 @@ import timber.log.Timber
 import java.io.File
 import java.io.IOException
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.CancellationException

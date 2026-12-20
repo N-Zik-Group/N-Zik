@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.controls.PageButtonFeedback
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.ui.screens.rewind.slides.RewindArtwork
@@ -48,7 +48,7 @@ import app.n_zik.android.components.ui.screens.rewind.slides.rewindCount
 import app.n_zik.android.ui.components.ShimmerFade
 import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.ui.components.themed.MeasuredMetadataPlaceholder
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.shimmerEffect
 
 /** Card artwork keeps Glass; native feedback lets overview drags scroll the parent page. */

@@ -14,7 +14,7 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
 
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.SongItem
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
 import app.n_zik.android.components.ui.HeaderIconAction

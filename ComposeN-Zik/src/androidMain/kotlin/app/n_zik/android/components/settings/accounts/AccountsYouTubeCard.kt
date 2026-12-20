@@ -35,7 +35,7 @@ import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.MainApplication
 import app.n_zik.android.MainApplication.CookieStatus
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DefaultDialog
 import app.n_zik.android.components.dialog.common.DialogButton
@@ -61,9 +61,9 @@ import app.n_zik.android.extensions.youtubelogin.removableYouTubeProfile
 import app.n_zik.android.extensions.youtubelogin.resetYouTubeSyncChoices
 import app.n_zik.android.extensions.youtubelogin.restoreVerifiedYouTubeLogin
 import app.n_zik.android.extensions.youtubelogin.supportsYouTubeBrowserProfiles
-import app.n_zik.android.thumbnailShape
-import app.n_zik.android.typography
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.thumbnailShape
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.cancelAllSyncs
 import app.n_zik.android.utils.enableYouTubeLoginKey
 import app.n_zik.android.utils.enableYouTubeSyncKey

@@ -24,7 +24,7 @@ import app.n_zik.android.components.glass.feedback.GlassGroupElevation
 import app.n_zik.android.components.glass.feedback.LocalGlassGroupElevation
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** Clip the title's own indication without clipping a connected trailing action's drawing. */
 @Composable

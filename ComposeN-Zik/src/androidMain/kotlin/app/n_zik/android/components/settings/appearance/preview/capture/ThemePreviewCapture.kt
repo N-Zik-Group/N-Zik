@@ -63,7 +63,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.ui.components.InterfaceLayoutDirection
 import app.n_zik.android.utils.coroutines.NzikDispatchers

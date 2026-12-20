@@ -4,7 +4,7 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
@@ -37,7 +37,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class BitmapProviderTest {
     @Test fun `the solid artwork fallback keeps one pixel even at high density`() {
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns RuntimeEnvironment.getApplication()
         try {
             val provider = BitmapProvider(TestScope()) { Color.MAGENTA }
@@ -46,7 +46,7 @@ class BitmapProviderTest {
             assertEquals(1, fallback.height)
             assertEquals(Color.MAGENTA, fallback.getPixel(0, 0))
         } finally {
-            unmockkStatic("app.n_zik.android.GlobalVarsKt")
+            unmockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         }
     }
 
@@ -56,7 +56,7 @@ class BitmapProviderTest {
         val profile = getActiveProfile(context)
         val uri = Uri.parse("https://example.com/widget-cover.jpg")
         val loaded = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.RED) }
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         mockkObject(NzikDispatchers, ImageCacheFactory)
         val dispatcher = StandardTestDispatcher(testScheduler)
@@ -78,7 +78,7 @@ class BitmapProviderTest {
             setActiveProfile(profile, context)
             Dispatchers.resetMain()
             unmockkObject(NzikDispatchers, ImageCacheFactory)
-            unmockkStatic("app.n_zik.android.GlobalVarsKt")
+            unmockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         }
     }
 }

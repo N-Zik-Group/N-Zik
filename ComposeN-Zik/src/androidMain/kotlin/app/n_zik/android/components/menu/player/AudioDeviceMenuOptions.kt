@@ -46,7 +46,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.menu.MenuSectionTitle
@@ -56,12 +56,12 @@ import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.enums.AudioQualityFormat
 import app.n_zik.android.enums.MenuStyle
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.LazyShimmer
 import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.ui.components.rememberShimmerRows
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.audioQualityFormatKey
 import app.n_zik.android.utils.getBottomSheetDeviceIcon
 import app.n_zik.android.utils.rememberPreference

@@ -26,7 +26,7 @@ import app.n_zik.android.components.glass.material.extendGlassPastScreenEdge
 import app.n_zik.android.components.glass.material.glassBannerSurface
 import app.n_zik.android.components.navigation.appHeaderOverlayTopPx
 import app.n_zik.android.components.navigation.nav.topNavigationBarShape
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import kotlin.math.roundToInt
 
 /** The pane records only its material; sibling controls can safely sample that visible surface. */

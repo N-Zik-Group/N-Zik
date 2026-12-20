@@ -53,7 +53,7 @@ import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.R
 import app.n_zik.android.components.ui.LeadingIconBadge
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.controls.inputSelectionColors
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.GlassArea
@@ -74,9 +74,9 @@ import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.glass.controls.glassSearchBarBackground
 import app.n_zik.android.components.glass.material.capture.rememberInlineGlassBackdrop
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
-import app.n_zik.android.surfaceColor
-import app.n_zik.android.typography
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.surfaceColor
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** One round action bubble rendered at the trailing edge of the shrunken bar. */
 data class SearchBarBubble(

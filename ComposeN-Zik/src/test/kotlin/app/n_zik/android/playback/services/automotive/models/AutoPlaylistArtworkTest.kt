@@ -31,7 +31,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 import app.n_zik.android.widget.widgetPlaylistCover
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.dialog.settings.buildSectionDefs
 import app.n_zik.android.components.ui.screens.home.auto.AutoHomeRail
 import app.n_zik.android.components.ui.screens.home.auto.autoHomeShelves
@@ -55,7 +55,7 @@ class AutoPlaylistArtworkTest {
     private val files = mutableListOf<File>()
 
     @Before fun setup() {
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns app
         mockkObject(Database, NetworkQualityHelper)
         every { Database.songPlaylistMapTable } returns table

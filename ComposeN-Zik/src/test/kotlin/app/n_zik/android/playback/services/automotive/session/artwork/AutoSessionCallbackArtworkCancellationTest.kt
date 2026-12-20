@@ -15,7 +15,7 @@ import app.n_zik.android.models.Song
 import app.n_zik.android.utils.persistentQueueKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.core.database.QueuedMediaItemTable
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
@@ -75,7 +75,7 @@ class AutoSessionCallbackArtworkCancellationTest {
         val context = ApplicationProvider.getApplicationContext<Application>()
         mockkObject(NetworkQualityHelper)
         every { NetworkQualityHelper.isNetworkConnected(any()) } returns true
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         mockkObject(Database)
         val queue = mockk<QueuedMediaItemTable>()
@@ -103,7 +103,7 @@ class AutoSessionCallbackArtworkCancellationTest {
         val context = ApplicationProvider.getApplicationContext<Application>()
         mockkObject(NetworkQualityHelper)
         every { NetworkQualityHelper.isNetworkConnected(any()) } returns true
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         val song = Song(
             id = "local:42", title = "Cancellable artwork", artistsText = "Artist",

@@ -8,7 +8,7 @@ import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isLocal
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 
 enum class PlaylistLinkKind { Local, YouTubePlaylist, YouTubePodcast }
 

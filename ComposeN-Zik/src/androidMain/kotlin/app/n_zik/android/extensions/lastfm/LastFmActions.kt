@@ -4,7 +4,7 @@ import app.n_zik.android.utils.encryptedPreferences
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.lastfm.LastFm
 import app.n_zik.android.utils.coroutines.NzikDispatchers

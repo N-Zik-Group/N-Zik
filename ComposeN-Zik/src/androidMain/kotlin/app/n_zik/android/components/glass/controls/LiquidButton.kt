@@ -43,7 +43,7 @@ import app.n_zik.android.components.glass.material.glassMaterial
 import app.n_zik.android.components.glass.menu.GlassMenuTriggerState
 import app.n_zik.android.components.glass.menu.glassMenuTrigger
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** [retainGesture] keeps fixed controls from scrolling ancestors; movable overlays opt out. */
 @OptIn(ExperimentalFoundationApi::class)

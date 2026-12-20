@@ -18,7 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.settings.accounts.isLastFmSettingsAvailable
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncBuild
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
@@ -36,8 +36,8 @@ import app.n_zik.android.components.settings.common.registry.categoryId
 import app.n_zik.android.components.settings.common.registry.displayTitle
 import app.n_zik.android.components.settings.common.registry.requiresYouTubeSyncBuild
 import app.n_zik.android.extensions.pip.supportsPictureInPicture
-import app.n_zik.android.surfaceColor
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.surfaceColor
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** Card titles are navigation results; matching child options never expand the card. */
 internal fun searchSettingsCardResults(

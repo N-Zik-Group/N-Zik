@@ -27,7 +27,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.utils.secondary
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 
 private val LocalSearchViewport = staticCompositionLocalOf<State<Rect>?> { null }
 

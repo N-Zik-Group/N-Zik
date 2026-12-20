@@ -4,7 +4,7 @@ import java.io.File
 import java.io.IOException
 import android.content.Context
 import android.net.Uri
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.components.image.OWNED_COVER_EXTENSION_PATTERN

@@ -1,6 +1,6 @@
 package app.n_zik.android.components.menu.playlist
 
-import app.n_zik.android.PINNED_PREFIX
+import app.n_zik.android.core.metadata.PINNED_PREFIX
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview
 import app.n_zik.android.ui.components.themed.PlaylistPickerMutation

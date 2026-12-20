@@ -17,7 +17,7 @@ import app.n_zik.android.components.ui.FullPageLoader
 import app.n_zik.android.utils.center
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.R
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 
 /**
  * Centered "no connection" message shown instead of an endless spinner when a

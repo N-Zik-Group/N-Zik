@@ -34,7 +34,7 @@ import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.material.surfaceBackdropColor
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.player.controls.playerControlPressMotion
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.components.ui.toolbarInformation
 
 /** Uses a compact glass seat while preserving the native shape and centered content. */

@@ -17,8 +17,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
-import app.n_zik.android.EXPLICIT_PREFIX
-import app.n_zik.android.PINNED_PREFIX
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
+import app.n_zik.android.core.metadata.PINNED_PREFIX
 import app.n_zik.android.awaitLibraryReady
 import app.n_zik.android.components.dialog.settings.buildSectionDefs
 import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn

@@ -14,7 +14,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.material.GlassHorizontalSeparator
 import app.n_zik.android.components.glass.material.GlassMaterialContainerColumn
@@ -25,9 +25,9 @@ import app.n_zik.android.components.glass.overlay.glassOverlayPaint
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.menu.MenuConstants.CONTENT_HEIGHT_FRACTION
-import app.n_zik.android.recessedSurfaceColor
-import app.n_zik.android.surfaceColor
-import app.n_zik.android.topUiRoundnessShape
+import app.n_zik.android.ui.styling.recessedSurfaceColor
+import app.n_zik.android.ui.styling.surfaceColor
+import app.n_zik.android.ui.styling.topUiRoundnessShape
 import app.n_zik.android.utils.conditional
 
 @Composable

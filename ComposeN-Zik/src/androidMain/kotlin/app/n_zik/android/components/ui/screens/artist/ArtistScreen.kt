@@ -41,9 +41,9 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.R
-import app.n_zik.android.artistThumbnailShape
+import app.n_zik.android.ui.styling.artistThumbnailShape
 import app.n_zik.android.components.OfflineContent
 import app.n_zik.android.components.artist.ArtistFollowButton
 import app.n_zik.android.components.musicbrainz.InfoAndCommunity
@@ -73,7 +73,7 @@ import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.extensions.musicbrainz.MBMetadataHelper
 import app.n_zik.android.models.Artist
 import app.n_zik.android.models.Song
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.rememberShimmerTransition
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.items.SongItemPlaceholders

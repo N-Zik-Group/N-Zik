@@ -3,7 +3,7 @@ package app.n_zik.android.playback.utils
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.net.Uri
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import timber.log.Timber
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.components.player.artwork.ArtworkSource

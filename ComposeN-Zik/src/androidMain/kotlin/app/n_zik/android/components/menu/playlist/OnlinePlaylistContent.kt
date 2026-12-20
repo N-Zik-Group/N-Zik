@@ -20,7 +20,7 @@ import app.n_zik.android.utils.shouldPushPlaylistChanges
 import app.n_zik.android.utils.syncPushPlaylistKey
 import app.n_zik.android.utils.withHistorySource
 import app.n_zik.android.utils.withPodcastSourceFallback
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.database.isPodcastBrowseId
 import app.n_zik.android.components.playlist.PodcastContinuationFailure
 import app.n_zik.android.components.playlist.PodcastPageCheckpoint

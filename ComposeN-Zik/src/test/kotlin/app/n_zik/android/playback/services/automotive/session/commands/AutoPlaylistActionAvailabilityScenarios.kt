@@ -26,14 +26,13 @@ import org.junit.Assert.assertTrue
 import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.R
 import app.n_zik.android.components.ui.screens.home.ondevice.getProfileLocalSongs
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
-import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.playback.services.PlayerServiceModern
@@ -120,7 +119,7 @@ internal fun AutoLibraryPlaylistActionsTest.mixedDetailsKeepSelectedTrack() {
     callback.release()
     callback = AutoSessionCallback(object : ContextWrapper(context) {
         override fun getContentResolver(): ContentResolver = mediaResolver
-    }, Database, MyDownloadHelper)
+    }, Database, downloadHelper)
     val parents = listOf("${PlayerServiceModern.ALBUM}/${album.id}", "${PlayerServiceModern.PLAYLIST}/${playlist.id}")
     val listings = parents.map { parent ->
         callback.onGetChildren(mockk<MediaLibrarySession>(), mockk<MediaSession.ControllerInfo>(),
@@ -154,7 +153,7 @@ internal fun AutoLibraryPlaylistActionsTest.suggestionsRecheckMembership() {
     callback.release()
     callback = AutoSessionCallback(object : ContextWrapper(context) {
         override fun getContentResolver(): ContentResolver = mediaResolver
-    }, Database, MyDownloadHelper)
+    }, Database, downloadHelper)
     val source = PlaylistQuickPickSource()
     mockkObject(PlaylistQuickPickSource.Companion)
     every { PlaylistQuickPickSource.shared } returns source
@@ -234,7 +233,7 @@ internal fun AutoLibraryPlaylistActionsTest.offlinePlaylistEligibility() {
     onDatabase { Database.songTable.upsert(song("explicit").copy(title = "${EXPLICIT_PREFIX}Explicit")) }
     context.preferences.edit().putBoolean(parentalControlEnabledKey, true).commit()
     online = false
-    MyDownloadHelper.downloads.value = mapOf("downloaded" to download("downloaded"))
+    downloadHelper.downloads.value = mapOf("downloaded" to download("downloaded"))
     val deviceLibrary = "app.n_zik.android.core.ondevice.DeviceLibraryKt"
     mockkStatic(deviceLibrary)
     every { any<Context>().isDeviceLibraryEnabled(any()) } returns true
@@ -263,7 +262,7 @@ internal fun AutoLibraryPlaylistActionsTest.offlinePlaylistEligibility() {
         val actions = direct.filter { AutoMediaIdContract.isQueueAction(it.mediaId) }
         assertEquals(2, actions.size)
         actions.forEach { assertEquals(listOf("downloaded"), action(it.mediaId)) }
-        MyDownloadHelper.downloads.value = emptyMap()
+        downloadHelper.downloads.value = emptyMap()
         val unavailableRows = children("${PlayerServiceModern.PLAYLIST}/2")
         assertEquals(2, unavailableRows.count { AutoMediaIdContract.isScopedSelection(it.mediaId) })
         assertFalse(unavailableRows.any { AutoMediaIdContract.isQueueAction(it.mediaId) })

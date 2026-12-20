@@ -64,7 +64,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.player.artwork.PlayerCarouselCover
 import app.n_zik.android.components.player.artwork.playerCarouselGeometry
 import app.n_zik.android.components.player.slide.playerThumbnailCover
@@ -120,7 +120,7 @@ class PlayerPortraitArtworkLayoutTest {
         every { Database.formatTable } returns formats
         coEvery { WaveformExtractor.getOrExtractWaveform(any(), any(), any()) } returns
             WaveformResult.Success(List(150) { 50 })
-        mockkStatic("app.n_zik.android.GlobalVarsKt")
+        mockkStatic("app.n_zik.android.core.runtime.ApplicationContextKt")
         every { appContext() } returns context
         artworkCache = MemoryCache.Builder().maxSizeBytes(1_048_576L).build()
         loader = ImageLoader.Builder(context).diskCache(null).memoryCache(artworkCache).build()
@@ -179,9 +179,17 @@ class PlayerPortraitArtworkLayoutTest {
                     val decoration = if (playerType == PlayerType.Essential) 16.dp else 0.dp
                     val expected = (minOf(448.dp, (height - decoration).coerceAtLeast(0.dp)) -
                         playerThumbnailPadding(size) * 2 - if (playerType == PlayerType.Modern) 20.dp else 0.dp).coerceAtLeast(0.dp)
+                    val expectedPx = with(compose.density) { expected.toPx() }
+                    // A zero-size slot removes the painter. Wait for its first frame on re-entry,
+                    // without waiting for a particular width or changing the pixel tolerance.
+                    if (expectedPx > 2f) {
+                        compose.waitUntil(10_000) {
+                            playerPortraitArtworkMeasurements.paintedCoverSize("small.viewport").first > 0
+                        }
+                    }
                     val painted = playerPortraitArtworkMeasurements.paintedCoverSize("small.viewport")
                     val label = "type=$playerType height=$height size=$size"
-                    assertEquals("Actual cover width $label", with(compose.density) { expected.toPx() },
+                    assertEquals("Actual cover width $label", expectedPx,
                         painted.first.toFloat(), 2f)
                     assertEquals("Actual cover remains square $label", painted.first.toFloat(), painted.second.toFloat(), 1f)
                 }

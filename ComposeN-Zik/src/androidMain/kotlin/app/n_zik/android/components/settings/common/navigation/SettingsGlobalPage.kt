@@ -41,7 +41,7 @@ import kotlinx.coroutines.withContext
 
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.actions.GlassFloatingActions
 import app.n_zik.android.components.glass.actions.glassFloatingActionContent
@@ -95,9 +95,9 @@ import app.n_zik.android.components.ui.header.HeaderBadgeBox
 import app.n_zik.android.components.ui.horizontalLayoutOutset
 import app.n_zik.android.components.ui.screens.profiles.ProfileCardAvatar
 import app.n_zik.android.enums.PlayerType
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.styling.Dimensions
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.pauseSearchHistoryKey
 import app.n_zik.android.utils.playerTypeKey

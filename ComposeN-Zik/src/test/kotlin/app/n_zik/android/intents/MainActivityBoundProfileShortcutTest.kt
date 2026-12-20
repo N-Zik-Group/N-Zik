@@ -1,8 +1,9 @@
-package app.n_zik.android
+package app.n_zik.android.intents
 
 import android.content.Context
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
+import app.n_zik.android.MainActivity
 import app.n_zik.android.utils.DEFAULT_PROFILE_ID
 import app.n_zik.android.utils.PROFILE_NAMES_FILE_NAME
 import app.n_zik.android.utils.getActiveProfile

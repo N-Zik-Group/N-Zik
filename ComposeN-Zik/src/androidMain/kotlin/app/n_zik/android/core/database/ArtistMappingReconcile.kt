@@ -1,6 +1,6 @@
 package app.n_zik.android.core.database
 
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.utils.isGenericReleaseChannel
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.ArtistConjunctions

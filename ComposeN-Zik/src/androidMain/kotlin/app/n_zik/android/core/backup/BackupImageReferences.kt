@@ -6,7 +6,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.components.image.OWNED_COVER_EXTENSION_PATTERN
 import app.n_zik.android.components.image.validateOwnedArtwork
 import app.n_zik.android.core.database.LibraryBackupSchema

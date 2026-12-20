@@ -1,9 +1,8 @@
-package app.n_zik.android
+package app.n_zik.android.ui.styling
 
 import androidx.compose.ui.graphics.Color
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.ColorPaletteName
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals

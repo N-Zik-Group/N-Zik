@@ -22,9 +22,9 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
-import app.n_zik.android.uiRoundnessShape
-import app.n_zik.android.colorPalette
-import app.n_zik.android.surfaceColor
+import app.n_zik.android.ui.styling.uiRoundnessShape
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.surfaceColor
 import app.n_zik.android.R
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.components.glass.controls.LiquidButton

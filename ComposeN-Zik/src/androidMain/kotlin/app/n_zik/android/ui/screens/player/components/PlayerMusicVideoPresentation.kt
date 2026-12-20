@@ -83,7 +83,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassScope
 import app.n_zik.android.components.glass.material.LocalGlassBackdrop
@@ -102,7 +102,7 @@ import app.n_zik.android.compose.persist.findActivityNullable
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.enums.PlayerTimelineSize
 import app.n_zik.android.models.ui.toUiMedia
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.screens.player.stats.StatsForNerds
 import app.n_zik.android.utils.GetControls
 import app.n_zik.android.utils.GetSeekBar

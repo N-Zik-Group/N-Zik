@@ -10,7 +10,7 @@ import app.n_zik.android.components.navigation.dock.DockToolbarPreferences
 import app.n_zik.android.components.navigation.dock.ClassicBottomDockNavigation
 import app.n_zik.android.components.player.miniplayer.TOP_NAV_BAR_HEIGHT
 import androidx.compose.runtime.CompositionLocalProvider
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.updateTransition
@@ -56,8 +56,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import app.n_zik.android.colorPalette
-import app.n_zik.android.navigationSurfaceColor
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.navigationSurfaceColor
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.enums.NavigationBarType
@@ -68,7 +68,7 @@ import app.n_zik.android.utils.toast.trackBottomNavigationForToasts
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.navigation.header.LocalUnifiedTopGlassSurface
 import app.n_zik.android.components.ui.screens.home.header.LocalSharedHomeHeaderGlass
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.utils.semiBold
 
 /** Animate selection independently while reading colors from the currently displayed theme. */

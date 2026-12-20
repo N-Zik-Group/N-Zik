@@ -3,8 +3,8 @@ package app.n_zik.android.components.theme
 import kotlin.math.abs
 import androidx.compose.material3.ExperimentalMaterial3Api
 import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.colorPalette
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.colorPalette
+import app.n_zik.android.ui.styling.typography
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue

@@ -33,8 +33,8 @@ import kotlinx.coroutines.withContext
 
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.R
-import app.n_zik.android.cleanPrefix
-import app.n_zik.android.colorPalette
+import app.n_zik.android.core.metadata.cleanPrefix
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.feedback.glassGlobalIndication
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.playlist.PlaylistSongsSort

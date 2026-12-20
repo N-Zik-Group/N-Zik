@@ -42,7 +42,7 @@ import org.robolectric.annotation.Config
 
 import app.n_zik.android.ui.screens.history.homeSectionLabel
 import app.n_zik.android.utils.localHomeSection
-import app.n_zik.android.EXPLICIT_PREFIX
+import app.n_zik.android.core.metadata.EXPLICIT_PREFIX
 import app.n_zik.android.components.dialog.settings.buildSectionDefs
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.models.Song

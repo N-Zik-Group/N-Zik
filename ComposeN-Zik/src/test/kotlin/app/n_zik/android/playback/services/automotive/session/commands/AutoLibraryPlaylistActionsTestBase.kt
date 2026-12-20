@@ -4,7 +4,6 @@ import java.util.concurrent.TimeUnit
 
 import android.content.Context
 import androidx.media3.common.MediaItem
-import androidx.media3.exoplayer.offline.Download
 import androidx.media3.session.MediaSession
 import androidx.test.core.app.ApplicationProvider
 import io.mockk.every
@@ -30,7 +29,7 @@ internal abstract class AutoLibraryPlaylistActionsTestBase {
     internal lateinit var context: Context
         private set
     internal lateinit var callback: AutoSessionCallback
-    private lateinit var originalDownloads: MutableStateFlow<Map<String, Download>>
+    internal val downloadHelper = mockk<MyDownloadHelper>(relaxed = true)
     internal var online = true
     protected var rewindEnabled = true
     protected var monthlyEnabled = true
@@ -48,16 +47,16 @@ internal abstract class AutoLibraryPlaylistActionsTestBase {
         every { DataStoreUtils.getBoolean(any(), DataStoreUtils.KEY_REWIND_ENABLED, true) } answers { rewindEnabled }
         every { DataStoreUtils.getBoolean(any(), DataStoreUtils.KEY_REWIND_MONTHLY_PLAYLIST_ENABLED, true) } answers { monthlyEnabled }
         every { DataStoreUtils.getBoolean(any(), DataStoreUtils.KEY_REWIND_YEARLY_PLAYLIST_ENABLED, true) } answers { yearlyEnabled }
-        originalDownloads = MyDownloadHelper.downloads
-        MyDownloadHelper.downloads = MutableStateFlow(emptyMap())
+        // Synthetic downloads have no files in the process cache.
+        every { downloadHelper.downloads } returns MutableStateFlow(emptyMap())
+        every { downloadHelper.boundDownloadCache() } returns null
         onDatabase { DatabaseInitializer.Instance.clearAllTables() }
-        callback = AutoSessionCallback(context, Database, MyDownloadHelper)
+        callback = AutoSessionCallback(context, Database, downloadHelper)
     }
 
     @After fun tearDown() {
         callback.release()
         onDatabase { DatabaseInitializer.Instance.clearAllTables() }
-        MyDownloadHelper.downloads = originalDownloads
         context.preferences.edit().clear().commit()
         unmockkObject(DataStoreUtils, NetworkQualityHelper)
     }

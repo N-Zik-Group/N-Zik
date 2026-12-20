@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
-import app.n_zik.android.cleanPrefix
+import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.ui.screens.player.miniplayer.rememberMiniPlayerButtons
 import app.n_zik.android.ui.styling.Dimensions
@@ -45,7 +45,7 @@ import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.glassArtworkColor
@@ -61,9 +61,9 @@ import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.enums.MiniPlayerButton
 import app.n_zik.android.enums.PlayerControlsColors
 import app.n_zik.android.components.glass.material.glassImageRim
-import app.n_zik.android.thumbnailShape
-import app.n_zik.android.typography
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.thumbnailShape
+import app.n_zik.android.ui.styling.typography
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 @Composable
 private fun rememberPreviewMetadata(player: Player?): MediaMetadata {

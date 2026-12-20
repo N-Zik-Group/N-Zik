@@ -5,7 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.R
-import app.n_zik.android.appTextResources
+import app.n_zik.android.core.runtime.appContext
+import app.n_zik.android.core.runtime.appTextResources
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.PlaylistTable
@@ -36,8 +37,10 @@ class RenamePlaylistDisplayNameTest {
     @Test
     fun `rename input hides markers while unchanged and renamed saves preserve stored flags and identity`() {
         val rawName = "pinned:monthly:account:modified:Playlist: live"
-        val resources = ApplicationProvider.getApplicationContext<Application>().resources
-        mockkStatic(::appTextResources)
+        val application = ApplicationProvider.getApplicationContext<Application>()
+        val resources = application.resources
+        mockkStatic(::appContext, ::appTextResources)
+        every { appContext() } returns application
         every { appTextResources() } returns resources
         val playlist = mutableStateOf(Playlist(42, rawName, browseId = "browse-id", isYoutubePlaylist = true))
         val table = mockk<PlaylistTable>()

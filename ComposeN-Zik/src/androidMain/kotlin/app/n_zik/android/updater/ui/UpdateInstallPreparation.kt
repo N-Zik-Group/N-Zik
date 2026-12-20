@@ -32,7 +32,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.components.dialog.common.DialogButton
@@ -40,7 +40,7 @@ import app.n_zik.android.components.dialog.common.DialogFrame
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.core.backup.BackupManager
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.updater.services.UpdateDownloadManager
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.preferences

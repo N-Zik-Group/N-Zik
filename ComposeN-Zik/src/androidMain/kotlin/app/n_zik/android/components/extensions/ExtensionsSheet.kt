@@ -33,7 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.n_zik.android.components.glass.menu.SampledMenuSheet
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.modules.FfmpegModule
@@ -41,7 +41,7 @@ import app.n_zik.android.modules.ModuleCatalog
 import app.n_zik.android.modules.ModuleDefinition
 import app.n_zik.android.modules.ModuleRemoteProbe
 import app.n_zik.android.modules.ModuleState
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch

@@ -29,7 +29,6 @@ import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot
 import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
-import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.HistorySortOrder
 import app.n_zik.android.enums.PlaylistSongSortBy
 import app.n_zik.android.enums.SortOrder
@@ -69,7 +68,7 @@ internal class AutoLibraryPlaylistActionsTest : AutoLibraryPlaylistActionsTestBa
                 ))
             }
             val handler = PlaylistsBrowseHandler()
-            suspend fun children(id: String) = handler.getChildren(id, context, Database, MyDownloadHelper, null)
+            suspend fun children(id: String) = handler.getChildren(id, context, Database, downloadHelper, null)
             val folder = AutoSessionConstants.ID_PLAYLISTS_HISTORY
             val count = children(PlayerServiceModern.PLAYLIST).single { it.mediaId == folder }.mediaMetadata.subtitle
             assertEquals("1", count.toString())
@@ -84,7 +83,7 @@ internal class AutoLibraryPlaylistActionsTest : AutoLibraryPlaylistActionsTestBa
                 OnlinePlaylistContent("Updated Mix", null, art, listOf(song("track")))
             }
             assertTrue(detail.handles(row.mediaId))
-            val track = detail.getChildren(row.mediaId, context, Database, MyDownloadHelper, null).last()
+            val track = detail.getChildren(row.mediaId, context, Database, downloadHelper, null).last()
             val source = requireNotNull(autoCollectionSource(Database, row.mediaId))
             val event = source.tag(track).historyEvent("track", 3, 5000, false)
             assertEquals("youtubePlaylist", event.sourceType)
@@ -259,7 +258,7 @@ internal class AutoLibraryPlaylistActionsTest : AutoLibraryPlaylistActionsTestBa
     @Test fun `Downloaded detail sort groups completed downloads and aggregate keeps library order`() {
         seed(Playlist(1, "A local"), "d-completed", "c-queued", "b-completed", "a-missing")
         seed(Playlist(2, "B local"), "z-next-playlist")
-        MyDownloadHelper.downloads.value = mapOf(
+        downloadHelper.downloads.value = mapOf(
             "b-completed" to download("b-completed"),
             "d-completed" to download("d-completed"),
             "c-queued" to download("c-queued", Download.STATE_QUEUED),
@@ -287,7 +286,7 @@ internal class AutoLibraryPlaylistActionsTest : AutoLibraryPlaylistActionsTestBa
         val ids = (0 until 55).map { "song-%02d".format(it) }
         seed(Playlist(1, "A local"), *ids.reversed().toTypedArray())
         seed(Playlist(2, "B local"), "next-playlist")
-        MyDownloadHelper.downloads.value = ids.takeLast(3).associateWith { download(it) }
+        downloadHelper.downloads.value = ids.takeLast(3).associateWith { download(it) }
         context.preferences.edit()
             .putString(maxSongsInQueueAndroidAutoKey, "50")
             .putString("PlaylistSongsSortBy_1", PlaylistSongSortBy.Downloaded.name).commit()
@@ -372,7 +371,7 @@ internal class AutoLibraryPlaylistActionsTest : AutoLibraryPlaylistActionsTestBa
 
     @Test fun `offline Songs All exposes remote metadata and excludes an unavailable selection from playback`() {
         online = false
-        MyDownloadHelper.downloads.value = mapOf("saved" to download("saved"))
+        downloadHelper.downloads.value = mapOf("saved" to download("saved"))
         onDatabase {
             listOf("remote", "saved").forEach { Database.songTable.upsert(song(it).copy(totalPlayTimeMs = 100)) }
         }

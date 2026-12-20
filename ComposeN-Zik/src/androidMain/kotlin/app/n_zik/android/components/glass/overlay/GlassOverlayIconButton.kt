@@ -26,7 +26,7 @@ import app.n_zik.android.components.glass.feedback.glassGlobalIndication
 import app.n_zik.android.components.glass.material.glassAreaContour
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.ui.nativeControlIndication
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 /** Overlay actions keep their existing slot and glyph sizes instead of adopting a toolbar layout. */
 @OptIn(ExperimentalFoundationApi::class)

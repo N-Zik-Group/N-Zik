@@ -4,8 +4,8 @@ import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.appContext
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.utils.PropUtils
 import app.n_zik.android.playback.services.ArtworkContentProvider
 import app.n_zik.android.playback.services.artwork.PersistentQueueArtwork

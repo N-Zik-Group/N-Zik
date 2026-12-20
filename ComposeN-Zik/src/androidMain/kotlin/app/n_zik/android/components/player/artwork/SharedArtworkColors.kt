@@ -2,7 +2,7 @@ package app.n_zik.android.components.player.artwork
 
 import android.content.Context
 import android.graphics.Bitmap
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.components.glass.material.invalidatePlayerForegroundMemo
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.utils.getActiveProfile

@@ -18,7 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.updater.services.Updater
 import app.n_zik.android.utils.lastUpdateCheckKey
 import app.n_zik.android.utils.rememberPreference

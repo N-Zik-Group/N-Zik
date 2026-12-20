@@ -20,13 +20,13 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.ui.components.LazyShimmer
 import app.n_zik.android.ui.components.ShimmerRows
 import app.n_zik.android.R
-import app.n_zik.android.cleanPrefix
-import app.n_zik.android.colorPalette
+import app.n_zik.android.core.metadata.cleanPrefix
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.navigation.header.HeaderNativeActionIconSize
 import app.n_zik.android.components.search.SearchSuggestionEditAction
 import app.n_zik.android.components.search.hasContent
 import app.n_zik.android.core.database.artistEntryNames
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.components.themed.TitleMiniSection
 import app.n_zik.android.ui.items.AlbumItemPlaceholder

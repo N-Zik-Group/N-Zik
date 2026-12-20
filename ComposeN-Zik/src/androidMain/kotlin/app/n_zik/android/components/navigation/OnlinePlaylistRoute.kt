@@ -1,7 +1,7 @@
 package app.n_zik.android.components.navigation
 
 import android.net.Uri
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.database.isPodcastBrowseId
 import app.n_zik.android.enums.NavRoutes
 

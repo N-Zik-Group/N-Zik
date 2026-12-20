@@ -11,7 +11,7 @@ import androidx.media3.common.util.UnstableApi
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.appTextResources
+import app.n_zik.android.core.runtime.appTextResources
 
 /** Video ID of a media item. Media IDs may carry a path prefix, as in `MediaItem.asSong`. */
 internal fun listenTogetherRawVideoId(mediaId: String): String = mediaId.split("/").lastOrNull() ?: mediaId

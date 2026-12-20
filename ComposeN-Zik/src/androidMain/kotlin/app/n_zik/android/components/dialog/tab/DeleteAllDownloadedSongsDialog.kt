@@ -2,7 +2,7 @@ package app.n_zik.android.components.dialog.tab
 
 import android.content.Context
 import androidx.media3.common.MediaItem
-import app.n_zik.android.appTextResources
+import app.n_zik.android.core.runtime.appTextResources
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
@@ -13,7 +13,7 @@ import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import kotlinx.coroutines.launch
 import app.n_zik.android.models.Song

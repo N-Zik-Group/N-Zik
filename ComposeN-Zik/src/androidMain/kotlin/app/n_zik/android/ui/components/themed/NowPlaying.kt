@@ -13,7 +13,7 @@ import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.ui.components.MusicAnimation
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.onOverlay
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 
 @OptIn(UnstableApi::class)
 @Composable

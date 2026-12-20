@@ -37,7 +37,7 @@ import app.n_zik.android.components.player.artwork.ModernPlayerArtworkInset
 import app.n_zik.android.components.player.artwork.PlayerArtworkShadowOverflow
 import app.n_zik.android.components.player.artwork.playerArtworkNeighborEdge
 import app.n_zik.android.components.player.artwork.registerPlayerArtworkShadow
-import app.n_zik.android.thumbnailShape
+import app.n_zik.android.ui.styling.thumbnailShape
 import kotlin.math.absoluteValue
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged

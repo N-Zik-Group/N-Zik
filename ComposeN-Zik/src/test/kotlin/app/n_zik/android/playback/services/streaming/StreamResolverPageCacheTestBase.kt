@@ -17,7 +17,7 @@ import org.junit.After
 import org.junit.Before
 
 import app.n_zik.android.playback.services.metadata.upsertSongInfoNetworkCheck
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import app.n_zik.android.core.database.AlbumTable
 import app.n_zik.android.core.database.ArtistTable
 import app.n_zik.android.core.database.Database

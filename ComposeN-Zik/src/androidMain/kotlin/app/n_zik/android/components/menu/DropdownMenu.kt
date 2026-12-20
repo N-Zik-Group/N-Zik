@@ -23,11 +23,11 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.components.ui.LeadingIconBadge
 import app.n_zik.android.components.ui.toolbarInformation
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.glass.menu.GlassMenuTriggerState
 import app.n_zik.android.components.glass.menu.LocalGlassMenuTrigger
 import app.n_zik.android.components.glass.controls.PageButtonFeedback
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 
 class DropdownMenu(
     val expanded: Boolean,

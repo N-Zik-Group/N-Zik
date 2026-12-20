@@ -26,7 +26,7 @@ import dev.rebelonion.translator.Translator
 
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.R
-import app.n_zik.android.colorPalette
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.shuffleButtonIcon
 import app.n_zik.android.components.tab.ItemSelector

@@ -47,17 +47,17 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.android.R
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.hasExplicitPrefix
+import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.cleanPrefix
-import app.n_zik.android.colorPalette
+import app.n_zik.android.core.metadata.cleanPrefix
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.models.Info
 import app.n_zik.android.models.Song
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.isLocal
 import app.n_zik.android.utils.localTrackTag
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.themed.HeaderIconButton
 import app.n_zik.android.ui.components.themed.NowPlayingSongIndicator
 import app.n_zik.android.ui.styling.Dimensions
@@ -80,10 +80,10 @@ import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.song.rememberSongDisplayMetadata
 import app.n_zik.android.components.song.songArtistDisplayLabel
 import app.n_zik.android.components.glass.queue.GlassSongRowSurface
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
-import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 @Composable

@@ -15,7 +15,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.n_zik.android.R
 import app.n_zik.android.core.notifications.ensureAppNotificationChannel
-import app.n_zik.android.appContext
+import app.n_zik.android.core.runtime.appContext
 import timber.log.Timber
 
 /**

@@ -1,8 +1,8 @@
 package app.n_zik.android.themed.n_zik.screen.player
 
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
-import app.n_zik.android.thumbnailShape
-import app.n_zik.android.uiRoundnessShape
+import app.n_zik.android.ui.styling.thumbnailShape
+import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.listentogether.guestLockedAlpha
 import app.n_zik.android.listentogether.rememberListenTogetherGuestLock
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -58,11 +58,11 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.cleanPrefix
-import app.n_zik.android.colorPalette
+import app.n_zik.android.core.metadata.cleanPrefix
+import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.enums.PlayerBackgroundColors
 import app.n_zik.android.enums.SongsNumber
-import app.n_zik.android.typography
+import app.n_zik.android.ui.styling.typography
 import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.player.actions.rememberPlayerActionToolbarLayout
