@@ -21,7 +21,7 @@ import app.n_zik.android.components.menu.artist.OnlineArtistItemMenu
 import app.n_zik.android.components.menu.playlist.OnlinePlaylistItemMenu
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.menu.video.VideoItemMenu
-import app.n_zik.android.components.navigation.onlinePlaylistRoute
+import app.n_zik.android.components.navigation.graph.onlinePlaylistRoute
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.playback.services.PlayerServiceModern

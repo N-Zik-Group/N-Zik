@@ -45,8 +45,8 @@ import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassAreaMode
 import app.n_zik.android.components.glass.policy.GlassStore
 import app.n_zik.android.components.glass.policy.glassEnabledKey
-import app.n_zik.android.components.navigation.FloatingActionSiblingSpace
-import app.n_zik.android.components.navigation.movableFloatingAction
+import app.n_zik.android.components.navigation.floating.FloatingActionSiblingSpace
+import app.n_zik.android.components.navigation.floating.movableFloatingAction
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.components.themed.FloatingActions
 import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer

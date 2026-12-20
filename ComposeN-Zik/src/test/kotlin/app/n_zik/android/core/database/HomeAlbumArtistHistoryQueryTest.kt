@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-import app.n_zik.android.components.navigation.onlinePlaylistRoute
+import app.n_zik.android.components.navigation.graph.onlinePlaylistRoute
 import app.n_zik.android.components.ui.screens.home.library.HomeLibraryPlaylistScope
 import app.n_zik.android.components.ui.screens.home.library.LibraryPlaylistRow
 import app.n_zik.android.components.ui.screens.home.library.YouTubeLibraryFilter

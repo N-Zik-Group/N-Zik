@@ -29,7 +29,7 @@ import app.n_zik.android.components.settings.common.controls.settingsCardEnter
 import app.n_zik.android.components.settings.common.controls.settingsCardExit
 import app.n_zik.android.components.settings.common.search.settingsEntrySearchIndex
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.enums.PlayerActionBarWidth
 import app.n_zik.android.enums.PlayerOpeningMode
 import app.n_zik.android.enums.SongsNumber

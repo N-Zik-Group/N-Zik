@@ -50,7 +50,7 @@ import app.n_zik.android.utils.holdToSpeedUpRateKey
 import app.n_zik.android.utils.swipeAnimationsNoThumbnailKey
 import app.n_zik.android.utils.thumbnailpauseKey
 import app.n_zik.android.utils.cropVideoThumbnailsKey
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.ui.styling.BoundedCornerSize
 import androidx.compose.foundation.shape.CircleShape
 import app.n_zik.android.components.player.layout.rememberPlayerLandscapeArtworkSize

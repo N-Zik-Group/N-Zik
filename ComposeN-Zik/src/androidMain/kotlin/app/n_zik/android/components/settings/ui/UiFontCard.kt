@@ -23,7 +23,7 @@ import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingE
 import app.n_zik.android.components.settings.common.controls.settingsCardEnter
 import app.n_zik.android.components.settings.common.controls.settingsCardExit
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.R
 
 /** Owns the font settings and their local dialogs. */

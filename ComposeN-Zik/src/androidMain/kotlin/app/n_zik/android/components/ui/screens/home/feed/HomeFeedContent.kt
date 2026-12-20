@@ -44,8 +44,8 @@ import app.n_zik.android.R
 import app.n_zik.android.components.glass.actions.GlassFloatingActions
 import app.n_zik.android.components.glass.actions.glassFloatingActionContent
 import app.n_zik.android.components.glass.actions.rememberGlassFloatingActionBackdrop
-import app.n_zik.android.components.navigation.LocalSideRailContentInsets
-import app.n_zik.android.components.navigation.TopOverlayContentPadding
+import app.n_zik.android.components.navigation.rail.LocalSideRailContentInsets
+import app.n_zik.android.components.navigation.header.TopOverlayContentPadding
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.components.ui.loading.rememberShimmerAlpha

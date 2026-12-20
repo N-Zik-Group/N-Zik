@@ -45,7 +45,7 @@ import app.n_zik.android.components.dialog.settings.HomeSectionsSettingsDialog
 import app.n_zik.android.components.search.SearchHistorySection
 import app.n_zik.android.components.search.SearchHistoryStore
 import app.n_zik.android.components.search.rememberSearchHistory
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 
 /** Coordinates AI cards, history and existing deep links. */
 @UnstableApi

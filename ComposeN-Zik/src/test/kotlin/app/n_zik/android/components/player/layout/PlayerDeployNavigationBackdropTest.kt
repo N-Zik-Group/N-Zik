@@ -43,7 +43,7 @@ import app.n_zik.android.components.glass.overlay.GlassMenuHostState
 import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
-import app.n_zik.android.components.navigation.AppHeaderOverlay
+import app.n_zik.android.components.navigation.header.AppHeaderOverlay
 import app.n_zik.android.components.player.sheet.CustomBottomSheet
 import app.n_zik.android.ui.screens.player.scene.PlayerSheetState
 import app.n_zik.android.ui.screens.player.scene.rememberPlayerSheetState

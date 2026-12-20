@@ -15,7 +15,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.R
-import app.n_zik.android.components.navigation.COLLECTION_SOURCE_ONLY_ARGUMENT
+import app.n_zik.android.components.navigation.graph.COLLECTION_SOURCE_ONLY_ARGUMENT
 import app.n_zik.android.ui.components.themed.PlaylistPickerOpenButton
 import app.n_zik.android.core.navigation.LocalPlaylistPickerNavigation
 import app.n_zik.android.core.navigation.RegisterDisplayedPlaylistAlias

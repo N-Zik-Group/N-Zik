@@ -29,7 +29,7 @@ import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdr
 import app.n_zik.android.components.glass.policy.forArea
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.navigation.header.SideAppHeaderControls
-import app.n_zik.android.components.navigation.sideRailScrollOrigin
+import app.n_zik.android.components.navigation.rail.sideRailScrollOrigin
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.enums.NavigationBarType
 import app.n_zik.android.ui.styling.Dimensions

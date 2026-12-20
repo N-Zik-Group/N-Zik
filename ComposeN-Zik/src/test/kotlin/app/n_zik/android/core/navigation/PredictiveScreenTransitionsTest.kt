@@ -103,7 +103,7 @@ class PredictiveScreenTransitionsTest {
             .first { it.isDirectory }
         listOf(
             "app/n_zik/android/components/ui/screens/settings/SettingsScreen.kt",
-            "app/n_zik/android/components/navigation/AppNavigation.kt",
+            "app/n_zik/android/components/navigation/graph/AppNavigation.kt",
         ).forEach { path ->
             val source = File(root, path).readText()
             listOf("predictivePopEnterTransition", "predictivePopExitTransition").forEach { callback ->

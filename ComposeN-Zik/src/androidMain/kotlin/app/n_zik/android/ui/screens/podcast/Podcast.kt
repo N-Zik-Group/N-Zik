@@ -51,7 +51,7 @@ import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
 import app.n_zik.android.components.menu.playlist.withSourcePlaylistOwner
 import app.n_zik.android.components.menu.song.SongItemMenu
 import app.n_zik.android.components.menu.state.LocalMenuState
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.components.playlist.launchLoadedPlaylistImport
 import app.n_zik.android.components.podcast.PodcastBannerThumbnail
 import app.n_zik.android.components.podcast.PodcastBookmarkAction
@@ -62,10 +62,10 @@ import app.n_zik.android.components.podcast.PodcastPageStatus
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.settings.ui.visibleActions
-import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.components.tab.Search
-import app.n_zik.android.components.tab.shuffleMenuQueueApplied
-import app.n_zik.android.components.tab.toggleCollectionRadio
+import app.n_zik.android.components.tab.controls.ItemSelector
+import app.n_zik.android.components.tab.controls.Search
+import app.n_zik.android.components.tab.playback.shuffleMenuQueueApplied
+import app.n_zik.android.components.tab.playback.toggleCollectionRadio
 import app.n_zik.android.components.ui.collection.CollectionFavoritesKind
 import app.n_zik.android.components.ui.collection.LayoutWithAdaptiveThumbnail
 import app.n_zik.android.components.ui.collection.collectionToolbarAction

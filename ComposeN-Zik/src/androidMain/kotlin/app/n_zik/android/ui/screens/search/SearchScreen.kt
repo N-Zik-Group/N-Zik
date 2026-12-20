@@ -35,9 +35,9 @@ import androidx.core.content.ContextCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.android.R
-import app.n_zik.android.components.navigation.Skeleton
+import app.n_zik.android.components.navigation.scaffold.Skeleton
 import app.n_zik.android.components.navigation.dock.searchDockTabs
-import app.n_zik.android.components.navigation.rememberTopContentInsetProvider
+import app.n_zik.android.components.navigation.header.rememberTopContentInsetProvider
 import app.n_zik.android.components.search.SearchBarBubble
 import app.n_zik.android.components.search.overlay.VoiceSearchOverlay
 import app.n_zik.android.components.search.overlay.VoiceSearchUtils

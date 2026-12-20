@@ -16,7 +16,7 @@ import androidx.navigation.NavHostController
 import kotlinx.coroutines.CoroutineScope
 
 import app.n_zik.android.MainActivity
-import app.n_zik.android.components.navigation.AppNavigation
+import app.n_zik.android.components.navigation.graph.AppNavigation
 import app.n_zik.android.components.navigation.dock.FloatingDockEnvironment
 import app.n_zik.android.components.onboarding.OnboardingFlow
 import app.n_zik.android.components.player.miniplayer.MiniPlayerQueueOverlay

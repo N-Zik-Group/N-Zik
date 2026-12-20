@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 
 import app.n_zik.android.core.metadata.PINNED_PREFIX
 import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.components.tab.selectionActionTargets
+import app.n_zik.android.components.tab.controls.selectionActionTargets
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.isYouTubePlaylistSource
 import app.n_zik.android.core.ondevice.observeDeviceLibrary

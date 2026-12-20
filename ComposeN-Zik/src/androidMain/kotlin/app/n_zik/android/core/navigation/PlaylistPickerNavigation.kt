@@ -9,7 +9,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
-import app.n_zik.android.components.navigation.COLLECTION_SOURCE_ONLY_ARGUMENT
+import app.n_zik.android.components.navigation.graph.COLLECTION_SOURCE_ONLY_ARGUMENT
 import app.n_zik.android.enums.NavRoutes
 
 /** The host opens a playlist selected by a picker attached to a track row. */

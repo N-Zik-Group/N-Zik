@@ -54,12 +54,12 @@ import timber.log.Timber
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.sort.Sort
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.components.pullrefresh.AppPullToRefreshBox
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchNoResults
-import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.ItemSelector
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.components.ui.loading.LazyShimmer
 import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview

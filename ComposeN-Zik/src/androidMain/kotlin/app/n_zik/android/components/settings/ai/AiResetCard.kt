@@ -10,7 +10,7 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.common.reset.SettingsResetEntry
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 
 /** Preserves the original Reset settings and actions. */
 @UnstableApi

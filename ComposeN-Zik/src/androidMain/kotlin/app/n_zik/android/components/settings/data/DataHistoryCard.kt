@@ -37,7 +37,7 @@ import app.n_zik.android.components.search.rememberSearchHistoryCount
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 

@@ -5,7 +5,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.platform.LocalContext
 import app.n_zik.android.components.dialog.playlist.ImportPlaylistDialog
 import app.n_zik.android.components.menu.state.MenuState
-import app.n_zik.android.components.navigation.onlinePlaylistBrowseIdFromLink
+import app.n_zik.android.components.navigation.graph.onlinePlaylistBrowseIdFromLink
 import app.n_zik.android.components.playlist.launchLoadedPlaylistImport
 import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.models.Playlist

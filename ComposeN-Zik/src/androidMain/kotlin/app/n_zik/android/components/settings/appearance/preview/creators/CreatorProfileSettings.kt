@@ -23,8 +23,8 @@ import androidx.lifecycle.ViewModel
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
-import app.n_zik.android.components.navigation.Skeleton
+import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
+import app.n_zik.android.components.navigation.scaffold.Skeleton
 import app.n_zik.android.components.settings.accounts.GitHubAccount
 import app.n_zik.android.components.settings.appearance.preview.catalog.themeStoreCatalog
 import app.n_zik.android.components.settings.appearance.preview.store.StoreLastSync

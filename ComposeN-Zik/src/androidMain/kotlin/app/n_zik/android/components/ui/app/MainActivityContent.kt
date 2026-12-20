@@ -51,7 +51,7 @@ import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.navigation.dock.rememberBottomNavigationImeLift
 import app.n_zik.android.components.navigation.nav.GlassNavigationBarHeight
-import app.n_zik.android.components.navigation.sideNavigationOwnsHeader
+import app.n_zik.android.components.navigation.rail.sideNavigationOwnsHeader
 import app.n_zik.android.components.player.miniplayer.TOP_NAV_BAR_HEIGHT
 import app.n_zik.android.components.settings.common.reset.SettingsPlayerRestartState
 import app.n_zik.android.components.theme.DYNAMIC_THEME_RESPECT_BRIGHTNESS_DEFAULT

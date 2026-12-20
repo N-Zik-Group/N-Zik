@@ -6,7 +6,7 @@ import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.playlist.loadOnlinePlaylistContent
 import app.n_zik.android.components.menu.playlist.withSourcePlaylistOwner
-import app.n_zik.android.components.navigation.onlinePlaylistBrowseIdFromLink
+import app.n_zik.android.components.navigation.graph.onlinePlaylistBrowseIdFromLink
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.profiles.ProfileWorkOwner

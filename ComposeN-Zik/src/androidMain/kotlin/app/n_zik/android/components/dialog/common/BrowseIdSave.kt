@@ -9,7 +9,7 @@ import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.menu.state.MenuState
-import app.n_zik.android.components.navigation.RESET_BROWSE_ALIAS_KEY_PREFIX
+import app.n_zik.android.components.navigation.graph.RESET_BROWSE_ALIAS_KEY_PREFIX
 import app.n_zik.android.core.database.trackBrowseIdOrigin
 import app.n_zik.android.core.database.trackBrowseIdOriginKey
 import app.n_zik.android.core.profiles.ProfileWorkOwner

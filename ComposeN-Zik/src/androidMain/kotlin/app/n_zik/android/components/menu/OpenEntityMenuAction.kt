@@ -9,7 +9,7 @@ import androidx.navigation.NavController
 import timber.log.Timber
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.state.MenuState
-import app.n_zik.android.components.navigation.COLLECTION_SOURCE_ONLY_ARGUMENT
+import app.n_zik.android.components.navigation.graph.COLLECTION_SOURCE_ONLY_ARGUMENT
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.core.utils.Toaster

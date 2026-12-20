@@ -53,10 +53,10 @@ import app.n_zik.android.components.settings.appearance.preview.rendering.LocalT
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.settings.ui.visibleActions
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
-import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.components.tab.Search
-import app.n_zik.android.components.tab.shuffleMenuQueueApplied
-import app.n_zik.android.components.tab.toggleCollectionRadio
+import app.n_zik.android.components.tab.controls.ItemSelector
+import app.n_zik.android.components.tab.controls.Search
+import app.n_zik.android.components.tab.playback.shuffleMenuQueueApplied
+import app.n_zik.android.components.tab.playback.toggleCollectionRadio
 import app.n_zik.android.components.ui.collection.CollectionFavoritesKind
 import app.n_zik.android.components.ui.collection.collectionToolbarAction
 import app.n_zik.android.components.ui.collection.rememberCollectionFavoritesButton

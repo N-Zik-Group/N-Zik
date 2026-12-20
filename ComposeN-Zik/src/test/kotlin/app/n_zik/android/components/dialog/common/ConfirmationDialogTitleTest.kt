@@ -46,7 +46,7 @@ import app.n_zik.android.components.dialog.tab.DeleteSongDialog
 import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.state.MenuState
-import app.n_zik.android.components.tab.SmartTrash
+import app.n_zik.android.components.tab.collection.SmartTrash
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.components.ui.screens.home.songs.likedSongsSyncButton
 import app.n_zik.android.core.database.Database

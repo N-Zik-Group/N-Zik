@@ -10,7 +10,7 @@ import androidx.media3.common.MediaItem
 import androidx.navigation.NavController
 import app.n_zik.android.components.podcast.PodcastEmptyEpisodes
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
-import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.components.ui.loading.LazyShimmer
 import app.n_zik.android.components.ui.loading.ShimmerRows
 import app.n_zik.android.components.ui.swipe.SwipeablePlaylistItem

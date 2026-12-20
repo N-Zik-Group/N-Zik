@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.components.glass.queue.queueToolbarBottomInset
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import androidx.compose.foundation.layout.BoxScope
 
 @Composable

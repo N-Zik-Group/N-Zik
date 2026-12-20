@@ -3,7 +3,7 @@ package app.n_zik.android.components.settings.data
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.Looper

@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.state.MenuState
-import app.n_zik.android.components.tab.shuffleMenuQueueApplied
+import app.n_zik.android.components.tab.playback.shuffleMenuQueueApplied
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 

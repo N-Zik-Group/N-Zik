@@ -48,7 +48,7 @@ import app.n_zik.android.components.settings.common.search.rememberSettingsSearc
 import app.n_zik.android.components.settings.common.search.settingsSearchContent
 import app.n_zik.android.components.settings.common.search.settingsSearchDescription
 import app.n_zik.android.components.settings.common.search.settingsSearchTitle
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.utils.followAndroidDataSaverKey

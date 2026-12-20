@@ -22,9 +22,9 @@ import app.n_zik.android.LocalTopBarOffset
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.components.navigation.LocalAppHeaderContentInset
-import app.n_zik.android.components.navigation.LocalAppHeaderOverlayInset
-import app.n_zik.android.components.navigation.hidePageBarsInLandscapeMobile
+import app.n_zik.android.components.navigation.header.LocalAppHeaderContentInset
+import app.n_zik.android.components.navigation.header.LocalAppHeaderOverlayInset
+import app.n_zik.android.components.navigation.chrome.hidePageBarsInLandscapeMobile
 import app.n_zik.android.components.navigation.dock.FloatingDockDimensions
 import app.n_zik.android.components.navigation.dock.LocalFloatingDock
 import app.n_zik.android.components.navigation.nav.GlassNavigationBarHeight

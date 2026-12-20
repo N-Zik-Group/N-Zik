@@ -2,7 +2,7 @@ package app.n_zik.android.components.ui.screens.artist
 
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
-import app.n_zik.android.components.tab.Locator
+import app.n_zik.android.components.tab.controls.Locator
 import app.n_zik.android.components.ui.collection.CollectionTrackRow
 import app.n_zik.android.models.Song
 import app.n_zik.innertube.Innertube

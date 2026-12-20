@@ -43,8 +43,8 @@ import app.n_zik.android.components.menu.player.playerMenuMediaItem
 import app.n_zik.android.components.player.queue.PlayerQueueRow
 import app.n_zik.android.components.search.SearchEmptySpace
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewSession
-import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.ItemSelector
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.ui.loading.LazyShimmer
 import app.n_zik.android.components.ui.loading.rememberShimmerRows
 import app.n_zik.android.components.ui.swipe.SwipeableQueueItem

@@ -40,12 +40,12 @@ import app.n_zik.android.components.settings.appearance.preview.rendering.LocalT
 import app.n_zik.android.R
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.enums.HomeScreenTabs
-import app.n_zik.android.components.navigation.onlinePlaylistRoute
+import app.n_zik.android.components.navigation.graph.onlinePlaylistRoute
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.models.toUiMood
-import app.n_zik.android.components.navigation.rememberTopContentInsetProvider
-import app.n_zik.android.components.navigation.Skeleton
+import app.n_zik.android.components.navigation.header.rememberTopContentInsetProvider
+import app.n_zik.android.components.navigation.scaffold.Skeleton
 import app.n_zik.android.utils.closeWithBackButtonKey
 import app.n_zik.android.enums.BuiltInPlaylist
 import app.n_zik.android.utils.builtInPlaylistKey

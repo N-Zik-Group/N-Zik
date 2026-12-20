@@ -15,8 +15,8 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.toolbar.GlassToolbarButtons
 import app.n_zik.android.components.menu.state.MenuState
-import app.n_zik.android.components.tab.Search
-import app.n_zik.android.components.tab.TabHeader
+import app.n_zik.android.components.tab.controls.Search
+import app.n_zik.android.components.tab.layout.TabHeader
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.components.ui.collection.CollectionSmartShuffle
 import app.n_zik.android.components.ui.collection.CollectionSmartShuffleCount

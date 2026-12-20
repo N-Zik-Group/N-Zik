@@ -59,7 +59,7 @@ import app.n_zik.android.components.settings.common.controls.settingsCardExit
 import app.n_zik.android.components.settings.common.controls.CardCategoryLabel
 import app.n_zik.android.components.settings.common.controls.SettingsCardSectionDivider
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.R
 import app.n_zik.android.components.theme.DYNAMIC_THEME_RESPECT_BRIGHTNESS_DEFAULT
 import app.n_zik.android.components.theme.dynamicThemeRespectBrightnessKey

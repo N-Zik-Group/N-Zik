@@ -18,8 +18,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import app.n_zik.android.R
-import app.n_zik.android.components.navigation.Skeleton
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.navigation.scaffold.Skeleton
+import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
 import app.n_zik.android.components.settings.appearance.preview.creators.ThemeStoreCreatorTarget
 import app.n_zik.android.components.settings.appearance.preview.creators.creatorProfileSettingsRoute

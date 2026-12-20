@@ -20,7 +20,7 @@ import app.n_zik.android.utils.disableNavigationBackStackKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.R
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.tab.NavigationButtonSlots
+import app.n_zik.android.components.tab.layout.NavigationButtonSlots
 
 @SuppressLint("ComposableNaming")
 abstract class AbstractNavigationBar(

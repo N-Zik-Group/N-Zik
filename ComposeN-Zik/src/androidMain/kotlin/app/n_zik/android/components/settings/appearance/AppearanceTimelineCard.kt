@@ -31,7 +31,7 @@ import app.n_zik.android.utils.showSkipTimeButtonsKey
 import app.n_zik.android.utils.showRemainingSongTimeKey
 import app.n_zik.android.utils.showTotalTimeQueueKey
 import app.n_zik.android.utils.transparentbarKey
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.controls.ImportantSettingsDescription
 import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry

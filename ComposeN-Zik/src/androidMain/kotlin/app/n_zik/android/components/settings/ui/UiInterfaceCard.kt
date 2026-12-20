@@ -59,7 +59,7 @@ import app.n_zik.android.components.settings.common.controls.settingsCardEnter
 import app.n_zik.android.components.settings.common.controls.settingsCardExit
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.controls.SliderSettingsEntry
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.ui.styling.BoundedCornerSize
 import app.n_zik.android.R
 

@@ -1,6 +1,6 @@
 package app.n_zik.android.ui.screens.statistics
 
-import app.n_zik.android.components.navigation.rememberTopContentInsetProvider
+import app.n_zik.android.components.navigation.header.rememberTopContentInsetProvider
 
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -15,7 +15,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import app.n_zik.android.compose.persist.PersistMapCleanup
 import app.n_zik.android.enums.StatisticsType
-import app.n_zik.android.components.navigation.Skeleton
+import app.n_zik.android.components.navigation.scaffold.Skeleton
 import app.n_zik.android.components.navigation.dock.statisticsDockTabs
 
 @ExperimentalTextApi

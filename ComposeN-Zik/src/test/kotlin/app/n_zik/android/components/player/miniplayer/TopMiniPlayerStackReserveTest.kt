@@ -3,7 +3,7 @@ package app.n_zik.android.components.player.miniplayer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-import app.n_zik.android.components.navigation.topOverlayContentClearancePx
+import app.n_zik.android.components.navigation.header.topOverlayContentClearancePx
 
 class TopMiniPlayerStackReserveTest {
     @Test fun `top navigation and mini each reserve space once as the mini appears`() {

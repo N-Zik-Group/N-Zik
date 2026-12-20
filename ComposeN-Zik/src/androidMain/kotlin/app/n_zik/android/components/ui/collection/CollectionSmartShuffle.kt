@@ -33,8 +33,8 @@ import kotlinx.coroutines.withContext
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.components.search.matchesCollectionSearch
-import app.n_zik.android.components.tab.SmartShuffle
-import app.n_zik.android.components.tab.showSmartShuffleResult
+import app.n_zik.android.components.tab.playback.SmartShuffle
+import app.n_zik.android.components.tab.playback.showSmartShuffleResult
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.components.ui.loading.InlineCircularLoader
 import app.n_zik.android.core.metadata.hasExplicitPrefix

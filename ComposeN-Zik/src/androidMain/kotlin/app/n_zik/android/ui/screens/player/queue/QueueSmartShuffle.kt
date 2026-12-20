@@ -14,8 +14,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
-import app.n_zik.android.components.tab.SmartShuffle
-import app.n_zik.android.components.tab.showSmartShuffleResult
+import app.n_zik.android.components.tab.playback.SmartShuffle
+import app.n_zik.android.components.tab.playback.showSmartShuffleResult
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.enums.MaxSongs

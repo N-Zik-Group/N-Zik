@@ -5,7 +5,7 @@ import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.glass.policy.forArea
 import app.n_zik.android.components.glass.material.glassAreaContour
 import androidx.compose.ui.platform.LocalContext
-import app.n_zik.android.components.tab.NavigationButtonSlots
+import app.n_zik.android.components.tab.layout.NavigationButtonSlots
 import app.n_zik.android.components.navigation.dock.DockToolbarPreferences
 import app.n_zik.android.components.navigation.dock.ClassicBottomDockNavigation
 import app.n_zik.android.components.player.miniplayer.TOP_NAV_BAR_HEIGHT

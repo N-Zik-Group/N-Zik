@@ -1,6 +1,6 @@
 # Code Quality Rules
 
-**Version:** 1.16.2 | **Last updated:** 2026-12-20
+**Version:** 1.16.3 | **Last updated:** 2026-12-20
 
 ## Portable theme settings
 
@@ -121,7 +121,8 @@ New app Kotlin files belong under `app.n_zik.android.*`. Follow the owning exten
 | Wire-contract server (bridge)  | `bridge/` (`BridgeServer` + Core/Controller/Service, `DeviceAuthenticator`, `BridgeContract`, sub-pkgs `audio/`, `command/`, `library/`, `pairing/`, `state/` — the phone-side local server for the N-Zik-Desktop-Compagnon app) |
 | Listen Together                | `listentogether/` (+ `src/main/proto/listentogether.proto`) |
 | Widgets / shortcuts            | `widget/`, `shortcuts/`                             |
-| Home tabs / chips / toolbars   | `components/tab/` (12 .kt)                          |
+| Navigation UI | Use `components/navigation/graph/` for destinations and routes, `scaffold/` for Skeleton, `chrome/` for page insets and bars, `header/` for overlays and scrolling, `rail/` for the side rail and `floating/` for floating actions. Keep dock and navigation bar implementations in `dock/` and `nav/`. |
+| Tab components | Group files under `components/tab/` by responsibility in `import/`, `collection/`, `playback/`, `controls/`, `toolbar/` or `layout/`. Mirror these packages in tests. |
 | Domain component trees         | `components/import/`, `components/playlist/`, `components/song/`, and `components/musicbrainz/` — per-domain component packages (dialogs and menus have their own rows above) |
 | Core feature packages          | `core/rewind/` (playlist scheduling and generation), `core/youtube/`, `core/backup/`, `core/profiles/`, `core/rescue/`, and `core/coil/` |
 | Updater (in-app)               | `updater/` — `models/` (5 .kt), `services/` (2 .kt), `ui/` (`UpdateScreen`, see the Page-level screens row) |

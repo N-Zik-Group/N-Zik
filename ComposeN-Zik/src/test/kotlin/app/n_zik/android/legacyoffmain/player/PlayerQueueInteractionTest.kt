@@ -54,7 +54,7 @@ import app.n_zik.android.MainApplication
 import app.n_zik.android.R
 import app.n_zik.android.components.tab.toolbar.ConfirmDialog
 import app.n_zik.android.components.glass.policy.glassEnabledKey
-import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.LikeStateManager
 import app.n_zik.android.core.database.PlaylistStateManager

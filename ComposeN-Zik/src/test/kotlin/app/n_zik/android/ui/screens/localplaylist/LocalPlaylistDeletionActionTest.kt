@@ -42,7 +42,7 @@ import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.playlist.PlaylistRemovalResult
 import app.n_zik.android.components.playlist.removeStoredPlaylistSongs
-import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner

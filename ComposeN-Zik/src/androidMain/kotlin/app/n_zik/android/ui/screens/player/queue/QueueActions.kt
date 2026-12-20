@@ -19,9 +19,9 @@ import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.settings.ui.queuePlaylistActionAnchor
 import app.n_zik.android.components.settings.ui.visibleActions
-import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.components.tab.Locator
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.ItemSelector
+import app.n_zik.android.components.tab.controls.Locator
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.components.tab.toolbar.Dialog
 import app.n_zik.android.components.tab.toolbar.Icon

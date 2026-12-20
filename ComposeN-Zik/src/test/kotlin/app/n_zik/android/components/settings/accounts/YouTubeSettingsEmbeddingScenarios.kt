@@ -22,7 +22,7 @@ import app.n_zik.android.components.settings.common.categories.SettingsCategoryP
 import app.n_zik.android.components.settings.common.search.LocalSettingsSearchMessage
 import app.n_zik.android.components.settings.common.search.LocalSettingsTargets
 import app.n_zik.android.components.settings.common.search.SettingsTargetRegistry
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.utils.enableYouTubeLoginKey

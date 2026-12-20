@@ -61,7 +61,7 @@ import app.n_zik.android.components.menu.state.LocalMenuBack
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
-import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.navigation.LocalPlaylistPickerNavigation

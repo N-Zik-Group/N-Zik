@@ -63,7 +63,7 @@ import app.n_zik.android.components.menu.openExternalMenuLink
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.menu.withMenuGuestLock
-import app.n_zik.android.components.tab.SongShuffler
+import app.n_zik.android.components.tab.playback.SongShuffler
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.components.tab.toolbar.Clickable
 import app.n_zik.android.components.tab.toolbar.Descriptive

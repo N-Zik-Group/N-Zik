@@ -34,8 +34,8 @@ import app.n_zik.android.components.menu.playlist.rememberPlaylistPickerRead
 import app.n_zik.android.components.menu.state.LocalMenuBack
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.state.MenuState
-import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.ItemSelector
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.Menu
 import app.n_zik.android.components.tab.toolbar.MenuIcon

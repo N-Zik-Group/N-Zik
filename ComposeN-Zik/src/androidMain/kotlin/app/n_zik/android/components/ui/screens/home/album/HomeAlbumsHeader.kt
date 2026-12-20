@@ -19,9 +19,9 @@ import app.n_zik.android.components.glass.toolbar.GlassToolbarButtons
 import app.n_zik.android.components.menu.playlist.playlistActionsAnchor
 import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
 import app.n_zik.android.components.menu.state.MenuState
-import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.components.tab.Search
-import app.n_zik.android.components.tab.TabHeader
+import app.n_zik.android.components.tab.controls.ItemSelector
+import app.n_zik.android.components.tab.controls.Search
+import app.n_zik.android.components.tab.layout.TabHeader
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.components.ui.collection.CollectionSmartShuffle

@@ -35,7 +35,7 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 import app.n_zik.android.R
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.components.ui.collection.CollectionPageStatus
 import app.n_zik.android.components.ui.loading.OfflineContent
 import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview

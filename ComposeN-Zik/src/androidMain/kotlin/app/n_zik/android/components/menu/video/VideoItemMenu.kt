@@ -58,7 +58,7 @@ import app.n_zik.android.components.song.GoToArtist
 import app.n_zik.android.components.song.chooseTrackArtist
 import app.n_zik.android.components.song.rememberGoToAlbum
 import app.n_zik.android.components.song.rememberTrackAlbumLink
-import app.n_zik.android.components.tab.Radio
+import app.n_zik.android.components.tab.playback.Radio
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.components.tab.toolbar.Clickable
 import app.n_zik.android.components.tab.toolbar.Descriptive

@@ -60,7 +60,7 @@ import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.glassContentCaptureEnabled
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.components.settings.common.registry.UPDATER_CHANGELOG_TARGET
 import app.n_zik.android.components.ui.icons.iconBadgeBackground
 import app.n_zik.android.core.utils.Toaster

@@ -9,7 +9,7 @@ import kotlinx.coroutines.withContext
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.menu.state.MenuState
-import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.isUnmatched

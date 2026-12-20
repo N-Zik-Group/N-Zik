@@ -25,8 +25,8 @@ import dev.rebelonion.translator.Language
 import dev.rebelonion.translator.Translator
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.R
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
-import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
+import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.components.ui.collection.CollectionPageStatus
 import app.n_zik.android.components.ui.collection.CollectionRetryStatus
 import app.n_zik.android.components.ui.collection.CollectionSmartShuffle

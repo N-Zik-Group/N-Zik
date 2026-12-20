@@ -43,7 +43,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.state.MenuState
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.ui.app.MenuStackContent
 import app.n_zik.android.core.navigation.rememberAppBackAction
 import app.n_zik.android.enums.FontType

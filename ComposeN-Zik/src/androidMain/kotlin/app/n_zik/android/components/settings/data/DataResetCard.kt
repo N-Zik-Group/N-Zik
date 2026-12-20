@@ -18,7 +18,7 @@ import app.n_zik.android.components.settings.common.reset.showDataResetFeedback
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.reset.SettingsResetEntry
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.getActiveProfile
 import android.content.Context

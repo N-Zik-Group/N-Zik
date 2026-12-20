@@ -24,7 +24,7 @@ import app.n_zik.android.components.settings.accounts.AccountsSettingsContent
 import app.n_zik.android.components.settings.common.controls.LocalSettingsCardSlots
 import app.n_zik.android.components.settings.common.controls.SettingsCardSlots
 import app.n_zik.android.components.settings.other.OtherSettingsContent
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Rule

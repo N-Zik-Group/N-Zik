@@ -32,7 +32,7 @@ import androidx.compose.ui.zIndex
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.components.player.miniplayer.APP_HEADER_HEIGHT
 import app.n_zik.android.ui.styling.surfaceColor
-import app.n_zik.android.components.navigation.LocalSideRailContentInsets
+import app.n_zik.android.components.navigation.rail.LocalSideRailContentInsets
 import app.n_zik.android.components.navigation.nav.topNavigationBarShape
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop

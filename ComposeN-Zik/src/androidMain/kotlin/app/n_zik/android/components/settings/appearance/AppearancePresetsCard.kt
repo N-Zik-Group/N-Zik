@@ -29,7 +29,7 @@ import app.n_zik.android.utils.playerTypeKey
 import app.n_zik.android.utils.queueTypeKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.thumbnailTypeKey
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry

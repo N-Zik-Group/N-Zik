@@ -56,7 +56,7 @@ import app.n_zik.android.components.menu.playlist.rememberLibraryPlaylistImportM
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.menu.video.VideoItemMenu
-import app.n_zik.android.components.navigation.LocalSideRailScrollOrigin
+import app.n_zik.android.components.navigation.rail.LocalSideRailScrollOrigin
 import app.n_zik.android.components.navigation.dock.FloatingDockEnvironment
 import app.n_zik.android.components.navigation.dock.LocalFloatingDock
 import app.n_zik.android.components.settings.common.controls.LocalSettingsFooterHeight

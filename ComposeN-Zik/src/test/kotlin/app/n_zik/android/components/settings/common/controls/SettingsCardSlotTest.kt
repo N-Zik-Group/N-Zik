@@ -2,9 +2,9 @@ package app.n_zik.android.components.settings.common.controls
 
 import app.n_zik.android.components.settings.common.navigation.rememberSettingsContentPadding
 
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
 
-import app.n_zik.android.components.navigation.LocalSideRailContentInsets
+import app.n_zik.android.components.navigation.rail.LocalSideRailContentInsets
 
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 

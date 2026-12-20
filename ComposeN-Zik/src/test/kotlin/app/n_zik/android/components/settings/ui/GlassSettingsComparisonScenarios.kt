@@ -51,9 +51,9 @@ import app.n_zik.android.components.glass.policy.GlassStore
 import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.components.glass.policy.glassFilmKey
 import app.n_zik.android.components.glass.policy.mode
-import app.n_zik.android.components.navigation.LocalAppHeaderContentInset
-import app.n_zik.android.components.navigation.LocalAppHeaderOverlayInset
-import app.n_zik.android.components.navigation.appHeaderOverlayTopPx
+import app.n_zik.android.components.navigation.header.LocalAppHeaderContentInset
+import app.n_zik.android.components.navigation.header.LocalAppHeaderOverlayInset
+import app.n_zik.android.components.navigation.header.appHeaderOverlayTopPx
 import app.n_zik.android.components.navigation.nav.GlassNavigationBarHeight
 import app.n_zik.android.components.player.miniplayer.APP_HEADER_HEIGHT
 import app.n_zik.android.components.ui.screens.home.header.HomeHeaderMotionRegistry

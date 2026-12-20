@@ -18,7 +18,7 @@ import androidx.navigation.NavController
 import timber.log.Timber
 import app.n_zik.android.components.menu.playlist.LocalPlaylistItemMenu
 import app.n_zik.android.components.menu.state.MenuState
-import app.n_zik.android.components.navigation.onlinePlaylistRoute
+import app.n_zik.android.components.navigation.graph.onlinePlaylistRoute
 import app.n_zik.android.components.ui.loading.LazyShimmer
 import app.n_zik.android.components.ui.loading.ShimmerFade
 import app.n_zik.android.components.ui.loading.ShimmerRows

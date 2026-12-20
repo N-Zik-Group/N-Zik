@@ -20,7 +20,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

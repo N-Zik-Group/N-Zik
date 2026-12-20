@@ -39,7 +39,7 @@ import app.n_zik.android.components.menu.playlist.playlistPickerEmptyBody
 import app.n_zik.android.components.menu.playlist.playlistPickerGridFeedback
 import app.n_zik.android.components.search.SearchHeaderVisibility
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.ui.loading.rememberShimmerRows
 import app.n_zik.android.components.ui.screens.home.header.GlassHomeChips
 import app.n_zik.android.components.ui.screens.home.library.HomeLibrarySubfilter

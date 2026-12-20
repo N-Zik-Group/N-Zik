@@ -36,8 +36,8 @@ import app.n_zik.android.components.menu.artist.OnlineArtistItemMenu
 import app.n_zik.android.components.menu.playlist.OnlinePlaylistItemMenu
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.video.VideoItemMenu
-import app.n_zik.android.components.navigation.onlinePlaylistRoute
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.navigation.graph.onlinePlaylistRoute
+import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.rendering.themePreviewSearchPage
 import app.n_zik.android.components.song.resolveSongDisplayMetadata

@@ -17,7 +17,7 @@ import timber.log.Timber
 import app.n_zik.android.utils.localHomeSection
 import app.n_zik.android.MainActivity
 import app.n_zik.android.R
-import app.n_zik.android.components.navigation.onlinePlaylistRoute
+import app.n_zik.android.components.navigation.graph.onlinePlaylistRoute
 import app.n_zik.android.compose.persist.findActivityNullable
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.ProfileWorkOwner

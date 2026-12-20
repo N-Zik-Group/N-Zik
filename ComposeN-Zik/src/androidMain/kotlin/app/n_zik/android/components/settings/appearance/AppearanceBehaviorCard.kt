@@ -37,7 +37,7 @@ import app.n_zik.android.utils.blackBackgroundForVisThumbnailKey
 import app.n_zik.android.utils.defaultVisualizerCoverDimmingOpacity
 import app.n_zik.android.utils.visualizerCoverDimmingOpacityKey
 import app.n_zik.android.utils.visualizerEnabledKey
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.utils.visualizerWhiteColorOptionKey
 import app.n_zik.android.utils.visualizerLineThicknessKey
 import app.n_zik.android.utils.currentVisualizerKey

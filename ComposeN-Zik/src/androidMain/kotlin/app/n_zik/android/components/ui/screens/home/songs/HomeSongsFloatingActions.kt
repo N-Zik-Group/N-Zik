@@ -8,8 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.components.navigation.FloatingActionSiblingSpace
-import app.n_zik.android.components.navigation.sideAwareLandscapeBarsToggleButton
+import app.n_zik.android.components.navigation.floating.FloatingActionSiblingSpace
+import app.n_zik.android.components.navigation.chrome.sideAwareLandscapeBarsToggleButton
 import app.n_zik.android.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import app.n_zik.android.ui.components.themed.MultiFloatingActionsContainer
 import app.n_zik.android.utils.rememberPreference

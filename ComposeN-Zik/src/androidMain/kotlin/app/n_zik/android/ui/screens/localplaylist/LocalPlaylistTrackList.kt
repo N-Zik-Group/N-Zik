@@ -33,13 +33,13 @@ import kotlinx.coroutines.withContext
 import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.feedback.glassGlobalIndication
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.components.playlist.PlaylistSongsSort
 import app.n_zik.android.components.playlist.rememberPlaylistDownloadStates
 import app.n_zik.android.components.playlist.removeStoredPlaylistSongs
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewSession
-import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.ItemSelector
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.components.ui.collection.CollectionFavoritesKind
 import app.n_zik.android.components.ui.collection.rememberCollectionFavoritesButton

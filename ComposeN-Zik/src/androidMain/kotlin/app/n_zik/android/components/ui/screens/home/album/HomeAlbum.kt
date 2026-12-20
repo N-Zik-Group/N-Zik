@@ -56,16 +56,17 @@ import app.n_zik.android.components.glass.actions.rememberGlassFloatingActionBac
 import app.n_zik.android.components.menu.album.AlbumItemMenu
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.menu.state.LocalMenuState
-import app.n_zik.android.components.navigation.FloatingActionSiblingSpace
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.navigation.floating.FloatingActionSiblingSpace
+import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
+import app.n_zik.android.components.navigation.chrome.sideAwareLandscapeBarsToggleButton
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchNoResults
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
-import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.components.tab.ItemSize
-import app.n_zik.android.components.tab.Search
-import app.n_zik.android.components.tab.SongShuffler
+import app.n_zik.android.components.tab.controls.ItemSelector
+import app.n_zik.android.components.tab.controls.ItemSize
+import app.n_zik.android.components.tab.controls.Search
+import app.n_zik.android.components.tab.playback.SongShuffler
 import app.n_zik.android.components.tab.toolbar.Randomizer
 import app.n_zik.android.components.ui.collection.rememberCollectionSmartShuffle
 import app.n_zik.android.components.ui.loading.rememberShimmerTransition
@@ -462,7 +463,7 @@ fun HomeAlbums(
 
             GlassFloatingActions(floatingBackdrop) {
                 val showFloatingIcon by rememberPreference(showFloatingIconKey, false)
-                val barsToggle = app.n_zik.android.components.navigation.sideAwareLandscapeBarsToggleButton()
+                val barsToggle = sideAwareLandscapeBarsToggleButton()
                 FloatingActionsContainerWithScrollToTop(
                     reservedEndSpace = if (showFloatingIcon) FloatingActionSiblingSpace else 0.dp,
                     lazyGridState = lazyGridState,

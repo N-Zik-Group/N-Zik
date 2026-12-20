@@ -49,7 +49,7 @@ import app.n_zik.android.utils.playerPositionKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.setActiveProfile
 import app.n_zik.android.LocalTopBarOffset
-import app.n_zik.android.components.navigation.LocalSideRailContentInsets
+import app.n_zik.android.components.navigation.rail.LocalSideRailContentInsets
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassAreaMode
 import app.n_zik.android.components.glass.policy.GlassStore

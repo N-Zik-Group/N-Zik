@@ -17,7 +17,7 @@ import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.search.normalizedSettingsText
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 
 private data class SortMenuSetting(
     val id: String,

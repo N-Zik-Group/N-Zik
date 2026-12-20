@@ -13,7 +13,7 @@ import app.n_zik.android.components.settings.common.search.normalizedSettingsTex
 import app.n_zik.android.components.settings.common.controls.settingsCardEnter
 import app.n_zik.android.components.settings.common.controls.settingsCardExit
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 
 /** Dock preferences apply to Bottom Floating with either material mode. */
 @Composable

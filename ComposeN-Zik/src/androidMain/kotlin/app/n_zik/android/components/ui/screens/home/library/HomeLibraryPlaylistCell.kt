@@ -21,11 +21,11 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyGridState
 import app.n_zik.android.R
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.core.database.PlaylistListening
 import app.n_zik.android.enums.PlaylistSortBy
 import app.n_zik.android.models.PlaylistPreview
-import app.n_zik.android.components.tab.ItemSize
+import app.n_zik.android.components.tab.controls.ItemSize
 import app.n_zik.android.ui.items.PlaylistItem
 import app.n_zik.android.ui.styling.uiRoundnessShape
 

@@ -45,7 +45,7 @@ import app.n_zik.android.components.settings.common.search.settingsSearchContent
 import app.n_zik.android.components.settings.common.search.settingsSearchDescription
 import app.n_zik.android.components.settings.common.search.settingsSearchTitle
 import app.n_zik.android.components.settings.common.registry.visibleCardTitleRes
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 
 /** Coordinates the Data cards, page search and the existing history deep link. */
 @UnstableApi

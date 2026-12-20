@@ -21,7 +21,7 @@ import org.robolectric.annotation.Config
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.ui.UiInterfaceCard
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

@@ -43,7 +43,7 @@ import app.n_zik.android.components.settings.common.search.settingsSearchContent
 import app.n_zik.android.components.settings.common.search.settingsSearchDescription
 import app.n_zik.android.components.settings.common.search.settingsSearchTitle
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import androidx.compose.runtime.LaunchedEffect
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
 

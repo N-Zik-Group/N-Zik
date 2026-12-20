@@ -30,7 +30,7 @@ import app.n_zik.android.components.playlist.playlistMembershipSwipeAction
 import app.n_zik.android.components.search.SearchEmptySpace
 import app.n_zik.android.components.search.SearchNoResults
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewSession
-import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.components.ui.loading.LazyShimmer
 import app.n_zik.android.components.ui.loading.ShimmerRows
 import app.n_zik.android.components.ui.swipe.SwipeableQueueItem

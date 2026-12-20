@@ -59,7 +59,7 @@ import app.n_zik.android.components.settings.common.search.LocalSettingsTargets
 import app.n_zik.android.components.settings.common.search.SettingsTargetRegistry
 import app.n_zik.android.components.settings.common.reset.RestartPlayerService
 import app.n_zik.android.components.settings.common.reset.SettingsPlayerRestartState
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.network.fullOfflineModeKey
 import app.n_zik.android.core.network.utils.NetworkQualityHelper.Restriction

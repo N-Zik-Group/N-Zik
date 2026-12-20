@@ -22,8 +22,8 @@ import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.video.VideoItemMenu
-import app.n_zik.android.components.navigation.Skeleton
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.navigation.scaffold.Skeleton
+import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.components.ui.screens.artist.ArtistPlaybackSource
 import app.n_zik.android.components.ui.swipe.SwipeablePlaylistItem
 import app.n_zik.android.components.ui.swipe.playlistSwipeDownload

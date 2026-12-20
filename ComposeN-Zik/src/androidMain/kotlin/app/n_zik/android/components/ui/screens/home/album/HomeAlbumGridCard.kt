@@ -24,7 +24,7 @@ import androidx.compose.ui.zIndex
 
 import app.n_zik.android.R
 import app.n_zik.android.ui.styling.colorPalette
-import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.enums.AlbumSortBy
 import app.n_zik.android.models.Album
 import app.n_zik.android.ui.styling.thumbnailShape

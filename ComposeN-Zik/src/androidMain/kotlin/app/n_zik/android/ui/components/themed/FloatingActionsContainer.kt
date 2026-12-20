@@ -30,10 +30,10 @@ import kotlinx.coroutines.launch
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.actions.glassFloatingActionsBottomPadding
-import app.n_zik.android.components.navigation.FloatingActionGap
-import app.n_zik.android.components.navigation.ScreenEdgeFloatingAction
-import app.n_zik.android.components.navigation.floatingActionsHorizontalPadding
-import app.n_zik.android.components.navigation.movableFloatingAction
+import app.n_zik.android.components.navigation.floating.FloatingActionGap
+import app.n_zik.android.components.navigation.floating.ScreenEdgeFloatingAction
+import app.n_zik.android.components.navigation.floating.floatingActionsHorizontalPadding
+import app.n_zik.android.components.navigation.floating.movableFloatingAction
 import app.n_zik.android.components.ui.buttons.FabItem
 import app.n_zik.android.components.ui.buttons.MultiFloatingActionsButton
 import app.n_zik.android.utils.ScrollingInfo

@@ -40,7 +40,7 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.sort.Sort
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchNoResults
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
@@ -48,9 +48,9 @@ import app.n_zik.android.components.settings.appearance.preview.rendering.LocalT
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewDemo
 import app.n_zik.android.components.song.PeriodSelector
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
-import app.n_zik.android.components.tab.HiddenSongs
-import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.collection.HiddenSongs
+import app.n_zik.android.components.tab.controls.ItemSelector
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.MenuIcon

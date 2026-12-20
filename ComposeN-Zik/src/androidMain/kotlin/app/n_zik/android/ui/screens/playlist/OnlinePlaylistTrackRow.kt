@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.components.ui.collection.CollectionRecommendationSong
 import app.n_zik.android.components.ui.collection.CollectionSmartShuffle
 import app.n_zik.android.components.ui.loading.ShimmerRows

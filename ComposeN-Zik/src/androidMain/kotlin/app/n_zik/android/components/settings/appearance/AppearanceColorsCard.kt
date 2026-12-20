@@ -29,7 +29,7 @@ import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showthumbnailKey
 import app.n_zik.android.utils.rotatingAlbumCoverKey
 import app.n_zik.android.utils.textoutlineKey
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.enums.ShakeSensitivityTheme
 import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard

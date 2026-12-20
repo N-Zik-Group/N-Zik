@@ -13,7 +13,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import app.n_zik.android.core.metadata.LOCAL_KEY_PREFIX
 import app.n_zik.android.components.menu.playlist.importOnlinePlaylist
-import app.n_zik.android.components.tab.ImportSongsFromCSV
+import app.n_zik.android.components.tab.import.ImportSongsFromCSV
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.core.sync.FavoriteAction
 import app.n_zik.android.core.sync.YouTubeSync

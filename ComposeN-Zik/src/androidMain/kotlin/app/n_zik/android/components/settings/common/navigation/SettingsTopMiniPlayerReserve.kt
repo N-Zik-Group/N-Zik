@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import android.content.res.Configuration
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.LocalPlayerAwareWindowInsets
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.components.settings.common.controls.SettingsFooterMiniPlayerGap
 
 /** Settings scroll owners clear the header, physical rails and the bottom player. */

@@ -38,7 +38,7 @@ import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.utils.preferences
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.R
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.glass.policy.glassEnabledKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

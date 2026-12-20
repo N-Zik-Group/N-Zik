@@ -19,7 +19,7 @@ import app.n_zik.android.components.settings.other.OtherSettingsContent
 import app.n_zik.android.components.settings.privacy.PermissionUsageSettingsCard
 import app.n_zik.android.components.settings.privacy.PrivacyScreenCaptureCard
 import app.n_zik.android.components.settings.ui.UiSettingsContent
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 
 @OptIn(ExperimentalAnimationApi::class)
 @androidx.annotation.OptIn(UnstableApi::class)

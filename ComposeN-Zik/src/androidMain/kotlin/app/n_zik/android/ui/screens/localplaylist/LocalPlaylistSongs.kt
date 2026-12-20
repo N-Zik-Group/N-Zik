@@ -49,11 +49,11 @@ import app.n_zik.android.components.playlist.playlistRefreshOnOpenAction
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewAssets
-import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.components.tab.Locator
-import app.n_zik.android.components.tab.Search
-import app.n_zik.android.components.tab.SongShuffler
-import app.n_zik.android.components.tab.selectionActionTargets
+import app.n_zik.android.components.tab.controls.ItemSelector
+import app.n_zik.android.components.tab.controls.Locator
+import app.n_zik.android.components.tab.controls.Search
+import app.n_zik.android.components.tab.playback.SongShuffler
+import app.n_zik.android.components.tab.controls.selectionActionTargets
 import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.core.database.PlaylistLinkKind
 import app.n_zik.android.core.database.canRefreshPlaylist

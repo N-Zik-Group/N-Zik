@@ -6,12 +6,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import sh.calvin.reorderable.ReorderableLazyGridState
 
-import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.core.database.AlbumListening
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.enums.AlbumSortBy
 import app.n_zik.android.models.Album
-import app.n_zik.android.components.tab.ItemSize
+import app.n_zik.android.components.tab.controls.ItemSize
 import app.n_zik.android.ui.styling.Typography
 
 internal fun LazyGridScope.homeAlbumGridItems(

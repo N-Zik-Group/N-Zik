@@ -9,10 +9,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyGridState
-import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.enums.AlbumSortBy
 import app.n_zik.android.models.Album
-import app.n_zik.android.components.tab.ItemSize
+import app.n_zik.android.components.tab.controls.ItemSize
 import app.n_zik.android.ui.styling.Typography
 
 @OptIn(ExperimentalFoundationApi::class)

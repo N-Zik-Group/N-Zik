@@ -68,7 +68,7 @@ import app.n_zik.android.components.glass.actions.glassFloatingActionContent
 import app.n_zik.android.components.glass.actions.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.components.pullrefresh.rememberPullRefreshOverlayInsetProvider
 import app.n_zik.android.components.search.SearchHistoryStore
 import app.n_zik.android.components.search.rememberSearchHistory
@@ -119,7 +119,7 @@ import app.n_zik.android.components.settings.common.search.settingsSearchTarget
 import app.n_zik.android.components.settings.common.search.settingsTargetPrerequisiteMessage
 import app.n_zik.android.components.settings.data.isStorageCleanupSearchTarget
 import app.n_zik.android.components.settings.data.rememberDataResetAction
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.core.navigation.LocalPageNavigationEntry
 import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.core.profiles.ProfileStorageIdentity

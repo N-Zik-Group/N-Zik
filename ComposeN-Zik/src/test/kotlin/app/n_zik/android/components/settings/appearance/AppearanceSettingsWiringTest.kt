@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 
 import app.n_zik.android.R
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import androidx.compose.ui.test.isEditable
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.platform.testTag

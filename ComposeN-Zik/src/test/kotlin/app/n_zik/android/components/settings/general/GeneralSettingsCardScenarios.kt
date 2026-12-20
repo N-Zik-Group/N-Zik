@@ -9,7 +9,7 @@ import app.n_zik.android.components.settings.common.reset.SettingsPlayerRestartS
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.verticalScroll

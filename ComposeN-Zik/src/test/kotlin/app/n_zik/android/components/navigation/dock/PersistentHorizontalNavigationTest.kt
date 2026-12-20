@@ -48,7 +48,7 @@ import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.setActiveProfile
 import app.n_zik.android.components.glass.policy.glassEnabledKey
-import app.n_zik.android.components.navigation.chromeComposable
+import app.n_zik.android.components.navigation.chrome.chromeComposable
 import app.n_zik.android.core.navigation.currentPageNavigationEntry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals

@@ -45,7 +45,7 @@ import app.n_zik.android.components.menu.album.AlbumItemMenu
 import app.n_zik.android.components.menu.artist.LocalArtistItemMenu
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.musicbrainz.insights.RankedInsightsSongPlaceholder
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.components.ui.buttons.ButtonsRow
 import app.n_zik.android.components.ui.loading.LazyShimmer
 import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview

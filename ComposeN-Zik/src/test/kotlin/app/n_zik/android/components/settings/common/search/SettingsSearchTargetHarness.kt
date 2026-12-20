@@ -24,8 +24,8 @@ import app.n_zik.android.utils.playerTypeKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.showthumbnailKey
 import app.n_zik.android.R
-import app.n_zik.android.components.navigation.LocalAppHeaderContentInset
-import app.n_zik.android.components.navigation.LocalAppHeaderOverlayInset
+import app.n_zik.android.components.navigation.header.LocalAppHeaderContentInset
+import app.n_zik.android.components.navigation.header.LocalAppHeaderOverlayInset
 import io.mockk.mockk
 import java.time.Duration
 import org.junit.Assert.assertEquals

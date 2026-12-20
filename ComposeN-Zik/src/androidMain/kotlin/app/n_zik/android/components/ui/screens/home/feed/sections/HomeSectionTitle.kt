@@ -29,7 +29,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.glass.actions.GlassSectionAction
 import app.n_zik.android.components.glass.actions.GlassSectionActions
 import app.n_zik.android.components.glass.actions.GlassTitleActionRow
-import app.n_zik.android.components.navigation.LocalSideRailContentInsets
+import app.n_zik.android.components.navigation.rail.LocalSideRailContentInsets
 import app.n_zik.android.components.navigation.header.sectionHeaderPadding
 import app.n_zik.android.components.ui.icons.shuffleButtonIcon
 import app.n_zik.android.components.ui.screens.home.feed.state.currentHomeAccountIdentity

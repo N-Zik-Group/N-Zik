@@ -53,10 +53,10 @@ import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.menu.withMenuClick
 import app.n_zik.android.components.menu.withMenuGuestLock
-import app.n_zik.android.components.navigation.LibraryBrowseKind
-import app.n_zik.android.components.navigation.rememberLibraryBrowseDestination
+import app.n_zik.android.components.navigation.graph.LibraryBrowseKind
+import app.n_zik.android.components.navigation.graph.rememberLibraryBrowseDestination
 import app.n_zik.android.components.playlist.rememberOnlinePlaylistBookmark
-import app.n_zik.android.components.tab.SongShuffler
+import app.n_zik.android.components.tab.playback.SongShuffler
 import app.n_zik.android.components.tab.toolbar.Menu
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.isPodcastBrowseId

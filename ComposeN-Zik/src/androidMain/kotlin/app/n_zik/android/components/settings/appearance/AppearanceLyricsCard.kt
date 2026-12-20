@@ -30,7 +30,7 @@ import app.n_zik.android.utils.showLyricsStateKey
 import app.n_zik.android.utils.showlyricsthumbnailKey
 import app.n_zik.android.utils.showthumbnailKey
 import app.n_zik.android.utils.thumbnailTapEnabledKey
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.components.dialog.common.DialogColorPicker
 import app.n_zik.android.enums.lyrics.LyricsColor

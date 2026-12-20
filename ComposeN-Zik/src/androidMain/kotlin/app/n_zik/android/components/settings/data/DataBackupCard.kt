@@ -12,7 +12,7 @@ import app.n_zik.android.components.dialog.export.ExportBackupDialog
 import app.n_zik.android.components.settings.common.controls.ImportantSettingsDescription
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 
 /** Opens the backup export and restore dialogs. */
 @Composable

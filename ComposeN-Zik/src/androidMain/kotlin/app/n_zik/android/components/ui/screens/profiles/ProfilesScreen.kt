@@ -34,8 +34,8 @@ import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.export.ExportProfileStateDialog
 import app.n_zik.android.components.dialog.settings.SettingsInputDialog
 import app.n_zik.android.components.import.ImportProfileState
-import app.n_zik.android.components.navigation.Skeleton
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.navigation.scaffold.Skeleton
+import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.components.settings.common.navigation.SettingsPageDescription
 import app.n_zik.android.components.settings.common.navigation.SettingsPageTitle
 import app.n_zik.android.core.backup.DatabaseRestoreJournal

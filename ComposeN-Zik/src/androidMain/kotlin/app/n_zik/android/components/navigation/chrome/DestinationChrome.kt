@@ -1,0 +1,108 @@
+package app.n_zik.android.components.navigation.chrome
+
+import androidx.compose.animation.AnimatedContentScope
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.absolutePadding
+import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NamedNavArgument
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDeepLink
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import app.n_zik.android.components.navigation.header.LocalAppHeaderContentInset
+import app.n_zik.android.components.navigation.header.LocalAppHeaderOverlayInset
+import app.n_zik.android.components.navigation.header.appHeaderViewport
+import app.n_zik.android.components.navigation.rail.LocalSideRailContentInsets
+import app.n_zik.android.components.navigation.rail.sideNavigationOwnsHeader
+import app.n_zik.android.components.navigation.rail.sidePageOwnsTopInset
+import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.enums.NavigationBarPosition
+import app.n_zik.android.enums.PlayerPosition
+import app.n_zik.android.ui.styling.Dimensions
+import app.n_zik.android.LocalPlayerAwareWindowInsets
+import app.n_zik.android.components.glass.policy.LocalGlassScope
+import app.n_zik.android.components.glass.policy.glassScopeForRoute
+import app.n_zik.android.core.navigation.LocalPageNavigationEntry
+import app.n_zik.android.utils.playerPositionKey
+import app.n_zik.android.utils.rememberPreference
+
+/** Each animated destination retains its own inset policy until it leaves composition. */
+internal fun NavGraphBuilder.chromeComposable(
+    route: String,
+    arguments: List<NamedNavArgument> = emptyList(),
+    deepLinks: List<NavDeepLink> = emptyList(),
+    content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit,
+) {
+    composable(route = route, arguments = arguments, deepLinks = deepLinks) { entry ->
+        // The owner's locals can already point at the incoming entry during the exit animation.
+        CompositionLocalProvider(LocalPageNavigationEntry provides entry) {
+            DestinationChrome(entry.destination.route) { content(entry) }
+        }
+    }
+}
+
+/** Reads live geometry but selects ownership from the rendered entry, never the navigation target. */
+@Composable
+internal fun DestinationChrome(route: String?, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalGlassScope provides glassScopeForRoute(route)) {
+        DestinationChromeInsets(route, content)
+    }
+}
+
+@Composable
+private fun DestinationChromeInsets(route: String?, content: @Composable () -> Unit) {
+    // The Rewind deck owns its safe areas and must remain full screen during header motion.
+    if (route == "rewind" || route?.startsWith("rewind?") == true) {
+        Box(Modifier.fillMaxSize()) { content() }
+        return
+    }
+    val position = NavigationBarPosition.current()
+    val ownsInsets = pageOwnsChromeInsets(route)
+    val hasSideHeader = sideNavigationOwnsHeader(position)
+    val ownsTopInset = ownsInsets || (hasSideHeader && sidePageOwnsTopInset(route))
+    val headerInset = LocalAppHeaderContentInset.current
+    val headerOverlayInset = LocalAppHeaderOverlayInset.current
+    val inheritedPlayerInsets = LocalPlayerAwareWindowInsets.current
+    val destination = route?.substringBefore('?')
+    val topSettingsPlayer = if (destination == NavRoutes.settings.name) {
+        val position by rememberPreference(playerPositionKey, PlayerPosition.Bottom)
+        position == PlayerPosition.Top
+    } else false
+    // Neither a hidden updater player nor a top-anchored settings player occupies the bottom edge.
+    val playerInsets = if (destination == NavRoutes.updater.name || topSettingsPlayer) {
+        inheritedPlayerInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
+            .add(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Bottom))
+    } else inheritedPlayerInsets
+    val density = LocalDensity.current
+    val left = if (hasSideHeader && position == NavigationBarPosition.Left) Dimensions.navigationRailWidth else 0.dp
+    val right = if (hasSideHeader && position == NavigationBarPosition.Right) Dimensions.navigationRailWidth else 0.dp
+    val railInsets = if (ownsInsets) WindowInsets(left = left, right = right) else WindowInsets(0, 0, 0, 0)
+
+    CompositionLocalProvider(
+        LocalSideRailContentInsets provides railInsets,
+        LocalPlayerAwareWindowInsets provides playerInsets.add(railInsets),
+        LocalAppHeaderContentInset provides { if (ownsTopInset) headerInset() else 0.dp },
+        LocalAppHeaderOverlayInset provides { if (ownsInsets) headerOverlayInset() else 0.dp },
+    ) {
+        Box(
+            Modifier.fillMaxSize()
+                .absolutePadding(left = if (ownsInsets) 0.dp else left, right = if (ownsInsets) 0.dp else right)
+                .then(if (ownsTopInset) Modifier else Modifier.appHeaderViewport {
+                    with(density) { headerInset().roundToPx() }
+                })
+        ) { content() }
+    }
+}

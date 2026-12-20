@@ -2,7 +2,7 @@ package app.n_zik.android.ui.screens.player.queue
 
 import androidx.media3.common.Timeline
 
-import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.components.player.queue.PlayerQueueRow
 
 internal fun selectedPlayerQueueWindows(

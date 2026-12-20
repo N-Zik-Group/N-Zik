@@ -22,7 +22,7 @@ import androidx.navigation.NavController
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
 import app.n_zik.android.R
-import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.components.ui.swipe.SwipeablePlaylistItem
 import app.n_zik.android.enums.BuiltInPlaylist
 import app.n_zik.android.enums.PlaylistSwipeAction

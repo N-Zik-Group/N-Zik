@@ -17,7 +17,7 @@ import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
 import app.n_zik.android.components.menu.playlist.withSourcePlaylistOwner
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.playlist.launchLoadedPlaylistImport
-import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.models.Playlist

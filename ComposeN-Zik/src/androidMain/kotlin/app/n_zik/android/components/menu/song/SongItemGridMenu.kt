@@ -14,7 +14,7 @@ import app.n_zik.android.components.dialog.song.UpdateSongDialog
 import app.n_zik.android.components.dialog.tab.DeleteSongDialog
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.MenuSectionTitle
-import app.n_zik.android.components.tab.LikeComponent
+import app.n_zik.android.components.tab.collection.LikeComponent
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 

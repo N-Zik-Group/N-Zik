@@ -9,7 +9,7 @@ import androidx.compose.ui.test.performTouchInput
 import app.n_zik.android.compose.persist.findActivityNullable
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled

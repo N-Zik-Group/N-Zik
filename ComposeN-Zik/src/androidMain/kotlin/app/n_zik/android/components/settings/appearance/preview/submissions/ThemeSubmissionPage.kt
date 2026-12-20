@@ -29,8 +29,8 @@ import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.policy.defaultGlassQuality
 import app.n_zik.android.components.glass.profile.GlassProfilePreferences
-import app.n_zik.android.components.navigation.Skeleton
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.navigation.scaffold.Skeleton
+import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.components.settings.appearance.preview.catalog.StoreTheme
 import app.n_zik.android.components.settings.appearance.preview.catalog.themeStoreCatalog
 import app.n_zik.android.components.settings.appearance.preview.creators.signedInCreatorId

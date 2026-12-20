@@ -36,8 +36,8 @@ import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
 import app.n_zik.android.components.menu.state.LocalMenuState
-import app.n_zik.android.components.navigation.Skeleton
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.navigation.scaffold.Skeleton
+import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.components.settings.accounts.ListenTogetherSettingsCard
 import app.n_zik.android.components.settings.common.navigation.SettingsPageDescription
 import app.n_zik.android.components.settings.common.navigation.SettingsPageTitle

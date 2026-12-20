@@ -15,7 +15,7 @@ import app.n_zik.android.R
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.podcast.repairEditablePodcastOrigins
-import app.n_zik.android.components.tab.StatefulMenuIcon
+import app.n_zik.android.components.tab.toolbar.StatefulMenuIcon
 import app.n_zik.android.core.database.canRefreshPlaylist
 import app.n_zik.android.core.database.isReadOnlyPlaylistSource
 import app.n_zik.android.core.database.podcastSourceBrowseId

@@ -6,8 +6,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.components.settings.ui.visibleActions
-import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.components.tab.Radio
+import app.n_zik.android.components.tab.controls.ItemSelector
+import app.n_zik.android.components.tab.playback.Radio
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.components.ui.collection.CollectionButtonToolbar

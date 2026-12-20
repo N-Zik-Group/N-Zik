@@ -47,8 +47,8 @@ import app.n_zik.android.components.menu.album.OnlineAlbumItemMenu
 import app.n_zik.android.components.menu.artist.OnlineArtistItemMenu
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.musicbrainz.KeywordChips
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
-import app.n_zik.android.components.tab.ItemSize
+import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
+import app.n_zik.android.components.tab.controls.ItemSize
 import app.n_zik.android.components.ui.loading.ShimmerSlot
 import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview
 import app.n_zik.android.core.database.LikeStateManager

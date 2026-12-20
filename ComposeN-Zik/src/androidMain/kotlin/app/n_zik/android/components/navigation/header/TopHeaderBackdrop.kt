@@ -35,7 +35,7 @@ import app.n_zik.android.components.glass.material.LocalGlassBackdrop
 import app.n_zik.android.components.glass.policy.forArea
 import app.n_zik.android.components.glass.material.glassMaterial
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.components.navigation.appHeaderOverlayTopPx
+import app.n_zik.android.components.navigation.header.appHeaderOverlayTopPx
 import app.n_zik.android.components.navigation.nav.topNavigationBarShape
 import app.n_zik.android.ui.styling.uiRoundnessShape
 import app.n_zik.android.components.ui.screens.home.header.LocalHomeGlassInAppHeader

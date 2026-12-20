@@ -24,7 +24,7 @@ import app.n_zik.android.components.playlist.canOfferPlaylistDeleteAction
 import app.n_zik.android.components.playlist.launchLocalPlaylistDeletion
 import app.n_zik.android.components.playlist.playlistDeletionConfirmationText
 import app.n_zik.android.components.playlist.removeStoredPlaylistSongs
-import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.Dialog
 import app.n_zik.android.components.tab.toolbar.MenuIcon

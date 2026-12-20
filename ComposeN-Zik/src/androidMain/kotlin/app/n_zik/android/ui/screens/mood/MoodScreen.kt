@@ -12,7 +12,7 @@ import androidx.navigation.NavController
 import app.n_zik.android.R
 import app.n_zik.android.compose.persist.PersistMapCleanup
 import app.n_zik.android.models.Mood
-import app.n_zik.android.components.navigation.Skeleton
+import app.n_zik.android.components.navigation.scaffold.Skeleton
 
 @ExperimentalTextApi
 @ExperimentalFoundationApi

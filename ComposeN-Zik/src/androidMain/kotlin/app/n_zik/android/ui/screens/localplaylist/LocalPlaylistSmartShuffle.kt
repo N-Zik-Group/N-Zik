@@ -13,7 +13,7 @@ import androidx.compose.ui.res.stringResource
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.YouTubePlaylistSuggestions
 import app.n_zik.android.R
-import app.n_zik.android.components.tab.showSmartShuffleResult
+import app.n_zik.android.components.tab.playback.showSmartShuffleResult
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.core.metadata.hasExplicitPrefix
 import app.n_zik.android.core.network.utils.NetworkQualityHelper

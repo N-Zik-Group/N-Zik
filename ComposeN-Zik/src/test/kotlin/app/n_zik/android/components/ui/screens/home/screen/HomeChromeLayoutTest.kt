@@ -45,8 +45,8 @@ import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.LocalPlayerAwareWindowInsets
-import app.n_zik.android.components.navigation.LocalSideRailContentInsets
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.navigation.rail.LocalSideRailContentInsets
+import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule

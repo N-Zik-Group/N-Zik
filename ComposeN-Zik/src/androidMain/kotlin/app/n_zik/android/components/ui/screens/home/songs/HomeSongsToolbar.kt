@@ -10,10 +10,10 @@ import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled
-import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.components.tab.SmartTrash
-import app.n_zik.android.components.tab.canUseSmartTrash
-import app.n_zik.android.components.tab.isGlobalStreamingCleanup
+import app.n_zik.android.components.tab.controls.ItemSelector
+import app.n_zik.android.components.tab.collection.SmartTrash
+import app.n_zik.android.components.tab.collection.canUseSmartTrash
+import app.n_zik.android.components.tab.collection.isGlobalStreamingCleanup
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.enums.BuiltInPlaylist

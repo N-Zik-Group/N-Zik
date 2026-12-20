@@ -31,8 +31,8 @@ import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.controls.settingsCardAlignedInset
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.components.navigation.onlinePlaylistBrowseIdFromLink
-import app.n_zik.android.components.navigation.onlinePlaylistRoute
+import app.n_zik.android.components.navigation.graph.onlinePlaylistBrowseIdFromLink
+import app.n_zik.android.components.navigation.graph.onlinePlaylistRoute
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.intents.remoteAlbumLinkRoute
 import app.n_zik.android.intents.resolveRemoteTrackLink

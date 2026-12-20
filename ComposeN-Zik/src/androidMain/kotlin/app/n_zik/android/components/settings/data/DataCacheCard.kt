@@ -33,7 +33,7 @@ import app.n_zik.android.components.image.readOriginalImageQuality
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.core.coil.PROFILE_IMAGE_CACHE_CUSTOM_MB
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.coil.imageCacheCustomMb

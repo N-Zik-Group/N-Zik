@@ -56,10 +56,10 @@ import app.n_zik.android.components.menu.openExternalMenuLink
 import app.n_zik.android.components.menu.state.LocalMenuState
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.menu.withMenuClick
-import app.n_zik.android.components.navigation.LibraryBrowseKind
-import app.n_zik.android.components.navigation.rememberLibraryBrowseDestination
-import app.n_zik.android.components.tab.Radio
-import app.n_zik.android.components.tab.shuffleMenuQueueApplied
+import app.n_zik.android.components.navigation.graph.LibraryBrowseKind
+import app.n_zik.android.components.navigation.graph.rememberLibraryBrowseDestination
+import app.n_zik.android.components.tab.playback.Radio
+import app.n_zik.android.components.tab.playback.shuffleMenuQueueApplied
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.components.tab.toolbar.Clickable
 import app.n_zik.android.components.tab.toolbar.Descriptive

@@ -42,8 +42,8 @@ import app.n_zik.android.components.menu.playlist.CollectionImportStatus
 import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.settings.ui.ToolbarAction
-import app.n_zik.android.components.tab.SmartShuffle
-import app.n_zik.android.components.tab.StatefulMenuIcon
+import app.n_zik.android.components.tab.playback.SmartShuffle
+import app.n_zik.android.components.tab.toolbar.StatefulMenuIcon
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.components.ui.collection.collectionToolbarAction
 import app.n_zik.android.core.utils.Toaster

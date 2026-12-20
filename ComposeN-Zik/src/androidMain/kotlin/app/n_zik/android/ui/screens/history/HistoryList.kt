@@ -60,9 +60,9 @@ import app.n_zik.android.components.glass.toolbar.GlassToolbarRow
 import app.n_zik.android.components.menu.song.SongItemMenu
 import app.n_zik.android.components.menu.sort.Sort
 import app.n_zik.android.components.menu.state.LocalMenuState
-import app.n_zik.android.components.navigation.LocalSideRailContentInsets
-import app.n_zik.android.components.navigation.TopOverlayContentPadding
-import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
+import app.n_zik.android.components.navigation.rail.LocalSideRailContentInsets
+import app.n_zik.android.components.navigation.header.TopOverlayContentPadding
+import app.n_zik.android.components.navigation.chrome.rememberPageChromeContentPadding
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchEmptySpace
 import app.n_zik.android.components.search.SearchHistorySection
@@ -74,7 +74,7 @@ import app.n_zik.android.components.search.rememberSearchHistory
 import app.n_zik.android.components.settings.common.search.rememberSettingsSearchFocus
 import app.n_zik.android.components.settings.common.search.settingsSearchDescription
 import app.n_zik.android.components.song.resolveSongDisplayMetadata
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.ui.buttons.ButtonsRow
 import app.n_zik.android.components.ui.loading.OfflineContent
 import app.n_zik.android.components.ui.loading.forceLoadingShimmerPreview

@@ -46,7 +46,7 @@ import app.n_zik.android.components.player.actions.playerDownloadLabelRes
 import app.n_zik.android.components.player.controls.rememberPlayerSkipAvailability
 import app.n_zik.android.components.player.miniplayer.GlassMiniPlayerIconButton
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
-import app.n_zik.android.components.tab.toggleExplicitRadio
+import app.n_zik.android.components.tab.playback.toggleExplicitRadio
 import app.n_zik.android.components.ui.icons.discoverButtonIconRes
 import app.n_zik.android.components.ui.icons.radioButtonIcon
 import app.n_zik.android.components.ui.icons.shuffleButtonIcon

@@ -29,7 +29,7 @@ import app.n_zik.android.components.settings.common.controls.ImportantSettingsDe
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.OtherSwitchSettingEntry
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import timber.log.Timber
 
 @SuppressLint("BatteryLife")

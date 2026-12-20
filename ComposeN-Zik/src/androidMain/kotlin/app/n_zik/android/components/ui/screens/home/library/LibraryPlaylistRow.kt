@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 
 import app.n_zik.android.core.metadata.MODIFIED_PREFIX
 import app.n_zik.android.core.metadata.cleanPrefix
-import app.n_zik.android.components.navigation.onlinePlaylistBrowseIdFromLink
+import app.n_zik.android.components.navigation.graph.onlinePlaylistBrowseIdFromLink
 import app.n_zik.android.core.database.PlaylistHistorySource
 import app.n_zik.android.core.database.PlaylistLinkKind
 import app.n_zik.android.core.database.isPodcastBrowseId

@@ -63,7 +63,7 @@ import app.n_zik.android.components.settings.common.index.OnDeviceSummarySetting
 import app.n_zik.android.components.settings.common.search.LocalMusicPermissionTarget
 import app.n_zik.android.components.settings.common.search.LocalSettingsTargets
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.ui.loading.InlineCircularLoader
 import app.n_zik.android.components.ui.loading.ShimmerSlot
 import app.n_zik.android.components.ui.screens.home.ondevice.blockedLocalFoldersFile

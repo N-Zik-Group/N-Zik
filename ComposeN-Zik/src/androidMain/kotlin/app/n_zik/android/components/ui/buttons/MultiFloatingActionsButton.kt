@@ -53,8 +53,8 @@ import app.n_zik.android.components.glass.feedback.glassGlobalIndication
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.components.navigation.FloatingMultiActionSize
-import app.n_zik.android.components.navigation.movableFloatingAction
+import app.n_zik.android.components.navigation.floating.FloatingMultiActionSize
+import app.n_zik.android.components.navigation.floating.movableFloatingAction
 import app.n_zik.android.ui.styling.colorPalette
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.ui.styling.surfaceColor

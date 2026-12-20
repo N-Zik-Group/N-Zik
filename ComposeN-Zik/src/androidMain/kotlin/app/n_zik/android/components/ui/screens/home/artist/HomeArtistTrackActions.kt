@@ -18,8 +18,8 @@ import app.n_zik.android.components.dialog.export.ExportSongsToCSVDialog
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewSession
-import app.n_zik.android.components.tab.ItemSelector
-import app.n_zik.android.components.tab.SongShuffler
+import app.n_zik.android.components.tab.controls.ItemSelector
+import app.n_zik.android.components.tab.playback.SongShuffler
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.components.ui.collection.CollectionSmartShuffle
 import app.n_zik.android.components.ui.collection.rememberCollectionSmartShuffle

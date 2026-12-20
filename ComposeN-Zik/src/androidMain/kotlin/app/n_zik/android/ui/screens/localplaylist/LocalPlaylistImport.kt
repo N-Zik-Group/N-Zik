@@ -13,8 +13,8 @@ import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.media.YouTubeLinkImportDialog
 import app.n_zik.android.components.dialog.playlist.ImportPlaylistFormatDialog
 import app.n_zik.android.components.playlist.importPlaylistLink
-import app.n_zik.android.components.tab.ImportSongsFromCSV
-import app.n_zik.android.components.tab.ImportSongsFromServices
+import app.n_zik.android.components.tab.import.ImportSongsFromCSV
+import app.n_zik.android.components.tab.import.ImportSongsFromServices
 
 @Composable
 internal fun rememberLocalPlaylistImport(

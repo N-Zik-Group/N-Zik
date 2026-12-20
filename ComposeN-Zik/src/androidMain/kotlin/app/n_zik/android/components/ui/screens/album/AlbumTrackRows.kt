@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.media3.common.MediaItem
 import androidx.navigation.NavController
 import app.n_zik.android.R
-import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.components.ui.collection.CollectionRecommendationSong
 import app.n_zik.android.components.ui.collection.CollectionRetryStatus

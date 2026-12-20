@@ -51,7 +51,7 @@ import app.n_zik.android.components.menu.song.SongItemMenu
 import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
 import app.n_zik.android.components.song.rememberSongDisplayMetadata
 import app.n_zik.android.components.song.songArtistDisplayLabel
-import app.n_zik.android.components.tab.ItemSelector
+import app.n_zik.android.components.tab.controls.ItemSelector
 import app.n_zik.android.components.ui.feedback.insetPressIndication
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database

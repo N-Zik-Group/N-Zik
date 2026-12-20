@@ -20,8 +20,8 @@ import app.n_zik.android.components.glass.policy.GlassQuality
 import app.n_zik.android.components.glass.policy.GlassStore
 import app.n_zik.android.components.glass.policy.LocalGlassArtworkColor
 import app.n_zik.android.components.glass.policy.glassEnabledKey
-import app.n_zik.android.components.navigation.LocalAppHeaderContentInset
-import app.n_zik.android.components.navigation.LocalAppHeaderOverlayInset
+import app.n_zik.android.components.navigation.header.LocalAppHeaderContentInset
+import app.n_zik.android.components.navigation.header.LocalAppHeaderOverlayInset
 import app.n_zik.android.components.onboarding.OnboardingGlassScreen
 import app.n_zik.android.components.settings.common.search.LocalSettingsSearchMessage
 import app.n_zik.android.enums.FontType

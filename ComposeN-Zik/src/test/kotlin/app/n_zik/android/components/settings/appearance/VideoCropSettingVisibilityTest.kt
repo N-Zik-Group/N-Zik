@@ -32,7 +32,7 @@ import app.n_zik.android.utils.playerTypeKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.showthumbnailKey
 import app.n_zik.android.R
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.settings.common.search.LocalSettingsTargets
 import app.n_zik.android.components.settings.common.search.SettingsTargetRegistry
 import org.junit.Assert.assertFalse

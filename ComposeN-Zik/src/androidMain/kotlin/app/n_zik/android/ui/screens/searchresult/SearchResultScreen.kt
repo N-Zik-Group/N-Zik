@@ -1,5 +1,5 @@
 package app.n_zik.android.ui.screens.searchresult
-import app.n_zik.android.components.navigation.rememberTopContentInsetProvider
+import app.n_zik.android.components.navigation.header.rememberTopContentInsetProvider
 
 import app.n_zik.android.components.search.SearchResultHeaderActions
 import app.n_zik.android.components.search.SearchResultFilterAction
@@ -33,7 +33,7 @@ import androidx.navigation.NavController
 import app.n_zik.android.R
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.components.navigation.Skeleton
+import app.n_zik.android.components.navigation.scaffold.Skeleton
 import app.n_zik.android.components.navigation.dock.searchResultDockTabs
 import app.n_zik.android.ui.components.themed.Title
 

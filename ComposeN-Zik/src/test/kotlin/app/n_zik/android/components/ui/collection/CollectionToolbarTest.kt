@@ -49,7 +49,7 @@ import app.n_zik.android.components.menu.state.MenuState
 import app.n_zik.android.components.navigation.header.TabToolBar
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface
-import app.n_zik.android.components.tab.SongShuffler
+import app.n_zik.android.components.tab.playback.SongShuffler
 import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.components.ui.app.MenuStackContent
 import app.n_zik.android.components.ui.screens.album.OnlineAlbumToolbar

@@ -14,7 +14,7 @@ import androidx.compose.runtime.State
 import app.n_zik.android.R
 import app.n_zik.android.core.metadata.cleanPrefix
 import app.n_zik.android.components.glass.controls.GlassControlOverflowColumn
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.ui.screens.home.header.GlassHomeChips
 import app.n_zik.android.core.database.canBookmarkPlaylist
 import app.n_zik.android.core.rewind.RewindPlaylists.rewindDisplayName

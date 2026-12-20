@@ -2909,3 +2909,8 @@ Refactor:
   - Moved 55 Kotlin sources and 27 test files into 21 packages. Grouped shared controls under components/ui and media rows under ui/items.
   - Placed CustomBottomSheet with player sheets and VoiceSearchOverlay with search overlays. Updated callers and test imports while preserving gesture handling and loading transitions.
   - Updated eight maintenance paths and the component placement guide to match the new packages.
+Refactor:
+- refactor(ui): organize Android navigation and tab components by responsibility
+  - Moved 43 Kotlin sources and 36 test files into 12 packages. Separated navigation routes, page chrome and the side rail from the app scaffold.
+  - Grouped tab controls, selection, imports and playback actions while preserving route names and saved toolbar order.
+  - Updated source lookups in PredictiveScreenTransitionsTest and SideRailStateTest, three maintenance paths and the component placement guide.

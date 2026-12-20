@@ -14,7 +14,7 @@ import app.n_zik.android.enums.NotificationButtons
 import app.n_zik.android.utils.notificationPlayerFirstIconKey
 import app.n_zik.android.utils.notificationPlayerSecondIconKey
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.controls.OtherEnumValueSelectorSettingsEntry
 import androidx.compose.ui.platform.testTag

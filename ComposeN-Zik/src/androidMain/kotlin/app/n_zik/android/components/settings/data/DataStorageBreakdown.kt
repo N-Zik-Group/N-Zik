@@ -56,7 +56,7 @@ import app.n_zik.android.components.settings.common.controls.settingsCardAligned
 import app.n_zik.android.components.settings.common.controls.settingsEntryEnter
 import app.n_zik.android.components.settings.common.controls.settingsEntryExit
 import app.n_zik.android.components.settings.other.OtherOnDeviceCard
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.core.profiles.ProfileStorageIdentity
 import app.n_zik.android.core.profiles.profileStorageIdentity
 import app.n_zik.android.ui.styling.typography

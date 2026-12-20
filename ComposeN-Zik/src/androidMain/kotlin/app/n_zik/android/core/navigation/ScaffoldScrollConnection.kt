@@ -29,14 +29,14 @@ import kotlinx.coroutines.launch
 
 import app.n_zik.android.components.glass.overlay.GlassMenuHostState
 import app.n_zik.android.components.glass.dialog.excludingGlassOverlays
-import app.n_zik.android.components.navigation.HeaderScrollTravel
-import app.n_zik.android.components.navigation.SideRailScrollOrigin
-import app.n_zik.android.components.navigation.chromeScrollDelta
+import app.n_zik.android.components.navigation.header.HeaderScrollTravel
+import app.n_zik.android.components.navigation.rail.SideRailScrollOrigin
+import app.n_zik.android.components.navigation.header.chromeScrollDelta
 import app.n_zik.android.components.navigation.dock.FloatingDockEnvironment
 import app.n_zik.android.components.navigation.dock.FloatingDockState
 import app.n_zik.android.components.navigation.dock.dockHasAttachedMini
 import app.n_zik.android.components.navigation.dock.miniPlayerFoldEligible
-import app.n_zik.android.components.navigation.pageSupportsChromeScroll
+import app.n_zik.android.components.navigation.chrome.pageSupportsChromeScroll
 import app.n_zik.android.components.player.miniplayer.APP_HEADER_HEIGHT
 import app.n_zik.android.components.ui.screens.home.header.HomeHeaderMotionRegistry
 import app.n_zik.android.enums.NavRoutes

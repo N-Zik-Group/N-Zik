@@ -18,7 +18,7 @@ import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.SettingsEntryVisibility
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
 import app.n_zik.android.components.settings.common.search.settingsSearchTarget
-import app.n_zik.android.components.tab.Search
+import app.n_zik.android.components.tab.controls.Search
 import app.n_zik.android.components.ui.screens.home.shortcuts.ShortcutEditor
 import app.n_zik.android.components.ui.screens.home.shortcuts.rememberShortcutConfig
 import app.n_zik.android.core.coil.ImageCacheFactory

@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
 import app.n_zik.android.R
 import app.n_zik.android.components.menu.state.MenuState
-import app.n_zik.android.components.tab.StatefulMenuIcon
+import app.n_zik.android.components.tab.toolbar.StatefulMenuIcon
 
 @Immutable
 class PlayerStatsMenuControl(val isVisible: () -> Boolean, val onToggle: () -> Unit)

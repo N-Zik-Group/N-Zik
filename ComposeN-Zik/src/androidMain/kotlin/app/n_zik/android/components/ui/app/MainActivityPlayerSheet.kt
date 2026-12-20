@@ -37,7 +37,7 @@ import app.n_zik.android.components.dialog.song.PlayerLyricsDialogHost
 import app.n_zik.android.components.navigation.dock.FloatingDockEnvironment
 import app.n_zik.android.components.navigation.dock.LocalCompactMiniPlayerProgressProvider
 import app.n_zik.android.components.navigation.dock.floatingMiniStandaloneInset
-import app.n_zik.android.components.navigation.isMiniplayerHiddenRoute
+import app.n_zik.android.components.navigation.graph.isMiniplayerHiddenRoute
 import app.n_zik.android.components.player.artwork.PaletteFade
 import app.n_zik.android.components.player.layout.resolvePlayerSheetMediaPresence
 import app.n_zik.android.components.player.layout.shouldComposePlayerSheet
