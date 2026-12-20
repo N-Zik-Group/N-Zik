@@ -60,7 +60,7 @@ import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.OfflineContent
 import app.n_zik.android.components.Sort
-import app.n_zik.android.components.glass.GlassToolbarRow
+import app.n_zik.android.components.glass.toolbar.GlassToolbarRow
 import app.n_zik.android.components.menu.song.SongItemMenu
 import app.n_zik.android.components.navigation.LocalSideRailContentInsets
 import app.n_zik.android.components.navigation.TopOverlayContentPadding

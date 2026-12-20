@@ -21,7 +21,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassTextField
+import app.n_zik.android.components.glass.controls.GlassTextField
 import app.n_zik.android.surfaceColor
 import app.n_zik.android.utils.textCopyFromClipboard
 

@@ -23,10 +23,10 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.LocalGlassBackdrop
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.material.LocalGlassBackdrop
 import app.n_zik.android.components.glass.backdrop.Backdrop
-import app.n_zik.android.components.glass.glassChipBackground
+import app.n_zik.android.components.glass.controls.glassChipBackground
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule

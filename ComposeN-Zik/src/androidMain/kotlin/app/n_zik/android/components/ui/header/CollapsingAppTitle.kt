@@ -1,7 +1,7 @@
 package app.n_zik.android.components.ui.header
 
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.animation.core.animateDpAsState
@@ -51,7 +51,7 @@ import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.core.navigation.navigationChromeTween
 import app.n_zik.android.core.network.OfflineMode
-import app.n_zik.android.components.glass.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.typography
 import app.n_zik.android.uiRoundnessShape
 

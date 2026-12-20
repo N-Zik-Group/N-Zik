@@ -26,14 +26,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-import app.n_zik.android.components.glass.GlassActionGroupItem
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassMenuEntry
-import app.n_zik.android.components.glass.GlassMenuTriggerState
-import app.n_zik.android.components.glass.GlassQuality
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.GlassVerticalActionGroup
-import app.n_zik.android.components.glass.glassMenuReturnAnchor
+import app.n_zik.android.components.glass.actions.GlassActionGroupItem
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.overlay.GlassMenuEntry
+import app.n_zik.android.components.glass.menu.GlassMenuTriggerState
+import app.n_zik.android.components.glass.policy.GlassQuality
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.actions.GlassVerticalActionGroup
+import app.n_zik.android.components.glass.menu.glassMenuReturnAnchor
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette

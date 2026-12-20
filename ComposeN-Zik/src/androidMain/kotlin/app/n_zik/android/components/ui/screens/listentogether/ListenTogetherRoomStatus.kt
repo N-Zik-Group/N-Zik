@@ -29,8 +29,8 @@ import androidx.compose.ui.unit.sp
 
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.PageButton as Button
-import app.n_zik.android.components.glass.glassAwareContentSize
+import app.n_zik.android.components.glass.controls.PageButton as Button
+import app.n_zik.android.components.glass.material.glassAwareContentSize
 import app.n_zik.android.components.settings.common.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.SettingsSectionCard
 import app.n_zik.android.components.settings.common.settingsCardAlignedInset

@@ -35,10 +35,10 @@ import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.InputDialogConstraints
 import app.n_zik.android.components.dialog.common.LocalRequireNativeDialogWindow
 import app.n_zik.android.components.dialog.common.TextInputDialog
-import app.n_zik.android.components.glass.LocalGlassMenuHost
-import app.n_zik.android.components.glass.canHostGlassMenuSheet
-import app.n_zik.android.components.glass.glassRenderer
-import app.n_zik.android.components.glass.rememberGlassSettings
+import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
+import app.n_zik.android.components.glass.dialog.canHostGlassMenuSheet
+import app.n_zik.android.components.glass.policy.glassRenderer
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.compose.persist.findActivityNullable
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.ProfileStorageIdentity

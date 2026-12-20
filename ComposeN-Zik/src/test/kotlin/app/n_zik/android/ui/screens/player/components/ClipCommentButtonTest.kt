@@ -21,8 +21,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.LocalGlassPreviewSettings
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance

@@ -3,7 +3,7 @@ package app.n_zik.android.components.settings.appearance.preview
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.utils.colorPaletteModeKey
 import java.io.File

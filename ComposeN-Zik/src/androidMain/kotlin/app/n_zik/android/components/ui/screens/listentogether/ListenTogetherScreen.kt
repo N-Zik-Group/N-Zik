@@ -37,7 +37,7 @@ import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.ConfirmationDialog
-import app.n_zik.android.components.glass.PageButton as Button
+import app.n_zik.android.components.glass.controls.PageButton as Button
 import app.n_zik.android.components.navigation.Skeleton
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.settings.ListenTogetherSettingsCard

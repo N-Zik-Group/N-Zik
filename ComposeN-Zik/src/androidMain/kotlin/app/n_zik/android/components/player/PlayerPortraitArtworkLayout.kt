@@ -16,11 +16,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.usesGlassContour
-import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.usesGlassContour
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
 
 /** The preference is an inset, so its maximum value leaves the requested square at full width. */
 fun playerThumbnailPadding(size: Float, landscape: Boolean = false) =

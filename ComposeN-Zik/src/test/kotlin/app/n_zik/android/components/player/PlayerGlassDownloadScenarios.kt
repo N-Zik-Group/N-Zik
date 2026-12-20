@@ -33,14 +33,13 @@ import app.n_zik.android.LocalDownloadHelper
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.utils.DOWNLOAD_STATE_ABSENT
 import app.n_zik.android.utils.getDownloadState
-import app.n_zik.android.components.glass.GlassSettings
+import app.n_zik.android.components.glass.policy.GlassSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.map
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -54,11 +53,7 @@ internal class PlayerGlassDownloadScenarios(
         val completed = Download(request, Download.STATE_COMPLETED, 0L, 0L, 0L, Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE)
         val records = MutableStateFlow(mapOf("saved" to completed))
         val helper = mockk<MyDownloadHelper>()
-        every { helper.downloads } returns records
-        every { helper.getDownload(any()) } answers {
-            val id = firstArg<String>()
-            records.map { it[id] }
-        }
+        every { helper.visibleDownloads } returns records
         val track = mutableStateOf("saved")
         var observed = DOWNLOAD_STATE_ABSENT
         compose.setContent {
@@ -115,11 +110,7 @@ internal class PlayerGlassDownloadScenarios(
                 id to Download(request, state, 0L, 0L, 0L, Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE)
             })
         val helper = mockk<MyDownloadHelper>()
-        every { helper.downloads } returns records
-        every { helper.getDownload(any()) } answers {
-            val id = firstArg<String>()
-            records.map { it[id] }
-        }
+        every { helper.visibleDownloads } returns records
         val player = mockk<Player>(relaxed = true)
         val track = mutableStateOf("saved")
         compose.setContent {

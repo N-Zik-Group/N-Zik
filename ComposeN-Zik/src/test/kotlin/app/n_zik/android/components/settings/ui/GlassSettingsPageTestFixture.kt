@@ -16,10 +16,10 @@ import io.mockk.mockk
 import app.n_zik.android.Dependencies
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.MainApplication
-import app.n_zik.android.components.glass.GlassQuality
-import app.n_zik.android.components.glass.GlassStore
-import app.n_zik.android.components.glass.LocalGlassArtworkColor
-import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.components.glass.policy.GlassQuality
+import app.n_zik.android.components.glass.policy.GlassStore
+import app.n_zik.android.components.glass.policy.LocalGlassArtworkColor
+import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.components.navigation.LocalAppHeaderContentInset
 import app.n_zik.android.components.navigation.LocalAppHeaderOverlayInset
 import app.n_zik.android.components.onboarding.OnboardingGlassScreen

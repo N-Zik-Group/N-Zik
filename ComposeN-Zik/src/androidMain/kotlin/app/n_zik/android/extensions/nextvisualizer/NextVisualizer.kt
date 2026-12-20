@@ -1,9 +1,10 @@
 package app.n_zik.android.extensions.nextvisualizer
 
-import app.n_zik.android.components.glass.rememberGlassArtwork
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.artwork.rememberGlassArtwork
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.coil.rememberDisplayArtworkSource
-import app.n_zik.android.components.glass.glassGlobalIndication
+import app.n_zik.android.components.glass.feedback.glassGlobalIndication
 
 import app.n_zik.android.privacy.PermissionUsageJournal
 import app.n_zik.android.privacy.PermissionFeature
@@ -53,10 +54,10 @@ import androidx.compose.ui.graphics.lerp
 import app.n_zik.android.components.player.LocalPlayerCoverOverlay
 import app.n_zik.android.components.player.LocalPlayerArtworkPaint
 import app.n_zik.android.components.theme.LocalAmbientArtworkPaint
-import app.n_zik.android.components.glass.glassOverlayCanvasViewport
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.GlassOverlayControls
-import app.n_zik.android.components.glass.GlassOverlayScene
+import app.n_zik.android.components.glass.overlay.glassOverlayCanvasViewport
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.overlay.GlassOverlayControls
+import app.n_zik.android.components.glass.overlay.GlassOverlayScene
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -85,7 +86,7 @@ import utils.VisualizerHelper
 import views.VisualizerView
 import app.n_zik.android.typography
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.components.glass.GlassOverlayIconButton as IconButton
+import app.n_zik.android.components.glass.overlay.GlassOverlayIconButton as IconButton
 import app.n_zik.android.ui.components.themed.SecondaryTextButton
 import app.n_zik.android.utils.currentVisualizerKey
 import app.n_zik.android.utils.getActiveProfile
@@ -98,7 +99,7 @@ import app.n_zik.android.utils.showvisthumbnailKey
 import app.n_zik.android.utils.showVisualizerButtonsKey
 import app.n_zik.android.utils.visualizerEnabledKey
 import painters.modifier.Rotate
-import app.n_zik.android.components.glass.overlayViewportShape
+import app.n_zik.android.components.glass.overlay.overlayViewportShape
 import app.n_zik.android.thumbnailShape
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -258,7 +259,7 @@ fun NextVisualizer(sceneBackground: Color = Color.Transparent, onCover: Boolean?
             val menuState = LocalMenuState.current
 
             GlassOverlayScene(
-                scope = app.n_zik.android.components.glass.GlassScope.Visualizer,
+                scope = GlassScope.Visualizer,
                 background = sceneBackground,
                 modifier = Modifier
                     .fillMaxSize()

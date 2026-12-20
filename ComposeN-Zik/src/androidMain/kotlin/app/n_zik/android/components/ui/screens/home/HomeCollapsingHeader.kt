@@ -35,10 +35,10 @@ import app.n_zik.android.surfaceColor
 import app.n_zik.android.components.navigation.LocalSideRailContentInsets
 import app.n_zik.android.components.navigation.nav.topNavigationBarShape
 import app.n_zik.android.uiRoundnessShape
-import app.n_zik.android.components.glass.LocalGlassContainerBackdrop
-import app.n_zik.android.components.glass.LocalGlassMaterialSource
-import app.n_zik.android.components.glass.LocalGlassBackdrop
-import app.n_zik.android.components.glass.rememberGlassSettings
+import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
+import app.n_zik.android.components.glass.material.capture.LocalGlassMaterialSource
+import app.n_zik.android.components.glass.material.LocalGlassBackdrop
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop

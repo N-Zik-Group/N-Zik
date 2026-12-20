@@ -38,8 +38,8 @@ import androidx.compose.ui.unit.sp
 
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.PageButtonFeedback
-import app.n_zik.android.components.glass.rememberGlassSettings
+import app.n_zik.android.components.glass.controls.PageButtonFeedback
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.ui.screens.rewind.slides.RewindArtwork
 import app.n_zik.android.components.ui.screens.rewind.slides.RewindPlaylistArtwork
 import app.n_zik.android.components.ui.screens.rewind.slides.formatRewindNumber

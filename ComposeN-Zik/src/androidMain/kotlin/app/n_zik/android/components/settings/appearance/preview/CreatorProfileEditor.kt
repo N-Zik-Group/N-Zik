@@ -56,8 +56,8 @@ import app.n_zik.android.components.dialog.common.DialogActionList
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.InputDialog
-import app.n_zik.android.components.glass.GlassTextField as TextField
-import app.n_zik.android.components.glass.PageButton
+import app.n_zik.android.components.glass.controls.GlassTextField as TextField
+import app.n_zik.android.components.glass.controls.PageButton
 import app.n_zik.android.components.image.PickedImageEditor
 import app.n_zik.android.components.settings.accounts.GitHubAccount
 import app.n_zik.android.components.settings.accounts.githubContributionBlock

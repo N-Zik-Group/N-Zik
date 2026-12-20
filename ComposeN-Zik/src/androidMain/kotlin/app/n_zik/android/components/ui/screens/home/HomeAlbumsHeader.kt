@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.settings.HomeAlbumsToolbarSettingsDialog
 import app.n_zik.android.components.dialog.settings.visibleHomeToolbarIds
-import app.n_zik.android.components.glass.GlassToolbarButtons
+import app.n_zik.android.components.glass.toolbar.GlassToolbarButtons
 import app.n_zik.android.components.menu.playlist.playlistActionsAnchor
 import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
 import app.n_zik.android.components.tab.ItemSelector

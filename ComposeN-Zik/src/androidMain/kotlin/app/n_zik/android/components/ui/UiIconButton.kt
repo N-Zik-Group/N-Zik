@@ -7,9 +7,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
-import app.n_zik.android.components.glass.GlassNativeSurfaceBounds
-import app.n_zik.android.components.glass.NativeButtonSurfaceProbe
-import app.n_zik.android.components.glass.NativePageButtonFeedback
+import app.n_zik.android.components.glass.feedback.GlassNativeSurfaceBounds
+import app.n_zik.android.components.glass.controls.NativeButtonSurfaceProbe
+import app.n_zik.android.components.glass.controls.NativePageButtonFeedback
 import app.n_zik.android.uiRoundnessShape
 
 /** Native Material icon geometry and actions with the application's shared UI shape. */

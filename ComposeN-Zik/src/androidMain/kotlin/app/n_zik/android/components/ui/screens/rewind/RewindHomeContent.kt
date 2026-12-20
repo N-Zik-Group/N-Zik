@@ -35,9 +35,9 @@ import androidx.compose.ui.unit.times
 
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassFilterChip
-import app.n_zik.android.components.glass.GlassSectionAction
-import app.n_zik.android.components.glass.GlassSectionActions
+import app.n_zik.android.components.glass.controls.GlassFilterChip
+import app.n_zik.android.components.glass.actions.GlassSectionAction
+import app.n_zik.android.components.glass.actions.GlassSectionActions
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.settings.common.SettingsDescription
 import app.n_zik.android.components.ui.chipsViewport

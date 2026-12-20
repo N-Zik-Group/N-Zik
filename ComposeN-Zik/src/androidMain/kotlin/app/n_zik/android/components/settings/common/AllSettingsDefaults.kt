@@ -9,10 +9,10 @@ import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import app.n_zik.android.components.glass.GlassStore
-import app.n_zik.android.components.glass.defaultGlassQuality
-import app.n_zik.android.components.glass.glassEnabledDefault
-import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.components.glass.policy.GlassStore
+import app.n_zik.android.components.glass.policy.defaultGlassQuality
+import app.n_zik.android.components.glass.policy.glassEnabledDefault
+import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.components.settings.accounts.applyAccountsDefaults
 import app.n_zik.android.components.settings.ai.applyAiDefaults
 import app.n_zik.android.components.settings.appearance.applyAppearanceDefaults

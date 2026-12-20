@@ -1,13 +1,13 @@
 ﻿package app.n_zik.android.ui.components.themed
 
-import app.n_zik.android.components.glass.GlassSectionAction
-import app.n_zik.android.components.glass.GlassSectionActions
-import app.n_zik.android.components.glass.NativeSectionIconAction
+import app.n_zik.android.components.glass.actions.GlassSectionAction
+import app.n_zik.android.components.glass.actions.GlassSectionActions
+import app.n_zik.android.components.glass.actions.NativeSectionIconAction
 
 import androidx.compose.ui.draw.clip
 
 import app.n_zik.android.uiRoundnessShape
-import app.n_zik.android.components.glass.GlassTitleActionRow
+import app.n_zik.android.components.glass.actions.GlassTitleActionRow
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable

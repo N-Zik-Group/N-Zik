@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassSongRowSurface
+import app.n_zik.android.components.glass.queue.GlassSongRowSurface
 import app.n_zik.android.models.Song
 import app.n_zik.android.ui.components.themed.IconButton
 import app.n_zik.android.ui.items.SongItemPlaceholder

@@ -29,7 +29,7 @@ import app.n_zik.android.MONTHLY_PREFIX
 import app.n_zik.android.PINNED_PREFIX
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.glassImageRim
+import app.n_zik.android.components.glass.material.glassImageRim
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.thumbnailShape

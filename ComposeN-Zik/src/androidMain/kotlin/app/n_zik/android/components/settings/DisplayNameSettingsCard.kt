@@ -1,7 +1,7 @@
 package app.n_zik.android.components.settings
 
 import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.glass.GlassArea
+import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.ui.screens.profiles.ProfileCardAvatar
 import app.n_zik.android.components.settings.common.SearchableSettingsSectionHeading
 import app.n_zik.android.components.settings.common.LocalSettingsCardRowOutset
@@ -21,7 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
-import app.n_zik.android.components.glass.PageIconButton
+import app.n_zik.android.components.glass.controls.PageIconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue

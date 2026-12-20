@@ -14,9 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.GlassToolbarColumn
-import app.n_zik.android.components.glass.GlassToolbarRow
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.toolbar.GlassToolbarColumn
+import app.n_zik.android.components.glass.toolbar.GlassToolbarRow
 import app.n_zik.android.components.playlist.LocalPlaylistHeaderSurfaceScope
 import app.n_zik.android.components.playlist.localPlaylistHeaderSurface
 import app.n_zik.android.components.tab.toolbar.Button

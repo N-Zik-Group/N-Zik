@@ -25,10 +25,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.playerControlGlyphColor
-import app.n_zik.android.components.glass.surfaceGlyphColor
-import app.n_zik.android.components.glass.surfaceProgressTrackColor
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.material.playerControlGlyphColor
+import app.n_zik.android.components.glass.material.surfaceGlyphColor
+import app.n_zik.android.components.glass.material.surfaceProgressTrackColor
 import app.n_zik.android.components.player.PlayerTransportRibbedSurface
 import app.n_zik.android.components.player.playerTransportPlayShape
 import app.n_zik.android.enums.PlayerPlayButtonType

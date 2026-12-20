@@ -8,7 +8,7 @@ import androidx.compose.runtime.MutableIntState
 import androidx.compose.ui.Alignment
 
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassToolbarButtons
+import app.n_zik.android.components.glass.toolbar.GlassToolbarButtons
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.ui.CollectionSmartShuffleCount
 import app.n_zik.android.enums.BuiltInPlaylist

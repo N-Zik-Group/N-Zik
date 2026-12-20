@@ -43,8 +43,8 @@ import app.n_zik.android.components.dialog.common.DefaultDialog
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.DialogButtonPlacement
 import app.n_zik.android.components.dialog.common.InputDialog
-import app.n_zik.android.components.glass.GlassTextField as TextField
-import app.n_zik.android.components.glass.PageIconButton
+import app.n_zik.android.components.glass.controls.GlassTextField as TextField
+import app.n_zik.android.components.glass.controls.PageIconButton
 import app.n_zik.android.components.settings.accounts.GitHubAccount
 import app.n_zik.android.components.settings.accounts.rememberGitHubPublicationAuthorization
 import app.n_zik.android.components.settings.common.SettingsDescription

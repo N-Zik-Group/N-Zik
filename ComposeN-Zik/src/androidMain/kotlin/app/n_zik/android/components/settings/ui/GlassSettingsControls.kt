@@ -30,10 +30,10 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.common.DialogColorPicker
 import app.n_zik.android.components.dialog.common.DialogPresence
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.GlassTintSource
-import app.n_zik.android.components.glass.glassProfileDefaults
-import app.n_zik.android.components.glass.glassTint
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.GlassTintSource
+import app.n_zik.android.components.glass.policy.glassProfileDefaults
+import app.n_zik.android.components.glass.policy.glassTint
 import app.n_zik.android.components.settings.common.OtherEnumValueSelectorSettingsEntry
 import app.n_zik.android.components.settings.common.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry

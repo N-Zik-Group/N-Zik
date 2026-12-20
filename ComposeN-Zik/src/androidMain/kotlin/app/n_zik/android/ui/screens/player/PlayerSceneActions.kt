@@ -18,8 +18,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 
-import app.n_zik.android.components.glass.GlassActionCellHeight
-import app.n_zik.android.components.glass.GlassSettings
+import app.n_zik.android.components.glass.actions.GlassActionCellHeight
+import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.menu.player.PlayerMenu
 import app.n_zik.android.components.player.PlayerActionSlot
 import app.n_zik.android.components.player.PlayerBottomActionCellHeight

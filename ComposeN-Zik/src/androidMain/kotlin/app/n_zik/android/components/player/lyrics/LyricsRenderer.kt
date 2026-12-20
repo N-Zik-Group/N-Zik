@@ -23,8 +23,8 @@ import dev.rebelonion.translator.Translator
 import app.n_zik.android.components.theme.paletteDarkness
 import app.n_zik.android.components.theme.AmbientArtworkPaint
 import app.n_zik.android.components.player.PlayerArtworkPaint
-import app.n_zik.android.components.glass.glassPaneForeground
-import app.n_zik.android.components.glass.TextContrast
+import app.n_zik.android.components.glass.material.glassPaneForeground
+import app.n_zik.android.components.glass.material.TextContrast
 import app.n_zik.android.colorPalette
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.lyrics.LyricsAlignment

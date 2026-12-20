@@ -47,8 +47,8 @@ import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.components.glass.glassEnabledKey
-import app.n_zik.android.components.glass.glassIndicatorOpacityKey
+import app.n_zik.android.components.glass.policy.glassEnabledKey
+import app.n_zik.android.components.glass.policy.glassIndicatorOpacityKey
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals

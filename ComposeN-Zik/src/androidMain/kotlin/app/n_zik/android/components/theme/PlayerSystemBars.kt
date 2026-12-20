@@ -14,8 +14,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import app.n_zik.android.MainActivity
-import app.n_zik.android.components.glass.LocalGlassMenuHost
-import app.n_zik.android.components.glass.neutralForeground
+import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
+import app.n_zik.android.components.glass.material.neutralForeground
 import app.n_zik.android.components.player.PlayerBackdropRegionSample
 import app.n_zik.android.components.player.PlayerBackdropSampling
 import app.n_zik.android.compose.persist.findActivityNullable

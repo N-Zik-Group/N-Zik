@@ -10,7 +10,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import app.n_zik.android.BuildConfig
-import app.n_zik.android.components.glass.defaultGlassQuality
+import app.n_zik.android.components.glass.policy.defaultGlassQuality
 import app.n_zik.android.R
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.utils.coroutines.NzikDispatchers

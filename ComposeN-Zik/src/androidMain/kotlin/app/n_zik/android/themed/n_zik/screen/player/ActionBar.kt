@@ -64,7 +64,7 @@ import app.n_zik.android.enums.PlayerBackgroundColors
 import app.n_zik.android.enums.SongsNumber
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.themed.IconButton
-import app.n_zik.android.components.glass.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.player.rememberPlayerActionToolbarLayout
 import app.n_zik.android.components.player.rememberPlayerActionBarWidth
 import app.n_zik.android.components.player.playerActionQueueTap

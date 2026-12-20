@@ -33,10 +33,10 @@ import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.utils.LANDSCAPE_BARS_ANIMATION_MS
 import app.n_zik.android.components.navigation.CommittedNavigationPresentation
 import app.n_zik.android.components.navigation.navigationPresentationInput
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.LocalGlassBackdrop
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.material.LocalGlassBackdrop
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.navigation.header.UnifiedTopNavigationGlass
 import app.n_zik.android.navigationSurfaceColor
 import kotlin.math.roundToInt

@@ -15,9 +15,9 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import app.n_zik.android.components.glass.blockGlassCoveredInput
-import app.n_zik.android.components.glass.LocalGlassUnderlayCovered
-import app.n_zik.android.components.glass.LocalGlassOpticalUnderlayCovered
+import app.n_zik.android.components.glass.dialog.blockGlassCoveredInput
+import app.n_zik.android.components.glass.policy.LocalGlassUnderlayCovered
+import app.n_zik.android.components.glass.policy.LocalGlassOpticalUnderlayCovered
 
 /** Geometry belonging to an unplaced page must not obstruct player toasts. */
 val LocalPlayerCoveredPage = staticCompositionLocalOf { false }

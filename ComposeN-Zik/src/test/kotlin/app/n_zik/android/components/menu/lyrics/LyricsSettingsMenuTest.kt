@@ -29,7 +29,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.enums.MenuStyle
 import app.n_zik.android.enums.lyrics.LyricsType
 import app.n_zik.android.ui.styling.Appearance

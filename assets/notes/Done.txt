@@ -2860,3 +2860,11 @@ Refactor:
   - Moved the artist header, library action and local songs into components.ui.screens.artist.
   - Moved queue controls and Smart Shuffle into ui.screens.player with their tests. QueueToolbarControls.kt keeps the existing Queue.kt intact.
   - Moved PlaylistFilterTest and PlaylistDownloadBatchOffMainTest into ui.screens.playlist alongside the code they exercise.
+- refactor(glass): organize components and tests by responsibility
+  - Moved 84 Kotlin sources and 151 test files into dedicated packages, keeping backdrop and both license notices in place.
+  - Updated callers and .github/maintenance/reference.json to follow the new paths and removed the obsolete layout exception.
+  - Preserved Glass preferences, rendering behavior and public settings.
+Other:
+- test(player): align Glass download simulations with visible downloads
+  - Updated both mocks in PlayerGlassDownloadScenarios.kt to use visibleDownloads, the collection read by the controls.
+  - Kept the existing assertions for PlayerGlassActionsTest.

@@ -23,8 +23,8 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DefaultDialog
 import app.n_zik.android.components.dialog.common.DialogButton
-import app.n_zik.android.components.glass.GlassCustomChip
-import app.n_zik.android.components.glass.GlassOutlinedTextField as OutlinedTextField
+import app.n_zik.android.components.glass.controls.GlassCustomChip
+import app.n_zik.android.components.glass.controls.GlassOutlinedTextField as OutlinedTextField
 import app.n_zik.android.components.settings.common.SettingsCardSectionDivider
 import app.n_zik.android.components.settings.common.settingsSearchTarget
 import app.n_zik.android.extensions.discord.DiscordTemplateFieldActions

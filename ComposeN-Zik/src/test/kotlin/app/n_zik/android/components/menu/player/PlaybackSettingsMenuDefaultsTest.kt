@@ -57,7 +57,7 @@ import app.n_zik.android.utils.volumeNormalizationKey
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.playback.services.PlayerServiceModern
 import io.mockk.every
 import io.mockk.mockk

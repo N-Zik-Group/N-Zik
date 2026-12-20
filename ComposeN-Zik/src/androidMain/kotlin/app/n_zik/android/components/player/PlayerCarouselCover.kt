@@ -11,15 +11,15 @@ import androidx.compose.ui.zIndex
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.OverlayFade
-import app.n_zik.android.components.glass.hasOverlayContent
-import app.n_zik.android.components.glass.rememberOverlayTransition
-import app.n_zik.android.components.glass.LocalGlassOverlayArtworkBackdrop
-import app.n_zik.android.components.glass.glassContentCaptureEnabled
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.overlay.OverlayFade
+import app.n_zik.android.components.glass.overlay.hasOverlayContent
+import app.n_zik.android.components.glass.overlay.rememberOverlayTransition
+import app.n_zik.android.components.glass.overlay.LocalGlassOverlayArtworkBackdrop
+import app.n_zik.android.components.glass.policy.glassContentCaptureEnabled
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.components.player.lyrics.LyricsScreen

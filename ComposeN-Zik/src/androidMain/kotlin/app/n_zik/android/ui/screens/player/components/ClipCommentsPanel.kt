@@ -37,8 +37,8 @@ import app.n_zik.android.artistThumbnailShape
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.settings.SettingsInputDialog
-import app.n_zik.android.components.glass.GlassDescriptionExpansion
-import app.n_zik.android.components.glass.PageTextButton
+import app.n_zik.android.components.glass.controls.GlassDescriptionExpansion
+import app.n_zik.android.components.glass.controls.PageTextButton
 import app.n_zik.android.components.menu.MenuConstants
 import app.n_zik.android.components.ui.insetPressIndication
 import app.n_zik.android.components.ui.screens.CollectionPageStatus

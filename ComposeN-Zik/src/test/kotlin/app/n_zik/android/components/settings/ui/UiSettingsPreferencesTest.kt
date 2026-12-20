@@ -12,7 +12,7 @@ import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.DefaultLightColorPalette
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.components.settings.appearance.applyAppearanceDefaults
 import app.n_zik.android.components.settings.common.SettingsEntryTargets
 import app.n_zik.android.components.theme.dynamicThemeRespectBrightnessKey

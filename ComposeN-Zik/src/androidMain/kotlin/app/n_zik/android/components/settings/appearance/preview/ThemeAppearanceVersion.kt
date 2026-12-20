@@ -19,8 +19,8 @@ import app.n_zik.android.utils.showHistoryPlaylistKey
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassAreaMode
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassAreaMode
 import app.n_zik.android.components.navigation.dock.DockToolbarPreferences
 import app.n_zik.android.enums.BackgroundProgress
 import app.n_zik.android.utils.backgroundProgressKey

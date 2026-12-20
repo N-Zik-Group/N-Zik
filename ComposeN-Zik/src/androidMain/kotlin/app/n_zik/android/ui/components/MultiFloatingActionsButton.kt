@@ -1,6 +1,6 @@
 package app.n_zik.android.ui.components
 
-import app.n_zik.android.components.glass.glassGlobalIndication
+import app.n_zik.android.components.glass.feedback.glassGlobalIndication
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Spring
@@ -56,11 +56,11 @@ import app.n_zik.android.utils.multiFloatActionIconOffsetYkey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassFloatingActionIcon
-import app.n_zik.android.components.glass.glassNativeActionContour
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.actions.GlassFloatingActionIcon
+import app.n_zik.android.components.glass.actions.glassNativeActionContour
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.navigation.FloatingMultiActionSize
 import app.n_zik.android.components.navigation.movableFloatingAction
 import app.n_zik.android.surfaceColor

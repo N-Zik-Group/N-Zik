@@ -29,10 +29,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.robolectric.Shadows.shadowOf
 
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassAreaMode
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassAreaMode
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.utils.preferences
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)

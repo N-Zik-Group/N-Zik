@@ -78,7 +78,7 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.artist.ChangeArtistBrowseIdDialog
 import app.n_zik.android.components.dialog.artist.ChangeArtistCoverDialog
 import app.n_zik.android.components.dialog.artist.ChangeArtistTitleDialog
-import app.n_zik.android.components.glass.GlassHorizontalSeparator
+import app.n_zik.android.components.glass.material.GlassHorizontalSeparator
 import app.n_zik.android.components.menu.ObserveMenuProfile
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.tab.Radio

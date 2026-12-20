@@ -11,7 +11,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.media3.common.PlaybackException
 
-import app.n_zik.android.components.glass.rememberOverlayTransition
+import app.n_zik.android.components.glass.overlay.rememberOverlayTransition
 import app.n_zik.android.components.menu.player.PlayerStatsMenuControl
 import app.n_zik.android.components.player.playerStandaloneLyricsVisible
 import app.n_zik.android.components.player.playerStandaloneVisualizerVisible

@@ -43,7 +43,7 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.typography
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.components.glass.LocalSwipeRestingBackground
+import app.n_zik.android.components.glass.material.LocalSwipeRestingBackground
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.models.NavigationEndpoint
 

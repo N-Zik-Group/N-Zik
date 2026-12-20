@@ -6,12 +6,12 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.CompositionLocalProvider
-import app.n_zik.android.components.glass.LocalGlassScope
-import app.n_zik.android.components.glass.LocalGlassContainerBackdrop
+import app.n_zik.android.components.glass.policy.LocalGlassScope
+import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
 import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.components.glass.glassContentCaptureEnabled
+import app.n_zik.android.components.glass.policy.glassContentCaptureEnabled
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.showNextSongsInPlayerKey
 import androidx.compose.runtime.Composable
@@ -29,12 +29,12 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.usesGlassMaterial
-import app.n_zik.android.components.glass.usesGlassContour
-import app.n_zik.android.components.glass.isGlassMotionAllowed
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.usesGlassContour
+import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
 import kotlin.math.roundToInt
 
 /** Actual lower capsule bounds shared by the player controls and action toolbar. */

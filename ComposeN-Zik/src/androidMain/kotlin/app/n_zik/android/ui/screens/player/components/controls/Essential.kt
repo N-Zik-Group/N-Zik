@@ -48,13 +48,13 @@ import kotlinx.coroutines.launch
 
 import app.n_zik.android.appContext
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.playerControlGlyphColor
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.surfaceGlyphColor
-import app.n_zik.android.components.glass.surfaceProgressTrackColor
-import app.n_zik.android.components.glass.surfaceSourcePalette
-import app.n_zik.android.components.glass.TextContrast
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.material.playerControlGlyphColor
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.material.surfaceGlyphColor
+import app.n_zik.android.components.glass.material.surfaceProgressTrackColor
+import app.n_zik.android.components.glass.material.surfaceSourcePalette
+import app.n_zik.android.components.glass.material.TextContrast
 import app.n_zik.android.components.player.LocalCarouselButtonNavigation
 import app.n_zik.android.components.player.LocalPlayerArtworkUnderControls
 import app.n_zik.android.components.player.monochromeControlsColor

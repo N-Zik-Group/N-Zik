@@ -39,10 +39,10 @@ import app.n_zik.android.utils.color
 import app.n_zik.android.utils.secondary
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.components.ui.iconBadgeBackground
-import app.n_zik.android.components.glass.GlassControlOverflowColumn
-import app.n_zik.android.components.glass.glassOverflowFade
-import app.n_zik.android.components.glass.isGlassMotionAllowed
-import app.n_zik.android.components.glass.rememberGlassSettings
+import app.n_zik.android.components.glass.controls.GlassControlOverflowColumn
+import app.n_zik.android.components.glass.material.glassOverflowFade
+import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.menu.menuPageInteraction
 import app.n_zik.android.colorPalette
 import app.n_zik.android.surfaceColor

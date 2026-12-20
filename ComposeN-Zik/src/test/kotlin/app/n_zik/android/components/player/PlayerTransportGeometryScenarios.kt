@@ -48,16 +48,16 @@ import org.junit.Assert.assertTrue
 import org.robolectric.Shadows.shadowOf
 
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassStore
-import app.n_zik.android.components.glass.LocalGlassContainerBackdrop
+import app.n_zik.android.components.glass.policy.GlassStore
+import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
-import app.n_zik.android.components.glass.glassAmountKey
-import app.n_zik.android.components.glass.glassBlurKey
-import app.n_zik.android.components.glass.glassDepthKey
-import app.n_zik.android.components.glass.glassEnabledKey
-import app.n_zik.android.components.glass.glassFilmKey
-import app.n_zik.android.components.glass.glassRimKey
-import app.n_zik.android.components.glass.glassTintStrengthKey
+import app.n_zik.android.components.glass.policy.glassAmountKey
+import app.n_zik.android.components.glass.policy.glassBlurKey
+import app.n_zik.android.components.glass.policy.glassDepthKey
+import app.n_zik.android.components.glass.policy.glassEnabledKey
+import app.n_zik.android.components.glass.policy.glassFilmKey
+import app.n_zik.android.components.glass.policy.glassRimKey
+import app.n_zik.android.components.glass.policy.glassTintStrengthKey
 import app.n_zik.android.enums.PlayerPlayButtonType
 import app.n_zik.android.playback.services.PlayerServiceModern
 import app.n_zik.android.ui.screens.player.components.controls.ControlsEssential

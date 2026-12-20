@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
 
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.LocalSwipeMovingContent
+import app.n_zik.android.components.glass.material.LocalSwipeMovingContent
 import app.n_zik.android.components.ui.ObserveSwipeActionSettling
 import app.n_zik.android.components.ui.SwipeActionGate
 import app.n_zik.android.components.ui.observeSwipeActionGesture

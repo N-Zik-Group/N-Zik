@@ -17,7 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassSuggestionChip
+import app.n_zik.android.components.glass.controls.GlassSuggestionChip
 import app.n_zik.android.typography
 import app.n_zik.android.utils.semiBold
 

@@ -1,6 +1,6 @@
 package app.n_zik.android.components.settings.appearance.preview
 
-import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.components.glass.policy.glassEnabledKey
 
 internal fun collectThemeSettingMetadata(
     fields: ThemeFields.(ThemeCategory, Int) -> Unit,

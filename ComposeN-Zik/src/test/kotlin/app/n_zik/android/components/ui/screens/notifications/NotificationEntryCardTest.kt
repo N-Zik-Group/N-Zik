@@ -16,9 +16,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassQuality
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.LocalGlassPreviewSettings
+import app.n_zik.android.components.glass.policy.GlassQuality
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.components.settings.common.SettingsSectionCard
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.styling.Appearance

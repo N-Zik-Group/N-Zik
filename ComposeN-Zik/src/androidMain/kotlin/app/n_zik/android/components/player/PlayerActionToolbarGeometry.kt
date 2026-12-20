@@ -14,10 +14,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.usesGlassContour
-import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.usesGlassContour
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
 
 /** Reserve each action's touch width while its visible glyph retains its native size. */
 internal fun playerBottomActionSpacing(

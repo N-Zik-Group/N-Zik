@@ -55,8 +55,8 @@ import app.n_zik.android.utils.showlyricsthumbnailKey
 import app.n_zik.android.utils.showthumbnailKey
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.LocalPlayerSheetState
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.FormatTable
 import app.n_zik.android.core.database.SongTable

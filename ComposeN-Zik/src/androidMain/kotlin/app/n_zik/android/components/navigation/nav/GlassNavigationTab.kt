@@ -13,10 +13,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import app.n_zik.android.components.glass.glassPaneForeground
-import app.n_zik.android.components.glass.IconContrast
-import app.n_zik.android.components.glass.glassSurfaceDarkness
-import app.n_zik.android.components.glass.TextContrast
+import app.n_zik.android.components.glass.material.glassPaneForeground
+import app.n_zik.android.components.glass.material.IconContrast
+import app.n_zik.android.components.glass.policy.glassSurfaceDarkness
+import app.n_zik.android.components.glass.material.TextContrast
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
@@ -36,9 +36,9 @@ import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.constrainHeight
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.ui.components.themed.Button
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.colorPalette
 import app.n_zik.android.uiRoundnessShape
 

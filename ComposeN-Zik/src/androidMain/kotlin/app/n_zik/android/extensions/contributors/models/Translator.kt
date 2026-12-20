@@ -35,7 +35,7 @@ import app.n_zik.android.uiRoundnessShape
 
 import com.google.gson.annotations.SerializedName
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.glassImageBorder
+import app.n_zik.android.components.glass.material.glassImageBorder
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.colorPalette

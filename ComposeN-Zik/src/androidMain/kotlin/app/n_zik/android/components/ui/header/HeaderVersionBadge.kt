@@ -22,9 +22,9 @@ import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.typography
-import app.n_zik.android.components.glass.GlassCustomChip
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.rememberGlassSettings
+import app.n_zik.android.components.glass.controls.GlassCustomChip
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.ui.iconBadgeBackground
 
 /** Reference title used to measure the width cap for every header badge. */

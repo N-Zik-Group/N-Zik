@@ -11,14 +11,14 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassAreaMode
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.glassOverflowFade
-import app.n_zik.android.components.glass.isGlassMotionAllowed
-import app.n_zik.android.components.glass.mode
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassAreaMode
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.material.glassOverflowFade
+import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
+import app.n_zik.android.components.glass.policy.mode
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.menu.menuPageInteraction
 
 internal const val SETTINGS_CARD_ENTER_MILLIS = 280

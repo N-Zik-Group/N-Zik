@@ -27,9 +27,9 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.GlassActionCellHeight
-import app.n_zik.android.components.glass.LocalGlassPreviewSettings
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.actions.GlassActionCellHeight
+import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.components.player.PlayerBottomActionCellHeight
 import app.n_zik.android.enums.PlayerOpeningMode
 import app.n_zik.android.ui.screens.player.components.PlayerAudioVideoToggle

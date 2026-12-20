@@ -69,7 +69,7 @@ import app.n_zik.android.ui.components.InterfaceLayoutDirection
 import app.n_zik.android.utils.colorPaletteNameKey
 import app.n_zik.android.utils.setActiveProfile
 import app.n_zik.android.components.dialog.common.RestartAppDialog
-import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.components.dialog.settings.HomeTabsSettingsDialog
 import app.n_zik.android.components.search.SearchHistoryStore
 import app.n_zik.android.Dependencies

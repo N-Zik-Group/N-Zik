@@ -53,9 +53,9 @@ import app.n_zik.android.components.dialog.settings.HomeSongsToolbarSettingsDial
 import app.n_zik.android.components.dialog.song.UpdateSongDialog
 import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
-import app.n_zik.android.components.glass.GlassFloatingActions
-import app.n_zik.android.components.glass.glassFloatingActionContent
-import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
+import app.n_zik.android.components.glass.actions.GlassFloatingActions
+import app.n_zik.android.components.glass.actions.glassFloatingActionContent
+import app.n_zik.android.components.glass.actions.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
 import app.n_zik.android.components.settings.accounts.isYouTubeSyncEnabled

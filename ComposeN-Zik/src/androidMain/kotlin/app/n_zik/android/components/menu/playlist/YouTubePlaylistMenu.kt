@@ -48,7 +48,7 @@ import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.DialogFrame
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.media.extractYouTubePlaylistId
-import app.n_zik.android.components.glass.GlassTextField
+import app.n_zik.android.components.glass.controls.GlassTextField
 import app.n_zik.android.components.ui.NzikCheckbox
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.core.youtube.rememberYouTubeAction

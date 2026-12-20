@@ -13,7 +13,7 @@ import app.n_zik.android.utils.playerTimelineTypeKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.LocalPlayerSheetState
-import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.playback.services.PlayerServiceModern
 import io.mockk.every
 import io.mockk.mockk
@@ -47,9 +47,9 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassAreaMode
-import app.n_zik.android.components.glass.GlassSettings
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassAreaMode
+import app.n_zik.android.components.glass.policy.GlassSettings
 import org.junit.Assert.assertEquals
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertTrue

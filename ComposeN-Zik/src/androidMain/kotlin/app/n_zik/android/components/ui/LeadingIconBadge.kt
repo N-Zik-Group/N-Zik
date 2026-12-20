@@ -13,14 +13,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.LocalNativeQueueRows
-import app.n_zik.android.components.glass.forArea
-import app.n_zik.android.components.glass.glassFilmColor
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.surfaceGlyphColor
-import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.queue.LocalNativeQueueRows
+import app.n_zik.android.components.glass.policy.forArea
+import app.n_zik.android.components.glass.material.glassFilmColor
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.material.surfaceGlyphColor
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.uiRoundnessShape
 
 /** Settings-style accent badge centered in the caller's existing leading-icon slot. */

@@ -33,10 +33,10 @@ import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.colorPalette
 import app.n_zik.android.navigationSurfaceColor
-import app.n_zik.android.components.glass.IconContrast
-import app.n_zik.android.components.glass.contrastAdjustedAccent
-import app.n_zik.android.components.glass.contrastAgainst
-import app.n_zik.android.components.glass.effectiveSurfaceColor
+import app.n_zik.android.components.glass.material.IconContrast
+import app.n_zik.android.components.glass.material.contrastAdjustedAccent
+import app.n_zik.android.components.glass.material.contrastAgainst
+import app.n_zik.android.components.glass.material.effectiveSurfaceColor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.random.Random

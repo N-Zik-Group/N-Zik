@@ -9,16 +9,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.PageButton
-import app.n_zik.android.components.glass.GlassNativeSurfaceBounds
-import app.n_zik.android.components.glass.NativeButtonSurfaceProbe
-import app.n_zik.android.components.glass.NativePageButtonFeedback
-import app.n_zik.android.components.glass.PageTextButton
-import app.n_zik.android.components.glass.glassAreaContour
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.usesGlassContour
-import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.controls.PageButton
+import app.n_zik.android.components.glass.feedback.GlassNativeSurfaceBounds
+import app.n_zik.android.components.glass.controls.NativeButtonSurfaceProbe
+import app.n_zik.android.components.glass.controls.NativePageButtonFeedback
+import app.n_zik.android.components.glass.controls.PageTextButton
+import app.n_zik.android.components.glass.material.glassAreaContour
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.usesGlassContour
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.uiRoundnessShape
 
 /** Permission actions keep their native variant and replace its surface only in Glass. */

@@ -1,6 +1,6 @@
 package app.n_zik.android.components.player
 
-import app.n_zik.android.components.glass.GlassSettings
+import app.n_zik.android.components.glass.policy.GlassSettings
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 

@@ -21,10 +21,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 import app.n_zik.android.MainActivity
-import app.n_zik.android.components.glass.GlassMenuHostState
-import app.n_zik.android.components.glass.PlayerArtworkObservation
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.rememberPlayerArtworkObservation
+import app.n_zik.android.components.glass.overlay.GlassMenuHostState
+import app.n_zik.android.components.glass.artwork.PlayerArtworkObservation
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.artwork.rememberPlayerArtworkObservation
 import app.n_zik.android.components.player.ArtworkDisplayColors
 import app.n_zik.android.components.player.SharedArtworkColors
 import app.n_zik.android.components.player.rememberArtworkDisplayResult

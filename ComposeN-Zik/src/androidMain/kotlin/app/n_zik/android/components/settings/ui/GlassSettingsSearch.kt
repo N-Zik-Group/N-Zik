@@ -3,11 +3,11 @@ package app.n_zik.android.components.settings.ui
 import android.content.Context
 import android.os.Build
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassRenderer
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.GlassTintSource
-import app.n_zik.android.components.glass.glassRenderer
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassRenderer
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.GlassTintSource
+import app.n_zik.android.components.glass.policy.glassRenderer
 import app.n_zik.android.components.settings.common.SettingsCardRegistryEntry
 import app.n_zik.android.components.settings.common.SettingsEntryTarget
 

@@ -7,12 +7,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.inScope
-import app.n_zik.android.components.glass.usesGlassContour
-import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.inScope
+import app.n_zik.android.components.glass.policy.usesGlassContour
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
 
 /** A slot is added only after the original visibility and offline conditions pass. */
 class PlayerActionSlot(

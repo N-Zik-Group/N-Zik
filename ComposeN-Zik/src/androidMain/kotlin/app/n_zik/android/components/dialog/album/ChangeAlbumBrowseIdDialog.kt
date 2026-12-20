@@ -46,9 +46,9 @@ import app.n_zik.android.components.dialog.common.InteractiveDialog
 import app.n_zik.android.components.dialog.common.rememberBrowseIdSearch
 import app.n_zik.android.components.dialog.common.saveEntityBrowseId
 import app.n_zik.android.components.dialog.common.saveTrackBrowseId
-import app.n_zik.android.components.glass.GlassDialogIconButton as IconButton
-import app.n_zik.android.components.glass.GlassTextField
-import app.n_zik.android.components.glass.glassDialogButtonBackground
+import app.n_zik.android.components.glass.dialog.GlassDialogIconButton as IconButton
+import app.n_zik.android.components.glass.controls.GlassTextField
+import app.n_zik.android.components.glass.dialog.glassDialogButtonBackground
 import app.n_zik.android.components.song.trackAlbumSearchQuery
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.linkTrackAlbumManually

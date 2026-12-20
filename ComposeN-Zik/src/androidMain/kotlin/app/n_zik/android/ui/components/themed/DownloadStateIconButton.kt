@@ -24,7 +24,7 @@ import app.n_zik.android.utils.DOWNLOAD_INDICATOR_SIZE_NORMAL
 import app.n_zik.android.utils.DOWNLOAD_INDICATOR_STROKE_WIDTH
 import app.n_zik.android.utils.getDownloadProgress
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.glassGlobalIndication
+import app.n_zik.android.components.glass.feedback.glassGlobalIndication
 import app.n_zik.android.components.ui.DownloadIconButton
 import app.n_zik.android.components.ui.nativeControlIndication
 import app.n_zik.android.components.ui.reservedIconActionCanvas

@@ -28,7 +28,7 @@ import app.n_zik.android.ui.styling.Typography
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.setActiveProfile
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.components.glass.policy.glassEnabledKey
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

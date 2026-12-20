@@ -42,10 +42,10 @@ import app.n_zik.android.utils.setActiveProfile
 import app.n_zik.android.R
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.components.SongItem
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassAreaMode
-import app.n_zik.android.components.glass.GlassStore
-import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassAreaMode
+import app.n_zik.android.components.glass.policy.GlassStore
+import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.components.settings.common.SettingsSectionCard
 import app.n_zik.android.playback.services.PlayerServiceModern
 import io.mockk.every

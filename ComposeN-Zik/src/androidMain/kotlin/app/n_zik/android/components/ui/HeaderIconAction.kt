@@ -5,8 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
-import app.n_zik.android.components.glass.GlassSectionAction
-import app.n_zik.android.components.glass.GlassSectionActions
+import app.n_zik.android.components.glass.actions.GlassSectionAction
+import app.n_zik.android.components.glass.actions.GlassSectionActions
 import app.n_zik.android.components.navigation.header.HeaderNativeActionIconSize
 
 /** Artwork actions use the same Normal and Glass geometry as other section headers. */

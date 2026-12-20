@@ -12,8 +12,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.components.glass.GlassOverlayScene
-import app.n_zik.android.components.glass.GlassScope
+import app.n_zik.android.components.glass.overlay.GlassOverlayScene
+import app.n_zik.android.components.glass.policy.GlassScope
 
 /** Owns the lyrics scene separately from foreground utility controls. */
 @Composable

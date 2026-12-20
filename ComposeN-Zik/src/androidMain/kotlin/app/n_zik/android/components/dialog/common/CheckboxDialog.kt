@@ -1,6 +1,6 @@
 package app.n_zik.android.components.dialog.common
 
-import app.n_zik.android.components.glass.glassGlobalIndication
+import app.n_zik.android.components.glass.feedback.glassGlobalIndication
 
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState

@@ -6,9 +6,9 @@ import org.json.JSONArray
 
 import app.n_zik.android.components.dialog.settings.MiniPlayerButtonsSettingsDialog
 import app.n_zik.android.components.dialog.settings.PlayerActionBarSettingsDialog
-import app.n_zik.android.components.glass.GlassProfilePreferences
-import app.n_zik.android.components.glass.glassEnabledKey
-import app.n_zik.android.components.glass.validGlassPreferenceValue
+import app.n_zik.android.components.glass.profile.GlassProfilePreferences
+import app.n_zik.android.components.glass.policy.glassEnabledKey
+import app.n_zik.android.components.glass.policy.validGlassPreferenceValue
 import app.n_zik.android.components.settings.appearance.preview.ThemeStoreLibrary
 import app.n_zik.android.components.settings.appearance.preview.portablePlainSettingTypes
 import app.n_zik.android.components.settings.appearance.preview.stockLibraryToolbarKeys

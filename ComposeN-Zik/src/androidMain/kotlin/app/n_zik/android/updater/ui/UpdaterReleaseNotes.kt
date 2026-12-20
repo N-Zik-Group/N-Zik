@@ -45,7 +45,7 @@ import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.appTextResources
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.NativeIconActionSize
+import app.n_zik.android.components.glass.actions.NativeIconActionSize
 import app.n_zik.android.components.ui.LeadingIconBadge
 import app.n_zik.android.core.network.client.NetworkClientFactory
 import app.n_zik.android.enums.ColorPaletteMode

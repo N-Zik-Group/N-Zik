@@ -22,14 +22,14 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.colorPalette
 import app.n_zik.android.exactUiRoundnessShape
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.glassAreaContour
-import app.n_zik.android.components.glass.GlassAreaMode
-import app.n_zik.android.components.glass.mode
-import app.n_zik.android.components.glass.forArea
-import app.n_zik.android.components.glass.isGlassMotionAllowed
-import app.n_zik.android.components.glass.GlassSwitch
-import app.n_zik.android.components.glass.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.material.glassAreaContour
+import app.n_zik.android.components.glass.policy.GlassAreaMode
+import app.n_zik.android.components.glass.policy.mode
+import app.n_zik.android.components.glass.policy.forArea
+import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
+import app.n_zik.android.components.glass.controls.GlassSwitch
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
 
 @Composable
 fun Switch(

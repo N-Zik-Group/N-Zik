@@ -26,14 +26,16 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.unit.dp
+import app.n_zik.android.components.glass.policy.GlassQuality
+import app.n_zik.android.components.glass.policy.GlassRenderer
 import app.n_zik.android.enums.PlayerTimelineType
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.GlassContextArea
-import app.n_zik.android.components.glass.usesGlassMaterial
-import app.n_zik.android.components.glass.GlassAreaMode
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.LocalGlassContainerBackdrop
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.policy.GlassContextArea
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.GlassAreaMode
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
 import app.n_zik.android.extensions.audiobar.views.ProgressPercentage
 import app.n_zik.android.extensions.audiobar.views.SeekBarVisualizer
@@ -76,7 +78,7 @@ class PlayerSeekGlassTest {
                 val source = rememberCanvasBackdrop { samples++; drawRect(Color.Red) }
                 CompositionLocalProvider(LocalGlassContainerBackdrop provides source) {
                     PlayerSeekGlass(PlayerTimelineType.Default, true,
-                        GlassSettings(quality = app.n_zik.android.components.glass.GlassQuality.Performance),
+                        GlassSettings(quality = GlassQuality.Performance),
                         fraction = { .5f }) { thumb ->
                         thumbState = thumb
                         playerSeekOpticalScenarios.NativeBar(PlayerTimelineType.Default, { dragCalls++ }, {}, thumb)
@@ -91,7 +93,7 @@ class PlayerSeekGlassTest {
         compose.mainClock.advanceTimeBy(32)
         compose.waitForIdle()
         compose.onNodeWithTag("player.seek.glassThumb").captureToImage()
-        assertEquals(app.n_zik.android.components.glass.GlassRenderer.Tint, requireNotNull(thumbState).renderer)
+        assertEquals(GlassRenderer.Tint, requireNotNull(thumbState).renderer)
         assertEquals("Performance must not sample/refraction-render the player", 0, samples)
         compose.onNodeWithTag("native").performTouchInput { up() }
         compose.mainClock.advanceTimeBy(1000)

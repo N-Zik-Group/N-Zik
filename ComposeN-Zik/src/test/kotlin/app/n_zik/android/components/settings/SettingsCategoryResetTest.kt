@@ -43,10 +43,10 @@ import app.n_zik.android.components.settings.common.LISTEN_TOGETHER_RESET_SCOPE
 import app.n_zik.android.components.settings.common.SettingsResetChooserTarget
 import app.n_zik.android.components.settings.common.SettingsResetDownloadsTarget
 import app.n_zik.android.components.settings.common.resetScopeForTarget
-import app.n_zik.android.components.glass.GlassStore
-import app.n_zik.android.components.glass.GlassQuality
-import app.n_zik.android.components.glass.glassEnabledKey
-import app.n_zik.android.components.glass.glassFilmKey
+import app.n_zik.android.components.glass.policy.GlassStore
+import app.n_zik.android.components.glass.policy.GlassQuality
+import app.n_zik.android.components.glass.policy.glassEnabledKey
+import app.n_zik.android.components.glass.policy.glassFilmKey
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag

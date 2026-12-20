@@ -41,7 +41,7 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.logs.CopyLogsDialog
 import app.n_zik.android.components.dialog.logs.CrashLogDialog
 import app.n_zik.android.components.dialog.logs.DebugLogDialog
-import app.n_zik.android.components.glass.SampledMenuSheet
+import app.n_zik.android.components.glass.menu.SampledMenuSheet
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.ui.UiIconButton as IconButton
 import app.n_zik.android.core.backup.BackupManager

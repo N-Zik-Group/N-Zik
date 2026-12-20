@@ -47,7 +47,7 @@ import app.n_zik.android.LocalDownloadStatesMap
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.SongItem
-import app.n_zik.android.components.glass.glassMoodCardBackground
+import app.n_zik.android.components.glass.material.glassMoodCardBackground
 import app.n_zik.android.components.menu.album.OnlineAlbumItemMenu
 import app.n_zik.android.components.menu.artist.OnlineArtistItemMenu
 import app.n_zik.android.components.menu.playlist.OnlinePlaylistItemMenu

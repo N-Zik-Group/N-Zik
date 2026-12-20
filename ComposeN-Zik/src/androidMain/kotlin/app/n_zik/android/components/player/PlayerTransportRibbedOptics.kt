@@ -1,8 +1,8 @@
 // Lens mapping adapted from vendored Kyant0/backdrop (Apache-2.0); see backdrop/internal/Shaders.kt.
 package app.n_zik.android.components.player
 
-import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.inScope
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.policy.inScope
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Shader
@@ -23,12 +23,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.glassAreaContour
-import app.n_zik.android.components.glass.glassEdgeLightColor
-import app.n_zik.android.components.glass.glassTint
-import app.n_zik.android.components.glass.usesGlassContour
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.material.glassAreaContour
+import app.n_zik.android.components.glass.material.glassEdgeLightColor
+import app.n_zik.android.components.glass.policy.glassTint
+import app.n_zik.android.components.glass.policy.usesGlassContour
 import app.n_zik.android.components.glass.backdrop.BackdropEffectScope
 import app.n_zik.android.components.glass.backdrop.asAndroidRuntimeShader
 import app.n_zik.android.components.glass.backdrop.effects.runtimeShaderEffect

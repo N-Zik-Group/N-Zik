@@ -28,7 +28,7 @@ import androidx.media3.common.util.UnstableApi
 
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassOverlayIconButton as IconButton
+import app.n_zik.android.components.glass.overlay.GlassOverlayIconButton as IconButton
 import app.n_zik.android.components.player.PlayerTransportControlMotion
 import app.n_zik.android.components.player.playerTransportFeedback
 import app.n_zik.android.components.player.playerTransportFilledBackground

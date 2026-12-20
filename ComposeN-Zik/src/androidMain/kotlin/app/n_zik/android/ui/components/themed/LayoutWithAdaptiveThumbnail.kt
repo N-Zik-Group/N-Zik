@@ -19,7 +19,7 @@ import androidx.media3.common.util.UnstableApi
 
 import app.n_zik.android.ui.components.ShimmerFade
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.glassImageShapeIntersection
+import app.n_zik.android.components.glass.material.glassImageShapeIntersection
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.thumbnailShape
 import app.n_zik.android.ui.components.ArtworkShimmerPlaceholder

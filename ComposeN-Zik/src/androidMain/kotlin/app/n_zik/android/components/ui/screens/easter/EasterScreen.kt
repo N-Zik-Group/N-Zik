@@ -24,9 +24,9 @@ import app.n_zik.android.appContext
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.easter.EasterAssetManager
 import app.n_zik.android.easter.EasterEgg
-import app.n_zik.android.components.glass.LocalGlassPreviewSettings
-import app.n_zik.android.components.glass.LocalGlassRippleActive
-import app.n_zik.android.components.glass.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
+import app.n_zik.android.components.glass.feedback.LocalGlassRippleActive
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import java.io.File
 
 @Composable

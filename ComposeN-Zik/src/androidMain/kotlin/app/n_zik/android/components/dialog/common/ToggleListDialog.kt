@@ -53,7 +53,7 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.glassDialogButtonBackground
+import app.n_zik.android.components.glass.dialog.glassDialogButtonBackground
 import app.n_zik.android.components.settings.common.LocalSettingsTargets
 import app.n_zik.android.components.settings.common.settingsSearchTarget
 import app.n_zik.android.surfaceColor
@@ -62,7 +62,7 @@ import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.semiBold
-import app.n_zik.android.components.glass.GlassDialogIconButton as IconButton
+import app.n_zik.android.components.glass.dialog.GlassDialogIconButton as IconButton
 import app.n_zik.android.components.menu.GlassDropdownMenu
 
 data class ToggleItem(

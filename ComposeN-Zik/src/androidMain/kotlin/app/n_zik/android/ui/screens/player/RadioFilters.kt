@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 
-import app.n_zik.android.components.glass.QueueFilterSurface
+import app.n_zik.android.components.glass.queue.QueueFilterSurface
 import app.n_zik.android.playback.utils.NZikRadio
 import app.n_zik.android.ui.components.ButtonsRow
 

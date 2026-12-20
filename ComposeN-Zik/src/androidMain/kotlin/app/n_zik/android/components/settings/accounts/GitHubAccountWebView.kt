@@ -40,7 +40,7 @@ import org.json.JSONObject
 
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.CustomModalBottomSheet
+import app.n_zik.android.components.glass.menu.CustomModalBottomSheet
 import app.n_zik.android.components.menu.MenuSheetDragHandle
 import app.n_zik.android.components.ui.AccountSheetWebView
 import app.n_zik.android.components.ui.InlineCircularLoader

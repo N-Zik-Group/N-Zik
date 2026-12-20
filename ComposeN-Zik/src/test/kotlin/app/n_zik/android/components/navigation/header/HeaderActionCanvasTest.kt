@@ -15,17 +15,25 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.DefaultDarkColorPalette
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.ui.styling.Typography
-import app.n_zik.android.R
-import app.n_zik.android.components.glass.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import app.n_zik.android.R
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassQuality
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
+import app.n_zik.android.components.glass.actions.GlassActionGroup
+import app.n_zik.android.components.glass.actions.GlassActionGroupItem
+import app.n_zik.android.components.glass.actions.GlassVerticalActionGroup
+import app.n_zik.android.components.glass.actions.LocalGlassActionCellSize
+import app.n_zik.android.components.glass.feedback.GlassRippleProvider
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.DefaultDarkColorPalette
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.ui.styling.Typography
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

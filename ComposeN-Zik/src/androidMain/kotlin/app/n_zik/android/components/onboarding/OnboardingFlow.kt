@@ -16,8 +16,8 @@ import androidx.compose.runtime.getValue
 
 import app.n_zik.android.components.dialog.common.RestartAppDialog
 import app.n_zik.android.components.dialog.common.SamsungStorageAdviceDialog
-import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.LocalGlassScope
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.policy.LocalGlassScope
 import app.n_zik.android.enums.OnboardingStep
 import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.utils.rememberPreference

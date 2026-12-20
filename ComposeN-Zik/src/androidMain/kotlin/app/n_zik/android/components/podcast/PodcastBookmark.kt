@@ -22,7 +22,7 @@ import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassToolbarRow
+import app.n_zik.android.components.glass.toolbar.GlassToolbarRow
 import app.n_zik.android.components.menu.playlist.PlaylistOwner
 import app.n_zik.android.components.menu.playlist.withSourcePlaylistOwner
 import app.n_zik.android.core.database.Database

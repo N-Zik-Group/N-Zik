@@ -39,20 +39,20 @@ import org.robolectric.annotation.GraphicsMode
 
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassAreaMode
-import app.n_zik.android.components.glass.GlassMenuHostState
-import app.n_zik.android.components.glass.GlassQuality
-import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.GlassStore
-import app.n_zik.android.components.glass.GlassTintSource
-import app.n_zik.android.components.glass.LocalGlassMenuHost
-import app.n_zik.android.components.glass.contextMode
-import app.n_zik.android.components.glass.glassEnabledKey
-import app.n_zik.android.components.glass.glassFilmKey
-import app.n_zik.android.components.glass.glassNavKey
-import app.n_zik.android.components.glass.glassProfileDefaults
-import app.n_zik.android.components.glass.mode
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassAreaMode
+import app.n_zik.android.components.glass.overlay.GlassMenuHostState
+import app.n_zik.android.components.glass.policy.GlassQuality
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.policy.GlassStore
+import app.n_zik.android.components.glass.policy.GlassTintSource
+import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
+import app.n_zik.android.components.glass.policy.contextMode
+import app.n_zik.android.components.glass.policy.glassEnabledKey
+import app.n_zik.android.components.glass.policy.glassFilmKey
+import app.n_zik.android.components.glass.policy.glassNavKey
+import app.n_zik.android.components.glass.policy.glassProfileDefaults
+import app.n_zik.android.components.glass.policy.mode
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.utils.preferences
 

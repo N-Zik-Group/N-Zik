@@ -55,9 +55,9 @@ import app.n_zik.android.components.dialog.common.RenderAboveMenu
 import app.n_zik.android.components.dialog.common.ValueSelectorDialog
 import app.n_zik.android.components.dialog.tab.DeleteAllDownloadedSongsDialog
 import app.n_zik.android.components.dialog.tab.DownloadAllSongsDialog
-import app.n_zik.android.components.glass.GlassFloatingActions
-import app.n_zik.android.components.glass.glassFloatingActionContent
-import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
+import app.n_zik.android.components.glass.actions.GlassFloatingActions
+import app.n_zik.android.components.glass.actions.glassFloatingActionContent
+import app.n_zik.android.components.glass.actions.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.components.menu.album.albumMenuPlaybackSongs
 import app.n_zik.android.components.menu.playlist.rememberAlbumPlaylistActions
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding

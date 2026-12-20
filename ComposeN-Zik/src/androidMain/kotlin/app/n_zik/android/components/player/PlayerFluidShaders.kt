@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.LinearGradientShader
 import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.lerp
-import app.n_zik.android.components.glass.GlassArtworkTint
+import app.n_zik.android.components.glass.artwork.GlassArtworkTint
 import app.n_zik.android.components.theme.LaunchedAppearanceAnimationEffect
 import app.n_zik.android.components.theme.animateAppearanceFraction
 import app.n_zik.android.ui.styling.ColorPalette

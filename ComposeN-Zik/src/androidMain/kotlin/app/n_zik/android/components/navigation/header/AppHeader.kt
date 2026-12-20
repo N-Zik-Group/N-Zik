@@ -2,13 +2,13 @@ package app.n_zik.android.components.navigation.header
 
 import app.n_zik.android.components.ui.screens.home.LocalSharedHomeHeaderGlass
 import app.n_zik.android.components.ui.screens.home.LocalHomeGlassInAppHeader
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.LocalGlassContainerBackdrop
-import app.n_zik.android.components.glass.LocalGlassMaterialSource
-import app.n_zik.android.components.glass.LocalGlassBackdrop
-import app.n_zik.android.components.glass.usesGlassMaterial
-import app.n_zik.android.components.glass.usesGlassContour
-import app.n_zik.android.components.glass.headerGlassMotionVisualOutset
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
+import app.n_zik.android.components.glass.material.capture.LocalGlassMaterialSource
+import app.n_zik.android.components.glass.material.LocalGlassBackdrop
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.usesGlassContour
+import app.n_zik.android.components.glass.feedback.headerGlassMotionVisualOutset
 import app.n_zik.android.core.navigation.navigationChromeTween
 import app.n_zik.android.core.navigation.rememberAppBackAction
 
@@ -43,7 +43,7 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.surfaceColor
 import app.n_zik.android.components.player.APP_HEADER_HEIGHT
 import app.n_zik.android.components.ui.header.CollapsingAppTitle
-import app.n_zik.android.components.glass.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.material3.LocalContentColor

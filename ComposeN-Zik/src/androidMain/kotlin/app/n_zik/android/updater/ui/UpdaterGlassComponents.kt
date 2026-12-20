@@ -6,9 +6,9 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
-import app.n_zik.android.components.glass.PageButtonFeedback
-import app.n_zik.android.components.glass.glassChipBackground
-import app.n_zik.android.components.glass.glassActionFilmColor
+import app.n_zik.android.components.glass.controls.PageButtonFeedback
+import app.n_zik.android.components.glass.controls.glassChipBackground
+import app.n_zik.android.components.glass.actions.glassActionFilmColor
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,14 +24,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.LocalGlassScope
-import app.n_zik.android.components.glass.PageButton
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.usesGlassContour
-import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.LocalGlassScope
+import app.n_zik.android.components.glass.controls.PageButton
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.usesGlassContour
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.settings.common.SettingsCardSurface
 import app.n_zik.android.uiRoundnessShape
 

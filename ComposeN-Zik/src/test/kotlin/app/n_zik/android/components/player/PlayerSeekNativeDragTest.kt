@@ -25,7 +25,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.components.glass.GlassSettings
+import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.enums.PlayerTimelineType
 import app.n_zik.android.extensions.audiobar.views.ProgressPercentage

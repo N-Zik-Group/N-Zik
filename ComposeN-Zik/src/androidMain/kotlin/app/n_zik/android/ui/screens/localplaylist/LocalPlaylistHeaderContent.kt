@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
 import app.n_zik.android.cleanPrefix
-import app.n_zik.android.components.glass.GlassControlOverflowColumn
+import app.n_zik.android.components.glass.controls.GlassControlOverflowColumn
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.ui.screens.home.GlassHomeChips
 import app.n_zik.android.core.database.canBookmarkPlaylist
@@ -22,7 +22,7 @@ import app.n_zik.android.ui.components.themed.Playlist
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.ui.styling.px
 import androidx.compose.runtime.State
-import app.n_zik.android.components.glass.GlassSettings
+import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.tab.toolbar.Button
 
 @UnstableApi

@@ -39,8 +39,8 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.showRemainingSongTimeKey
 import app.n_zik.android.utils.showSkipTimeButtonsKey
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.LocalGlassPreviewSettings
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.extensions.audiobar.utils.WaveformExtractor
 import app.n_zik.android.extensions.audiobar.utils.WaveformResult
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer

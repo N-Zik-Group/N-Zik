@@ -42,10 +42,10 @@ import org.robolectric.shadows.ShadowLooper
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassMenuTriggerState
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.LiquidButton
-import app.n_zik.android.components.glass.LocalGlassPreviewSettings
+import app.n_zik.android.components.glass.menu.GlassMenuTriggerState
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.controls.LiquidButton
+import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.components.navigation.header.HeaderIcon
 
 @RunWith(RobolectricTestRunner::class)

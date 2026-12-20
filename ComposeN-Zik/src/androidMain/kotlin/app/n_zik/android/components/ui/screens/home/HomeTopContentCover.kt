@@ -17,10 +17,10 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassSettings
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.backdrop.backdrops.LayerBackdrop
-import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.navigation.appHeaderOverlayTopPx
 import app.n_zik.android.components.navigation.header.headerScrollOpacity
 import app.n_zik.android.components.navigation.nav.topNavigationBarShape

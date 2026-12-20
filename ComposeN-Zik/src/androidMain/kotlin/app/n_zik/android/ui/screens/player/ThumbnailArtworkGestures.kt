@@ -22,7 +22,7 @@ import androidx.media3.common.Player
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
-import app.n_zik.android.components.glass.rememberGlassRawPressFeedback
+import app.n_zik.android.components.glass.feedback.rememberGlassRawPressFeedback
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.listenTogetherGuestLock as listenTogetherGuestLockState
 import app.n_zik.android.utils.DEFAULT_HOLD_TO_SPEED_UP_RATE

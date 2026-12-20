@@ -29,9 +29,9 @@ import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassSectionAction
-import app.n_zik.android.components.glass.GlassSectionActions
-import app.n_zik.android.components.glass.GlassTitleActionRow
+import app.n_zik.android.components.glass.actions.GlassSectionAction
+import app.n_zik.android.components.glass.actions.GlassSectionActions
+import app.n_zik.android.components.glass.actions.GlassTitleActionRow
 import app.n_zik.android.components.navigation.LocalSideRailContentInsets
 import app.n_zik.android.components.navigation.header.sectionHeaderPadding
 import app.n_zik.android.components.shuffleButtonIcon

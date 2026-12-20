@@ -34,6 +34,8 @@ import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.policy.LocalGlassScope
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.R
 import app.n_zik.android.download.utils.MyDownloadHelper
@@ -263,9 +265,9 @@ fun HomeScreen(
                     LocalSharedHomeHeaderGlass provides sharedHomeGlass.takeUnless { currentTabId == "quickpicks" },
                     LocalDrawHomeGlassPane provides (drawHomeGlassPane && currentTabIndex == tabIndex),
                     LocalActiveHomeHeader provides (currentTabIndex == tabIndex),
-                    app.n_zik.android.components.glass.LocalGlassScope provides
-                        if (currentTabId == "quickpicks") app.n_zik.android.components.glass.GlassScope.Home
-                        else app.n_zik.android.components.glass.GlassScope.Library,
+                    LocalGlassScope provides
+                        if (currentTabId == "quickpicks") GlassScope.Home
+                        else GlassScope.Library,
                 ) {
                 val startupPlacement = if (firstTabPlaced || currentTabIndex != tabIndex) Modifier
                 else Modifier.onGloballyPositioned { coordinates ->

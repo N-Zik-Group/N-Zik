@@ -10,12 +10,12 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.artistThumbnailShape
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.glassEdgeRim
-import app.n_zik.android.components.glass.glassTint
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.usesGlassContour
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.material.glassEdgeRim
+import app.n_zik.android.components.glass.policy.glassTint
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.usesGlassContour
 import app.n_zik.android.utils.ProfileFace
 
 internal val ProfileCardAvatarSize = 36.dp

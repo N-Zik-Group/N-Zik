@@ -17,20 +17,20 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.onClick as semanticsOnClick
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassAreaMode
-import app.n_zik.android.components.glass.mode
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.GlassControlOverflowSurface
-import app.n_zik.android.components.glass.GlassMaterialContainerScope
-import app.n_zik.android.components.glass.LocalGlassContainerBackdrop
-import app.n_zik.android.components.glass.LocalGlassMaterialSource
-import app.n_zik.android.components.glass.glassSettingsCardBackground
-import app.n_zik.android.components.glass.glassSettingsCardRim
-import app.n_zik.android.components.glass.glassTint
-import app.n_zik.android.components.glass.rememberInlineGlassBackdrop
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassAreaMode
+import app.n_zik.android.components.glass.policy.mode
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.controls.GlassControlOverflowSurface
+import app.n_zik.android.components.glass.material.GlassMaterialContainerScope
+import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
+import app.n_zik.android.components.glass.material.capture.LocalGlassMaterialSource
+import app.n_zik.android.components.glass.material.glassSettingsCardBackground
+import app.n_zik.android.components.glass.material.glassSettingsCardRim
+import app.n_zik.android.components.glass.policy.glassTint
+import app.n_zik.android.components.glass.material.capture.rememberInlineGlassBackdrop
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.surfaceColor
 import app.n_zik.android.uiRoundnessShape
 

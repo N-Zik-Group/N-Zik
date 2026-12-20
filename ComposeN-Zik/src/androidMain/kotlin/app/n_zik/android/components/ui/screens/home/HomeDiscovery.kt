@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.n_zik.innertube.Innertube
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.glassMoodCardBackground
+import app.n_zik.android.components.glass.material.glassMoodCardBackground
 import app.n_zik.android.typography
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.thumbnailShape

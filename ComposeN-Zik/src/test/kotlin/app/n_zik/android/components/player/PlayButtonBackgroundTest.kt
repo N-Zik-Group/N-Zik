@@ -1,9 +1,9 @@
 package app.n_zik.android.components.player
 
 import androidx.compose.ui.graphics.Color
-import app.n_zik.android.components.glass.IconContrast
-import app.n_zik.android.components.glass.contrastAgainst
-import app.n_zik.android.components.glass.readableGlyphForeground
+import app.n_zik.android.components.glass.material.IconContrast
+import app.n_zik.android.components.glass.material.contrastAgainst
+import app.n_zik.android.components.glass.material.readableGlyphForeground
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.enums.ColorPaletteName
 import app.n_zik.android.enums.PlayerBackgroundColors

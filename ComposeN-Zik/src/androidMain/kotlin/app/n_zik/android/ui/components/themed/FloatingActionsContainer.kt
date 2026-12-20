@@ -38,7 +38,7 @@ import app.n_zik.android.utils.scrollingInfo
 import app.n_zik.android.utils.smoothScrollToTop
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.glassFloatingActionsBottomPadding
+import app.n_zik.android.components.glass.actions.glassFloatingActionsBottomPadding
 import app.n_zik.android.components.navigation.ScreenEdgeFloatingAction
 import app.n_zik.android.components.navigation.FloatingActionGap
 import app.n_zik.android.components.navigation.floatingActionsHorizontalPadding

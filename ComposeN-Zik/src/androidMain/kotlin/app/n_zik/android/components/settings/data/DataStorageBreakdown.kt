@@ -42,7 +42,7 @@ import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.settings.SettingsDialogTabRow
-import app.n_zik.android.components.glass.GlassCustomChip
+import app.n_zik.android.components.glass.controls.GlassCustomChip
 import app.n_zik.android.components.menu.menuPageInteraction
 import app.n_zik.android.components.settings.common.LocalSettingsStorageSelection
 import app.n_zik.android.components.settings.common.LocalSettingsTargets

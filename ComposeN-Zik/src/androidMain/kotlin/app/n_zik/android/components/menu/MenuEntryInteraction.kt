@@ -31,8 +31,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.components.glass.blockGlassCoveredInput
-import app.n_zik.android.components.glass.isGlassMotionAllowed
+import app.n_zik.android.components.glass.dialog.blockGlassCoveredInput
+import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.components.ui.PressFeedbackHorizontalInset
 import app.n_zik.android.components.ui.insetPressIndication
 import app.n_zik.android.components.ui.toolbarInformation

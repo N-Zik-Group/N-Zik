@@ -35,11 +35,11 @@ import app.n_zik.android.utils.setActiveProfile
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.GlassStore
-import app.n_zik.android.components.glass.GlassTintSource
-import app.n_zik.android.components.glass.glassFilmKey
-import app.n_zik.android.components.glass.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.GlassStore
+import app.n_zik.android.components.glass.policy.GlassTintSource
+import app.n_zik.android.components.glass.policy.glassFilmKey
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

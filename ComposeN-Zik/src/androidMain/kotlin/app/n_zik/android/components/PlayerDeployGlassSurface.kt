@@ -24,12 +24,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassSettings
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.LayerBackdrop
-import app.n_zik.android.components.glass.glassAreaContour
-import app.n_zik.android.components.glass.glassMiniPlayerBackground
+import app.n_zik.android.components.glass.material.glassAreaContour
+import app.n_zik.android.components.glass.material.glassMiniPlayerBackground
 
 /** Samples the moving card live, with reduced blur capture cost during its transition. */
 @Composable

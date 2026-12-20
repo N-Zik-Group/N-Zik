@@ -9,7 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassFloatingActions
+import app.n_zik.android.components.glass.actions.GlassFloatingActions
 import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.navigation.FloatingActionSiblingSpace
 import app.n_zik.android.components.navigation.sideAwareLandscapeBarsToggleButton

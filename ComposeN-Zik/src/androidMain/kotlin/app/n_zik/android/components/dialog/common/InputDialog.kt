@@ -2,7 +2,7 @@ package app.n_zik.android.components.dialog.common
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import app.n_zik.android.components.glass.GlassTextField as TextField
+import app.n_zik.android.components.glass.controls.GlassTextField as TextField
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -11,7 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.withInputPalette
+import app.n_zik.android.components.glass.controls.withInputPalette
 import app.n_zik.android.surfaceColor
 
 interface InputDialog: InteractiveDialog {

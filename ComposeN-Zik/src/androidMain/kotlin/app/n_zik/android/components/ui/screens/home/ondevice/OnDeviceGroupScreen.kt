@@ -47,9 +47,9 @@ import app.n_zik.android.components.SongItem
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.components.themed.ItemTextPlaceholder
 import app.n_zik.android.ui.items.SongItemPlaceholder
-import app.n_zik.android.components.glass.GlassActionCellHeight
-import app.n_zik.android.components.glass.GlassStandaloneActionSize
-import app.n_zik.android.components.glass.PageButton
+import app.n_zik.android.components.glass.actions.GlassActionCellHeight
+import app.n_zik.android.components.glass.actions.GlassStandaloneActionSize
+import app.n_zik.android.components.glass.controls.PageButton
 import app.n_zik.android.components.menu.isCurrentMenu
 import app.n_zik.android.components.ui.CollectionButtonToolbar
 import app.n_zik.android.components.settings.ui.ToolbarAction as ToolbarControl

@@ -1,8 +1,10 @@
 package app.n_zik.android.components.navigation
 
+import app.n_zik.android.components.glass.policy.LocalGlassScope
+import app.n_zik.android.components.glass.policy.glassScopeForRoute
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.ui.screens.home.HomeTopContentCover
 import app.n_zik.android.navigationSurfaceColor
 import app.n_zik.android.LocalBottomBarOffset
@@ -12,20 +14,20 @@ import app.n_zik.android.components.player.APP_HEADER_HEIGHT
 
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
-import app.n_zik.android.components.glass.GlassRenderer
-import app.n_zik.android.components.glass.glassRenderer
+import app.n_zik.android.components.glass.policy.GlassRenderer
+import app.n_zik.android.components.glass.policy.glassRenderer
 import androidx.compose.runtime.DisposableEffect
-import app.n_zik.android.components.glass.LocalGlassBackdrop
-import app.n_zik.android.components.glass.PublishGlassArtworkTint
-import app.n_zik.android.components.glass.GlassMenuHostState
-import app.n_zik.android.components.glass.GlassOverlayHost
-import app.n_zik.android.components.glass.GlassDialogOverlayHost
-import app.n_zik.android.components.glass.GlassModalContent
-import app.n_zik.android.components.glass.LocalGlassMenuHost
-import app.n_zik.android.components.glass.GlassNavigationContent
+import app.n_zik.android.components.glass.material.LocalGlassBackdrop
+import app.n_zik.android.components.glass.artwork.PublishGlassArtworkTint
+import app.n_zik.android.components.glass.overlay.GlassMenuHostState
+import app.n_zik.android.components.glass.overlay.GlassOverlayHost
+import app.n_zik.android.components.glass.dialog.GlassDialogOverlayHost
+import app.n_zik.android.components.glass.dialog.GlassModalContent
+import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
+import app.n_zik.android.components.glass.material.GlassNavigationContent
 import app.n_zik.android.enums.PlayerPosition
 import app.n_zik.android.utils.playerPositionKey
-import app.n_zik.android.components.glass.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.colorPalette
 import app.n_zik.android.LocalPlayerServiceBinder
 import androidx.compose.runtime.SideEffect
@@ -72,7 +74,7 @@ import app.n_zik.android.components.navigation.header.AppHeader
 import app.n_zik.android.components.navigation.header.LocalHeaderProfileFace
 import app.n_zik.android.components.navigation.header.rememberHeaderProfileFace
 import app.n_zik.android.components.navigation.header.LocalSideHeaderMenuTrigger
-import app.n_zik.android.components.glass.GlassMenuTriggerState
+import app.n_zik.android.components.glass.menu.GlassMenuTriggerState
 import app.n_zik.android.components.navigation.header.LocalSideHeaderSearchProgress
 import app.n_zik.android.components.navigation.header.headerSearchJoinProgress
 import app.n_zik.android.core.navigation.currentSearchShortcutRoute
@@ -390,8 +392,8 @@ fun AppNavigation(
     ) {
     SearchResultsViewport {
     CompositionLocalProvider(
-        app.n_zik.android.components.glass.LocalGlassScope provides
-            app.n_zik.android.components.glass.glassScopeForRoute(currentEntry?.destination?.route),
+        LocalGlassScope provides
+            glassScopeForRoute(currentEntry?.destination?.route),
     ) {
     NavHost(
         modifier = Modifier.fillMaxSize()

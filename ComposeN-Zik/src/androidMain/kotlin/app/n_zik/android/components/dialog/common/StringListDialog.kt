@@ -12,7 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import app.n_zik.android.components.glass.GlassDialogIconButton as IconButton
+import app.n_zik.android.components.glass.dialog.GlassDialogIconButton as IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -26,7 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.glassDialogButtonBackground
+import app.n_zik.android.components.glass.dialog.glassDialogButtonBackground
 import app.n_zik.android.surfaceColor
 import androidx.compose.ui.graphics.Color
 import app.n_zik.android.components.dialog.settings.SettingsInputDialog

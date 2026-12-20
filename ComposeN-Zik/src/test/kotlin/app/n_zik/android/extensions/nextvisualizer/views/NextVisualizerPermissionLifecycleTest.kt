@@ -30,8 +30,8 @@ import app.n_zik.android.utils.setActiveProfile
 import app.n_zik.android.utils.visualizerEnabledKey
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassOverlayHost
-import app.n_zik.android.components.glass.GlassSettings
+import app.n_zik.android.components.glass.overlay.GlassOverlayHost
+import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.privacy.PermissionUsageJournal
 import org.junit.Assert.assertEquals
 import org.junit.Before

@@ -43,20 +43,20 @@ import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.InputDialog
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassRenderer
-import app.n_zik.android.components.glass.GlassTextField as TextField
-import app.n_zik.android.components.glass.LocalIndependentGlassBackdrop
-import app.n_zik.android.components.glass.PageButton
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassRenderer
+import app.n_zik.android.components.glass.controls.GlassTextField as TextField
+import app.n_zik.android.components.glass.material.LocalIndependentGlassBackdrop
+import app.n_zik.android.components.glass.controls.PageButton
 import app.n_zik.android.components.glass.backdrop.backdrops.LayerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.components.glass.forArea
-import app.n_zik.android.components.glass.glassAreaContour
-import app.n_zik.android.components.glass.glassMaterial
-import app.n_zik.android.components.glass.glassRenderer
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.forArea
+import app.n_zik.android.components.glass.material.glassAreaContour
+import app.n_zik.android.components.glass.material.glassMaterial
+import app.n_zik.android.components.glass.policy.glassRenderer
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.settings.common.SettingsDescription
 import app.n_zik.android.components.settings.common.SettingsSectionCard
 import app.n_zik.android.typography

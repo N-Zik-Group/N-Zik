@@ -33,6 +33,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.ColorPalette
@@ -185,8 +187,8 @@ class DialogFrameBandsTest {
 
     private fun verifyColors(pitchBlack: Boolean) {
         content {
-            CompositionLocalProvider(app.n_zik.android.components.glass.LocalGlassPreviewSettings provides
-                app.n_zik.android.components.glass.GlassSettings(enabled = false)) {
+            CompositionLocalProvider(LocalGlassPreviewSettings provides
+                GlassSettings(enabled = false)) {
                 DialogFrame(onDismiss = {}, title = "Title", footer = { BasicText("Action") }) {
                     Box(Modifier.fillMaxWidth().height(60.dp))
                 }

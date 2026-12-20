@@ -1,8 +1,8 @@
 package app.n_zik.android.components.settings.appearance.preview
 
 import android.app.Application
-import app.n_zik.android.components.glass.GlassTintSource
-import app.n_zik.android.components.glass.glassTintSourceKey
+import app.n_zik.android.components.glass.policy.GlassTintSource
+import app.n_zik.android.components.glass.policy.glassTintSourceKey
 import app.n_zik.android.components.settings.ui.ToolbarAction
 import app.n_zik.android.components.settings.ui.ToolbarSurface
 import app.n_zik.android.enums.ColorPaletteName

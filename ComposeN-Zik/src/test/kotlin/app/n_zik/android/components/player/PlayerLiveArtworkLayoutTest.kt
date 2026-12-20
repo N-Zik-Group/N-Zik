@@ -50,8 +50,8 @@ import app.n_zik.android.components.dialog.common.LyricsSizeDialog
 import app.n_zik.android.components.dialog.common.ThumbnailOffsetDialog
 import app.n_zik.android.components.dialog.common.ThumbnailLayoutControls
 import app.n_zik.android.enums.ThumbnailCoverType
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.LocalGlassPreviewSettings
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame

@@ -1,9 +1,9 @@
 package app.n_zik.android.components.navigation.nav
 
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.usesGlassMaterial
-import app.n_zik.android.components.glass.forArea
-import app.n_zik.android.components.glass.glassAreaContour
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.forArea
+import app.n_zik.android.components.glass.material.glassAreaContour
 import androidx.compose.ui.platform.LocalContext
 import app.n_zik.android.components.tab.NavigationButtonSlots
 import app.n_zik.android.components.navigation.dock.DockToolbarPreferences
@@ -65,7 +65,7 @@ import app.n_zik.android.ui.components.themed.Button
 import app.n_zik.android.ui.components.themed.TextIconButton
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.toast.trackBottomNavigationForToasts
-import app.n_zik.android.components.glass.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.navigation.header.LocalUnifiedTopGlassSurface
 import app.n_zik.android.components.ui.screens.home.LocalSharedHomeHeaderGlass
 import app.n_zik.android.typography

@@ -25,7 +25,7 @@ import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.components.settings.common.GlobalPageItemRow
 import app.n_zik.android.components.settings.common.SettingsGlassItem
 

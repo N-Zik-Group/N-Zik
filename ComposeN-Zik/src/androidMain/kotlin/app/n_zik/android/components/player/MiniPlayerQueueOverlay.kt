@@ -57,10 +57,10 @@ import app.n_zik.android.utils.queueTypeKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.NativeQueueRows
-import app.n_zik.android.components.glass.GlassQueuePanel
-import app.n_zik.android.components.glass.LocalQueuePlayerBackdrop
-import app.n_zik.android.components.glass.glassQueuePanelBackground
+import app.n_zik.android.components.glass.queue.NativeQueueRows
+import app.n_zik.android.components.glass.queue.GlassQueuePanel
+import app.n_zik.android.components.glass.queue.LocalQueuePlayerBackdrop
+import app.n_zik.android.components.glass.queue.glassQueuePanelBackground
 import app.n_zik.android.components.menu.MenuDragHandleBar
 import app.n_zik.android.topUiRoundnessShape
 import kotlinx.coroutines.launch

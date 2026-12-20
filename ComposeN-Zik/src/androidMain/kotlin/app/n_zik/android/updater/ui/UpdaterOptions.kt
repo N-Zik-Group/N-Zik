@@ -25,8 +25,8 @@ import timber.log.Timber
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassMenuTrigger
-import app.n_zik.android.components.glass.GlassMenuTriggerState
+import app.n_zik.android.components.glass.menu.GlassMenuTrigger
+import app.n_zik.android.components.glass.menu.GlassMenuTriggerState
 import app.n_zik.android.components.menu.DropdownMenu
 import app.n_zik.android.components.settings.common.UPDATER_OPEN_OPTIONS_TARGET
 import app.n_zik.android.components.settings.common.UpdaterSettingsOption

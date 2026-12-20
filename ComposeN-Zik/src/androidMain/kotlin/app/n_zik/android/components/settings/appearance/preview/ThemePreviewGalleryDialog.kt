@@ -26,8 +26,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.LocalIndependentGlassBackdrop
-import app.n_zik.android.components.glass.PageButton
+import app.n_zik.android.components.glass.material.LocalIndependentGlassBackdrop
+import app.n_zik.android.components.glass.controls.PageButton
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
 
 /** The shared fullscreen viewer for published themes and submission previews. */

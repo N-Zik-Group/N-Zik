@@ -24,9 +24,9 @@ import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.components.ui.LeadingIconBadge
 import app.n_zik.android.components.ui.toolbarInformation
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassMenuTriggerState
-import app.n_zik.android.components.glass.LocalGlassMenuTrigger
-import app.n_zik.android.components.glass.PageButtonFeedback
+import app.n_zik.android.components.glass.menu.GlassMenuTriggerState
+import app.n_zik.android.components.glass.menu.LocalGlassMenuTrigger
+import app.n_zik.android.components.glass.controls.PageButtonFeedback
 import app.n_zik.android.uiRoundnessShape
 
 class DropdownMenu(

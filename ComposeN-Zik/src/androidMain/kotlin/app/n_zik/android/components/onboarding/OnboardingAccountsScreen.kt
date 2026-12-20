@@ -58,9 +58,9 @@ import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.RestartAppDialog
-import app.n_zik.android.components.glass.CustomModalBottomSheet
+import app.n_zik.android.components.glass.menu.CustomModalBottomSheet
 import app.n_zik.android.components.menu.MenuSheetDragHandle
-import app.n_zik.android.components.glass.SampledMenuSheet
+import app.n_zik.android.components.glass.menu.SampledMenuSheet
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.settings.LastFmLoginContent
 import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn

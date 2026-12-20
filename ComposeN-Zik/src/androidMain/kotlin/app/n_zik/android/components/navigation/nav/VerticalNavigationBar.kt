@@ -23,11 +23,11 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 
-import app.n_zik.android.components.glass.GlassArea
+import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.backdrop.backdrops.LayerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.components.glass.forArea
-import app.n_zik.android.components.glass.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.forArea
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.navigation.header.SideAppHeaderControls
 import app.n_zik.android.components.navigation.sideRailScrollOrigin
 import app.n_zik.android.enums.NavigationBarPosition

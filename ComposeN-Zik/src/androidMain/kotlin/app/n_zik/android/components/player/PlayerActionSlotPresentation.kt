@@ -26,8 +26,8 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import app.n_zik.android.components.glass.isGlassMotionAllowed
-import app.n_zik.android.components.glass.blockGlassCoveredInput
+import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
+import app.n_zik.android.components.glass.dialog.blockGlassCoveredInput
 
 /** Keep departing slots in place while artwork changes and until their own exit finishes. */
 @Composable

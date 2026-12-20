@@ -27,9 +27,9 @@ import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.R
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.LocalGlassScope
-import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.policy.LocalGlassScope
+import app.n_zik.android.components.glass.policy.glassEnabledKey
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import app.n_zik.android.utils.DataStoreUtils

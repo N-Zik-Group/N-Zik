@@ -15,7 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
-import app.n_zik.android.components.glass.glassGlobalIndication
+import app.n_zik.android.components.glass.feedback.glassGlobalIndication
 import app.n_zik.android.uiRoundnessShape
 
 /** Draws the complete download badge above its independently clipped press feedback. */

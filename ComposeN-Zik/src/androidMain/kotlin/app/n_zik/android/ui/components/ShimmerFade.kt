@@ -25,7 +25,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 
-import app.n_zik.android.components.glass.isGlassMotionAllowed
+import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.transitionEffectKey

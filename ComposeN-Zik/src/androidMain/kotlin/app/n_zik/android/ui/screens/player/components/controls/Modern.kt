@@ -47,16 +47,16 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.inScope
-import app.n_zik.android.components.glass.playerControlGlyphColor
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.surfaceGlyphColor
-import app.n_zik.android.components.glass.surfaceProgressTrackColor
-import app.n_zik.android.components.glass.surfaceSourcePalette
-import app.n_zik.android.components.glass.TextContrast
-import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.policy.inScope
+import app.n_zik.android.components.glass.material.playerControlGlyphColor
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.material.surfaceGlyphColor
+import app.n_zik.android.components.glass.material.surfaceProgressTrackColor
+import app.n_zik.android.components.glass.material.surfaceSourcePalette
+import app.n_zik.android.components.glass.material.TextContrast
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.player.LocalCarouselButtonNavigation
 import app.n_zik.android.components.player.LocalPlayerArtworkUnderControls
 import app.n_zik.android.components.player.monochromeControlsColor

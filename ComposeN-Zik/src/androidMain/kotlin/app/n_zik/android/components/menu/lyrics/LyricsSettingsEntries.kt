@@ -22,8 +22,8 @@ import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.ValueSelectorDialog
-import app.n_zik.android.components.glass.NativeIconActionSize
-import app.n_zik.android.components.glass.isGlassMotionAllowed
+import app.n_zik.android.components.glass.actions.NativeIconActionSize
+import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.components.menu.ActionSettingEntry
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu

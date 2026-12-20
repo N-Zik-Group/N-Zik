@@ -41,8 +41,8 @@ import org.junit.Assert.assertTrue
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.LocalPlayerSheetState
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.enums.PlayerControlsType
 import app.n_zik.android.enums.PlayerInfoType

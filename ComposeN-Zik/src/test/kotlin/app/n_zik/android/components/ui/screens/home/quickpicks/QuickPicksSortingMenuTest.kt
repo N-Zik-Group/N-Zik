@@ -32,7 +32,7 @@ import app.n_zik.android.ui.styling.Typography
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.menuStyleKey
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.core.utils.Toaster
 import io.mockk.justRun
 import io.mockk.mockkObject

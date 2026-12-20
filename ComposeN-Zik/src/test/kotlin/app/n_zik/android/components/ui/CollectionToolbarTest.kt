@@ -52,10 +52,10 @@ import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.R
 import app.n_zik.android.listentogether.listenTogetherGuestLock
-import app.n_zik.android.components.glass.GlassQuality
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.GlassToolbarIcon
-import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.components.glass.policy.GlassQuality
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.toolbar.GlassToolbarIcon
+import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.setActiveProfile
 import io.mockk.mockk

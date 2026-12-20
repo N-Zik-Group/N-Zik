@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardOptions
 import app.n_zik.android.components.ui.sliders.SliderControl
-import app.n_zik.android.components.glass.GlassTextField as TextField
+import app.n_zik.android.components.glass.controls.GlassTextField as TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.NativeSectionIconAction
+import app.n_zik.android.components.glass.actions.NativeSectionIconAction
 import app.n_zik.android.components.dialog.common.ButtonRow
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.InteractiveDialog

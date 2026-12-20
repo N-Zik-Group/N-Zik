@@ -41,7 +41,7 @@ import kotlinx.coroutines.launch
 import app.n_zik.android.R
 import app.n_zik.android.appContext
 import app.n_zik.android.cleanPrefix
-import app.n_zik.android.components.glass.glassImageRim
+import app.n_zik.android.components.glass.material.glassImageRim
 import app.n_zik.android.components.player.SharedArtworkColors
 import app.n_zik.android.core.coil.ImageCacheFactory.LOADER
 import app.n_zik.android.core.coil.ImageCacheFactory.NetworkQuality

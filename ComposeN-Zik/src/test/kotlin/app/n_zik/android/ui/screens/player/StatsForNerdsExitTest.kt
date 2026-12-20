@@ -35,8 +35,8 @@ import org.robolectric.annotation.Config
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.hasOverlayContent
-import app.n_zik.android.components.glass.rememberOverlayTransition
+import app.n_zik.android.components.glass.overlay.hasOverlayContent
+import app.n_zik.android.components.glass.overlay.rememberOverlayTransition
 import app.n_zik.android.components.player.PlayerCoverOverlayHost
 import app.n_zik.android.components.player.PlayerCoverOverlayVisibility
 import app.n_zik.android.enums.FontType

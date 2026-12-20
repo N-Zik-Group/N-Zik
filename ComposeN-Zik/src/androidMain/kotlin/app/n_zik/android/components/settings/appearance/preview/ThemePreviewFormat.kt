@@ -13,9 +13,9 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 import app.n_zik.android.components.dialog.settings.defaultHomeTabsOrder
-import app.n_zik.android.components.glass.GlassQuality
-import app.n_zik.android.components.glass.glassEnabledKey
-import app.n_zik.android.components.glass.mode
+import app.n_zik.android.components.glass.policy.GlassQuality
+import app.n_zik.android.components.glass.policy.glassEnabledKey
+import app.n_zik.android.components.glass.policy.mode
 import app.n_zik.android.components.theme.dynamicThemeRespectBrightnessKey
 import app.n_zik.android.enums.AlbumSwipeAction
 import app.n_zik.android.core.settings.DefaultColorPaletteMode

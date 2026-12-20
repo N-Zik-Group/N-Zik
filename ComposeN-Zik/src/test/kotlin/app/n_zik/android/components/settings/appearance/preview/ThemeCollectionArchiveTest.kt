@@ -21,7 +21,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-import app.n_zik.android.components.glass.glassBlurKey
+import app.n_zik.android.components.glass.policy.glassBlurKey
 import app.n_zik.android.core.profiles.invalidateProfileStorageIdentity
 import app.n_zik.android.core.profiles.profileDataPrefs
 import app.n_zik.android.utils.Preference

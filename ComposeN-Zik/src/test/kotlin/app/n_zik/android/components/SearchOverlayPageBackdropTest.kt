@@ -40,11 +40,11 @@ import app.n_zik.android.utils.seenChangelogsVersionKey
 import app.n_zik.android.utils.setActiveProfile
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.LocalPlayerAwareWindowInsets
-import app.n_zik.android.components.glass.GlassQuality
-import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.LocalGlassPreviewSettings
-import app.n_zik.android.components.glass.inScope
+import app.n_zik.android.components.glass.policy.GlassQuality
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
+import app.n_zik.android.components.glass.policy.inScope
 import app.n_zik.android.components.navigation.Skeleton
 import app.n_zik.android.updater.models.CheckUpdateState
 import app.n_zik.android.updater.models.MajorUpdateConfig

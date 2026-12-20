@@ -16,8 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import app.n_zik.android.components.glass.PageButton
-import app.n_zik.android.components.glass.PageTextButton
+import app.n_zik.android.components.glass.controls.PageButton
+import app.n_zik.android.components.glass.controls.PageTextButton
 import app.n_zik.android.uiRoundnessShape
 
 /** Shared page policy for Material-compatible actions, including contextual Glass choices. */

@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import app.n_zik.android.components.glass.PageButtonFeedback
+import app.n_zik.android.components.glass.controls.PageButtonFeedback
 import app.n_zik.android.uiRoundnessShape
 
 /** Keeps the native small FAB layout while sharing the application's feedback owner. */

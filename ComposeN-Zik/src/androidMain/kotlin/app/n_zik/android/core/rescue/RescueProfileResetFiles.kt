@@ -4,7 +4,7 @@ import java.io.File
 import android.content.Context
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassProfilePreferences
+import app.n_zik.android.components.glass.profile.GlassProfilePreferences
 import app.n_zik.android.core.profiles.ProfileDataItem
 import app.n_zik.android.core.profiles.coversDir
 import app.n_zik.android.core.profiles.downloadsDir

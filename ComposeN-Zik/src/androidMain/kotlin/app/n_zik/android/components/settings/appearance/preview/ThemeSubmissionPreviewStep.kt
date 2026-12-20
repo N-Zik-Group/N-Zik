@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.PageButton
+import app.n_zik.android.components.glass.controls.PageButton
 import app.n_zik.android.components.settings.common.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.SettingsDescription
 import app.n_zik.android.components.settings.common.SettingsSectionCard

@@ -5,11 +5,11 @@ package app.n_zik.android.ui.screens.player
 
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import androidx.compose.runtime.CompositionLocalProvider
-import app.n_zik.android.components.glass.LocalGlassOverlayArtworkBackdrop
-import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.OverlayFade
-import app.n_zik.android.components.glass.hasOverlayContent
-import app.n_zik.android.components.glass.rememberOverlayTransition
+import app.n_zik.android.components.glass.overlay.LocalGlassOverlayArtworkBackdrop
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.overlay.OverlayFade
+import app.n_zik.android.components.glass.overlay.hasOverlayContent
+import app.n_zik.android.components.glass.overlay.rememberOverlayTransition
 import app.n_zik.android.components.player.coverOverlayNeedsArtwork
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
@@ -65,7 +65,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
-import app.n_zik.android.components.glass.glassImageRim
+import app.n_zik.android.components.glass.material.glassImageRim
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.LocalPlayerServiceBinder

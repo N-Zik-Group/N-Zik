@@ -30,7 +30,7 @@ import app.n_zik.android.ui.styling.Typography
 import app.n_zik.android.ui.styling.dynamicColorPaletteOf
 import app.n_zik.android.utils.colorPaletteModeKey
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.components.menu.song.SongMenuSurface
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals

@@ -13,7 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassToolbarButtons
+import app.n_zik.android.components.glass.toolbar.GlassToolbarButtons
 import app.n_zik.android.components.tab.Search
 import app.n_zik.android.components.ui.CollectionSmartShuffle
 import app.n_zik.android.components.ui.CollectionSmartShuffleCount

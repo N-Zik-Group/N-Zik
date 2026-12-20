@@ -13,7 +13,7 @@ import app.n_zik.android.R
 import app.n_zik.android.appTextResources
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassToolbarLoading
+import app.n_zik.android.components.glass.toolbar.GlassToolbarLoading
 import app.n_zik.android.components.ui.InlineCircularLoader
 import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.MenuIcon

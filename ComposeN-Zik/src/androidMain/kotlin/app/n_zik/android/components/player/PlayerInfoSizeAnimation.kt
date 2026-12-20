@@ -17,14 +17,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import app.n_zik.android.utils.playerInfoShowIconsKey
 import app.n_zik.android.utils.rememberPreference
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.inScope
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.unclippedGlassContentSize
-import app.n_zik.android.components.glass.usesGlassContour
-import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.policy.inScope
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.material.unclippedGlassContentSize
+import app.n_zik.android.components.glass.policy.usesGlassContour
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
 
 /** Retains sizing while letting metadata and repositioned transport overdraw their slots. */
 @Composable

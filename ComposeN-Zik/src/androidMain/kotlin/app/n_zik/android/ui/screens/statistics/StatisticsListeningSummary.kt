@@ -1,7 +1,7 @@
 package app.n_zik.android.ui.screens.statistics
 
 import app.n_zik.android.ui.components.ShimmerSlot
-import app.n_zik.android.components.glass.glassChipBackground
+import app.n_zik.android.components.glass.controls.glassChipBackground
 
 import androidx.compose.ui.draw.clip
 

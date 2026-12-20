@@ -50,7 +50,7 @@ import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.DialogButtonPlacement
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.ValueSelectorDialog
-import app.n_zik.android.components.glass.GlassProfilePreferences
+import app.n_zik.android.components.glass.profile.GlassProfilePreferences
 import app.n_zik.android.components.settings.common.OtherInfoSettingsEntry
 import app.n_zik.android.components.settings.common.SettingsDescription
 import app.n_zik.android.components.ui.UiTextButton

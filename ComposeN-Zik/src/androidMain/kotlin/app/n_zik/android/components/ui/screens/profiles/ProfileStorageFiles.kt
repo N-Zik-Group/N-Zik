@@ -10,7 +10,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import timber.log.Timber
 
-import app.n_zik.android.components.glass.GlassProfilePreferences
+import app.n_zik.android.components.glass.profile.GlassProfilePreferences
 import app.n_zik.android.components.image.keepsOriginalArtwork
 import app.n_zik.android.components.image.writeOwnedImageAtomically
 import app.n_zik.android.core.backup.ProfileStateArchive

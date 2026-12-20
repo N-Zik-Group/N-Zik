@@ -15,13 +15,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import timber.log.Timber
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.compose.persist.findActivityNullable
 import app.n_zik.android.extensions.pip.isPipSupported
 import androidx.compose.foundation.layout.RowScope
-import app.n_zik.android.components.glass.GlassOverlayControls
-import app.n_zik.android.components.glass.GlassOverlayIconButton
+import app.n_zik.android.components.glass.overlay.GlassOverlayControls
+import app.n_zik.android.components.glass.overlay.GlassOverlayIconButton
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 
 @Composable

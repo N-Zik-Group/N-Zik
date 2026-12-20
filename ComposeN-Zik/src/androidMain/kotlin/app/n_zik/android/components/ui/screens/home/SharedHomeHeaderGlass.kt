@@ -37,18 +37,18 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.core.navigation.navigationChromeTween
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassScreenEdge
-import app.n_zik.android.components.glass.GlassSettings
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.material.GlassScreenEdge
+import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.backdrop.backdrops.LayerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.components.glass.extendGlassPastScreenEdge
-import app.n_zik.android.components.glass.forArea
-import app.n_zik.android.components.glass.glassMaterial
-import app.n_zik.android.components.glass.glassNativeSurfaceTint
-import app.n_zik.android.components.glass.glassFilmOpacity
-import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.glass.material.extendGlassPastScreenEdge
+import app.n_zik.android.components.glass.policy.forArea
+import app.n_zik.android.components.glass.material.glassMaterial
+import app.n_zik.android.components.glass.material.glassNativeSurfaceTint
+import app.n_zik.android.components.glass.material.glassFilmOpacity
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import kotlin.math.roundToInt
 
 /** Separate captures keep the pane, its content source, and the toolbar acyclic. */

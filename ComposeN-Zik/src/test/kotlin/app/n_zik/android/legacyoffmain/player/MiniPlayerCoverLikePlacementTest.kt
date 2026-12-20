@@ -44,11 +44,11 @@ import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.LocalPlayerSheetState
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.LocalGlassPreviewSettings
-import app.n_zik.android.components.glass.LocalPlayerArtworkObservation
-import app.n_zik.android.components.glass.glassEnabledKey
-import app.n_zik.android.components.glass.rememberPlayerArtworkObservation
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
+import app.n_zik.android.components.glass.artwork.LocalPlayerArtworkObservation
+import app.n_zik.android.components.glass.policy.glassEnabledKey
+import app.n_zik.android.components.glass.artwork.rememberPlayerArtworkObservation
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable

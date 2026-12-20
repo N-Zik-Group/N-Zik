@@ -42,9 +42,9 @@ import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.common.SelectorArtistsDialog
-import app.n_zik.android.components.glass.GlassStandaloneActionSize
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.surfaceSourcePalette
+import app.n_zik.android.components.glass.actions.GlassStandaloneActionSize
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.material.surfaceSourcePalette
 import app.n_zik.android.components.player.LocalPlayerArtworkUnderControls
 import app.n_zik.android.components.player.opposingTextOutlineColor
 import app.n_zik.android.components.player.playerFavoriteIcon

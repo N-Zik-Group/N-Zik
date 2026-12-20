@@ -14,16 +14,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassDialogOverlayHost
-import app.n_zik.android.components.glass.GlassMenuHostState
-import app.n_zik.android.components.glass.GlassOverlayHost
-import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.GlassToastHost
-import app.n_zik.android.components.glass.GlassToastOverlayScene
-import app.n_zik.android.components.glass.glassContentCaptureEnabled
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.dialog.GlassDialogOverlayHost
+import app.n_zik.android.components.glass.overlay.GlassMenuHostState
+import app.n_zik.android.components.glass.overlay.GlassOverlayHost
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.toast.GlassToastHost
+import app.n_zik.android.components.glass.toast.GlassToastOverlayScene
+import app.n_zik.android.components.glass.policy.glassContentCaptureEnabled
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.menu.menuPageInteraction
 import app.n_zik.android.components.theme.AppearanceMenuSheet
 import app.n_zik.android.ui.components.LocalMenuBack

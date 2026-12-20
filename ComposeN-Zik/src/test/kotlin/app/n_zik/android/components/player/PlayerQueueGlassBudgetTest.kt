@@ -4,11 +4,11 @@ import android.app.Application
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.LocalGlassPreviewSettings
-import app.n_zik.android.components.glass.LocalGlassOpticsEnabled
-import app.n_zik.android.components.glass.LocalGlassUnderlayCovered
-import app.n_zik.android.components.glass.glassOpticsEnabled
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
+import app.n_zik.android.components.glass.policy.LocalGlassOpticsEnabled
+import app.n_zik.android.components.glass.policy.LocalGlassUnderlayCovered
+import app.n_zik.android.components.glass.policy.glassOpticsEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import app.n_zik.android.enums.QueueType

@@ -28,6 +28,8 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToKey
 import androidx.test.core.app.ApplicationProvider
+import app.n_zik.android.components.glass.policy.glassJellyEnabledKey
+import app.n_zik.android.components.glass.policy.glassRippleEnabledKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.components.settings.common.SettingsTargetId
 import app.n_zik.android.components.settings.common.SettingsTargetHighlighted
@@ -35,12 +37,12 @@ import app.n_zik.android.components.settings.common.locationDescription
 import app.n_zik.android.components.settings.common.searchSettingsEntries
 import app.n_zik.android.components.search.SearchHistoryStore
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassAreaMode
-import app.n_zik.android.components.glass.GlassQuality
-import app.n_zik.android.components.glass.GlassStore
-import app.n_zik.android.components.glass.glassEnabledKey
-import app.n_zik.android.components.glass.mode
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassAreaMode
+import app.n_zik.android.components.glass.policy.GlassQuality
+import app.n_zik.android.components.glass.policy.GlassStore
+import app.n_zik.android.components.glass.policy.glassEnabledKey
+import app.n_zik.android.components.glass.policy.mode
 import app.n_zik.android.utils.pauseSearchHistoryKey
 import io.mockk.every
 import org.junit.Assert.assertEquals
@@ -224,7 +226,7 @@ class GlassSettingsSearchTest {
     }
 
     @Test fun `search highlights the switch for an inactive Glass interaction`() {
-        store.setBoolean(app.n_zik.android.components.glass.glassJellyEnabledKey, false)
+        store.setBoolean(glassJellyEnabledKey, false)
         val messages = mutableListOf<String>()
         val before = context.preferences.all.toMap()
         composeRule.mainClock.autoAdvance = false
@@ -246,7 +248,7 @@ class GlassSettingsSearchTest {
     }
 
     @Test fun `page search selects and highlights a Glass control while keeping the comparison pinned`() {
-        store.setBoolean(app.n_zik.android.components.glass.glassRippleEnabledKey, true)
+        store.setBoolean(glassRippleEnabledKey, true)
         val before = store.read()
         showGlassSettingsTestPage(composeRule, appearance)
         val preview = composeRule.onNodeWithTag("settings.glass.preview")

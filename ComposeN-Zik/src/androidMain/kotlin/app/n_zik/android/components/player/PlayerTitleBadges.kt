@@ -27,8 +27,8 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.ExplicitBadge
-import app.n_zik.android.components.glass.isGlassMotionAllowed
-import app.n_zik.android.components.glass.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
 
 internal val LocalPlayerTitleArtworkTransitionRunning = compositionLocalOf { false }
 

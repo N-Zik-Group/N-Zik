@@ -39,9 +39,9 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.R
 import app.n_zik.android.artistThumbnailShape
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.PageIconButton
-import app.n_zik.android.components.glass.glassChipBackground
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.controls.PageIconButton
+import app.n_zik.android.components.glass.controls.glassChipBackground
 import app.n_zik.android.components.maintenance.formatBytes
 import app.n_zik.android.components.settings.common.OtherSwitchSettingEntry
 import app.n_zik.android.components.ui.iconBadgeBackground

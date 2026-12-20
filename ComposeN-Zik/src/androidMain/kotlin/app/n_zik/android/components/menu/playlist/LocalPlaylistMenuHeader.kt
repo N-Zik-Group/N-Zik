@@ -28,8 +28,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.n_zik.android.R
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassHorizontalSeparator
-import app.n_zik.android.components.glass.glassImageRim
+import app.n_zik.android.components.glass.material.GlassHorizontalSeparator
+import app.n_zik.android.components.glass.material.glassImageRim
 import app.n_zik.android.components.menu.EntityMenuSnapshot
 import app.n_zik.android.components.menu.MenuBookmarkBadge
 import app.n_zik.android.components.menu.MenuMediaHeader

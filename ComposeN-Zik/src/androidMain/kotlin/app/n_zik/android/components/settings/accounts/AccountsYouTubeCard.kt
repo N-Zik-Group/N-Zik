@@ -41,7 +41,7 @@ import app.n_zik.android.components.dialog.common.DefaultDialog
 import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.DialogPresence
 import app.n_zik.android.components.dialog.settings.invalidateStreamSettings
-import app.n_zik.android.components.glass.CustomModalBottomSheet
+import app.n_zik.android.components.glass.menu.CustomModalBottomSheet
 import app.n_zik.android.components.menu.MenuSheetDragHandle
 import app.n_zik.android.components.settings.YtSearchAccountToggle
 import app.n_zik.android.components.settings.applyUseLoginForSearch

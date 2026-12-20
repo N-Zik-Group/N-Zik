@@ -29,8 +29,8 @@ import timber.log.Timber
 
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassProfilePreferences
-import app.n_zik.android.components.glass.defaultGlassQuality
+import app.n_zik.android.components.glass.profile.GlassProfilePreferences
+import app.n_zik.android.components.glass.policy.defaultGlassQuality
 import app.n_zik.android.components.navigation.Skeleton
 import app.n_zik.android.components.navigation.rememberPageChromeContentPadding
 import app.n_zik.android.components.settings.common.SettingsDescription

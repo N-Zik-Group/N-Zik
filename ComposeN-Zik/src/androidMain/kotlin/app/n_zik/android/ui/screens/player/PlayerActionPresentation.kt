@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import app.n_zik.android.components.glass.SurfaceForegroundContent
+import app.n_zik.android.components.glass.material.SurfaceForegroundContent
 import app.n_zik.android.components.player.PlayerActionSlot
 import app.n_zik.android.components.player.rememberPlayerActionSlots
 import app.n_zik.android.components.player.rememberPlayerBackdropRegionColor

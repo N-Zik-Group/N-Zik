@@ -21,9 +21,9 @@ import app.n_zik.android.components.dialog.logs.CrashLogDialog
 import app.n_zik.android.components.dialog.logs.DebugLogDialog
 import app.n_zik.android.components.dialog.settings.BurgerMenuSettingsDialog
 import app.n_zik.android.components.extensions.ExtensionsSheet
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassHorizontalSeparator
-import app.n_zik.android.components.glass.GlassMenuTriggerState
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.material.GlassHorizontalSeparator
+import app.n_zik.android.components.glass.menu.GlassMenuTriggerState
 import app.n_zik.android.components.maintenance.MaintenanceSheet
 import app.n_zik.android.components.menu.DropdownMenu
 import app.n_zik.android.components.menu.header.BurgerMenuItem

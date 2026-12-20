@@ -40,7 +40,7 @@ import androidx.navigation.NavController
 import app.n_zik.android.ui.components.ShimmerSlot
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.SurfaceForegroundContent
+import app.n_zik.android.components.glass.material.SurfaceForegroundContent
 import app.n_zik.android.components.player.BlurAdjuster
 import app.n_zik.android.components.player.PlayerInformationGlassRegion
 import app.n_zik.android.components.player.PlayerQueueDuration

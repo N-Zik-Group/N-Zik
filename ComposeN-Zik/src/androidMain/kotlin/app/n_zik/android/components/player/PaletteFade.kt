@@ -24,8 +24,8 @@ import app.n_zik.android.components.theme.LocalPaletteFadeTarget
 import app.n_zik.android.components.theme.LaunchedAppearanceAnimationEffect
 import app.n_zik.android.components.theme.ProvideAppearanceAnimationClock
 import app.n_zik.android.components.theme.animateAppearanceFraction
-import app.n_zik.android.components.glass.LocalPlayerForegroundFrame
-import app.n_zik.android.components.glass.PlayerForegroundFrame
+import app.n_zik.android.components.glass.material.LocalPlayerForegroundFrame
+import app.n_zik.android.components.glass.material.PlayerForegroundFrame
 import kotlinx.coroutines.flow.first
 
 /**

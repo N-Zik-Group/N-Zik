@@ -24,7 +24,7 @@ import app.n_zik.android.ui.styling.Typography
 import app.n_zik.android.utils.buttonzoomoutKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassSettings
+import app.n_zik.android.components.glass.policy.GlassSettings
 import org.junit.After
 import org.junit.Before
 import org.junit.Assert.assertEquals

@@ -31,8 +31,8 @@ import app.n_zik.android.utils.verticalFadingEdge
 import dev.rebelonion.translator.Language
 import dev.rebelonion.translator.Translator
 import app.n_zik.android.components.player.lyrics.utils.HtmlDecoder
-import app.n_zik.android.components.glass.LocalSurfaceBackdropColor
-import app.n_zik.android.components.glass.measuredPlayerTextForeground
+import app.n_zik.android.components.glass.material.LocalSurfaceBackdropColor
+import app.n_zik.android.components.glass.material.measuredPlayerTextForeground
 import app.n_zik.android.components.player.LocalPlayerBackdropSampling
 
 /** Vertical spacing (dp) for header/footer in lyrics views. */

@@ -30,7 +30,7 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.typography
 import app.n_zik.android.R
 import app.n_zik.android.core.utils.Toaster
-import app.n_zik.android.components.glass.rememberGlassStore
+import app.n_zik.android.components.glass.policy.rememberGlassStore
 import app.n_zik.android.components.settings.network.applyDownloadDefaults
 import app.n_zik.android.components.settings.data.hasPendingDataResetCacheMove
 import app.n_zik.android.components.settings.data.DataResetCard

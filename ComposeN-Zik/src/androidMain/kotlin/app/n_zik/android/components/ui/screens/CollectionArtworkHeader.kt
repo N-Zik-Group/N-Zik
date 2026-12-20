@@ -28,10 +28,10 @@ import app.n_zik.android.ui.components.ShimmerFade
 import app.n_zik.android.R
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassArtworkBackdrop
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.glass.artwork.GlassArtworkBackdrop
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.navigation.header.HeaderActionCanvasSize
 import app.n_zik.android.components.navigation.header.headerActionEndPadding
 import app.n_zik.android.components.ui.HeaderIconAction

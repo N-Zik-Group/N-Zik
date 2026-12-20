@@ -16,20 +16,20 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.LocalGlassContainerBackdrop
-import app.n_zik.android.components.glass.forArea
-import app.n_zik.android.components.glass.glassAreaContour
-import app.n_zik.android.components.glass.glassMaterial
-import app.n_zik.android.components.glass.glassButtonFeedback
-import app.n_zik.android.components.glass.isGlassMotionAllowed
-import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.inScope
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.retainGlassButtonGesture
-import app.n_zik.android.components.glass.usesGlassMaterial
-import app.n_zik.android.components.glass.usesGlassContour
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
+import app.n_zik.android.components.glass.policy.forArea
+import app.n_zik.android.components.glass.material.glassAreaContour
+import app.n_zik.android.components.glass.material.glassMaterial
+import app.n_zik.android.components.glass.feedback.glassButtonFeedback
+import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.policy.inScope
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.feedback.retainGlassButtonGesture
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.usesGlassContour
 import app.n_zik.android.uiRoundnessShape
 
 /** The bubble, feedback and single seek owner share the original reserved glyph footprint. */

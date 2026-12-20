@@ -1,10 +1,10 @@
 package app.n_zik.android.components.settings.common
 
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassAreaMode
-import app.n_zik.android.components.glass.mode
-import app.n_zik.android.components.glass.usesGlassMaterial
-import app.n_zik.android.components.glass.usesGlassContour
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassAreaMode
+import app.n_zik.android.components.glass.policy.mode
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.usesGlassContour
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
@@ -21,21 +21,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.GlassControlOverflowSurface
-import app.n_zik.android.components.glass.GlassMaterialContainerScope
-import app.n_zik.android.components.glass.LocalGlassContainerBackdrop
-import app.n_zik.android.components.glass.LocalGlassMaterialSource
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.controls.GlassControlOverflowSurface
+import app.n_zik.android.components.glass.material.GlassMaterialContainerScope
+import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
+import app.n_zik.android.components.glass.material.capture.LocalGlassMaterialSource
 import androidx.compose.ui.graphics.compositeOver
-import app.n_zik.android.components.glass.glassSettingsCardBackground
-import app.n_zik.android.components.glass.glassSettingsCardRim
-import app.n_zik.android.components.glass.glassTint
-import app.n_zik.android.components.glass.rememberInlineGlassBackdrop
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.GlassArtworkContent
-import app.n_zik.android.components.glass.effectiveSurfaceColor
-import app.n_zik.android.components.glass.forArea
-import app.n_zik.android.components.glass.glassFilmColor
+import app.n_zik.android.components.glass.material.glassSettingsCardBackground
+import app.n_zik.android.components.glass.material.glassSettingsCardRim
+import app.n_zik.android.components.glass.policy.glassTint
+import app.n_zik.android.components.glass.material.capture.rememberInlineGlassBackdrop
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.artwork.GlassArtworkContent
+import app.n_zik.android.components.glass.material.effectiveSurfaceColor
+import app.n_zik.android.components.glass.policy.forArea
+import app.n_zik.android.components.glass.material.glassFilmColor
 import app.n_zik.android.components.ui.PressFeedbackHorizontalInset
 
 internal val LocalSettingsCardRowOutset = staticCompositionLocalOf { 0.dp }

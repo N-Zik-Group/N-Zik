@@ -34,7 +34,7 @@ import app.n_zik.android.utils.disableScrollingTextKey
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.semiBold
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.menu.MenuConstants.CONTENT_HORIZONTAL_PADDING
 import app.n_zik.android.components.menu.MenuConstants.CONTENT_TOP_PADDING
 import app.n_zik.android.components.ui.iconBadgeBackground

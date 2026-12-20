@@ -11,16 +11,16 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
 import app.n_zik.android.enums.NavigationBarPosition
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassScreenEdge
-import app.n_zik.android.components.glass.GlassSettings
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.material.GlassScreenEdge
+import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.backdrop.backdrops.LayerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
-import app.n_zik.android.components.glass.extendGlassPastScreenEdge
-import app.n_zik.android.components.glass.forArea
-import app.n_zik.android.components.glass.glassAreaContour
-import app.n_zik.android.components.glass.glassMaterial
-import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.glass.material.extendGlassPastScreenEdge
+import app.n_zik.android.components.glass.policy.forArea
+import app.n_zik.android.components.glass.material.glassAreaContour
+import app.n_zik.android.components.glass.material.glassMaterial
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.navigationSurfaceColor
 import app.n_zik.android.uiRoundnessShape
 

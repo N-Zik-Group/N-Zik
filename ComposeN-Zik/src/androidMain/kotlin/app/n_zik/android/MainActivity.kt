@@ -47,7 +47,8 @@ import timber.log.Timber
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.components.onboarding.persistNextOnboardingStep
 import app.n_zik.android.components.onboarding.readOnboardingStep
-import app.n_zik.android.components.glass.GlassMenuHostState
+import app.n_zik.android.components.glass.material.neutralForeground
+import app.n_zik.android.components.glass.overlay.GlassMenuHostState
 import app.n_zik.android.components.settings.appearance.preview.ThemeStoreAlertWorker
 import app.n_zik.android.components.theme.ActivitySystemBars
 import app.n_zik.android.components.theme.SystemBarAppearance
@@ -420,7 +421,7 @@ class MainActivity :
     @Composable
     internal fun PageSystemBarAppearance(glassMenuHost: GlassMenuHostState) {
         val background = LocalAppearance.current.colorPalette.background0
-        val dark = app.n_zik.android.components.glass.neutralForeground(
+        val dark = neutralForeground(
             glassMenuHost.dialogs.systemBarSurface(background),
         ) == Color.White
         SideEffect { systemBars.setPageAppearance(dark) }

@@ -6,7 +6,7 @@ package app.n_zik.android.components.onboarding
 import app.n_zik.android.components.settings.common.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.SettingsSectionCard
 import app.n_zik.android.components.settings.common.settingsCardAlignedInset
-import app.n_zik.android.components.glass.PageIconButton
+import app.n_zik.android.components.glass.controls.PageIconButton
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -27,7 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import app.n_zik.android.components.glass.GlassTextField as TextField
+import app.n_zik.android.components.glass.controls.GlassTextField as TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,7 +62,7 @@ import app.n_zik.android.utils.saveProfileDisplayName
 import app.n_zik.android.utils.takenProfileNames
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassArea
+import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.ui.screens.profiles.ProfileCardAvatar
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.InputDialog

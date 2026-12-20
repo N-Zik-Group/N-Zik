@@ -1,7 +1,7 @@
 package app.n_zik.android.components
 
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
-import app.n_zik.android.components.glass.glassGlobalIndication
+import app.n_zik.android.components.glass.feedback.glassGlobalIndication
 
 import app.n_zik.android.components.ui.insetPressIndication
 import androidx.compose.ui.res.stringResource
@@ -79,7 +79,7 @@ import app.n_zik.android.components.menu.song.SongItemMenu
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.song.rememberSongDisplayMetadata
 import app.n_zik.android.components.song.songArtistDisplayLabel
-import app.n_zik.android.components.glass.GlassSongRowSurface
+import app.n_zik.android.components.glass.queue.GlassSongRowSurface
 import app.n_zik.android.uiRoundnessShape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon

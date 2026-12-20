@@ -1,7 +1,7 @@
 package app.n_zik.android.ui.screens.history
 
 import androidx.compose.foundation.layout.padding
-import app.n_zik.android.components.glass.glassChipBackground
+import app.n_zik.android.components.glass.controls.glassChipBackground
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip

@@ -53,12 +53,12 @@ import app.n_zik.android.utils.showMiniPlayerShuffleKey
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassQuality
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.LocalGlassBackdrop
+import app.n_zik.android.components.glass.policy.GlassQuality
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.material.LocalGlassBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.components.glass.glassProfileDefaults
+import app.n_zik.android.components.glass.policy.glassProfileDefaults
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot

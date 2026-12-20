@@ -45,7 +45,8 @@ import app.n_zik.android.R
 import app.n_zik.android.artistThumbnailShape
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.artist.ArtistFollowButton
-import app.n_zik.android.components.glass.glassImageRim
+import app.n_zik.android.components.glass.controls.PageButton
+import app.n_zik.android.components.glass.material.glassImageRim
 import app.n_zik.android.components.search.UnifiedSearchBar
 import app.n_zik.android.components.settings.common.SettingsDescription
 import app.n_zik.android.components.ui.screens.profiles.ProfileFaceAvatar
@@ -165,7 +166,7 @@ internal fun CreatorCard(
                     else BasicText(count, style = countStyle)
                 }
                 if (onEditProfile != null) {
-                    app.n_zik.android.components.glass.PageButton(onClick = onEditProfile) {
+                    PageButton(onClick = onEditProfile) {
                         StoreText(stringResource(R.string.theme_store_edit_creator))
                     }
                 } else if (!ownProfile) {
@@ -307,7 +308,7 @@ internal fun CreatorProfileHeader(
                 else StoreText(handle, secondary = true, style = typography().xs)
             }
             if (onEditProfile != null) {
-                app.n_zik.android.components.glass.PageButton(onClick = onEditProfile) {
+                PageButton(onClick = onEditProfile) {
                     StoreText(stringResource(R.string.theme_store_edit_creator))
                 }
             } else {

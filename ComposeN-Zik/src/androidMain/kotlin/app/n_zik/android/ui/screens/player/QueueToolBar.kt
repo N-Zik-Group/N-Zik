@@ -39,10 +39,10 @@ import app.n_zik.android.components.tab.toolbar.Button
 import app.n_zik.android.components.tab.toolbar.Icon as ToolbarIcon
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.isLandscape
-import app.n_zik.android.components.glass.GlassQueueToolbarActions
-import app.n_zik.android.components.glass.queueToolbarBottomInset
-import app.n_zik.android.components.glass.GlassQueueToolbar
-import app.n_zik.android.components.glass.QueueEmbeddedMini
+import app.n_zik.android.components.glass.queue.GlassQueueToolbarActions
+import app.n_zik.android.components.glass.queue.queueToolbarBottomInset
+import app.n_zik.android.components.glass.queue.GlassQueueToolbar
+import app.n_zik.android.components.glass.queue.QueueEmbeddedMini
 import app.n_zik.android.components.ui.InlineCircularLoader
 
 object QueueToolBarState {

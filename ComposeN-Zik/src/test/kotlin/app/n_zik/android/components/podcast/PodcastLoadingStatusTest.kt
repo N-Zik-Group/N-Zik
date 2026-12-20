@@ -19,11 +19,11 @@ import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.Typography
 import app.n_zik.android.LocalPlayerAwareWindowInsets
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassQuality
-import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.LocalGlassPreviewSettings
-import app.n_zik.android.components.glass.LocalGlassScope
+import app.n_zik.android.components.glass.policy.GlassQuality
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
+import app.n_zik.android.components.glass.policy.LocalGlassScope
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

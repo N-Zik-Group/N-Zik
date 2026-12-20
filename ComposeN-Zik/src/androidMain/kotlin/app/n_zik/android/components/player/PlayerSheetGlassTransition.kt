@@ -8,11 +8,11 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import app.n_zik.android.ui.screens.player.PlayerSheetState
-import app.n_zik.android.components.glass.GLASS_OPTICS_FADE_MILLIS
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.GlassRenderer
-import app.n_zik.android.components.glass.glassRenderer
-import app.n_zik.android.components.glass.glassOpticsGateProgressState
+import app.n_zik.android.components.glass.policy.GLASS_OPTICS_FADE_MILLIS
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.GlassRenderer
+import app.n_zik.android.components.glass.policy.glassRenderer
+import app.n_zik.android.components.glass.policy.glassOpticsGateProgressState
 import app.n_zik.android.components.glass.backdrop.Backdrop
 
 /** One clock owns the deploy plate and all player optical consumers. */

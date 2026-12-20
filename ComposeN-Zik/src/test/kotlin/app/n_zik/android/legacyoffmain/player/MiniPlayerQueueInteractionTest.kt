@@ -46,8 +46,8 @@ import app.n_zik.android.LocalPendingMiniPlayerAction
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.LocalPlayerSheetState
 import app.n_zik.android.MainApplication
-import app.n_zik.android.components.glass.QueueEmbeddedMini
-import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.components.glass.queue.QueueEmbeddedMini
+import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongTable
 import app.n_zik.android.core.navigation.LocalMiniPlayerQueueRequest

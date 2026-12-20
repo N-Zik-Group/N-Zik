@@ -29,7 +29,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.flow.first
 
-import app.n_zik.android.components.glass.GlassOverlayHost
+import app.n_zik.android.components.glass.overlay.GlassOverlayHost
 import app.n_zik.android.components.player.PlayerGlassBudgetLayout
 import app.n_zik.android.components.player.PlayerInformationGlassBlock
 import app.n_zik.android.components.player.PlayerPortraitInformationLayout

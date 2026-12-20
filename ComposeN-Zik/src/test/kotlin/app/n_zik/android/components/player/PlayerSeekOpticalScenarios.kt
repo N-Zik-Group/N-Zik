@@ -42,8 +42,8 @@ import org.junit.Assert.assertTrue
 import org.robolectric.Shadows.shadowOf
 
 import app.n_zik.android.LocalPlayerServiceBinder
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.LocalGlassContainerBackdrop
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
 import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.glass.backdrop.BackdropEffectScope
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop

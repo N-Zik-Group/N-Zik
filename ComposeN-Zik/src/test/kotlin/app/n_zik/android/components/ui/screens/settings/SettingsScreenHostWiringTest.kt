@@ -45,8 +45,8 @@ import org.robolectric.annotation.Config
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassQuality
-import app.n_zik.android.components.glass.GlassStore
+import app.n_zik.android.components.glass.policy.GlassQuality
+import app.n_zik.android.components.glass.policy.GlassStore
 import app.n_zik.android.components.settings.common.hasAutoUpdate
 import app.n_zik.android.core.navigation.SettingsBackNavigation
 import app.n_zik.android.enums.FontType

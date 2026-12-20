@@ -43,9 +43,9 @@ import androidx.navigation.NavController
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassFloatingActions
-import app.n_zik.android.components.glass.glassFloatingActionContent
-import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
+import app.n_zik.android.components.glass.actions.GlassFloatingActions
+import app.n_zik.android.components.glass.actions.glassFloatingActionContent
+import app.n_zik.android.components.glass.actions.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.components.navigation.LocalSideRailContentInsets
 import app.n_zik.android.components.navigation.TopOverlayContentPadding
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview

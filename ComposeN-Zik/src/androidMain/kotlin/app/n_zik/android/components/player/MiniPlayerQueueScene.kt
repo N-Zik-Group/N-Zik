@@ -11,11 +11,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.LocalGlassMenuHost
-import app.n_zik.android.components.glass.LocalQueuePlayerBackdrop
-import app.n_zik.android.components.glass.glassContentCaptureEnabled
-import app.n_zik.android.components.glass.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.LocalGlassOpticsEnabled
+import app.n_zik.android.components.glass.policy.LocalGlassUnderlayCovered
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
+import app.n_zik.android.components.glass.queue.LocalQueuePlayerBackdrop
+import app.n_zik.android.components.glass.policy.glassContentCaptureEnabled
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
 
@@ -29,8 +31,8 @@ fun MiniPlayerQueueScene(
     overlay: @Composable BoxScope.() -> Unit,
 ) {
     var covered by remember { mutableStateOf(false) }
-    val inheritedCovered = app.n_zik.android.components.glass.LocalGlassUnderlayCovered.current
-    val inheritedOptics = app.n_zik.android.components.glass.LocalGlassOpticsEnabled.current
+    val inheritedCovered = LocalGlassUnderlayCovered.current
+    val inheritedOptics = LocalGlassOpticsEnabled.current
     val reportCoverage = remember { { value: Boolean -> covered = value } }
     val backdrop = rememberLayerBackdrop()
     val settings = rememberGlassSettings(GlassScope.Queue)
@@ -41,8 +43,8 @@ fun MiniPlayerQueueScene(
     val source = foreground ?: backdrop
     Box(Modifier.fillMaxSize()) {
         CompositionLocalProvider(
-            app.n_zik.android.components.glass.LocalGlassUnderlayCovered provides (inheritedCovered || (queueVisible && covered)),
-            app.n_zik.android.components.glass.LocalGlassOpticsEnabled provides playerQueueOpticsEnabled(inheritedOptics, queueVisible),
+            LocalGlassUnderlayCovered provides (inheritedCovered || (queueVisible && covered)),
+            LocalGlassOpticsEnabled provides playerQueueOpticsEnabled(inheritedOptics, queueVisible),
         ) {
         Box(Modifier.matchParentSize()
             .then(if (capture && foreground == null) Modifier.layerBackdrop(backdrop, frozen = frozen) else Modifier), content = scene)

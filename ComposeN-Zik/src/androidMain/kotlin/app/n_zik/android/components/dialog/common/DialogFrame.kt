@@ -1,9 +1,9 @@
 package app.n_zik.android.components.dialog.common
 
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.glassOverlayPaint
-import app.n_zik.android.components.glass.forArea
-import app.n_zik.android.components.glass.glassAreaContour
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.overlay.glassOverlayPaint
+import app.n_zik.android.components.glass.policy.forArea
+import app.n_zik.android.components.glass.material.glassAreaContour
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -51,21 +51,21 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.surfaceColor
 import app.n_zik.android.typography
 import app.n_zik.android.uiRoundnessShape
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.glassMaterial
-import app.n_zik.android.components.glass.GlassDialogWindow
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.material.glassMaterial
+import app.n_zik.android.components.glass.dialog.GlassDialogWindow
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.ThemePreviewScene
-import app.n_zik.android.components.glass.glassFilmColor
-import app.n_zik.android.components.glass.LocalGlassMenuHost
-import app.n_zik.android.components.glass.canHostGlassDialog
-import app.n_zik.android.components.glass.glassRenderer
-import app.n_zik.android.components.glass.GlassMaterialContainerScope
-import app.n_zik.android.components.glass.LocalGlassBackdrop
-import app.n_zik.android.components.glass.LocalIndependentGlassBackdrop
-import app.n_zik.android.components.glass.LocalGlassContainerBackdrop
-import app.n_zik.android.components.glass.LocalGlassMaterialSource
-import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.glass.material.glassFilmColor
+import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
+import app.n_zik.android.components.glass.dialog.canHostGlassDialog
+import app.n_zik.android.components.glass.policy.glassRenderer
+import app.n_zik.android.components.glass.material.GlassMaterialContainerScope
+import app.n_zik.android.components.glass.material.LocalGlassBackdrop
+import app.n_zik.android.components.glass.material.LocalIndependentGlassBackdrop
+import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
+import app.n_zik.android.components.glass.material.capture.LocalGlassMaterialSource
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberCanvasBackdrop
 
 internal val LocalRequireNativeDialogWindow = staticCompositionLocalOf { false }

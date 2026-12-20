@@ -20,8 +20,8 @@ import org.junit.Before
 import org.junit.Rule
 
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.LocalGlassPreviewSettings
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.components.ui.screens.profiles.profileSecurePrefs
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.extensions.lastfm.lastfmSessionKey

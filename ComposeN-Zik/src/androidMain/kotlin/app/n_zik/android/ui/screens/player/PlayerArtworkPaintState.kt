@@ -14,7 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 
-import app.n_zik.android.components.glass.GlassArtworkTint
+import app.n_zik.android.components.glass.artwork.GlassArtworkTint
 import app.n_zik.android.components.player.LocalPlayerArtworkPaint
 import app.n_zik.android.components.player.LocalPlayerArtworkPaintTarget
 import app.n_zik.android.components.player.LocalPlayerContrastTarget

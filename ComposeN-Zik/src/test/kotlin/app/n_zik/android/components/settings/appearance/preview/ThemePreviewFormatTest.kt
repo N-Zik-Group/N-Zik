@@ -16,11 +16,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassQuality
-import app.n_zik.android.components.glass.glassProfileDefaults
-import app.n_zik.android.components.glass.glassSettingsFromPreferences
-import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassQuality
+import app.n_zik.android.components.glass.policy.glassProfileDefaults
+import app.n_zik.android.components.glass.policy.glassSettingsFromPreferences
+import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.utils.colorPaletteModeKey
 import app.n_zik.android.utils.colorPaletteNameKey
 import app.n_zik.android.utils.hideStatusBarKey
@@ -51,8 +51,8 @@ import app.n_zik.android.utils.thumbnailSizeDpKey
 import app.n_zik.android.utils.thumbnailSizeLDpKey
 import app.n_zik.android.utils.DataStoreUtils
 import app.n_zik.android.components.navigation.dock.DockToolbarPreferences
-import app.n_zik.android.components.glass.glassBlurKey
-import app.n_zik.android.components.glass.glassJellyEnabledKey
+import app.n_zik.android.components.glass.policy.glassBlurKey
+import app.n_zik.android.components.glass.policy.glassJellyEnabledKey
 import app.n_zik.android.utils.navigationBarPositionKey
 import app.n_zik.android.utils.m3eAlwaysShowShapesKey
 import app.n_zik.android.utils.blackBackgroundForVisThumbnailKey

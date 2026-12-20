@@ -36,7 +36,7 @@ import app.n_zik.android.components.tab.toolbar.Descriptive
 import app.n_zik.android.components.tab.toolbar.MenuIcon
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.isGlassMotionAllowed
+import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.components.menu.withMenuClick
 import app.n_zik.android.components.search.SearchHeaderVisibility
 import app.n_zik.android.components.search.SearchMotionDurationMillis

@@ -34,8 +34,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntSize
 import app.n_zik.android.components.glass.backdrop.Backdrop
-import app.n_zik.android.components.glass.contrastAgainst
-import app.n_zik.android.components.glass.effectiveSurfaceColor
+import app.n_zik.android.components.glass.material.contrastAgainst
+import app.n_zik.android.components.glass.material.effectiveSurfaceColor
 import app.n_zik.android.components.theme.LaunchedAppearanceAnimationEffect
 import app.n_zik.android.components.theme.animateAppearanceFraction
 import app.n_zik.android.utils.coroutines.NzikDispatchers

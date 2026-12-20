@@ -52,9 +52,9 @@ import app.n_zik.android.utils.visualizerEnabledKey
 import app.n_zik.android.Dependencies
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.MainApplication
-import app.n_zik.android.components.glass.GlassOverlayHost
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.LocalGlassPreviewSettings
+import app.n_zik.android.components.glass.overlay.GlassOverlayHost
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.components.player.lyrics.LyricsScreen
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.LyricsTable

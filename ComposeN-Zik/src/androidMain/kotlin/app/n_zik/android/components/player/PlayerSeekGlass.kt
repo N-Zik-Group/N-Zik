@@ -3,7 +3,7 @@
 // see ../glass/LICENSE-backdrop.txt. Native tracks and cursors remain underneath the additive Glass optics.
 package app.n_zik.android.components.player
 
-import app.n_zik.android.components.glass.dispersionAmount
+import app.n_zik.android.components.glass.policy.dispersionAmount
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -36,12 +36,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.enums.PlayerTimelineType
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.GlassRenderer
-import app.n_zik.android.components.glass.glassRenderer
-import app.n_zik.android.components.glass.glassOpticsProgress
-import app.n_zik.android.components.glass.LocalGlassContainerBackdrop
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.GlassRenderer
+import app.n_zik.android.components.glass.policy.glassRenderer
+import app.n_zik.android.components.glass.policy.glassOpticsProgress
+import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
 import app.n_zik.android.components.glass.backdrop.drawBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.LayerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
@@ -51,15 +51,15 @@ import app.n_zik.android.components.glass.backdrop.effects.lens
 import app.n_zik.android.components.glass.backdrop.highlight.Highlight
 import app.n_zik.android.components.glass.backdrop.shadow.InnerShadow
 import app.n_zik.android.components.glass.backdrop.shadow.Shadow
-import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.inScope
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.glassMaterial
-import app.n_zik.android.components.glass.forArea
-import app.n_zik.android.components.glass.usesGlassContour
-import app.n_zik.android.components.glass.glassAreaContour
-import app.n_zik.android.components.glass.usesGlassMaterial
-import app.n_zik.android.components.glass.glassSaturation
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.policy.inScope
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.material.glassMaterial
+import app.n_zik.android.components.glass.policy.forArea
+import app.n_zik.android.components.glass.policy.usesGlassContour
+import app.n_zik.android.components.glass.material.glassAreaContour
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
+import app.n_zik.android.components.glass.material.glassSaturation
 import kotlin.math.roundToInt
 import kotlin.time.Clock
 

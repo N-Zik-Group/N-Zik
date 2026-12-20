@@ -35,7 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.common.RestartAppDialog
-import app.n_zik.android.components.glass.glassChipBackground
+import app.n_zik.android.components.glass.controls.glassChipBackground
 import app.n_zik.android.components.settings.common.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.SettingsEntryVisibility
 import app.n_zik.android.core.profiles.LegacySeparationStatus

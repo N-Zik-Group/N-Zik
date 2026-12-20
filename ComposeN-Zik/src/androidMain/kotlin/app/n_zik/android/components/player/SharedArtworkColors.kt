@@ -3,7 +3,7 @@ package app.n_zik.android.components.player
 import android.content.Context
 import android.graphics.Bitmap
 import app.n_zik.android.appContext
-import app.n_zik.android.components.glass.invalidatePlayerForegroundMemo
+import app.n_zik.android.components.glass.material.invalidatePlayerForegroundMemo
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.utils.getActiveProfile
 import app.n_zik.android.utils.coroutines.NzikDispatchers

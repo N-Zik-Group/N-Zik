@@ -9,6 +9,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import app.n_zik.android.components.glass.policy.LocalGlassScope
 import app.n_zik.android.components.ui.ToolbarGlyph
 import app.n_zik.android.components.ui.toolbarInformation
 import androidx.compose.foundation.horizontalScroll
@@ -36,13 +37,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import app.n_zik.android.components.glass.LocalSurfaceBackdropColor
-import app.n_zik.android.components.glass.SurfaceForegroundContent
-import app.n_zik.android.components.glass.effectiveSurfaceColor
-import app.n_zik.android.components.glass.glassFilmColor
-import app.n_zik.android.components.glass.surfaceForegroundScrim
-import app.n_zik.android.components.glass.surfaceGlyphColor
-import app.n_zik.android.components.glass.surfaceBackdropColor
+import app.n_zik.android.components.glass.material.LocalSurfaceBackdropColor
+import app.n_zik.android.components.glass.material.SurfaceForegroundContent
+import app.n_zik.android.components.glass.material.effectiveSurfaceColor
+import app.n_zik.android.components.glass.material.glassFilmColor
+import app.n_zik.android.components.glass.material.surfaceForegroundScrim
+import app.n_zik.android.components.glass.material.surfaceGlyphColor
+import app.n_zik.android.components.glass.material.surfaceBackdropColor
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateMapOf
@@ -74,26 +75,26 @@ import app.n_zik.android.utils.isLandscape
 import app.n_zik.android.components.menu.menuToggleSemantics
 import app.n_zik.android.components.ui.InlineCircularLoader
 import app.n_zik.android.components.ui.UiIconButton
-import app.n_zik.android.components.glass.GlassActionCellHeight
-import app.n_zik.android.components.glass.GlassActionGroup
-import app.n_zik.android.components.glass.GlassActionGroupMotionHost
-import app.n_zik.android.components.glass.LocalGlassGroupPressMotion
-import app.n_zik.android.components.glass.glassGroupPressMotion
-import app.n_zik.android.components.glass.isGlassMotionAllowed
-import app.n_zik.android.components.glass.retainGlassButtonGesture
-import app.n_zik.android.components.glass.glassButtonFeedback
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassFloatingActionIcon
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.LocalGlassContainerBackdrop
-import app.n_zik.android.components.glass.forArea
-import app.n_zik.android.components.glass.glassMaterial
-import app.n_zik.android.components.glass.glassAreaContour
-import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.inScope
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.usesGlassMaterial
-import app.n_zik.android.components.glass.usesGlassContour
+import app.n_zik.android.components.glass.actions.GlassActionCellHeight
+import app.n_zik.android.components.glass.actions.GlassActionGroup
+import app.n_zik.android.components.glass.feedback.GlassActionGroupMotionHost
+import app.n_zik.android.components.glass.feedback.LocalGlassGroupPressMotion
+import app.n_zik.android.components.glass.feedback.glassGroupPressMotion
+import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
+import app.n_zik.android.components.glass.feedback.retainGlassButtonGesture
+import app.n_zik.android.components.glass.feedback.glassButtonFeedback
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.actions.GlassFloatingActionIcon
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.material.capture.LocalGlassContainerBackdrop
+import app.n_zik.android.components.glass.policy.forArea
+import app.n_zik.android.components.glass.material.glassMaterial
+import app.n_zik.android.components.glass.material.glassAreaContour
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.policy.inScope
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.usesGlassContour
 import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.uiRoundnessShape
@@ -222,7 +223,7 @@ internal fun PlayerPlacedTopAction(action: PlayerActionSlot, settings: GlassSett
     CompositionLocalProvider(
         LocalPlayerToolbar provides style,
         LocalPlayerSlotIndex provides 0,
-        app.n_zik.android.components.glass.LocalGlassScope provides GlassScope.PlayerActions,
+        LocalGlassScope provides GlassScope.PlayerActions,
     ) {
         Box(Modifier.size(GlassActionCellHeight), contentAlignment = Alignment.Center) { action.content() }
     }
@@ -271,7 +272,7 @@ fun PlayerActionToolbar(
         key(action.id) {
             CompositionLocalProvider(
                 LocalPlayerSlotIndex provides index,
-                app.n_zik.android.components.glass.LocalGlassScope provides GlassScope.PlayerActions,
+                LocalGlassScope provides GlassScope.PlayerActions,
             ) {
                 val slotStyle = LocalPlayerToolbar.current
                 Box(Modifier.onGloballyPositioned { coordinates ->

@@ -45,9 +45,9 @@ import app.n_zik.android.components.dialog.common.DialogButton
 import app.n_zik.android.components.dialog.common.InputDialog
 import app.n_zik.android.components.dialog.common.InteractiveDialog
 import app.n_zik.android.components.dialog.common.rememberBrowseIdSearch
-import app.n_zik.android.components.glass.GlassDialogIconButton as IconButton
-import app.n_zik.android.components.glass.GlassTextField
-import app.n_zik.android.components.glass.glassDialogButtonBackground
+import app.n_zik.android.components.glass.dialog.GlassDialogIconButton as IconButton
+import app.n_zik.android.components.glass.controls.GlassTextField
+import app.n_zik.android.components.glass.dialog.glassDialogButtonBackground
 import app.n_zik.android.components.navigation.RETIRED_PLAYLIST_BROWSE_KEY_PREFIX
 import app.n_zik.android.components.playlist.changeStoredPlaylistBrowseId
 import app.n_zik.android.core.database.PlaylistLinkKind

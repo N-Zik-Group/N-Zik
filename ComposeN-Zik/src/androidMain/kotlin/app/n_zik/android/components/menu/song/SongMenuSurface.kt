@@ -1,17 +1,17 @@
 package app.n_zik.android.components.menu.song
 
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.glassOverlayPaint
-import app.n_zik.android.components.glass.usesGlassMaterial
-import app.n_zik.android.components.glass.usesGlassContour
-import app.n_zik.android.components.glass.glassAreaContour
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.overlay.glassOverlayPaint
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.usesGlassContour
+import app.n_zik.android.components.glass.material.glassAreaContour
 import androidx.compose.foundation.background
-import app.n_zik.android.components.glass.LocalGlassBackdrop
-import app.n_zik.android.components.glass.GlassMaterialContainerColumn
+import app.n_zik.android.components.glass.material.LocalGlassBackdrop
+import app.n_zik.android.components.glass.material.GlassMaterialContainerColumn
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import app.n_zik.android.components.glass.GlassHorizontalSeparator
+import app.n_zik.android.components.glass.material.GlassHorizontalSeparator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -19,8 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.glassNativeSurfaceTint
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.material.glassNativeSurfaceTint
 import app.n_zik.android.components.menu.LocalMenuSheetSurface
 import app.n_zik.android.components.menu.MenuMediaHeaderForeground
 import app.n_zik.android.components.menu.menuSheetMaterial

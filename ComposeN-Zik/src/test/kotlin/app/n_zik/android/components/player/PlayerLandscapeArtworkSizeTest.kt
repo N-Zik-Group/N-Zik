@@ -56,9 +56,9 @@ import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.thumbnailTypeKey
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.appContext
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassAreaMode
-import app.n_zik.android.components.glass.GlassSettings
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassAreaMode
+import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.player.slide.playerThumbnailCover
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database

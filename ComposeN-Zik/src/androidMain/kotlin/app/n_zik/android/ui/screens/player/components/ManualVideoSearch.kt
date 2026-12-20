@@ -42,8 +42,8 @@ import timber.log.Timber
 
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassRippleProvider
-import app.n_zik.android.components.glass.rememberGlassSettings
+import app.n_zik.android.components.glass.feedback.GlassRippleProvider
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.menu.MenuSheetDragHandle
 import app.n_zik.android.components.menu.song.SongMenuSurface
 import app.n_zik.android.components.search.SearchEmptyFeedback

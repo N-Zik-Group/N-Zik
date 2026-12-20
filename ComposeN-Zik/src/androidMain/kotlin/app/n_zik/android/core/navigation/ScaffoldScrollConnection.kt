@@ -27,8 +27,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-import app.n_zik.android.components.glass.GlassMenuHostState
-import app.n_zik.android.components.glass.excludingGlassOverlays
+import app.n_zik.android.components.glass.overlay.GlassMenuHostState
+import app.n_zik.android.components.glass.dialog.excludingGlassOverlays
 import app.n_zik.android.components.navigation.HeaderScrollTravel
 import app.n_zik.android.components.navigation.SideRailScrollOrigin
 import app.n_zik.android.components.navigation.chromeScrollDelta

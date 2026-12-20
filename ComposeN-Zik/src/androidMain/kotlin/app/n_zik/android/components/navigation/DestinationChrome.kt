@@ -27,8 +27,8 @@ import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.enums.PlayerPosition
 import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.LocalPlayerAwareWindowInsets
-import app.n_zik.android.components.glass.LocalGlassScope
-import app.n_zik.android.components.glass.glassScopeForRoute
+import app.n_zik.android.components.glass.policy.LocalGlassScope
+import app.n_zik.android.components.glass.policy.glassScopeForRoute
 import app.n_zik.android.core.navigation.LocalPageNavigationEntry
 import app.n_zik.android.utils.playerPositionKey
 import app.n_zik.android.utils.rememberPreference

@@ -7,10 +7,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
 import androidx.compose.ui.unit.IntSize
-import app.n_zik.android.components.glass.contrastAgainst
-import app.n_zik.android.components.glass.effectiveSurfaceColor
-import app.n_zik.android.components.glass.measuredPlayGlyphForeground
-import app.n_zik.android.components.glass.measuredPlayerTextForeground
+import app.n_zik.android.components.glass.material.contrastAgainst
+import app.n_zik.android.components.glass.material.effectiveSurfaceColor
+import app.n_zik.android.components.glass.material.measuredPlayGlyphForeground
+import app.n_zik.android.components.glass.material.measuredPlayerTextForeground
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

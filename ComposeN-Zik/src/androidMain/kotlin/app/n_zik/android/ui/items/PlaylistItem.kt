@@ -38,7 +38,7 @@ import app.n_zik.android.PINNED_PREFIX
 import app.n_zik.android.R
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.glassImageRim
+import app.n_zik.android.components.glass.material.glassImageRim
 import app.n_zik.android.components.playlist.rememberOnlinePlaylistBookmark
 import app.n_zik.android.components.settings.appearance.preview.LocalThemePreview
 import app.n_zik.android.components.settings.appearance.preview.ThemePreviewDemo

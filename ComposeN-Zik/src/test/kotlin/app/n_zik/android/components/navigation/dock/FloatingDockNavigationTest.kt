@@ -51,8 +51,8 @@ import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.setActiveProfile
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.glassEnabledKey
-import app.n_zik.android.components.glass.GlassSettings
+import app.n_zik.android.components.glass.policy.glassEnabledKey
+import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.navigation.nav.GlassNavigationTabs
 import app.n_zik.android.utils.toast.BottomNavigationToastPlacement
 import app.n_zik.android.utils.toast.trackToastObstruction

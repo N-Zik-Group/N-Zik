@@ -25,7 +25,7 @@ import androidx.navigation.NavController
 
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassSettings
+import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.player.GlassMiniPlayerPlayPauseButton
 import app.n_zik.android.components.player.miniPlayerPlayPauseGlyphColor
 import app.n_zik.android.components.player.playButtonNativeColor

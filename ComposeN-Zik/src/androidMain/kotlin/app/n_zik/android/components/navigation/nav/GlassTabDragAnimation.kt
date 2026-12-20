@@ -20,7 +20,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.IntSize
-import app.n_zik.android.components.glass.inspectDragGestures
+import app.n_zik.android.components.glass.feedback.inspectDragGestures
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job

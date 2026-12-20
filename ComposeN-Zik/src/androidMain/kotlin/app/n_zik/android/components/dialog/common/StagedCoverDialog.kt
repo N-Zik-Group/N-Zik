@@ -38,9 +38,9 @@ import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.song.RenameDialog
-import app.n_zik.android.components.glass.GlassDialogOutlinedButton
-import app.n_zik.android.components.glass.glassDialogButtonBackground
-import app.n_zik.android.components.glass.glassDialogButtonBorder
+import app.n_zik.android.components.glass.dialog.GlassDialogOutlinedButton
+import app.n_zik.android.components.glass.dialog.glassDialogButtonBackground
+import app.n_zik.android.components.glass.dialog.glassDialogButtonBorder
 import app.n_zik.android.components.image.CoverImageExport
 import app.n_zik.android.components.image.CoverImageExportActivity
 import app.n_zik.android.components.image.PickedImageEditor

@@ -14,9 +14,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.components.dialog.settings.LocalPlaylistToolbarSettingsDialog
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.GlassToolbarButtons
-import app.n_zik.android.components.glass.GlassToolbarRow
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.toolbar.GlassToolbarButtons
+import app.n_zik.android.components.glass.toolbar.GlassToolbarRow
 import app.n_zik.android.components.menu.playlist.playlistActionsAnchor
 import app.n_zik.android.components.menu.playlist.rememberCollectionAddAction
 import app.n_zik.android.components.settings.appearance.preview.ThemePreviewSession

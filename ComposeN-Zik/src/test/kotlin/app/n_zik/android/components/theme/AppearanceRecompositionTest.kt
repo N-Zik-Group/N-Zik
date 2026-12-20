@@ -31,8 +31,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassArtworkTint
-import app.n_zik.android.components.glass.LocalGlassArtworkTint
+import app.n_zik.android.components.glass.artwork.GlassArtworkTint
+import app.n_zik.android.components.glass.policy.LocalGlassArtworkTint
 import app.n_zik.android.components.navigation.nav.navigationTabInk
 import app.n_zik.android.components.player.LocalPlayerArtworkPaint
 import app.n_zik.android.components.player.LocalPlayerArtworkPaintTarget

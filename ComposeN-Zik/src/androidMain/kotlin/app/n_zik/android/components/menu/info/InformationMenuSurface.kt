@@ -10,12 +10,12 @@ import app.n_zik.android.colorPalette
 import app.n_zik.android.components.menu.MenuSheetSurface
 import app.n_zik.android.components.menu.menuSheetSectionColor
 import app.n_zik.android.components.menu.menuSheetFilmOpacity
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassMaterialContainerColumn
-import app.n_zik.android.components.glass.GlassTintSource
-import app.n_zik.android.components.glass.glassOverlayPaint
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.material.GlassMaterialContainerColumn
+import app.n_zik.android.components.glass.policy.GlassTintSource
+import app.n_zik.android.components.glass.overlay.glassOverlayPaint
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
 import app.n_zik.android.recessedSurfaceColor
 import app.n_zik.android.surfaceColor
 

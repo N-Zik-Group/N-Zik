@@ -10,7 +10,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import app.n_zik.android.cleanPrefix
-import app.n_zik.android.components.glass.isGlassMotionAllowed
+import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
 
 internal fun menuMetadataValue(value: String?): String? =
     value?.let(::cleanPrefix)?.trim()?.takeUnless { it.isBlank() || it.equals("null", ignoreCase = true) }

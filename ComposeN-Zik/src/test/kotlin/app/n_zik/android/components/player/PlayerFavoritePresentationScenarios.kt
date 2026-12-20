@@ -39,9 +39,9 @@ import app.n_zik.android.ui.screens.player.components.controls.InfoAlbumAndArtis
 import app.n_zik.android.ui.screens.player.components.controls.InfoAlbumAndArtistModern
 import app.n_zik.android.utils.playerControlsTypeKey
 import app.n_zik.android.utils.preferences
-import app.n_zik.android.components.glass.GlassContextArea
-import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.LocalGlassPreviewSettings
+import app.n_zik.android.components.glass.policy.GlassContextArea
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
 import app.n_zik.android.playback.services.PlayerServiceModern
 import org.junit.Assert.assertTrue
 import org.robolectric.shadows.ShadowLooper
@@ -68,10 +68,10 @@ import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassAreaMode
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.GlassStandaloneActionSize
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassAreaMode
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.actions.GlassStandaloneActionSize
 import org.junit.Assert.assertEquals
 import kotlin.math.abs
 import androidx.compose.ui.test.junit4.ComposeContentTestRule

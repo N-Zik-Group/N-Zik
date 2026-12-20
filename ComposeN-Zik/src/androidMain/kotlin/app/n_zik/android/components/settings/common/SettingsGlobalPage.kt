@@ -39,12 +39,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.withContext
 
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassFloatingActions
-import app.n_zik.android.components.glass.glassFloatingActionContent
-import app.n_zik.android.components.glass.rememberGlassFloatingActionBackdrop
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.actions.GlassFloatingActions
+import app.n_zik.android.components.glass.actions.glassFloatingActionContent
+import app.n_zik.android.components.glass.actions.rememberGlassFloatingActionBackdrop
 import app.n_zik.android.components.navigation.header.LocalHeaderProfileFace
 import app.n_zik.android.components.navigation.header.rememberHeaderProfileFace
 import app.n_zik.android.components.search.SearchHistorySection
@@ -363,7 +364,7 @@ internal fun GlobalPageItemRow(
             titlePrefix = betaTag?.let { tag -> {
                 HeaderBadgeBox(stringResource(R.string.updates_build_beta_label), colorPalette().accent,
                     modifier = Modifier.testTag(tag),
-                    glassSettings = app.n_zik.android.components.glass.rememberGlassSettings())
+                    glassSettings = rememberGlassSettings())
             } },
         )
     } else {

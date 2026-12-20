@@ -38,7 +38,7 @@ import app.n_zik.android.artistThumbnailShape
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.components.menu.menuHeaderBackLeading
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassArea
+import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.menu.GridMenu
 import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.settings.common.SettingsSectionCard

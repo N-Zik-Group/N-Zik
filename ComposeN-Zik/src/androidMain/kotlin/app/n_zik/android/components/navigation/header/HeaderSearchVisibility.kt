@@ -13,7 +13,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 
-import app.n_zik.android.components.glass.isGlassMotionAllowed
+import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
 
 /** Owned above NavHost so simultaneous page rails share one navigation transition. */
 internal val LocalSideHeaderSearchProgress = staticCompositionLocalOf<State<Float>?> { null }

@@ -23,7 +23,7 @@ import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.launch
 
 import app.n_zik.android.appRunningInBackground
-import app.n_zik.android.components.glass.rememberGlassArtwork
+import app.n_zik.android.components.glass.artwork.rememberGlassArtwork
 import app.n_zik.android.components.player.CarouselButtonNavigation
 import app.n_zik.android.components.player.PlayerCoverOverlayPolicy
 import app.n_zik.android.components.player.playerCoverArtworkVisible

@@ -1,6 +1,6 @@
 package app.n_zik.android.components.ui.screens.rewind.slides
 
-import app.n_zik.android.components.glass.glassGlobalIndication
+import app.n_zik.android.components.glass.feedback.glassGlobalIndication
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement

@@ -8,7 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import app.n_zik.android.components.glass.CustomModalBottomSheet
+import app.n_zik.android.components.glass.menu.CustomModalBottomSheet
 import androidx.compose.foundation.layout.statusBarsPadding
 import app.n_zik.android.uiRoundnessShape
 

@@ -33,11 +33,11 @@ import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
 import app.n_zik.android.ui.styling.LocalAppearance
 import app.n_zik.android.ui.styling.typographyOf
-import app.n_zik.android.components.glass.GlassOverlayScene
-import app.n_zik.android.components.glass.GlassScope
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.LocalGlassPreviewSettings
-import app.n_zik.android.components.glass.glassOverlayCanvasViewport
+import app.n_zik.android.components.glass.overlay.GlassOverlayScene
+import app.n_zik.android.components.glass.policy.GlassScope
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
+import app.n_zik.android.components.glass.overlay.glassOverlayCanvasViewport
 import app.n_zik.android.ui.screens.player.matchesPlayerCarouselStatsCover
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

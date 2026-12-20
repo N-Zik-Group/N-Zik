@@ -39,9 +39,9 @@ import sh.calvin.reorderable.ReorderableLazyListState
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.SongItem
-import app.n_zik.android.components.glass.QueueGlassRowObjects
-import app.n_zik.android.components.glass.glassQueueObjectBackdrop
-import app.n_zik.android.components.glass.queueToolbarBottomInset
+import app.n_zik.android.components.glass.queue.QueueGlassRowObjects
+import app.n_zik.android.components.glass.queue.glassQueueObjectBackdrop
+import app.n_zik.android.components.glass.queue.queueToolbarBottomInset
 import app.n_zik.android.components.menu.player.playerMenuMediaItem
 import app.n_zik.android.components.player.PlayerQueueRow
 import app.n_zik.android.components.search.SearchEmptySpace

@@ -35,10 +35,10 @@ import kotlinx.coroutines.launch
 
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.IconContrast
-import app.n_zik.android.components.glass.LocalGlassOverlayPaintScope
-import app.n_zik.android.components.glass.contrastAgainst
-import app.n_zik.android.components.glass.neutralForeground
+import app.n_zik.android.components.glass.material.IconContrast
+import app.n_zik.android.components.glass.overlay.LocalGlassOverlayPaintScope
+import app.n_zik.android.components.glass.material.contrastAgainst
+import app.n_zik.android.components.glass.material.neutralForeground
 import app.n_zik.android.uiRoundnessShape
 
 private const val DRAG_HANDLE_TOP_PADDING = 18

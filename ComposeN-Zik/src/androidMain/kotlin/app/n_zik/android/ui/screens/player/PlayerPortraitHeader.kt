@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassSettings
+import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.player.PlayerActionSlot
 import app.n_zik.android.components.player.PlayerControlsWidthFraction
 import app.n_zik.android.components.player.PlayerPlacedTopAction

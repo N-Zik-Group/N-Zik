@@ -24,8 +24,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassToolbarIcon
-import app.n_zik.android.components.glass.glassGlobalIndication
+import app.n_zik.android.components.glass.toolbar.GlassToolbarIcon
+import app.n_zik.android.components.glass.feedback.glassGlobalIndication
 import app.n_zik.android.components.ui.ToolbarGlyph
 import app.n_zik.android.components.ui.nativeControlIndication
 import app.n_zik.android.components.ui.reservedIconActionCanvas

@@ -59,8 +59,8 @@ import app.n_zik.android.utils.activeProfileKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.profilePreferences
 import app.n_zik.android.utils.setActiveProfile
-import app.n_zik.android.components.glass.glassEnabledKey
-import app.n_zik.android.components.glass.GlassStore
+import app.n_zik.android.components.glass.policy.glassEnabledKey
+import app.n_zik.android.components.glass.policy.GlassStore
 import app.n_zik.android.components.menu.player.VolumeRow
 import app.n_zik.android.components.menu.player.audioOptionSelection
 import app.n_zik.android.components.menu.playlist.menuItemCount

@@ -10,12 +10,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.n_zik.android.R
 import app.n_zik.android.uiRoundnessShape
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassExplicitBadge
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.usesGlassContour
-import app.n_zik.android.components.glass.usesGlassMaterial
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.controls.GlassExplicitBadge
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.policy.usesGlassContour
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
 
 /** Common explicit indicator. The caller owns placement, size and native tint. */
 @Composable

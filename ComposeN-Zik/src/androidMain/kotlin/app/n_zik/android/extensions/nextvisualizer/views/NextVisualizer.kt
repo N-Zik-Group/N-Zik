@@ -42,8 +42,8 @@ import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.components.player.LocalPlayerCoverOverlay
 import app.n_zik.android.components.player.coverDimmingAlpha
-import app.n_zik.android.components.glass.OverlayFade
-import app.n_zik.android.components.glass.overlayViewportShape
+import app.n_zik.android.components.glass.overlay.OverlayFade
+import app.n_zik.android.components.glass.overlay.overlayViewportShape
 import app.n_zik.android.thumbnailShape
 import app.n_zik.android.typography
 import app.n_zik.android.ui.components.themed.SecondaryTextButton

@@ -14,12 +14,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.components.glass.CustomModalBottomSheet
-import app.n_zik.android.components.glass.GlassMenuSheet
-import app.n_zik.android.components.glass.LocalGlassMenuHost
-import app.n_zik.android.components.glass.canHostGlassMenuSheet
-import app.n_zik.android.components.glass.glassRenderer
-import app.n_zik.android.components.glass.rememberGlassSettings
+import app.n_zik.android.components.glass.menu.CustomModalBottomSheet
+import app.n_zik.android.components.glass.menu.GlassMenuSheet
+import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
+import app.n_zik.android.components.glass.dialog.canHostGlassMenuSheet
+import app.n_zik.android.components.glass.policy.glassRenderer
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.ui.styling.LocalAppearance
 
 /** Reads the animated background in the modifier's composition scope. */

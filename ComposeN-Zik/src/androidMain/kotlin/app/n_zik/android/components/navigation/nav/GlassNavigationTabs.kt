@@ -3,7 +3,7 @@
 // Adapted from Square LiquidBottomTabs at 4cde83d, GPL-3.0; see NOTICE-square.txt.
 package app.n_zik.android.components.navigation.nav
 
-import app.n_zik.android.components.glass.dispersionAmount
+import app.n_zik.android.components.glass.policy.dispersionAmount
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
@@ -42,14 +42,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.graphics.lerp as lerpColor
 import app.n_zik.android.components.theme.paletteDarkness
-import app.n_zik.android.components.glass.GlassRenderer
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.usesGlassMaterial
-import app.n_zik.android.components.glass.glassAreaContour
+import app.n_zik.android.components.glass.policy.GlassRenderer
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
+import app.n_zik.android.components.glass.material.glassAreaContour
 import app.n_zik.android.navigationSurfaceColor
-import app.n_zik.android.components.glass.InteractiveHighlight
-import app.n_zik.android.components.glass.LocalGlassBackdrop
+import app.n_zik.android.components.glass.feedback.InteractiveHighlight
+import app.n_zik.android.components.glass.material.LocalGlassBackdrop
 import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.glass.backdrop.BackdropEffectScope
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
@@ -61,15 +61,15 @@ import app.n_zik.android.components.glass.backdrop.effects.colorControls
 import app.n_zik.android.components.glass.backdrop.highlight.Highlight
 import app.n_zik.android.components.glass.backdrop.shadow.InnerShadow
 import app.n_zik.android.components.glass.backdrop.shadow.Shadow
-import app.n_zik.android.components.glass.glassMaterial
-import app.n_zik.android.components.glass.glassFilmColor
-import app.n_zik.android.components.glass.effectiveSurfaceColor
-import app.n_zik.android.components.glass.surfaceBackdropColor
-import app.n_zik.android.components.glass.glassOpticsProgress
-import app.n_zik.android.components.glass.drawGlassOptics
-import app.n_zik.android.components.glass.glassRenderer
-import app.n_zik.android.components.glass.glassSaturation
-import app.n_zik.android.components.glass.isGlassMotionAllowed
+import app.n_zik.android.components.glass.material.glassMaterial
+import app.n_zik.android.components.glass.material.glassFilmColor
+import app.n_zik.android.components.glass.material.effectiveSurfaceColor
+import app.n_zik.android.components.glass.material.surfaceBackdropColor
+import app.n_zik.android.components.glass.policy.glassOpticsProgress
+import app.n_zik.android.components.glass.policy.drawGlassOptics
+import app.n_zik.android.components.glass.policy.glassRenderer
+import app.n_zik.android.components.glass.material.glassSaturation
+import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
 import app.n_zik.android.uiRoundnessShape
 import kotlinx.coroutines.launch
 import kotlin.math.abs

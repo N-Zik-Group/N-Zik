@@ -53,12 +53,12 @@ import app.n_zik.android.enums.lyrics.LyricsAlignment
 import app.n_zik.android.models.Lyrics
 import app.n_zik.android.ui.components.MenuState
 import app.n_zik.android.ui.components.LocalMenuState
-import app.n_zik.android.components.glass.LocalGlassMenuHost
-import app.n_zik.android.components.glass.canHostGlassMenuSheet
-import app.n_zik.android.components.glass.glassOverlayCanvasViewport
-import app.n_zik.android.components.glass.glassRenderer
-import app.n_zik.android.components.glass.rememberGlassSettings
-import app.n_zik.android.components.glass.OverlayFade
+import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
+import app.n_zik.android.components.glass.dialog.canHostGlassMenuSheet
+import app.n_zik.android.components.glass.overlay.glassOverlayCanvasViewport
+import app.n_zik.android.components.glass.policy.glassRenderer
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.components.glass.overlay.OverlayFade
 import app.n_zik.android.utils.lyricsTypeKey
 import app.n_zik.android.ui.components.forceLoadingShimmerPreview
 import app.n_zik.android.ui.styling.Dimensions
@@ -96,7 +96,7 @@ import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.song.EditLyricsDialog
 import app.n_zik.android.core.database.Database
-import app.n_zik.android.components.glass.overlayViewportShape
+import app.n_zik.android.components.glass.overlay.overlayViewportShape
 import app.n_zik.android.thumbnailShape
 import app.n_zik.android.ui.saveable.TolerantBoolStateSaver
 import app.n_zik.android.ui.saveable.TolerantStringStateSaver

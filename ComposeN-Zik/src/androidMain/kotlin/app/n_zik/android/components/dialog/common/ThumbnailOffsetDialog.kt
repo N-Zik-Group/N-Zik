@@ -15,12 +15,12 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.glassDialogButtonBackground
+import app.n_zik.android.components.glass.dialog.glassDialogButtonBackground
 import app.n_zik.android.surfaceColor
 import androidx.compose.ui.graphics.Color
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.components.ui.sliders.SliderControl
-import app.n_zik.android.components.glass.GlassDialogIconButton as IconButton
+import app.n_zik.android.components.glass.dialog.GlassDialogIconButton as IconButton
 import app.n_zik.android.enums.ThumbnailCoverType
 import app.n_zik.android.ui.styling.favoritesIcon
 import app.n_zik.android.utils.VinylSizeKey

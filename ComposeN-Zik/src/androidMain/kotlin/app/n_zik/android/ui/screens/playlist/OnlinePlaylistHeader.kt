@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.sp
 import app.n_zik.android.MODIFIED_PREFIX
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassArtworkBackdrop
+import app.n_zik.android.components.glass.artwork.GlassArtworkBackdrop
 import app.n_zik.android.components.ui.CollectionSmartShuffleCount
 import app.n_zik.android.components.ui.screens.CollectionArtworkShareButton
 import app.n_zik.android.components.ui.screens.CollectionArtworkTopAction

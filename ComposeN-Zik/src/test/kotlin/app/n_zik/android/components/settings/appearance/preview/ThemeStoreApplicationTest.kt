@@ -14,9 +14,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassProfilePreferences
-import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.profile.GlassProfilePreferences
+import app.n_zik.android.components.glass.policy.glassEnabledKey
 import app.n_zik.android.utils.animatedGradientKey
 import app.n_zik.android.utils.autoHideLyricsButtonsKey
 import app.n_zik.android.utils.autoHideVideoButtonsKey

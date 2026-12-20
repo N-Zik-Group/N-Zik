@@ -24,8 +24,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.components.glass.LocalGlassUnderlayCovered
-import app.n_zik.android.components.glass.glassOpticsEnabled
+import app.n_zik.android.components.glass.policy.LocalGlassUnderlayCovered
+import app.n_zik.android.components.glass.policy.glassOpticsEnabled
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame

@@ -13,7 +13,7 @@ import android.os.Build
 import android.system.Os
 import org.w3c.dom.Element
 import org.xml.sax.InputSource
-import app.n_zik.android.components.glass.GlassProfilePreferences
+import app.n_zik.android.components.glass.profile.GlassProfilePreferences
 import app.n_zik.android.core.backup.SettingsPreferencesBridge
 import app.n_zik.android.core.profiles.ProfileCacheLocationMigration
 import app.n_zik.android.utils.DEFAULT_PROFILE_ID

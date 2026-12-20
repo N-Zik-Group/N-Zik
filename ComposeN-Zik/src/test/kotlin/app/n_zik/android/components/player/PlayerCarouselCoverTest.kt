@@ -19,9 +19,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.LocalGlassPreviewSettings
-import app.n_zik.android.components.glass.LocalGlassOverlayArtworkBackdrop
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
+import app.n_zik.android.components.glass.overlay.LocalGlassOverlayArtworkBackdrop
 import app.n_zik.android.components.glass.backdrop.Backdrop
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf

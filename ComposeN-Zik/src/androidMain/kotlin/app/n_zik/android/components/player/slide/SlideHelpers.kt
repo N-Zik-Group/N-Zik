@@ -1,6 +1,6 @@
 package app.n_zik.android.components.player.slide
 
-import app.n_zik.android.components.glass.glassGlobalIndication
+import app.n_zik.android.components.glass.feedback.glassGlobalIndication
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -32,7 +32,7 @@ import androidx.media3.common.util.UnstableApi
 import app.n_zik.android.enums.ThumbnailType
 import app.n_zik.android.enums.PlayerSwipeSensitivity
 import app.n_zik.android.utils.doubleShadowDrop
-import app.n_zik.android.components.glass.glassImageRim
+import app.n_zik.android.components.glass.material.glassImageRim
 import app.n_zik.android.components.player.ModernPlayerArtworkInset
 import app.n_zik.android.components.player.PlayerArtworkShadowOverflow
 import app.n_zik.android.components.player.playerArtworkNeighborEdge

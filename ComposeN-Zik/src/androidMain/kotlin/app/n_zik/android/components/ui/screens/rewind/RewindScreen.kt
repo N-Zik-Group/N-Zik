@@ -64,6 +64,7 @@ import timber.log.Timber
 
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
+import app.n_zik.android.components.glass.material.LocalGlassImageDecorationsEnabled
 import app.n_zik.android.components.ui.iconBadgeBackground
 import app.n_zik.android.components.ui.screens.rewind.slides.RewindActionFeedback
 import app.n_zik.android.components.ui.screens.rewind.slides.RewindColors
@@ -100,7 +101,7 @@ internal val rewindShareCaptureActive = mutableStateOf(false)
 /** One policy covers ordinary Coil artwork and directly framed playlist mosaics in every deck page. */
 @Composable
 internal fun rewindImageDecorationPolicy(): androidx.compose.runtime.ProvidedValue<Boolean> =
-    app.n_zik.android.components.glass.LocalGlassImageDecorationsEnabled provides
+    LocalGlassImageDecorationsEnabled provides
         !(rewindCaptureMode.value || rewindShareCaptureActive.value)
 
 @OptIn(ExperimentalFoundationApi::class)

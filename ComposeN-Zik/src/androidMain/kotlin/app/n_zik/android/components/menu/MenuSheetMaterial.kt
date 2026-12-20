@@ -1,20 +1,20 @@
 package app.n_zik.android.components.menu
 
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.forArea
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.forArea
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalView
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.GlassRenderer
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.LocalGlassBackdrop
-import app.n_zik.android.components.glass.LocalGlassMenuHost
+import app.n_zik.android.components.glass.policy.GlassRenderer
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.material.LocalGlassBackdrop
+import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
 import app.n_zik.android.components.glass.backdrop.backdrops.LayerBackdrop
-import app.n_zik.android.components.glass.glassMaterial
-import app.n_zik.android.components.glass.glassFilmOpacity
-import app.n_zik.android.components.glass.glassRenderer
+import app.n_zik.android.components.glass.material.glassMaterial
+import app.n_zik.android.components.glass.material.glassFilmOpacity
+import app.n_zik.android.components.glass.policy.glassRenderer
 
 @Composable
 private fun canSampleMenuBackdrop(): Boolean {

@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.IntSize
 import app.n_zik.android.components.glass.backdrop.backdrops.LayerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.components.glass.backdrop.internal.recordLayer
-import app.n_zik.android.components.glass.drawContentOn
+import app.n_zik.android.components.glass.material.capture.drawContentOn
 
 /** The standalone image also supplies palette pixels when there is no foreground cover. */
 internal fun canSkipStandalonePlayerCover(

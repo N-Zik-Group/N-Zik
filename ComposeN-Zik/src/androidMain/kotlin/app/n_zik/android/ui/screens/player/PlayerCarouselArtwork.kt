@@ -20,8 +20,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 
-import app.n_zik.android.components.glass.hasOverlayContent
-import app.n_zik.android.components.glass.rememberOverlayTransition
+import app.n_zik.android.components.glass.overlay.hasOverlayContent
+import app.n_zik.android.components.glass.overlay.rememberOverlayTransition
 import app.n_zik.android.components.player.PlayerCarouselCover
 import app.n_zik.android.components.player.PlayerCoverIdentity
 import app.n_zik.android.components.player.ReportPresentedPlayerCover

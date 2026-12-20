@@ -22,9 +22,9 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.flow.first
 
-import app.n_zik.android.components.glass.GlassOverlayHost
-import app.n_zik.android.components.glass.hasOverlayContent
-import app.n_zik.android.components.glass.rememberOverlayTransition
+import app.n_zik.android.components.glass.overlay.GlassOverlayHost
+import app.n_zik.android.components.glass.overlay.hasOverlayContent
+import app.n_zik.android.components.glass.overlay.rememberOverlayTransition
 import app.n_zik.android.components.player.PlayerLandscapeColumns
 import app.n_zik.android.components.player.PlayerLandscapeThumbnailFrame
 import app.n_zik.android.components.player.lyrics.LyricsScreen

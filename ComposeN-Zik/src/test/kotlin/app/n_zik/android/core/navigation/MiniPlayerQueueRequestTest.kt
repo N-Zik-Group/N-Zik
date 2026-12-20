@@ -13,7 +13,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.compose.ui.test.junit4.createComposeRule
 import app.n_zik.android.utils.appNavBarPresentForRoute
-import app.n_zik.android.components.glass.QueueEmbeddedMini
+import app.n_zik.android.components.glass.queue.QueueEmbeddedMini
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule

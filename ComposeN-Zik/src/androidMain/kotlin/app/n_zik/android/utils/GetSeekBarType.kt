@@ -32,8 +32,8 @@ import app.n_zik.android.ui.components.SeekBarCustom
 import app.n_zik.android.ui.components.SeekBarThin
 import app.n_zik.android.ui.components.SeekBarWaved
 import app.n_zik.android.ui.styling.collapsedPlayerProgressBar
-import app.n_zik.android.components.glass.surfaceGlyphColor
-import app.n_zik.android.components.glass.surfaceProgressTrackColor
+import app.n_zik.android.components.glass.material.surfaceGlyphColor
+import app.n_zik.android.components.glass.material.surfaceProgressTrackColor
 import app.n_zik.android.themed.n_zik.screen.player.timeline.DurationIndicator
 import app.n_zik.android.LocalPlayerServiceBinder
 import app.n_zik.android.colorPalette

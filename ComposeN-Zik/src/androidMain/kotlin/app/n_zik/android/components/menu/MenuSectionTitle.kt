@@ -8,8 +8,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.n_zik.android.colorPalette
-import app.n_zik.android.components.glass.TextContrast
-import app.n_zik.android.components.glass.surfaceGlyphColor
+import app.n_zik.android.components.glass.material.TextContrast
+import app.n_zik.android.components.glass.material.surfaceGlyphColor
 import app.n_zik.android.typography
 import app.n_zik.android.utils.semiBold
 

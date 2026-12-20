@@ -33,11 +33,11 @@ import app.n_zik.android.ui.styling.BoundedCornerSize
 import app.n_zik.android.utils.playerInfoShowIconsKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.R
-import app.n_zik.android.components.glass.GlassArea
-import app.n_zik.android.components.glass.GlassAreaMode
-import app.n_zik.android.components.glass.GlassSettings
-import app.n_zik.android.components.glass.SurfaceForegroundContent
-import app.n_zik.android.components.glass.glassEnabledKey
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.GlassAreaMode
+import app.n_zik.android.components.glass.policy.GlassSettings
+import app.n_zik.android.components.glass.material.SurfaceForegroundContent
+import app.n_zik.android.components.glass.policy.glassEnabledKey
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
