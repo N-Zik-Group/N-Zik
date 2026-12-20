@@ -1,15 +1,6 @@
-package app.n_zik.android.components.ui.screens.playlist
+package app.n_zik.android.ui.screens.playlist
 
 import app.n_zik.android.components.ui.CollectionSmartShuffle
-import app.n_zik.android.ui.screens.playlist.applyFilter
-import app.n_zik.android.ui.screens.playlist.forPlaylistPlayback
-import app.n_zik.android.ui.screens.playlist.parentallyAllowedPlaylistTracks
-import app.n_zik.android.ui.screens.playlist.playlistDisplayRows
-import app.n_zik.android.ui.screens.playlist.playlistSongPlayback
-import app.n_zik.android.ui.screens.playlist.removablePlaylistDownloads
-import app.n_zik.android.ui.screens.playlist.visiblePlaylistDuration
-import app.n_zik.android.ui.screens.playlist.visibleRecommendationCount
-import app.n_zik.android.ui.screens.playlist.withQueueAvailability
 import app.n_zik.android.enums.PlaylistSwipeAction
 import app.n_zik.android.utils.asMediaItem
 import app.n_zik.android.utils.asSong
@@ -26,15 +17,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Issue #606 H1 — [applyFilter] is the pure, null-safe filter predicate extracted from
- * `PlaylistSongList.kt`'s old composition-time mutation block (which mutated
- * `playlistPage.songs` in place and recomputed `asMediaItem` ×3 per song on every
- * recomposition). It must never mutate its input, so re-typing a search can no longer
- * shrink an already-filtered list (cumulative-shrink bug), and matching stays
- * case-insensitive across title/artist/album.
- *
- * Robolectric + JUnit 4 (executed via junit-vintage-engine on the JUnit 5 platform):
- * `SongItem.asMediaItem` builds a `Bundle` (`bundleOf`), which only works on a Robolectric JVM.
+ * Issue #606: Mutating the source list made successive searches filter only the previous results.
+ * Robolectric supplies the Android Bundle that SongItem.asMediaItem builds.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -233,17 +217,13 @@ class PlaylistFilterTest {
 
     @Test
     fun `a filter always applies to the full list, not an already filtered one`() {
-        // Filter "alpha" keeps the two alpha songs.
         val filteredAlpha = fullList.applyFilter("alpha")!!
         assertEquals(2, filteredAlpha.size)
 
-        // Filter "beta" applied to the SAME full list must still surface "Beta Two", which the
-        // old in-place mutation dropped (it filtered B over the already-A-filtered list).
         val filteredBeta = fullList.applyFilter("beta")!!
         assertEquals(2, filteredBeta.size)
         assertTrue(filteredBeta.any { it.key == "id_b1" })
 
-        // The source list is never mutated by either call.
         assertEquals(3, fullList.size)
     }
 
