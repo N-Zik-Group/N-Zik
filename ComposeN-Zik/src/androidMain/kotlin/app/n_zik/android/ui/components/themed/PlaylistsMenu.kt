@@ -59,9 +59,9 @@ import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.components.dialog.playlist.NewPlaylistDialog
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Search
-import app.n_zik.android.components.ui.screens.home.matchesOnDevicePlaylist
-import app.n_zik.android.components.ui.screens.home.projectDevicePlaylistPreviews
-import app.n_zik.android.components.ui.screens.home.rememberAvailableDevicePlaylistSongCounts
+import app.n_zik.android.components.ui.screens.home.library.matchesOnDevicePlaylist
+import app.n_zik.android.components.ui.screens.home.library.projectDevicePlaylistPreviews
+import app.n_zik.android.components.ui.screens.home.library.rememberAvailableDevicePlaylistSongCounts
 import app.n_zik.android.core.utils.Toaster
 
 import app.n_zik.android.components.menu.GridMenu

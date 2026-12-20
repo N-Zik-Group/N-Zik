@@ -67,7 +67,7 @@ import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.toast.trackBottomNavigationForToasts
 import app.n_zik.android.components.glass.policy.rememberGlassSettings
 import app.n_zik.android.components.navigation.header.LocalUnifiedTopGlassSurface
-import app.n_zik.android.components.ui.screens.home.LocalSharedHomeHeaderGlass
+import app.n_zik.android.components.ui.screens.home.header.LocalSharedHomeHeaderGlass
 import app.n_zik.android.typography
 import app.n_zik.android.utils.semiBold
 

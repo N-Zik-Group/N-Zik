@@ -3,8 +3,8 @@ package app.n_zik.android.playback.services.automotive.browse
 import android.content.Context
 import kotlinx.coroutines.flow.first
 
-import app.n_zik.android.components.ui.screens.home.eligibleTopSongs
-import app.n_zik.android.components.ui.screens.home.matchesOnDevicePlaylist
+import app.n_zik.android.components.ui.screens.home.library.matchesOnDevicePlaylist
+import app.n_zik.android.components.ui.screens.home.songs.eligibleTopSongs
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.isYouTubePlaylistSource
 import app.n_zik.android.core.ondevice.groupByDeviceAvailability

@@ -4,8 +4,6 @@ import android.os.Looper
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.core.content.edit
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.components.ui.screens.home.quickpicks.showQuickAccessKey
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.WindowInsets
@@ -22,24 +20,27 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import app.n_zik.android.enums.Countries
-import app.n_zik.android.enums.PlayEventsType
-import app.n_zik.android.models.Artist
-import app.n_zik.android.ui.styling.Appearance
-import app.n_zik.android.ui.styling.LocalAppearance
-import app.n_zik.android.components.ui.screens.home.quickpicks.HomeFeedContent
-import app.n_zik.android.components.ui.screens.home.quickpicks.HomeFeedState
 import io.mockk.mockk
-import app.n_zik.innertube.Innertube
-import app.n_zik.innertube.models.BrowseEndpoint
-import app.n_zik.innertube.models.NavigationEndpoint
-import app.n_zik.innertube.models.Thumbnail
-import app.n_zik.innertube.requests.HomePage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
+
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.components.ui.screens.home.feed.HomeFeedContent
+import app.n_zik.android.enums.Countries
+import app.n_zik.android.enums.PlayEventsType
+import app.n_zik.android.models.Artist
+import app.n_zik.android.ui.styling.Appearance
+import app.n_zik.android.ui.styling.LocalAppearance
+import app.n_zik.android.components.ui.screens.home.feed.sections.showQuickAccessKey
+import app.n_zik.android.components.ui.screens.home.feed.state.HomeFeedState
+import app.n_zik.innertube.Innertube
+import app.n_zik.innertube.models.BrowseEndpoint
+import app.n_zik.innertube.models.NavigationEndpoint
+import app.n_zik.innertube.models.Thumbnail
+import app.n_zik.innertube.requests.HomePage
 
 @OptIn(
     ExperimentalAnimationApi::class,

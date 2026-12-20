@@ -2894,3 +2894,7 @@ Fixed:
 Other:
 - test(settings): align account and data fixtures with the settings screens
   - AccountsSettingsEmbeddingWiringTest supplies explicit Listen Together state. DataSettingsWiringTest stubs countHistoryEntries() to match DataHistoryCard.
+Refactor:
+- refactor(home): organize Home components, feed and tests by responsibility
+  - Moved 113 Kotlin sources and 42 test files into Home subpackages. Updated callers, the HomeSongRecommendationsKt mock target and maintenance paths.
+  - Separated Quick picks recommendations from feed sections, shortcuts and playback while preserving all eight ondevice paths and saved shortcut keys.

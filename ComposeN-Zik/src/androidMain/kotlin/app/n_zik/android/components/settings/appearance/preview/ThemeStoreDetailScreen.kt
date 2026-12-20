@@ -86,7 +86,7 @@ import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.settings.common.navigation.SettingsScrollToTop
 import app.n_zik.android.components.ui.NzikCheckbox
 import app.n_zik.android.components.ui.UiRetryButton
-import app.n_zik.android.components.ui.screens.home.GlassHomeChips
+import app.n_zik.android.components.ui.screens.home.header.GlassHomeChips
 import app.n_zik.android.core.navigation.currentPageNavigationEntry
 import app.n_zik.android.core.navigation.navigationChromeTween
 import app.n_zik.android.core.network.OfflineMode

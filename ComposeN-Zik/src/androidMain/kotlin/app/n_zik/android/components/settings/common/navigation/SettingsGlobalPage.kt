@@ -90,7 +90,7 @@ import app.n_zik.android.components.settings.common.search.searchSettingsEntries
 import app.n_zik.android.components.settings.common.search.settingsSearchContentVisibility
 import app.n_zik.android.components.settings.common.search.settingsSearchTitle
 import app.n_zik.android.components.settings.common.updates.UpdateRow
-import app.n_zik.android.components.ui.screens.home.rememberDefaultHomePageChoices
+import app.n_zik.android.components.ui.screens.home.screen.rememberDefaultHomePageChoices
 import app.n_zik.android.components.ui.header.HeaderBadgeBox
 import app.n_zik.android.components.ui.horizontalLayoutOutset
 import app.n_zik.android.components.ui.screens.profiles.ProfileCardAvatar

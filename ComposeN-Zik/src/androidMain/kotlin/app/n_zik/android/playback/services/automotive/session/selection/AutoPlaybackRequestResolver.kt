@@ -3,9 +3,13 @@ package app.n_zik.android.playback.services.automotive.session.selection
 import android.content.Context
 import android.net.Uri
 import androidx.media3.common.MediaItem
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
+import timber.log.Timber
+
 import app.n_zik.android.playback.services.automotive.session.artwork.autoQueueLimit
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.components.ui.screens.home.projectHomeLibrarySongs
+import app.n_zik.android.components.ui.screens.home.songs.projectHomeLibrarySongs
 import app.n_zik.android.core.ondevice.scanDeviceLibrary
 import app.n_zik.android.hasExplicitPrefix
 import app.n_zik.android.models.Song
@@ -23,9 +27,6 @@ import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.searchPage
 import app.n_zik.innertube.requests.song
 import app.n_zik.innertube.utils.from
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.first
-import timber.log.Timber
 
 /** Resolves automotive voice and supported links into canonical, eligible playback items. */
 internal class AutoPlaybackRequestResolver(

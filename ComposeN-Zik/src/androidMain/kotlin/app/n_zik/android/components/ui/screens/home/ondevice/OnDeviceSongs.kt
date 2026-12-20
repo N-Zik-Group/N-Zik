@@ -67,8 +67,8 @@ import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchNoResults
 import app.n_zik.android.components.tab.ItemSelector
 import app.n_zik.android.components.tab.Search
-import app.n_zik.android.components.ui.screens.home.HomeFilterScrollAnchor
-import app.n_zik.android.components.ui.screens.home.searchHomeSongs
+import app.n_zik.android.components.ui.screens.home.grid.HomeFilterScrollAnchor
+import app.n_zik.android.components.ui.screens.home.songs.searchHomeSongs
 import app.n_zik.android.compose.persist.persist
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.PlaylistStateManager

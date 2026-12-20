@@ -1,5 +1,7 @@
 package app.n_zik.android.components.settings.common.search
 
+import java.lang.ref.WeakReference
+
 import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
@@ -15,7 +17,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import java.lang.ref.WeakReference
+import kotlinx.coroutines.withContext
+
 import app.n_zik.android.components.search.normalizeSearchText
 import app.n_zik.android.components.search.filterSearchHistory
 import app.n_zik.android.R
@@ -60,7 +63,7 @@ import app.n_zik.android.components.settings.ui.GlassSearchParent
 import app.n_zik.android.components.settings.ui.GlassSectionGroupTitles
 import app.n_zik.android.components.settings.ui.glassSearchOption
 import app.n_zik.android.components.settings.ui.isGlassSearchLabelSupported
-import app.n_zik.android.components.ui.screens.home.defaultHomePageChoices
+import app.n_zik.android.components.ui.screens.home.screen.defaultHomePageChoices
 import app.n_zik.android.components.ui.screens.bridge.BridgeSettingsSection
 import app.n_zik.android.components.ui.screens.bridge.BridgeSettingsTargetArgument
 import app.n_zik.android.core.ondevice.hasDeviceAudioPermission
@@ -75,7 +78,6 @@ import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.playerTypeKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import kotlinx.coroutines.withContext
 
 val AllSettingsEntryTargets: List<SettingsEntryTarget> by lazy {
     val entriesByCard = (SettingsEntryTargets + EmbeddedSettingsEntryTargets + AboutSettingsEntryTargets +

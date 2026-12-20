@@ -64,8 +64,8 @@ import app.n_zik.android.components.settings.common.reset.LocalSettingsPlayerRes
 import app.n_zik.android.components.settings.common.reset.SettingsPlayerRestart
 import app.n_zik.android.components.settings.common.reset.SettingsPlayerRestartState
 import app.n_zik.android.components.theme.appearanceBackground
-import app.n_zik.android.components.ui.screens.home.LocalHomeHeaderMotionRegistry
-import app.n_zik.android.components.ui.screens.home.LocalHomeTopMiniPlayerAnchor
+import app.n_zik.android.components.ui.screens.home.header.LocalHomeHeaderMotionRegistry
+import app.n_zik.android.components.ui.screens.home.header.LocalHomeTopMiniPlayerAnchor
 import app.n_zik.android.ui.screens.player.queue.LocalQueueSmartShuffle
 import app.n_zik.android.ui.screens.player.queue.rememberQueueSmartShuffle
 import app.n_zik.android.compose.persist.LocalPersistMap

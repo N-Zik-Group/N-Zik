@@ -1,21 +1,22 @@
 package app.n_zik.android.components.settings.appearance.preview.format
 
-import app.n_zik.android.components.ui.screens.home.quickpicks.showHomeHistoryKey
-import app.n_zik.android.components.ui.screens.home.quickpicks.showQuickAccessKey
-import app.n_zik.android.utils.quickPicksSectionOrderKey
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+import app.n_zik.android.components.ui.screens.home.feed.sections.showHomeHistoryKey
+import app.n_zik.android.components.ui.screens.home.feed.sections.showQuickAccessKey
+import app.n_zik.android.utils.quickPicksSectionOrderKey
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.ui.styling.typographyOf
 import app.n_zik.android.utils.fontTypeKey
 import app.n_zik.android.utils.actionExpandedKey
 import app.n_zik.android.utils.showNextSongsInPlayerKey
 import app.n_zik.android.utils.useSystemFontKey
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
-import org.junit.Test
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassQuality
 import app.n_zik.android.components.glass.policy.glassProfileDefaults

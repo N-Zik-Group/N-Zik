@@ -1,8 +1,6 @@
 package app.n_zik.android.intents
 
 import android.content.Context
-import app.n_zik.android.components.ui.screens.home.quickpicks.deliverHomeShortcut
-import app.n_zik.android.core.profiles.ProfileWorkOwner
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.runtime.snapshotFlow
@@ -11,6 +9,9 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+
+import app.n_zik.android.components.ui.screens.home.shortcuts.deliverHomeShortcut
+import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.BuildConfig
 import app.n_zik.android.R
 import app.n_zik.android.core.database.Database

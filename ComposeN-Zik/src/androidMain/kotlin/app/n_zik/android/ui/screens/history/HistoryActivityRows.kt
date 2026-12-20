@@ -41,7 +41,7 @@ import app.n_zik.android.artistThumbnailShape
 import app.n_zik.android.colorPalette
 import app.n_zik.android.components.dialog.settings.buildSectionDefs
 import app.n_zik.android.components.glass.policy.isGlassMotionAllowed
-import app.n_zik.android.components.ui.screens.home.quickpicks.displayLabel
+import app.n_zik.android.components.ui.screens.home.feed.sections.displayLabel
 import app.n_zik.android.enums.Countries
 import app.n_zik.android.models.Song
 import app.n_zik.android.thumbnailShape

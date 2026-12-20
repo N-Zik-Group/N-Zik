@@ -33,9 +33,9 @@ import org.robolectric.annotation.GraphicsMode
 import app.n_zik.android.widget.widgetPlaylistCover
 import app.n_zik.android.appContext
 import app.n_zik.android.components.dialog.settings.buildSectionDefs
-import app.n_zik.android.components.ui.screens.home.quickpicks.AutoHomeRail
-import app.n_zik.android.components.ui.screens.home.quickpicks.HomeShortcut
-import app.n_zik.android.components.ui.screens.home.quickpicks.autoHomeShelves
+import app.n_zik.android.components.ui.screens.home.auto.AutoHomeRail
+import app.n_zik.android.components.ui.screens.home.auto.autoHomeShelves
+import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.SongPlaylistMapTable
 import app.n_zik.android.core.network.utils.NetworkQualityHelper

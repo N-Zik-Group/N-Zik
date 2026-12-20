@@ -13,11 +13,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 import app.n_zik.android.components.navigation.onlinePlaylistRoute
-import app.n_zik.android.components.ui.screens.home.HomeLibraryPlaylistScope
-import app.n_zik.android.components.ui.screens.home.LibraryPlaylistRow
-import app.n_zik.android.components.ui.screens.home.YouTubeLibraryFilter
-import app.n_zik.android.components.ui.screens.home.historyRows
-import app.n_zik.android.components.ui.screens.home.storedPreviews
+import app.n_zik.android.components.ui.screens.home.library.HomeLibraryPlaylistScope
+import app.n_zik.android.components.ui.screens.home.library.LibraryPlaylistRow
+import app.n_zik.android.components.ui.screens.home.library.YouTubeLibraryFilter
+import app.n_zik.android.components.ui.screens.home.library.historyRows
+import app.n_zik.android.components.ui.screens.home.library.storedPreviews
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.enums.AlbumSortBy
 import app.n_zik.android.enums.ArtistSortBy

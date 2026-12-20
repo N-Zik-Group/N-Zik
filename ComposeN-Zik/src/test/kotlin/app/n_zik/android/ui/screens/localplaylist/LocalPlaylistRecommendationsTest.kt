@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-import app.n_zik.android.components.ui.screens.home.loadHomeSongRecommendations
+import app.n_zik.android.components.ui.screens.home.songs.loadHomeSongRecommendations
 import app.n_zik.android.enums.RecommendationsNumber
 import app.n_zik.android.models.Song
 import app.n_zik.android.playback.services.LOCAL_KEY_PREFIX

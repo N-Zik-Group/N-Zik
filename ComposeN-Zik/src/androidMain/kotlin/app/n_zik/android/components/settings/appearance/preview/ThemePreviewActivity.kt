@@ -97,8 +97,8 @@ import app.n_zik.android.components.player.miniplayer.miniPlayerSideInset
 import app.n_zik.android.components.player.miniplayer.miniPlayerTopInset
 import app.n_zik.android.components.theme.ProvideAppearanceAnimationClock
 import app.n_zik.android.components.theme.appearanceBackground
-import app.n_zik.android.components.ui.screens.home.HomeTopMiniPlayerAnchorState
-import app.n_zik.android.components.ui.screens.home.LocalHomeTopMiniPlayerAnchor
+import app.n_zik.android.components.ui.screens.home.header.HomeTopMiniPlayerAnchorState
+import app.n_zik.android.components.ui.screens.home.header.LocalHomeTopMiniPlayerAnchor
 import app.n_zik.android.compose.persist.LocalPersistMap
 import app.n_zik.android.enums.HomeScreenTabs
 import app.n_zik.android.enums.NavRoutes

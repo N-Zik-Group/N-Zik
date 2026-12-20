@@ -18,7 +18,7 @@ import app.n_zik.android.components.settings.common.search.AllSettingsEntryTarge
 import app.n_zik.android.components.settings.common.registry.SettingsCards
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.settings.buildSectionDefs
-import app.n_zik.android.components.ui.screens.home.quickpicks.HOME_SHORTCUTS_KEY
+import app.n_zik.android.components.ui.screens.home.shortcuts.HOME_SHORTCUTS_KEY
 import app.n_zik.android.enums.LocalRecommandationsNumber
 import app.n_zik.android.enums.MaxStatisticsItems
 import app.n_zik.android.enums.MaxTopPlaylistItems

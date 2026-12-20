@@ -23,6 +23,15 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
 import app.n_zik.android.ui.components.themed.Title
 import app.n_zik.android.ui.styling.Appearance
 import app.n_zik.android.ui.styling.DefaultDarkColorPalette
@@ -33,17 +42,9 @@ import app.n_zik.android.components.glass.policy.GlassQuality
 import app.n_zik.android.components.glass.feedback.GlassRippleProvider
 import app.n_zik.android.components.glass.policy.GlassSettings
 import app.n_zik.android.components.glass.policy.LocalGlassPreviewSettings
-import app.n_zik.android.components.ui.screens.home.quickpicks.HomeSectionTitle
-import app.n_zik.android.components.ui.screens.home.quickpicks.QuickPicksHeader
+import app.n_zik.android.components.ui.screens.home.feed.sections.HomeSectionTitle
+import app.n_zik.android.components.ui.screens.home.quickpicks.recommendations.QuickPicksHeader
 import app.n_zik.android.enums.PlayEventsType
-import androidx.test.core.app.ApplicationProvider
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Rule
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

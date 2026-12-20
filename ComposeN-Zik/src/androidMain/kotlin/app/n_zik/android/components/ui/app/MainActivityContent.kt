@@ -62,7 +62,7 @@ import app.n_zik.android.components.theme.ambientArtworkPaint
 import app.n_zik.android.components.theme.appearanceBackground
 import app.n_zik.android.components.theme.dynamicThemeRespectBrightnessKey
 import app.n_zik.android.components.theme.startupAppearance
-import app.n_zik.android.components.ui.screens.home.OPEN_SEARCH_SHORTCUT
+import app.n_zik.android.components.ui.screens.home.screen.OPEN_SEARCH_SHORTCUT
 import app.n_zik.android.core.navigation.MiniPlayerQueueInterceptor
 import app.n_zik.android.core.navigation.rememberScaffoldScrollConnection
 import app.n_zik.android.core.network.OfflineMode

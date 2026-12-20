@@ -4,6 +4,9 @@ import android.content.Context
 import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+
 import app.n_zik.android.cleanPrefix
 import app.n_zik.android.enums.MaxSongs
 import app.n_zik.android.hasExplicitPrefix
@@ -13,7 +16,7 @@ import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
 import app.n_zik.android.utils.parentalControlEnabledKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.R
-import app.n_zik.android.components.ui.screens.home.quickpicks.allowedTitle
+import app.n_zik.android.components.ui.screens.home.activity.allowedTitle
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.podcastSourceBrowseId
 import app.n_zik.android.core.database.podcastEpisodeFallback
@@ -31,8 +34,6 @@ import app.n_zik.android.playback.services.automotive.session.selection.retainAv
 import app.n_zik.android.utils.coroutines.NzikDispatchers
 import app.n_zik.android.utils.withPodcastSourceFallback
 import app.n_zik.android.widget.PlaylistQuickPickSource
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
 
 /** Adapts the widget's shared selection to playable queues or existing browse destinations. */
 object AutoSuggestedQueueLoader {

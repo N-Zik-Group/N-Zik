@@ -11,7 +11,7 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.withContext
 
 import app.n_zik.android.R
-import app.n_zik.android.components.ui.screens.home.quickpicks.QUICK_ACCESS_SIZE
+import app.n_zik.android.components.ui.screens.home.shortcuts.QUICK_ACCESS_SIZE
 import app.n_zik.android.core.coil.displayArtworkSource
 import app.n_zik.android.core.coil.isVideoArtwork
 import app.n_zik.android.ui.styling.ColorPalette

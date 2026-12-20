@@ -23,14 +23,14 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
-import app.n_zik.android.components.ui.screens.home.quickpicks.HomeAccountIdentity
-import app.n_zik.android.components.ui.screens.home.quickpicks.HomeShortcut
-import app.n_zik.android.components.ui.screens.home.quickpicks.currentHomeAccountIdentity
-import app.n_zik.android.components.ui.screens.home.quickpicks.QUICK_ACCESS_SIZE
-import app.n_zik.android.components.ui.screens.home.quickpicks.invalidateWidgetSelection
-import app.n_zik.android.components.ui.screens.home.quickpicks.widgetContentRevision
-import app.n_zik.android.components.ui.screens.home.quickpicks.widgetSelectionFresh
-import app.n_zik.android.components.ui.screens.home.quickpicks.widgetShortcutSnapshot
+import app.n_zik.android.components.ui.screens.home.feed.state.currentHomeAccountIdentity
+import app.n_zik.android.components.ui.screens.home.loading.HomeAccountIdentity
+import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
+import app.n_zik.android.components.ui.screens.home.shortcuts.QUICK_ACCESS_SIZE
+import app.n_zik.android.components.ui.screens.home.shortcuts.invalidateWidgetSelection
+import app.n_zik.android.components.ui.screens.home.shortcuts.widgetContentRevision
+import app.n_zik.android.components.ui.screens.home.shortcuts.widgetSelectionFresh
+import app.n_zik.android.components.ui.screens.home.shortcuts.widgetShortcutSnapshot
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.ProfileWorkOwner
 import app.n_zik.android.core.backup.isLibraryReady

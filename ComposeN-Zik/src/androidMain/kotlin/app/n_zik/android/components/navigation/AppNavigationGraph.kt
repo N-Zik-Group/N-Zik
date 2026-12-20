@@ -15,10 +15,10 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 
 import app.n_zik.android.components.ui.screens.easter.EasterScreen
-import app.n_zik.android.components.ui.screens.home.HomeScreen
-import app.n_zik.android.components.ui.screens.home.LocalHomeGlassInAppHeader
-import app.n_zik.android.components.ui.screens.home.LocalHomeToolbarRouteProgress
-import app.n_zik.android.components.ui.screens.home.homeToolbarProgress
+import app.n_zik.android.components.ui.screens.home.header.LocalHomeGlassInAppHeader
+import app.n_zik.android.components.ui.screens.home.header.LocalHomeToolbarRouteProgress
+import app.n_zik.android.components.ui.screens.home.header.homeToolbarProgress
+import app.n_zik.android.components.ui.screens.home.screen.HomeScreen
 import app.n_zik.android.easter.EasterEgg
 import app.n_zik.android.enums.NavRoutes
 import app.n_zik.android.enums.TransitionEffect

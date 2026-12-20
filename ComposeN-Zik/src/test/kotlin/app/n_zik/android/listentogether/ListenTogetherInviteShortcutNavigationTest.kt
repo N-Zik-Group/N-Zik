@@ -14,10 +14,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.compose.ui.test.junit4.createComposeRule
-import app.n_zik.android.enums.NavRoutes
-import app.n_zik.android.MainActivity
-import app.n_zik.android.components.ui.screens.home.initialShortcutAction
-import app.n_zik.android.components.ui.screens.listentogether.consumeInvitation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -25,6 +21,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.enums.NavRoutes
+import app.n_zik.android.MainActivity
+import app.n_zik.android.components.ui.screens.home.screen.initialShortcutAction
+import app.n_zik.android.components.ui.screens.listentogether.consumeInvitation
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)

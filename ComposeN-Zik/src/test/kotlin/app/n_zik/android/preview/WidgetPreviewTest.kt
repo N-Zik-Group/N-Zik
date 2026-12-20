@@ -37,12 +37,12 @@ import org.robolectric.annotation.GraphicsMode
 
 import app.n_zik.android.R
 import app.n_zik.android.components.settings.appearance.preview.rendering.ThemePreviewDemo
-import app.n_zik.android.components.ui.screens.home.quickpicks.HomeActivityData
-import app.n_zik.android.components.ui.screens.home.quickpicks.HomeShortcut
-import app.n_zik.android.components.ui.screens.home.quickpicks.QUICK_ACCESS_SIZE
-import app.n_zik.android.components.ui.screens.home.quickpicks.builtInShortcuts
-import app.n_zik.android.components.ui.screens.home.quickpicks.decodeShortcuts
-import app.n_zik.android.components.ui.screens.home.quickpicks.selection
+import app.n_zik.android.components.ui.screens.home.activity.HomeActivityData
+import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
+import app.n_zik.android.components.ui.screens.home.shortcuts.QUICK_ACCESS_SIZE
+import app.n_zik.android.components.ui.screens.home.shortcuts.builtInShortcuts
+import app.n_zik.android.components.ui.screens.home.shortcuts.decodeShortcuts
+import app.n_zik.android.components.ui.screens.home.shortcuts.selection
 import app.n_zik.android.enums.ColorPaletteMode
 import app.n_zik.android.utils.colorPaletteModeKey
 import app.n_zik.android.utils.preferences

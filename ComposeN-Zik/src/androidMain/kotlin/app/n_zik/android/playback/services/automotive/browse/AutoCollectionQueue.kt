@@ -3,9 +3,9 @@ package app.n_zik.android.playback.services.automotive.browse
 import android.content.Context
 import androidx.media3.common.MediaItem
 
-import app.n_zik.android.components.ui.screens.home.loadHomeLibraryGroupItems
-import app.n_zik.android.components.ui.screens.home.loadHomeParentItems
-import app.n_zik.android.components.ui.screens.home.storedPreviews
+import app.n_zik.android.components.ui.screens.home.library.storedPreviews
+import app.n_zik.android.components.ui.screens.home.screen.loadHomeLibraryGroupItems
+import app.n_zik.android.components.ui.screens.home.screen.loadHomeParentItems
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.podcastEpisodeFallback
 import app.n_zik.android.core.ondevice.isDeviceAlbumId

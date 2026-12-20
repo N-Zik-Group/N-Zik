@@ -9,7 +9,7 @@ import app.n_zik.android.PINNED_PREFIX
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.models.Playlist
 import app.n_zik.android.models.PlaylistPreview
-import app.n_zik.android.components.ui.screens.home.matchesOnDevicePlaylist
+import app.n_zik.android.components.ui.screens.home.library.matchesOnDevicePlaylist
 
 internal fun isPlaylistPickerTarget(playlist: Playlist, localDestinationsOnly: Boolean): Boolean =
     canEditPlaylistMembership(playlist) &&

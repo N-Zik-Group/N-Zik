@@ -11,7 +11,7 @@ import app.n_zik.android.components.settings.appearance.preview.store.storeTagLa
 import app.n_zik.android.components.settings.common.controls.OtherSettingsEntry
 import app.n_zik.android.components.settings.common.controls.SettingsDescription
 import app.n_zik.android.components.settings.common.controls.SettingsSectionCard
-import app.n_zik.android.components.ui.screens.home.GlassHomeChips
+import app.n_zik.android.components.ui.screens.home.header.GlassHomeChips
 
 @Composable
 internal fun ThemeSubmissionInformationStep(

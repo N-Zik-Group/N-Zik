@@ -41,8 +41,8 @@ import org.robolectric.shadows.ShadowSystemClock
 import app.n_zik.android.Dependencies
 import app.n_zik.android.MainApplication
 import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn
-import app.n_zik.android.components.ui.screens.home.quickpicks.currentHomeAccountIdentity
-import app.n_zik.android.components.ui.screens.home.quickpicks.quickPickQueue
+import app.n_zik.android.components.ui.screens.home.feed.state.currentHomeAccountIdentity
+import app.n_zik.android.components.ui.screens.home.shortcuts.quickPickQueue
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.EventTable
 import app.n_zik.android.core.network.fullOfflineModeKey

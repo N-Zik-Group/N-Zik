@@ -48,8 +48,8 @@ import app.n_zik.android.utils.transitionEffectKey
 import app.n_zik.android.utils.uiRoundnessDpKey
 import app.n_zik.android.components.dialog.common.ValueSelectorDialog
 import app.n_zik.android.components.dialog.settings.HomeTabsSettingsDialog
-import app.n_zik.android.components.ui.screens.home.effectiveDefaultHomePage
-import app.n_zik.android.components.ui.screens.home.rememberDefaultHomePageChoices
+import app.n_zik.android.components.ui.screens.home.screen.effectiveDefaultHomePage
+import app.n_zik.android.components.ui.screens.home.screen.rememberDefaultHomePageChoices
 import app.n_zik.android.components.settings.common.index.ArtistRoundnessSettingsTarget
 import app.n_zik.android.components.settings.common.index.ThumbnailRoundnessSettingsTarget
 import app.n_zik.android.components.settings.common.index.InterfaceRoundnessSettingsTarget

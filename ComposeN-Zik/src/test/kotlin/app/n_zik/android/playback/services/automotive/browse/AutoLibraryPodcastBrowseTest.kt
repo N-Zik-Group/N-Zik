@@ -1,5 +1,7 @@
 package app.n_zik.android.playback.services.automotive.browse
 
+import java.util.concurrent.TimeUnit
+
 import android.content.Context
 import android.net.Uri
 import androidx.media3.common.MediaItem
@@ -7,39 +9,6 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.session.MediaSession
 import androidx.test.core.app.ApplicationProvider
-import app.n_zik.android.MODIFIED_PREFIX
-import app.n_zik.android.R
-import app.n_zik.android.PINNED_PREFIX
-import app.n_zik.android.enums.PlaylistSongSortBy
-import app.n_zik.android.enums.PlaylistSortBy
-import app.n_zik.android.enums.SortOrder
-import app.n_zik.android.models.Playlist
-import app.n_zik.android.models.Song
-import app.n_zik.android.utils.Preference
-import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
-import app.n_zik.android.utils.podcastBrowseId
-import app.n_zik.android.utils.preferences
-import app.n_zik.android.utils.showMonthlyPlaylistsKey
-import app.n_zik.android.utils.showPinnedPlaylistsKey
-import app.n_zik.android.Dependencies
-import app.n_zik.android.MainApplication
-import app.n_zik.android.components.dialog.settings.buildSectionDefs
-import app.n_zik.android.components.ui.screens.home.YOUTUBE_LIBRARY_FILTER_KEY
-import app.n_zik.android.components.ui.screens.home.quickpicks.HOME_SHORTCUTS_KEY
-import app.n_zik.android.components.ui.screens.home.quickpicks.widgetShortcuts
-import app.n_zik.android.core.profiles.ProfileStorageIdentity
-import app.n_zik.android.core.profiles.ProfileWorkOwner
-import app.n_zik.android.core.database.Database
-import app.n_zik.android.core.database.DatabaseInitializer
-import app.n_zik.android.core.network.utils.NetworkQualityHelper
-import app.n_zik.android.download.utils.MyDownloadHelper
-import app.n_zik.android.playback.services.PlayerServiceModern
-import app.n_zik.android.playback.services.automotive.browse.handlers.PlaylistsBrowseHandler
-import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
-import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
-import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
-import app.n_zik.android.utils.DataStoreUtils
-import app.n_zik.android.utils.coroutines.NzikDispatchers
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -57,7 +26,40 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.util.concurrent.TimeUnit
+
+import app.n_zik.android.MODIFIED_PREFIX
+import app.n_zik.android.R
+import app.n_zik.android.PINNED_PREFIX
+import app.n_zik.android.enums.PlaylistSongSortBy
+import app.n_zik.android.enums.PlaylistSortBy
+import app.n_zik.android.enums.SortOrder
+import app.n_zik.android.models.Playlist
+import app.n_zik.android.models.Song
+import app.n_zik.android.utils.Preference
+import app.n_zik.android.utils.maxSongsInQueueAndroidAutoKey
+import app.n_zik.android.utils.podcastBrowseId
+import app.n_zik.android.utils.preferences
+import app.n_zik.android.utils.showMonthlyPlaylistsKey
+import app.n_zik.android.utils.showPinnedPlaylistsKey
+import app.n_zik.android.Dependencies
+import app.n_zik.android.MainApplication
+import app.n_zik.android.components.dialog.settings.buildSectionDefs
+import app.n_zik.android.components.ui.screens.home.library.YOUTUBE_LIBRARY_FILTER_KEY
+import app.n_zik.android.components.ui.screens.home.shortcuts.HOME_SHORTCUTS_KEY
+import app.n_zik.android.components.ui.screens.home.shortcuts.widgetShortcuts
+import app.n_zik.android.core.profiles.ProfileStorageIdentity
+import app.n_zik.android.core.profiles.ProfileWorkOwner
+import app.n_zik.android.core.database.Database
+import app.n_zik.android.core.database.DatabaseInitializer
+import app.n_zik.android.core.network.utils.NetworkQualityHelper
+import app.n_zik.android.download.utils.MyDownloadHelper
+import app.n_zik.android.playback.services.PlayerServiceModern
+import app.n_zik.android.playback.services.automotive.browse.handlers.PlaylistsBrowseHandler
+import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
+import app.n_zik.android.playback.services.automotive.session.callback.AutoSessionCallback
+import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
+import app.n_zik.android.utils.DataStoreUtils
+import app.n_zik.android.utils.coroutines.NzikDispatchers
 
 /** Real saved-library navigation, including the snapshot selected through the public callback. */
 @RunWith(RobolectricTestRunner::class)

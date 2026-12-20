@@ -1,5 +1,7 @@
 package app.n_zik.android.components.navigation.dock
 
+import kotlin.math.roundToInt
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -27,6 +29,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+
 import app.n_zik.android.R
 import app.n_zik.android.colorPalette
 import app.n_zik.android.navigationSurfaceColor
@@ -34,7 +37,7 @@ import app.n_zik.android.components.navigation.nav.bottomNavigationBarShape
 import app.n_zik.android.uiRoundnessShape
 import app.n_zik.android.components.navigation.nav.topNavigationBarShape
 import app.n_zik.android.components.navigation.header.LocalUnifiedTopGlassSurface
-import app.n_zik.android.components.ui.screens.home.LocalSharedHomeHeaderGlass
+import app.n_zik.android.components.ui.screens.home.header.LocalSharedHomeHeaderGlass
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.material.GlassScreenEdge
 import app.n_zik.android.components.glass.material.extendGlassPastScreenEdge
@@ -47,7 +50,6 @@ import app.n_zik.android.components.glass.backdrop.Backdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
 import app.n_zik.android.utils.toast.trackToastObstruction
-import kotlin.math.roundToInt
 
 /** Classic horizontal bars keep their surface while their tabs fold into the shared Home/mini row. */
 @Composable

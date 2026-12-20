@@ -27,9 +27,9 @@ import app.n_zik.android.bridge.state.TrackDto
 import app.n_zik.android.bridge.state.TrackLike
 import app.n_zik.android.components.podcast.PodcastBookmarkOperation
 import app.n_zik.android.components.podcast.removeSavedPodcastBookmark
-import app.n_zik.android.components.ui.screens.home.YouTubeLibraryFilter
-import app.n_zik.android.components.ui.screens.home.eligibleTopSongs
-import app.n_zik.android.components.ui.screens.home.matchesYouTubeLibraryFilter
+import app.n_zik.android.components.ui.screens.home.library.YouTubeLibraryFilter
+import app.n_zik.android.components.ui.screens.home.library.matchesYouTubeLibraryFilter
+import app.n_zik.android.components.ui.screens.home.songs.eligibleTopSongs
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.canBookmarkPlaylist
 import app.n_zik.android.core.database.isPodcastBrowseId

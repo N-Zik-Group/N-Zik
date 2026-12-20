@@ -37,7 +37,7 @@ import app.n_zik.android.bridge.library.SongSort
 import app.n_zik.android.bridge.library.TrackSupport
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.components.Sort
-import app.n_zik.android.components.ui.screens.home.homeSongsFlow
+import app.n_zik.android.components.ui.screens.home.songs.homeSongsFlow
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.core.database.PlaylistSongRef
 import app.n_zik.android.core.ondevice.DeviceLibrarySnapshot

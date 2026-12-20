@@ -7,7 +7,7 @@ import app.n_zik.android.utils.showHistoryAlbumsKey
 import app.n_zik.android.utils.showHistoryArtistsKey
 import app.n_zik.android.utils.showHistoryPlaylistsKey
 import app.n_zik.android.utils.selectedCountryCodeKey
-import app.n_zik.android.components.ui.screens.home.YOUTUBE_LIBRARY_FILTER_KEY
+import app.n_zik.android.components.ui.screens.home.library.YOUTUBE_LIBRARY_FILTER_KEY
 import app.n_zik.android.core.ondevice.DEVICE_LIBRARY_ENABLED_KEY
 import app.n_zik.android.core.rewind.RewindPlaylists
 import app.n_zik.android.utils.DataStoreUtils
@@ -47,11 +47,12 @@ import app.n_zik.android.utils.showYtPlaylistsKey
 import app.n_zik.android.utils.useLoginForBrowseKey
 import app.n_zik.android.utils.ytCookieExpiredKey
 import app.n_zik.android.utils.ytCookieKey
+import app.n_zik.android.components.ui.screens.home.shortcuts.HOME_SHORTCUTS_KEY
 
 private val homeBrowsePreferenceKeys = setOf(
     showHistoryAlbumsKey, showHistoryArtistsKey, showHistoryPlaylistsKey,
     quickPicksSectionOrderKey, pauseListenHistoryKey, showHistoryPlaylistKey, selectedCountryCodeKey,
-    app.n_zik.android.components.ui.screens.home.quickpicks.HOME_SHORTCUTS_KEY,
+    HOME_SHORTCUTS_KEY,
     homeTabsOrderKey, enableQuickPicksPageKey, homeSongsOrderKey, homeArtistsOrderKey,
     homeAlbumsOrderKey, homePlaylistsOrderKey, filterByKey, YOUTUBE_LIBRARY_FILTER_KEY,
     useLoginForBrowseKey, ytCookieExpiredKey,

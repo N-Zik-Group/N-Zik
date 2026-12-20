@@ -3,8 +3,11 @@
 
 package app.n_zik.android.components.settings.appearance.preview.format
 
-import app.n_zik.android.components.ui.screens.home.quickpicks.showHomeHistoryKey
-import app.n_zik.android.components.ui.screens.home.quickpicks.showQuickAccessKey
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+
+import app.n_zik.android.components.ui.screens.home.feed.sections.showHomeHistoryKey
+import app.n_zik.android.components.ui.screens.home.feed.sections.showQuickAccessKey
 import app.n_zik.android.utils.homeSongsHistorySortMenuOrderKey
 import app.n_zik.android.utils.homeSongsHistoryToolbarOrderKey
 import app.n_zik.android.utils.homeSongsOrderKey
@@ -16,9 +19,6 @@ import app.n_zik.android.utils.homeAlbumsOrderKey
 import app.n_zik.android.utils.homeArtistsOrderKey
 import app.n_zik.android.utils.homePlaylistsOrderKey
 import app.n_zik.android.utils.showHistoryPlaylistKey
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-
 import app.n_zik.android.components.glass.policy.GlassArea
 import app.n_zik.android.components.glass.policy.GlassAreaMode
 import app.n_zik.android.components.navigation.dock.DockToolbarPreferences

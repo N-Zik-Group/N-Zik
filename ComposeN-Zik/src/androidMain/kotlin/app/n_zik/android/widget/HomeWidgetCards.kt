@@ -13,8 +13,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
 import app.n_zik.android.R
-import app.n_zik.android.components.ui.screens.home.quickpicks.HomeShortcut
-import app.n_zik.android.components.ui.screens.home.quickpicks.shortcutIcon
+import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
+import app.n_zik.android.components.ui.screens.home.shortcuts.shortcutIcon
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.profiles.profileStorageIdentity

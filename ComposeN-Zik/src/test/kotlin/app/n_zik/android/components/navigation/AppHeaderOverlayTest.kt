@@ -33,7 +33,7 @@ import org.robolectric.annotation.GraphicsMode
 
 import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
 import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.components.ui.screens.home.SharedHomeHeaderToolbar
+import app.n_zik.android.components.ui.screens.home.header.SharedHomeHeaderToolbar
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h800dp")

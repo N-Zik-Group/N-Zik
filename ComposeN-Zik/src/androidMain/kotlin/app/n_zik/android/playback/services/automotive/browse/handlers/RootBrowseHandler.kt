@@ -6,7 +6,7 @@ import androidx.media3.common.MediaMetadata
 import app.n_zik.android.core.network.OfflineMode
 import app.n_zik.android.components.dialog.settings.HomeTabsSettingsDialog
 import app.n_zik.android.components.dialog.settings.buildHomeTabDefs
-import app.n_zik.android.components.ui.screens.home.activeHomeTabIds
+import app.n_zik.android.components.ui.screens.home.screen.activeHomeTabIds
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.download.utils.MyDownloadHelper
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants

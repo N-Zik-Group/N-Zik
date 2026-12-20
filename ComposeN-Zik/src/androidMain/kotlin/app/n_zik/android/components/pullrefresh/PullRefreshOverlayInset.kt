@@ -34,7 +34,7 @@ import app.n_zik.android.components.player.miniplayer.miniPlayerTopDockPaddingPx
 import app.n_zik.android.components.player.miniplayer.miniPlayerTopInset
 import app.n_zik.android.components.player.miniplayer.miniPlayerTopPaddingPx
 import app.n_zik.android.components.player.miniplayer.rememberAnimatedMiniPlayerTopInset
-import app.n_zik.android.components.ui.screens.home.LocalHomeTopMiniPlayerAnchor
+import app.n_zik.android.components.ui.screens.home.header.LocalHomeTopMiniPlayerAnchor
 
 /** Unlike scrolling start padding, the refresh affordance must clear visible chrome at every frame. */
 internal fun pullRefreshOverlayInsetPx(

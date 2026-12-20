@@ -38,7 +38,7 @@ import app.n_zik.android.components.menu.ListMenu
 import app.n_zik.android.components.search.SearchEmptyFeedback
 import app.n_zik.android.components.search.SearchEmptySpace
 import app.n_zik.android.components.search.SearchNoResults
-import app.n_zik.android.components.ui.screens.home.rememberAvailableDevicePlaylistSongCounts
+import app.n_zik.android.components.ui.screens.home.library.rememberAvailableDevicePlaylistSongCounts
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.PlaylistLinkKind
 import app.n_zik.android.core.database.playlistLinkKind

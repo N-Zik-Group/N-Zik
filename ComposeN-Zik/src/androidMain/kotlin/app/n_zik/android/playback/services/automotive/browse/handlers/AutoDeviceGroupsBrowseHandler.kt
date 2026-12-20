@@ -1,9 +1,11 @@
 package app.n_zik.android.playback.services.automotive.browse.handlers
 
 import android.content.Context
-import app.n_zik.android.components.ui.screens.home.loadHomeParentSongs
-import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import androidx.media3.common.MediaItem
+import kotlinx.coroutines.flow.first
+
+import app.n_zik.android.components.ui.screens.home.screen.loadHomeParentSongs
+import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled
 import app.n_zik.android.playback.services.automotive.session.contract.AutoMediaIdContract
 import app.n_zik.android.playback.services.automotive.session.contract.AutoSessionConstants
 import app.n_zik.android.core.database.Database
@@ -31,7 +33,6 @@ import app.n_zik.android.utils.getEnum
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.showOnDeviceAlbumsKey
 import app.n_zik.android.utils.showOnDeviceArtistsKey
-import kotlinx.coroutines.flow.first
 
 /** Dedicated IDs keep device-only detail and playback separate from existing detail routes. */
 internal class AutoDeviceGroupsBrowseHandler(

@@ -17,10 +17,10 @@ import app.n_zik.android.components.dialog.common.ContentFramedDialog
 import app.n_zik.android.components.dialog.common.ToggleItem
 import app.n_zik.android.components.dialog.common.ToggleListDialog
 import app.n_zik.android.components.settings.common.navigation.SettingsNestedOption
-import app.n_zik.android.components.ui.screens.home.quickpicks.defaultHomeSectionOrder
-import app.n_zik.android.components.ui.screens.home.quickpicks.homeSectionOrder
-import app.n_zik.android.components.ui.screens.home.quickpicks.showHomeHistoryKey
-import app.n_zik.android.components.ui.screens.home.quickpicks.showQuickAccessKey
+import app.n_zik.android.components.ui.screens.home.feed.sections.defaultHomeSectionOrder
+import app.n_zik.android.components.ui.screens.home.feed.sections.homeSectionOrder
+import app.n_zik.android.components.ui.screens.home.feed.sections.showHomeHistoryKey
+import app.n_zik.android.components.ui.screens.home.feed.sections.showQuickAccessKey
 import app.n_zik.android.core.utils.Toaster
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.quickPicksSectionOrderKey

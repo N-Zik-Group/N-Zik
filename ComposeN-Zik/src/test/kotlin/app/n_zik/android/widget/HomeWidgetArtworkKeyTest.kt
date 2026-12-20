@@ -44,11 +44,11 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowSystemClock
 
 import app.n_zik.android.R
-import app.n_zik.android.components.ui.screens.home.quickpicks.HomeShortcut
-import app.n_zik.android.components.ui.screens.home.quickpicks.invalidateWidgetSelection
-import app.n_zik.android.components.ui.screens.home.quickpicks.WidgetShortcutSnapshot
-import app.n_zik.android.components.ui.screens.home.quickpicks.widgetShortcutSnapshot
-import app.n_zik.android.components.ui.screens.home.quickpicks.HomeAccountIdentity
+import app.n_zik.android.components.ui.screens.home.loading.HomeAccountIdentity
+import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
+import app.n_zik.android.components.ui.screens.home.shortcuts.WidgetShortcutSnapshot
+import app.n_zik.android.components.ui.screens.home.shortcuts.invalidateWidgetSelection
+import app.n_zik.android.components.ui.screens.home.shortcuts.widgetShortcutSnapshot
 import app.n_zik.android.core.coil.ImageCacheFactory
 import app.n_zik.android.enums.PlayEventsType
 import app.n_zik.android.models.Song

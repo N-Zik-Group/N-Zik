@@ -9,10 +9,10 @@ import kotlinx.coroutines.flow.first
 import app.n_zik.android.R
 import app.n_zik.android.components.dialog.settings.songsDefaultOrder
 import app.n_zik.android.components.history.sortHistoryByText
-import app.n_zik.android.components.ui.screens.home.eligibleTopSongs
-import app.n_zik.android.components.ui.screens.home.historySongsFlow
 import app.n_zik.android.components.ui.screens.home.ondevice.getProfileLocalSongs
-import app.n_zik.android.components.ui.screens.home.projectHomeLibrarySongs
+import app.n_zik.android.components.ui.screens.home.songs.eligibleTopSongs
+import app.n_zik.android.components.ui.screens.home.songs.historySongsFlow
+import app.n_zik.android.components.ui.screens.home.songs.projectHomeLibrarySongs
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled

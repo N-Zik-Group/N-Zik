@@ -35,6 +35,7 @@ import app.n_zik.android.ui.styling.Dimensions
 import app.n_zik.android.utils.currentMediaItemIdAsState
 import app.n_zik.android.utils.playerPositionKey
 import app.n_zik.android.utils.rememberPreference
+import app.n_zik.android.components.ui.screens.home.header.LocalHomeLandscapeTopCover
 
 /** Header clearance belongs inside migrated scroll owners, rather than their viewport. */
 internal val LocalAppHeaderContentInset = staticCompositionLocalOf<() -> Dp> { { 0.dp } }
@@ -95,7 +96,7 @@ internal fun rememberTopContentInsetProvider(
     val mediaId by (player?.currentMediaItemIdAsState() ?: remember { mutableStateOf<String?>(null) })
     val density = LocalDensity.current
     val hideNavBar = if (stableHomeScroll) {
-        app.n_zik.android.components.ui.screens.home.LocalHomeLandscapeTopCover.current
+        LocalHomeLandscapeTopCover.current
     } else hidePageBarsInLandscapeMobile()
     val topNavHeight = if (hasNavBar && !hideNavBar && navigationPosition == NavigationBarPosition.Top) {
         with(density) { (if (glass) GlassNavigationBarHeight else TOP_NAV_BAR_HEIGHT).roundToPx().toFloat() }

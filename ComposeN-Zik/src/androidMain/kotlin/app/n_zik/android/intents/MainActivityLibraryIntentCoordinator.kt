@@ -15,7 +15,7 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
 import app.n_zik.android.BuildConfig
-import app.n_zik.android.components.ui.screens.home.initialShortcutAction
+import app.n_zik.android.components.ui.screens.home.screen.initialShortcutAction
 import app.n_zik.android.core.profiles.executeRegisteredProfileSwitch
 import app.n_zik.android.listentogether.inviteAwareShortcutAction
 import app.n_zik.android.listentogether.listenTogetherInviteUri

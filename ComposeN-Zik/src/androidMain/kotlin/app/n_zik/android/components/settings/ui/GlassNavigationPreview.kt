@@ -31,7 +31,7 @@ import app.n_zik.android.components.glass.policy.forArea
 import app.n_zik.android.components.navigation.nav.GlassNavigationBarHeight
 import app.n_zik.android.components.navigation.nav.GlassNavigationTab
 import app.n_zik.android.components.navigation.nav.GlassNavigationTabs
-import app.n_zik.android.components.ui.screens.home.activeHomeTabIds
+import app.n_zik.android.components.ui.screens.home.screen.activeHomeTabIds
 import app.n_zik.android.core.network.OfflineMode
 
 @Composable

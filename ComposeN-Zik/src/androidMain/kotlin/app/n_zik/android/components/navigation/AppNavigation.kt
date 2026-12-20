@@ -1,44 +1,8 @@
 package app.n_zik.android.components.navigation
 
-import app.n_zik.android.components.glass.policy.LocalGlassScope
-import app.n_zik.android.components.glass.policy.glassScopeForRoute
-import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
-import app.n_zik.android.components.glass.policy.GlassArea
-import app.n_zik.android.components.glass.policy.usesGlassMaterial
-import app.n_zik.android.components.ui.screens.home.HomeTopContentCover
-import app.n_zik.android.navigationSurfaceColor
-import app.n_zik.android.LocalBottomBarOffset
-import app.n_zik.android.components.navigation.dock.LocalFloatingDock
-import app.n_zik.android.components.navigation.dock.PersistentHorizontalNavigation
-import app.n_zik.android.components.player.miniplayer.APP_HEADER_HEIGHT
-
-import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
-import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
-import app.n_zik.android.components.glass.policy.GlassRenderer
-import app.n_zik.android.components.glass.policy.glassRenderer
 import androidx.compose.runtime.DisposableEffect
-import app.n_zik.android.components.glass.material.LocalGlassBackdrop
-import app.n_zik.android.components.glass.artwork.PublishGlassArtworkTint
-import app.n_zik.android.components.glass.overlay.GlassMenuHostState
-import app.n_zik.android.components.glass.overlay.GlassOverlayHost
-import app.n_zik.android.components.glass.dialog.GlassDialogOverlayHost
-import app.n_zik.android.components.glass.dialog.GlassModalContent
-import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
-import app.n_zik.android.components.glass.material.GlassNavigationContent
-import app.n_zik.android.enums.PlayerPosition
-import app.n_zik.android.utils.playerPositionKey
-import app.n_zik.android.components.glass.policy.rememberGlassSettings
-import app.n_zik.android.colorPalette
-import app.n_zik.android.LocalPlayerServiceBinder
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.graphicsLayer
-
-import app.n_zik.android.core.navigation.ScreenTransitions
-import app.n_zik.android.core.navigation.LocalSettingsBackNavigation
-import app.n_zik.android.core.navigation.SettingsBackNavigation
-import app.n_zik.android.components.search.SearchResultsViewport
-import app.n_zik.android.components.theme.appearanceBackground
-
 import android.content.res.Configuration
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -70,6 +34,46 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
+import android.content.Context
+import android.os.Build
+import androidx.annotation.RequiresApi
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.animation.core.spring
+
+import app.n_zik.android.components.glass.policy.LocalGlassScope
+import app.n_zik.android.components.glass.policy.glassScopeForRoute
+import app.n_zik.android.components.settings.appearance.preview.rendering.LocalThemePreview
+import app.n_zik.android.components.glass.policy.GlassArea
+import app.n_zik.android.components.glass.policy.usesGlassMaterial
+import app.n_zik.android.components.ui.screens.home.header.HomeTopContentCover
+import app.n_zik.android.navigationSurfaceColor
+import app.n_zik.android.LocalBottomBarOffset
+import app.n_zik.android.components.navigation.dock.LocalFloatingDock
+import app.n_zik.android.components.navigation.dock.PersistentHorizontalNavigation
+import app.n_zik.android.components.player.miniplayer.APP_HEADER_HEIGHT
+import app.n_zik.android.components.glass.backdrop.backdrops.rememberLayerBackdrop
+import app.n_zik.android.components.glass.backdrop.backdrops.layerBackdrop
+import app.n_zik.android.components.glass.policy.GlassRenderer
+import app.n_zik.android.components.glass.policy.glassRenderer
+import app.n_zik.android.components.glass.material.LocalGlassBackdrop
+import app.n_zik.android.components.glass.artwork.PublishGlassArtworkTint
+import app.n_zik.android.components.glass.overlay.GlassMenuHostState
+import app.n_zik.android.components.glass.overlay.GlassOverlayHost
+import app.n_zik.android.components.glass.dialog.GlassDialogOverlayHost
+import app.n_zik.android.components.glass.dialog.GlassModalContent
+import app.n_zik.android.components.glass.overlay.LocalGlassMenuHost
+import app.n_zik.android.components.glass.material.GlassNavigationContent
+import app.n_zik.android.enums.PlayerPosition
+import app.n_zik.android.utils.playerPositionKey
+import app.n_zik.android.components.glass.policy.rememberGlassSettings
+import app.n_zik.android.colorPalette
+import app.n_zik.android.LocalPlayerServiceBinder
+import app.n_zik.android.core.navigation.ScreenTransitions
+import app.n_zik.android.core.navigation.LocalSettingsBackNavigation
+import app.n_zik.android.core.navigation.SettingsBackNavigation
+import app.n_zik.android.components.search.SearchResultsViewport
+import app.n_zik.android.components.theme.appearanceBackground
 import app.n_zik.android.components.navigation.header.AppHeader
 import app.n_zik.android.components.navigation.header.LocalHeaderProfileFace
 import app.n_zik.android.components.navigation.header.rememberHeaderProfileFace
@@ -84,26 +88,23 @@ import app.n_zik.android.enums.NavigationBarPosition
 import app.n_zik.android.enums.TransitionEffect
 import app.n_zik.android.core.ondevice.isDeviceArtistId
 import app.n_zik.android.extensions.discord.DiscordUiState
-import app.n_zik.android.components.ui.screens.home.LocalHomeTopMiniPlayerAnchor
-import app.n_zik.android.components.ui.screens.home.LocalSharedHomeHeaderGlass
-import app.n_zik.android.components.ui.screens.home.LocalDrawHomeGlassPane
-import app.n_zik.android.components.ui.screens.home.LocalHomeGlassInAppHeader
+import app.n_zik.android.components.ui.screens.home.header.LocalDrawHomeGlassPane
+import app.n_zik.android.components.ui.screens.home.header.LocalHomeGlassInAppHeader
+import app.n_zik.android.components.ui.screens.home.header.LocalHomeLandscapeTopCover
+import app.n_zik.android.components.ui.screens.home.header.LocalHomeTopCover
 import app.n_zik.android.components.navigation.header.LocalUnifiedTopGlassSurface
-import app.n_zik.android.components.ui.screens.home.rememberSharedHomeHeaderGlass
-import app.n_zik.android.components.ui.screens.home.usesSharedHomeHeaderGlass
+import app.n_zik.android.components.ui.screens.home.header.LocalHomeTopDockFoldProgress
+import app.n_zik.android.components.ui.screens.home.header.LocalHomeTopMiniPlayerAnchor
 import app.n_zik.android.utils.clearPreference
 import app.n_zik.android.utils.homeScreenTabIndexKey
 import app.n_zik.android.utils.preferences
 import app.n_zik.android.utils.rememberPreference
 import app.n_zik.android.utils.transitionEffectKey
 import app.n_zik.android.utils.disableNavigationBackStackKey
-import android.content.Context
-import android.os.Build
-import androidx.annotation.RequiresApi
-import androidx.compose.runtime.remember
 import app.n_zik.android.LocalTopBarOffset
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.animation.core.spring
+import app.n_zik.android.components.ui.screens.home.header.LocalSharedHomeHeaderGlass
+import app.n_zik.android.components.ui.screens.home.header.rememberSharedHomeHeaderGlass
+import app.n_zik.android.components.ui.screens.home.header.usesSharedHomeHeaderGlass
 
 fun NavHostController.navigateClean(route: String, context: Context) {
     val disableBackStack = context.preferences.getBoolean(disableNavigationBackStackKey, false)
@@ -293,9 +294,9 @@ fun AppNavigation(
             hasTopNavBarVisible && glassSettings.usesGlassMaterial(GlassArea.Nav)
         },
         LocalGlassMenuHost provides glassMenuHost,
-        app.n_zik.android.components.ui.screens.home.LocalHomeTopCover provides (isBarlessScreen || hasSideNavBarVisible),
-        app.n_zik.android.components.ui.screens.home.LocalHomeLandscapeTopCover provides isBarlessScreen,
-        app.n_zik.android.components.ui.screens.home.LocalHomeTopDockFoldProgress provides {
+        LocalHomeTopCover provides (isBarlessScreen || hasSideNavBarVisible),
+        LocalHomeLandscapeTopCover provides isBarlessScreen,
+        LocalHomeTopDockFoldProgress provides {
             if (hasTopNavBarVisible) horizontalDock?.navigationProgress ?: 0f else 0f
         },
         LocalAppHeaderInitialContentInset provides {

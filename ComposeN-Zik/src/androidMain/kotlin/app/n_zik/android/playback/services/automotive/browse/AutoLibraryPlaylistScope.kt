@@ -3,12 +3,12 @@ package app.n_zik.android.playback.services.automotive.browse
 import android.content.Context
 import kotlinx.coroutines.flow.first
 
-import app.n_zik.android.components.ui.screens.home.HomeLibraryPlaylistScope
-import app.n_zik.android.components.ui.screens.home.LibraryPlaylistRow
-import app.n_zik.android.components.ui.screens.home.YouTubeLibraryFilter
-import app.n_zik.android.components.ui.screens.home.historyRows
-import app.n_zik.android.components.ui.screens.home.availableDevicePlaylistSongCounts
-import app.n_zik.android.components.ui.screens.home.projectDevicePlaylistPreviews
+import app.n_zik.android.components.ui.screens.home.library.HomeLibraryPlaylistScope
+import app.n_zik.android.components.ui.screens.home.library.LibraryPlaylistRow
+import app.n_zik.android.components.ui.screens.home.library.YouTubeLibraryFilter
+import app.n_zik.android.components.ui.screens.home.library.availableDevicePlaylistSongCounts
+import app.n_zik.android.components.ui.screens.home.library.historyRows
+import app.n_zik.android.components.ui.screens.home.library.projectDevicePlaylistPreviews
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.ondevice.groupByDeviceAvailability
 import app.n_zik.android.core.ondevice.isDeviceLibraryEnabled

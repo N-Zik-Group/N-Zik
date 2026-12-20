@@ -1,5 +1,7 @@
 package app.n_zik.android.components
 
+import kotlin.math.abs
+
 import android.app.Application
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -25,6 +27,25 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import androidx.test.core.app.ApplicationProvider
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkAll
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
 import app.n_zik.android.enums.FontType
 import app.n_zik.android.models.Album
 import app.n_zik.android.models.Artist
@@ -41,31 +62,12 @@ import app.n_zik.android.components.musicbrainz.insights.AlbumInsightsScreen
 import app.n_zik.android.components.musicbrainz.insights.AlbumInsightsViewModel
 import app.n_zik.android.components.musicbrainz.insights.ArtistInsightsScreen
 import app.n_zik.android.components.musicbrainz.insights.ArtistInsightsViewModel
-import app.n_zik.android.components.ui.screens.home.quickpicks.HomeFeedContent
+import app.n_zik.android.components.ui.screens.home.feed.HomeFeedContent
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.database.DatabaseInitializer
 import app.n_zik.android.utils.coroutines.NzikDispatchers
-import io.mockk.coEvery
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.mockkStatic
-import io.mockk.unmockkAll
 import app.n_zik.innertube.Innertube
 import app.n_zik.innertube.requests.songInfo
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Rule
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import kotlin.math.abs
 
 /**
  * Compose tests for the offline load state (spec-offline-load-state) — the

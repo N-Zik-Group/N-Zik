@@ -11,9 +11,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 import app.n_zik.android.R
-import app.n_zik.android.components.ui.screens.home.quickpicks.HomeShortcut
-import app.n_zik.android.components.ui.screens.home.quickpicks.ShortcutBadges
-import app.n_zik.android.components.ui.screens.home.quickpicks.shortcutBadgesFlow
+import app.n_zik.android.components.ui.screens.home.shortcuts.HomeShortcut
+import app.n_zik.android.components.ui.screens.home.shortcuts.ShortcutBadges
+import app.n_zik.android.components.ui.screens.home.shortcuts.shortcutBadgesFlow
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.enums.IconLikeType
 import app.n_zik.android.enums.PlayEventsType

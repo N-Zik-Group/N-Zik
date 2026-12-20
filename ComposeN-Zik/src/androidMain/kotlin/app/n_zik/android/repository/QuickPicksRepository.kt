@@ -25,10 +25,10 @@ import app.n_zik.android.EXPLICIT_PREFIX
 import app.n_zik.android.appContext
 import app.n_zik.android.awaitLibraryReady
 import app.n_zik.android.components.settings.accounts.isYouTubeLoggedIn
-import app.n_zik.android.components.ui.screens.home.quickpicks.HomeAccountIdentity
-import app.n_zik.android.components.ui.screens.home.quickpicks.QUICK_PICKS_GRID_ROWS
-import app.n_zik.android.components.ui.screens.home.quickpicks.currentHomeAccountIdentity
-import app.n_zik.android.components.ui.screens.home.quickpicks.fillQuickPicksRecommendationSlots
+import app.n_zik.android.components.ui.screens.home.feed.state.currentHomeAccountIdentity
+import app.n_zik.android.components.ui.screens.home.loading.HomeAccountIdentity
+import app.n_zik.android.components.ui.screens.home.quickpicks.recommendations.QUICK_PICKS_GRID_ROWS
+import app.n_zik.android.components.ui.screens.home.quickpicks.recommendations.fillQuickPicksRecommendationSlots
 import app.n_zik.android.core.database.Database
 import app.n_zik.android.core.network.utils.NetworkQualityHelper
 import app.n_zik.android.download.utils.MyDownloadHelper

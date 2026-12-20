@@ -13,8 +13,8 @@ import androidx.compose.ui.unit.dp
 import app.n_zik.android.components.player.miniplayer.MINI_PLAYER_TOP_GAP
 import app.n_zik.android.components.player.miniplayer.miniPlayerTopDockPaddingPx
 import app.n_zik.android.components.player.miniplayer.miniPlayerTopPaddingPx
-import app.n_zik.android.components.ui.screens.home.HomeTopMiniPlayerAnchorState
-import app.n_zik.android.components.ui.screens.home.miniPrecedesHomeHeader
+import app.n_zik.android.components.ui.screens.home.header.HomeTopMiniPlayerAnchorState
+import app.n_zik.android.components.ui.screens.home.header.miniPrecedesHomeHeader
 
 internal data class MainActivityTopMiniPlayer(
     val homeAnchor: HomeTopMiniPlayerAnchorState,

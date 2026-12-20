@@ -1,5 +1,7 @@
 package app.n_zik.android.components.player.miniplayer
 
+import kotlin.math.roundToInt
+
 import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
@@ -16,8 +18,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.n_zik.android.components.ui.screens.home.HomeTopMiniPlayerAnchorState
-import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -25,6 +25,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+import app.n_zik.android.components.ui.screens.home.header.HomeTopMiniPlayerAnchorState
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = Application::class)
