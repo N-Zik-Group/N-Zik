@@ -1,8 +1,9 @@
-package app.n_zik.android
+package app.n_zik.android.components.navigation
 
 import app.n_zik.android.enums.NavRoutes
 
-internal fun hidesMiniplayerForRoute(currentRoute: String?): Boolean =
+/** Routes where the player sheet and mini-player slide out of view. */
+internal fun isMiniplayerHiddenRoute(currentRoute: String?): Boolean =
     currentRoute?.let { route ->
         route == NavRoutes.rewind.name ||
             route.startsWith("${NavRoutes.rewind.name}?") ||

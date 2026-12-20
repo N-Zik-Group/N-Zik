@@ -41,12 +41,12 @@ import app.n_zik.android.components.dialog.song.PlayerLyricsDialogHost
 import app.n_zik.android.components.navigation.dock.FloatingDockEnvironment
 import app.n_zik.android.components.navigation.dock.LocalCompactMiniPlayerProgressProvider
 import app.n_zik.android.components.navigation.dock.floatingMiniStandaloneInset
+import app.n_zik.android.components.navigation.isMiniplayerHiddenRoute
 import app.n_zik.android.components.player.PaletteFade
 import app.n_zik.android.components.player.landscapeMiniPlayerBottomPadding
 import app.n_zik.android.components.player.resolvePlayerSheetMediaPresence
 import app.n_zik.android.components.player.shouldComposePlayerSheet
 import app.n_zik.android.components.player.showMiniplayerIfDismissed
-import app.n_zik.android.isMiniplayerHiddenRoute
 import app.n_zik.android.listentogether.ListenTogetherGuestGuardPlayer
 import app.n_zik.android.listentogether.listenTogetherGuestLock
 import app.n_zik.android.listentogether.shouldDisablePlayerSheetDismiss

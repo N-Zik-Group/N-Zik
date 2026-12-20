@@ -489,9 +489,3 @@ val LocalIsShowingVisualizer = staticCompositionLocalOf<MutableState<Boolean>> {
 val LocalTopBarOffset = staticCompositionLocalOf<State<Float>> { mutableStateOf(0f) }
 val LocalBottomBarOffset = staticCompositionLocalOf<State<Float>> { mutableStateOf(0f) }
 val LocalDownloadStatesMap = staticCompositionLocalOf<Map<String, app.n_zik.android.enums.DownloadedStateMedia>> { emptyMap() }
-
-/**
- * Routes where the player sheet and mini-player slide out of view.
- */
-internal fun isMiniplayerHiddenRoute(currentRoute: String?): Boolean =
-    hidesMiniplayerForRoute(currentRoute)
